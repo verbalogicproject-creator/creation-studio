@@ -1,0 +1,1 @@
+{ "name": "@lyria-studio/mcp", "private": true, "type": "module", "dependencies": { "@lyria-studio/core": "*", "@lyria-studio/prompt": "*", "@modelcontextprotocol/sdk": "^1.20.0", "zod": "^3.25.0" } }

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Lyria Studio MCP server (stdio). Register with: claude mcp add lyria-studio -- <this file>
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)"
+exec "$DIR/node_modules/.bin/tsx" "$DIR/packages/mcp/src/index.ts" 2>/dev/null
