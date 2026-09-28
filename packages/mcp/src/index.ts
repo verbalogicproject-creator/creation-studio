@@ -10,6 +10,7 @@ import {
   assetPath, budget, estimate, exportAsset, findCue, getAsset, ledgerSummary, listAssets, makeLoop, MODELS, packs, PROFILES,
 } from "@lyria-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@lyria-studio/prompt";
+import { describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch } from "@lyria-studio/labs";
 
 const server = new McpServer({ name: "lyria-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -120,6 +121,46 @@ server.registerTool(
     inputSchema: { id: z.string(), to: z.string().describe("Folder or file path in the calling project"), profile: z.enum(Object.keys(PROFILES) as [string, ...string[]]).default("web"), loop: z.number().optional().describe("Seconds of loop crossfade"), name: z.string().optional() },
   },
   async ({ id, to, profile, loop, name }) => json(await exportAsset(id, { to, profile, loop, name })),
+);
+
+server.registerTool(
+  "judge_takes",
+  { description: "Gemini listens to takes and scores each 0-10 against a brief, listing defects (best first). Use after generating several takes.", inputSchema: { ids: z.array(z.string()).min(1).max(8), brief: z.string() } },
+  async ({ ids, brief }) => json(await judge(ids, brief)),
+);
+
+server.registerTool(
+  "describe_take",
+  { description: "Gemini describes a take (genre, instruments, BPM, key, structure) and writes a prompt with its musical DNA. Compare with the original prompt to check adherence.", inputSchema: { id: z.string() } },
+  async ({ id }) => json(await describe(id)),
+);
+
+server.registerTool(
+  "find_by_sound",
+  { description: "Search the library by what the music sounds like (multimodal embeddings): by words, or 'more like' an existing take.", inputSchema: { text: z.string().optional(), like: z.string().optional(), limit: z.number().int().max(30).default(8) } },
+  async ({ text, like, limit }) => {
+    await indexLibrary();
+    return json((await semanticSearch({ text, like }, limit)).map((r) => ({ id: r.id, score: Number(r.score.toFixed(3)), title: r.asset?.title })));
+  },
+);
+
+server.registerTool(
+  "score_video",
+  { description: "Compose music for a video: detects cuts, uses keyframes as inspiration, generates (costs ~$0.08, confirm=true to spend), trims to length and muxes into <video>.scored.mp4.", inputSchema: { video: z.string(), brief: z.string(), confirm: z.boolean().default(false) } },
+  async ({ video, brief, confirm }) => {
+    if (!confirm) return text("Scoring a video costs about $0.08 with lyria-3.5. Call again with confirm=true.");
+    const r = await scoreVideo(video, brief, { confirmed: true });
+    return json({ cuts: r.cuts, muxed: r.muxed, take: r.take?.id, notes: r.notes, errors: r.errors });
+  },
+);
+
+server.registerTool(
+  "render_realtime",
+  { description: "Render Lyria RealTime (experimental, instrumental) for N seconds from weighted prompts and store it as a take.", inputSchema: { prompts: z.array(z.object({ text: z.string(), weight: z.number() })).min(1), seconds: z.number().min(5).max(120).default(30), bpm: z.number().min(60).max(200).optional(), density: z.number().min(0).max(1).optional(), brightness: z.number().min(0).max(1).optional(), title: z.string().optional() } },
+  async ({ prompts, seconds, bpm, density, brightness, title }) => {
+    const a = await renderRealtime({ prompts, seconds, config: { ...(bpm ? { bpm } : {}), ...(density != null ? { density } : {}), ...(brightness != null ? { brightness } : {}) }, title });
+    return json({ id: a.id, seconds: a.duration, file: assetPath(a) });
+  },
 );
 
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));

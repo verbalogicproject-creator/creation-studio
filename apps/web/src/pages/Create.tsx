@@ -1,7 +1,7 @@
 // Create: describe the music → Gemini writes interpretations → pick one (or write your own)
 // → see the cost → generate takes → compare them A/B at the same position.
 import { useEffect, useState } from 'react'
-import { api, money, type Asset, type JobEvent, type Lint, type ModelsResponse, type Pack, type Variant } from '../api'
+import { api, money, type Asset, type JobEvent, type Lint, type ModelsResponse, type Pack, type Variant, type Verdict } from '../api'
 import { CAPS } from '../components/controls'
 import { usePlayer } from '../components/player'
 import { TakeRow } from '../components/TakeRow'
@@ -31,6 +31,8 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
   const [events, setEvents] = useState<JobEvent[]>([])
   const [results, setResults] = useState<Asset[]>([])
   const [error, setError] = useState('')
+  const [verdicts, setVerdicts] = useState<Verdict[]>([])
+  const [judging, setJudging] = useState(false)
 
   useEffect(() => {
     api.models().then(setModels).catch((e) => setError(e.message))
@@ -189,10 +191,14 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
                 </button>
               ))}
               <span className="meta" style={{ alignSelf: 'center', color: 'var(--text-dim)', fontSize: 14 }}>Switch takes without losing your place</span>
+              <button className="btn small" disabled={judging} onClick={async () => {
+                setJudging(true)
+                try { setVerdicts(await api.judge(fresh.map((a) => a.id), draft?.brief || brief || draft?.prompt || '')) } catch (e) { setError((e as Error).message) } finally { setJudging(false) }
+              }}>{judging ? 'Listening to each take…' : 'Pick the best'}</button>
             </div>
           )}
           <div className="takes">
-            {fresh.map((a) => <TakeRow key={a.id} asset={a} onChange={(n) => setResults((rs) => (n ? rs.map((r) => (r.id === n.id ? n : r)) : rs.filter((r) => r.id !== a.id)))} />)}
+            {fresh.map((a) => <TakeRow key={a.id} asset={a} verdict={verdicts.find((v) => v.id === a.id)} best={verdicts[0]?.id === a.id} onChange={(n) => setResults((rs) => (n ? rs.map((r) => (r.id === n.id ? n : r)) : rs.filter((r) => r.id !== a.id)))} />)}
           </div>
         </section>
       )}

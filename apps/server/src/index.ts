@@ -13,6 +13,7 @@ import {
   MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
 } from "@lyria-studio/core";
 import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@lyria-studio/prompt";
+import { describe as describeTake, indexLibrary, judge, semanticSearch } from "@lyria-studio/labs";
 import { jobStream, startJob } from "./jobs.ts";
 import { realtimeSocket } from "./realtime.ts";
 
@@ -152,6 +153,18 @@ app.post("/api/assets/:id/export", async (c) => {
 });
 
 app.get("/api/cost", (c) => c.json(ledgerSummary()));
+
+// Labs
+app.post("/api/labs/judge", async (c) => {
+  const b = await c.req.json<{ ids: string[]; brief: string }>();
+  return c.json(await judge(b.ids, b.brief));
+});
+app.post("/api/labs/describe", async (c) => c.json(await describeTake((await c.req.json<{ id: string }>()).id)));
+app.get("/api/labs/find", async (c) => {
+  await indexLibrary();
+  const q = c.req.query();
+  return c.json(await semanticSearch({ text: q.q, like: q.like }, Number(q.limit ?? 12)));
+});
 
 app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
 

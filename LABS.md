@@ -1,0 +1,73 @@
+# LABS.md: what building Lyria Studio revealed
+
+Findings from real calls (2026-09-28), not from the docs. Each one changed the design; the ones marked **upgrade** are still to build. Keep adding to this file: implementation keeps revealing things that planning doesn't.
+
+## 1. The docs and the API disagree, so the studio asks the API
+
+- **Found:** the docs list `lyria-3.5-clip-preview` and `lyria-3.5-pro-preview`. The API (`models.list`) serves **`lyria-3.5`** (one model), `lyria-3-clip-preview`, `lyria-3-pro-preview` and `lyria-realtime-exp`, and the documented 3.5 ids return 404. The same happened with Gemini TTS: the docs MCP index lagged behind the live docs.
+- **Did:** `discoverModels()` checks the live list; the UI and CLI only offer models that exist (`lyria models --discover`).
+- **Lesson for every provider integration:** build a reality check into the tool, never hard-code the docs.
+
+## 2. The safety filter is per model, unexplained, and fixable
+
+- **Found:** a harmless prompt ("…light hand percussion like a distant bus rolling, morning air…") was **blocked on `lyria-3.5`** ("unspecified policy reason") and **accepted on `lyria-3-clip-preview`**. Similes about people, vehicles and places are the likely trigger.
+- **Did:** `generateSmart` rewrites a blocked prompt with Gemini into purely musical terms (genre, instruments, tempo, key, dynamics, texture), retries, then falls back to another model. Blocked calls cost nothing.
+- **Upgrade:** log every blocked prompt and its successful rewrite, so a learned filter linter warns before sending.
+
+## 3. `lyria-3.5` returns the musical form, undocumented
+
+- **Found:** alongside the audio, `lyria-3.5` returns text like `[[A0]] [[B1]] [[C2]] [[D3]] [[C4]] [[E5]]`: the sections in order, with repeats visible (C comes back). `lyria-3-clip` returns `<instrumental>`.
+- **Did:** the library draws these letters as regions on the waveform.
+- **Upgrade:** use the repeats for **musically coherent loops**. Loop between two occurrences of the same section instead of crossfading end to start, and find the exact boundaries with onset detection.
+
+## 4. Length is not controllable by prompt
+
+- **Found:** asked for a 12-second score, `lyria-3.5` wrote **116 s**. Clip is always 30 s. Timestamps in prompts are aspirational.
+- **Did:** video scoring trims to the picture with a fade. Beds use seamless loops. Duration is a post-production job (trim, fade, loop), never a prompt promise.
+
+## 5. Adherence is weak, and Gemini's ears are inconsistent
+
+- **Found:** the "arrival" prompt asked for *G major, nylon-string, hopeful*. Gemini described the result as *E minor, steel-string, melancholic*. Then, listening to the **same file** again, Gemini said *D major, about 95 BPM* instead of *E minor, about 75 BPM*.
+- **Meaning:**
+  - Lyria drifts from specs.
+  - Gemini is good at **qualitative** judgement (mood, defects, "fits the brief") but unreliable at **numbers** (key, BPM).
+- **Upgrade:** a closed loop. Generate N, then measure key and BPM **deterministically** with DSP (essentia.js: key, BPM, onsets), then let Gemini judge only the qualities, then auto-pick or auto-retry. Or have Gemini listen 3 times and take the majority.
+
+## 6. Gemini as judge finds real, fixable defects
+
+- **Found:** both test takes scored 8.5/10 for a study loop. It heard "reverb tail cut off at the end" and "abrupt ending", exactly what the seamless-loop export fixes.
+- **Upgrade:** a pipeline rule. If the judge hears an ending or loop defect, export as a loop automatically.
+
+## 7. RealTime: mute flags change the music, not the mix (pseudo-stems: no)
+
+- **Tested:** same seed and prompts, rendered full / no bass and drums / bass and drums only. Correlation of full against the sum of the parts: **0.016**. The passes are different music.
+- **Meaning:** `muteDrums`, `muteBass` and `onlyBassAndDrums` are **arrangement** controls, not a mixer. Real stems need source separation after the fact.
+- **Upgrade:** Demucs (open source) run on a free Colab GPU or a Hugging Face Space, to split any take into drums, bass, other and vocals.
+
+## 8. Headless RealTime is fast, and maybe the cheapest long-bed source
+
+- **Found:** 10 s of 48 kHz audio rendered in 14 s of wall time from the phone, with no browser. RealTime pricing is unlisted (experimental).
+- **Upgrade:** if billing confirms it's free or cheap (check the Cloud billing page), RealTime renders are the cheapest way to make 60–180 s ambient beds, compared with $0.04 per 30 s clip.
+
+## 9. Cross-modal embeddings connect pictures and music
+
+- **Found:** `gemini-embedding-2` puts audio, images and text in one space, and ranked correctly ("warm acoustic guitar morning" → the arrival bed).
+- **Upgrade for Arrivals:** embed each story illustration and pick, for each beat, the library music that sits closest to its picture. Or generate music from the illustration itself (Lyria takes up to 10 images, and accepts `store: false`, which matters for family likenesses).
+
+## 10. `store: false` works on Lyria
+
+- **Found:** Lyria accepts `store: false` in the Interactions API, so prompts, reference images and results aren't kept. It's now the default for every music call.
+
+## 11. The phone's memory is the real ceiling
+
+- **Found:** Termux was killed (exit 137, the Android low-memory killer) while the story app, the studio (API + Vite) and headless Chrome at 2× all ran with this session.
+- **Did:** the studio serves its built web app from the API server (one process), and screenshots run at 1×. Servers can move into Termux `tmux` over the SSH key, outside Claude's process tree.
+
+## 12. npm 9.2's cache race explained the "random" install failures
+
+- **Found:** `rename … ENOENT` in `~/.npm/_cacache` hit a different small package each time (Mermaid, MCP SDK). Upgrading to npm 10.9 fixed it at once.
+
+## 13. The two projects are converging into one media studio
+
+- The parents narration tooling (`gen-voice`: ledger, library, provenance, takes, lock, audition, a tone panel) and this studio (ledger, library, provenance, takes, judge, panel) are the same shape.
+- **Upgrade:** one studio core for **voice, music, image and video**, behind one MCP server. Arrivals would then get narration, music beds, ducking under the voice, and judge/describe for voice takes too (Gemini can hear whether a line sounds "sad enough").

@@ -1,6 +1,6 @@
 // One take in a list: play button, tape label, facts, waveform, rating and actions.
 import { useState } from 'react'
-import { api, secs, type Asset } from '../api'
+import { api, secs, type Asset, type Description, type Verdict } from '../api'
 import { usePlayer } from './player'
 import { Waveform } from './controls'
 
@@ -13,7 +13,9 @@ function sectionsOf(a: Asset): string[] | undefined {
   return letters.length > 1 ? letters : undefined
 }
 
-export function TakeRow({ asset, onChange, onExport }: { asset: Asset; onChange?: (a: Asset | null) => void; onExport?: (a: Asset) => void }) {
+export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }: { asset: Asset; onChange?: (a: Asset | null) => void; onExport?: (a: Asset) => void; onMoreLike?: (a: Asset) => void; verdict?: Verdict; best?: boolean }) {
+  const [desc, setDesc] = useState<Description | null>(null)
+  const [busy, setBusy] = useState(false)
   const player = usePlayer()
   const [a, setA] = useState(asset)
   const isCurrent = player.current?.id === a.id
@@ -34,6 +36,7 @@ export function TakeRow({ asset, onChange, onExport }: { asset: Asset; onChange?
       </button>
       <div className="head">
         <span className="tape small" title={a.title}>{a.title}</span>
+        {verdict && <span className="score" style={{ color: best ? 'var(--amber)' : 'var(--text-dim)' }}>{verdict.score.toFixed(1)}/10{best ? ', best fit' : ''}</span>}
         <span className="meta">
           {modelShort(a.model)}, {secs(a.duration)}
           {a.loudness != null && `, ${a.loudness.toFixed(0)} LUFS`}
@@ -51,8 +54,23 @@ export function TakeRow({ asset, onChange, onExport }: { asset: Asset; onChange?
         </span>
         <button className="btn ghost small" aria-pressed={a.favorite} onClick={() => save({ favorite: !a.favorite })}>{a.favorite ? 'Kept' : 'Keep'}</button>
         {onExport && <button className="btn ghost small" onClick={() => onExport(a)}>Export</button>}
+        <button className="btn ghost small" disabled={busy} onClick={async () => { setBusy(true); try { setDesc(desc ? null : await api.describe(a.id)) } finally { setBusy(false) } }}>{busy ? 'Listening…' : desc ? 'Hide description' : 'Describe'}</button>
+        {onMoreLike && <button className="btn ghost small" onClick={() => onMoreLike(a)}>More like this</button>}
         <button className="btn ghost small" onClick={async () => { if (confirm(`Delete "${a.title}"? The file is removed from the library.`)) { await api.remove(a.id); onChange?.(null) } }}>Delete</button>
       </div>
+      {verdict && (
+        <div className="lab-note">
+          <p>{verdict.fitsBrief}</p>
+          {verdict.defects.length > 0 && <p className="dim">Heard: {verdict.defects.join('; ')}</p>}
+        </div>
+      )}
+      {desc && (
+        <div className="lab-note">
+          <p>{desc.summary}</p>
+          <p className="dim">What Gemini hears: {desc.genre}, about {desc.bpm} BPM, {desc.key}; {desc.instruments.join(', ')}.</p>
+          <p className="dim">What was asked: {a.prompt.slice(0, 220)}{a.prompt.length > 220 ? '…' : ''}</p>
+        </div>
+      )}
     </article>
   )
 }

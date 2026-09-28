@@ -20,11 +20,20 @@ export default function Library() {
   const [profile, setProfile] = useState('bed')
   const [loop, setLoop] = useState(true)
   const [msg, setMsg] = useState('')
+  const [bySound, setBySound] = useState(false)
+  const [like, setLike] = useState<Asset | null>(null)
 
   useEffect(() => {
-    const t = setTimeout(() => api.assets({ q, ...(kept ? { favorite: '1' } : {}) }).then(setAssets).catch((e) => setMsg(e.message)), 200)
+    const t = setTimeout(() => {
+      const run = like
+        ? api.find({ like: like.id }).then((r) => r.map((x) => x.asset).filter(Boolean))
+        : bySound && q.trim()
+          ? api.find({ q }).then((r) => r.map((x) => x.asset).filter(Boolean))
+          : api.assets({ q, ...(kept ? { favorite: '1' } : {}) })
+      run.then(setAssets).catch((e) => setMsg(e.message))
+    }, bySound ? 600 : 200)
     return () => clearTimeout(t)
-  }, [q, kept])
+  }, [q, kept, bySound, like])
 
   const doExport = async () => {
     if (!exporting) return
@@ -45,7 +54,9 @@ export default function Library() {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <input className="input" style={{ flex: '1 1 220px' }} placeholder="Search titles, prompts, briefs" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the library" />
         <button className="chip" aria-pressed={kept} onClick={() => setKept(!kept)}>Kept only</button>
+        <button className="chip" aria-pressed={bySound} onClick={() => setBySound(!bySound)} title="Search by what the music sounds like">By sound</button>
       </div>
+      {like && <p className="notice">Takes that sound like "{like.title}". <button className="btn ghost small" onClick={() => setLike(null)}>Show everything</button></p>}
 
       {msg && <p className="notice">{msg}</p>}
 
@@ -69,7 +80,7 @@ export default function Library() {
 
       <div className="takes" style={{ marginTop: 16 }}>
         {assets?.map((a) => (
-          <TakeRow key={a.id} asset={a} onExport={setExporting} onChange={(n) => setAssets((xs) => (n ? xs!.map((x) => (x.id === n.id ? n : x)) : xs!.filter((x) => x.id !== a.id)))} />
+          <TakeRow key={a.id} asset={a} onExport={setExporting} onMoreLike={setLike} onChange={(n) => setAssets((xs) => (n ? xs!.map((x) => (x.id === n.id ? n : x)) : xs!.filter((x) => x.id !== a.id)))} />
         ))}
       </div>
       {assets?.length === 0 && <p className="empty">{q || kept ? 'Nothing matches. Try other words, or turn off "Kept only".' : 'Nothing here yet. Describe some music on the Create page.'}</p>}

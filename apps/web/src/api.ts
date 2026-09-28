@@ -16,6 +16,8 @@ export type Lint = { level: 'error' | 'warn' | 'tip'; message: string }
 export type Variant = { spec: Spec; prompt: string; realtime: { weightedPrompts: { text: string; weight: number }[]; config: Record<string, number> }; lint: Lint[] }
 export type Estimate = { calls: number; usd: number; needsConfirm: boolean; leftToday: number }
 export type Ledger = { today: number; total: number; dailyCap: number; byDay: { day: string; usd: number; calls: number }[]; byModel: { model: string; usd: number; calls: number }[] }
+export type Verdict = { id: string; score: number; fitsBrief: string; defects: string[]; vocalsHeard: boolean; bpmEstimate: number | null }
+export type Description = { summary: string; genre: string; instruments: string[]; bpm: number; key: string; structure: string; texture: string; prompt: string }
 export type JobEvent = { type: 'start' | 'take' | 'error' | 'note' | 'done'; take?: number; asset?: Asset; message?: string }
 
 async function call<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
@@ -42,6 +44,9 @@ export const api = {
   exportTo: (id: string, b: { to: string; profile: string; loop?: number }) => call<{ file: string; lufs: number; duration: number }>(`/assets/${id}/export`, { method: 'POST', json: b }),
   peaks: (id: string) => call<number[]>(`/assets/${id}/peaks`),
   cost: () => call<Ledger>('/cost'),
+  judge: (ids: string[], brief: string) => call<Verdict[]>('/labs/judge', { method: 'POST', json: { ids, brief } }),
+  describe: (id: string) => call<Description>('/labs/describe', { method: 'POST', json: { id } }),
+  find: (q: { q?: string; like?: string }) => call<{ id: string; score: number; asset: Asset }[]>(`/labs/find?${new URLSearchParams(q as Record<string, string>)}`),
   audioUrl: (id: string) => `/api/assets/${id}/audio`,
   /** Follow a generation job; returns a function that stops listening. */
   follow(job: string, on: (e: JobEvent) => void) {

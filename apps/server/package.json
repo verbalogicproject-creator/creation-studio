@@ -12,6 +12,7 @@
     "@hono/node-ws": "^1.2.0",
     "@lyria-studio/core": "*",
     "@lyria-studio/prompt": "*",
-    "hono": "^4.9.0"
+    "hono": "^4.9.0",
+    "@lyria-studio/labs": "*"
   }
 }

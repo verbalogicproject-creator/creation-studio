@@ -237,3 +237,9 @@ canvas.wave { width: 100%; display: block; cursor: pointer; }
   .variants { grid-template-columns: 1fr 1fr; }
   .channel { flex-basis: 118px; }
 }
+
+/* Labs notes under a take: what Gemini heard. */
+.lab-note { grid-column: 1 / -1; border-left: 2px solid var(--amber); padding: 2px 0 2px 10px; font-size: 15px; }
+.lab-note p { margin: 4px 0; max-width: 70ch; }
+.lab-note .dim { color: var(--text-dim); font-size: 14px; }
+.take .score { font-size: 14px; font-stretch: 80%; font-weight: 650; }
