@@ -5,6 +5,8 @@ import {
   MODELS, packs, PROFILES, assetPath, updateAsset,
 } from "@lyria-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@lyria-studio/prompt";
+import { coverArt, describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch, vary } from "@lyria-studio/labs";
+import { duckUnder } from "@lyria-studio/core";
 
 const program = new Command().name("lyria").description("Lyria Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
 const json = () => program.opts().json as boolean;
@@ -97,6 +99,56 @@ program.command("cost").description("Spending").action(() => {
   const s = ledgerSummary();
   out(`Today $${s.today.toFixed(2)} of $${s.dailyCap.toFixed(2)} · all time $${s.total.toFixed(2)}\n${(s.byModel as { model: string; usd: number; calls: number }[]).map((m) => `  ${m.model.padEnd(24)} $${m.usd.toFixed(2)}  ${m.calls} calls`).join("\n")}`, s);
 });
+
+// ---------- Labs ----------
+
+program.command("judge").description("Gemini listens and scores takes against a brief (best first)").argument("<brief>").argument("<ids...>").action(async (brief: string, ids: string[]) => {
+  const v = await judge(ids, brief);
+  out(v.map((x) => `${x.score.toFixed(1)}  ${x.id}  ~${x.bpmEstimate ?? "?"} BPM${x.vocalsHeard ? "  VOCALS" : ""}\n      ${x.fitsBrief}${x.defects.length ? `\n      defects: ${x.defects.join("; ")}` : ""}`).join("\n"), v);
+});
+
+program.command("describe").description("Gemini describes a take and writes a prompt with its musical DNA (also an adherence check)").argument("<id>").action(async (id: string) => {
+  const d = await describe(id);
+  const a = getAsset(id)!;
+  out(`${d.summary}\n${d.genre}, ${d.bpm} BPM, ${d.key}\n${d.instruments.join(", ")}\n${d.structure}\n\nAsked for: ${a.prompt.slice(0, 200)}\nRecreate with: ${d.prompt}`, d);
+});
+
+program.command("vary").description("A new piece with the same DNA as a take (describe → regenerate)").argument("<id>").argument("[how]", "e.g. 'slower, add strings, 2 minutes'", "").option("-m, --model <id>", "", "lyria-3.5").option("-y, --yes").action(async (id: string, how: string, o) => {
+  const r = await vary(id, how, { model: o.model, confirmed: o.yes });
+  out([...r.result.notes, ...r.result.assets.map((a) => `${a.id}  ${a.duration?.toFixed(1)} s  ${a.title}`), ...r.result.errors].join("\n"), r);
+});
+
+program.command("index").description("Embed takes for search by sound (gemini-embedding-2)").action(async () => out(`Indexed ${await indexLibrary()} new takes.`, {}));
+
+program.command("find").description("Search by words, an image, or 'more like' a take").argument("[text]").option("--image <path>").option("--like <id>").option("-n, --limit <n>", "", "8").action(async (text: string | undefined, o) => {
+  await indexLibrary();
+  const r = await semanticSearch({ text, image: o.image, like: o.like }, Number(o.limit));
+  out(r.map((x) => `${x.score.toFixed(3)}  ${x.id}  ${x.asset?.title}`).join("\n"), r);
+});
+
+program.command("score-video").description("Music timed to a video's cuts, keyframes as inspiration, muxed").argument("<video>").argument("<brief>").option("-m, --model <id>", "", "lyria-3.5").option("-y, --yes").action(async (video: string, brief: string, o) => {
+  const r = await scoreVideo(video, brief, { model: o.model, confirmed: o.yes });
+  out(`cuts at ${r.cuts.map((c) => c.toFixed(1)).join(", ")} s\n${r.muxed ?? r.errors.join("\n")}`, r);
+});
+
+program.command("realtime").description("Render Lyria RealTime headlessly into a take").requiredOption("-p, --prompt <text...>", "weighted prompts as 'text:weight'").option("-s, --seconds <n>", "", "30").option("--bpm <n>").option("--density <0-1>").option("--brightness <0-1>").option("--no-drums").option("--title <t>").action(async (o) => {
+  const prompts = (o.prompt as string[]).map((p) => { const [t, w] = p.split(":"); return { text: t, weight: Number(w ?? 1) }; });
+  const config: Record<string, unknown> = {};
+  if (o.bpm) config.bpm = Number(o.bpm);
+  if (o.density) config.density = Number(o.density);
+  if (o.brightness) config.brightness = Number(o.brightness);
+  if (o.drums === false) config.muteDrums = true;
+  const a = await renderRealtime({ prompts, seconds: Number(o.seconds), config, title: o.title });
+  out(`${a.id}  ${a.duration?.toFixed(1)} s  ${assetPath(a)}`, a);
+});
+
+program.command("duck").description("Mix a voice over a music take; the music dips under speech").argument("<id>").argument("<voice-file>").requiredOption("-o, --out <file>").option("--bed-db <n>", "", "-6").action(async (id: string, voice: string, o) => {
+  const a = getAsset(id);
+  if (!a) throw new Error(`No take ${id}`);
+  out(await duckUnder(assetPath(a), voice, o.out, { bedGainDb: Number(o.bedDb) }), {});
+});
+
+program.command("cover").description("Cover art for a take (Nano Banana, ~$0.07)").argument("<id>").action(async (id: string) => out(await coverArt(id), {}));
 
 program.parseAsync().catch((err: Error) => {
   console.error(`lyria: ${err.message}`);

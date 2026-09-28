@@ -1,0 +1,246 @@
+// Labs: combinations of Gemini models that the docs don't describe as features.
+// Each function is small and composable; LABS.md records what was tested and how it went.
+import { execFile } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import {
+  addAsset, assetPath, embeddings, frames, genai, geminiKey, getAsset, listAssets, muxAudioVideo, pcmToFile, probe, record,
+  sceneCuts, setEmbedding, type Asset, type GenerateRequest,
+} from "@lyria-studio/core";
+import { generateSmart, TEXT_MODEL } from "@lyria-studio/prompt";
+import { GoogleGenAI } from "@google/genai";
+
+const run = promisify(execFile);
+const EMBED_MODEL = "gemini-embedding-2";
+const IMAGE_MODEL = "gemini-3.1-flash-image";
+
+/** Audio as a small MP3 (Gemini understanding and embeddings take MP3/WAV; RealTime takes are FLAC). */
+async function audioPart(a: Asset, maxSeconds = 175) {
+  let file = assetPath(a);
+  if (a.mime !== "audio/mpeg" || (a.duration ?? 0) > maxSeconds) {
+    const tmp = path.join(os.tmpdir(), `lyria-${a.id}.mp3`);
+    await run("ffmpeg", ["-v", "error", "-y", "-i", file, "-t", String(maxSeconds), "-ac", "2", "-b:a", "128k", tmp]);
+    file = tmp;
+  }
+  return { mimeType: "audio/mpeg", data: fs.readFileSync(file).toString("base64") };
+}
+
+async function askJson<T>(parts: object[], schema: object): Promise<T> {
+  const r = await genai().models.generateContent({
+    model: TEXT_MODEL,
+    contents: [{ role: "user", parts }],
+    config: { responseMimeType: "application/json", responseSchema: schema },
+  } as never);
+  return JSON.parse((r as { text: string }).text);
+}
+
+// ---------- 1. Gemini as judge (best-of-N) ----------
+
+export type Verdict = { id: string; score: number; fitsBrief: string; defects: string[]; vocalsHeard: boolean; bpmEstimate: number | null };
+
+/** Listen to takes and score each against the brief; returns best first. */
+export async function judge(ids: string[], brief: string): Promise<Verdict[]> {
+  const out: Verdict[] = [];
+  for (const id of ids) {
+    const a = getAsset(id);
+    if (!a) continue;
+    const v = await askJson<Omit<Verdict, "id">>(
+      [
+        { text: `You are a music supervisor. Listen and judge this track against the brief.\nBrief: ${brief}\nScore 0-10 for how well it serves the brief. List concrete defects (vocals where none were wanted, abrupt ending, clipping, busy midrange under a voice, wrong tempo, awkward loop point). Estimate the BPM.` },
+        { inlineData: await audioPart(a) },
+      ],
+      { type: "object", properties: { score: { type: "number" }, fitsBrief: { type: "string" }, defects: { type: "array", items: { type: "string" } }, vocalsHeard: { type: "boolean" }, bpmEstimate: { type: "number", nullable: true } }, required: ["score", "fitsBrief", "defects", "vocalsHeard", "bpmEstimate"] },
+    );
+    out.push({ id, ...v });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+// ---------- 2. Describe, then regenerate (a text bridge for audio conditioning) ----------
+
+export type Description = { summary: string; genre: string; instruments: string[]; bpm: number; key: string; structure: string; texture: string; prompt: string };
+
+/** Gemini listens and writes a Lyria-ready prompt that recreates the piece's musical DNA. */
+export async function describe(id: string): Promise<Description> {
+  const a = getAsset(id);
+  if (!a) throw new Error(`No take ${id}`);
+  return askJson<Description>(
+    [
+      { text: "Listen closely and describe this music in precise production terms: genre, every instrument and its role, tempo, key/mode, harmonic movement, rhythm feel, texture, dynamics and structure with approximate times. Then write a Lyria prompt (genre, instruments, BPM, key, mood, structure; no artist names) that would recreate its musical identity." },
+      { inlineData: await audioPart(a) },
+    ],
+    { type: "object", properties: { summary: { type: "string" }, genre: { type: "string" }, instruments: { type: "array", items: { type: "string" } }, bpm: { type: "number" }, key: { type: "string" }, structure: { type: "string" }, texture: { type: "string" }, prompt: { type: "string" } }, required: ["summary", "genre", "instruments", "bpm", "key", "structure", "texture", "prompt"] },
+  );
+}
+
+/** Variation / extension of a take: describe it, then ask Lyria for a new piece with the same DNA. */
+export async function vary(id: string, how: string, opts: { model?: string; confirmed?: boolean } = {}) {
+  const d = await describe(id);
+  const parent = getAsset(id)!;
+  const prompt = `${d.prompt} ${how}`.trim();
+  const req: GenerateRequest = { model: opts.model ?? "lyria-3.5", prompt, title: `${parent.title} (${how.slice(0, 30) || "variation"})`, project: parent.project ?? undefined, cue: parent.cue ?? undefined, parentId: id, confirmed: opts.confirmed, meta: { lab: "describe-regenerate", description: d } };
+  return { description: d, result: await generateSmart(req, { fallbackModel: "lyria-3-clip-preview" }) };
+}
+
+// ---------- 3. Cross-modal library search (gemini-embedding-2) ----------
+
+async function embed(part: object): Promise<number[]> {
+  const r = await genai().models.embedContent({ model: EMBED_MODEL, contents: [{ parts: [part] }], config: { outputDimensionality: 768 } } as never);
+  return (r as { embeddings: { values: number[] }[] }).embeddings[0].values;
+}
+
+/** Embed every take that has no embedding yet (audio, up to 180 s). Returns how many were added. */
+export async function indexLibrary(): Promise<number> {
+  let n = 0;
+  for (const a of listAssets({ limit: 5000 })) {
+    if (a.hasEmbedding) continue;
+    setEmbedding(a.id, await embed({ inlineData: await audioPart(a) }));
+    n++;
+  }
+  return n;
+}
+
+const cos = (a: ArrayLike<number>, b: ArrayLike<number>) => {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(na * nb) || 1);
+};
+
+/** Search by words, by an image file, or by another take ("more like this"). */
+export async function semanticSearch(q: { text?: string; image?: string; like?: string }, limit = 10) {
+  let vec: number[];
+  if (q.text) vec = await embed({ text: q.text });
+  else if (q.image) vec = await embed({ inlineData: { mimeType: q.image.endsWith(".png") ? "image/png" : "image/jpeg", data: fs.readFileSync(q.image).toString("base64") } });
+  else if (q.like) {
+    const own = embeddings().find((e) => e.id === q.like);
+    if (!own) throw new Error(`Take ${q.like} isn't indexed yet; run indexLibrary first.`);
+    vec = [...own.vec];
+  } else throw new Error("Give text, image or like.");
+  return embeddings()
+    .filter((e) => e.id !== q.like)
+    .map((e) => ({ id: e.id, score: cos(vec, e.vec) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((r) => ({ ...r, asset: getAsset(r.id) }));
+}
+
+// ---------- 4. Score a video to its cuts ----------
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** Timestamped Lyria prompt aligned to the video's scene cuts, keyframes as images; then mux. */
+export async function scoreVideo(video: string, brief: string, opts: { model?: string; confirmed?: boolean; out?: string } = {}) {
+  const { duration } = await probe(video);
+  const cuts = (await sceneCuts(video)).filter((t) => t > 1 && t < duration - 1);
+  const bounds = [0, ...cuts, duration];
+  const keyTimes = bounds.slice(0, -1).map((t, i) => (t + bounds[i + 1]) / 2).slice(0, 10);
+  const imgs = await frames(video, keyTimes, path.join(os.tmpdir(), `lyria-frames-${Date.now()}`));
+  const sections = bounds.slice(0, -1).map((t, i) => `[${mmss(t)}-${mmss(bounds[i + 1])}] section ${i + 1}: follow picture ${Math.min(i, imgs.length - 1) + 1}`);
+  const prompt = `${brief} Music for a ${Math.round(duration)}-second video, changing exactly at its cuts. ${sections.join(". ")}. End cleanly at ${mmss(duration)}. Instrumental only, no vocals.`;
+  const r = await generateSmart({ model: opts.model ?? "lyria-3.5", prompt, images: imgs.map((p) => ({ path: p })), title: `Score: ${path.basename(video)}`, confirmed: opts.confirmed, meta: { lab: "video-score", video, cuts } });
+  const take = r.assets[0];
+  let muxed: string | null = null;
+  if (take) {
+    // Lyria may ignore short target lengths (lyria-3.5 wrote ~116 s for a 12 s video), so the
+    // music is always cut to the picture with a short fade-out before muxing.
+    const fitted = path.join(os.tmpdir(), `lyria-fit-${take.id}.m4a`);
+    const fade = Math.min(1.5, duration / 4);
+    await run("ffmpeg", ["-v", "error", "-y", "-i", assetPath(take), "-t", String(duration), "-af", `afade=t=out:st=${duration - fade}:d=${fade}`, "-c:a", "aac", fitted]);
+    muxed = await muxAudioVideo(video, fitted, opts.out ?? video.replace(/\.[a-z0-9]+$/i, ".scored.mp4"));
+  }
+  return { cuts, prompt, take, muxed, notes: r.notes, errors: r.errors };
+}
+
+// ---------- 5. Headless RealTime renders, and pseudo-stems ----------
+
+export type RtRender = { prompts: { text: string; weight: number }[]; config?: Record<string, unknown>; seconds: number; title?: string; project?: string };
+
+/** Render N seconds of Lyria RealTime without a browser and store it as a take (FLAC). */
+export async function renderRealtime(r: RtRender): Promise<Asset> {
+  const ai = new GoogleGenAI({ apiKey: geminiKey(), apiVersion: "v1alpha" });
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  const target = r.seconds * 48000 * 4;
+  await new Promise<void>(async (resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("RealTime render timed out")), (r.seconds + 60) * 1000);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const session: any = await ai.live.music.connect({
+      model: "models/lyria-realtime-exp",
+      callbacks: {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onmessage: (m: any) => {
+          for (const c of m.serverContent?.audioChunks ?? []) {
+            const b = Buffer.from(c.data, "base64");
+            chunks.push(b);
+            bytes += b.length;
+          }
+          if (bytes >= target) {
+            clearTimeout(timer);
+            try { session.stop(); session.close(); } catch { /* closing */ }
+            resolve();
+          }
+        },
+        onerror: (e: ErrorEvent) => reject(new Error(e.message ?? "RealTime error")),
+      },
+    }).catch(reject);
+    await session.setWeightedPrompts({ weightedPrompts: r.prompts });
+    if (r.config) await session.setMusicGenerationConfig({ musicGenerationConfig: r.config });
+    session.play();
+  });
+  const tmp = path.join(os.tmpdir(), `lyria-rt-${Date.now()}.pcm`);
+  fs.writeFileSync(tmp, Buffer.concat(chunks).subarray(0, target));
+  const flac = tmp.replace(/\.pcm$/, ".flac");
+  await pcmToFile(tmp, flac);
+  const asset = await addAsset({ model: "lyria-realtime-exp", kind: "realtime", title: r.title ?? r.prompts.map((p) => p.text).join(" + "), prompt: JSON.stringify(r.prompts), audio: fs.readFileSync(flac), ext: "flac", mime: "audio/flac", project: r.project, meta: { config: r.config, lab: "headless-realtime" } });
+  fs.rmSync(tmp, { force: true });
+  fs.rmSync(flac, { force: true });
+  return asset;
+}
+
+/**
+ * Hypothesis: with the same seed and prompts, RealTime renders the same music, so passes with
+ * bass/drums muted or isolated line up as stems. Renders three passes and measures how well the
+ * "full" pass correlates with (music-only + bass-and-drums-only) to report whether it worked.
+ */
+export async function pseudoStems(prompts: RtRender["prompts"], seconds = 20, seed = 424242) {
+  const base = { seed, bpm: 90, temperature: 0.8 };
+  const full = await renderRealtime({ prompts, seconds, config: base, title: "stem: full" });
+  const music = await renderRealtime({ prompts, seconds, config: { ...base, muteBass: true, muteDrums: true }, title: "stem: no bass, no drums" });
+  const rhythm = await renderRealtime({ prompts, seconds, config: { ...base, onlyBassAndDrums: true }, title: "stem: bass and drums" });
+  const pcm = async (a: Asset) => {
+    const { stdout } = await run("ffmpeg", ["-v", "error", "-i", assetPath(a), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
+    const b = stdout as unknown as Buffer;
+    return Int16Array.from({ length: b.length / 2 }, (_, i) => b.readInt16LE(i * 2));
+  };
+  const [f, m, r] = await Promise.all([pcm(full), pcm(music), pcm(rhythm)]);
+  const n = Math.min(f.length, m.length, r.length);
+  const sum = Float32Array.from({ length: n }, (_, i) => m[i] + r[i]);
+  const corr = cos(f.subarray(0, n), sum);
+  return { full, music, rhythm, correlation: Number(corr.toFixed(3)), works: corr > 0.6 };
+}
+
+// ---------- 6. Cover art ----------
+
+/** A small square cover image for a take, from its prompt (Nano Banana, ~$0.07). */
+export async function coverArt(id: string): Promise<string> {
+  const a = getAsset(id);
+  if (!a) throw new Error(`No take ${id}`);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const i: any = await genai().interactions.create({
+    model: IMAGE_MODEL,
+    input: `An abstract album cover, no text or lettering, flat printmaking style, evoking this music: ${a.prompt.slice(0, 600)}`,
+    store: false,
+    response_format: { type: "image", aspect_ratio: "1:1", image_size: "1K" },
+  } as never);
+  if (!i.output_image?.data) throw new Error("No image returned");
+  const out = path.join(path.dirname(assetPath(a)), "cover.png");
+  fs.writeFileSync(out, Buffer.from(i.output_image.data, "base64"));
+  record(IMAGE_MODEL, 0.067, id, "cover art");
+  return out;
+}

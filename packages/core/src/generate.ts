@@ -48,7 +48,8 @@ async function once(req: GenerateRequest) {
     : req.prompt;
   const response_format = req.format === "wav" && m.formats.includes("wav") ? { type: "audio", mime_type: "audio/wav" } : undefined;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const interaction: any = await genai().interactions.create({ model: m.id, input, ...(response_format ? { response_format } : {}) } as never);
+  // store: false keeps prompts, reference images and results off Google's side (as for images).
+  const interaction: any = await genai().interactions.create({ model: m.id, input, store: false, ...(response_format ? { response_format } : {}) } as never);
   const audio = interaction.output_audio;
   if (!audio?.data) throw new Error(`No audio returned${interaction.output_text ? `: ${interaction.output_text.slice(0, 200)}` : ""}`);
   // Text blocks hold lyrics and/or a JSON description of the structure.
