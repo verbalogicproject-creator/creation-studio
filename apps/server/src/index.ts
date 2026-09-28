@@ -1,0 +1,166 @@
+// Lyria Studio server: the JSON API, job progress (SSE), audio streaming and the RealTime
+// relay. The API key stays here. By default only this device may call it; set LYRIA_TOKEN
+// (and LYRIA_HOST=0.0.0.0) to deploy it behind a bearer token.
+import fs from "node:fs";
+import path from "node:path";
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { createNodeWebSocket } from "@hono/node-ws";
+import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
+import {
+  assetPath, budget, deleteAsset, discoverModels, estimate, exportAsset, getAsset, ledgerSummary, listAssets, makeLoop,
+  MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
+} from "@lyria-studio/core";
+import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@lyria-studio/prompt";
+import { jobStream, startJob } from "./jobs.ts";
+import { realtimeSocket } from "./realtime.ts";
+
+const PORT = Number(process.env.LYRIA_PORT ?? 5174);
+const HOST = process.env.LYRIA_HOST ?? "127.0.0.1";
+const TOKEN = process.env.LYRIA_TOKEN;
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
+const app = new Hono();
+const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
+
+// Access: loopback only, unless a token is configured (deployment).
+app.use("/api/*", async (c, next) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ip = (c.env as any)?.incoming?.socket?.remoteAddress ?? "";
+  if (TOKEN) {
+    const auth = c.req.header("authorization") ?? `Bearer ${c.req.query("token") ?? ""}`;
+    if (auth !== `Bearer ${TOKEN}`) return c.json({ error: "Sign in with the studio token." }, 401);
+  } else if (!LOOPBACK.has(ip)) {
+    return c.json({ error: "Lyria Studio only accepts requests from this device. Set LYRIA_TOKEN to allow others." }, 403);
+  }
+  await next();
+});
+
+app.onError((err, c) => c.json({ error: err.message }, 400));
+
+app.get("/api/models", async (c) => {
+  const discovery = await discoverModels().catch(() => null);
+  return c.json({ models: Object.values(MODELS), discovery, scales: SCALES, profiles: Object.values(PROFILES), budget });
+});
+
+app.get("/api/presets", (c) => c.json(packs().map((p) => ({ ...p, cues: p.cues.map((cue) => ({ ...cue, prompt: cuePrompt(p, cue) })) }))));
+app.get("/api/projects", (c) => c.json(projects()));
+
+app.post("/api/prompt/craft", async (c) => {
+  const b = await c.req.json<{ brief: string; variants?: number; model?: string; pack?: string; loop?: boolean; lengthSeconds?: number }>();
+  const model = b.model ?? "lyria-3-clip-preview";
+  const pack = b.pack ? packs().find((p) => p.pack === b.pack) : undefined;
+  const specs = await craftSpecs(b.brief, { variants: b.variants, pack, loop: b.loop, lengthSeconds: b.lengthSeconds });
+  return c.json(specs.map((spec) => {
+    const prompt = renderPrompt(spec, model);
+    return { spec, prompt, realtime: renderRealtime(spec), lint: lint(prompt, model, { instrumental: spec.instrumental }) };
+  }));
+});
+
+app.post("/api/prompt/lint", async (c) => {
+  const b = await c.req.json<{ prompt: string; model: string }>();
+  return c.json(lint(b.prompt, b.model, { instrumental: /instrumental/i.test(b.prompt) }));
+});
+
+app.post("/api/estimate", async (c) => {
+  const b = await c.req.json<{ model: string; takes?: number }>();
+  const e = estimate(b.model, b.takes ?? 1);
+  const s = ledgerSummary();
+  return c.json({ ...e, needsConfirm: e.usd > budget.confirmAboveUsd, leftToday: Math.max(0, s.dailyCap - s.today) });
+});
+
+app.post("/api/generate", async (c) => {
+  const b = await c.req.json();
+  const id = startJob(b, b.fallbackModel ?? "lyria-3-clip-preview");
+  return c.json({ job: id });
+});
+
+app.get("/api/jobs/:id/events", (c) => {
+  const job = jobStream(c.req.param("id"));
+  if (!job) return c.json({ error: "No such job (it may have finished more than 10 minutes ago)." }, 404);
+  return streamSSE(c, async (stream) => {
+    for (const e of job.events) await stream.writeSSE({ data: JSON.stringify(e) });
+    if (job.done) return;
+    await new Promise<void>((resolve) => {
+      const on = async (e: { type: string }) => {
+        await stream.writeSSE({ data: JSON.stringify(e) });
+        if (e.type === "done") {
+          job.bus.off("event", on);
+          resolve();
+        }
+      };
+      job.bus.on("event", on);
+      stream.onAbort(() => {
+        job.bus.off("event", on);
+        resolve();
+      });
+    });
+  });
+});
+
+app.get("/api/assets", (c) => {
+  const q = c.req.query();
+  return c.json(listAssets({ project: q.project, cue: q.cue, kind: q.kind, model: q.model, text: q.q, favorite: q.favorite === "1", limit: Number(q.limit ?? 100) }));
+});
+
+app.get("/api/assets/:id", (c) => {
+  const a = getAsset(c.req.param("id"));
+  return a ? c.json(a) : c.json({ error: "Not found" }, 404);
+});
+
+app.patch("/api/assets/:id", async (c) => c.json(updateAsset(c.req.param("id"), await c.req.json())));
+app.delete("/api/assets/:id", (c) => (deleteAsset(c.req.param("id")), c.json({ ok: true })));
+
+// Audio with HTTP range support, so the browser can seek.
+app.get("/api/assets/:id/audio", (c) => {
+  const a = getAsset(c.req.param("id"));
+  if (!a) return c.json({ error: "Not found" }, 404);
+  const file = assetPath(a);
+  const size = fs.statSync(file).size;
+  const range = c.req.header("range");
+  const headers: Record<string, string> = { "Content-Type": a.mime, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=31536000, immutable" };
+  if (range) {
+    const [s, e] = range.replace("bytes=", "").split("-");
+    const start = Number(s);
+    const end = e ? Number(e) : size - 1;
+    return new Response(fs.createReadStream(file, { start, end }) as never, { status: 206, headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
+  }
+  return new Response(fs.createReadStream(file) as never, { headers: { ...headers, "Content-Length": String(size) } });
+});
+
+// Waveform envelope, cached beside the file.
+app.get("/api/assets/:id/peaks", async (c) => {
+  const a = getAsset(c.req.param("id"));
+  if (!a) return c.json({ error: "Not found" }, 404);
+  const cache = path.join(path.dirname(assetPath(a)), "peaks.json");
+  if (!fs.existsSync(cache)) fs.writeFileSync(cache, JSON.stringify(await peaks(assetPath(a), 480)));
+  return c.body(fs.readFileSync(cache, "utf8"), 200, { "Content-Type": "application/json", "Cache-Control": "private, max-age=31536000" });
+});
+
+app.post("/api/assets/:id/loop", async (c) => {
+  const a = getAsset(c.req.param("id"));
+  if (!a) return c.json({ error: "Not found" }, 404);
+  const b = await c.req.json<{ crossfade?: number }>().catch(() => ({ crossfade: 2 }));
+  return c.json({ file: await makeLoop(assetPath(a), b.crossfade ?? 2) });
+});
+
+app.post("/api/assets/:id/export", async (c) => {
+  const b = await c.req.json<{ to: string; profile?: string; loop?: number; name?: string }>();
+  const to = b.to.startsWith("~") ? path.join(process.env.HOME ?? "", b.to.slice(1)) : b.to;
+  return c.json(await exportAsset(c.req.param("id"), { ...b, to }));
+});
+
+app.get("/api/cost", (c) => c.json(ledgerSummary()));
+
+app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
+
+// The built web app (apps/web/dist) in production; Vite serves it in development.
+const webDist = path.join(repoRoot, "apps/web/dist");
+if (fs.existsSync(webDist)) {
+  app.use("/*", serveStatic({ root: path.relative(process.cwd(), webDist) }));
+  app.get("*", (c) => c.html(fs.readFileSync(path.join(webDist, "index.html"), "utf8")));
+}
+
+const server = serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (i) => console.log(`Lyria Studio API on http://${HOST}:${i.port}${TOKEN ? " (token required)" : " (this device only)"}`));
+injectWebSocket(server);

@@ -1,0 +1,9 @@
+{
+  "name": "Lyria Studio",
+  "short_name": "Lyria",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#33404a",
+  "theme_color": "#33404a",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

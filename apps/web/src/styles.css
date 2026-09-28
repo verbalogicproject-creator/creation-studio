@@ -1,0 +1,239 @@
+/* Lyria Studio: "the console and the scribble strip".
+   Panels are console slate; labels are masking tape written in marker; amber means signal,
+   tally red means recording or spending money. Fader caps carry channel identity. */
+
+:root {
+  --slate: #33404a;         /* console panel */
+  --slate-deep: #2a353d;    /* recesses, wells, channel gutters */
+  --slate-lift: #3d4b56;    /* raised faceplates */
+  --seam: #232c33;          /* panel seams */
+  --alu: #c5cbcf;           /* brushed aluminium: knobs, buttons */
+  --alu-dim: #8e979d;
+  --tape: #e6d6a2;          /* masking tape: scribble strips only */
+  --tape-shadow: #b9a978;
+  --ink: #1f2a33;           /* marker on tape */
+  --amber: #f2b33d;         /* signal, level, playhead */
+  --tally: #e0452b;         /* recording / costs money */
+  --text: #e9ecee;
+  --text-dim: #a9b4bc;
+  --cap-red: #d9483b;
+  --cap-yellow: #e8c547;
+  --cap-blue: #4a7fc1;
+  --cap-white: #eef0f1;
+  --cap-green: #5ba67a;
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --marker: 'Permanent Marker', 'Comic Sans MS', cursive;
+  --gutter: 16px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--slate); color: var(--text); }
+
+body {
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  /* Fine horizontal grain, like brushed paint on a steel panel. */
+  background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 1.2%) 0 1px, transparent 1px 3px);
+  min-height: 100dvh;
+}
+
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Layout ---------- */
+
+.shell { max-width: 980px; margin: 0 auto; padding: 0 var(--gutter) calc(150px + env(safe-area-inset-bottom)); }
+
+.masthead { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 0 10px; gap: 12px; }
+.masthead h1 {
+  margin: 0; font-size: 22px; font-weight: 700; font-stretch: 75%; letter-spacing: 0.01em;
+}
+.masthead .budget { font-size: 14px; color: var(--text-dim); font-stretch: 85%; }
+.masthead .budget b { color: var(--amber); font-weight: 600; }
+
+/* Console type: condensed, engraved-looking headings in sentence case. */
+.engraved { font-stretch: 72%; font-weight: 650; font-size: 15px; color: var(--text-dim); letter-spacing: 0.02em; margin: 26px 0 10px; }
+.page-title { font-stretch: 70%; font-weight: 750; font-size: clamp(34px, 9vw, 58px); line-height: 0.95; margin: 8px 0 6px; letter-spacing: -0.01em; }
+.lede { color: var(--text-dim); max-width: 60ch; margin: 0 0 18px; }
+
+/* A recessed well: where things go into the console. */
+.well {
+  background: var(--slate-deep); border: 1px solid var(--seam); border-radius: 6px;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 35%);
+}
+
+/* ---------- The scribble strip (masking tape) ---------- */
+
+.tape {
+  --tilt: -0.8deg;
+  display: inline-block; position: relative;
+  padding: 4px 14px 3px; background: var(--tape); color: var(--ink);
+  font-family: var(--marker); font-size: 17px; line-height: 1.25;
+  transform: rotate(var(--tilt));
+  /* Torn ends */
+  clip-path: polygon(0 8%, 3% 0, 97% 4%, 100% 0, 99% 50%, 100% 96%, 96% 100%, 4% 94%, 0 100%, 1% 50%);
+  box-shadow: 0 1px 0 var(--tape-shadow);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tape.small { font-size: 14px; padding: 2px 10px 1px; }
+.tape.big { font-size: clamp(22px, 6vw, 30px); padding: 6px 18px 4px; }
+.tape:nth-of-type(3n+2) { --tilt: 0.6deg; }
+.tape:nth-of-type(3n) { --tilt: -0.3deg; }
+
+/* ---------- Buttons and controls ---------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(#d3d8db, var(--alu)); color: var(--ink); border: 1px solid #7d868c;
+  box-shadow: 0 2px 0 #697278, inset 0 1px 0 rgb(255 255 255 / 60%);
+  font-weight: 650; font-stretch: 85%;
+}
+.btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #697278; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--alu-dim); box-shadow: none; }
+.btn.spend { background: linear-gradient(#ea5a41, var(--tally)); color: #fff; border-color: #8f2a19; box-shadow: 0 2px 0 #8f2a19, inset 0 1px 0 rgb(255 255 255 / 30%); }
+.btn .price { font-weight: 500; opacity: 0.85; }
+.btn.small { min-height: 36px; padding: 0 10px; font-size: 14px; }
+
+.field { display: grid; gap: 6px; margin: 12px 0; }
+.field label { font-stretch: 80%; color: var(--text-dim); font-size: 14px; }
+.input, .select, .textarea {
+  width: 100%; background: var(--slate-deep); color: var(--text); border: 1px solid var(--seam); border-radius: 4px;
+  padding: 10px 12px; box-shadow: inset 0 2px 4px rgb(0 0 0 / 30%);
+}
+.textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+
+/* The brief: a big line on a track sheet. */
+.brief {
+  width: 100%; border: 0; border-bottom: 2px solid var(--alu-dim); background: transparent; color: var(--text);
+  font-size: clamp(22px, 5.5vw, 30px); font-stretch: 80%; font-weight: 500; line-height: 1.25; padding: 8px 0; resize: none;
+}
+.brief::placeholder { color: #6f7c86; }
+.brief:focus { outline: none; border-bottom-color: var(--amber); }
+
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  min-height: 38px; padding: 0 12px; border-radius: 3px; border: 1px solid var(--alu-dim); background: transparent;
+  cursor: pointer; font-stretch: 85%; color: var(--text);
+}
+.chip[aria-pressed='true'] { background: var(--alu); color: var(--ink); border-color: var(--alu); }
+
+/* Rotary knob */
+.knob { display: grid; justify-items: center; gap: 4px; width: 76px; user-select: none; touch-action: none; }
+.knob svg { width: 56px; height: 56px; cursor: grab; }
+.knob .val { font-size: 13px; color: var(--amber); font-stretch: 80%; }
+.knob .name { font-size: 12px; color: var(--text-dim); font-stretch: 75%; }
+
+/* ---------- Channel strips (RealTime mixer) ---------- */
+
+.console { display: flex; gap: 8px; overflow-x: auto; padding: 12px 8px 16px; scroll-snap-type: x mandatory; }
+.channel {
+  flex: 0 0 104px; scroll-snap-align: start; display: grid; grid-template-rows: auto 1fr auto auto; gap: 10px; justify-items: center;
+  padding: 10px 6px 12px; background: var(--slate-lift); border: 1px solid var(--seam); border-radius: 5px; min-height: 380px;
+}
+.channel .tape { width: 96px; text-align: center; font-size: 14px; white-space: normal; line-height: 1.1; min-height: 38px; display: grid; place-items: center; }
+.fader { position: relative; width: 44px; height: 220px; }
+.fader .slot { position: absolute; left: 50%; top: 6px; bottom: 6px; width: 6px; transform: translateX(-50%); background: #151b20; border-radius: 3px; box-shadow: inset 0 1px 2px #000; }
+.fader .ticks { position: absolute; inset: 6px 0; background: repeating-linear-gradient(to bottom, var(--alu-dim) 0 1px, transparent 1px 22px); mask: linear-gradient(to right, #000 0 10px, transparent 10px 34px, #000 34px); opacity: 0.6; }
+.fader .cap {
+  position: absolute; left: 50%; width: 40px; height: 26px; transform: translate(-50%, 50%); border-radius: 3px;
+  background: var(--cap, var(--cap-white)); box-shadow: 0 3px 4px rgb(0 0 0 / 45%), inset 0 -3px 0 rgb(0 0 0 / 25%), inset 0 2px 0 rgb(255 255 255 / 35%);
+  cursor: grab; touch-action: none;
+}
+.fader .cap::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: rgb(0 0 0 / 55%); }
+.channel .weight { font-size: 13px; color: var(--amber); font-stretch: 80%; }
+.channel .x { font-size: 13px; color: var(--text-dim); background: none; border: 0; cursor: pointer; min-height: 32px; }
+
+/* LED ladder meter: amber segments, tally red at the top. */
+.meter { display: flex; flex-direction: column-reverse; gap: 2px; width: 8px; height: 100%; }
+.meter i { flex: 1; background: #20282e; border-radius: 1px; }
+.meter i.on { background: var(--amber); box-shadow: 0 0 6px rgb(242 179 61 / 55%); }
+.meter i.hot.on { background: var(--tally); box-shadow: 0 0 6px rgb(224 69 43 / 60%); }
+.meter.horizontal { flex-direction: row; width: 100%; height: 8px; }
+
+/* ---------- Takes (library rows) ---------- */
+
+.takes { display: grid; gap: 10px; }
+.take {
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center;
+  padding: 12px; background: var(--slate-lift); border: 1px solid var(--seam); border-radius: 5px;
+}
+.take .play {
+  width: 48px; height: 48px; border-radius: 50%; border: 1px solid #7d868c; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #e3e7ea, var(--alu) 55%, #99a2a8); color: var(--ink);
+  display: grid; place-items: center; grid-row: span 2;
+}
+.take .play[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--amber); }
+.take .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+.take .meta { font-size: 13px; color: var(--text-dim); font-stretch: 85%; }
+.take .wave { grid-column: 1 / -1; height: 54px; }
+.take .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.stars { display: inline-flex; gap: 2px; }
+.stars button { background: none; border: 0; padding: 4px 2px; cursor: pointer; color: var(--alu-dim); font-size: 18px; line-height: 1; }
+.stars button.on { color: var(--amber); }
+
+canvas.wave { width: 100%; display: block; cursor: pointer; }
+
+/* ---------- Variants (Create) ---------- */
+
+.variants { display: grid; gap: 14px; }
+.variant { padding: 14px; border-left: 4px solid var(--cap, var(--cap-white)); background: var(--slate-lift); border-radius: 0 5px 5px 0; }
+.variant .facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; font-size: 14px; color: var(--text-dim); font-stretch: 85%; }
+.variant .facts b { color: var(--text); font-weight: 600; }
+.variant .sections { display: flex; gap: 3px; margin: 10px 0; height: 26px; }
+.variant .sections span { flex: var(--w) 1 0; background: var(--slate-deep); border-top: 3px solid var(--cap, var(--alu)); font-size: 11px; font-stretch: 75%; color: var(--text-dim); padding: 2px 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lint { font-size: 14px; margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--alu-dim); color: var(--text-dim); }
+.lint.error { border-color: var(--tally); color: #f4b3a6; }
+.lint.warn { border-color: var(--amber); }
+
+.notice { padding: 10px 12px; border-left: 3px solid var(--amber); background: var(--slate-deep); margin: 12px 0; font-size: 15px; }
+.notice.error { border-color: var(--tally); }
+.empty { padding: 28px 0; color: var(--text-dim); }
+
+/* ---------- Transport (bottom navigation) and mini player ---------- */
+
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding-bottom: env(safe-area-inset-bottom); background: linear-gradient(to bottom, #2c373f, #232c33); border-top: 1px solid #131a1f; box-shadow: 0 -6px 18px rgb(0 0 0 / 35%); }
+.player { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px var(--gutter) 6px; max-width: 980px; margin: 0 auto; border-bottom: 1px solid #1a2127; }
+.player .tape { font-size: 13px; max-width: 46vw; }
+.player .time { font-size: 13px; color: var(--amber); }
+.transport { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 980px; margin: 0 auto; }
+.transport button {
+  background: none; border: 0; color: var(--text-dim); display: grid; justify-items: center; gap: 2px;
+  padding: 8px 0 10px; min-height: 58px; cursor: pointer; font-size: 12px; font-stretch: 80%;
+}
+.transport button svg { width: 24px; height: 24px; }
+.transport button[aria-current='page'] { color: var(--text); }
+.transport button[aria-current='page'] .lamp { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.transport .lamp { width: 18px; height: 3px; border-radius: 2px; background: #1a2127; }
+
+/* ---------- Studio page ---------- */
+
+.rt-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.rec-lamp { width: 12px; height: 12px; border-radius: 50%; background: #4a2019; }
+.rec-lamp.on { background: var(--tally); box-shadow: 0 0 10px var(--tally); animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.knobs { display: flex; flex-wrap: wrap; gap: 10px 4px; }
+.morph { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 14px 0; }
+.morph input[type='range'] { width: 100%; accent-color: var(--amber); }
+.scope { height: 64px; width: 100%; }
+
+/* ---------- Costs ---------- */
+
+.ledger-bar { display: grid; grid-template-columns: 110px 1fr 70px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; font-stretch: 85%; }
+.ledger-bar .fill { height: 10px; background: var(--amber); border-radius: 1px; }
+.big-number { font-size: clamp(44px, 12vw, 72px); font-weight: 700; font-stretch: 70%; line-height: 1; }
+
+@media (min-width: 760px) {
+  .variants { grid-template-columns: 1fr 1fr; }
+  .channel { flex-basis: 118px; }
+}

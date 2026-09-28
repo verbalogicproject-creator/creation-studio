@@ -1,0 +1,60 @@
+// Thin client for the studio server. Types mirror packages/core.
+
+export type Asset = {
+  id: string; created: string; model: string; kind: 'clip' | 'pro' | 'realtime' | 'derived';
+  project: string | null; preset: string | null; cue: string | null; title: string; brief: string | null; prompt: string;
+  lyrics: string | null; structure: unknown; mime: string; duration: number | null; sampleRate: number | null;
+  loudness: number | null; bpm: number | null; key: string | null; tags: string[]; rating: number; favorite: boolean; cost: number;
+  meta: Record<string, unknown>;
+}
+export type Model = { id: string; name: string; kind: 'clip' | 'pro' | 'realtime'; legacy?: boolean; seconds: number | null; usdPerCall: number | null; bestFor: string; images: number; timestamps: boolean }
+export type ModelsResponse = { models: Model[]; discovery: { usable: string[]; missing: string[]; unknown: string[] } | null; scales: string[]; profiles: { id: string; label: string }[]; budget: { dailyUsd: number; confirmAboveUsd: number } }
+export type Cue = { id: string; title: string; model: 'clip' | 'pro'; prompt: string; brief?: string; profile?: string; loop?: number }
+export type Pack = { pack: string; label: string; description?: string; rules?: { instrumental?: boolean; guidance?: string }; cues: Cue[] }
+export type Spec = { title: string; genre: string; instruments: string[]; bpm: number; key: string; mood: string[]; instrumental: boolean; lengthSeconds: number; sections: { from: string; to: string; label: string; description: string }[]; avoid: string[]; notes: string }
+export type Lint = { level: 'error' | 'warn' | 'tip'; message: string }
+export type Variant = { spec: Spec; prompt: string; realtime: { weightedPrompts: { text: string; weight: number }[]; config: Record<string, number> }; lint: Lint[] }
+export type Estimate = { calls: number; usd: number; needsConfirm: boolean; leftToday: number }
+export type Ledger = { today: number; total: number; dailyCap: number; byDay: { day: string; usd: number; calls: number }[]; byModel: { model: string; usd: number; calls: number }[] }
+export type JobEvent = { type: 'start' | 'take' | 'error' | 'note' | 'done'; take?: number; asset?: Asset; message?: string }
+
+async function call<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  const r = await fetch(`/api${path}`, {
+    ...init,
+    headers: init?.json !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
+  })
+  const data = await r.json().catch(() => ({ error: `The studio server answered ${r.status}.` }))
+  if (!r.ok) throw new Error(data.error ?? r.statusText)
+  return data as T
+}
+
+export const api = {
+  models: () => call<ModelsResponse>('/models'),
+  presets: () => call<Pack[]>('/presets'),
+  craft: (b: { brief: string; variants?: number; model: string; pack?: string; loop?: boolean }) => call<Variant[]>('/prompt/craft', { method: 'POST', json: b }),
+  lint: (prompt: string, model: string) => call<Lint[]>('/prompt/lint', { method: 'POST', json: { prompt, model } }),
+  estimate: (model: string, takes: number) => call<Estimate>('/estimate', { method: 'POST', json: { model, takes } }),
+  generate: (b: Record<string, unknown>) => call<{ job: string }>('/generate', { method: 'POST', json: b }),
+  assets: (q: Record<string, string> = {}) => call<Asset[]>(`/assets?${new URLSearchParams(q)}`),
+  update: (id: string, patch: Partial<Asset>) => call<Asset>(`/assets/${id}`, { method: 'PATCH', json: patch }),
+  remove: (id: string) => call<{ ok: boolean }>(`/assets/${id}`, { method: 'DELETE' }),
+  exportTo: (id: string, b: { to: string; profile: string; loop?: number }) => call<{ file: string; lufs: number; duration: number }>(`/assets/${id}/export`, { method: 'POST', json: b }),
+  peaks: (id: string) => call<number[]>(`/assets/${id}/peaks`),
+  cost: () => call<Ledger>('/cost'),
+  audioUrl: (id: string) => `/api/assets/${id}/audio`,
+  /** Follow a generation job; returns a function that stops listening. */
+  follow(job: string, on: (e: JobEvent) => void) {
+    const es = new EventSource(`/api/jobs/${job}/events`)
+    es.onmessage = (m) => {
+      const e = JSON.parse(m.data) as JobEvent
+      on(e)
+      if (e.type === 'done') es.close()
+    }
+    es.onerror = () => es.close()
+    return () => es.close()
+  },
+}
+
+export const money = (usd: number) => `$${usd.toFixed(2)}`
+export const secs = (s: number | null) => (s == null ? '' : s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : `${Math.round(s)} s`)
