@@ -1,0 +1,1 @@
+{ "name": "@lyria-studio/cli", "private": true, "type": "module", "bin": { "lyria": "./bin/lyria" }, "dependencies": { "@lyria-studio/core": "*", "@lyria-studio/prompt": "*", "commander": "^14.0.0" } }

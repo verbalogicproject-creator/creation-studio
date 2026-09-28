@@ -1,0 +1,43 @@
+pack: parents
+label: Arrivals (parents story)
+description: Music for "Arrivals", the illustrated story for the author's parents. The voice always wins; the kitchen table stays silent; no sentimental swells.
+rules:
+  instrumental: true
+  guidance: >-
+    Never tell the listener what to feel. No choirs, no triumphant swells, no tragedy clichés,
+    nothing imitating sacred or Holocaust music. Grief may be audible but never in control.
+  defaults:
+    profile: bed
+    loop: 2
+cues:
+  - id: arrival
+    title: "Arrival (beats 1–4)"
+    model: clip
+    profile: bed
+    loop: 2
+    brief: A warm, open morning bed under the parents' careers and arrivals. Loops under narration.
+    prompt: Gentle acoustic chamber music at 70 BPM in G major. Nylon-string guitar picking, a soft viola line, light hand percussion like a distant bus rolling, morning air. Warm, open, unhurried and hopeful, evenly paced with no big changes so it can loop under a voice. Instrumental only, no vocals.
+  - id: ending-motif
+    title: "Ending motif (beat 8)"
+    model: pro
+    profile: bed
+    brief: One soft piano motif for the two requests and the name card; it returns faintly.
+    prompt: >-
+      Gentle ambient neoclassical closing cue, instrumental only, no vocals. 66 BPM, open fifths, soft piano,
+      nylon-string guitar harmonics, quiet sea-like filtered noise, and one warm sustained viola.
+      [0:00-0:10] sparse uncertainty. [0:10-0:20] a stable four-note motif. [0:20-0:40] wider light,
+      the motif returns once, quieter. [0:40-0:50] soft unresolved ending. Grief remains audible,
+      but it no longer controls the whole soundscape. No sentimental swell, no choir, no forced happy ending.
+  - id: prologue-brazil
+    title: "Prologue: Brazil (planned)"
+    model: clip
+    profile: bed
+    loop: 2
+    brief: A bed for the planned prologue about Brazil and the author's origins. Respectful, not exoticising.
+    prompt: Quiet Brazilian-inflected acoustic music at 72 BPM in E minor. Solo nylon-string guitar with soft bossa-style harmonies but no drums, a distant rainforest-like air texture, a few gentle marimba notes. Tender and curious, never touristy. Instrumental only, no vocals.
+  - id: the-room-narrows
+    title: "The room narrows (witness book, optional)"
+    model: clip
+    profile: bed
+    brief: For the private witness book only, if the author ever wants music there.
+    prompt: Minimal electro-acoustic ambient score, instrumental only, no vocals. 62 BPM, D minor, intimate and restrained. Felt piano plays two unresolved notes; low bowed cello harmonics and a nearly inaudible room tone slowly narrow the stereo field. At 18 seconds, remove the low pulse and leave one clear breath of silence. The feeling is fear inside an ordinary family conversation, not physical danger. No horror drones.

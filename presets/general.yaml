@@ -1,0 +1,51 @@
+pack: general
+label: General
+description: Starting points for everyday projects. Every prompt follows Google's guidance (genre, instruments, tempo, key, mood, structure).
+rules:
+  instrumental: true
+cues:
+  - id: podcast-intro
+    title: Podcast intro
+    model: clip
+    profile: podcast
+    brief: A short, confident intro sting for a talk podcast.
+    prompt: Modern indie-electronic podcast intro, 110 BPM in F major. Clean muted guitar plucks, warm analog synth bass, light brushed drums, a bright two-note hook that resolves by 0:20 and leaves room for a voice. Confident and friendly. Instrumental only, no vocals.
+  - id: study-lofi
+    title: Lo-fi study loop
+    model: clip
+    profile: bed
+    loop: 2
+    brief: A loopable lo-fi bed for focus.
+    prompt: Lo-fi hip hop at 78 BPM in D minor. Dusty Rhodes chords, soft vinyl crackle, a relaxed boom-bap beat with a round upright bass. Steady and unhurried, no big changes so it loops cleanly. Instrumental only, no vocals.
+  - id: meditation
+    title: Meditation drone
+    model: pro
+    profile: bed
+    brief: Three minutes of calm for a guided breathing session.
+    prompt: A 3-minute ambient meditation piece around 60 BPM in C major. Soft synth pads, a slow singing-bowl tone every few breaths, distant felt piano. [0:00-0:40] a single pad fades in. [0:40-2:20] piano notes enter gently. [2:20-3:00] everything thins back to the pad. Peaceful and spacious. Instrumental only, no vocals.
+  - id: game-loop
+    title: Game level loop
+    model: clip
+    profile: web
+    loop: 1.5
+    brief: An upbeat exploration loop for a small game.
+    prompt: Bright chiptune adventure theme at 132 BPM in G major. Square-wave lead, arpeggiated triangle bass, crisp noise-channel drums. Playful and curious, even energy throughout so it loops. Instrumental only, no vocals.
+  - id: trailer
+    title: Cinematic trailer
+    model: pro
+    profile: master
+    brief: A 90-second build for a product or film trailer.
+    prompt: A 90-second cinematic trailer cue in D minor. [0:00-0:20] low strings and a ticking pulse. [0:20-0:55] percussion builds with brass swells. [0:55-1:20] full orchestra and taiko hits at the peak. [1:20-1:30] a sudden stop and one sustained piano note. Epic but controlled. Instrumental only, no vocals.
+  - id: ad-bright
+    title: Bright ad bed
+    model: clip
+    profile: web
+    brief: A cheerful bed for a 30-second ad or product video.
+    prompt: Upbeat acoustic pop at 118 BPM in C major. Ukulele strums, hand claps, glockenspiel melody, light shaker. Sunny, simple and optimistic. Instrumental only, no vocals.
+  - id: ambient-bed
+    title: Neutral ambient bed
+    model: clip
+    profile: bed
+    loop: 2
+    brief: A quiet bed that sits under any narration.
+    prompt: Minimal ambient bed at 70 BPM in A minor. Warm evolving synth pad, soft felt piano notes spaced far apart, gentle air noise. No drums, no melody that competes with a voice. Instrumental only, no vocals.

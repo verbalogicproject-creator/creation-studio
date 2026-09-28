@@ -1,0 +1,1 @@
+{ "name": "@lyria-studio/prompt", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "dependencies": { "@lyria-studio/core": "*" } }
