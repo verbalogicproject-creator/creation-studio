@@ -15,6 +15,7 @@
     "hono": "^4.9.0",
     "@creation-studio/labs": "*",
     "@creation-studio/voice": "*",
-    "@creation-studio/edit": "*"
+    "@creation-studio/edit": "*",
+    "@creation-studio/synth": "*"
   }
 }
