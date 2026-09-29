@@ -1,0 +1,242 @@
+// Commands are the only way to change a song. The UI, undo, the CLI, MCP and AI proposals all
+// send the same envelope: {baseRevision, idempotencyKey, commands}. Domain commands (split a
+// note, quantise, commit a take) compile to four primitives (set, add, remove, update), and
+// every primitive records its inverse, so undo is just another command batch.
+import { z } from "zod";
+import { Id, snapBeat } from "./schema/common.ts";
+import { Note, type Song } from "./schema/song.ts";
+import { validateSong, type Problem } from "./validate.ts";
+
+// ---------- primitives ----------
+
+/** Song fields a `set` may replace. */
+const SETTABLE = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingSubdivision", "loop", "seed", "master"] as const;
+
+/**
+ * Collections: top level ("patterns"), inside an item ("lanes/L1/blocks"), or a pattern's notes
+ * for one channel ("patterns/P1/notes/bass").
+ */
+const COLLECTION = /^(sections|patterns|lanes|channels|buses|automation|takes|analyses|macros)(\/[A-Za-z0-9._:-]+\/(blocks))?$|^patterns\/[A-Za-z0-9._:-]+\/notes\/[A-Za-z0-9._:-]+$/;
+const Coll = z.string().regex(COLLECTION, "unknown collection path");
+const Item = z.record(z.unknown()).and(z.object({ id: Id }));
+
+export const Primitive = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("set"), field: z.enum(SETTABLE), value: z.unknown() }),
+  z.object({ op: z.literal("add"), coll: Coll, item: Item, index: z.number().int().min(0).optional() }),
+  z.object({ op: z.literal("remove"), coll: Coll, id: Id }),
+  z.object({ op: z.literal("update"), coll: Coll, id: Id, patch: z.record(z.unknown()) }),
+]);
+export type Primitive = z.infer<typeof Primitive>;
+
+// ---------- domain commands ----------
+
+const NoteRef = { pattern: Id, channel: Id };
+export const DomainCommand = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("transpose_pattern"), ...NoteRef, semitones: z.number().int().min(-48).max(48), ids: z.array(Id).optional() }),
+  z.object({ op: z.literal("quantize_notes"), ...NoteRef, grid: z.number().positive(), strength: z.number().min(0).max(1).default(1), lengths: z.boolean().default(false), ids: z.array(Id).optional() }),
+  z.object({ op: z.literal("split_note"), ...NoteRef, id: Id, at: z.number(), newId: Id }),
+  z.object({ op: z.literal("merge_notes"), ...NoteRef, ids: z.array(Id).min(2) }),
+  z.object({ op: z.literal("update_notes"), ...NoteRef, notes: z.array(z.object({ id: Id }).passthrough()) }),
+  z.object({
+    op: z.literal("commit_take_as_pattern"),
+    take: Id.optional(),
+    analysis: Id.optional(),
+    pattern: z.object({ id: Id, name: z.string(), lengthBeats: z.number().positive() }),
+    channel: Id,
+    notes: z.array(Note),
+    placement: z.object({ lane: Id, block: Id, start: z.number().min(0) }).optional(),
+  }),
+  z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
+]);
+export type DomainCommand = z.infer<typeof DomainCommand>;
+
+export const Command = z.union([Primitive, DomainCommand]);
+export type Command = z.infer<typeof Command>;
+
+export const Envelope = z.object({
+  baseRevision: z.number().int().min(0),
+  idempotencyKey: z.string().min(8).max(120),
+  commands: z.array(Command).min(1).max(500),
+  /** Shown in the version history ("Quantise bass", "Undo"). */
+  label: z.string().max(120).optional(),
+});
+export type Envelope = z.infer<typeof Envelope>;
+
+export type Change = { op: Primitive["op"]; path: string; id?: string };
+export type ApplyResult = { song: Song; revision: number; changes: Change[]; inverse: Primitive[]; problems: Problem[]; replayed?: boolean };
+
+export class StaleRevisionError extends Error {
+  constructor(readonly current: number, readonly base: number) {
+    super(`The song changed since revision ${base} (it is at ${current} now). Reload and try again.`);
+  }
+}
+export class InvalidCommandError extends Error {
+  constructor(message: string, readonly problems: Problem[] = []) {
+    super(message);
+  }
+}
+
+// ---------- applying ----------
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function collection(song: any, coll: string, create: boolean): any[] {
+  const parts = coll.split("/");
+  const top: any[] = song[parts[0]!];
+  if (parts.length === 1) return top;
+  const owner = top.find((x) => x.id === parts[1]);
+  if (!owner) throw new InvalidCommandError(`${parts[0]} has no ${parts[1]}.`);
+  if (parts[2] === "blocks") return (owner.blocks ??= []);
+  // patterns/<id>/notes/<channel>
+  if (owner.kind !== "midi") throw new InvalidCommandError(`Pattern ${parts[1]} is not a MIDI pattern.`);
+  owner.notes ??= {};
+  if (!owner.notes[parts[3]!]) {
+    if (!create) throw new InvalidCommandError(`Pattern ${parts[1]} has no notes for ${parts[3]}.`);
+    owner.notes[parts[3]!] = [];
+  }
+  return owner.notes[parts[3]!];
+}
+
+function applyPrimitive(song: any, p: Primitive): Primitive {
+  if (p.op === "set") {
+    const before = song[p.field];
+    song[p.field] = structuredClone(p.value);
+    return { op: "set", field: p.field, value: before };
+  }
+  const list = collection(song, p.coll, p.op === "add");
+  const at = p.op === "add" ? -1 : list.findIndex((x) => x.id === p.id);
+  if (p.op !== "add" && at < 0) throw new InvalidCommandError(`${p.coll} has no ${p.id}.`);
+  if (p.op === "add") {
+    if (list.some((x) => x.id === p.item.id)) throw new InvalidCommandError(`${p.coll} already has ${p.item.id}.`);
+    const index = Math.min(p.index ?? list.length, list.length);
+    list.splice(index, 0, structuredClone(p.item));
+    return { op: "remove", coll: p.coll, id: p.item.id };
+  }
+  if (p.op === "remove") {
+    const [item] = list.splice(at, 1);
+    return { op: "add", coll: p.coll, item, index: at };
+  }
+  if ("id" in p.patch && p.patch.id !== p.id) throw new InvalidCommandError("An update can't change an id.");
+  const before = Object.fromEntries(Object.keys(p.patch).map((k) => [k, list[at][k]]));
+  list[at] = { ...list[at], ...structuredClone(p.patch) };
+  for (const [k, v] of Object.entries(list[at])) if (v === undefined) delete list[at][k];
+  return { op: "update", coll: p.coll, id: p.id, patch: before };
+}
+
+const notesOf = (song: Song, pattern: string, channel: string): Note[] => {
+  const p = song.patterns.find((x) => x.id === pattern);
+  if (!p || p.kind !== "midi") throw new InvalidCommandError(`No MIDI pattern ${pattern}.`);
+  return p.notes[channel] ?? [];
+};
+const pick = (notes: Note[], ids?: string[]) => (ids ? notes.filter((n) => ids.includes(n.id)) : notes);
+
+/** A domain command as primitives, computed against the current song. */
+export function expand(song: Song, c: Command): Primitive[] {
+  switch (c.op) {
+    case "set":
+    case "add":
+    case "remove":
+    case "update":
+      return [c];
+    case "transpose_pattern": {
+      const coll = `patterns/${c.pattern}/notes/${c.channel}`;
+      return pick(notesOf(song, c.pattern, c.channel), c.ids).map((n) => {
+        const pitch = n.pitch + c.semitones;
+        if (pitch < 0 || pitch > 127) throw new InvalidCommandError(`Transposing note ${n.id} by ${c.semitones} leaves the MIDI range.`);
+        return { op: "update" as const, coll, id: n.id, patch: { pitch } };
+      });
+    }
+    case "quantize_notes": {
+      // start + strength × (grid − start): strength 1 snaps, 0 keeps the performance.
+      const coll = `patterns/${c.pattern}/notes/${c.channel}`;
+      const q = (b: number) => b + c.strength * (Math.round(b / c.grid) * c.grid - b);
+      return pick(notesOf(song, c.pattern, c.channel), c.ids).map((n) => {
+        const start = snapBeat(Math.max(0, q(n.start)));
+        const duration = c.lengths ? Math.max(c.grid * c.strength || n.duration, snapBeat(q(n.start + n.duration) - start)) : n.duration;
+        return { op: "update" as const, coll, id: n.id, patch: { start, duration: Math.max(1 / 960, duration) } };
+      });
+    }
+    case "split_note": {
+      const coll = `patterns/${c.pattern}/notes/${c.channel}`;
+      const n = notesOf(song, c.pattern, c.channel).find((x) => x.id === c.id);
+      if (!n) throw new InvalidCommandError(`No note ${c.id}.`);
+      const at = snapBeat(c.at);
+      if (!(at > n.start && at < n.start + n.duration)) throw new InvalidCommandError(`Split point ${c.at} is outside note ${c.id}.`);
+      return [
+        { op: "update", coll, id: n.id, patch: { duration: at - n.start } },
+        { op: "add", coll, item: { ...n, id: c.newId, start: at, duration: snapBeat(n.start + n.duration - at) } },
+      ];
+    }
+    case "merge_notes": {
+      const coll = `patterns/${c.pattern}/notes/${c.channel}`;
+      const notes = pick(notesOf(song, c.pattern, c.channel), c.ids).sort((a, b) => a.start - b.start);
+      if (notes.length !== c.ids.length) throw new InvalidCommandError("Some notes to merge don't exist.");
+      const first = notes[0]!, end = Math.max(...notes.map((n) => n.start + n.duration));
+      return [
+        { op: "update", coll, id: first.id, patch: { duration: snapBeat(end - first.start) } },
+        ...notes.slice(1).map((n) => ({ op: "remove" as const, coll, id: n.id })),
+      ];
+    }
+    case "update_notes": {
+      const coll = `patterns/${c.pattern}/notes/${c.channel}`;
+      return c.notes.map(({ id, ...patch }) => ({ op: "update" as const, coll, id, patch }));
+    }
+    case "commit_take_as_pattern": {
+      const prims: Primitive[] = [{
+        op: "add", coll: "patterns",
+        item: { id: c.pattern.id, kind: "midi", name: c.pattern.name, lengthBeats: c.pattern.lengthBeats, notes: { [c.channel]: c.notes },
+          ...(c.take ? { derivedFrom: { source: { take: c.take, ...(c.analysis ? { analysis: c.analysis } : {}) }, transform: "take-to-notes", settings: {} } } : {}) },
+      }];
+      if (c.placement) {
+        if (!song.lanes.some((l) => l.id === c.placement!.lane)) prims.push({ op: "add", coll: "lanes", item: { id: c.placement.lane, name: "", blocks: [] } });
+        prims.push({ op: "add", coll: `lanes/${c.placement.lane}/blocks`, item: { id: c.placement.block, pattern: c.pattern.id, start: c.placement.start, length: c.pattern.lengthBeats, offset: 0, muted: false } });
+      }
+      return prims;
+    }
+    case "make_unique": {
+      const lane = song.lanes.find((l) => l.id === c.lane);
+      const block = lane?.blocks.find((b) => b.id === c.block);
+      const source = block && song.patterns.find((p) => p.id === block.pattern);
+      if (!block || !source) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
+      return [
+        { op: "add", coll: "patterns", item: { ...structuredClone(source), id: c.newPattern, name: `${source.name} (unique)`, derivedFrom: { source: { pattern: source.id }, transform: "make-unique", settings: {} } } },
+        { op: "update", coll: `lanes/${c.lane}/blocks`, id: c.block, patch: { pattern: c.newPattern } },
+      ];
+    }
+  }
+}
+
+/** Apply commands to a copy of the song. Throws InvalidCommandError if the result doesn't validate. */
+export function applyCommands(song: Song, commands: Command[]): { song: Song; changes: Change[]; inverse: Primitive[]; problems: Problem[] } {
+  const draft = structuredClone(song);
+  const inverse: Primitive[] = [];
+  const changes: Change[] = [];
+  for (const raw of commands) {
+    const c = Command.parse(raw);
+    // Expand against the song as it is at this point in the batch, so later commands see earlier ones.
+    for (const p of expand(draft, c)) {
+      inverse.unshift(applyPrimitive(draft, p));
+      changes.push(p.op === "set" ? { op: "set", path: p.field } : { op: p.op, path: p.coll, id: p.op === "add" ? p.item.id : p.id });
+    }
+  }
+  // The batch is checked as a whole, so it may add a pattern before the channel it plays on.
+  const checked = validateSong(draft);
+  if (!checked.song) throw new InvalidCommandError(`That change would break the song: ${checked.problems.filter((x) => x.severity === "error").map((x) => x.message).slice(0, 3).join(" ")}`, checked.problems);
+  return { song: checked.song, changes, inverse, problems: checked.problems };
+}
+
+/**
+ * The envelope rule: a batch applies only to the revision it was made against. `recent` holds
+ * results by idempotency key, so a retried request returns the first result instead of
+ * applying twice.
+ */
+export function applyEnvelope(song: Song, input: Envelope, recent?: Map<string, ApplyResult>): ApplyResult {
+  const env = Envelope.parse(input);
+  const seen = recent?.get(env.idempotencyKey);
+  if (seen) return { ...seen, replayed: true };
+  if (env.baseRevision !== song.revision) throw new StaleRevisionError(song.revision, env.baseRevision);
+  const r = applyCommands(song, env.commands);
+  const next = { ...r.song, revision: song.revision + 1, updated: new Date().toISOString() };
+  const result: ApplyResult = { song: next, revision: next.revision, changes: r.changes, inverse: r.inverse, problems: r.problems };
+  recent?.set(env.idempotencyKey, result);
+  return result;
+}
