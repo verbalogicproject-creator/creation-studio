@@ -1,6 +1,7 @@
 // The pure parts of the instrument panels: layout maps against the real descriptors, the "More"
 // plate, envelope geometry, note names, preset A/B and the CPU budget.
-import { readFileSync } from "node:fs";
+import bassRaw from "../../../public/wam/psybass/descriptor.json?raw";
+import kickRaw from "../../../public/wam/kick/descriptor.json?raw";
 import { describe, expect, it } from "vitest";
 import { Song } from "@creation-studio/synth";
 import { copyAToB, currentParams, diffParams, initialAb, resolveActive, runSwitch, switchAb, useAb } from "./ab.ts";
@@ -12,7 +13,7 @@ import { KICK_LAYOUT, PSYBASS_LAYOUT, buildPanel, panelParams, visibleParams } f
 import { parseDescriptor, type ModuleFacts } from "./modules.ts";
 import { createSynthStore } from "./store.ts";
 
-const read = (id: string) => parseDescriptor(id, JSON.parse(readFileSync(new URL(`../../../public/wam/${id}/descriptor.json`, import.meta.url), "utf8")));
+const read = (id: string) => parseDescriptor(id, JSON.parse(id === "kick" ? kickRaw : bassRaw));
 const kick = read("kick");
 const bass = read("psybass");
 
@@ -211,7 +212,7 @@ describe("preset A/B", () => {
     const step = switchAb(state, edited);
     expect(step.state.active).toBe("b");
     expect(step.state.a).toEqual(edited);
-    expect(step.set).toEqual({ cutoff: 300 === 900 ? 0 : 300 } as never);
+    expect(step.set).toEqual({ cutoff: 300 });
     // Back to A returns the edit.
     const back = switchAb(step.state, { cutoff: 300, reso: 0.35 });
     expect(back.state.active).toBe("a");

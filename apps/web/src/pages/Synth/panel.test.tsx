@@ -1,12 +1,13 @@
 // Markup checks for the instrument panels and the Rack budget line (server-side render, no browser).
-import { readFileSync } from "node:fs";
+import bassRaw from "../../../public/wam/psybass/descriptor.json?raw";
+import kickRaw from "../../../public/wam/kick/descriptor.json?raw";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { parseDescriptor } from "./modules.ts";
 import { InstrumentPanelView } from "./parts/InstrumentPanel.tsx";
 import { BudgetLine } from "./parts/RackView.tsx";
 
-const read = (id: string) => parseDescriptor(id, JSON.parse(readFileSync(new URL(`../../../public/wam/${id}/descriptor.json`, import.meta.url), "utf8")));
+const read = (id: string) => parseDescriptor(id, JSON.parse(id === "kick" ? kickRaw : bassRaw));
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
 function tagOf(markup: string, ctl: string): string {
   const at = markup.indexOf(`data-ctl="${ctl}"`);
