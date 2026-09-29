@@ -10,6 +10,7 @@ Guidance for Claude Code in this repository.
 
 | File | Read it when |
 |---|---|
+| `index.md` | Entry point for outside reviewers: vision, status, constraints, decisions, file map, review brief |
 | `README.md` | Setup, commands, CLI/MCP usage, presets |
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
 | `LABS.md` | Findings about the APIs (model ids, safety filter, adherence, judge, RealTime, memory). Check before "fixing" surprising behaviour |
