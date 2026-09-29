@@ -229,8 +229,6 @@
 .cs-rev svg { color: var(--cs-green-text); }
 .cs-rev--unsaved { border-style: dashed; border-color: var(--cs-amber); }
 .cs-rev--saving { border-color: var(--cs-alu-dim); }
-.cs-rev--failed { border-color: var(--cs-tally); }
-.cs-rev--failed svg { color: var(--cs-tally-text); }
 .cs-agent { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 8px; background: var(--cs-well); border: 1px solid var(--cs-amber); border-radius: var(--cs-radius-key); font-size: 12px; font-weight: 800; font-stretch: 85%; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: var(--cs-text); }
 .cs-agent__lamp { display: block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--cs-amber); }
 .cs-agent.is-live .cs-agent__lamp { background: var(--cs-amber); }

@@ -8,15 +8,20 @@
 // possible the whole time.
 //
 // A 409 (or a 422) means the song changed somewhere else, an agent or another tab: the server's copy is
-// loaded, the engine gets its values, and a plain notice says so. The page never overwrites it.
+// loaded, the engine gets its values, and a plain notice says so. The page never overwrites it. One
+// 409 is not a conflict: a retry of an edit the server already applied, after the server forgot its
+// idempotency keys (a restart). When the server's copy equals the page's, the edit is simply counted
+// as saved, with no notice and no lost undo history.
 //
 // Everything here takes its network, storage and timers as parameters, so the tests run in Node.
 import type { Song } from "@creation-studio/synth";
 import { createSongApi, NotFoundError, RejectedError, StaleError, type SongApi } from "./songApi.ts";
-import { defaultUid, synthStore, type SynthStore } from "./store.ts";
+import { defaultUid, synthStore, type PendingEnvelope, type SynthStore } from "./store.ts";
 import { psyTemplate, templateCommands } from "./template.ts";
 
 export const LAST_SONG_KEY = "creation-studio.synth.song";
+/** First run: the id of a song that was created but has no template yet, so the next load finishes it instead of creating another. */
+export const TEMPLATE_PENDING_KEY = "creation-studio.synth.template-pending";
 /** Waits before each retry of a failed send; the last one repeats. */
 export const BACKOFF_MS: readonly number[] = [1000, 2000, 4000, 8000, 15000];
 
@@ -60,6 +65,18 @@ export type Sync = {
   stop(): void;
 };
 
+/** JSON with keys in a fixed order and without `updated` (which the server stamps on every write), so two copies of one song compare equal. */
+function stable(song: Song): string {
+  const order = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(order)
+      : v !== null && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)).map(([k, x]) => [k, order(x)]))
+        : v;
+  const { updated: _updated, ...rest } = song;
+  return JSON.stringify(order(rest));
+}
+
 const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function createSync(opts: SyncOptions): Sync {
@@ -88,10 +105,19 @@ export function createSync(opts: SyncOptions): Sync {
     }, wait);
   }
 
-  /** The server's copy replaces ours: something changed the song elsewhere, or refused our edit. */
-  async function reload(why: StaleError | RejectedError) {
+  /**
+   * The server said 409 or 422. If it is a 409 and the server's copy already IS our song, the edit
+   * had been applied (a retry after the server forgot its keys): count it as saved and go on.
+   * Otherwise the server's copy replaces ours, with a notice. Returns "next" to carry on sending.
+   */
+  async function settle(why: StaleError | RejectedError, envelope: PendingEnvelope): Promise<"next" | "stop"> {
     try {
       const fresh = await api.get(id!);
+      if (why instanceof StaleError && stable(fresh) === stable(state().song)) {
+        state().acknowledge(envelope.idempotencyKey, fresh.revision);
+        attempts = 0;
+        return "next";
+      }
       const notice =
         why instanceof StaleError
           ? `This song was changed somewhere else (an agent or another tab), so it was reloaded at r${fresh.revision}. Your last edit was not applied.`
@@ -103,6 +129,7 @@ export function createSync(opts: SyncOptions): Sync {
       state().setSaving(false, true);
       scheduleRetry();
     }
+    return "stop";
   }
 
   async function drain() {
@@ -120,7 +147,10 @@ export function createSync(opts: SyncOptions): Sync {
         attempts = 0;
         state().acknowledge(envelope.idempotencyKey, reply.revision);
       } catch (e) {
-        if (e instanceof StaleError || e instanceof RejectedError) return reload(e);
+        if (e instanceof StaleError || e instanceof RejectedError) {
+          if ((await settle(e, envelope)) === "next") continue;
+          return;
+        }
         if (e instanceof NotFoundError) {
           state().goMemory("This song is gone from the server, so it now lives only in this page. Nothing is saved.");
           return;
@@ -150,12 +180,42 @@ export function createSync(opts: SyncOptions): Sync {
     });
   }
 
-  /** First run: an empty song on the server, then the template built onto it with one envelope. */
+  /**
+   * First run: an empty song on the server, then the template built onto it with one envelope. If
+   * the template does not go on (the network drops between the two calls), the empty song's id is
+   * kept apart from the remembered song, and the next load puts the template on that same song.
+   */
   async function createFirst(): Promise<Song> {
     const template = psyTemplate();
-    const empty = await api.create({ title: template.title, bpm: template.tempo[0]!.bpm, template: "empty" });
-    await api.apply(empty.id, { baseRevision: empty.revision, idempotencyKey: uid(), commands: templateCommands(template), label: `${template.title} template`, source: "ui" });
-    return api.get(empty.id);
+    const waiting = storage.get(TEMPLATE_PENDING_KEY);
+    let target: Song | undefined;
+    if (waiting !== null && waiting !== "") {
+      try {
+        target = await api.get(waiting);
+        // Already has edits (the template went on, but we never heard): that is the song.
+        if (target.revision > 0) {
+          storage.set(TEMPLATE_PENDING_KEY, "");
+          return target;
+        }
+      } catch (e) {
+        if (!(e instanceof NotFoundError)) throw e;
+        target = undefined;
+        storage.set(TEMPLATE_PENDING_KEY, "");
+      }
+    }
+    if (target === undefined) {
+      target = await api.create({ title: template.title, bpm: template.tempo[0]!.bpm, template: "empty" });
+      storage.set(TEMPLATE_PENDING_KEY, target.id);
+    }
+    try {
+      await api.apply(target.id, { baseRevision: target.revision, idempotencyKey: uid(), commands: templateCommands(template), label: `${template.title} template`, source: "ui" });
+    } catch (e) {
+      // A refusal will not get better by asking again; a dropped network will.
+      if (e instanceof RejectedError || e instanceof StaleError || e instanceof NotFoundError) storage.set(TEMPLATE_PENDING_KEY, "");
+      throw e;
+    }
+    storage.set(TEMPLATE_PENDING_KEY, "");
+    return api.get(target.id);
   }
 
   async function load() {

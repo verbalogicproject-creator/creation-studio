@@ -2,14 +2,16 @@
 // Synth tab, for testing and for making music together. It is free by construction (the verb list
 // in bridge-verbs.ts has no verb that spends) and it has three locks:
 //   1. the routes exist only when STUDIO_DEV_BRIDGE=1 (registerBridge);
-//   2. they sit under /api/*, so the loopback-or-STUDIO_TOKEN guard in index.ts applies, and this
-//      file adds an Origin and Host check on top (a web page on another site can open a WebSocket
-//      to 127.0.0.1, and a rebinding DNS name can reach it; neither is allowed to drive the tab);
+//   2. they sit under /api/*, so the Origin and Host guard and the loopback-or-STUDIO_TOKEN guard in
+//      app.ts apply, and this file repeats the Origin and Host check without the allow-list (a web
+//      page on another site can open a WebSocket to 127.0.0.1, and a rebinding DNS name can reach
+//      it; neither is allowed to drive the tab);
 //   3. the page only connects when the user switches on "Allow agent control" (web side).
 //
 // The hub is plain logic over a tiny socket interface, so the tests use fake sockets.
 import type { Context, Hono, Next } from "hono";
 import type { UpgradeWebSocket, WSEvents } from "hono/ws";
+import { originRefusal } from "./origin-guard.ts";
 import { BRIDGE_TIMEOUT_MS, checkVerb, type BridgeRequest, type BridgeVerb } from "./bridge-verbs.ts";
 
 /** The parts of a WebSocket the hub uses. */
@@ -124,30 +126,14 @@ export class BridgeHub {
 
 // ---------- lock 2: who may talk to the bridge ----------
 
-const LOOPBACK_NAMES = new Set(["localhost", "127.0.0.1", "::1"]);
-
 /**
- * Why a request must not reach the bridge, or undefined if it may. Browsers send `Origin` on every
- * WebSocket and on cross-site POSTs, so a page from another site is refused when its origin is not
- * this server's own. Without a token the Host must be a loopback name, which stops DNS rebinding.
- * A request with no Origin (curl, the MCP server) is fine: it is not a web page.
+ * Why a request must not reach the bridge, or undefined if it may. The same Origin and Host rules
+ * as the whole /api/* surface (origin-guard.ts), without the STUDIO_ALLOWED_ORIGINS allow-list: the
+ * bridge drives the user's open tab, so only its own origin may talk to it. The check stays here as
+ * well as in app.ts on purpose, so the bridge is safe even if the global guard is ever reordered.
  */
 export function bridgeRefusal(host: string | undefined, origin: string | undefined, tokenSet: boolean): string | undefined {
-  if (host === undefined || host === "") return "The bridge needs a Host header.";
-  if (!tokenSet) {
-    const name = host.startsWith("[") ? host.slice(1, host.indexOf("]")) : host.split(":")[0]!;
-    if (!LOOPBACK_NAMES.has(name.toLowerCase())) return "The bridge answers only on localhost unless STUDIO_TOKEN is set.";
-  }
-  if (origin !== undefined) {
-    let originHost: string;
-    try {
-      originHost = new URL(origin).host;
-    } catch {
-      return "The bridge does not accept requests from this origin.";
-    }
-    if (originHost !== host) return "The bridge does not accept requests from other sites.";
-  }
-  return undefined;
+  return originRefusal(host, origin, { tokenSet });
 }
 
 const STATUS: Record<BridgeErrorCode, number> = {

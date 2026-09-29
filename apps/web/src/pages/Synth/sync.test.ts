@@ -7,7 +7,7 @@ import { createBridgeHandler, measureLevels, type BridgeHost } from "./bridge-ha
 import { BRIDGE_VERBS } from "../../../../server/src/bridge-verbs.ts";
 import { NetworkError, NotFoundError, RejectedError, StaleError, type ApplyReply, type SongApi } from "./songApi.ts";
 import { createSynthStore, saveBadge, type PendingEnvelope } from "./store.ts";
-import { BACKOFF_MS, createSync, LAST_SONG_KEY, type KeyValueStore } from "./sync.ts";
+import { BACKOFF_MS, createSync, LAST_SONG_KEY, TEMPLATE_PENDING_KEY, type KeyValueStore } from "./sync.ts";
 import { psyTemplate } from "./template.ts";
 import { createStore } from "zustand/vanilla";
 
@@ -170,6 +170,37 @@ describe("opening the Synth tab", () => {
     expect(s.storage.data[LAST_SONG_KEY]).toBe("song-new1");
   });
 
+  it("if the template does not go on, the next load finishes the same song instead of creating another", async () => {
+    const s = setup({ server: fakeServer(undefined), storage: memoryStorage() });
+    s.server.failBefore = 1; // the create works, the template envelope is lost
+    await s.sync.start();
+    expect(s.server.created).toBe(1);
+    expect(s.store.getState().sync).toBe("memory");
+    // The empty song is not the remembered song, but it is not forgotten either.
+    expect(s.storage.data[LAST_SONG_KEY]).toBeUndefined();
+    expect(s.storage.data[TEMPLATE_PENDING_KEY]).toBe("song-new1");
+
+    await s.sync.start();
+    const state = s.store.getState();
+    expect(s.server.created).toBe(1); // no second song
+    expect(state.sync).toBe("server");
+    expect(state.song.id).toBe("song-new1");
+    expect(state.song.channels.map((c) => c.id)).toEqual(["kick", "bass"]);
+    expect(s.storage.data[LAST_SONG_KEY]).toBe("song-new1");
+    expect(s.storage.data[TEMPLATE_PENDING_KEY]).toBe("");
+  });
+
+  it("if the half-made song was deleted meanwhile, the next load starts over with a new one", async () => {
+    const s = setup({ server: fakeServer(undefined), storage: memoryStorage() });
+    s.server.failBefore = 1;
+    await s.sync.start();
+    s.server.songs.clear();
+    await s.sync.start();
+    expect(s.server.created).toBe(2);
+    expect(s.store.getState().song.id).toBe("song-new2");
+    expect(s.store.getState().song.channels).toHaveLength(2);
+  });
+
   it("makes a new song when the remembered one is gone", async () => {
     const s = setup({ server: fakeServer(undefined), storage: memoryStorage({ [LAST_SONG_KEY]: "song-deleted" }) });
     await s.sync.start();
@@ -285,6 +316,39 @@ describe("sending edits", () => {
     expect(s.server.received.map((e) => e.idempotencyKey)[0]).toBe(s.server.received[1]!.idempotencyKey);
     expect(s.server.songs.get("song-fake")!.revision).toBe(1);
     expect(badge(s)).toEqual({ kind: "saved", text: "saved r1" });
+  });
+
+  it("after a server restart forgot its keys, a retry of an edit it had applied is saved quietly: no notice, undo kept", async () => {
+    const s = setup();
+    await s.sync.start();
+    s.server.failAfter = 1; // the server applies the edit, the page never hears
+    s.store.getState().setTempo(150);
+    await s.sync.flush();
+    expect(s.server.songs.get("song-fake")!.revision).toBe(1);
+    s.server.seen.clear(); // the server restarted: the idempotency key is unknown now
+
+    s.clock.runNext();
+    await s.sync.flush();
+
+    const state = s.store.getState();
+    expect(s.server.received).toHaveLength(2); // it was sent again and answered 409
+    expect(s.server.songs.get("song-fake")!.revision).toBe(1); // applied once
+    expect(state.notice).toBeUndefined();
+    expect(state.pending).toEqual([]);
+    expect(state.undoStack).toHaveLength(1); // the page kept its own copy and history
+    expect(bpmOf(state.song)).toBe(150);
+    expect(badge(s)).toEqual({ kind: "saved", text: "saved r1" });
+    expect(s.clock.queue).toEqual([]);
+  });
+
+  it("still says the edit was lost when the server's copy does not contain it", async () => {
+    const s = setup();
+    await s.sync.start();
+    s.server.editElsewhere(160); // the server is at r1 with a different tempo
+    s.store.getState().setTempo(150); // the page's own r1
+    await s.sync.flush();
+    expect(s.store.getState().notice).toMatch(/Your last edit was not applied/);
+    expect(bpmOf(s.store.getState().song)).toBe(160);
   });
 
   it("sends undo and redo as envelopes too", async () => {

@@ -3,16 +3,17 @@
 //
 // Live values: while a control is dragged, its value goes straight to the transport's parameter
 // slot (liveParam). The song is edited once, when the gesture ends; a subscription then pushes any
-// value that differs from what the engine last got, so a commit, an undo and a redo all reach the
-// engine the same way.
+// value that differs from what the engine last got (pushBound), so a commit, an undo and a redo all
+// reach the engine the same way.
+//
+// The song: every change to the song in the store is sent to the transport (setSong), also while
+// playing. The engine keeps live values across seek, stop and panic, and a value or note edit
+// neither rebuilds nor seeks (only a changed graph rebuilds, at the audible position), so nothing
+// has to be re-sent before Stop, Panic or a seek: the worker already holds the newest song.
 //
 // Looping: the engine plays through the loop without a break (its scheduler wraps the notes), and
-// counts playback time, which keeps running. songPosition() maps it back into the loop for display.
-//
-// The worker only re-reads the song when it is told. A seek (Stop, Panic)
-// rebuilds the engine from the song the worker last saw, which would put every fader back where it
-// was when playback began; so before those the song is sent again (syncEngine).
-import { songPosition } from "@creation-studio/synth";
+// counts playback time, which keeps running. The playhead asks the transport for songPosition(),
+// which maps that time back into the loop of the song the engine is playing.
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
@@ -125,7 +126,7 @@ function pushBound(song: SynthState["song"]) {
   }
 }
 
-/** Send the song to the worker if it hasn't seen this version. A changed graph rebuilds at the audible position. */
+/** Send the song to the worker if it hasn't seen this version. Playing or not: only a changed graph rebuilds, at the audible position. */
 function syncEngine(song: SynthState["song"]) {
   if (transport === undefined || syncedSong === song) return;
   transport.setSong(song);
@@ -135,8 +136,7 @@ function syncEngine(song: SynthState["song"]) {
 function onSongChange(state: SynthState, previous: SynthState) {
   if (transport === undefined || state.song === previous.song) return;
   pushBound(state.song);
-  // Stopped or paused: a rebuild is inaudible, so keep the engine exactly on the song.
-  if (!useAudio.getState().playing) syncEngine(state.song);
+  syncEngine(state.song);
 }
 
 const startBeat = (song: SynthState["song"]) => (song.loop.enabled ? song.loop.start : 0);
@@ -256,9 +256,7 @@ export function stop() {
   transport.stop();
   set({ playing: false });
   releaseWakeLock();
-  const song = synthStore.getState().song;
-  syncEngine(song);
-  transport.seek(startBeat(song));
+  transport.seek(startBeat(synthStore.getState().song));
 }
 
 /** Silence now. Never refused, even before the audio has started. */
@@ -267,7 +265,6 @@ export function panic() {
   transport.panic();
   set({ playing: false });
   releaseWakeLock();
-  syncEngine(synthStore.getState().song);
 }
 
 /** For the agent bridge: the audio must have been started by a tap first (Chrome will not start sound otherwise). */
@@ -277,10 +274,9 @@ export function requireReady(): void {
   }
 }
 
-/** Jump to a song beat. The worker is given the song first, so faders keep their values (as in stop). */
+/** Jump to a song beat. Live values survive a seek in the engine, so nothing needs re-sending first. */
 export function seek(beat: number) {
   requireReady();
-  syncEngine(synthStore.getState().song);
   transport!.seek(beat);
 }
 
@@ -336,7 +332,7 @@ export async function togglePlay() {
 
 /** The song position the listener hears (inside the loop when looping). 0 before the audio has started. */
 export function positionBeat(): number {
-  return transport === undefined ? 0 : songPosition(Math.max(0, transport.position()), synthStore.getState().song.loop);
+  return transport === undefined ? 0 : Math.max(0, transport.songPosition());
 }
 
 export function ackLost() {

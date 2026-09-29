@@ -28,7 +28,7 @@ export default function Library() {
   useEffect(() => {
     const t = setTimeout(() => {
       const bySoundRun = (query: { q?: string; like?: string }) =>
-        api.find({ ...query, ...(indexing ? { index: '1' as const } : {}) }).then((r) => {
+        api.find({ ...query, ...(indexing ? { index: true } : {}) }).then((r) => {
           setPending(r.pending)
           return r.results.map((x) => x.asset).filter(Boolean)
         })
