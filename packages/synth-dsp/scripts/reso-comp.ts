@@ -1,10 +1,9 @@
 // Resonance gain compensation of the Psy Bass: RMS of a held note at several `reso` values, per
 // cutoff, note and wave, in dB relative to reso 0. A TPT stage keeps its passband gain when the
 // resonance rises, so the peak at the cutoff adds level; `resoComp` in psybass.dsp takes it back so
-// the loudness stays about constant (task A3a). Run with the compensation off to fit it:
-//   npx tsx packages/synth-dsp/scripts/reso-comp.ts [--raw]
-// --raw sets `comp_off` = 1 ... there is no such parameter: the raw table is what the module gave
-// before the compensation was written in; it is printed here for the record from the fit below.
+// the loudness stays about constant (task A3a). The constants RESO_K and RESO_NEAR in psybass.dsp were
+// fitted to this table (they were 0 before: deviations up to +14 dB at cutoff 150 Hz on G2). Run:
+//   npx tsx packages/synth-dsp/scripts/reso-comp.ts [module id]
 import { EngineCore, type Program } from "../../synth/src/engine/core.ts";
 import { loadModules } from "../../synth/src/node/faust.ts";
 
