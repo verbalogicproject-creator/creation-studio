@@ -14,5 +14,422 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "9a47e38521bdbd03"
+  "sourceHash": "9a47e38521bdbd03",
+  "imports": [
+    "_cosf",
+    "_expf",
+    "_powf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_cosf": "control rate: the high-shelf design, once per block",
+    "_expf": "control rate: the reverb's decay gains exp(-3 ln10 delay/t60) and the glide coefficient, recomputed once per block",
+    "_powf": "control rate: 10^(dB/20) for the output level, once per block",
+    "_tanf": "control rate: the filter design of the low crossover, once per block"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once)",
+  "parameters": [
+    {
+      "address": "/Zita/crossover",
+      "name": "crossover",
+      "type": "hslider",
+      "min": 50,
+      "max": 1000,
+      "default": 200,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 65576
+    },
+    {
+      "address": "/Zita/hf_damping",
+      "name": "hf_damping",
+      "type": "hslider",
+      "min": 1500,
+      "max": 23520,
+      "default": 6000,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 65604
+    },
+    {
+      "address": "/Zita/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 958980
+    },
+    {
+      "address": "/Zita/predelay",
+      "name": "predelay",
+      "type": "hslider",
+      "min": 0,
+      "max": 200,
+      "default": 20,
+      "step": 1,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 65624
+    },
+    {
+      "address": "/Zita/rt60_low",
+      "name": "rt60_low",
+      "type": "hslider",
+      "min": 0.5,
+      "max": 15,
+      "default": 3,
+      "step": 0.1,
+      "unit": "s",
+      "curve": "lin",
+      "index": 65608
+    },
+    {
+      "address": "/Zita/rt60_mid",
+      "name": "rt60_mid",
+      "type": "hslider",
+      "min": 0.5,
+      "max": 15,
+      "default": 2,
+      "step": 0.1,
+      "unit": "s",
+      "curve": "lin",
+      "index": 65596
+    },
+    {
+      "address": "/Zita/wet",
+      "name": "wet",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.25,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 65540
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.take",
+        "file": "basics.lib",
+        "line": 1057,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "de.delay",
+        "file": "delays.lib",
+        "line": 89,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "fi.allpass_comb",
+        "file": "filters.lib",
+        "line": 633,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:632"
+      },
+      {
+        "fn": "fi.lowpass",
+        "file": "filters.lib",
+        "line": 2387,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:2385"
+      },
+      {
+        "fn": "filters::fir",
+        "file": "filters.lib",
+        "line": 841,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:837"
+      },
+      {
+        "fn": "filters::iir",
+        "file": "filters.lib",
+        "line": 789,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:788"
+      },
+      {
+        "fn": "filters::lowpass0_highpass1",
+        "file": "filters.lib",
+        "line": 2454,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:2452"
+      },
+      {
+        "fn": "filters::tf1",
+        "file": "filters.lib",
+        "line": 907,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:906"
+      },
+      {
+        "fn": "filters::tf1s",
+        "file": "filters.lib",
+        "line": 2127,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:2126"
+      },
+      {
+        "fn": "filters::tf2",
+        "file": "filters.lib",
+        "line": 912,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:911"
+      },
+      {
+        "fn": "filters::tf2s",
+        "file": "filters.lib",
+        "line": 1947,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:1946"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.sub",
+        "file": "maths.lib",
+        "line": 440,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      },
+      {
+        "fn": "re.zita_rev1_stereo",
+        "file": "reverbs.lib",
+        "line": 389,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "reverbs.lib:40-51 (jos)"
+      },
+      {
+        "fn": "reverbs::zita_distrib2",
+        "file": "reverbs.lib",
+        "line": 356,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "reverbs.lib:40-51 (jos)"
+      },
+      {
+        "fn": "reverbs::zita_in_delay",
+        "file": "reverbs.lib",
+        "line": 330,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "reverbs.lib:40-51 (jos)"
+      },
+      {
+        "fn": "reverbs::zita_rev_fdn",
+        "file": "reverbs.lib",
+        "line": 255,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "reverbs.lib:40-51 (jos)"
+      },
+      {
+        "fn": "ro.butterfly",
+        "file": "routes.lib",
+        "line": 256,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "ro.hadamard",
+        "file": "routes.lib",
+        "line": 281,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "routes::interleave",
+        "file": "routes.lib",
+        "line": 233,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "si.bus",
+        "file": "signals.lib",
+        "line": 94,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "signals.lib:20-53 (GRAME)"
+      },
+      {
+        "fn": "si.smooth",
+        "file": "signals.lib",
+        "line": 371,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "signals.lib:318-329 (jos)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "delays.lib:19-49 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 39: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "filters.lib:1946",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf2s license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:2126",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf1s license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:2385",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare lowpass license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:2452",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare lowpass0_highpass1 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:632",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare allpass_comb license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:788",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare iir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:837",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare fir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:906",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf1 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:911",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf2 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "reverbs.lib:40-51 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 43-45: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "routes.lib:17-47 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 37: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "signals.lib:20-53 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 43: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "signals.lib:318-329 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 321-323: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "re.zita_rev1_stereo is declared STK-4.3 (MIT-style) by the library's jos section. Its comments say the algorithm is the one used in the Linux reverb zita-rev1 by Fons Adriaensen (a GPL program); the Faust code is the library authors' own implementation under the licence they declare. We rely on that declaration.",
+      "Not stated in the library, inferred (see declarations): ba.if, ba.take. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 1.598,
+    "per": "instance",
+    "runs": [
+      1.617,
+      1.562,
+      1.564,
+      1.621,
+      1.598
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22",
+    "date": "2026-09-29",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
 }

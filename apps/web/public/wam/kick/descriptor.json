@@ -14,5 +14,420 @@
     "poly": true,
     "voices": 2
   },
-  "sourceHash": "0801fc4595fc7411"
+  "sourceHash": "7aeef460870b0a6b",
+  "imports": [
+    "_expf",
+    "_powf",
+    "_sinf",
+    "_tanf",
+    "_tanhf"
+  ],
+  "importsAllowed": {
+    "_expf": "init: the one-pole glide coefficient exp(-1/(tau*SR)), computed once when the voice starts",
+    "_powf": "per sample, once: the pitch sweep 2^(semitones/12), which is the kick's sound; plus 10^(dB/20) once per block. Measured 1.008 calls per frame",
+    "_sinf": "per sample: the sine oscillator, which is the kick's body",
+    "_tanf": "init: the click band-pass design (fi.bandpass), computed once when the voice starts",
+    "_tanhf": "per sample: the drive shaper, which is the kick's tone (1/tanh(drive) is once per block)"
+  },
+  "latency": 0,
+  "latencyMethod": "instrument: no audio input, so 0; onsetFrames is the first frame above -140 dBFS after a note-on at frame 0 (parameters at their defaults)",
+  "onsetFrames": 0,
+  "parameters": [
+    {
+      "address": "/Kick/click",
+      "name": "click",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 204
+    },
+    {
+      "address": "/Kick/decay",
+      "name": "decay",
+      "type": "hslider",
+      "min": 0.05,
+      "max": 2,
+      "default": 0.32,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 112
+    },
+    {
+      "address": "/Kick/drive",
+      "name": "drive",
+      "type": "hslider",
+      "min": 1,
+      "max": 12,
+      "default": 2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 216
+    },
+    {
+      "address": "/Kick/gain",
+      "name": "gain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 0
+    },
+    {
+      "address": "/Kick/gate",
+      "name": "gate",
+      "type": "button",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 4
+    },
+    {
+      "address": "/Kick/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": -3,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 236
+    },
+    {
+      "address": "/Kick/pitch_amount",
+      "name": "pitch_amount",
+      "type": "hslider",
+      "min": 0,
+      "max": 72,
+      "default": 40,
+      "step": 0.1,
+      "unit": "st",
+      "curve": "lin",
+      "index": 44
+    },
+    {
+      "address": "/Kick/pitch_decay",
+      "name": "pitch_decay",
+      "type": "hslider",
+      "min": 0.003,
+      "max": 0.3,
+      "default": 0.04,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 72
+    },
+    {
+      "address": "/Kick/tune",
+      "name": "tune",
+      "type": "hslider",
+      "min": 30,
+      "max": 90,
+      "default": 48,
+      "step": 0.1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 28
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.selector",
+        "file": "basics.lib",
+        "line": 2181,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.semi2ratio",
+        "file": "basics.lib",
+        "line": 397,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "basics::pick",
+        "file": "basics.lib",
+        "line": 1097,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::pickN",
+        "file": "basics.lib",
+        "line": 1137,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "en.ar",
+        "file": "envelopes.lib",
+        "line": 97,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "envelopes.lib:22-54 (GRAME)"
+      },
+      {
+        "fn": "fi.bandpass",
+        "file": "filters.lib",
+        "line": 2914,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:2913"
+      },
+      {
+        "fn": "filters::bandpass0_bandstop1",
+        "file": "filters.lib",
+        "line": 2978,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:2977"
+      },
+      {
+        "fn": "filters::fir",
+        "file": "filters.lib",
+        "line": 841,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:837"
+      },
+      {
+        "fn": "filters::iir",
+        "file": "filters.lib",
+        "line": 789,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:788"
+      },
+      {
+        "fn": "filters::tf1sb",
+        "file": "filters.lib",
+        "line": 2217,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:2216"
+      },
+      {
+        "fn": "filters::tf2",
+        "file": "filters.lib",
+        "line": 912,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:911"
+      },
+      {
+        "fn": "filters::tf2sb",
+        "file": "filters.lib",
+        "line": 2172,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:2171"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.sub",
+        "file": "maths.lib",
+        "line": 440,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.tanh",
+        "file": "maths.lib",
+        "line": 797,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "no.noise",
+        "file": "noises.lib",
+        "line": 113,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::_noise_env",
+        "file": "noises.lib",
+        "line": 66,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::dnoise",
+        "file": "noises.lib",
+        "line": 212,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::multinoise",
+        "file": "noises.lib",
+        "line": 156,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::multirandom",
+        "file": "noises.lib",
+        "line": 134,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::noises",
+        "file": "noises.lib",
+        "line": 179,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "envelopes.lib:22-54 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 44: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "filters.lib:2171",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf2sb license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:2216",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf1sb license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:2913",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare bandpass license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:2977",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare bandpass0_bandstop1 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:788",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare iir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:837",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare fir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:911",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf2 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "noises.lib:32-64 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 54: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if, ba.selector, basics::pick, basics::pickN. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 0.888,
+    "per": "voice",
+    "runs": [
+      0.951,
+      0.888,
+      0.893,
+      0.881,
+      0.884
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22",
+    "date": "2026-09-29",
+    "method": "EngineCore in Node, 2 held notes minus the same program asleep, divided by 2; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
 }

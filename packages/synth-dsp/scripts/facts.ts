@@ -1,0 +1,182 @@
+// Facts about a compiled Faust module that the build writes into descriptor.json: which functions it
+// imports from JavaScript (and which are allowed), what parameters it really exposes, and its latency.
+// Pure functions over the wasm bytes and dsp-meta.json; no Faust compile is needed to test them.
+import { FAUST_MATH } from "../../synth/src/engine/core.ts";
+
+/** Import name (as the wasm module spells it, "_powf") to the reason it may stay. */
+export type Allow = Record<string, string>;
+
+/**
+ * The JavaScript math imports each module may keep. Every import is a call from wasm into JS. A
+ * module that calls one PER SAMPLE pays for it on every voice (LABS 23: a `k^2` compiled to a pow()
+ * call per sample cost more than the whole filter), so a new import fails the build until someone
+ * looks at it and writes down why it stays.
+ * The reason says WHERE the call happens: "control rate" means once per 128-frame block or once at
+ * init, which costs nothing that matters; "per sample" means the sound needs it.
+ */
+export const IMPORT_ALLOW: Record<string, Allow> = {
+  kick: {
+    _expf: "init: the one-pole glide coefficient exp(-1/(tau*SR)), computed once when the voice starts",
+    _tanf: "init: the click band-pass design (fi.bandpass), computed once when the voice starts",
+    _powf: "per sample, once: the pitch sweep 2^(semitones/12), which is the kick's sound; plus 10^(dB/20) once per block. Measured 1.008 calls per frame",
+    _sinf: "per sample: the sine oscillator, which is the kick's body",
+    _tanhf: "per sample: the drive shaper, which is the kick's tone (1/tanh(drive) is once per block)",
+  },
+  psybass: {
+    _expf: "init: the one-pole glide coefficient exp(-1/(tau*SR)), computed once when the voice starts",
+    _powf: "per sample, 4 times: fi.tf2np (inside the Moog ladder's tf2snp) squares s*s, which the wasm backend turns into powf(x,2); it is library code we did not copy. Measured 4.008 calls per frame. The TPT variant has none, and the Moog ladder is replaced in A3",
+    _tanf: "per sample: the ladder filter's frequency warp tan(w/2) inside fi.tf2snp (LABS 19; the TPT variant psybass-tpt exists to avoid it)",
+  },
+  "psybass-tpt": {
+    _expf: "init: the one-pole glide coefficient exp(-1/(tau*SR)), computed once when the voice starts",
+    _powf: "control rate only: 10^(dB/20) for the level, once per block (0.008 calls per frame). The squares in the Pade tan and the square oscillator use sq(x), which does not call powf",
+  },
+  zita: {
+    _expf: "control rate: the reverb's decay gains exp(-3 ln10 delay/t60) and the glide coefficient, recomputed once per block",
+    _powf: "control rate: 10^(dB/20) for the output level, once per block",
+    _tanf: "control rate: the filter design of the low crossover, once per block",
+    _cosf: "control rate: the high-shelf design, once per block",
+  },
+};
+
+/** Names of the functions a wasm module imports from JavaScript, sorted. */
+export function functionImports(wasm: WebAssembly.Module | Uint8Array): string[] {
+  const module = wasm instanceof WebAssembly.Module ? wasm : new WebAssembly.Module(wasm as BufferSource);
+  return WebAssembly.Module.imports(module).filter((i) => i.kind === "function").map((i) => i.name).sort();
+}
+
+/** The imports that are not on the module's allow-list, with a plain message each. Empty means the check passes. */
+export function unlistedImports(id: string, imports: string[], allow: Allow | undefined): string[] {
+  return imports.filter((name) => !allow || !(name in allow)).map(
+    (name) => `${id}: the compiled module imports "${name}" from JavaScript and it is not on the allow-list. ` +
+      `If it is called once per sample it is slow on every voice: rewrite the .dsp to avoid it (a square x*x compiles to powf(x,2); a library function may call tan or exp per sample). ` +
+      `If it is fine (control rate, or the sound needs it), add it with the reason to IMPORT_ALLOW in packages/synth-dsp/scripts/facts.ts.`,
+  );
+}
+
+/** Throws with every unlisted import of the module (the build fails on it). */
+export function assertImports(id: string, imports: string[], allow: Allow | undefined = IMPORT_ALLOW[id]): void {
+  const bad = unlistedImports(id, imports, allow);
+  if (bad.length > 0) throw new Error(bad.join("\n"));
+}
+
+/** Allow-list entries the module no longer imports: the list is documentation and should not go stale. */
+export function staleAllowed(imports: string[], allow: Allow | undefined): string[] {
+  return Object.keys(allow ?? {}).filter((name) => !imports.includes(name));
+}
+
+// ---------- parameters ----------
+
+type UiItem = { type?: string; label?: string; address?: string; index?: number; init?: number; min?: number; max?: number; step?: number; meta?: Record<string, string>[]; items?: UiItem[] };
+export type FaustMetaJson = { name?: string; size: number; inputs: number; outputs: number; ui: UiItem[]; meta?: Record<string, string>[] };
+
+export type ParameterInfo = {
+  /** Faust's own address, "/PsyBass/cutoff". */
+  address: string;
+  /** The short name the engine and the song use ("cutoff"). */
+  name: string;
+  type: string;
+  min: number;
+  max: number;
+  default: number;
+  step: number;
+  unit?: string;
+  curve: "lin" | "log";
+  /** Offset of the value inside the instance, as the wasm module's setParamValue and getParamValue take it. */
+  index: number;
+};
+
+/** Every parameter the compiled module exposes, read from its dsp-meta.json (the metadata Faust wrote at the same compile). */
+export function parameterList(meta: FaustMetaJson): ParameterInfo[] {
+  const out: ParameterInfo[] = [];
+  const walk = (items: UiItem[]) => {
+    for (const it of items) {
+      if (it.items) walk(it.items);
+      else if (it.address !== undefined && it.index !== undefined) {
+        const m = Object.assign({}, ...(it.meta ?? [])) as Record<string, string>;
+        const isButton = it.type === "button" || it.type === "checkbox";
+        out.push({
+          address: it.address, name: it.address.replace(/^\/[^/]+\//, ""), type: it.type ?? "unknown",
+          min: isButton ? 0 : it.min ?? 0, max: isButton ? 1 : it.max ?? 1, default: it.init ?? 0, step: isButton ? 1 : it.step ?? 0,
+          ...(m.unit ? { unit: m.unit } : {}), curve: m.scale === "log" ? "log" : "lin", index: it.index,
+        });
+      }
+    }
+  };
+  walk(meta.ui);
+  return out.sort((a, b) => a.address.localeCompare(b.address));
+}
+
+// ---------- a bare instance, to check the metadata and the latency against the real code ----------
+
+const BLOCK = 128;
+const SR = 48000;
+type Exports = {
+  init(dsp: number, sr: number): void;
+  compute(dsp: number, n: number, ins: number, outs: number): void;
+  setParamValue(dsp: number, index: number, value: number): void;
+  getParamValue(dsp: number, index: number): number;
+};
+
+/** One instance of the module in its own memory, laid out like the engine does (instance at 16, then the channel pointers and buffers). */
+export function openInstance(wasm: Uint8Array | WebAssembly.Module, meta: FaustMetaJson) {
+  const module = wasm instanceof WebAssembly.Module ? wasm : new WebAssembly.Module(wasm as BufferSource);
+  const align = (n: number) => (n + 15) & ~15;
+  const dsp = 16, ptrs = align(dsp + meta.size), bufs = ptrs + 64, end = bufs + 4 * BLOCK * 4;
+  const memory = new WebAssembly.Memory({ initial: Math.ceil(end / 65536) + 1 });
+  const x = new WebAssembly.Instance(module, { env: { memory, memoryBase: 0, tableBase: 0, ...FAUST_MATH } }).exports as unknown as Exports;
+  const f32 = new Float32Array(memory.buffer), i32 = new Int32Array(memory.buffer);
+  // ins: channels 0..1 at bufs; outs: channels 0..1 after them.
+  for (let c = 0; c < 2; c++) { i32[(ptrs >> 2) + c] = bufs + c * BLOCK * 4; i32[(ptrs >> 2) + 8 + c] = bufs + (2 + c) * BLOCK * 4; }
+  x.init(dsp, SR);
+  const inp = (c: number) => f32.subarray((bufs >> 2) + c * BLOCK, (bufs >> 2) + (c + 1) * BLOCK);
+  const outp = (c: number) => f32.subarray((bufs >> 2) + (2 + c) * BLOCK, (bufs >> 2) + (3 + c) * BLOCK);
+  return {
+    set: (index: number, v: number) => x.setParamValue(dsp, index, v),
+    get: (index: number) => x.getParamValue(dsp, index),
+    input: inp,
+    output: outp,
+    compute: () => x.compute(dsp, BLOCK, ptrs, ptrs + 32),
+  };
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)); // f32 storage
+
+/**
+ * Compare the metadata with what the compiled code does: after init every parameter reads its
+ * default, and a value written reads back (at the minimum, the maximum and the default). Returns a
+ * message per mismatch; empty means the list is what the module really exposes.
+ */
+export function checkParameters(wasm: Uint8Array | WebAssembly.Module, meta: FaustMetaJson): string[] {
+  const bad: string[] = [];
+  const m = openInstance(wasm, meta);
+  for (const p of parameterList(meta)) {
+    if (!near(m.get(p.index), p.default)) bad.push(`${p.address}: reads ${m.get(p.index)} after init, the metadata says default ${p.default}`);
+    for (const v of [p.min, p.max, p.default]) {
+      m.set(p.index, v);
+      if (!near(m.get(p.index), v)) bad.push(`${p.address}: wrote ${v}, read back ${m.get(p.index)}`);
+    }
+  }
+  return bad;
+}
+
+/**
+ * Latency in samples. An effect gets a unit impulse on both inputs (parameters at their defaults);
+ * an instrument gets a note on (gate up, frequency and gain at their defaults). The latency is the
+ * first frame whose output is above -140 dBFS. 0 means the sound starts on the frame that asked for it.
+ */
+export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: FaustMetaJson, instrument: boolean): number {
+  const m = openInstance(wasm, meta);
+  const byName = new Map(parameterList(meta).map((p) => [p.name, p]));
+  if (instrument) {
+    const gate = byName.get("gate");
+    if (!gate) throw new Error("An instrument module needs a gate parameter.");
+    m.set(gate.index, 1);
+  } else m.input(0)[0] = m.input(1)[0] = 1;
+  for (let block = 0; block < 8; block++) {
+    m.compute();
+    for (let i = 0; i < BLOCK; i++) if (Math.abs(m.output(0)[i]!) > 1e-7 || Math.abs(m.output(1)[i]!) > 1e-7) return block * BLOCK + i;
+    if (!instrument) m.input(0)[0] = m.input(1)[0] = 0;
+  }
+  return -1; // never sounded within 1024 frames: the caller treats it as unknown
+}

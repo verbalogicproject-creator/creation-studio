@@ -54,7 +54,8 @@ type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ram
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
 
 const f = Math;
-const MATH = {
+/** The math functions a Faust wasm module imports from JavaScript (`env._powf` and so on). */
+export const FAUST_MATH = {
   _abs: f.abs, _acosf: f.acos, _asinf: f.asin, _atanf: f.atan, _atan2f: f.atan2, _ceilf: f.ceil, _cosf: f.cos,
   _expf: f.exp, _floorf: f.floor, _fmodf: (x: number, y: number) => x % y, _logf: f.log, _log10f: f.log10, _max_f: f.max,
   _min_f: f.min, _remainderf: (x: number, y: number) => x - f.round(x / y) * y, _powf: f.pow, _roundf: f.round, _sinf: f.sin,
@@ -120,7 +121,7 @@ export class EngineCore {
     this.zBase = off; off += 8 * BLOCK * 4;
     this.memory = new WebAssembly.Memory({ initial: Math.ceil(off / 65536) + 1 });
     this.stats.memoryKB = Math.round(off / 1024);
-    const env = { memory: this.memory, memoryBase: 0, tableBase: 0, ...MATH };
+    const env = { memory: this.memory, memoryBase: 0, tableBase: 0, ...FAUST_MATH };
     for (const type of new Set(faustUnits.map((u) => u.type))) {
       this.fx[type] = new WebAssembly.Instance(program.modules[type]!.module, { env }).exports as unknown as FaustExports;
     }
