@@ -58,9 +58,13 @@ Ideas that were **not planned**. They are candidates for the roadmap, not commit
 
 | T9 | **B** | The parameter glide in the DSP | The pitch contour from Sing an idea (`packages/synth/src/sing`) | **Sung slides.** A sung glissando becomes a slide note (as on a 303) instead of stepped notes | Found by Worker A. It needs the slide to exist in the bass (task A3) and a rule for when a sung glide is a slide and when it is two notes | idea; consider in task B8 |
 | T10 | **C** | The structure key and value diff of two compiled graphs (`structureKey`, `valueChanges`, task A1b) | Freeze, and the cached renders it needs | **Know when a frozen track is stale.** A track whose structure and values did not change keeps its frozen audio | Found by Worker A, who called it "the dependency hash at no extra cost". **That is overstated:** the key covers the whole graph, not one channel, and it leaves out the notes and the tempo. Freeze needs a key per channel that includes them. The diff is a starting point for it, not the finished hash | note for the Freeze task |
+| T11 | **B** | The bridge verbs `song.apply`, `transport.play` and `engine.observe` | Undo through the same command path | **An agent can check its own edit by listening:** apply, play, measure, undo if it broke the sound. It is also a dropout test that runs on the phone itself | Found by Worker B. `engine.observe` measures level and dropouts only (LABS §24): it catches silence, clipping and underruns, not a bad mix. Judging quality needs the DSP analysis tools, which are not on the bridge | idea; use for regression checks |
+| T12 | **C** | The `source` recorded on every command envelope | The inverses kept in the version history | **"Undo everything the agent did."** The history shows who made each revision | Found by Worker B. Undoing only the agent's edits is simple when they are the latest ones. When the user edited after the agent, the inverses may no longer apply cleanly | idea |
 
 E1 is also third knowledge: the note-scheduled duck + audio blocks.
 
 Worker A also reported "the duck cost no longer grows with playback length, so sessions of hours are possible". That is a fixed defect, not an insight, so it is not logged.
+
+Worker B also reported "the verb list lives in one file" and "run the licence audit in CI". The first is the design that was asked for, the second is a good practice; neither is an insight, so they are not logged.
 
 Two reported insights were not logged as new entries, because they repeat earlier ones: "playback of recorded knob moves is exact" (it is E8, the hook for Ride), and "a live CPU budget meter" (it is improvement B in the plan, now with the buffer numbers of E11).

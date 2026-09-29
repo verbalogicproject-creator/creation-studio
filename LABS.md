@@ -180,3 +180,13 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
 - **Render-ahead floor:** the target is now `max(what the UI asks, an adaptive floor)`. The floor starts at 200 ms, rises 100 ms per burst of dropouts, and falls 100 ms after each 10 s without one. The player restarts only on a real cushion.
 - **Checked in Chrome (headless, Synth tab):** 180 control moves in 6 s while playing: 0 dropouts, 405 ms buffered, no errors. The phone check by ear is the gate.
 
+## 24. The agent bridge and the first licence audit (tasks A1b and B2, 2026-09-29)
+
+- **The bridge works end to end in Chrome** (`~/pw/synth-bridge.mjs`, server started with `STUDIO_DEV_BRIDGE=1`): play, observe, seek, `song.apply`, undo and `ui.controls` all answer. `engine.observe` measured peak −3.9 dBFS, RMS −15 dBFS, 0 underruns before and after a seek.
+- **It is off three times over:** without the flag every `/api/dev/*` request answers 404; a request with a foreign `Origin` gets 403; the page connects only after "Allow agent control", and that switch is off again after every page load.
+- **A spend verb is refused** (`generate_music` → 422 unknown verb), by the server and again by the page. A stale `baseRevision` is refused with plain words.
+- **WebSockets have no CORS.** Loopback alone does not stop a web page on another site from opening a socket or sending a simple POST to `127.0.0.1:5174`. The bridge checks `Origin` and `Host`; the rest of `/api/*` does not yet (task B2b). Until then, the risk exists only while the server runs and a hostile page is open in the same browser.
+- **`engine.observe` measures level, not quality.** It answers "does sound come out, and did it drop out". In the check, lowering the bass by 6 dB did not change the peak or the RMS reading, because the kick dominates both. Do not use it to judge a mix.
+- **The first licence audit:** `personal` passes. `sellable` fails on **`essentia.js` (AGPL-3.0)** in `packages/analysis`; it must move into a `*-gpl` pack or a helper process before anything is sold. `@breezystack/lamejs` is LGPL-3.0 (usable, with its conditions). The four Faust modules show `unknown` until task A2 writes their licence.
+- **Left open by A1b:** a tempo or loop edit while playing does not restart the render, so later audio can misalign (task A2).
+
