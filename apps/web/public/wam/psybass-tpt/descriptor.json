@@ -1,0 +1,18 @@
+{
+  "identifier": "studio.synth.psybass-tpt",
+  "name": "PsyBass",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": true,
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module.wasm",
+  "faustMeta": {
+    "poly": true,
+    "voices": 16
+  },
+  "sourceHash": "b0c4cd24123adfac"
+}
