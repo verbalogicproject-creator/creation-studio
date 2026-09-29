@@ -29,6 +29,10 @@ function Measured({ a }: { a: Asset }) {
 
 export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }: { asset: Asset; onChange?: (a: Asset | null) => void; onExport?: (a: Asset) => void; onMoreLike?: (a: Asset) => void; verdict?: Verdict; best?: boolean }) {
   const [desc, setDesc] = useState<Description | null>(null)
+  const [loopInfo, setLoopInfo] = useState<Awaited<ReturnType<typeof api.smartLoop>> | null>(null)
+  const [midiInfo, setMidiInfo] = useState<Awaited<ReturnType<typeof api.midi>> | null>(null)
+  const [task, setTask] = useState('')
+  const [loopAudio] = useState(() => (typeof Audio === 'undefined' ? null : new Audio()))
   const [busy, setBusy] = useState(false)
   const player = usePlayer()
   const [a, setA] = useState(asset)
@@ -71,8 +75,33 @@ export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }
         {onExport && <button className="btn ghost small" onClick={() => onExport(a)}>Export</button>}
         <button className="btn ghost small" disabled={busy} onClick={async () => { setBusy(true); try { setDesc(desc ? null : await api.describe(a.id)) } finally { setBusy(false) } }}>{busy ? 'Listening…' : desc ? 'Hide description' : 'Describe'}</button>
         {onMoreLike && <button className="btn ghost small" onClick={() => onMoreLike(a)}>More like this</button>}
+        <button className="btn ghost small" disabled={!!task} onClick={async () => { setTask('Finding where the music repeats… (1–2 min)'); try { setLoopInfo(await api.smartLoop(a.id)) } catch (e) { alert((e as Error).message) } finally { setTask('') } }}>Find loop</button>
+        <button className="btn ghost small" disabled={!!task} onClick={async () => { setTask('Transcribing to MIDI…'); try { setMidiInfo(await api.midi(a.id)) } catch (e) { alert((e as Error).message) } finally { setTask('') } }}>MIDI</button>
         <button className="btn ghost small" onClick={async () => { if (confirm(`Delete "${a.title}"? The file is removed from the library.`)) { await api.remove(a.id); onChange?.(null) } }}>Delete</button>
       </div>
+      {task && <p className="lab-note dim">{task}</p>}
+      {loopInfo && (
+        <div className="lab-note">
+          <p>{loopInfo.method === 'section' && loopInfo.chosen
+            ? `Loop found where the music repeats: ${loopInfo.chosen.start.toFixed(1)}–${loopInfo.chosen.end.toFixed(1)} s (${loopInfo.seconds} s), similarity ${loopInfo.chosen.score}.`
+            : 'No clean repeat found; this loop crossfades the end into the start.'}</p>
+          <div className="toggle-row">
+            <button className="btn small" onClick={() => { if (!loopAudio) return; if (!loopAudio.paused) { loopAudio.pause(); return } player.current && player.toggle(); loopAudio.src = loopInfo.url; loopAudio.loop = true; loopAudio.play() }}>Play loop</button>
+            <button className="btn ghost small" onClick={async () => {
+              const to = prompt('Export the loop into which folder?', '~/projects/parents/story/music/scene-01')
+              if (!to) return
+              const r = await api.exportFile(a.id, { file: loopInfo.file, to, profile: 'bed' })
+              alert(`Exported: ${r.file} (${r.duration.toFixed(1)} s, ${r.lufs} LUFS)`)
+            }}>Export loop</button>
+          </div>
+        </div>
+      )}
+      {midiInfo && (
+        <div className="lab-note">
+          <p>{midiInfo.notes} notes transcribed. Key from the notes: {midiInfo.midiKey}{midiInfo.dspKey && ` (measured: ${midiInfo.dspKey}${midiInfo.agree ? ', they agree' : ', they differ'})`}.</p>
+          <a className="btn ghost small" href={midiInfo.url} download>Download MIDI</a>
+        </div>
+      )}
       {verdict && (
         <div className="lab-note">
           <p>{verdict.fitsBrief}</p>

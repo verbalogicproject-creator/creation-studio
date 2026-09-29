@@ -13,7 +13,7 @@ import {
   MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@creation-studio/prompt";
-import { describe as describeTake, indexLibrary, judge, revisePrompt, semanticSearch } from "@creation-studio/labs";
+import { describe as describeTake, indexLibrary, judge, revisePrompt, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 import { jobStream, startJob } from "./jobs.ts";
 import { realtimeSocket } from "./realtime.ts";
 
@@ -162,6 +162,33 @@ app.post("/api/labs/judge", async (c) => {
   // The price of trying again is shown, never spent here.
   const retry = b.model ? estimate(b.model, b.takes ?? cards.length) : null;
   return c.json({ cards, revised, retry });
+});
+app.post("/api/labs/loop", async (c) => {
+  const b = await c.req.json<{ id: string; pick?: number }>();
+  const r = await sectionLoop(b.id, { pick: b.pick });
+  return c.json({ ...r, url: `/api/assets/${b.id}/files/${path.basename(r.file)}` });
+});
+app.post("/api/labs/midi", async (c) => {
+  const b = await c.req.json<{ id: string }>();
+  const t = await transcribe(b.id);
+  return c.json({ ...t, url: `/api/assets/${b.id}/files/${path.basename(t.midi)}` });
+});
+app.post("/api/assets/:id/export-file", async (c) => {
+  const b = await c.req.json<{ file: string; to: string; profile?: string }>();
+  const a = getAsset(c.req.param("id"));
+  if (!a) return c.json({ error: "Not found" }, 404);
+  const src = path.join(path.dirname(assetPath(a)), path.basename(b.file));
+  const to = b.to.startsWith("~") ? path.join(process.env.HOME ?? "", b.to.slice(1)) : b.to;
+  return c.json(await exportAsset(a.id, { to, profile: b.profile ?? "bed", sourceFile: src, name: `${a.cue ?? a.id}.loop`, note: path.basename(b.file) }));
+});
+// Derived files next to a take (loops, MIDI, covers). Basename only: no path traversal.
+app.get("/api/assets/:id/files/:name", (c) => {
+  const a = getAsset(c.req.param("id"));
+  if (!a) return c.json({ error: "Not found" }, 404);
+  const f = path.join(path.dirname(assetPath(a)), path.basename(c.req.param("name")));
+  if (!fs.existsSync(f)) return c.json({ error: "Not found" }, 404);
+  const type = f.endsWith(".wav") ? "audio/wav" : f.endsWith(".mid") ? "audio/midi" : f.endsWith(".png") ? "image/png" : "application/octet-stream";
+  return new Response(fs.createReadStream(f) as never, { headers: { "Content-Type": type, "Content-Disposition": f.endsWith(".mid") ? `attachment; filename="${path.basename(f)}"` : "inline" } });
 });
 app.post("/api/labs/describe", async (c) => c.json(await describeTake((await c.req.json<{ id: string }>()).id)));
 app.get("/api/labs/find", async (c) => {

@@ -5,8 +5,8 @@ import {
   MODELS, packs, PROFILES, assetPath, updateAsset,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
-import { coverArt, describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, semanticSearch, vary } from "@creation-studio/labs";
-import { duckUnder, type Asset } from "@creation-studio/core";
+import { coverArt, describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe, vary } from "@creation-studio/labs";
+import { duckUnder, record, type Asset } from "@creation-studio/core";
 import { analyzeAsset, analyzeLibrary } from "@creation-studio/analysis";
 
 const program = new Command().name("studio").description("Creation Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
@@ -84,11 +84,22 @@ program.command("rate").argument("<id>").argument("<stars>").action((id: string,
 program.command("fav").argument("<id>").action((id: string) => out("Saved.", updateAsset(id, { favorite: !getAsset(id)?.favorite })));
 program.command("rm").argument("<id>").action((id: string) => (deleteAsset(id), out("Deleted.", { id })));
 
-program.command("loop").description("Make a seamless loop WAV next to the original").argument("<id>").option("-c, --crossfade <s>", "", "2").action(async (id: string, o) => {
+program.command("loop").description("Make a seamless loop: --smart cuts where the music repeats (PyMusicLooper + beats); otherwise crossfades end into start").argument("<id>").option("--smart").option("--pick <n>", "which candidate (0 = best)", "0").option("-c, --crossfade <s>", "", "2").option("--to <path>", "also export into a project").option("--profile <p>", "", "bed").action(async (id: string, o) => {
   const a = getAsset(id);
-  if (!a) throw new Error(`No asset ${id}`);
-  const f = await makeLoop(assetPath(a), Number(o.crossfade));
-  out(f, { file: f });
+  if (!a) throw new Error(`No take ${id}`);
+  if (!o.smart) {
+    const f = await makeLoop(assetPath(a), Number(o.crossfade));
+    return out(f, { file: f });
+  }
+  const r = await sectionLoop(id, { pick: Number(o.pick) });
+  let exported = null;
+  if (o.to) exported = await exportAsset(id, { to: o.to, profile: o.profile, sourceFile: r.file, name: `${a.cue ?? a.id}.loop`, note: r.method === "section" ? `section loop ${r.chosen?.start.toFixed(2)}-${r.chosen?.end.toFixed(2)} s` : "crossfade loop" });
+  out(`${r.method === "section" ? `Loop ${r.chosen!.start.toFixed(2)}–${r.chosen!.end.toFixed(2)} s (${r.seconds} s), score ${r.chosen!.score}` : "No repeat found; crossfaded end into start"}\n${r.file}${exported ? `\nexported: ${exported.file}` : ""}\n\nCandidates:\n${r.candidates.map((c, i) => `  ${i}: ${c.start.toFixed(2)}–${c.end.toFixed(2)} s  score ${c.score}`).join("\n")}`, { ...r, exported });
+});
+
+program.command("midi").description("Transcribe a take to MIDI (Basic Pitch) and cross-check the key").argument("<id>").action(async (id: string) => {
+  const t = await transcribe(id);
+  out(`${t.midi}\n${t.notes} notes; MIDI key ${t.midiKey}, measured key ${t.dspKey ?? "?"}${t.agree === null ? "" : t.agree ? " (agree)" : " (disagree)"}`, t);
 });
 
 program.command("export").description("Export into a project folder with provenance").argument("<id>").requiredOption("--to <path>").option("--profile <p>", Object.keys(PROFILES).join("|"), "web").option("--loop <crossfade>").option("--name <file-stem>").action(async (id: string, o) => {
@@ -160,6 +171,16 @@ program.command("realtime").description("Render Lyria RealTime headlessly into a
   if (o.drums === false) config.muteDrums = true;
   const a = await renderRealtime({ prompts, seconds: Number(o.seconds), config, title: o.title });
   out(`${a.id}  ${a.duration?.toFixed(1)} s  ${assetPath(a)}`, a);
+});
+
+program.command("bed").description("A long background bed from Lyria RealTime (headless), normalised and looped. Price unknown until checked in Cloud billing").requiredOption("-p, --prompt <text...>", "weighted prompts 'text:weight'").option("-s, --seconds <n>", "", "120").option("--bpm <n>").option("--density <0-1>", "", "0.3").option("--brightness <0-1>", "", "0.4").option("--to <path>", "export into a project folder").option("--profile <p>", "", "bed").option("--title <t>").action(async (o) => {
+  const prompts = (o.prompt as string[]).map((p) => { const [t, w] = p.split(":"); return { text: t, weight: Number(w ?? 1) }; });
+  const config: Record<string, unknown> = { density: Number(o.density), brightness: Number(o.brightness), muteDrums: true };
+  if (o.bpm) config.bpm = Number(o.bpm);
+  const a = await renderRealtime({ prompts, seconds: Number(o.seconds), config, title: o.title ?? `Bed: ${prompts.map((p) => p.text).join(" + ")}` });
+  record("lyria-realtime-exp", 0, a.id, `bed ${o.seconds} s (price unknown; check Cloud billing)`);
+  const exported = o.to ? await exportAsset(a.id, { to: o.to, profile: o.profile, loop: 3 }) : null;
+  out(`${a.id}  ${a.duration?.toFixed(0)} s${exported ? `\nexported: ${exported.file} (${exported.lufs} LUFS)` : ""}`, { asset: a, exported });
 });
 
 program.command("duck").description("Mix a voice over a music take; the music dips under speech").argument("<id>").argument("<voice-file>").requiredOption("-o, --out <file>").option("--bed-db <n>", "", "-6").action(async (id: string, voice: string, o) => {

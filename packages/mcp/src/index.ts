@@ -10,7 +10,7 @@ import {
   assetPath, budget, estimate, exportAsset, findCue, getAsset, ledgerSummary, listAssets, makeLoop, MODELS, packs, PROFILES,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
-import { describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, semanticSearch } from "@creation-studio/labs";
+import { describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 
 const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -165,6 +165,22 @@ server.registerTool(
     const a = await renderRealtime({ prompts, seconds, config: { ...(bpm ? { bpm } : {}), ...(density != null ? { density } : {}), ...(brightness != null ? { brightness } : {}) }, title });
     return json({ id: a.id, seconds: a.duration, file: assetPath(a) });
   },
+);
+
+server.registerTool(
+  "smart_loop",
+  { description: "Seamless loop cut where the music repeats (PyMusicLooper + beat snapping, 30 ms seam); optionally exported into a project folder. Slow on a phone (about 1-2 min). Free.", inputSchema: { id: z.string(), pick: z.number().int().min(0).max(4).default(0), to: z.string().optional(), profile: z.string().default("bed") } },
+  async ({ id, pick, to, profile }) => {
+    const r = await sectionLoop(id, { pick });
+    const exported = to ? await exportAsset(id, { to, profile, sourceFile: r.file, name: `${getAsset(id)?.cue ?? id}.loop`, note: "smart loop" }) : null;
+    return json({ method: r.method, chosen: "chosen" in r ? r.chosen : null, candidates: r.candidates, file: r.file, exported });
+  },
+);
+
+server.registerTool(
+  "to_midi",
+  { description: "Transcribe a take to MIDI (Basic Pitch) and cross-check its key against the measured key. Free.", inputSchema: { id: z.string() } },
+  async ({ id }) => json(await transcribe(id)),
 );
 
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));

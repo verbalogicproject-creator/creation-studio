@@ -163,3 +163,4 @@ export async function analyzeLibrary(onEach: (a: Asset) => void = () => {}): Pro
   }
   return n;
 }
+export * from "./python.ts";

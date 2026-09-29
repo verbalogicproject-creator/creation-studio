@@ -6,11 +6,11 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
-  addAsset, assetPath, embeddings, frames, genai, geminiKey, getAsset, listAssets, muxAudioVideo, pcmToFile, probe, record,
+  addAsset, assetPath, embeddings, makeLoop, frames, genai, geminiKey, getAsset, listAssets, muxAudioVideo, pcmToFile, probe, record,
   sceneCuts, setEmbedding, type Asset, type GenerateRequest,
 } from "@creation-studio/core";
 import { generateSmart, TEXT_MODEL } from "@creation-studio/prompt";
-import { analyzeAsset, type Match } from "@creation-studio/analysis";
+import { analyzeAsset, keyFromPitchClasses, keyMatch, loopPoints, toMidi, type Match } from "@creation-studio/analysis";
 import { GoogleGenAI } from "@google/genai";
 
 const run = promisify(execFile);
@@ -296,4 +296,47 @@ export async function coverArt(id: string): Promise<string> {
   fs.writeFileSync(out, Buffer.from(i.output_image.data, "base64"));
   record(IMAGE_MODEL, 0.067, id, "cover art");
   return out;
+}
+
+// ---------- 7. Loops cut where the music repeats ----------
+
+/**
+ * A loop between two points where the music sounds alike (PyMusicLooper), snapped to the nearest
+ * beats (essentia), with a very short seam crossfade. Falls back to the end-to-start crossfade.
+ * Returns the candidates so the UI can preview them; exports the chosen one as a WAV.
+ */
+export async function sectionLoop(id: string, opts: { pick?: number; seam?: number } = {}) {
+  let a = getAsset(id);
+  if (!a) throw new Error(`No take ${id}`);
+  if (!a.meta?.analysis) a = await analyzeAsset(id);
+  const file = assetPath(a);
+  const candidates = await loopPoints(file, 5);
+  const dir = path.dirname(file);
+  if (!candidates?.length) {
+    return { method: "crossfade" as const, candidates: [], file: await makeLoop(file, 2) };
+  }
+  // Snap to beats when a beat is within 60 ms (keeps the cut on the pulse).
+  const beats = ((a.meta.analysis as { firstBeats?: number[] })?.firstBeats ?? []) as number[];
+  const snap = (t: number) => {
+    const b = beats.reduce((best, x) => (Math.abs(x - t) < Math.abs(best - t) ? x : best), Number.POSITIVE_INFINITY);
+    return Math.abs(b - t) <= 0.06 ? b : t;
+  };
+  const chosen = candidates[Math.min(opts.pick ?? 0, candidates.length - 1)];
+  const start = snap(chosen.start);
+  const end = snap(chosen.end);
+  const cut = path.join(dir, `section-${start.toFixed(2)}-${end.toFixed(2)}.wav`);
+  await run("ffmpeg", ["-v", "error", "-y", "-i", file, "-ss", String(start), "-to", String(end), "-c:a", "pcm_s16le", cut]);
+  // A 30 ms seam crossfade hides any click where the end meets the start.
+  const loop = await makeLoop(cut, opts.seam ?? 0.03);
+  return { method: "section" as const, candidates, chosen: { ...chosen, start, end }, file: loop, seconds: Number((end - start).toFixed(2)) };
+}
+
+/** MIDI transcription of a take, plus a MIDI-based key as a second opinion. */
+export async function transcribe(id: string) {
+  const a = getAsset(id);
+  if (!a) throw new Error(`No take ${id}`);
+  const r = await toMidi(assetPath(a), path.dirname(assetPath(a)));
+  if (!r) throw new Error("Basic Pitch isn't installed (see README: Python helpers).");
+  const midiKey = keyFromPitchClasses(r.pitchClasses);
+  return { ...r, midiKey, dspKey: a.key, agree: a.key ? keyMatch(midiKey, a.key).verdict !== "off" : null };
 }
