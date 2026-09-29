@@ -53,17 +53,24 @@ export type DomainCommand = z.infer<typeof DomainCommand>;
 export const Command = z.union([Primitive, DomainCommand]);
 export type Command = z.infer<typeof Command>;
 
+export const COMMAND_SOURCES = ["ui", "agent", "midi", "cli", "unknown"] as const;
+export type CommandSource = (typeof COMMAND_SOURCES)[number];
+
 export const Envelope = z.object({
   baseRevision: z.number().int().min(0),
   idempotencyKey: z.string().min(8).max(120),
   commands: z.array(Command).min(1).max(500),
   /** Shown in the version history ("Quantise bass", "Undo"). */
   label: z.string().max(120).optional(),
+  /** Who sent it: the app, an agent through the bridge or MCP, a MIDI controller, or the CLI. */
+  source: z.enum(COMMAND_SOURCES).default("unknown"),
 });
 export type Envelope = z.infer<typeof Envelope>;
+/** What callers pass: `source` and other defaults may be left out. */
+export type EnvelopeInput = z.input<typeof Envelope>;
 
 export type Change = { op: Primitive["op"]; path: string; id?: string };
-export type ApplyResult = { song: Song; revision: number; changes: Change[]; inverse: Primitive[]; problems: Problem[]; replayed?: boolean };
+export type ApplyResult = { song: Song; revision: number; changes: Change[]; inverse: Primitive[]; problems: Problem[]; source: CommandSource; replayed?: boolean };
 
 export class StaleRevisionError extends Error {
   constructor(readonly current: number, readonly base: number) {
@@ -229,14 +236,14 @@ export function applyCommands(song: Song, commands: Command[]): { song: Song; ch
  * results by idempotency key, so a retried request returns the first result instead of
  * applying twice.
  */
-export function applyEnvelope(song: Song, input: Envelope, recent?: Map<string, ApplyResult>): ApplyResult {
+export function applyEnvelope(song: Song, input: EnvelopeInput, recent?: Map<string, ApplyResult>): ApplyResult {
   const env = Envelope.parse(input);
   const seen = recent?.get(env.idempotencyKey);
   if (seen) return { ...seen, replayed: true };
   if (env.baseRevision !== song.revision) throw new StaleRevisionError(song.revision, env.baseRevision);
   const r = applyCommands(song, env.commands);
   const next = { ...r.song, revision: song.revision + 1, updated: new Date().toISOString() };
-  const result: ApplyResult = { song: next, revision: next.revision, changes: r.changes, inverse: r.inverse, problems: r.problems };
+  const result: ApplyResult = { song: next, revision: next.revision, changes: r.changes, inverse: r.inverse, problems: r.problems, source: env.source };
   recent?.set(env.idempotencyKey, result);
   return result;
 }

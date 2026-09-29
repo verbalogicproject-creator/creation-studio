@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { dataDir } from "@creation-studio/core";
-import { applyEnvelope, type ApplyResult, type Envelope } from "../commands.ts";
+import { applyEnvelope, type ApplyResult, type EnvelopeInput } from "../commands.ts";
 import { migrateSong } from "../migrate.ts";
 import { psyPattern } from "../core/patterns/psy.ts";
 import { Song } from "../schema/song.ts";
@@ -79,7 +79,7 @@ const recent = new Map<string, Map<string, ApplyResult>>();
 const queues = new Map<string, Promise<unknown>>();
 
 /** Apply a command envelope and persist the result. Throws StaleRevisionError / InvalidCommandError. */
-export function applyToSong(id: string, envelope: Envelope): Promise<ApplyResult> {
+export function applyToSong(id: string, envelope: EnvelopeInput): Promise<ApplyResult> {
   const run = async () => {
     const song = getSong(id);
     const seen = recent.get(id) ?? new Map<string, ApplyResult>();
