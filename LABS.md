@@ -191,3 +191,25 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
 - **Left open by A1b:** a tempo or loop edit while playing does not restart the render, so later audio can misalign (task A2).
 - **No route that spends may answer a GET.** A GET needs no preflight and carries no Origin, so an `<img>` tag on any website can fire it. B2b found two: `GET /api/labs/find` (it embedded the query, and the whole library with `?index=1`) and `GET /api/voice/:scene/generate`. The first is now a POST, the second answers 405. The old search address now falls through to the web app's page and spends nothing.
 - **Browser checks create songs in the real library.** A headless Chrome starts with empty storage, so every run of a Synth tab check makes a new "Psy Roll" song on the server. Give the check a remembered song id before the page loads.
+
+## 25. What each module costs, imports and is licensed as (task A2, 2026-09-29)
+
+The DSP build now writes these facts into every `descriptor.json`, and fails on a JS math import that is not on the allow-list (`packages/synth-dsp/scripts/facts.ts`).
+
+| Module | CPU, share of one fast core | Per-sample JS calls left | Latency | Licence |
+|---|---|---|---|---|
+| kick | 0.89% per voice | `powf` (pitch sweep), `sin`, `tanh`: they are the sound | 0 | STK-4.3 (MIT-style) |
+| psybass (Moog) | 1.62% per voice | 4 × `powf`, 1 × `tan`, inside library code | 0 | **unknown** |
+| psybass-tpt | 0.61% per voice | none | 0 | STK-4.3 |
+| zita | 1.60% per instance | none | 0 | STK-4.3 |
+
+Measured in Node on the phone (median of 5 runs of 20 s, about ±5%). Compare these numbers only with each other, not with §21: the method differs.
+
+- **The Faust wasm backend turns every repeated multiplication into a call into JavaScript.** `x*x` becomes `powf(x, 2)` per sample, however it is written. §23 said `k*k` fixed it; it did not. The fix is `sq(x) = x * min(1e30, max(-1e30, x))`, which gives the same number and which Faust cannot see through. It made the kick 14%, the Moog bass 19% and the TPT bass 37% cheaper. It only helps code we own.
+- **The sound changed below hearing:** the new builds differ from the old by −103 dB or less (rounding). The golden hash was updated on purpose.
+- **The TPT bass is 2.6 times cheaper than the Moog bass and has a clean licence.** It should be the default in Psy Bass v2 (task A3).
+- **`re.zita_rev1_stereo` is STK-4.3** by the library's own declaration (`reverbs.lib`, jos section). Caveat: the library says the algorithm follows zita-rev1, a GPL program. We rely on the declaration; before selling, decide whether that is enough, or use `re.jpverb` (MIT).
+- **The Moog bass is `unknown`** because `fi.tf2snp` carries no licence declaration in `filters.lib`, though its neighbours are STK-4.3. Our `psybass.dsp` also holds a written-out copy of it. Replacing the Moog ladder in A3 removes the question.
+- **No licence is chosen yet for our own `.dsp` files.** The build records a placeholder. The owner decides.
+- **A tempo or loop edit while playing** now restarts the render at the beat being heard (a short fade). The meter does not restart anything: nothing that renders reads it. Dragging a tempo control would restart on every step, so the UI must debounce it.
+- **`studio licence-audit` lists STK-4.3 as "other".** It should count as permissive (small task for Worker B).
