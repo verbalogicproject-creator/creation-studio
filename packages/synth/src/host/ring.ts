@@ -1,0 +1,87 @@
+// The shared memory between the render Worker, the audio-thread player and the UI. Plain
+// SharedArrayBuffers, so each side reads and writes without messages.
+//
+// Frames are counted with 64-bit integers (an Int32 wraps after 12.4 h at 48 kHz).
+// A seek or rebuild starts a new EPOCH: the Worker writes the new epoch's first frame, the
+// player drops whatever it had buffered from the old one and fades in.
+
+export const RING = {
+  // BigInt64 slots
+  WRITTEN: 0, // frames written into the ring (render cursor, in ring frames)
+  READ: 1, // frames the player has taken (audible cursor)
+  EPOCH_START: 2, // ring frame where the current epoch's audio begins
+  SONG_FRAME: 3, // song frame that EPOCH_START corresponds to
+} as const;
+
+export const FLAG = {
+  // Int32 slots
+  EPOCH: 0, // bumped by the Worker when it starts a new epoch
+  PLAYING: 1, // 1 = the player consumes, 0 = paused (the Worker still pre-renders)
+  STATE: 2, // player state: 0 idle, 1 priming, 2 playing, 3 rebuffering
+  UNDERRUNS: 3, // quanta the player had to leave silent
+  AHEAD_FRAMES: 4, // how far ahead the Worker should render (adaptive)
+  HEARTBEAT: 5, // incremented by the Worker after every chunk
+  PANIC: 6, // bumped by the UI: the player cuts to silence at once
+  PLAYER_EPOCH: 7, // the epoch the player is currently playing
+  PRIME_FRAMES: 8, // how much must be buffered before (re)starting
+} as const;
+
+export type Shared = {
+  data: SharedArrayBuffer; // Float32 [L × cap | R × cap]
+  counters: SharedArrayBuffer; // BigInt64 × 4
+  flags: SharedArrayBuffer; // Int32 × 16
+  /** Parameter block: Float32 values and an Int32 "changed" sequence per slot (improvement C). */
+  params: SharedArrayBuffer;
+  paramSeq: SharedArrayBuffer;
+  /** Post-buffer master gain (linear), applied by the player so volume moves are instant. */
+  master: SharedArrayBuffer; // Float32 × 1
+  cap: number;
+  paramSlots: number;
+};
+
+export function createShared(cap: number, paramSlots = 256): Shared {
+  if (cap & (cap - 1)) throw new Error("Ring capacity must be a power of two.");
+  const s: Shared = {
+    data: new SharedArrayBuffer(cap * 2 * 4),
+    counters: new SharedArrayBuffer(4 * 8),
+    flags: new SharedArrayBuffer(16 * 4),
+    params: new SharedArrayBuffer(paramSlots * 4),
+    paramSeq: new SharedArrayBuffer(paramSlots * 4),
+    master: new SharedArrayBuffer(4),
+    cap,
+    paramSlots,
+  };
+  new Float32Array(s.master)[0] = 1;
+  return s;
+}
+
+export type Views = {
+  data: Float32Array;
+  counters: BigInt64Array;
+  flags: Int32Array;
+  params: Float32Array;
+  paramSeq: Int32Array;
+  master: Float32Array;
+  cap: number;
+};
+
+export function views(s: Shared): Views {
+  return {
+    data: new Float32Array(s.data),
+    counters: new BigInt64Array(s.counters),
+    flags: new Int32Array(s.flags),
+    params: new Float32Array(s.params),
+    paramSeq: new Int32Array(s.paramSeq),
+    master: new Float32Array(s.master),
+    cap: s.cap,
+  };
+}
+
+export const load = (v: Views, slot: number) => Number(Atomics.load(v.counters, slot));
+export const store = (v: Views, slot: number, value: number) => Atomics.store(v.counters, slot, BigInt(value));
+
+/** UI side: set a parameter slot (the Worker picks it up at its next chunk). */
+export function writeParam(v: Views, slot: number, value: number) {
+  v.params[slot] = value;
+  Atomics.add(v.paramSeq, slot, 1);
+}

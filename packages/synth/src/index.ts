@@ -18,3 +18,4 @@ export * from "./midi.ts";
 export * from "./inspect.ts";
 export * from "./sing/index.ts";
 export * from "./engine/index.ts";
+export * from "./host/index.ts";
