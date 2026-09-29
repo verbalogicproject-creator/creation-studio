@@ -152,3 +152,15 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
   - M3 should default to a short psy kick, and keep the long kick as a preset.
 - **Duck:** at 3 dB / 1 ms / 60 ms, the duck has recovered 61 ms after the kick, before the first rolling-bass note, so it changes nothing for the roll. The pattern's gap does the work. It matters only for long or sustained bass.
 - **Clean:** no clicks at note starts; sum peak −1.2 dBFS.
+
+## 22. This phone: 2 fast cores, slow file I/O everywhere, and why we stay serial (2026-09-29)
+
+- **CPU:** 8 cores = 6 × Cortex-A55 (small) + **2 × Cortex-A76 (big)**. A CPU-bound Node loop takes 4.8 s pinned to a small core and 1.4 s on a big one; unpinned, it already lands on a big core (1.43 s).
+  - Spreading work over all 8 cores would push jobs onto 3.4× slower cores *and* multiply memory. Memory is what crashed Termux.
+  - So heavy jobs stay one at a time (`flock /root/projects/.heavy.lock`). On the desktop (16 threads, plenty of RAM), parallel tests and more render Workers are fine.
+- **File I/O:** 2,000 small files, stat + read × 5, take 13–19 s in both `/root/projects` (proot rootfs) and `/data/data/com.termux/files/home` (Termux home, bound into proot). There is no consistent difference, because proot's cost is per system call, not per path, and both are on the same partition. **Moving the project to Termux home wouldn't help.**
+- **Transport on the phone** (`/synth-spike-transport.html`): the loop plays well, but moving sliders crackles and underruns climb to 10–12. Two causes:
+  1. The Faust parameters have no smoothing yet (cutoff jumps, F27).
+  2. "Touch" shortens the ahead buffer to 100 ms, which is too tight for this phone.
+  
+  Fix: `si.smoo` on continuous parameters, and a minimum of about 200 ms ahead on the phone.
