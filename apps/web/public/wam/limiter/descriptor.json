@@ -139,14 +139,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 0.258,
+    "percentOfCore": 0.416,
     "per": "instance",
     "runs": [
-      0.331,
-      0.434,
-      0.258,
-      0.009,
-      0.254
+      0.416,
+      0.752,
+      0.257,
+      -0.167,
+      0.436
     ],
     "seconds": 20,
     "sampleRate": 48000,
