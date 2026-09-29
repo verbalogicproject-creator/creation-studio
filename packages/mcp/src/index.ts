@@ -205,7 +205,7 @@ server.registerTool(
 
 server.registerTool(
   "search_sfx",
-  { description: "Search Freesound for sound effects (needs STUDIO_FREESOUND_KEY). Returns licence and author for each.", inputSchema: { query: z.string(), max: z.number().int().max(30).default(10) } },
+  { description: "Search Freesound for sound effects (needs FREESOUND_API_KEY). Returns licence and author for each.", inputSchema: { query: z.string(), max: z.number().int().max(30).default(10) } },
   async ({ query, max }) => json(await (await import("@creation-studio/edit")).searchSfx(query, { max })),
 );
 

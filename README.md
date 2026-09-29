@@ -44,7 +44,7 @@ uv venv ~/.venvs/basic-pitch --python 3.12 && \
 |---|---|---|
 | `GEMINI_API_KEY` | – | Lyria, TTS, judge, embeddings, images |
 | `OPENAI_API_KEY` | – | OpenAI voices |
-| `STUDIO_FREESOUND_KEY` | – | Sound-effect search (free key at freesound.org) |
+| `FREESOUND_API_KEY` (or `STUDIO_FREESOUND_KEY`) | – | Sound-effect search (free key at freesound.org) |
 | `STUDIO_DATA` | `~/creation-studio-data` | Library, assets, edits, renders |
 | `STUDIO_PORT` / `STUDIO_HOST` | `5174` / `127.0.0.1` | Server address |
 | `STUDIO_TOKEN` | – | Required to listen beyond loopback |

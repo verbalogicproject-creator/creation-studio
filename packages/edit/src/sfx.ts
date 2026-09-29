@@ -1,21 +1,26 @@
 // Sound effects from Freesound (freesound.org, APIv2). Every sound keeps its licence and author,
 // and credits() lists what a project must credit (CC-BY requires attribution).
-// Needs a free API key: STUDIO_FREESOUND_KEY in .env (https://freesound.org/apiv2/apply).
+// Needs a free API key: FREESOUND_API_KEY (or STUDIO_FREESOUND_KEY) in .env (https://freesound.org/apiv2/apply).
 // Previews (high-quality MP3) need only the key; original downloads would need OAuth2.
 import { addAsset, listAssets, type Asset } from "@creation-studio/core";
 
 const API = "https://freesound.org/apiv2";
 const key = () => {
-  const k = process.env.STUDIO_FREESOUND_KEY;
-  if (!k) throw new Error("Sound-effect search needs a free Freesound API key: create one at https://freesound.org/apiv2/apply and put STUDIO_FREESOUND_KEY=… in the studio's .env.");
+  const k = process.env.STUDIO_FREESOUND_KEY ?? process.env.FREESOUND_API_KEY;
+  if (!k) throw new Error("Sound-effect search needs a free Freesound API key: create one at https://freesound.org/apiv2/apply and put FREESOUND_API_KEY=… in the studio's .env.");
   return k;
 };
 
 export type SfxHit = { id: number; name: string; duration: number; license: string; username: string; url: string; preview: string; tags: string[] };
 
+// Freesound's text search returns nothing when a filler word matches no tags ("wind in trees" → 0,
+// "wind trees" → 3857), so plain-language queries drop them first.
+const FILLER = new Set(["a", "an", "the", "in", "on", "of", "at", "with", "and", "for", "to", "from", "by", "some", "into", "through"]);
+export const sfxQuery = (q: string) => q.split(/\s+/).filter((w) => w && !FILLER.has(w.toLowerCase())).join(" ") || q;
+
 export async function searchSfx(query: string, opts: { max?: number; maxSeconds?: number } = {}): Promise<SfxHit[]> {
   const params = new URLSearchParams({
-    query, token: key(), page_size: String(opts.max ?? 12),
+    query: sfxQuery(query), token: key(), page_size: String(opts.max ?? 12),
     fields: "id,name,duration,license,username,url,previews,tags",
     filter: `duration:[0 TO ${opts.maxSeconds ?? 60}]`,
   });
