@@ -4,6 +4,27 @@
 
 The design matches the engine and song model already built: revision badge ("saved r12") = M2a revisions; "LOST ×2" = the audio-lost indicator; CPU meter = improvement B; MOOG / TPT filter switch = the M3 filter A/B; automation clips on the playlist = R11; locked sections; make unique; consent and AI-spend sheets = S0 rules.
 
+## Claude vs Stitch (compared 2026-09-29): Claude's design is the base
+
+Stitch's export: 25 screens (`stitch/*.jpg`, originals in `~/creation-studio-data/design/stitch_creation_studio_synth_tab.zip`) and two direction docs (`stitch/*-DESIGN.md`).
+
+| | Claude | Stitch |
+|---|---|---|
+| Coverage | ~60 screens + tokens + component specs + structure + open questions | 25 screens, no specs |
+| Palette | our slate tokens, extended with notes | drifted to a Material-generated navy (`#07151e`); tape labels switch between serif and marker |
+| Phone rules | 44 px targets, tap alternative for every drag, contrast checked | very small text, truncated labels ("SUB-KIC…"), a half-empty rack grid |
+| Honesty | matches the engine (LOST badge, revisions, consent) | shows things we can't do ("Lyria co-producer: generate stem", "stem inference"), uses hardware brand names (909, TB-303, Virus) |
+
+**Ideas worth taking from Stitch** into the Claude base during M4:
+- The **status footer**: engine online · 48 kHz / 24-bit · buffer 128 (2.7 ms) · master meter · clock source.
+- **Automation clips with visible curve tension** (the value at the cursor, e.g. "18.4 kHz (max)"), and colour per target type.
+- A **Pattern Vault** side panel with search and filters (All / MIDI / Audio / Auto) and a one-line description per pattern.
+- A **clip action popover** (Make unique, Edit in piano roll, Duplicate, Split at playhead) anchored to the block.
+- An **arrangement overview strip** with section colours and the visible viewport.
+- On the kick panel, an **oscilloscope of the transient**, a **Trig** button to audition, and "Tune" shown as Hz and note (52.4 Hz [G#1]).
+- On the bass panel, a **sub-oscillator (−1/−2 oct)** and a "fast psy snap" envelope preset.
+- **Macro "linked mod" chips** under a macro knob (Cutoff +48 %, Drive +12 %).
+
 ## Answers to the design's open questions (from decisions already made)
 
 | # | Design assumption | Answer |
