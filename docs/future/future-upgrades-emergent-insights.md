@@ -48,6 +48,8 @@ Ideas that were **not planned**. They are candidates for the roadmap, not commit
 
 | E14 | **C** | **One rule for keeping a resonant filter's level.** The level change from resonance depends only on the ratio of cutoff to note frequency | Worker A, task A3a: the resonance table (G1 at 150 Hz behaves as G2 at 300 Hz) | The same correction can serve the Lite Synth's filter and later ones | Measured on one filter design (two TPT stages) only. Another filter type needs its own constants, and the filter envelope's sweep is not covered | note for A3c |
 
+| E15 | **C** | **An effect band that is exactly off at zero.** Build a tone control as the dry signal plus a gained band (`y = x + k·band(x)`): at k = 0 the output is the input, bit for bit, and the gain knob cannot click | Worker A, task A3b-fx: the 3-band EQ | Any later tone control (the Lite Synth's, a tilt EQ) can be left in the chain at no risk to the sound when unused | The mid band is not a true bell, and neighbouring bands add up. It is a design pattern, not a feature the user sees | note for A3c |
+
 ## Third knowledge (A + B → a new third thing)
 
 | # | Grade | Component A | Component B | The third thing | Caveat | Status |

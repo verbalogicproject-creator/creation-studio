@@ -225,3 +225,24 @@ Measured in Node on the phone (median of 5 runs of 20 s, about ±5%). Compare th
 - **To clean up:** `unroll.ts` does not carry the `slide` flag, so `slideInfo` finds it by parsing the unrolled note id. Carry the flag in the timeline note instead.
 - **Tests must not pin measured numbers.** Worker B's tests expected the CPU values of the committed descriptors and failed when the modules were rebuilt.
 - **Audition files** for the ear: `packages/synth-dsp/auditions/a3a/` (not in git; render with `npx tsx packages/synth-dsp/scripts/audition-a3a.ts`).
+
+## 27. The Lite effects (task A3b-fx, 2026-09-29)
+
+| Module | Cost, share of one core | Note |
+|---|---|---|
+| eq3 | 0.41% | Three parallel bands added to the dry signal; at 0 dB the output is bit-identical to the input |
+| delay | 0.39% | Synced to the tempo or in ms, ping-pong, filters in the feedback; a time change crossfades two taps (a glide would bend the pitch of the repeats) |
+| comp | 0.54% | Feed-forward, soft knee, parallel mix; no `log` or `exp` per sample (square roots and short series instead; the first version cost 1.48%) |
+| limiter | 0.42% | Look-ahead 96 frames (2 ms), written from scratch because the library's look-ahead limiters are GPL; holds the **sample** peak under the ceiling, not the inter-sample peak |
+| zita | 1.55% | Now with a low cut on its input |
+| space (`re.jpverb`, MIT) | 5.42% | 3.5 times the cost of Zita |
+
+- **A typical Lite song costs about 9.4% of one core** in Node on the phone: kick (2 voices), Psy Bass (4 voices), 2 EQs, reverb, delay, compressor, limiter. With Space in place of Zita it is about 13.3%. Chrome will differ; the phone check decides.
+- **The reverb choice is now a trade:** Zita is cheap but its algorithm comes from a GPL program (§25); Space is MIT but costs 3.5 times as much. For personal use Zita is fine. For a sellable build the choice must be made, or a cheaper permissive reverb found.
+- **The tempo reaches the delay as a parameter** (`bpm`), sent at the start of every window and at each tempo point, so a fresh engine after a seek knows it.
+- **Meters:** `EngineCore.readParam` reads a module's bargraph (`reduction` on the limiter and the compressor, linear; dB = 20·log10(1 − x)). The render Worker does not post them to the page yet.
+- **A send has `on`** in the schema (coordinator, same day). Off compiles to silence and keeps the level.
+- **Live playback ignores the limiter's 2 ms latency**; export trims it. Inaudible, but it is a difference.
+- **Audio channels are still a silent source** in the compiler: ducking them from the kick is wired and tested as far as it can be; the audio player is task A5.
+- **The compressor's attack and release are time constants** of its level follower, not 10–90% times, so the numbers feel a little different from hardware.
+- **Audition files:** `packages/synth-dsp/auditions/a3b/` (not in git).
