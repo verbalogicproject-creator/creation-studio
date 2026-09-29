@@ -71,6 +71,69 @@ export async function exportAudio(input: string, output: string, profile: Export
   return output;
 }
 
+export type TranscodeOptions = {
+  format: "wav" | "mp3";
+  sampleRate: 44100 | 48000;
+  bits?: 16 | 24 | 32;
+  bitrateKbps?: number;
+  vbrQuality?: number;
+  loudness?: { targetLufs: number; truePeakDb: number };
+};
+
+async function loudnessStats(file: string) {
+  const { stderr } = await run("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", "ebur128=peak=true", "-f", "null", "-"], { maxBuffer: 64 * 1024 * 1024 });
+  const lufs = /Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+|-inf) LUFS/.exec(stderr);
+  const peak = /True peak:\s*\n\s*Peak:\s*(-?[\d.]+|-inf) dBFS/.exec(stderr);
+  return { lufs: lufs ? Number(lufs[1]) : -Infinity, truePeak: peak ? Number(peak[1]) : -Infinity };
+}
+
+let soxrAvailable: Promise<boolean> | undefined;
+function hasSoxr() {
+  soxrAvailable ??= run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "0.01", "-af", "aresample=resampler=soxr:osr=44100", "-f", "null", "-"]).then(() => true, () => false);
+  return soxrAvailable;
+}
+
+export async function transcode(input: string, output: string, opts: TranscodeOptions) {
+  if (![44100, 48000].includes(opts.sampleRate)) throw new Error("sampleRate must be 44100 or 48000");
+  if (opts.format === "wav" && ![16, 24, 32].includes(opts.bits ?? 0)) throw new Error("WAV bits must be 16, 24 or 32");
+  if (opts.format === "mp3" && ((opts.bitrateKbps === undefined) === (opts.vbrQuality === undefined))) throw new Error("MP3 needs exactly one of bitrateKbps or vbrQuality");
+  if (opts.format === "mp3" && opts.bitrateKbps !== undefined && (!Number.isInteger(opts.bitrateKbps) || opts.bitrateKbps < 128 || opts.bitrateKbps > 320)) throw new Error("MP3 bitrate must be 128..320 kbps");
+  if (opts.format === "mp3" && opts.vbrQuality !== undefined && (!Number.isInteger(opts.vbrQuality) || opts.vbrQuality < 0 || opts.vbrQuality > 9)) throw new Error("MP3 VBR quality must be 0..9");
+  if (opts.format !== "wav" && opts.format !== "mp3") throw new Error("format must be wav or mp3");
+  if (opts.loudness && (!Number.isFinite(opts.loudness.targetLufs) || !Number.isFinite(opts.loudness.truePeakDb) || opts.loudness.truePeakDb > 0 || opts.loudness.truePeakDb < -24)) throw new Error("loudness requires a finite target and a true-peak ceiling from -24 to 0 dBFS");
+
+  const before = await loudnessStats(input);
+  const gainDb = opts.loudness && Number.isFinite(before.lufs) ? opts.loudness.targetLufs - before.lufs : 0;
+  const limited = !!opts.loudness && before.truePeak + gainDb > opts.loudness.truePeakDb;
+  const filters: string[] = [];
+  if (gainDb) filters.push(`volume=${gainDb}dB`);
+  const source = await probe(input);
+  const soxr = await hasSoxr();
+  const resample = (rate: number) => soxr
+    ? `aresample=resampler=soxr:osr=${rate}:precision=28`
+    : `aresample=resampler=swr:osr=${rate}:filter_size=64`;
+  if (limited) {
+    // Limit at 4x the delivery rate so intersample peaks are included before downsampling.
+    // MP3 can still overshoot after encoding; its decoded peak is reported below.
+    filters.push(resample(opts.sampleRate * 4));
+    filters.push(`alimiter=limit=${Math.pow(10, opts.loudness!.truePeakDb / 20)}:attack=5:release=50:level=0`);
+    filters.push(resample(opts.sampleRate));
+  } else if (source.sampleRate !== opts.sampleRate) filters.push(resample(opts.sampleRate));
+  if (opts.format === "wav" && opts.bits !== 32) filters.push(`aresample=dither_method=triangular:osf=${opts.bits === 16 ? "s16" : "s32"}${opts.bits === 24 ? ":output_sample_bits=24" : ""}`);
+  const args = ["-v", "error", "-y", "-i", input, ...(filters.length ? ["-af", filters.join(",")] : []), "-ar", String(opts.sampleRate), "-map_metadata", "-1"];
+  if (opts.format === "wav") args.push("-c:a", opts.bits === 16 ? "pcm_s16le" : opts.bits === 24 ? "pcm_s24le" : "pcm_f32le");
+  else args.push("-c:a", "libmp3lame", ...(opts.bitrateKbps !== undefined ? ["-b:a", `${opts.bitrateKbps}k`] : ["-q:a", String(opts.vbrQuality)]));
+  await run("ffmpeg", [...args, output], { maxBuffer: 64 * 1024 * 1024 });
+  const after = await loudnessStats(output);
+  return {
+    output, format: opts.format, sampleRate: opts.sampleRate,
+    ...(opts.format === "wav" ? { bits: opts.bits } : opts.bitrateKbps !== undefined ? { bitrateKbps: opts.bitrateKbps } : { vbrQuality: opts.vbrQuality }),
+    gainDb, limited,
+    measured: { lufsBefore: before.lufs, lufsAfter: after.lufs, truePeakAfter: after.truePeak },
+    ...(opts.format === "mp3" ? { decodedTruePeak: after.truePeak } : {}),
+  };
+}
+
 /**
  * A seamless loop: the last `crossfade` seconds are blended into the start, so the file's
  * end flows back into its beginning when played on repeat. Writes <input>.loop.wav.
