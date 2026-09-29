@@ -41,4 +41,7 @@ PMAX = 9600;
 pdelay(x) = x@int(d) * (1 - ma.frac(d)) + x@(int(d) + 1) * ma.frac(d) with { d = max(0, min(PMAX - 1, predelay * 0.001 * ma.SR)); };
 
 rev = (hpf, hpf) : (pdelay, pdelay) : re.jpverb(decay, damping, size, diffusion, modDepth, 2, 1, 1, hfDecay, 500, 4000);
-process = _, _ <: (*(1 - wet), *(1 - wet)), (rev : *(wet), *(wet)) :> *(level), *(level);
+// jpverb comes out about 21 dB louder than Zita at the same send (measured on a stab, decay 2 s, the RMS of
+// the tail), so its wet path is scaled by 0.084 and the two are about equally loud at the same settings.
+JPGAIN = 0.084;
+process = _, _ <: (*(1 - wet), *(1 - wet)), (rev : *(wet * JPGAIN), *(wet * JPGAIN)) :> *(level), *(level);
