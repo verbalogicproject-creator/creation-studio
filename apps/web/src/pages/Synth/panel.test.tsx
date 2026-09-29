@@ -1,0 +1,88 @@
+// Markup checks for the instrument panels and the Rack budget line (server-side render, no browser).
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { parseDescriptor } from "./modules.ts";
+import { InstrumentPanelView } from "./parts/InstrumentPanel.tsx";
+import { BudgetLine } from "./parts/RackView.tsx";
+
+const read = (id: string) => parseDescriptor(id, JSON.parse(readFileSync(new URL(`../../../public/wam/${id}/descriptor.json`, import.meta.url), "utf8")));
+const html = (node: React.ReactElement) => renderToStaticMarkup(node);
+function tagOf(markup: string, ctl: string): string {
+  const at = markup.indexOf(`data-ctl="${ctl}"`);
+  if (at < 0) throw new Error(`no element with data-ctl="${ctl}"`);
+  return markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
+}
+const ctls = (m: string) => [...m.matchAll(/data-ctl="([^"]+)"/g)].map((x) => x[1]!);
+
+const kick = read("kick");
+const bass = read("psybass");
+
+describe("the Kick panel", () => {
+  const m = () => html(<InstrumentPanelView channelId="kick" index={0} onBack={() => undefined} facts={kick} failed={undefined} />);
+  it("has the plates Pitch, Body, Click, Drive and Output and no More", () => {
+    const out = m();
+    for (const id of ["pitch", "body", "click", "drive", "output"]) expect(out).toContain(`data-ctl="panel.kick.plate.${id}"`);
+    expect(out).not.toContain("plate.more");
+    expect(out).toContain('data-ctl="panel.back"');
+    expect(out).toContain("0.9 % of a core per voice");
+  });
+  it("shows the note beside Hz on the tune knob, and times in ms", () => {
+    const out = m();
+    const tune = tagOf(out, "panel.kick.tune");
+    expect(tune).toContain('role="slider"');
+    expect(tune).toContain('aria-valuetext="48.0 Hz · G1 −36c"');
+    expect(tagOf(out, "panel.kick.decay")).toContain('aria-valuetext="120 ms"');
+    expect(tagOf(out, "panel.kick.click")).toContain('aria-valuetext="35 %"');
+    expect(tagOf(out, "panel.kick.level")).toContain('aria-valuetext="−3.0 dB"');
+  });
+  it("has the A/B keys and a copy key, A on", () => {
+    const out = m();
+    expect(tagOf(out, "panel.ab.a")).toContain('aria-pressed="true"');
+    expect(tagOf(out, "panel.ab.b")).toContain('aria-pressed="false"');
+    expect(tagOf(out, "panel.ab.copy")).toContain("Copy A to B");
+  });
+});
+
+describe("the Psy Bass panel", () => {
+  const m = () => html(<InstrumentPanelView channelId="bass" index={1} onBack={() => undefined} facts={bass} failed={undefined} />);
+  it("has Osc, Filter, Filter envelope, Amp envelope and Output", () => {
+    const out = m();
+    for (const id of ["osc", "filter", "filter-env", "amp", "output"]) expect(out).toContain(`data-ctl="panel.bass.plate.${id}"`);
+    expect(tagOf(out, "panel.bass.cutoff")).toContain('aria-valuetext="300 Hz"');
+    expect(out).toContain("cs-cap-yellow");
+  });
+  it("draws the envelope with handles A, D and R (no hold yet), the sustain tape, and value tapes", () => {
+    const out = m();
+    expect(out).toContain('data-ctl="panel.bass.envelope"');
+    for (const p of ["attack", "decay", "release"]) expect(tagOf(out, `panel.bass.${p}`)).toContain('role="slider"');
+    expect(out).not.toContain('data-ctl="panel.bass.hold"');
+    expect(tagOf(out, "panel.bass.attack")).toContain('aria-valuetext="1.0 ms"');
+    for (const p of ["attack", "decay", "sustain", "release"]) expect(tagOf(out, `panel.bass.${p}.value`)).toContain("<button");
+    expect(tagOf(out, "panel.bass.sustain.value")).toContain("Tap to type a value");
+  });
+  it("gives every control one unique id", () => {
+    const ids = ctls(m());
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("the panel before its parameters arrive", () => {
+  it("says so, and names the failure when the descriptor could not be read", () => {
+    const wait = html(<InstrumentPanelView channelId="kick" index={0} onBack={() => undefined} facts={undefined} failed={undefined} />);
+    expect(tagOf(wait, "panel.status")).toContain('role="status"');
+    const bad = html(<InstrumentPanelView channelId="kick" index={0} onBack={() => undefined} facts={undefined} failed="HTTP 404" />);
+    expect(tagOf(bad, "panel.status")).toContain('role="alert"');
+    expect(bad).toContain("HTTP 404");
+  });
+});
+
+describe("the budget line", () => {
+  it("says honestly when no descriptor has loaded: an em dash, never an invented number", () => {
+    const out = html(<BudgetLine />);
+    expect(out).toContain('data-ctl="rack.budget"');
+    expect(out).toContain("cost not measured");
+    expect(tagOf(out, "rack.budget.total")).toContain("rack.budget.total");
+    expect(out).toMatch(/data-ctl="rack.budget.total">—</);
+  });
+});

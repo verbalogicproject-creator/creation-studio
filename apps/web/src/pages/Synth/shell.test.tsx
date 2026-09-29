@@ -167,7 +167,7 @@ describe("the Lost key", () => {
 });
 
 describe("the Rack", () => {
-  it("has a row per channel: cap, name, Mute, Solo and a volume fader; the bass also has Cutoff", () => {
+  it("has a row per channel: cap, name, Mute, Solo and a volume fader and a key that opens the panel", () => {
     const m = html(<RackView />);
     expect(m).toContain('data-ctl="view.rack"');
     expect(m).toContain("Channel rack");
@@ -181,12 +181,11 @@ describe("the Rack", () => {
     expect(tagOf(m, "channel.bass.solo")).toContain('aria-label="Solo Bass"');
     expect(tagOf(m, "channel.bass.volume")).toContain('aria-valuetext="−3.0 dB"');
     expect(tagOf(m, "channel.kick.volume")).toContain('aria-valuetext="0.0 dB"');
-    const cutoff = tagOf(m, "channel.bass.cutoff");
-    expect(cutoff).toContain('role="slider"');
-    expect(cutoff).toContain('aria-valuemin="40"');
-    expect(cutoff).toContain('aria-valuemax="8000"');
-    expect(cutoff).toContain('aria-valuetext="300 Hz"');
-    expect(m).not.toContain('data-ctl="channel.kick.cutoff"');
+    // The cutoff knob moved into the Psy Bass panel; each row has a key that opens its panel.
+    expect(m).not.toContain('data-ctl="channel.bass.cutoff"');
+    expect(tagOf(m, "channel.bass.open")).toContain("Open the Psy Bass panel of Bass");
+    expect(tagOf(m, "channel.kick.open")).toContain("<button");
+    expect(m).toContain('data-ctl="rack.budget"');
     expect(m).toContain("Psy Bass");
     expect(m).toContain("cs-cap-red");
     expect(m).toContain("cs-cap-yellow");

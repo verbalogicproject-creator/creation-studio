@@ -77,6 +77,13 @@ export function InstrumentPanel({ channelId, index, onBack }: { channelId: strin
   useEffect(() => {
     if (moduleId !== undefined) void loadModuleFacts([moduleId]);
   }, [moduleId]);
+  return <InstrumentPanelView channelId={channelId} index={index} onBack={onBack} facts={facts} failed={failed} />;
+}
+
+/** The panel for facts already in hand (or not yet: facts undefined shows the loading or failure line). */
+export function InstrumentPanelView({ channelId, index, onBack, facts, failed }: { channelId: string; index: number; onBack: () => void; facts: ModuleFacts | undefined; failed: string | undefined }) {
+  const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
+  const moduleId = channel === undefined ? undefined : headNode(channel)?.module.id;
   const panel = useMemo(() => (facts === undefined ? undefined : buildPanel(facts)), [facts]);
   const cap = capOf(index);
 
