@@ -1,0 +1,1 @@
+{ "name": "@creation-studio/edit", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "dependencies": { "@creation-studio/core": "*", "@creation-studio/analysis": "*", "zod": "^3.25.0" } }
