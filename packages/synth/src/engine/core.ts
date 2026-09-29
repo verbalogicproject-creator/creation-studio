@@ -11,6 +11,8 @@
 // - The same events rendered in any chunk sizes give identical samples.
 // No DOM, no globals: the same file runs in the AudioWorklet, render Workers, Node export and vitest.
 
+import { Sampler, type SampleData } from "./sampler.ts";
+
 export const BLOCK = 128;
 const CH = 2;
 const SLEEP_AFTER = 2048; // frames of silence after note-off before a voice sleeps
@@ -25,6 +27,8 @@ export type ModuleCode = { module: WebAssembly.Module; meta: FaustMeta };
 export type Unit =
   | { kind: "clear"; buf: number }
   | { kind: "instrument"; key: string; type: string; voices: number; out: number }
+  /** A native sample player (the Drum Kit, sampler.ts): `pads` are the asset ids of the 8 pads (null = empty), looked up in `Program.samples`. */
+  | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[] }
   /** A Faust effect: reads the listed buffers (stereo each: main, then sidechain key), writes `out`. */
   | { kind: "effect"; key: string; type: string; in: number[]; out: number }
   /** A mixer strip or send: out += in × gain × duck × balance(pan), unless muted. */
@@ -40,6 +44,8 @@ export type Program = {
   output: number;
   /** Initial Faust parameter values by unit key. */
   params?: Record<string, Record<string, number>>;
+  /** Decoded sample data by asset id, for the sampler units. Read only; shared by any number of engines. */
+  samples?: Record<string, SampleData>;
 };
 
 /**
@@ -59,7 +65,8 @@ type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: num
 type Voice = { note: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
-type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp };
+type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number };
+type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
 
 const f = Math;
@@ -101,7 +108,8 @@ export class EngineCore {
   private faust = new Map<string, FaustUnit>();
   private strips = new Map<string, StripState>();
   private delays = new Map<string, DelayState>();
-  private order: (FaustUnit | StripState | DelayState | { clear: number })[] = [];
+  private samplers = new Map<string, SamplerState>();
+  private order: (FaustUnit | StripState | DelayState | SamplerState | { clear: number })[] = [];
   private bufBase: number;
   private tBase: number; // voice scratch buffer
   private zBase: number; // silence
@@ -151,13 +159,17 @@ export class EngineCore {
     }
     for (const u of program.units) {
       if (u.kind === "strip") {
-        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1) };
+        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1), peakL: 0, peakR: 0 };
         this.strips.set(u.key, s);
         this.order.push(s);
       } else if (u.kind === "delay") {
         const d: DelayState = { unit: u, ring: [new Float32Array(Math.max(1, u.samples)), new Float32Array(Math.max(1, u.samples))], at: 0 };
         this.delays.set(u.key, d);
         this.order.push(d);
+      } else if (u.kind === "sampler") {
+        const st: SamplerState = { unit: u, sampler: new Sampler(Array.from({ length: 8 }, (_, i) => (u.pads[i] ? program.samples?.[u.pads[i]!] : undefined)), sampleRate, program.params?.[u.key]) };
+        this.samplers.set(u.key, st);
+        this.order.push(st);
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
     }
@@ -212,6 +224,15 @@ export class EngineCore {
       if (frames <= 0) Object.assign(r, { value: target, target, step: 0, left: 0 });
       else Object.assign(r, { target, step: (target - r.value) / frames, left: frames });
       return;
+    }
+    const sm = this.samplers.get(ev.key);
+    if (sm) {
+      if (ev.param) return ev.value === undefined ? undefined : sm.sampler.setParam(ev.param, ev.value);
+      if (!ev.midi) return;
+      const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
+      if (type === 0x90 && b > 0) sm.sampler.noteOn(a, b);
+      else if (type === 0xb0 && (a === 120 || a === 123)) sm.sampler.panic(a === 120);
+      return; // note-offs: a drum hit plays to its end
     }
     const u = this.faust.get(ev.key);
     if (!u) return;
@@ -314,6 +335,7 @@ export class EngineCore {
     if (this.head > 256) { this.queue = this.queue.slice(this.head); this.head = 0; }
     let active = 0;
     for (const u of this.faust.values()) if (u.kind === "instrument") for (const s of u.voices) if (!s.asleep) active++;
+    for (const sm of this.samplers.values()) active += sm.sampler.activeVoices;
     this.stats.activeVoices = active;
     this.stats.maxActiveVoices = Math.max(this.stats.maxActiveVoices, active);
     this.stats.blocks++;
@@ -325,6 +347,11 @@ export class EngineCore {
     for (const step of this.order) {
       if ("clear" in step) {
         for (let c = 0; c < CH; c++) f32.fill(0, this.bufIndex(step.clear, c) + pos, this.bufIndex(step.clear, c) + next);
+      } else if ("sampler" in step) {
+        const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
+        f32.fill(0, oL + pos, oL + next);
+        f32.fill(0, oR + pos, oR + next);
+        step.sampler.render(f32, oL, oR, pos, next);
       } else if ("voices" in step) {
         if (step.kind === "instrument") this.runInstrument(step, pos, next, blockEnd);
         else this.runEffect(step, pos, n);
@@ -393,8 +420,24 @@ export class EngineCore {
       const p = tick(s.pan);
       // Balance: centre is unity on both sides; panning turns the other side down.
       const l = p <= 0 ? 1 : 1 - p, r = p >= 0 ? 1 : 1 + p;
-      f32[oL + k] += f32[iL + k]! * g * l;
-      f32[oR + k] += f32[iR + k]! * g * r;
+      const a = f32[iL + k]! * g * l, b = f32[iR + k]! * g * r;
+      f32[oL + k] += a;
+      f32[oR + k] += b;
+      const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
+      if (aa > s.peakL) s.peakL = aa;
+      if (bb > s.peakR) s.peakR = bb;
     }
+  }
+
+  /**
+   * The largest post-fader sample of strip `key` (left, right) since the last call, then reset. A meter
+   * reads it once per rendered chunk. [0, 0] for an unknown strip.
+   */
+  takePeaks(key: string): [number, number] {
+    const s = this.strips.get(key);
+    if (!s) return [0, 0];
+    const p: [number, number] = [s.peakL, s.peakR];
+    s.peakL = s.peakR = 0;
+    return p;
   }
 }

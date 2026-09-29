@@ -4,12 +4,13 @@
 // counter with Atomics.waitAsync instead of blocking.
 import type { ModuleInfo } from "../../engine/compile.ts";
 import type { ModuleCode } from "../../engine/core.ts";
+import type { SampleData } from "../../engine/sampler.ts";
 import type { Song } from "../../schema/song.ts";
 import { RenderAhead } from "../render-ahead.ts";
 import { RING, load, views, type Shared } from "../ring.ts";
 
-type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
-type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "close" };
+type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; samples?: Record<string, SampleData>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
+type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
@@ -20,7 +21,7 @@ const yieldNow = () => new Promise<void>((r) => { channel.port1.onmessage = () =
 self.onmessage = ({ data }: MessageEvent<Msg>) => {
   try {
     if (data.type === "init") {
-      ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, infos: new Map(data.infos), sampleRate: data.sampleRate, floor: data.floor });
+      ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, samples: data.samples, infos: new Map(data.infos), sampleRate: data.sampleRate, floor: data.floor });
       postMessage({ type: "ready", keys: ra.keys });
       void loop(views(data.shared));
     } else if (!ra) return;
@@ -29,6 +30,8 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
       postMessage({ type: "keys", keys: ra.keys });
     } else if (data.type === "seek") ra.seek(data.beat);
     else if (data.type === "bind") ra.bind(data.slot, data.key, data.param, data.seq);
+    else if (data.type === "samples") ra.addSamples(data.samples, data.atBeat);
+    else if (data.type === "watch") ra.watch(data.slot, data.key, data.name);
     else if (data.type === "close") running = false;
   } catch (e) {
     postMessage({ type: "error", message: String((e as Error)?.message ?? e) });

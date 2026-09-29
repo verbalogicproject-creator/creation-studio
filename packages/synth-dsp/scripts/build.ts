@@ -140,6 +140,12 @@ for (const id of ids) {
   console.log(`${id}: imports [${imports.join(" ")}], latency ${latency}, ${parameterList(dspMeta).length} parameters, licence ${licenceDetail.licence}`);
 }
 
+// Native modules (run by the engine core, no WASM): the Drum Kit's descriptor.
+if (!only.length || only.includes("drumkit")) {
+  const { writeDrumkitDescriptor } = await import("./native.ts");
+  console.log(writeDrumkitDescriptor(outRoot, forceMeasure || (!noMeasure && only.includes("drumkit"))));
+}
+
 if (failures.length > 0) {
   console.error(`\nBUILD FAILED\n${failures.join("\n")}`);
   process.exit(1);

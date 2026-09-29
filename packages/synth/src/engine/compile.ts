@@ -8,7 +8,30 @@ import type { Channel, Song } from "../schema/song.ts";
 import type { Program, Unit } from "./core.ts";
 
 /** What the compiler needs to know about a module type (from its descriptor and Faust metadata). */
-export type ModuleInfo = { type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number };
+export type ModuleInfo = {
+  type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number;
+  /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts). */
+  native?: "sampler";
+};
+
+/**
+ * The sample asset ids of a Drum Kit node's 8 pads, from `state.data.pads` (a list of `{ asset: AssetRef, name? }`
+ * or null): the song refers to samples by reference; the decoded data is loaded by the host and never stored in the song.
+ */
+export function padAssets(state: { data?: Record<string, unknown> } | undefined): (string | null)[] {
+  const pads = Array.isArray(state?.data?.pads) ? (state!.data!.pads as unknown[]) : [];
+  return Array.from({ length: 8 }, (_, i) => {
+    const asset = (pads[i] as { asset?: { id?: unknown } } | null | undefined)?.asset;
+    return typeof asset?.id === "string" ? asset.id : null;
+  });
+}
+
+/** Every sample asset id a song's Drum Kits refer to. */
+export function sampleAssets(song: Song): string[] {
+  const ids = new Set<string>();
+  for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) if (n.module.id === "drumkit") for (const id of padAssets(n.state)) if (id) ids.add(id);
+  return [...ids];
+}
 
 export type Compiled = {
   program: Omit<Program, "modules">;
@@ -92,7 +115,8 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
       const head = nodes[0]!, m = info(head.module.id);
       if (!m.instrument) throw new CompileError(`Channel ${c.id}: ${head.module.id} is not an instrument.`);
       instrumentKey = `${c.id}/${head.id}`;
-      units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src });
+      if (m.native === "sampler") units.push({ kind: "sampler", key: instrumentKey, type: m.type, out: src, pads: padAssets(head.state) });
+      else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src });
       params[instrumentKey] = { ...head.state.params };
       const rest = chain(c.id, { ...c.instrument, nodes: nodes.slice(1) }, src);
       units.push(...rest.units);

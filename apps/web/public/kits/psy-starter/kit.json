@@ -1,0 +1,131 @@
+{
+  "name": "Psy Starter",
+  "id": "psy-starter",
+  "description": "A tight psytrance starter kit, synthesised by scripts/make-kit.ts with plain maths and seeded noise",
+  "sampleRate": 48000,
+  "format": "PCM 16-bit mono",
+  "licence": "LicenseRef-Creation-Studio-Original",
+  "licenceNote": "Original work made by this project's own code; no third-party samples.",
+  "pads": [
+    {
+      "pad": 1,
+      "note": 36,
+      "name": "Snare",
+      "file": "snare.wav",
+      "asset": {
+        "id": "kit:psy-starter/snare",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 0,
+      "seconds": 0.26,
+      "bytes": 25004,
+      "made": "A sine body sweeping 260 to 170 Hz with a 90 ms decay, plus band-passed noise (1.2 to 9 kHz) with a 110 ms decay and a 2 ms click; short and snappy"
+    },
+    {
+      "pad": 2,
+      "note": 37,
+      "name": "Clap",
+      "file": "clap.wav",
+      "asset": {
+        "id": "kit:psy-starter/clap",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 0,
+      "seconds": 0.32,
+      "bytes": 30764,
+      "made": "Noise band-passed at 900 Hz to 3.2 kHz: four bursts 11 ms apart (each 6 ms long) then a 170 ms tail"
+    },
+    {
+      "pad": 3,
+      "note": 38,
+      "name": "Closed hat",
+      "file": "hat-closed.wav",
+      "asset": {
+        "id": "kit:psy-starter/hat-closed",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 1,
+      "seconds": 0.12,
+      "bytes": 11564,
+      "made": "Six metallic square waves (3 to 9.5 kHz) plus noise high-passed at 7 kHz, 32 ms decay: a tight, bright tick"
+    },
+    {
+      "pad": 4,
+      "note": 39,
+      "name": "Open hat",
+      "file": "hat-open.wav",
+      "asset": {
+        "id": "kit:psy-starter/hat-open",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 1,
+      "seconds": 0.5,
+      "bytes": 48044,
+      "made": "The same metal and noise as the closed hat with a 230 ms decay that opens up in the first 20 ms; the closed hat chokes it"
+    },
+    {
+      "pad": 5,
+      "note": 40,
+      "name": "Crash",
+      "file": "crash.wav",
+      "asset": {
+        "id": "kit:psy-starter/crash",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 0,
+      "seconds": 2.2,
+      "bytes": 211244,
+      "made": "Eight metallic squares (2 to 8 kHz) and high-passed noise, a 1.6 s exponential decay with a fast first 200 ms, brightness falling as it decays"
+    },
+    {
+      "pad": 6,
+      "note": 41,
+      "name": "Ride",
+      "file": "ride.wav",
+      "asset": {
+        "id": "kit:psy-starter/ride",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 0,
+      "seconds": 1.6,
+      "bytes": 153644,
+      "made": "A cluster of high square waves (4 to 11 kHz) with a 1.1 s decay and a soft 1.3 kHz bell ping in the first 60 ms"
+    },
+    {
+      "pad": 7,
+      "note": 42,
+      "name": "Rim",
+      "file": "rim.wav",
+      "asset": {
+        "id": "kit:psy-starter/rim",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 0,
+      "seconds": 0.12,
+      "bytes": 11564,
+      "made": "A 1.7 kHz sine and a 2.6 kHz sine (35 ms decay) with a 3 ms noise click: a dry wooden rimshot"
+    },
+    {
+      "pad": 8,
+      "note": 43,
+      "name": "Zap",
+      "file": "zap.wav",
+      "asset": {
+        "id": "kit:psy-starter/zap",
+        "provider": "creation-studio",
+        "licence": "LicenseRef-Creation-Studio-Original"
+      },
+      "choke": 0,
+      "seconds": 0.28,
+      "bytes": 26924,
+      "made": "White noise through a low-pass whose cutoff falls from 12 kHz to 400 Hz in 220 ms, with a resonant pitch drop under it: a noise fx hit"
+    }
+  ]
+}
