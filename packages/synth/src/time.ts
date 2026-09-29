@@ -35,3 +35,13 @@ export function bpmAt(tempo: TempoMap, beat: number): number {
   const pts = sorted(tempo);
   return (pts.filter((p) => p.beat <= beat).at(-1) ?? pts[0]!).bpm;
 }
+
+/**
+ * Where in the song the playhead is. The engine counts playback time, which keeps running
+ * through the loop (the scheduler wraps the notes); this maps it back into the loop, the same
+ * way the scheduler does: after loop.end, each cycle covers [loop.start, loop.end).
+ */
+export function songPosition(playbackBeat: number, loop: { enabled: boolean; start: number; end: number }): number {
+  if (!loop.enabled || !(loop.end > loop.start) || playbackBeat < loop.end) return playbackBeat;
+  return loop.start + ((playbackBeat - loop.end) % (loop.end - loop.start));
+}

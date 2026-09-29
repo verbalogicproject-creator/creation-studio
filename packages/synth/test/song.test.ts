@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommands, applyEnvelope, beatAt, eventsBetween, executionOrder, InvalidCommandError, migrateModuleState, MigrationError, migrateSong,
-  psyPattern, secondsAt, Song, StaleRevisionError, unroll, validatePatch, validateSong, type ApplyResult, type Patch, type SongInput,
+  psyPattern, secondsAt, Song, songPosition, StaleRevisionError, unroll, validatePatch, validateSong, type ApplyResult, type Patch, type SongInput,
 } from "../src/index.ts";
 
 // A one-bar psy loop: kick channel + rolling bass, one block each on two lanes.
@@ -137,6 +137,21 @@ describe("unroll", () => {
     const ev = eventsBetween(s, 0, 1).filter((e) => e.kind === "on");
     expect(ev.filter((e) => e.trackId === "kick").every((e) => !e.audible)).toBe(true);
     expect(ev.filter((e) => e.trackId === "bass")).toHaveLength(3);
+  });
+});
+
+describe("loop position", () => {
+  it("maps playback time into the loop the way the scheduler wraps notes", () => {
+    const loop = { enabled: true, start: 4, end: 12 };
+    expect(songPosition(3, loop)).toBe(3); // before the loop: as it is
+    expect(songPosition(11.5, loop)).toBe(11.5);
+    expect(songPosition(12, loop)).toBe(4); // the wrap
+    expect(songPosition(12 + 8 * 5 + 2.25, loop)).toBe(6.25); // five cycles later
+    expect(songPosition(100, { ...loop, enabled: false })).toBe(100);
+    // A note at beat 5 sounds at playback beats 5, 13, 21…: the same positions map back to 5.
+    const s = psySong({ loop: { enabled: true, start: 0, end: 4 } });
+    const kicks = eventsBetween(s, 0, 12).filter((e) => e.kind === "on" && e.trackId === "kick").map((e) => songPosition(e.offset, s.loop));
+    expect(kicks).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]);
   });
 });
 

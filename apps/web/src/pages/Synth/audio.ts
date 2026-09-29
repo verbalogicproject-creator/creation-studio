@@ -6,9 +6,13 @@
 // value that differs from what the engine last got, so a commit, an undo and a redo all reach the
 // engine the same way.
 //
-// The worker only re-reads the song when it is told. A seek (Stop, Panic, the loop wrap below)
+// Looping: the engine plays through the loop without a break (its scheduler wraps the notes), and
+// counts playback time, which keeps running. songPosition() maps it back into the loop for display.
+//
+// The worker only re-reads the song when it is told. A seek (Stop, Panic)
 // rebuilds the engine from the song the worker last saw, which would put every fader back where it
 // was when playback began; so before those the song is sent again (syncEngine).
+import { songPosition } from "@creation-studio/synth";
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
 import { paramValue, rackTargets, targetId, type ParamTarget } from "./params.ts";
@@ -45,7 +49,6 @@ const set = (patch: Partial<AudioState>) => useAudio.setState(patch);
 /** How long the engine may take to start before we call it failed. */
 const START_TIMEOUT_MS = 20_000;
 const STATUS_POLL_MS = 250;
-const LOOP_POLL_MS = 60;
 
 type Slot = { id: number; target: ParamTarget; last: number | undefined };
 
@@ -58,7 +61,6 @@ let touching = 0;
 let generation = 0;
 let unsubscribe: (() => void) | undefined;
 let statusTimer = 0;
-let loopTimer = 0;
 let sentinel: WakeLockSentinel | undefined;
 const problems: string[] = [];
 
@@ -148,17 +150,6 @@ function statusTick() {
   if (s.errors.length !== cur.engineErrors.length) set({ engineErrors: [...s.errors] });
 }
 
-/** The engine has no loop wrap yet: when the playhead passes the loop end, jump back. A stopgap until the worker does it sample-accurately. */
-function loopTick() {
-  if (transport === undefined || !useAudio.getState().playing) return;
-  const song = synthStore.getState().song;
-  if (!song.loop.enabled || song.loop.end <= song.loop.start) return;
-  if (transport.position() >= song.loop.end) {
-    syncEngine(song);
-    transport.seek(song.loop.start);
-  }
-}
-
 // ---------- starting and stopping the session ----------
 
 /** Start the audio. Call it from a tap: the AudioContext is created before anything is awaited. */
@@ -204,7 +195,6 @@ export async function startAudio(): Promise<boolean> {
       syncEngine(latest);
     }
     statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
-    loopTimer = window.setInterval(loopTick, LOOP_POLL_MS);
     document.addEventListener("visibilitychange", onVisible);
     set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [] });
     return true;
@@ -223,7 +213,6 @@ export async function startAudio(): Promise<boolean> {
 export function disposeAudio() {
   generation++;
   window.clearInterval(statusTimer);
-  window.clearInterval(loopTimer);
   document.removeEventListener("visibilitychange", onVisible);
   unsubscribe?.();
   unsubscribe = undefined;
@@ -290,9 +279,9 @@ export async function togglePlay() {
   else play();
 }
 
-/** The beat the listener hears. 0 before the audio has started. */
+/** The song position the listener hears (inside the loop when looping). 0 before the audio has started. */
 export function positionBeat(): number {
-  return transport === undefined ? 0 : transport.position();
+  return transport === undefined ? 0 : songPosition(Math.max(0, transport.position()), synthStore.getState().song.loop);
 }
 
 export function ackLost() {
