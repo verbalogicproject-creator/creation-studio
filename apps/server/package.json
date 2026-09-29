@@ -13,6 +13,7 @@
     "@creation-studio/core": "*",
     "@creation-studio/prompt": "*",
     "hono": "^4.9.0",
-    "@creation-studio/labs": "*"
+    "@creation-studio/labs": "*",
+    "@creation-studio/voice": "*"
   }
 }

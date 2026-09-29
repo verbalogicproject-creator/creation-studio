@@ -11,6 +11,7 @@
     "@creation-studio/prompt": "*",
     "commander": "^14.0.0",
     "@creation-studio/labs": "*",
-    "@creation-studio/analysis": "*"
+    "@creation-studio/analysis": "*",
+    "@creation-studio/voice": "*"
   }
 }

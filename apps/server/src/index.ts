@@ -197,6 +197,24 @@ app.get("/api/labs/find", async (c) => {
   return c.json(await semanticSearch({ text: q.q, like: q.like }, Number(q.limit ?? 12)));
 });
 
+// Narration panel API for projects (the story app's dev server proxies /__narration here).
+app.get("/api/voice/:scene/file", async (c) => {
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore: JS module
+  const { takeFile } = await import("@creation-studio/voice/api");
+  const f = takeFile(c.req.param("scene"), c.req.query("name") ?? "", { root: c.req.query("root") || undefined });
+  if (!fs.existsSync(f)) return c.json({ error: "Not found" }, 404);
+  return new Response(fs.createReadStream(f) as never, { headers: { "Content-Type": "audio/wav" } });
+});
+app.on(["GET", "POST"], "/api/voice/:scene/:route", async (c) => {
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore: JS module
+  const { voiceApi } = await import("@creation-studio/voice/api");
+  const body = c.req.method === "POST" ? await c.req.json().catch(() => ({})) : {};
+  const [status, json] = await voiceApi(c.req.param("scene"), c.req.param("route"), body, { root: c.req.query("root") || undefined });
+  return c.json(json, status);
+});
+
 app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
 
 // The built web app (apps/web/dist) in production; Vite serves it in development.

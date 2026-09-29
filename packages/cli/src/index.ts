@@ -191,6 +191,15 @@ program.command("duck").description("Mix a voice over a music take; the music di
 
 program.command("cover").description("Cover art for a take (Nano Banana, ~$0.07)").argument("<id>").action(async (id: string) => out(await coverArt(id), {}));
 
+// ---------- Voice (narration) ----------
+
+program.command("voice").description("Narration (Gemini / OpenAI TTS) for a project script; same flags as the old gen-voice.mjs, plus --root <project>").allowUnknownOption().helpOption(false).argument("[args...]").action(async (args: string[]) => {
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore: JS module
+  const { voiceCli } = await import("@creation-studio/voice/cli");
+  await voiceCli(args);
+});
+
 program.parseAsync().catch((err: Error) => {
   console.error(`studio: ${err.message}`);
   process.exit(1);

@@ -1,0 +1,18 @@
+{
+  "name": "@creation-studio/voice",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./cli": "./src/cli.mjs",
+    "./api": "./src/api.mjs",
+    "./build": "./src/build.mjs"
+  },
+  "dependencies": {
+    "@creation-studio/core": "*",
+    "@google/genai": "^2.24.0",
+    "openai": "^7.23.0",
+    "inkjs": "2.4.0",
+    "@breezystack/lamejs": "^1.2.7"
+  }
+}
