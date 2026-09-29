@@ -270,6 +270,8 @@ Self-contained tasks in files I don't touch run in parallel with my milestones.
 | **R8** | **Reference-track compare** | Loudness-matched regions, mono and quiet checks, spectral trends, a headphone check | M; $0 |
 | **R9** | **Sing an idea, extensions** | Harmonise; bass/chords under the melody (local, seeded); beatbox → drums (user templates); sing → automation; sing a variation; "backing inspired by this idea" (a text brief shown with its price); a CREPE-tiny experiment | M each; local $0 |
 
+| **R10** | **More generators behind one gate** ([`../future/multi-provider-music-generators.md`](../future/multi-provider-music-generators.md)) | Official APIs only (ElevenLabs Music first, then Stable Audio 2.5) as provider adapters behind `billedCall`: **inpainting** (repair 4 bars instead of a retake), **real stems** as audio blocks, exact length, a composition plan from our sections. No cookie proxies, no Suno/Udio until an official API exists. Starts after M8; M2a reserves `provider`/`licence`/`parentAsset` on assets now | PoC ~$2 with the user's click; then ~$0.10–0.30 per take (UNVERIFIED) |
+
 **What Lyria can't take:** it takes text (and images) only, not audio or MIDI melodies. So "inspired by my melody" means a text brief built from the notes. There is no exact duration, grid alignment, faithful motif or stems (LABS §4–7).
 
 ## Risks and fallbacks
