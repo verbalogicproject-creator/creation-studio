@@ -1,7 +1,13 @@
 {
-  "psy-2bars": "7059b157a4e9e379",
+  "psy-2bars": "faa58450a813bb98",
   "kick-v2-default": "320ce5326cad4f7c",
   "kick-v2-shaped": "540c51a886acbedb",
   "psybass-v2-default": "4820531d789c0d81",
-  "psybass-v2-shaped": "4bd30b3db3ed57eb"
+  "psybass-v2-shaped": "4bd30b3db3ed57eb",
+  "eq3-v1": "07b32448c55ca84a",
+  "delay-v1": "39e9185f51a363e7",
+  "limiter-v1": "2c23b9c778e5a9d7",
+  "comp-v1": "dbc1be48e662023c",
+  "zita-v2": "f305d39797f2a874",
+  "space-v1": "8a7652d7d84a72d3"
 }

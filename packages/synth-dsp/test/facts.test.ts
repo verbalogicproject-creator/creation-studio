@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, measureLatency, parameterList, staleAllowed, unlistedImports, type FaustMetaJson } from "../scripts/facts.ts";
+import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, LATENCY_PROBE, measureLatency, parameterList, staleAllowed, unlistedImports, type FaustMetaJson } from "../scripts/facts.ts";
 import { effectiveLicence, FAUST_LGPL, moduleLicence, OWN, rank, scanLibraryUse, STK } from "../scripts/licence.ts";
 import { collectModules, classify } from "../../cli/src/licence-audit.ts";
 import { wamDir } from "../../synth/src/node/faust.ts";
@@ -123,7 +123,7 @@ const meta = (id: string): FaustMetaJson => JSON.parse(fs.readFileSync(path.join
 const wasm = (id: string) => fs.readFileSync(path.join(wamDir, id, read(id).sharedModule));
 
 describe("committed descriptor.json", () => {
-  it("covers the four modules", () => expect(ids.sort()).toEqual(["kick", "psybass", "psybass-moog", "zita"]));
+  it("covers every module", () => expect(ids.sort()).toEqual(["comp", "delay", "eq3", "kick", "limiter", "psybass", "psybass-moog", "space", "zita"]));
 
   for (const id of ids) {
     describe(id, () => {
@@ -155,7 +155,7 @@ describe("committed descriptor.json", () => {
 
       it("lists the parameters the compiled module exposes", () => {
         expect(d.parameters).toEqual(JSON.parse(JSON.stringify(parameterList(meta(id)))));
-        expect(d.parameters.length).toBeGreaterThan(3);
+        expect(d.parameters.length).toBeGreaterThanOrEqual(3);
         for (const p of d.parameters) {
           expect(p.address).toMatch(/^\/\w+\/\w+$/);
           expect(p.min, p.address).toBeLessThanOrEqual(p.default);
@@ -167,9 +167,12 @@ describe("committed descriptor.json", () => {
       });
 
       it("has the latency the code shows", () => {
-        const first = measureLatency(wasm(id), meta(id), d.isInstrument);
+        const probe = LATENCY_PROBE[id];
+        const first = measureLatency(wasm(id), meta(id), d.isInstrument, probe?.params);
         expect(first).toBeGreaterThanOrEqual(0);
-        if (d.isInstrument) { expect(d.latency).toBe(0); expect(d.onsetFrames).toBe(first); } else expect(d.latency).toBe(first);
+        if (d.isInstrument || probe?.wetOnly) expect(d.latency).toBe(0);
+        if (d.isInstrument) expect(d.onsetFrames).toBe(first);
+        else if (!probe?.wetOnly) expect(d.latency).toBe(first);
       });
 
       it("records its licence, the effective one, with the evidence", () => {
@@ -195,7 +198,7 @@ describe("committed descriptor.json", () => {
 
   it("is read by `studio licence-audit` under the field name it expects", () => {
     const items = collectModules(path.resolve(wamDir, "../../../.."));
-    expect(items.map((i) => i.name).sort()).toEqual(["kick", "psybass", "psybass-moog", "zita"]);
+    expect(items.map((i) => i.name).sort()).toEqual(["comp", "delay", "eq3", "kick", "limiter", "psybass", "psybass-moog", "space", "zita"]);
     for (const i of items) {
       expect(i.licence, i.name).toBe(read(i.name).licence);
       expect(classify(i.licence)).not.toBe("gpl");

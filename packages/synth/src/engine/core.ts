@@ -78,6 +78,7 @@ type FaustExports = {
   instanceClear(dsp: number): void;
   compute(dsp: number, n: number, ins: number, outs: number): void;
   setParamValue(dsp: number, index: number, value: number): void;
+  getParamValue(dsp: number, index: number): number;
 };
 
 function paramIndex(meta: FaustMeta): Record<string, number> {
@@ -160,6 +161,16 @@ export class EngineCore {
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
     }
+  }
+
+  /**
+   * Read a module's parameter or meter (a Faust bargraph such as the limiter's and compressor's
+   * `reduction`) from the instance of unit `key`; `voice` picks the instrument voice. The value is the one
+   * the module left at the end of the last rendered block. undefined when the unit or the name is unknown.
+   */
+  readParam(key: string, name: string, voice = 0): number | undefined {
+    const u = this.faust.get(key), i = u?.idx[name], dsp = u?.dsps[voice];
+    return i === undefined || dsp === undefined ? undefined : this.fx[u!.type]!.getParamValue(dsp, i);
   }
 
   /** Queue events. Order is stable: by frame, then by arrival. */

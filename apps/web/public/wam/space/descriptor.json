@@ -1,0 +1,257 @@
+{
+  "identifier": "studio.synth.space",
+  "name": "Space",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "92efb8f114c36e9d",
+  "imports": [
+    "_cosf",
+    "_expf",
+    "_powf",
+    "_sinf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_cosf": "control rate: the coefficient of the delay-line modulation oscillator (jpverb), once per block (0.008 calls per frame)",
+    "_expf": "control rate: glide, filter and decay-gain coefficients exp(...), recomputed once per block",
+    "_powf": "control rate: 10^(dB/20) for the output level and the decay gains, once per block",
+    "_sinf": "control rate: the same oscillator coefficient, once per block (0.008 calls per frame)",
+    "_tanf": "control rate: the input low-cut and the band-split filter designs, once per block"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "parameters": [
+    {
+      "address": "/Space/damping",
+      "name": "damping",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 1590140
+    },
+    {
+      "address": "/Space/decay",
+      "name": "decay",
+      "type": "hslider",
+      "min": 0.2,
+      "max": 30,
+      "default": 2.5,
+      "step": 0.1,
+      "unit": "s",
+      "curve": "log",
+      "index": 1655716
+    },
+    {
+      "address": "/Space/diffusion",
+      "name": "diffusion",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.8,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 1860720
+    },
+    {
+      "address": "/Space/hf_decay",
+      "name": "hf_decay",
+      "type": "hslider",
+      "min": 0.05,
+      "max": 1,
+      "default": 0.7,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 1655720
+    },
+    {
+      "address": "/Space/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 2385180
+    },
+    {
+      "address": "/Space/low_cut",
+      "name": "low_cut",
+      "type": "hslider",
+      "min": 20,
+      "max": 500,
+      "default": 20,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 1590168
+    },
+    {
+      "address": "/Space/mod_depth",
+      "name": "mod_depth",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 663832
+    },
+    {
+      "address": "/Space/predelay",
+      "name": "predelay",
+      "type": "hslider",
+      "min": 0,
+      "max": 200,
+      "default": 20,
+      "step": 1,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 1590148
+    },
+    {
+      "address": "/Space/size",
+      "name": "size",
+      "type": "hslider",
+      "min": 0.5,
+      "max": 3,
+      "default": 1.2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 73764
+    },
+    {
+      "address": "/Space/wet",
+      "name": "wet",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.25,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 8192
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 5.424,
+    "per": "instance",
+    "runs": [
+      5.424,
+      5.462,
+      5.337,
+      5.624,
+      5.273
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22",
+    "date": "2026-09-29",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}

@@ -1,0 +1,383 @@
+{
+    "name": "Space",
+    "filename": "space",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/reverbs.lib",
+        "/usr/share/faust/signals.lib",
+        "/usr/share/faust/delays.lib",
+        "/usr/share/faust/oscillators.lib",
+        "/usr/share/faust/filters.lib",
+        "/usr/share/faust/analyzers.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 2393388,
+    "inputs": 2,
+    "outputs": 2,
+    "meta": [
+        {
+            "analyzers.lib/name": "Faust Analyzer Library"
+        },
+        {
+            "analyzers.lib/version": "1.4.1"
+        },
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "delays.lib/fdelay1a:author": "Julius O. Smith III"
+        },
+        {
+            "delays.lib/fdelay4:author": "Julius O. Smith III"
+        },
+        {
+            "delays.lib/fdelayltv:author": "Julius O. Smith III"
+        },
+        {
+            "delays.lib/name": "Faust Delay Library"
+        },
+        {
+            "delays.lib/version": "1.2.0"
+        },
+        {
+            "filename": "space"
+        },
+        {
+            "filters.lib/filterbank:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/filterbank:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/filterbank:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/fir:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/fir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/fir:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/highpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/highpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/highpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/highpass_plus_lowpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/highpass_plus_lowpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/highpass_plus_lowpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/iir:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/iir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/iir:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/lowpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/lowpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/lowpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/name": "Faust Filters Library"
+        },
+        {
+            "filters.lib/nlf2:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/nlf2:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/nlf2:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/tf1:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf1:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf1:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/tf1s:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf1s:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf1s:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/tf2:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf2:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf2:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/tf2s:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf2s:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf2s:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/version": "1.9.0"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "Space"
+        },
+        {
+            "oscillators.lib/name": "Faust Oscillator Library"
+        },
+        {
+            "oscillators.lib/version": "1.8.0"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "reverbs.lib/jpverb:author": "Julian Parker, bug fixes and minor interface changes by Till Bovermann"
+        },
+        {
+            "reverbs.lib/jpverb:license": "MIT"
+        },
+        {
+            "reverbs.lib/name": "Faust Reverb Library"
+        },
+        {
+            "reverbs.lib/version": "1.5.1"
+        },
+        {
+            "signals.lib/name": "Faust Routing Library"
+        },
+        {
+            "signals.lib/version": "1.7.0"
+        },
+        {
+            "version": "0.1.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "Space",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "damping",
+                    "varname": "fHslider3",
+                    "shortname": "damping",
+                    "address": "/Space/damping",
+                    "index": 1590140,
+                    "init": 0.3,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay",
+                    "varname": "fHslider6",
+                    "shortname": "decay",
+                    "address": "/Space/decay",
+                    "index": 1655716,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 2.5,
+                    "min": 0.2,
+                    "max": 30,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "diffusion",
+                    "varname": "fHslider8",
+                    "shortname": "diffusion",
+                    "address": "/Space/diffusion",
+                    "index": 1860720,
+                    "init": 0.8,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "hf_decay",
+                    "varname": "fHslider7",
+                    "shortname": "hf_decay",
+                    "address": "/Space/hf_decay",
+                    "index": 1655720,
+                    "init": 0.7,
+                    "min": 0.05,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider9",
+                    "shortname": "level",
+                    "address": "/Space/level",
+                    "index": 2385180,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -40,
+                    "max": 6,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "low_cut",
+                    "varname": "fHslider5",
+                    "shortname": "low_cut",
+                    "address": "/Space/low_cut",
+                    "index": 1590168,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 20,
+                    "min": 20,
+                    "max": 500,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mod_depth",
+                    "varname": "fHslider2",
+                    "shortname": "mod_depth",
+                    "address": "/Space/mod_depth",
+                    "index": 663832,
+                    "init": 0.2,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "predelay",
+                    "varname": "fHslider4",
+                    "shortname": "predelay",
+                    "address": "/Space/predelay",
+                    "index": 1590148,
+                    "meta": [
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 20,
+                    "min": 0,
+                    "max": 200,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "size",
+                    "varname": "fHslider1",
+                    "shortname": "size",
+                    "address": "/Space/size",
+                    "index": 73764,
+                    "init": 1.2,
+                    "min": 0.5,
+                    "max": 3,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "wet",
+                    "varname": "fHslider0",
+                    "shortname": "wet",
+                    "address": "/Space/wet",
+                    "index": 8192,
+                    "init": 0.25,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                }
+            ]
+        }
+    ]
+}

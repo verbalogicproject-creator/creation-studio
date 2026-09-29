@@ -1,0 +1,197 @@
+{
+    "name": "Comp",
+    "filename": "comp",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 104,
+    "inputs": 2,
+    "outputs": 2,
+    "meta": [
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "filename": "comp"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "Comp"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "version": "0.1.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "Comp",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "attack",
+                    "varname": "fHslider3",
+                    "shortname": "attack",
+                    "address": "/Comp/attack",
+                    "index": 56,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 10,
+                    "min": 0.1,
+                    "max": 100,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "knee",
+                    "varname": "fHslider2",
+                    "shortname": "knee",
+                    "address": "/Comp/knee",
+                    "index": 44,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 6,
+                    "min": 0,
+                    "max": 24,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "makeup",
+                    "varname": "fHslider6",
+                    "shortname": "makeup",
+                    "address": "/Comp/makeup",
+                    "index": 92,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 24,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mix",
+                    "varname": "fHslider0",
+                    "shortname": "mix",
+                    "address": "/Comp/mix",
+                    "index": 0,
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "ratio",
+                    "varname": "fHslider1",
+                    "shortname": "ratio",
+                    "address": "/Comp/ratio",
+                    "index": 32,
+                    "init": 3,
+                    "min": 1,
+                    "max": 20,
+                    "step": 0.1
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "reduction",
+                    "varname": "fHbargraph0",
+                    "shortname": "reduction",
+                    "address": "/Comp/reduction",
+                    "index": 88,
+                    "min": 0,
+                    "max": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "release",
+                    "varname": "fHslider4",
+                    "shortname": "release",
+                    "address": "/Comp/release",
+                    "index": 64,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 120,
+                    "min": 10,
+                    "max": 1000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "threshold",
+                    "varname": "fHslider5",
+                    "shortname": "threshold",
+                    "address": "/Comp/threshold",
+                    "index": 76,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -18,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                }
+            ]
+        }
+    ]
+}

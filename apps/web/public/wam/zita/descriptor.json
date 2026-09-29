@@ -2,7 +2,7 @@
   "identifier": "studio.synth.zita",
   "name": "Zita",
   "vendor": "Creation Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": "2.0.0",
   "isInstrument": false,
   "hasAudioInput": true,
@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "9a47e38521bdbd03",
+  "sourceHash": "5c73754af5607985",
   "imports": [
     "_cosf",
     "_expf",
@@ -25,10 +25,10 @@
     "_cosf": "control rate: the high-shelf design, once per block",
     "_expf": "control rate: the reverb's decay gains exp(-3 ln10 delay/t60) and the glide coefficient, recomputed once per block",
     "_powf": "control rate: 10^(dB/20) for the output level, once per block",
-    "_tanf": "control rate: the filter design of the low crossover, once per block"
+    "_tanf": "control rate: the filter design of the low crossover and of the input low cut, once per block"
   },
   "latency": 0,
-  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once)",
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
   "parameters": [
     {
       "address": "/Zita/crossover",
@@ -40,7 +40,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 65576
+      "index": 36
     },
     {
       "address": "/Zita/hf_damping",
@@ -52,7 +52,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 65604
+      "index": 64
     },
     {
       "address": "/Zita/level",
@@ -64,7 +64,19 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 958980
+      "index": 959000
+    },
+    {
+      "address": "/Zita/low_cut",
+      "name": "low_cut",
+      "type": "hslider",
+      "min": 20,
+      "max": 500,
+      "default": 20,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 65628
     },
     {
       "address": "/Zita/predelay",
@@ -76,7 +88,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "lin",
-      "index": 65624
+      "index": 131180
     },
     {
       "address": "/Zita/rt60_low",
@@ -88,7 +100,7 @@
       "step": 0.1,
       "unit": "s",
       "curve": "lin",
-      "index": 65608
+      "index": 68
     },
     {
       "address": "/Zita/rt60_mid",
@@ -100,7 +112,7 @@
       "step": 0.1,
       "unit": "s",
       "curve": "lin",
-      "index": 65596
+      "index": 56
     },
     {
       "address": "/Zita/wet",
@@ -111,7 +123,7 @@
       "default": 0.25,
       "step": 0.01,
       "curve": "lin",
-      "index": 65540
+      "index": 0
     }
   ],
   "licence": "LicenseRef-STK-4.3",
@@ -416,14 +428,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 1.598,
+    "percentOfCore": 1.553,
     "per": "instance",
     "runs": [
-      1.617,
-      1.562,
-      1.564,
-      1.621,
-      1.598
+      1.557,
+      1.332,
+      1.379,
+      1.831,
+      1.553
     ],
     "seconds": 20,
     "sampleRate": 48000,

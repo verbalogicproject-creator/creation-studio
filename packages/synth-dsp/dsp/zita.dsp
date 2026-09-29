@@ -1,6 +1,6 @@
 // Zita reverb (re.zita_rev1_stereo) with dry/wet and output level.
 declare name "Zita";
-declare version "0.1.0";
+declare version "0.2.0";
 import("stdfaust.lib");
 
 predelay = hslider("predelay[unit:ms]", 20, 0, 200, 1);
@@ -23,5 +23,10 @@ glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
 wet = glide(hslider("wet", 0.25, 0, 1, 0.01));
 level = glide(hslider("level[unit:dB]", 0, -40, 6, 0.1) : ba.db2linear); // dB to linear at control rate, then glide
 
-rev = re.zita_rev1_stereo(predelay, xover, damp, rtLow, rtMid, 48000);
+// Low cut: a one-pole high-pass on the reverb input only (the dry path is untouched), so a send does not
+// fill the reverb with low end. The coefficient is computed at control rate from the slider.
+lowCut = hslider("low_cut[unit:Hz][scale:log]", 20, 20, 500, 1);
+onepole(g) = ((core ~ _) : (!, _)) with { k = g / (1 + g); core(s, x) = s + 2 * v, s + v with { v = (x - s) * k; }; };
+hpf(x) = x - (x : onepole(tan(ma.PI * lowCut / ma.SR)));
+rev = (hpf, hpf) : re.zita_rev1_stereo(predelay, xover, damp, rtLow, rtMid, 48000);
 process = _, _ <: (*(1 - wet), *(1 - wet)), (rev : *(wet), *(wet)) :> *(level), *(level);
