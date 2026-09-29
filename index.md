@@ -30,7 +30,8 @@ All paths are relative to the repository root unless they start with `~`.
   - **M1 (spike) is done**, together with M1b; see §4.
   - **M2 part 1 is done:** SAG-synth ports, seeded RNG and the WAV writer in `packages/synth`.
   - **S0 (cloud safety) is done:** every paid call goes through `billedCall()`; see LABS §20.
-  - **Next:** M2a (contracts: song time, automation, commands, module ABI), then M2b (engine hardening). Sol (GPT-6) takes self-contained tasks in its own git worktree.
+  - **M2a (contracts) is done:** song/patch/module schemas, commands with undo and revisions, atomic song store with versions, MIDI files, and song tools in MCP and the CLI.
+  - **Next:** M2b (engine hardening). Self-contained tasks go to background Sonnet agents in their own git worktrees.
 - **Built so far for the synth:**
   - `packages/synth-dsp/`: Faust sources, build script, and the engine runtime.
   - `apps/web/public/wam/`: committed build output.
