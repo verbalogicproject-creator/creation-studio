@@ -322,7 +322,16 @@
 .cs-row__top .cs-tape { flex: 0 1 auto; max-width: 140px; }
 .cs-row__inst { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--cs-text-dim); }
 .cs-row__bottom { display: flex; align-items: center; gap: 8px; min-height: 46px; padding-left: 24px; }
-.cs-row__bottom > .cs-knob { margin-left: auto; margin-right: 4px; }
+.cs-row__open { margin-left: auto; padding: 0 12px 0 10px; }
+.cs-row__tag { flex: 0 1 auto; min-width: 0; padding: 3px 6px; border: 1px dashed var(--cs-alu-dim); border-radius: 10px; color: var(--cs-text-dim); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+
+/* The budget line: an estimate of the CPU from the modules' measured cost per voice. */
+.cs-budget { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lbl bar num" "txt txt txt"; align-items: center; gap: 2px 10px; margin: 0 8px 8px; padding: 8px 12px; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-plate); box-shadow: var(--cs-depth-well); }
+.cs-budget > .cs-lbl { grid-area: lbl; }
+.cs-budget__bar { grid-area: bar; position: relative; height: 14px; overflow: hidden; background: var(--cs-well); border: 1px solid var(--cs-seam); border-radius: 2px; }
+.cs-budget__bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cs-amber); background-image: repeating-linear-gradient(90deg, transparent 0 8px, rgba(31, 42, 51, 0.35) 8px 10px); }
+.cs-budget__num { grid-area: num; min-width: 44px; text-align: right; font-size: 15px; font-weight: 800; color: var(--cs-text); }
+.cs-budget__text { grid-area: txt; font-size: 12px; line-height: 1.35; color: var(--cs-text-dim); }
 
 /* ---------- empty views, first run, unsupported ---------- */
 
@@ -374,3 +383,51 @@
 .cs-bench__mini { display: grid; gap: 8px; }
 .cs-sing { display: grid; gap: 14px; justify-items: start; }
 .cs-sing p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--cs-text-dim); }
+
+/* ---------- instrument panel ---------- */
+
+/* A page in the view area: the bar and head stay, only the body scrolls. */
+.cs-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.cs-panel__bar { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px; border-bottom: 1px solid var(--cs-seam); }
+.cs-panel__bar .cs-tape { flex: 0 1 auto; max-width: 160px; }
+.cs-panel__ch { color: var(--cs-text-dim); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cs-panel__head { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 12px; }
+.cs-panel__id { display: grid; gap: 3px; min-width: 0; }
+.cs-panel__name { margin: 0; font-size: 20px; font-weight: 800; font-stretch: 85%; line-height: 1.1; }
+.cs-panel__cost { color: var(--cs-text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-stretch: 85%; }
+.cs-panel__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 8px 16px; }
+.cs-panel__msg { margin: 16px 8px; padding: 12px; background: var(--cs-slate-deep); border: 1px dashed var(--cs-alu-dim); border-radius: var(--cs-radius-plate); color: var(--cs-text-dim); font-size: 14px; line-height: 1.45; }
+.cs-panel__plates { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* A plate grows with the controls on it, so two small ones sit side by side. */
+.cs-pl { --n: 1; flex: var(--n) 1 calc(var(--n) * 80px + 28px); min-width: 0; padding: 10px 12px 12px; }
+.cs-pl--wide { flex: 1 1 100%; }
+.cs-pl__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; min-height: 22px; }
+.cs-pl__hint { min-width: 0; color: var(--cs-text-dim); font-size: 12px; font-weight: 700; text-align: right; }
+.cs-pl__row { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: 12px 6px; }
+.cs-pl__row .cs-knob { flex: 1 1 0; min-width: 72px; }
+.cs-pl .cs-knob .cs-tape { max-width: 100%; white-space: normal; text-align: center; overflow: visible; line-height: 1.2; }
+.cs-field { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; min-width: var(--cs-touch); }
+
+/* Preset A/B */
+.cs-ab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cs-seg { display: flex; gap: 4px; padding: 4px; background: var(--cs-seam); border-radius: 7px; }
+.cs-ab__note { color: var(--cs-text-dim); font-size: 11px; font-weight: 700; }
+
+/* Envelope editor */
+.cs-env { display: grid; gap: 8px; }
+.cs-env__svg { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.cs-env__bg { fill: var(--cs-well); stroke: var(--cs-seam); }
+.cs-env__grid { stroke: var(--cs-seam); stroke-width: 1; }
+.cs-env__fill { fill: var(--cs-amber); fill-opacity: 0.12; stroke: none; }
+.cs-env__curve { fill: none; stroke: var(--cs-amber); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.cs-env__handle { cursor: grab; outline: none; }
+.cs-env__hit { fill: transparent; }
+.cs-env__dot { fill: var(--cs-alu); stroke: var(--cs-ink); stroke-width: 2; }
+.cs-env__ring { fill: none; stroke: var(--cs-amber); stroke-width: 2; }
+.cs-env__letter { fill: var(--cs-text); font-size: 11px; font-weight: 800; pointer-events: none; }
+.cs-env__handle:focus-visible .cs-env__ring { display: block; }
+.cs-env__handle:focus-visible .cs-env__dot { stroke: var(--cs-amber); stroke-width: 3; }
+.cs-env__tapes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 6px; }
+.cs-env__tapes .cs-tape--button { min-height: 28px; }
+@media (pointer: coarse) { .cs-env__tapes .cs-tape--button::before { inset: -10px -4px; } }

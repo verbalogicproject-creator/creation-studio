@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEven
 import { IconMinus, IconPlus } from "./icons.tsx";
 import { Key } from "./Key.tsx";
 import { entryText, formatParam, linearTaper, nudge, parseEntry, valueStep, type ParamSpec, type Taper } from "./logic.ts";
+import { noteText } from "./note.ts";
 import { Sheet } from "./Sheet.tsx";
 import { Tape } from "./Tape.tsx";
 
@@ -138,6 +139,11 @@ export function NumberEntry({ open, ctl, title, subtitle, value, spec, taper: gi
         {touched && !parsed.ok && (
           <p className="cs-entry__error" role="alert">
             {parsed.reason}
+          </p>
+        )}
+        {parsed.ok && spec.unit === "Hz" && spec.note === "show" && (
+          <p className="cs-entry__help" data-ctl={`${ctl}.entry.note`}>
+            Nearest note: {noteText(parsed.value) ?? "—"}. You can also type a note name, like F1 or f#1.
           </p>
         )}
         {parsed.ok && parsed.clamped && (

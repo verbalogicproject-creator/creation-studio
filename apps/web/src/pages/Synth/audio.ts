@@ -343,10 +343,26 @@ export function ackLost() {
 
 /** A live value from a control being dragged: straight to the engine, not to the song. */
 export function liveParam(target: ParamTarget, value: number) {
-  const slot = slots.get(targetId(target));
-  if (transport === undefined || slot === undefined) return;
+  if (transport === undefined) return;
+  const slot = slots.get(targetId(target)) ?? bindOnTouch(target);
+  if (slot === undefined) return;
   transport.setParam(slot.id, value);
   slot.last = value;
+}
+
+/**
+ * A control the audio didn't bind a slot for at start (the instrument panels show every parameter of a
+ * module, and their list comes from the descriptor after the audio has started): bind it now. From then
+ * on it is kept in step with the song like any other slot (pushBound).
+ */
+function bindOnTouch(target: ParamTarget): Slot | undefined {
+  if (transport === undefined) return undefined;
+  const key = transport.keys.channels[target.channel];
+  const engineKey = target.kind === "strip" ? key?.strip : key?.instrument;
+  if (engineKey === undefined) return undefined;
+  const slot: Slot = { id: transport.bind(engineKey, target.param), target, last: paramValue(synthStore.getState().song, target) };
+  slots.set(targetId(target), slot);
+  return slot;
 }
 
 /** A finger (or key) is on a control: render closer to the playhead until it lets go. */

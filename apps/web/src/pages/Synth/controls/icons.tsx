@@ -33,4 +33,5 @@ export const IconPlaylist = () => svg(22, <><rect x="3" y="4" width="8" height="
 export const IconMixer = () => svg(22, <><path d="M6 3v18M12 3v18M18 3v18" /><rect x="3.5" y="13" width="5" height="4" rx="1" /><rect x="9.5" y="6" width="5" height="4" rx="1" /><rect x="15.5" y="10" width="5" height="4" rx="1" /></>);
 export const IconRoll = () => svg(22, <><path d="M3 7h18M3 12h18M3 17h18" /><rect x="5" y="4.5" width="6" height="5" rx="1" /><rect x="10" y="14.5" width="8" height="5" rx="1" /></>);
 export const IconPatch = () => svg(22, <><rect x="3" y="4" width="7" height="6" rx="1" /><rect x="14" y="14" width="7" height="6" rx="1" /><path d="M10 7h2a2 2 0 0 1 2 2v5" /></>);
-export const IconMod = () => svg(22, <path d="M2 12c3-9 5-9 8 0s5 9 8 0c1-3 2-3 4 0" />);
+export const IconKnob = () => svg(20, <><circle cx="12" cy="12" r="8" /><path d="M12 12V6" /></>);
+export const IconMod =() => svg(22, <path d="M2 12c3-9 5-9 8 0s5 9 8 0c1-3 2-3 4 0" />);

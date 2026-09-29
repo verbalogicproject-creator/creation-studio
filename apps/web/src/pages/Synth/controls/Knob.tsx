@@ -6,7 +6,7 @@
 // The modulation ring and the automation dot are drawn from props; nothing feeds them yet.
 import { useMemo } from "react";
 import { DRAG_TRAVEL, formatParam, linearTaper, positionOf, type ParamSpec, type Taper } from "./logic.ts";
-import { NumberEntry } from "./NumberEntry.tsx";
+import { NumberEntry, type EntryPreset } from "./NumberEntry.tsx";
 import { Tape } from "./Tape.tsx";
 import { useValueControl } from "./useValueControl.ts";
 
@@ -30,6 +30,8 @@ export type KnobProps = {
   onCommit?: (value: number) => void;
   /** True while a finger or key is on the control. */
   onTouch?: (active: boolean) => void;
+  /** Extra keys in the number-entry sheet beside Reset ("Snap to G1"). */
+  entryPresets?: EntryPreset[];
 };
 
 const SIZES = { sm: 44, md: 60, lg: 76 } as const;
@@ -49,7 +51,7 @@ function arc(p0: number, p1: number, r: number): string {
   return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
-export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch }: KnobProps) {
+export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets }: KnobProps) {
   const taper = useMemo(() => given ?? linearTaper(spec), [given, spec]);
   const c = useValueControl({ spec, taper, value, disabled, axis: "y", travel: () => DRAG_TRAVEL, onChange, onCommit, onTouch });
   const pos = positionOf(c.shown, spec, taper);
@@ -101,7 +103,7 @@ export function Knob({ ctl, label, value, spec, size = "md", taper: given, disab
         {c.fine && <small className="cs-knob__fine"> fine</small>}
       </Tape>
     </div>
-    <NumberEntry open={c.entryOpen} ctl={ctl} title={label} subtitle="value" value={value} spec={spec} taper={taper} onSet={c.setFromEntry} onClose={c.closeEntry} />
+    <NumberEntry open={c.entryOpen} ctl={ctl} title={label} subtitle="value" value={value} spec={spec} taper={taper} presets={entryPresets} onSet={c.setFromEntry} onClose={c.closeEntry} />
     </>
   );
 }

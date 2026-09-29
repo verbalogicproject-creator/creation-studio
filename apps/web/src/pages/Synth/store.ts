@@ -136,16 +136,24 @@ const channelOf = (song: Song, id: string) => song.channels.find((c) => c.id ===
 /** A channel setting as one `update` command. */
 export const channelUpdate = (id: string, patch: Record<string, unknown>): Command => ({ op: "update", coll: "channels", id, patch });
 
-/** Set one instrument parameter: the instrument patch, copied with the value changed (the command set has no path into a node). */
-export function instrumentParamCommand(song: Song, channelId: string, param: string, value: number): Command | undefined {
+/**
+ * Set instrument parameters: the instrument patch, copied with the values changed (the command set has no
+ * path into a node). Any number of parameters in ONE command, so a gesture that moves several (an envelope
+ * point, an A/B switch) is one undo step.
+ */
+export function instrumentParamsCommand(song: Song, channelId: string, values: Record<string, number>): Command | undefined {
   const channel = channelOf(song, channelId);
   const head = channel === undefined ? undefined : headNode(channel);
   if (channel?.instrument === undefined || head === undefined) return undefined;
   const instrument = structuredClone(channel.instrument);
   const node = instrument.nodes.find((n) => n.id === head.id)!;
-  node.state = { ...node.state, params: { ...node.state.params, [param]: value } };
+  node.state = { ...node.state, params: { ...node.state.params, ...values } };
   return channelUpdate(channelId, { instrument });
 }
+
+/** Set one instrument parameter. */
+export const instrumentParamCommand = (song: Song, channelId: string, param: string, value: number): Command | undefined =>
+  instrumentParamsCommand(song, channelId, { [param]: value });
 
 export const loopCommand = (song: Song, enabled: boolean): Command => ({ op: "set", field: "loop", value: { ...song.loop, enabled } });
 export const tempoCommand = (bpm: number): Command => ({ op: "set", field: "tempo", value: [{ beat: 0, bpm }] });
@@ -172,6 +180,8 @@ export type SynthActions = {
   setChannelSolo: (channelId: string, solo: boolean) => boolean;
   setChannelPan: (channelId: string, pan: number) => boolean;
   setInstrumentParam: (channelId: string, param: string, value: number) => boolean;
+  /** Several parameters of one instrument as ONE edit (an envelope point, an A/B switch). `label` names the undo step. */
+  setInstrumentParams: (channelId: string, values: Record<string, number>, label?: string) => boolean;
   setLoopEnabled: (enabled: boolean) => boolean;
   setTempo: (bpm: number) => boolean;
   undo: () => boolean;
@@ -241,6 +251,12 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
         const command = instrumentParamCommand(get().song, id, param, value);
         if (command === undefined) return refuse(`${named(id)} has no instrument to edit.`);
         return commit(`${named(id)} ${param}`, command);
+      },
+      setInstrumentParams: (id, values, label) => {
+        if (Object.keys(values).length === 0) return false;
+        const command = instrumentParamsCommand(get().song, id, values);
+        if (command === undefined) return refuse(`${named(id)} has no instrument to edit.`);
+        return commit(label ?? `${named(id)} sound`, command);
       },
       setLoopEnabled: (enabled) => (get().song.loop.enabled === enabled ? false : commit(enabled ? "Loop on" : "Loop off", loopCommand(get().song, enabled))),
       setTempo: (bpm) => {

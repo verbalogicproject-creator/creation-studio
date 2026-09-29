@@ -3,11 +3,15 @@
 // slots in step (after a commit, an undo or a redo).
 import type { Channel, Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
+import { paramDefault } from "./modules.ts";
 
 /** Channel volume in dB. The fader ends at +6; the song allows +12 for other tools. */
 export const VOLUME_DB: ParamSpec = { min: -96, max: 6, unit: "dB", default: 0, step: 0.5, fineStep: 0.1, pageStep: 3 };
 
-/** Instrument parameters the Rack shows, by module id. Task B3 grows this into the real instrument panels. */
+/**
+ * Instrument parameters the engine binds a slot for when the audio starts. The panels bind the rest
+ * on first touch (audio.ts liveParam), from the module's descriptor.
+ */
 export const RACK_PARAMS: Record<string, Record<string, ParamSpec & { label: string }>> = {
   psybass: { cutoff: { label: "Cutoff", min: 40, max: 8000, unit: "Hz", default: 300 } },
 };
@@ -53,7 +57,8 @@ export function paramValue(song: Song, t: ParamTarget): number | undefined {
   if (head === undefined) return undefined;
   const set = head.state.params[t.param];
   if (set !== undefined) return set;
-  return RACK_PARAMS[head.module.id]?.[t.param]?.default;
+  // Not set in the song: the module's own default (from its descriptor, once loaded).
+  return paramDefault(head.module.id, t.param) ?? RACK_PARAMS[head.module.id]?.[t.param]?.default;
 }
 
 /** Every target the Rack shows for a song: the engine binds a slot for each when audio starts. */

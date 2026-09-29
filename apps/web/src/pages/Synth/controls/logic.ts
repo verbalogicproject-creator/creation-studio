@@ -7,6 +7,7 @@
 // prints. What lives here is what those don't cover: the gestures, the fader's dB taper and the
 // meter's peak hold.
 import { formatValue, fromTrack, stepOf, toTrack, type NumberSpec } from '@creation-studio/synth'
+import { noteText, parseNoteName } from './note.ts'
 
 /** A parameter's range as a control needs it. */
 export type ParamSpec = NumberSpec & {
@@ -19,6 +20,8 @@ export type ParamSpec = NumberSpec & {
   pageStep?: number;
   /** Decimals kept in the value. Defaults follow the unit. */
   decimals?: number;
+  /** A pitch in Hz: "show" prints the nearest note and cents beside the value and accepts a note name when typing; "accept" only accepts the name (a filter cutoff). */
+  note?: "show" | "accept";
 };
 
 /** How a value sits along the control's travel (0 to 1). */
@@ -66,6 +69,16 @@ export function clampValue(v: number, spec: ParamSpec, extra = 0): number {
 /** Linear, or logarithmic for frequencies: the synth package's toTrack/fromTrack. */
 export function linearTaper(spec: NumberSpec): Taper {
   return { toPos: (v) => toTrack(v, spec), fromPos: (p) => fromTrack(p, spec) };
+}
+
+/** A logarithmic track for any positive range (times, and frequencies whose unit is not Hz): equal ratios are equal distances. */
+export function logTaper(spec: NumberSpec): Taper {
+  const lo = Math.max(spec.min, 1e-9);
+  const span = Math.log(spec.max / lo);
+  return {
+    toPos: (v) => (v <= lo || span <= 0 ? 0 : clamp01(Math.log(v / lo) / span)),
+    fromPos: (p) => lo * Math.exp(clamp01(p) * span),
+  };
 }
 
 /** Fader position (0 to 1) against dB: 0 is minus infinity, 0.2 is -24, 0.4 is -12, 0.6 is -6, 0.8 is unity, 1 is +6. */
@@ -263,7 +276,7 @@ const UNIT_SUFFIXES: Record<string, Record<string, number>> = {
 export function entryExample(spec: ParamSpec): string {
   switch (spec.unit) {
     case "Hz":
-      return "1200, 1.2k or 1.2 kHz";
+      return spec.note === undefined ? "1200, 1.2k or 1.2 kHz" : "48, 1.2k, 1.2 kHz or a note like F1";
     case "dB":
       return "-3 or -3 dB";
     case "%":
@@ -285,6 +298,11 @@ export function parseEntry(text: string, spec: ParamSpec, taper: Taper = linearT
     return spec.unit === "dB" && cleaned.startsWith("-")
       ? { ok: true, value: clampValue(spec.min, spec), clamped: false }
       : { ok: false, reason: `Try ${entryExample(spec)}.` };
+  }
+
+  if (spec.unit === "Hz" && spec.note !== undefined) {
+    const hz = parseNoteName(cleaned);
+    if (hz !== undefined) return { ok: true, value: clampValue(hz, spec, 1), clamped: hz < spec.min || hz > spec.max };
   }
 
   const m = /^([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s?(.*)$/.exec(cleaned);
@@ -327,11 +345,26 @@ export function formatParam(value: number | undefined, spec: ParamSpec, opts: { 
   const fine = opts.fine === true;
   if (spec.unit === "dB") return formatDb(value, fine ? 2 : 1);
   if (spec.unit === "%") return `${value.toFixed(fine ? 1 : 0)} %`;
+  if (spec.unit === "s" && spec.integer !== true && spec.choices === undefined) return formatSeconds(value, fine);
   if (fine && spec.integer !== true && spec.choices === undefined) {
     if (spec.unit === "Hz") return value >= 1000 ? `${(value / 1000).toFixed(3)} kHz` : `${value.toFixed(2)} Hz`;
     return `${value.toFixed(decimalsOf(spec) + 1)}${spec.unit === undefined ? "" : ` ${spec.unit}`}`;
   }
-  return formatValue(value, spec);
+  const text = formatValue(value, spec);
+  // A pitch also names its note: "48.0 Hz · G1 −36c". Fine mode leaves it off (the tape shows one more decimal).
+  if (spec.unit === "Hz" && spec.note === "show") {
+    const note = noteText(value);
+    if (note !== undefined) return `${text} · ${note}`;
+  }
+  return text;
+}
+
+/** Times under a second read in milliseconds ("0.5 ms", "120 ms"), longer ones in seconds. */
+export function formatSeconds(seconds: number, fine = false): string {
+  const ms = seconds * 1000;
+  if (Math.abs(seconds) >= 1) return `${seconds.toFixed(fine ? 3 : 2)} s`;
+  if (Math.abs(ms) < 10 || fine) return `${ms.toFixed(1)} ms`;
+  return `${Math.round(ms)} ms`;
 }
 
 /** The number in the entry field (no unit; the unit sits beside the field). */

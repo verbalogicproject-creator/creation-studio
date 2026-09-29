@@ -1,45 +1,55 @@
-// The Rack, minimal version: one row per channel with its colour cap, name on tape, Mute and Solo
-// keys and a volume fader; the bass also has a Cutoff knob. This proves the primitives against the
-// real engine. Task B3 builds the real Rack and the instrument panels on top of it.
+// The Rack (the design's Lite Rack): a budget line, then one row per channel with its colour cap,
+// number, name on tape, instrument, Mute and Solo, a volume mini-fader, and a key that opens the
+// instrument's panel. Opening a panel replaces the list with that panel (a page, not a sheet), and
+// its Rack key comes back.
 //
 // Each control sends live values to the engine (liveParam) and commits ONE edit to the song when
 // the gesture ends (one undo step). Undo and redo reach the engine through audio.ts.
+//
+// Solo is not a saved mute: the song keeps each channel's own `mute` and `solo` flags, and what the
+// engine plays is derived from them (effectiveMute in params.ts, the same rule as the engine's
+// compiler): a channel is silent when it is muted, or when some channel is soloed and it is not.
+import { useEffect, useMemo, useState } from "react";
 import type { Channel } from "@creation-studio/synth";
 import { liveParam, setTouched } from "../audio.ts";
+import { budgetDetail, budgetFill, budgetText, estimateBudget, formatPercent } from "../budget.ts";
 import { Fader } from "../controls/Fader.tsx";
+import { IconKnob } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
-import { Knob } from "../controls/Knob.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { RACK_PARAMS, VOLUME_DB, capOf, effectiveMute, headNode, instrumentLabel, paramValue } from "../params.ts";
+import { loadModuleFacts, useModules } from "../modules.ts";
+import { VOLUME_DB, capOf, effectiveMute, headNode, instrumentLabel } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
+import { InstrumentPanel } from "./InstrumentPanel.tsx";
 
-function InstrumentKnob({ channelId, param }: { channelId: string; param: string }) {
-  const moduleId = useSynth((s) => {
-    const c = s.song.channels.find((x) => x.id === channelId);
-    return c === undefined ? undefined : headNode(c)?.module.id;
-  });
-  const spec = moduleId === undefined ? undefined : RACK_PARAMS[moduleId]?.[param];
-  const value = useSynth((s) => paramValue(s.song, { kind: "instrument", channel: channelId, param }));
-  if (spec === undefined) return null;
+/** The estimated CPU of the song: voices in use × each module's measured cost per voice (descriptor.json). */
+export function BudgetLine() {
+  const song = useSynth((s) => s.song);
+  const facts = useModules((s) => s.facts);
+  const budget = useMemo(() => estimateBudget(song, facts), [song, facts]);
+  const fill = budgetFill(budget);
   return (
-    <Knob
-      ctl={`channel.${channelId}.${param}`}
-      label={spec.label}
-      size="sm"
-      value={value ?? spec.default}
-      spec={spec}
-      onChange={(v) => liveParam({ kind: "instrument", channel: channelId, param }, v)}
-      onCommit={(v) => synthStore.getState().setInstrumentParam(channelId, param, v)}
-      onTouch={setTouched}
-    />
+    <div className="cs-budget" data-ctl="rack.budget" role="status" aria-label={`Estimated CPU: ${budgetText(budget)}`}>
+      <span className="cs-lbl">Budget</span>
+      <div className="cs-budget__bar" aria-hidden="true">
+        <i style={{ width: `${Math.max(fill * 100, budget.total === undefined || budget.total === 0 ? 0 : 2)}%` }} />
+      </div>
+      <span className="cs-budget__num" data-ctl="rack.budget.total">
+        {formatPercent(budget.total)}
+      </span>
+      <span className="cs-budget__text" data-ctl="rack.budget.text">
+        {budget.total === undefined ? "" : "of one core · "}
+        {budgetDetail(budget)}
+      </span>
+    </div>
   );
 }
 
-function ChannelRow({ channel, index }: { channel: Channel; index: number }) {
+function ChannelRow({ channel, index, onOpen }: { channel: Channel; index: number; onOpen: () => void }) {
   const cap = capOf(index);
   const silenced = useSynth((s) => effectiveMute(s.song, channel.id));
   const id = channel.id;
-  const params = Object.keys(RACK_PARAMS[headNode(channel)?.module.id ?? ""] ?? {});
+  const hasInstrument = headNode(channel) !== undefined;
   return (
     <div className={`cs-row${silenced ? " is-dim" : ""}`} data-ctl={`channel.${id}`}>
       <div className="cs-row__top">
@@ -66,9 +76,12 @@ function ChannelRow({ channel, index }: { channel: Channel; index: number }) {
           onCommit={(v) => synthStore.getState().setChannelVolume(id, v)}
           onTouch={setTouched}
         />
-        {params.map((param) => (
-          <InstrumentKnob key={param} channelId={id} param={param} />
-        ))}
+        {silenced && !channel.mute && (
+          <span className="cs-row__tag" data-ctl={`channel.${id}.silent`}>
+            silent (solo)
+          </span>
+        )}
+        <Key ctl={`channel.${id}.open`} className="cs-row__open" icon={<IconKnob />} label="Sound" ariaLabel={`Open the ${instrumentLabel(channel)} panel of ${channel.name}`} disabled={!hasInstrument} title={hasInstrument ? undefined : "This channel has no instrument"} onClick={onOpen} />
       </div>
     </div>
   );
@@ -76,13 +89,26 @@ function ChannelRow({ channel, index }: { channel: Channel; index: number }) {
 
 export function RackView() {
   const channels = useSynth((s) => s.song.channels);
+  const [open, setOpen] = useState<string | undefined>(undefined);
+  // Read the descriptors of every module in the song once: the budget line and the panels use them.
+  const modules = channels.map((c) => headNode(c)?.module.id).filter((m): m is string => m !== undefined).join(",");
+  useEffect(() => {
+    if (modules !== "") void loadModuleFacts(modules.split(","));
+  }, [modules]);
+
+  const at = open === undefined ? -1 : channels.findIndex((c) => c.id === open);
+  if (open !== undefined && at >= 0) return <InstrumentPanel channelId={open} index={at} onBack={() => setOpen(undefined)} />;
+
   return (
     <section className="cs-rack" aria-label="Channel rack" data-ctl="view.rack">
       <div className="cs-sec">
-        <h2 className="cs-h2">Channel rack {"·"} {channels.length}</h2>
+        <h2 className="cs-h2">
+          Tracks {"·"} {channels.length}
+        </h2>
       </div>
+      <BudgetLine />
       {channels.map((c, i) => (
-        <ChannelRow key={c.id} channel={c} index={i} />
+        <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} />
       ))}
     </section>
   );

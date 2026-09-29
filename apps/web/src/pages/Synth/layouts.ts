@@ -1,0 +1,235 @@
+// The instrument panels are built from the module's parameter list (its descriptor.json), not by
+// hand. A layout map says, per module, which parameter goes on which plate, in which order, under
+// which label, as which control and on which taper. buildPanel() joins the map to the parameter
+// list and adds a last plate, "More", with a generic knob for every parameter the map does not
+// place. So a parameter the DSP gains shows up at once, and giving it a proper place later is one
+// line in the map below.
+//
+// HOW TO PLACE A PARAMETER: add `{ param: "<short name>", label: "…" }` to the `items` of the plate
+// it belongs on (short name = the descriptor's `name`, the address without the module prefix).
+// Optional fields: `control` (knob | fader | switch | entry), `taper` (lin | log), `percent`
+// (a 0..1 value shown as 0..100 %), `unit` (a display unit for a bare number), `note` (a pitch in Hz).
+//
+// No DOM and no React here, so vitest checks the maps against the real descriptors.
+import { clamp01, logTaper, type ParamSpec, type Taper } from "./controls/logic.ts";
+import type { ModuleFacts, ModuleParam } from "./modules.ts";
+
+export type ControlKind = "knob" | "fader" | "switch" | "entry";
+export type TaperKind = "lin" | "log";
+
+export type Item = {
+  /** The parameter's short name: "cutoff". */
+  param: string;
+  label: string;
+  control?: ControlKind;
+  /** Frequencies and times are log; everything else is linear. Leave it out to follow that rule. */
+  taper?: TaperKind;
+  /** A 0..1 value shown and typed as 0..100 %. */
+  percent?: boolean;
+  /** A display unit for a unitless value ("×" for a gain factor). */
+  unit?: string;
+  /** A pitch in Hz: "show" prints the nearest note and cents beside the value (and accepts a note name); "accept" only accepts the name. */
+  note?: "show" | "accept";
+};
+
+/** The parameter names of the amp envelope. `hold` is optional: when the module has none, the hold point is absent. */
+export type EnvelopeStages = { attack: string; hold?: string; decay: string; sustain: string; release: string };
+
+export type PlateDef = {
+  id: string;
+  title: string;
+  /** One quiet line beside the title ("saw to square"). */
+  hint?: string;
+  items?: Item[];
+  /** This plate is the envelope editor instead of a row of controls. */
+  envelope?: EnvelopeStages;
+};
+
+export type LayoutMap = { module: string; plates: PlateDef[] };
+
+/** Parameters the notes drive (pitch, velocity, gate): not something to turn, so they get no control at all. */
+export const NOTE_DRIVEN: readonly string[] = ["gate", "gain", "freq"];
+
+export const KICK_LAYOUT: LayoutMap = {
+  module: "kick",
+  plates: [
+    {
+      id: "pitch",
+      title: "Pitch",
+      hint: "the drop from click to tone",
+      items: [
+        { param: "tune", label: "Tune", note: "show" },
+        { param: "pitch_amount", label: "Pitch amount" },
+        { param: "pitch_decay", label: "Pitch decay" },
+      ],
+    },
+    { id: "body", title: "Body", items: [{ param: "decay", label: "Decay" }] },
+    { id: "click", title: "Click", items: [{ param: "click", label: "Click", percent: true }] },
+    { id: "drive", title: "Drive", items: [{ param: "drive", label: "Drive", unit: "×" }] },
+    { id: "output", title: "Output", items: [{ param: "level", label: "Level" }] },
+  ],
+};
+
+export const PSYBASS_LAYOUT: LayoutMap = {
+  module: "psybass",
+  plates: [
+    { id: "osc", title: "Osc", hint: "wave morph, saw to square", items: [{ param: "wave", label: "Wave", percent: true }] },
+    {
+      id: "filter",
+      title: "Filter",
+      items: [
+        { param: "cutoff", label: "Cutoff", note: "accept" },
+        { param: "reso", label: "Resonance", percent: true },
+      ],
+    },
+    {
+      id: "filter-env",
+      title: "Filter envelope",
+      items: [
+        { param: "env_amount", label: "Amount" },
+        { param: "filter_decay", label: "Decay" },
+      ],
+    },
+    { id: "amp", title: "Amp envelope", hint: "AHDSR", envelope: { attack: "attack", hold: "hold", decay: "decay", sustain: "sustain", release: "release" } },
+    { id: "output", title: "Output", items: [{ param: "level", label: "Level" }] },
+  ],
+};
+
+/** Layout maps by module id. A module without a map gets every parameter on the "More" plate (buildPanel). */
+export const LAYOUTS: Record<string, LayoutMap> = {
+  kick: KICK_LAYOUT,
+  psybass: PSYBASS_LAYOUT,
+};
+
+// ---------- the panel model ----------
+
+/** One control on a plate: everything a component needs, already joined to the descriptor. */
+export type ControlModel = {
+  param: string;
+  label: string;
+  control: ControlKind;
+  /** The range, unit and decimals as the control shows them (a percent parameter is 0..100 here). */
+  spec: ParamSpec;
+  taper: TaperKind;
+  /** Display value = song value × scale (100 for percent, else 1). */
+  scale: number;
+  /** The descriptor's own values, untouched, in the parameter's units. */
+  native: ModuleParam;
+};
+
+export type EnvelopeModel = {
+  /** The five stages, by the parameter that drives each; `hold` only when the module has one. */
+  params: { attack: ControlModel; hold?: ControlModel; decay: ControlModel; sustain: ControlModel; release: ControlModel };
+};
+
+export type PlateModel = {
+  id: string;
+  title: string;
+  hint?: string;
+  controls: ControlModel[];
+  envelope?: EnvelopeModel;
+};
+
+export type PanelModel = { module: string; plates: PlateModel[]; /** True when the last plate is "More". */ hasMore: boolean };
+
+/** "pulse_width" → "Pulse width". */
+export function humanize(name: string): string {
+  const words = name.replace(/[_-]+/g, " ").trim();
+  return words === "" ? name : words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The decimals a Faust step implies: 0.001 → 3, 0.5 → 1, 1 → 0. Undefined when there is no step. */
+export function decimalsOfStep(step: number | undefined): number | undefined {
+  if (step === undefined || !(step > 0)) return undefined;
+  for (let d = 0; d <= 5; d++) if (Math.abs(Math.round(step * 10 ** d) - step * 10 ** d) < 1e-9) return d;
+  return 5;
+}
+
+/** Frequencies and times run on a log track (when the range allows it: the minimum must be above zero); everything else is linear. */
+export function defaultTaper(p: ModuleParam): TaperKind {
+  if (p.min <= 0) return "lin";
+  return p.curve === "log" || p.unit === "Hz" || p.unit === "s" ? "log" : "lin";
+}
+
+/** 0.35 × 100 is 35.00000000000001: keep six decimals so a default or a range end stays what the descriptor says. */
+const tidy = (v: number) => Number(v.toFixed(6));
+
+/** The control's spec for one parameter: display range, unit, decimals, note handling. */
+export function controlFor(p: ModuleParam, item?: Item): ControlModel {
+  const percent = item?.percent === true;
+  const scale = percent ? 100 : 1;
+  const unit = percent ? "%" : (item?.unit ?? p.unit);
+  const decimals = percent ? 0 : decimalsOfStep(p.step);
+  const spec: ParamSpec = {
+    min: tidy(p.min * scale),
+    max: tidy(p.max * scale),
+    default: tidy(p.default * scale),
+    ...(unit === undefined ? {} : { unit }),
+    ...(decimals === undefined ? {} : { decimals }),
+    ...(item?.note === undefined ? {} : { note: item.note }),
+  };
+  const control = item?.control ?? "knob";
+  return { param: p.name, label: item?.label ?? humanize(p.name), control, spec, taper: item?.taper ?? defaultTaper(p), scale, native: p };
+}
+
+/** A plain linear track: unlike `linearTaper` (which is log for Hz), this is straight for any unit. */
+export function straightTaper(spec: { min: number; max: number }): Taper {
+  const span = spec.max - spec.min;
+  return { toPos: (v) => (span === 0 ? 0 : clamp01((v - spec.min) / span)), fromPos: (p) => spec.min + clamp01(p) * span };
+}
+
+/** The Taper object a component gives to a Knob or Fader. */
+export const taperOf = (c: Pick<ControlModel, "taper" | "spec">): Taper => (c.taper === "log" ? logTaper(c.spec) : straightTaper(c.spec));
+
+/** The parameters the panel can offer at all: everything but the note-driven ones and buttons. */
+export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && !NOTE_DRIVEN.includes(p.name));
+
+/**
+ * Join a layout map to a module's parameter list. Items naming a parameter the module doesn't have are
+ * skipped (the map may be ahead of the DSP); a parameter the map doesn't place goes on the last plate, "More".
+ */
+export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = LAYOUTS[facts.id]): PanelModel {
+  const params = new Map(visibleParams(facts).map((p) => [p.name, p]));
+  const placed = new Set<string>();
+  const plates: PlateModel[] = [];
+
+  for (const def of layout?.plates ?? []) {
+    const plate: PlateModel = { id: def.id, title: def.title, ...(def.hint === undefined ? {} : { hint: def.hint }), controls: [] };
+    if (def.envelope !== undefined) {
+      const s = def.envelope;
+      const attack = params.get(s.attack), decay = params.get(s.decay), sustain = params.get(s.sustain), release = params.get(s.release);
+      const hold = s.hold === undefined ? undefined : params.get(s.hold);
+      // An envelope needs at least A, D, S and R; a module without them leaves its parameters for "More".
+      if (attack !== undefined && decay !== undefined && sustain !== undefined && release !== undefined) {
+        const model: EnvelopeModel = {
+          params: {
+            attack: controlFor(attack, { param: attack.name, label: "A" }),
+            ...(hold === undefined ? {} : { hold: controlFor(hold, { param: hold.name, label: "H" }) }),
+            decay: controlFor(decay, { param: decay.name, label: "D" }),
+            sustain: controlFor(sustain, { param: sustain.name, label: "S", percent: true }),
+            release: controlFor(release, { param: release.name, label: "R" }),
+          },
+        };
+        for (const p of [attack, hold, decay, sustain, release]) if (p !== undefined) placed.add(p.name);
+        plate.envelope = model;
+        plates.push(plate);
+      }
+      continue;
+    }
+    for (const item of def.items ?? []) {
+      const p = params.get(item.param);
+      if (p === undefined || placed.has(p.name)) continue;
+      placed.add(p.name);
+      plate.controls.push(controlFor(p, item));
+    }
+    if (plate.controls.length > 0) plates.push(plate);
+  }
+
+  const more = [...params.values()].filter((p) => !placed.has(p.name));
+  if (more.length > 0) plates.push({ id: "more", title: "More", controls: more.map((p) => controlFor(p)) });
+  return { module: facts.id, plates, hasMore: more.length > 0 };
+}
+
+/** Every parameter the panel shows, in plate order (for tests and the A/B snapshot). */
+export const panelParams = (panel: PanelModel): string[] =>
+  panel.plates.flatMap((p) => [...(p.envelope === undefined ? [] : Object.values(p.envelope.params).map((c) => c.param)), ...p.controls.map((c) => c.param)]);
