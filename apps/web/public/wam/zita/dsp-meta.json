@@ -22,7 +22,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 958992,
+    "size": 959012,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -141,7 +141,7 @@
             "signals.lib/version": "1.7.0"
         },
         {
-            "version": "0.1.0"
+            "version": "0.2.0"
         }
     ],
     "ui": [
@@ -155,7 +155,7 @@
                     "varname": "fHslider1",
                     "shortname": "crossover",
                     "address": "/Zita/crossover",
-                    "index": 65576,
+                    "index": 36,
                     "meta": [
                         {
                             "scale": "log"
@@ -175,7 +175,7 @@
                     "varname": "fHslider3",
                     "shortname": "hf_damping",
                     "address": "/Zita/hf_damping",
-                    "index": 65604,
+                    "index": 64,
                     "meta": [
                         {
                             "scale": "log"
@@ -192,10 +192,10 @@
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider6",
+                    "varname": "fHslider7",
                     "shortname": "level",
                     "address": "/Zita/level",
-                    "index": 958980,
+                    "index": 959000,
                     "meta": [
                         {
                             "unit": "dB"
@@ -208,11 +208,31 @@
                 },
                 {
                     "type": "hslider",
-                    "label": "predelay",
+                    "label": "low_cut",
                     "varname": "fHslider5",
+                    "shortname": "low_cut",
+                    "address": "/Zita/low_cut",
+                    "index": 65628,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 20,
+                    "min": 20,
+                    "max": 500,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "predelay",
+                    "varname": "fHslider6",
                     "shortname": "predelay",
                     "address": "/Zita/predelay",
-                    "index": 65624,
+                    "index": 131180,
                     "meta": [
                         {
                             "unit": "ms"
@@ -229,7 +249,7 @@
                     "varname": "fHslider4",
                     "shortname": "rt60_low",
                     "address": "/Zita/rt60_low",
-                    "index": 65608,
+                    "index": 68,
                     "meta": [
                         {
                             "unit": "s"
@@ -246,7 +266,7 @@
                     "varname": "fHslider2",
                     "shortname": "rt60_mid",
                     "address": "/Zita/rt60_mid",
-                    "index": 65596,
+                    "index": 56,
                     "meta": [
                         {
                             "unit": "s"
@@ -263,7 +283,7 @@
                     "varname": "fHslider0",
                     "shortname": "wet",
                     "address": "/Zita/wet",
-                    "index": 65540,
+                    "index": 0,
                     "init": 0.25,
                     "min": 0,
                     "max": 1,

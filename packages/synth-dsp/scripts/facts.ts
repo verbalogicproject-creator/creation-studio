@@ -36,6 +36,17 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
     _tanf: "control rate: the filter coefficient tan(pi f / fs) of the three corner frequencies, once per block each",
   },
+  space: {
+    _expf: "control rate: glide, filter and decay-gain coefficients exp(...), recomputed once per block",
+    _powf: "control rate: 10^(dB/20) for the output level and the decay gains, once per block",
+    _tanf: "control rate: the input low-cut and the band-split filter designs, once per block",
+    _cosf: "control rate: the coefficient of the delay-line modulation oscillator (jpverb), once per block (0.008 calls per frame)",
+    _sinf: "control rate: the same oscillator coefficient, once per block (0.008 calls per frame)",
+  },
+  comp: {
+    _expf: "control rate: the glide, attack and release coefficients exp(-1/(tau*SR)), once per block",
+    _powf: "control rate: 10^(dB/20) for the threshold and the make-up gain, once per block. The gain computer's ln and exp are square roots and polynomials, not calls",
+  },
   limiter: {
     _expf: "control rate: the glide and release coefficients exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the ceiling, once per block",
@@ -48,7 +59,7 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
   zita: {
     _expf: "control rate: the reverb's decay gains exp(-3 ln10 delay/t60) and the glide coefficient, recomputed once per block",
     _powf: "control rate: 10^(dB/20) for the output level, once per block",
-    _tanf: "control rate: the filter design of the low crossover, once per block",
+    _tanf: "control rate: the filter design of the low crossover and of the input low cut, once per block",
     _cosf: "control rate: the high-shelf design, once per block",
   },
 };
