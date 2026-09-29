@@ -78,19 +78,19 @@ describe("psy patterns", () => {
     expect(p.length).toBe(8);
     expect(p.kick).toHaveLength(8);
     expect(p.bass).toHaveLength(24);
-    expect(p.bass[0]).toEqual({ id: "t-b-0-1", time: 0.25, duration: 0.15, pitch: 31, velocity: 0.7 });
+    expect(p.bass[0]).toEqual({ id: "t-b-0-1", start: 0.25, duration: 0.15, pitch: 31, velocity: 0.7 });
     expect(p.bass[1]!.velocity).toBe(1);
   });
   it("gallops with an empty 16th after the kick", () => {
     const p = psyPattern({ idPrefix: "g", style: "gallop", root: "F1" });
-    expect(p.bass.map((n) => n.time)).toEqual([0.5, 0.75, 1.5, 1.75, 2.5, 2.75, 3.5, 3.75]);
+    expect(p.bass.map((n) => n.start)).toEqual([0.5, 0.75, 1.5, 1.75, 2.5, 2.75, 3.5, 3.75]);
     expect(p.bass[0]!.pitch).toBe(29);
   });
   it("nudges the first note late but keeps its end", () => {
     const p = psyPattern({ idPrefix: "n", firstNudge: 0.024 });
     const n = p.bass[0]!;
-    expect(n.time).toBeCloseTo(0.274);
-    expect(n.time + n.duration).toBeCloseTo(0.25 + 0.15);
+    expect(n.start).toBeCloseTo(0.274);
+    expect(n.start + n.duration).toBeCloseTo(0.25 + 0.15);
     expect(psyPattern({ idPrefix: "n", firstNudge: 1 }).bass[0]!.duration).toBeGreaterThan(0);
   });
 });
@@ -98,7 +98,7 @@ describe("psy patterns", () => {
 describe("schedule", () => {
   const p = psyPattern({ idPrefix: "p", bars: 1 });
   const timeline: Timeline = {
-    tracks: [{ id: "kick", notes: p.kick, drum: true }, { id: "bass", notes: p.bass }],
+    tracks: [{ id: "kick", notes: p.kick.map((n) => ({ ...n, time: n.start })), drum: true }, { id: "bass", notes: p.bass.map((n) => ({ ...n, time: n.start })) }],
     loop: { enabled: true, start: 0, end: 4 },
     swing: 0,
     swingSubdivision: "16n",

@@ -17,7 +17,7 @@ export type PsyStyle = "roll" | "gallop";
 export interface PatternNote {
   id: string;
   /** Beats from the pattern start. */
-  time: number;
+  start: number;
   duration: number;
   /** MIDI note number. */
   pitch: number;
@@ -73,12 +73,12 @@ export function psyPattern(options: PsyPatternOptions): PsyPattern {
   const bass: PatternNote[] = [];
   const kick: PatternNote[] = [];
   for (let beat = 0; beat < beats; beat += 1) {
-    kick.push({ id: `${options.idPrefix}-k-${beat}`, time: beat, duration: SIXTEENTH, pitch: kickNote, velocity: 1 });
+    kick.push({ id: `${options.idPrefix}-k-${beat}`, start: beat, duration: SIXTEENTH, pitch: kickNote, velocity: 1 });
     STEPS[style].forEach((step, index) => {
       const first = index === 0;
       bass.push({
         id: `${options.idPrefix}-b-${beat}-${step}`,
-        time: beat + step * SIXTEENTH + (first ? nudge : 0),
+        start: beat + step * SIXTEENTH + (first ? nudge : 0),
         // A nudged note keeps its end where it was, so it cannot run into the next 16th.
         duration: SIXTEENTH * gate - (first ? nudge : 0),
         pitch: root,
