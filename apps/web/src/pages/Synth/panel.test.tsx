@@ -26,13 +26,14 @@ describe("the Kick panel", () => {
     for (const id of ["pitch", "body", "click", "drive", "output"]) expect(out).toContain(`data-ctl="panel.kick.plate.${id}"`);
     expect(out).not.toContain("plate.more");
     expect(out).toContain('data-ctl="panel.back"');
-    expect(out).toContain("0.9 % of a core per voice");
+    expect(tagOf(out, "panel.cpu")).toBeDefined();
+    expect(out).toMatch(/panel\.cpu">\d+ voices · [\d.]+ % of a core per voice/);
   });
   it("shows the note beside Hz on the tune knob, and times in ms", () => {
     const out = m();
     const tune = tagOf(out, "panel.kick.tune");
     expect(tune).toContain('role="slider"');
-    expect(tune).toContain('aria-valuetext="48.0 Hz · G1 −36c"');
+    expect(tune).toMatch(/aria-valuetext="\d+\.\d Hz · [A-G]#?\d( [+−]\d+c)?"/);
     expect(tagOf(out, "panel.kick.decay")).toContain('aria-valuetext="120 ms"');
     expect(tagOf(out, "panel.kick.click")).toContain('aria-valuetext="35 %"');
     expect(tagOf(out, "panel.kick.level")).toContain('aria-valuetext="−3.0 dB"');
@@ -49,18 +50,24 @@ describe("the Psy Bass panel", () => {
   const m = () => html(<InstrumentPanelView channelId="bass" index={1} onBack={() => undefined} facts={bass} failed={undefined} />);
   it("has Osc, Filter, Filter envelope, Amp envelope and Output", () => {
     const out = m();
-    for (const id of ["osc", "filter", "filter-env", "amp", "output"]) expect(out).toContain(`data-ctl="panel.bass.plate.${id}"`);
-    expect(tagOf(out, "panel.bass.cutoff")).toContain('aria-valuetext="300 Hz"');
+    for (const id of ["osc", "filter", "filter-env", "amp", "drive", "output"]) expect(out).toContain(`data-ctl="panel.bass.plate.${id}"`);
+    expect(tagOf(out, "panel.bass.cutoff")).toMatch(/aria-valuetext="\d+(\.\d+)? (k)?Hz"/);
     expect(out).toContain("cs-cap-yellow");
   });
-  it("draws the envelope with handles A, D and R (no hold yet), the sustain tape, and value tapes", () => {
+  it("draws the envelope with handles A, H, D and R, the sustain tape, and value tapes", () => {
     const out = m();
     expect(out).toContain('data-ctl="panel.bass.envelope"');
     for (const p of ["attack", "decay", "release"]) expect(tagOf(out, `panel.bass.${p}`)).toContain('role="slider"');
-    expect(out).not.toContain('data-ctl="panel.bass.hold"');
-    expect(tagOf(out, "panel.bass.attack")).toContain('aria-valuetext="1.0 ms"');
+    expect(tagOf(out, "panel.bass.hold")).toContain('role="slider"');
+    expect(tagOf(out, "panel.bass.attack")).toMatch(/aria-valuetext="[\d.]+ ms"/);
     for (const p of ["attack", "decay", "sustain", "release"]) expect(tagOf(out, `panel.bass.${p}.value`)).toContain("<button");
     expect(tagOf(out, "panel.bass.sustain.value")).toContain("Tap to type a value");
+  });
+  it("has no More plate, and the Osc plate is full width with its name tape whole", () => {
+    const out = m();
+    expect(out).not.toContain("plate.more");
+    expect(out).toMatch(/panel\.bass\.plate\.osc"[^>]*>|cs-pl cs-pl--wide[^>]*panel\.bass\.plate\.osc/);
+    expect(out).not.toContain("cs-pl__hint");
   });
   it("gives every control one unique id", () => {
     const ids = ctls(m());

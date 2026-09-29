@@ -403,6 +403,7 @@
 .cs-pl { --n: 1; flex: var(--n) 1 calc(var(--n) * 80px + 28px); min-width: 0; padding: 10px 12px 12px; }
 .cs-pl--wide { flex: 1 1 100%; }
 .cs-pl__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; min-height: 22px; }
+.cs-pl__head .cs-tape { flex: none; max-width: none; overflow: visible; text-overflow: clip; }
 .cs-pl__hint { min-width: 0; color: var(--cs-text-dim); font-size: 12px; font-weight: 700; text-align: right; }
 .cs-pl__row { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: 12px 6px; }
 .cs-pl__row .cs-knob { flex: 1 1 0; min-width: 72px; }

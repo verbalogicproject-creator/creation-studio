@@ -17,13 +17,26 @@ const read = (id: string) => parseDescriptor(id, JSON.parse(id === "kick" ? kick
 const kick = read("kick");
 const bass = read("psybass");
 
+/** A descriptor written for the test: arithmetic never depends on a measurement in a committed file. */
+const fixture = (id: string, voices: number, cpu: number | undefined) =>
+  parseDescriptor(id, { name: id, faustMeta: { voices }, cpu: cpu === undefined ? {} : { per: "voice", percentOfCore: cpu }, parameters: [{ address: `/${id}/level`, name: "level", type: "hslider", min: -40, max: 6, default: -3, step: 0.1, unit: "dB", curve: "lin" }, { address: `/${id}/gate`, name: "gate", type: "button", min: 0, max: 1, default: 0 }, { address: "/x", type: "hslider", min: 0 }] });
+const kickFx = fixture("kick", 2, 1);
+const bassFx = fixture("psybass", 16, 2);
+
 describe("descriptors", () => {
-  it("are read into facts with the measured cost", () => {
-    expect(kick.voices).toBe(2);
-    expect(kick.cpuPerVoice).toBeCloseTo(0.888, 3);
-    expect(bass.voices).toBe(16);
-    expect(bass.parameters.find((p) => p.name === "cutoff")?.address).toBe("/PsyBass/cutoff");
-    expect(parseDescriptor("x", {}).cpuPerVoice).toBeUndefined();
+  it("are read into facts: voices, cost per voice, parameters (bad entries skipped)", () => {
+    expect(kickFx.voices).toBe(2);
+    expect(kickFx.cpuPerVoice).toBe(1);
+    expect(kickFx.parameters.map((p) => p.name)).toEqual(["level", "gate"]);
+    expect(kickFx.parameters[0]!.address).toBe("/kick/level");
+    expect(fixture("z", 1, undefined).cpuPerVoice).toBeUndefined();
+    expect(parseDescriptor("x", {}).parameters).toEqual([]);
+  });
+  it("the real descriptors carry a cost per voice and a voice count (any value)", () => {
+    for (const f of [kick, bass]) {
+      expect(typeof f.cpuPerVoice).toBe("number");
+      expect(typeof f.voices).toBe("number");
+    }
   });
 });
 
@@ -40,7 +53,7 @@ describe("layout maps", () => {
 
   it("has the plates the brief names, in order", () => {
     expect(buildPanel(kick).plates.map((p) => p.title)).toEqual(["Pitch", "Body", "Click", "Drive", "Output"]);
-    expect(buildPanel(bass).plates.map((p) => p.title)).toEqual(["Osc", "Filter", "Filter envelope", "Amp envelope", "Output"]);
+    expect(buildPanel(bass).plates.map((p) => p.title)).toEqual(["Osc", "Filter", "Filter envelope", "Amp envelope", "Drive", "Output"]);
   });
 
   it("puts a parameter the map does not know on a last plate called More, with a generic knob", () => {
@@ -54,16 +67,18 @@ describe("layout maps", () => {
     expect(last.controls[0]!.control).toBe("knob");
   });
 
-  it("gives a module without a map one More plate; a hold parameter adds the hold point", () => {
+  it("gives a module without a map one More plate; the hold point exists only when the module has a hold", () => {
     const none = buildPanel({ ...bass, id: "unknown" });
     expect(none.plates.map((p) => p.title)).toEqual(["More"]);
-    const withHold: ModuleFacts = { ...bass, parameters: [...bass.parameters, { name: "hold", address: "/PsyBass/hold", type: "slider", min: 0, max: 0.2, default: 0.02, step: 0.001, unit: "s", curve: "lin" }] };
-    expect(buildPanel(withHold).plates.find((p) => p.id === "amp")!.envelope!.params.hold).toBeDefined();
-    expect(buildPanel(bass).plates.find((p) => p.id === "amp")!.envelope!.params.hold).toBeUndefined();
+    const noHold: ModuleFacts = { ...bass, parameters: bass.parameters.filter((p) => p.name !== "hold") };
+    expect(buildPanel(bass).plates.find((p) => p.id === "amp")!.envelope!.params.hold).toBeDefined();
+    const without = buildPanel(noHold);
+    expect(without.plates.find((p) => p.id === "amp")!.envelope!.params.hold).toBeUndefined();
+    expect(without.hasMore).toBe(false);
   });
 
   it("skips map items the module lacks, and gives times and frequencies a log taper", () => {
-    const panel = buildPanel({ ...kick, parameters: kick.parameters.filter((p) => p.name !== "click") });
+    const panel = buildPanel({ ...kick, parameters: kick.parameters.filter((p) => p.name !== "click" && p.name !== "click_tone") });
     expect(panel.plates.map((p) => p.id)).not.toContain("click");
     const controls = buildPanel(kick).plates.flatMap((p) => p.controls);
     expect(controls.find((c) => c.param === "tune")!.taper).toBe("log");
@@ -78,6 +93,7 @@ describe("note names", () => {
   it("names the nearest note and the cents", () => {
     expect(nearestNote(440)).toMatchObject({ name: "A4", cents: 0 });
     expect(noteText(48)).toBe("G1 −36c");
+    expect(noteText(55)).toBe("A1");
     expect(noteText(55)).toBe("A1");
     expect(noteText(0)).toBeUndefined();
   });
@@ -259,7 +275,7 @@ describe("preset A/B", () => {
 });
 
 describe("the CPU budget", () => {
-  const facts = { kick, psybass: bass };
+  const facts = { kick: kickFx, psybass: bassFx };
   it("counts the most notes sounding together, capped at the module's voices", () => {
     expect(peakVoices(song(), "bass")).toBe(3);
     expect(peakVoices(song(), "kick")).toBe(1);
@@ -268,19 +284,19 @@ describe("the CPU budget", () => {
   it("sums voices in use times the measured cost per voice", () => {
     const b = estimateBudget(song(), facts);
     expect(b.voices).toBe(4);
-    expect(b.total).toBeCloseTo(0.888 * 1 + 1.617 * 3, 6);
+    expect(b.total).toBeCloseTo(1 * 1 + 2 * 3, 9);
     expect(b.channels.map((c) => c.voices)).toEqual([1, 3]);
-    expect(budgetText(b)).toBe("5.7 % of one core · 4 voices in use");
-    const capped = estimateBudget(song(), { kick: { ...kick, voices: 1 }, psybass: { ...bass, voices: 2 } });
+    expect(budgetText(b)).toBe("7.0 % of one core · 4 voices in use");
+    const capped = estimateBudget(song(), { kick: { ...kickFx, voices: 1 }, psybass: { ...bassFx, voices: 2 } });
     expect(capped.voices).toBe(3);
   });
   it("shows an em dash when a number is missing, and never invents one", () => {
-    const b = estimateBudget(song(), { kick, psybass: undefined });
+    const b = estimateBudget(song(), { kick: kickFx, psybass: undefined });
     expect(b.total).toBeUndefined();
     expect(b.missing).toEqual(["Bass"]);
     expect(budgetText(b)).toContain("— · ");
     expect(budgetText(b)).toContain("cost not measured for Bass");
-    const noCost = estimateBudget(song(), { kick, psybass: { ...bass, cpuPerVoice: undefined } });
+    const noCost = estimateBudget(song(), { kick: kickFx, psybass: { ...bassFx, cpuPerVoice: undefined } });
     expect(noCost.total).toBeUndefined();
   });
 });
