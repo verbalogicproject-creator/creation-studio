@@ -2,6 +2,10 @@
 
 **Source:** Claude design, repo `verbalogicproject-creator/Design`, branch `claude/synth-tab-mobile-design-dw83mm`, pinned at commit **`d00335ea55`** (folder `creation-studio-design/`). About 60 screens as PNG + static HTML, `tokens/tokens.{json,css}` (prefix `--cs-`), `specs/components.md`, `specs/structure.md`, `specs/open-questions.md`. Google Stitch is making a second design; M4 starts with a comparison of the two.
 
+**Where the files are:**
+- In this repo: [`claude/tokens/`](claude/tokens/), [`claude/specs/`](claude/specs/) (components, structure, token notes, open questions) and [`claude/screens-INDEX.md`](claude/screens-INDEX.md).
+- The full design (64 screens as PNG, the static HTML of every screen, `synth.css`, fonts) is a clone of the design repo at `~/creation-studio-data/design/claude-design/creation-studio-design/`. It is outside git because of its size (18 MB).
+
 The design matches the engine and song model already built: revision badge ("saved r12") = M2a revisions; "LOST ×2" = the audio-lost indicator; CPU meter = improvement B; MOOG / TPT filter switch = the M3 filter A/B; automation clips on the playlist = R11; locked sections; make unique; consent and AI-spend sheets = S0 rules.
 
 ## Claude vs Stitch (compared 2026-09-29): Claude's design is the base
