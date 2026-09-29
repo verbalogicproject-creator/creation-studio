@@ -21,6 +21,7 @@ import { loadModuleFacts, useModules } from "../modules.ts";
 import { VOLUME_DB, capOf, effectiveMute, headNode, instrumentLabel } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { InstrumentPanel } from "./InstrumentPanel.tsx";
+import { TrackFxSheet } from "./TrackFxSheet.tsx";
 
 /** The estimated CPU of the song: voices in use × each module's measured cost per voice (descriptor.json). */
 export function BudgetLine() {
@@ -45,7 +46,7 @@ export function BudgetLine() {
   );
 }
 
-function ChannelRow({ channel, index, onOpen }: { channel: Channel; index: number; onOpen: () => void }) {
+function ChannelRow({ channel, index, onOpen, onFx }: { channel: Channel; index: number; onOpen: () => void; onFx: () => void }) {
   const cap = capOf(index);
   const silenced = useSynth((s) => effectiveMute(s.song, channel.id));
   const id = channel.id;
@@ -81,7 +82,8 @@ function ChannelRow({ channel, index, onOpen }: { channel: Channel; index: numbe
             silent (solo)
           </span>
         )}
-        <Key ctl={`channel.${id}.open`} className="cs-row__open" icon={<IconKnob />} label="Sound" ariaLabel={`Open the ${instrumentLabel(channel)} panel of ${channel.name}`} disabled={!hasInstrument} title={hasInstrument ? undefined : "This channel has no instrument"} onClick={onOpen} />
+        <Key ctl={`channel.${id}.fx`} className="cs-row__open" label="FX" ariaLabel={`Open the track effects of ${channel.name}`} onClick={onFx} />
+        <Key ctl={`channel.${id}.open`} className="cs-row__sound" icon={<IconKnob />} label="Sound" ariaLabel={`Open the ${instrumentLabel(channel)} panel of ${channel.name}`} disabled={!hasInstrument} title={hasInstrument ? undefined : "This channel has no instrument"} onClick={onOpen} />
       </div>
     </div>
   );
@@ -90,6 +92,7 @@ function ChannelRow({ channel, index, onOpen }: { channel: Channel; index: numbe
 export function RackView() {
   const channels = useSynth((s) => s.song.channels);
   const [open, setOpen] = useState<string | undefined>(undefined);
+  const [fxFor, setFxFor] = useState<string | undefined>(undefined);
   // Read the descriptors of every module in the song once: the budget line and the panels use them.
   const modules = channels.map((c) => headNode(c)?.module.id).filter((m): m is string => m !== undefined).join(",");
   useEffect(() => {
@@ -108,8 +111,9 @@ export function RackView() {
       </div>
       <BudgetLine />
       {channels.map((c, i) => (
-        <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} />
+        <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} onFx={() => setFxFor(c.id)} />
       ))}
+      <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />
     </section>
   );
 }
