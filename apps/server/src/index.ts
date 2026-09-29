@@ -256,15 +256,19 @@ app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
 // The built web app (apps/web/dist) in production; Vite serves it in development.
 const webDist = path.join(repoRoot, "apps/web/dist");
 if (fs.existsSync(webDist)) {
-  // Cross-origin isolation (SharedArrayBuffer) for the synth engine's render-ahead workers.
-  // Scoped to the synth files for now; the Synth tab (M4) will need it app-wide.
+  // Cross-origin isolation (SharedArrayBuffer) for the synth engine's render-ahead workers: every
+  // response that serves the web app (pages, scripts, the worker and worklet files under /wam/) is
+  // isolated, because the Synth tab lives inside the app and needs the whole page isolated.
+  // `credentialless` rather than `require-corp`: the Edit page plays Freesound previews straight
+  // from Freesound's CDN (an <audio> element, no CORS). We don't control that host, and
+  // require-corp would block it unless it sent Cross-Origin-Resource-Policy. credentialless lets
+  // such no-cors loads through, sent without cookies.
   const isolate = async (c: Context, next: Next) => {
     await next();
     c.header("Cross-Origin-Opener-Policy", "same-origin");
-    c.header("Cross-Origin-Embedder-Policy", "require-corp");
+    c.header("Cross-Origin-Embedder-Policy", "credentialless");
   };
-  app.use("/synth-spike*", isolate);
-  app.use("/wam/*", isolate);
+  app.use("/*", isolate);
   app.use("/*", serveStatic({ root: path.relative(process.cwd(), webDist) }));
   app.get("*", (c) => c.html(fs.readFileSync(path.join(webDist, "index.html"), "utf8")));
 }
