@@ -1,8 +1,8 @@
 // The prompt engine: turns a plain brief into Lyria prompts that follow Google's guidance,
 // checks prompts before they cost anything, and rewrites prompts the safety filter blocked.
-import { generate, genai, modelInfo, type Cue, type GenerateRequest, type Pack, type Progress } from "@lyria-studio/core";
+import { generate, genai, modelInfo, type Cue, type GenerateRequest, type Pack, type Progress } from "@creation-studio/core";
 
-export const TEXT_MODEL = process.env.LYRIA_TEXT_MODEL ?? "gemini-3.8-flash";
+export const TEXT_MODEL = process.env.STUDIO_TEXT_MODEL ?? "gemini-3.8-flash";
 
 /** The structured description Gemini fills in; every renderer reads from this. */
 export type MusicSpec = {

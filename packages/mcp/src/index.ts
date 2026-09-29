@@ -1,6 +1,6 @@
-// Lyria Studio as an MCP server (stdio), so Claude Code, Codex or any MCP client can make
+// Creation Studio as an MCP server (stdio), so Claude Code, Codex or any MCP client can make
 // music inside whatever project it's working on:
-//   claude mcp add lyria-studio -- ~/projects/lyria-studio/packages/mcp/bin/lyria-mcp
+//   claude mcp add creation-studio -- ~/projects/creation-studio/packages/mcp/bin/lyria-mcp
 // Spending always goes through the budget: generate_music returns the price first unless
 // confirm is true, and the daily cap still applies.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -8,11 +8,11 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import {
   assetPath, budget, estimate, exportAsset, findCue, getAsset, ledgerSummary, listAssets, makeLoop, MODELS, packs, PROFILES,
-} from "@lyria-studio/core";
-import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@lyria-studio/prompt";
-import { describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch } from "@lyria-studio/labs";
+} from "@creation-studio/core";
+import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
+import { describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch } from "@creation-studio/labs";
 
-const server = new McpServer({ name: "lyria-studio", version: "1.0.0" });
+const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const json = (v: unknown) => text(JSON.stringify(v, null, 2));
 const liveModels = Object.values(MODELS).filter((m) => !m.bestFor.startsWith("Documented, but not served"));

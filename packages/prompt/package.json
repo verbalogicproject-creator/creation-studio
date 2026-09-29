@@ -1,1 +1,1 @@
-{ "name": "@lyria-studio/prompt", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "dependencies": { "@lyria-studio/core": "*" } }
+{ "name": "@creation-studio/prompt", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "dependencies": { "@creation-studio/core": "*" } }

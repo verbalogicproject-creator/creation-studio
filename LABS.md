@@ -1,4 +1,4 @@
-# LABS.md: what building Lyria Studio revealed
+# LABS.md: what building Creation Studio revealed
 
 Findings from real calls (2026-09-28), not from the docs. Each one changed the design; the ones marked **upgrade** are still to build. Keep adding to this file: implementation keeps revealing things that planning doesn't.
 

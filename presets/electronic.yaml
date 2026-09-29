@@ -1,0 +1,38 @@
+pack: electronic
+label: Electronic
+description: Club, ambient and synth styles, ready to loop or to build full tracks from.
+rules:
+  instrumental: true
+cues:
+  - id: deep-house
+    title: Deep house groove
+    model: clip
+    profile: web
+    loop: 1
+    brief: A warm deep-house groove that loops for a set or a background.
+    prompt: Deep house at 122 BPM in A minor. Warm rounded sub bass, four-on-the-floor kick, shuffled open hi-hats, dusty Rhodes chord stabs, and a lowpass-filtered chord pad that slowly opens. Smooth, late-night and hypnotic, steady energy for looping. Instrumental only, no vocals.
+  - id: ambient-techno
+    title: Ambient techno
+    model: pro
+    profile: master
+    brief: A full ambient-techno piece with a long breakdown.
+    prompt: Ambient techno at 118 BPM in F minor. Soft felt kick, evolving granular pads, dub-style chord echoes, a gentle hi-hat shuffle. [0:00-0:40] pads and echoes only. [0:40-1:10] the kick and bass enter. [1:10-1:40] a long breakdown with just pads. [1:40-2:30] everything returns with a brighter filter, then fades. Deep, spacious and meditative. Instrumental only, no vocals.
+  - id: synthwave-drive
+    title: Synthwave night drive
+    model: pro
+    profile: master
+    brief: A retro night-drive track with a memorable lead hook.
+    prompt: Synthwave at 100 BPM in E minor. Big gated snare, arpeggiated analog synth bass, bright saw-wave lead hook, lush chorused pads, and a warm tape sheen. [0:00-0:20] pads and arpeggio. [0:20-1:00] drums enter with the lead hook. [1:00-1:30] a filtered breakdown. [1:30-2:20] full chorus of the hook, then a fade. Nostalgic, neon-lit and driving. Instrumental only, no vocals.
+  - id: liquid-dnb
+    title: Liquid drum and bass
+    model: clip
+    profile: web
+    brief: Uplifting, flowing drum and bass.
+    prompt: Liquid drum and bass at 174 BPM in D major. Rolling syncopated breakbeat, round reese bass, airy string pads, a soft piano hook and gentle vinyl texture. Uplifting and flowing, never aggressive. Instrumental only, no vocals.
+  - id: downtempo-chill
+    title: Downtempo chill
+    model: clip
+    profile: bed
+    loop: 2
+    brief: A lazy, warm chillwave bed.
+    prompt: Downtempo chillwave at 90 BPM in C major. Lazy swung beat with soft snare, tape-wobbled synth chords, glassy plucked synth melody, warm vinyl noise and a round sub bass. Relaxed, sunny and hazy, even energy for looping. Instrumental only, no vocals.

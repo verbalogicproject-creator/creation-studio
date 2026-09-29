@@ -1,0 +1,37 @@
+pack: film
+label: Film and story scoring
+description: Underscore for stories, chapters and animated clips. Supports the picture without telling the viewer what to feel.
+rules:
+  instrumental: true
+cues:
+  - id: gentle-reveal
+    title: Gentle reveal
+    model: clip
+    profile: web
+    brief: A soft moment of discovery.
+    prompt: Cinematic underscore at 72 BPM in A major. A soft string pad that swells only slightly, a single celesta phrase entering at 0:15, warm French horn sustain underneath, and a harp glissando to finish. Wondering and gentle. Instrumental only, no vocals.
+  - id: quiet-tension
+    title: Quiet tension
+    model: clip
+    profile: bed
+    loop: 2
+    brief: Unease under a scene, without jump scares.
+    prompt: Suspense underscore at 60 BPM in C minor. A low pulsing synth, sul ponticello strings, sparse soft timpani rolls and a distant high piano note every few bars. Tense but restrained, no jump scares and no loud hits, steady so it can loop. Instrumental only, no vocals.
+  - id: childhood
+    title: Childhood
+    model: clip
+    profile: web
+    brief: An innocent, slightly nostalgic childhood theme.
+    prompt: A music-box and glockenspiel melody at 84 BPM in F major, with pizzicato strings, a warm clarinet answering the tune, and soft brushed percussion. Innocent, playful and a little nostalgic. Instrumental only, no vocals.
+  - id: resolution
+    title: Resolution without triumph
+    model: pro
+    profile: master
+    brief: Relief at the end of a hard story, not victory.
+    prompt: Resolution cue at 68 BPM in D major. [0:00-0:30] a piano and cello duet, simple and close. [0:30-1:10] a small string section joins, the harmony opening warmly. [1:10-1:40] everything settles back to piano alone, ending on an open chord. Relief and quiet warmth, not victory, no big swell. Instrumental only, no vocals.
+  - id: journey
+    title: Journey
+    model: pro
+    profile: master
+    brief: A travel and landscape theme for moving pictures.
+    prompt: Travelogue adventure theme at 104 BPM in G major. A driving acoustic guitar ostinato, hand drums and frame drum, a soaring solo violin melody, and warm low strings. [0:00-0:20] guitar and drums set off. [0:20-1:20] the violin theme over open landscape harmony. [1:20-1:50] a final statement and a clean ending. Open, curious and forward-moving. Instrumental only, no vocals.

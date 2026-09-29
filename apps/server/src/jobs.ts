@@ -1,8 +1,8 @@
 // Generation jobs run in the background; the web app follows them over Server-Sent Events.
 import { EventEmitter } from "node:events";
 import crypto from "node:crypto";
-import type { Asset, GenerateRequest } from "@lyria-studio/core";
-import { generateSmart } from "@lyria-studio/prompt";
+import type { Asset, GenerateRequest } from "@creation-studio/core";
+import { generateSmart } from "@creation-studio/prompt";
 
 export type JobEvent = { type: "start" | "take" | "error" | "note" | "done"; take?: number; asset?: Asset; message?: string };
 type Job = { id: string; created: number; events: JobEvent[]; done: boolean; bus: EventEmitter };

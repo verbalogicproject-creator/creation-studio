@@ -26,7 +26,7 @@ export function assertBudget(e: Estimate) {
   const left = budget.dailyUsd - spentToday();
   if (e.usd > left + 1e-9) {
     throw new Error(
-      `This needs $${e.usd.toFixed(2)} but only $${Math.max(left, 0).toFixed(2)} of today's $${budget.dailyUsd.toFixed(2)} budget is left. Raise LYRIA_DAILY_USD or try tomorrow.`,
+      `This needs $${e.usd.toFixed(2)} but only $${Math.max(left, 0).toFixed(2)} of today's $${budget.dailyUsd.toFixed(2)} budget is left. Raise STUDIO_DAILY_USD or try tomorrow.`,
     );
   }
 }

@@ -1,12 +1,12 @@
 {
-  "name": "@lyria-studio/mcp",
+  "name": "@creation-studio/mcp",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@lyria-studio/core": "*",
-    "@lyria-studio/prompt": "*",
+    "@creation-studio/core": "*",
+    "@creation-studio/prompt": "*",
     "@modelcontextprotocol/sdk": "^1.20.0",
     "zod": "^3.25.0",
-    "@lyria-studio/labs": "*"
+    "@creation-studio/labs": "*"
   }
 }

@@ -1,4 +1,1 @@
-#!/usr/bin/env bash
-# Run the Lyria Studio CLI from anywhere: lyria <command> …
-DIR="$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)"
-exec "$DIR/node_modules/.bin/tsx" "$DIR/packages/cli/src/index.ts" "$@"
+studio

@@ -1,14 +1,15 @@
 {
-  "name": "@lyria-studio/cli",
+  "name": "@creation-studio/cli",
   "private": true,
   "type": "module",
   "bin": {
-    "lyria": "./bin/lyria"
+    "studio": "./bin/studio",
+    "lyria": "./bin/studio"
   },
   "dependencies": {
-    "@lyria-studio/core": "*",
-    "@lyria-studio/prompt": "*",
+    "@creation-studio/core": "*",
+    "@creation-studio/prompt": "*",
     "commander": "^14.0.0",
-    "@lyria-studio/labs": "*"
+    "@creation-studio/labs": "*"
   }
 }

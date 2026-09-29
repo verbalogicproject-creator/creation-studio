@@ -12,7 +12,7 @@ export default function Costs() {
     <main>
       <h2 className="page-title">Costs</h2>
       <div className="big-number">{money(l.today)}</div>
-      <p className="lede">spent today, of your {money(l.dailyCap)} daily limit. {money(l.total)} in total. Generation stops at the limit; change it with LYRIA_DAILY_USD.</p>
+      <p className="lede">spent today, of your {money(l.dailyCap)} daily limit. {money(l.total)} in total. Generation stops at the limit; change it with STUDIO_DAILY_USD.</p>
       <div className="well" style={{ height: 14, overflow: 'hidden' }}>
         <div style={{ width: `${Math.min(100, (l.today / l.dailyCap) * 100)}%`, height: '100%', background: l.today / l.dailyCap > 0.85 ? 'var(--tally)' : 'var(--amber)' }} />
       </div>

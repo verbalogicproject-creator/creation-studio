@@ -1,6 +1,6 @@
-// Lyria Studio server: the JSON API, job progress (SSE), audio streaming and the RealTime
-// relay. The API key stays here. By default only this device may call it; set LYRIA_TOKEN
-// (and LYRIA_HOST=0.0.0.0) to deploy it behind a bearer token.
+// Creation Studio server: the JSON API, job progress (SSE), audio streaming and the RealTime
+// relay. The API key stays here. By default only this device may call it; set STUDIO_TOKEN
+// (and STUDIO_HOST=0.0.0.0) to deploy it behind a bearer token.
 import fs from "node:fs";
 import path from "node:path";
 import { serve } from "@hono/node-server";
@@ -11,15 +11,15 @@ import { streamSSE } from "hono/streaming";
 import {
   assetPath, budget, deleteAsset, discoverModels, estimate, exportAsset, getAsset, ledgerSummary, listAssets, makeLoop,
   MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
-} from "@lyria-studio/core";
-import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@lyria-studio/prompt";
-import { describe as describeTake, indexLibrary, judge, semanticSearch } from "@lyria-studio/labs";
+} from "@creation-studio/core";
+import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@creation-studio/prompt";
+import { describe as describeTake, indexLibrary, judge, semanticSearch } from "@creation-studio/labs";
 import { jobStream, startJob } from "./jobs.ts";
 import { realtimeSocket } from "./realtime.ts";
 
-const PORT = Number(process.env.LYRIA_PORT ?? 5174);
-const HOST = process.env.LYRIA_HOST ?? "127.0.0.1";
-const TOKEN = process.env.LYRIA_TOKEN;
+const PORT = Number(process.env.STUDIO_PORT ?? 5174);
+const HOST = process.env.STUDIO_HOST ?? "127.0.0.1";
+const TOKEN = process.env.STUDIO_TOKEN;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
 const app = new Hono();
@@ -33,7 +33,7 @@ app.use("/api/*", async (c, next) => {
     const auth = c.req.header("authorization") ?? `Bearer ${c.req.query("token") ?? ""}`;
     if (auth !== `Bearer ${TOKEN}`) return c.json({ error: "Sign in with the studio token." }, 401);
   } else if (!LOOPBACK.has(ip)) {
-    return c.json({ error: "Lyria Studio only accepts requests from this device. Set LYRIA_TOKEN to allow others." }, 403);
+    return c.json({ error: "Creation Studio only accepts requests from this device. Set STUDIO_TOKEN to allow others." }, 403);
   }
   await next();
 });
@@ -175,5 +175,5 @@ if (fs.existsSync(webDist)) {
   app.get("*", (c) => c.html(fs.readFileSync(path.join(webDist, "index.html"), "utf8")));
 }
 
-const server = serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (i) => console.log(`Lyria Studio API on http://${HOST}:${i.port}${TOKEN ? " (token required)" : " (this device only)"}`));
+const server = serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (i) => console.log(`Creation Studio API on http://${HOST}:${i.port}${TOKEN ? " (token required)" : " (this device only)"}`));
 injectWebSocket(server);

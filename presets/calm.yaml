@@ -1,0 +1,39 @@
+pack: calm
+label: Calm and wellbeing
+description: Breathing, focus, sleep and grounding. Also the story's "grounding" exit option.
+rules:
+  instrumental: true
+  guidance: Steady, predictable and safe. No sudden changes, no emotional swells, nothing that demands attention.
+cues:
+  - id: box-breathing
+    title: Box breathing
+    model: pro
+    profile: bed
+    brief: Three minutes that pace 4-count breathing (in, hold, out, hold).
+    prompt: A guided-breathing ambient bed at 60 BPM in C major, three minutes long. A soft synth pad swells up for 4 beats, holds for 4, falls for 4 and rests for 4, repeating evenly, with a gentle chime at the start of each cycle. Warm, steady and predictable throughout. Instrumental only, no vocals.
+  - id: sleep-drift
+    title: Sleep drift
+    model: pro
+    profile: bed
+    brief: "Falling asleep: slowly thinning to near-silence."
+    prompt: Sleep ambient at 50 BPM in E-flat major. Slowly evolving warm pads, a distant felt piano note every few breaths, soft low drone. [0:00-1:00] gentle and full. [1:00-2:00] the piano becomes rarer. [2:00-3:00] only the pad remains, thinning to near-silence. Deeply calm. Instrumental only, no vocals.
+  - id: deep-focus
+    title: Deep focus
+    model: clip
+    profile: bed
+    loop: 2
+    brief: Background for concentrated work; nothing that pulls attention.
+    prompt: Focus ambient at 75 BPM in A minor. Minimal Rhodes chords, a gentle muted pulse, soft analog pad, no lead melody. Neutral, steady and unobtrusive, with even energy for seamless looping. Instrumental only, no vocals.
+  - id: morning-walk
+    title: Morning walk
+    model: clip
+    profile: web
+    brief: Fresh, easy music for a morning walk.
+    prompt: Light acoustic folk at 96 BPM in G major. Fingerpicked acoustic guitar, soft shaker, a breathy wooden flute melody and a warm upright bass. Fresh, easy and lightly optimistic. Instrumental only, no vocals.
+  - id: grounding
+    title: Grounding
+    model: clip
+    profile: bed
+    loop: 2
+    brief: "After a hard conversation or chapter: steady and safe."
+    prompt: Grounding ambient at 58 BPM in F major. A low warm cello drone, slow felt piano notes spaced far apart, a soft rain-like texture and a steady quiet pulse. Steady, safe and settling, no emotional swell and no sudden changes, even energy for looping. Instrumental only, no vocals.

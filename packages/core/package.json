@@ -1,5 +1,5 @@
 {
-  "name": "@lyria-studio/core",
+  "name": "@creation-studio/core",
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },

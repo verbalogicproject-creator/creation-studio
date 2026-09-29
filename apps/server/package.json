@@ -1,5 +1,5 @@
 {
-  "name": "@lyria-studio/server",
+  "name": "@creation-studio/server",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,9 +10,9 @@
     "@google/genai": "^2.24.0",
     "@hono/node-server": "^1.19.0",
     "@hono/node-ws": "^1.2.0",
-    "@lyria-studio/core": "*",
-    "@lyria-studio/prompt": "*",
+    "@creation-studio/core": "*",
+    "@creation-studio/prompt": "*",
     "hono": "^4.9.0",
-    "@lyria-studio/labs": "*"
+    "@creation-studio/labs": "*"
   }
 }

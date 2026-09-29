@@ -7,7 +7,7 @@ import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import type { Context } from "hono";
 import type { WSContext, WSEvents } from "hono/ws";
-import { addAsset, geminiKey, pcmToFile } from "@lyria-studio/core";
+import { addAsset, geminiKey, pcmToFile } from "@creation-studio/core";
 
 type Command =
   | { type: "start"; weightedPrompts: { text: string; weight: number }[]; config?: Record<string, unknown> }

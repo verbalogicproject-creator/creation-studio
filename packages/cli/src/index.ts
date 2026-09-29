@@ -1,14 +1,14 @@
-// lyria: the Lyria Studio command line. Every command prints plain text, or JSON with --json.
+// lyria: the Creation Studio command line. Every command prints plain text, or JSON with --json.
 import { Command } from "commander";
 import {
   budget, deleteAsset, discoverModels, estimate, exportAsset, findCue, getAsset, ledgerSummary, listAssets, makeLoop,
   MODELS, packs, PROFILES, assetPath, updateAsset,
-} from "@lyria-studio/core";
-import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@lyria-studio/prompt";
-import { coverArt, describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch, vary } from "@lyria-studio/labs";
-import { duckUnder } from "@lyria-studio/core";
+} from "@creation-studio/core";
+import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
+import { coverArt, describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch, vary } from "@creation-studio/labs";
+import { duckUnder } from "@creation-studio/core";
 
-const program = new Command().name("lyria").description("Lyria Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
+const program = new Command().name("studio").description("Creation Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
 const json = () => program.opts().json as boolean;
 const out = (human: string, data: unknown) => console.log(json() ? JSON.stringify(data, null, 2) : human);
 
@@ -151,6 +151,6 @@ program.command("duck").description("Mix a voice over a music take; the music di
 program.command("cover").description("Cover art for a take (Nano Banana, ~$0.07)").argument("<id>").action(async (id: string) => out(await coverArt(id), {}));
 
 program.parseAsync().catch((err: Error) => {
-  console.error(`lyria: ${err.message}`);
+  console.error(`studio: ${err.message}`);
   process.exit(1);
 });

@@ -8,8 +8,8 @@ import { promisify } from "node:util";
 import {
   addAsset, assetPath, embeddings, frames, genai, geminiKey, getAsset, listAssets, muxAudioVideo, pcmToFile, probe, record,
   sceneCuts, setEmbedding, type Asset, type GenerateRequest,
-} from "@lyria-studio/core";
-import { generateSmart, TEXT_MODEL } from "@lyria-studio/prompt";
+} from "@creation-studio/core";
+import { generateSmart, TEXT_MODEL } from "@creation-studio/prompt";
 import { GoogleGenAI } from "@google/genai";
 
 const run = promisify(execFile);

@@ -1,5 +1,5 @@
 {
-  "name": "lyria-studio",
+  "name": "creation-studio",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -12,7 +12,7 @@
     "start": "npm start -w apps/server",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lyria": "tsx packages/cli/src/index.ts"
+    "studio": "tsx packages/cli/src/index.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",
