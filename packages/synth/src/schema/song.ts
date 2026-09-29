@@ -97,7 +97,8 @@ export type Block = z.infer<typeof Block>;
 
 export const Lane = z.object({ id: Id, name: z.string().default(""), blocks: z.array(Block).default([]) });
 
-export const Send = z.object({ bus: Id, levelDb: z.number().min(-96).max(12).default(-12), pre: z.boolean().default(false) });
+/** `on: false` silences the send and keeps its level, so switching it on again restores it. */
+export const Send = z.object({ bus: Id, levelDb: z.number().min(-96).max(12).default(-12), pre: z.boolean().default(false), on: z.boolean().default(true) });
 
 export const Channel = z.object({
   id: Id,
