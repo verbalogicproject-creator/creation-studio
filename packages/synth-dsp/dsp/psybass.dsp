@@ -59,18 +59,18 @@ pitch = loop ~ _ with { loop(y) = freq + spole * (y - freq); };
 // out with one change: its sawN polynomial x*x is sq(x), so the wave makes no powf call per sample.
 // Every other expression is the library's. duty = pw. The two levels of the raw pulse are 2 pw and
 // 2 pw - 2 (zero mean), so it is scaled to a peak of 1: at pw 0.5 that is the square, unchanged.
-pulse(freq, pw) = diffdel(saw2(freqC), del) / max(2 * pw, 2 - 2 * pw)
+// The saw is the same sawN(2, f) (the library's os.sawtooth), so one saw feeds both the saw and the pulse:
+// the pulse is that saw minus a copy of it delayed by pw periods. The frequency is clamped to 23.4 Hz,
+// the lowest at which a delay of half a period fits the library's 2047-frame line.
+delmax = 2047; // the library's DELPWR2 - 1
+fq = max(96000.0 / float(2.0 * delmax), abs(pitch));
+period = float(ma.SR) / fq; // frames per period: the only per-sample division of the oscillator
+// sawN(2, f): a zero-mean saw, squared, differenced once and scaled, with the start blanked.
+saw = (2 * os.lf_sawpos(fq) - 1) : sq : diff1 : /(2) : *(1@1) with { diff1(x) = (x - x') * period / 2; };
+pulse(pw) = diffdel(saw, del) * pnorm
 with {
   diffdel(x, d) = x - x@int(d) * (1 - ma.frac(d)) - x@(int(d) + 1) * ma.frac(d);
-  delmax = 2047; // the library's DELPWR2 - 1
-  freqC = max(freq, 96000.0 / float(2.0 * delmax));
-  del = max(0, min(delmax, pw * (float(ma.SR) / freqC)));
-  // sawN(2, f): a zero-mean saw, squared, differenced once and scaled, with the start blanked.
-  saw2(f) = (2 * os.lf_sawpos(fc) - 1) : sq : diff1 : /(2) : *(1@1)
-  with {
-    fc = max(20.0, abs(f));
-    diff1(x) = (x - x') / (2.0 / (float(ma.SR) / fc));
-  };
+  del = max(0, min(delmax, pw * period));
 };
 
 // Frames since the note began (the trigger, not a slide): the hold of both envelopes counts from it.
@@ -99,7 +99,9 @@ with {
 };
 
 wave = glide(hslider("wave", 0, 0, 1, 0.01));
-pulseWidth = glide(hslider("pulse_width", 0.5, 0.1, 0.5, 0.01));
+pulseRaw = hslider("pulse_width", 0.5, 0.1, 0.5, 0.01);
+pulseWidth = glide(pulseRaw);
+pnorm = glide(1 / max(2 * pulseRaw, 2 - 2 * pulseRaw)); // the pulse peaks at max(2 pw, 2 - 2 pw); scale it to 1
 subLevel = glide(hslider("sub", 0, 0, 1, 0.01));
 cutoffRaw = hslider("cutoff[unit:Hz][scale:log]", 300, 40, 8000, 1);
 cutoff = glide(cutoffRaw);
@@ -173,7 +175,7 @@ CEIL = 0.8;
 driveGain = (1 + 15 * driveAmt) / CEIL;
 drive(x) = x + driveAmt * (CEIL * 1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * driveGain)); };
 
-osc = os.sawtooth(pitch) * (1 - wave) + pulse(pitch, pulseWidth) * wave;
+osc = saw * (1 - wave) + pulse(pulseWidth) * wave;
 voice = ((osc : stage : stage : *(resoComp)) + subOsc * subLevel * 0.8) : drive;
 
 process = voice : *(amp * vel * level) <: _, _;

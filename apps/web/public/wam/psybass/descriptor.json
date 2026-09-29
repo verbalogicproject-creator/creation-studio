@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 16
   },
-  "sourceHash": "00b18956bc6089e9",
+  "sourceHash": "21fa109ff009b34b",
   "imports": [
     "_expf",
     "_powf"
@@ -131,7 +131,7 @@
       "default": 55,
       "step": 0.01,
       "curve": "lin",
-      "index": 120
+      "index": 124
     },
     {
       "address": "/PsyBass/gain",
@@ -188,7 +188,7 @@
       "default": 0.5,
       "step": 0.01,
       "curve": "lin",
-      "index": 16564
+      "index": 16556
     },
     {
       "address": "/PsyBass/release",
@@ -223,7 +223,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 124
+      "index": 128
     },
     {
       "address": "/PsyBass/sub",
@@ -256,7 +256,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 144
+      "index": 156
     }
   ],
   "licence": "LicenseRef-STK-4.3",
@@ -296,13 +296,6 @@
         "declaredAt": "maths.lib:30-60 (file header)"
       },
       {
-        "fn": "ma.frac",
-        "file": "maths.lib",
-        "line": 1094,
-        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
-        "declaredAt": "maths.lib:30-60 (file header)"
-      },
-      {
         "fn": "ma.PI",
         "file": "maths.lib",
         "line": 160,
@@ -317,18 +310,18 @@
         "declaredAt": "maths.lib:30-60 (file header)"
       },
       {
+        "fn": "maths::frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
         "fn": "os.lf_sawpos",
         "file": "oscillators.lib",
         "line": 771,
         "licence": "LicenseRef-STK-4.3",
         "declaredAt": "oscillators.lib:769"
-      },
-      {
-        "fn": "os.sawtooth",
-        "file": "oscillators.lib",
-        "line": 1176,
-        "licence": "LicenseRef-STK-4.3",
-        "declaredAt": "oscillators.lib:527-538 (jos)"
       },
       {
         "fn": "oscillators::_phasor_imp",
@@ -343,20 +336,6 @@
         "line": 120,
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "declaredAt": "oscillators.lib:28-60 (GRAME)"
-      },
-      {
-        "fn": "oscillators::saw2",
-        "file": "oscillators.lib",
-        "line": 1076,
-        "licence": "LicenseRef-STK-4.3",
-        "declaredAt": "oscillators.lib:527-538 (jos)"
-      },
-      {
-        "fn": "oscillators::saw2ptr",
-        "file": "oscillators.lib",
-        "line": 1119,
-        "licence": "LicenseRef-STK-4.3",
-        "declaredAt": "oscillators.lib:1117"
       },
       {
         "fn": "pl.SR",
@@ -388,19 +367,9 @@
         "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
       },
       {
-        "at": "oscillators.lib:1117",
-        "licence": "LicenseRef-STK-4.3",
-        "quote": "declare saw2ptr license \"LicenseRef-STK-4.3\";"
-      },
-      {
         "at": "oscillators.lib:28-60 (GRAME)",
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
-      },
-      {
-        "at": "oscillators.lib:527-538 (jos)",
-        "licence": "LicenseRef-STK-4.3",
-        "quote": "lines 530-532: section are Copyright (C) 2003-2022 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
       },
       {
         "at": "oscillators.lib:769",
@@ -427,14 +396,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 0.614,
+    "percentOfCore": 1.054,
     "per": "voice",
     "runs": [
-      0.612,
-      0.614,
-      0.612,
-      0.614,
-      0.62
+      1.168,
+      1.041,
+      1.041,
+      1.054,
+      1.089
     ],
     "seconds": 20,
     "sampleRate": 48000,

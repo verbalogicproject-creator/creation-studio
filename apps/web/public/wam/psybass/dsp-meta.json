@@ -65,12 +65,6 @@
             "oscillators.lib/name": "Faust Oscillator Library"
         },
         {
-            "oscillators.lib/saw2ptr:author": "Julius O. Smith III"
-        },
-        {
-            "oscillators.lib/saw2ptr:license": "LicenseRef-STK-4.3"
-        },
-        {
             "oscillators.lib/version": "1.8.0"
         },
         {
@@ -228,7 +222,7 @@
                     "varname": "fHslider5",
                     "shortname": "freq",
                     "address": "/PsyBass/freq",
-                    "index": 120,
+                    "index": 124,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -294,7 +288,7 @@
                     "varname": "fHslider8",
                     "shortname": "pulse_width",
                     "address": "/PsyBass/pulse_width",
-                    "index": 16564,
+                    "index": 16556,
                     "init": 0.5,
                     "min": 0.1,
                     "max": 0.5,
@@ -335,7 +329,7 @@
                     "varname": "fHslider6",
                     "shortname": "slide_time",
                     "address": "/PsyBass/slide_time",
-                    "index": 124,
+                    "index": 128,
                     "meta": [
                         {
                             "unit": "s"
@@ -376,7 +370,7 @@
                     "varname": "fHslider7",
                     "shortname": "wave",
                     "address": "/PsyBass/wave",
-                    "index": 144,
+                    "index": 156,
                     "init": 0,
                     "min": 0,
                     "max": 1,
