@@ -8,8 +8,8 @@ import type { Song } from "../../schema/song.ts";
 import { RenderAhead } from "../render-ahead.ts";
 import { RING, load, views, type Shared } from "../ring.ts";
 
-type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number } };
-type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string } | { type: "close" };
+type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
+type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
@@ -25,10 +25,10 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
       void loop(views(data.shared));
     } else if (!ra) return;
     else if (data.type === "song") {
-      if (ra.setSong(data.song).rebuild) ra.seek(data.atBeat);
+      ra.setSong(data.song, false, data.atBeat); // a graph change rebuilds at atBeat; values and notes need no seek
       postMessage({ type: "keys", keys: ra.keys });
     } else if (data.type === "seek") ra.seek(data.beat);
-    else if (data.type === "bind") ra.bind(data.slot, data.key, data.param);
+    else if (data.type === "bind") ra.bind(data.slot, data.key, data.param, data.seq);
     else if (data.type === "close") running = false;
   } catch (e) {
     postMessage({ type: "error", message: String((e as Error)?.message ?? e) });

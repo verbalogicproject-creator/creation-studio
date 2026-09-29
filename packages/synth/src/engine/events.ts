@@ -2,11 +2,15 @@
 // sample-accurate engine events. Notes come from unroll + the scheduler; ducks are gain ramps
 // computed from the source channel's note times (the deterministic psytrance sidechain).
 import { duckPoints } from "../core/duck.ts";
-import { secondsAt } from "../time.ts";
+import { beatAt, secondsAt } from "../time.ts";
 import type { Song } from "../schema/song.ts";
+import type { ScheduledEvent } from "../core/schedule.ts";
 import { eventsBetween, unroll, type Unrolled } from "../unroll.ts";
 import type { EngineEvent } from "./core.ts";
 import type { Compiled } from "./compile.ts";
+
+/** Swing moves a note later by at most a third of a beat; hits are searched this much earlier so a swung one is never missed. */
+const SWING_MARGIN_BEATS = 0.5;
 
 /**
  * Engine events for playback beats [from, to). Muted channels still send their notes (a muted
@@ -21,14 +25,22 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
     const vel = Math.max(1, Math.min(127, Math.round(e.velocity * 127)));
     out.push({ frame: frame(from + e.offset), key, midi: e.kind === "on" ? [0x90, e.pitch, vel] : [0x80, e.pitch, 0] });
   }
+  const scans = new Map<number, ScheduledEvent[]>();
   for (const d of compiled.ducks) {
     // Include hits shortly before the window so a curve that crosses the edge is continuous.
+    // Only that lookback is scanned (from the window, not from beat 0), so a window costs the same
+    // at any point of playback. Playback time runs on through the loop and the scheduler wraps the
+    // notes, so the scan start is a playback beat too and works across a wrap.
     const lookback = (d.attackMs + d.releaseMs) / 1000;
     const startSec = secondsAt(song.tempo, from), endSec = secondsAt(song.tempo, to);
-    const hits = eventsBetween(song, 0, to, unrolled)
+    const threshold = startSec - lookback;
+    const scanFrom = threshold <= 0 ? 0 : Math.max(0, beatAt(song.tempo, threshold) - SWING_MARGIN_BEATS);
+    let window = scans.get(scanFrom);
+    if (!window) scans.set(scanFrom, (window = eventsBetween(song, scanFrom, to, unrolled)));
+    const hits = window
       .filter((e) => e.kind === "on" && e.trackId === d.from)
-      .map((e) => secondsAt(song.tempo, e.offset))
-      .filter((t) => t >= startSec - lookback && t < endSec)
+      .map((e) => secondsAt(song.tempo, scanFrom + e.offset))
+      .filter((t) => t >= threshold && t < endSec)
       .sort((a, b) => a - b);
     const pts = duckPoints(hits, d);
     // Each hit is "jump to the level the curve is at, ramp to the floor, ramp back up"; only hits
