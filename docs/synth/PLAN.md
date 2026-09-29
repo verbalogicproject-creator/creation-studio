@@ -6,7 +6,31 @@ Creation Studio (`~/projects/creation-studio`, S0–S8 done and pushed) makes mu
 
 **Re-planned 2026-09-29** after an outside review by GPT-6 Astra: [`reviews/astra-2026-09-29.md`](reviews/astra-2026-09-29.md) (findings F01–F29) and [`reviews/astra-hum-to-midi-2026-09-29.md`](reviews/astra-hum-to-midi-2026-09-29.md). Every must-include and should-include finding is in the milestones below. Feature ideas are in the **Roadmap**. Improvements A–H are our own, prompted by the review. The checklist at the end maps each one to where it lands.
 
-**User decisions (2026-09-29):**
+**Unified 2026-09-29 (evening).** This plan now also folds in:
+- the SAG-synth tooling research ([`research/research-sag-synth-tooling.md`](research/research-sag-synth-tooling.md));
+- Claude's design as the UI base, plus the Stitch ideas that passed review ([`design/HANDOFF.md`](design/HANDOFF.md), [`design/stitch-ideas.md`](design/stitch-ideas.md));
+- three research sweeps on FL Studio integration, AI in DAWs and open-source code ([`research/research-2026-09-29-sweeps.md`](research/research-2026-09-29-sweeps.md)).
+
+**Where this is going:** a standalone Lyria + DAW hybrid first, built so that it can become an **FL Studio companion** and then a **VST3/CLAP plugin**. The phone is the sketch pad. From October 2026 a desktop (Ryzen 5800X, RTX 3060 12 GB, FL Studio, MIDI keyboard, sound card) is the studio.
+
+**Way of working:** Claude (the main session) is the **coordinator**: it plans with the user, owns the contracts and docs, and reviews, tests and merges. **Two Sonnet workers** implement in their own git worktrees, with separate file ownership. Each task is checked and tested before the worker gets its next one. See **Roles** and **Phases** below.
+
+**User decisions (2026-09-29, unified plan):**
+
+| Topic | Decision |
+|---|---|
+| FL Studio | **Standalone DAW first**, with the foundation laid for companion and plugin: one `.dsp` per module (Faust → WASM now, → CLAP/VST3 later), the command API as the contract, a MIDI/WAV/tempo hand-off |
+| Licence | **Personal and GPL-friendly now, sellable later by switch.** See **The licence switch** |
+| Devices | **Phone = sketch pad, PC = studio.** One song format. PC-only power features run as an optional local analysis service |
+| PC environment | **Windows + WSL2.** FL Studio, the sound card and the MIDI keyboard run in Windows. The studio server, Claude Code and the Python/GPU stack run in WSL2. The studio's UI and audio run in Chrome on Windows against `localhost` |
+| Features brought forward | Sing an idea; Lyria stems + grid fit (PC); draw automation + Morph pad; Claude drives the studio (secure bridge) |
+| New ideas that joined the plan | Harmony lane + Pattern Players; Sound match; FL hand-off pack; a local generator on the PC (experiment with a go/no-go test) |
+| Claude controls FL | A side experiment on PC setup day, with the MIT-licensed FL MCP server, read-only tools first |
+| Phone limits | One heavy job at a time (`flock /root/projects/.heavy.lock`); the project stays in `/root/projects` (LABS §22). Full parallel on the PC |
+| Dependencies | Installed by the coordinator when the task that needs them starts: zustand (P1), fflate (P2), signalsmith-stretch (P3), @xyflow/react (P4). The Python stack on PC day |
+| User testing | At phase gates, and only where ears or hands are the instrument (🎧). Everything else is verified by the coordinator, with a short status report after every merged task |
+
+**User decisions (2026-09-29, earlier the same day):**
 - **Engine: Faust DSP in our shared-memory engine.** Every Faust module type is instantiated once in one WASM memory, and each voice or effect is a region of it. Playback renders ahead on Workers. This replaces the first choice, one WAM2 node per module: Chrome on the phone allows only about 7–14 WASM memories per page (LABS.md §18–19). Modules stay self-contained, with a descriptor, ports and parameters. WAM2 stays only as an optional adapter for outside plugins.
 - A new **Synth** tab inside Creation Studio.
 - **Better-quality effects with many parameters:** a clean, configurable reverb, better distortion, delay. Heavy effects get **quality modes**: Eco for live playback on the phone, HQ for export. The musical settings stay the same across modes.
@@ -14,21 +38,23 @@ Creation Studio (`~/projects/creation-studio`, S0–S8 done and pushed) makes mu
 - An **FL-style playlist** of reusable audio blocks and piano-roll MIDI pattern blocks, placed many times on free lanes.
   - It is **the one arranger**. The Edit tab stays for quick audio edits, and its renders become audio blocks.
 - **Save and export:** full song state with autosave and versions.
-  - Mixdown **WAV + MP3 with quality settings**, **MIDI**, and the **project** as `.json`/`.zip`. No stems.
+  - Mixdown **WAV + MP3 with quality settings**, **MIDI**, and the **project** as `.json`/`.zip`.
+  - Stems per channel only inside the **FL hand-off pack** (decided later the same day).
 - **Input:** touch piano roll and step grid, on-screen keyboard and XY pad, USB/Bluetooth MIDI keyboard, Lyria → MIDI.
-  - **New: "Sing an idea"**: sing or hum a melody into the mic, and it becomes editable notes, used as lead, bass, chords or arp. It is fully local. It arrives right after the second result (**M8b**).
+  - **New: "Sing an idea"**: sing or hum a melody into the mic, and it becomes editable notes, used as lead, bass, chords or arp. It is fully local. It arrives with the second result (phase **P3**).
 - **Reuse from SAG-synth, each part made modular:** envelope, drive, duck, note scheduler, psy patterns, and the Knob, EnvelopeCurve, XYPad and PianoRoll controls (Apache-2.0 headers + NOTICE).
 - **Order of the three first results:** psy kick + rolling bass, then Lyria + synth, then the patch canvas.
 
 Research: `research/research-engine-stack.md`, `research-ui-samples.md`, `research-lyria-hybrid.md`, `research-sag-synth.md`.
 
-## Recommended order, and why
+## Order, and why
 
-1. **Safety and contracts first (S0, M2a, M2b).** The cloud spending and privacy rules must hold before more features are added. Song time, automation, commands, the module ABI and the transport are expensive to change once the UI depends on them.
-2. **Psy kick + rolling bass.** This vertical slice goes through the engine, mixer, playlist and export with a **lean** module set: Kick, PsyBass, Ducker, EQ, one reverb, a limiter.
-3. **Lyria + synth.** It needs the playlist, audio blocks and tempo sync. It adds stretching, loops and Lyria → MIDI, and a minimal melodic synth is brought forward for it. **Sing an idea** follows directly, because it uses the same piano roll and melodic synth.
-4. **Patch canvas + macros.** A second view of the proven graph, built on real modules. Nothing about the modular design is postponed: only the canvas UI is.
-5. **Expansion** (more effects, Poly Synth, Freeze, parallel Workers), driven by profiling and musical need.
+1. **Safety and contracts first** (done: S0, M2a, most of M2b). The spending and privacy rules hold, and song time, automation, commands, the module ABI and the transport are fixed before the UI depends on them.
+2. **P1 Foundation.** Fix the crackle, build the design primitives and the Synth tab shell, and give Claude a secure way to drive the running page. Every later task is tested through these.
+3. **P2 First result: psy kick + rolling bass.** A vertical slice through engine, mixer, playlist and export, with a lean module set. It ends with a song that opens in FL Studio.
+4. **P3 Hybrid.** Lyria takes on the grid, stems as lanes, Sing an idea, the harmony lane and Pattern Players.
+5. **P4 Expression.** Draw automation, the Morph pad, modulators, the patch canvas and live input.
+6. **P5 FL and PC power.** Our synths as FL plugins, Sound match, and the local generator.
 
 ## Architecture
 
@@ -43,12 +69,18 @@ Research: `research/research-engine-stack.md`, `research-ui-samples.md`, `resear
   - `src/events/`: event generators as pure functions of `(window, state, seed)`: arpeggiator, step sequencer, Psy Bass Pattern, piano-roll playback, Event Router.
   - `src/sing/`: sing-to-notes. McLeod pitch, syllable segmentation, tuning, key, quantise.
   - `src/engine/`: **`EngineCore`**, moved from `synth-dsp/runtime` in M2b. It is WebAssembly + Math only, so it runs in the worklet, in Workers, in Node export and in vitest (**A**).
-  - `src/host/` (DOM): `engine-graph.ts`, `transport.ts`, `meter.ts`, `midi-in.ts`, `mic-capture.ts`.
-  - `src/node/` (server): `store.ts` (atomic), `render.ts` (continuous export in a Node worker).
+  - `src/engine/compile.ts` (song → engine program: strips, sends, buses, sidechain, latency compensation) and `src/engine/events.ts` (notes and duck ramps for a window of the song).
+  - `src/host/`: `ring.ts` (the shared memory: 64-bit cursors, epochs, parameter block), `render-ahead.ts` (the Worker's loop), `player.ts` (the audio-thread copy loop). They have no DOM in them, so Node tests drive them.
+  - `src/host/browser/`: `transport.ts` (`createTransport`, imported by the app as `@creation-studio/synth/browser`), `transport-worker.ts`, `transport-player.ts`. `npm run bundle -w packages/synth` bundles them into `apps/web/public/wam/_runtime/`.
+  - Still to come in `src/host/`: `meter.ts`, `midi-in.ts`, `mic-capture.ts`.
+  - `src/node/` (server): `store.ts` (atomic, versions), `render.ts` (continuous export + render identity), `faust.ts` (loads the committed modules).
 - **`packages/synth-dsp`**: Faust sources in `dsp/*.dsp`.
   - `scripts/build.ts` compiles one module at a time (hash-skipped) into `apps/web/public/wam/<id>/`, including the shared-memory build. The output is **committed**, so the phone never compiles during a build.
   - The build also records WASM imports and a measured CPU cost per voice/instance in `descriptor.json`, and fails on new per-sample JS math imports (**B**).
-  - `runtime/`: the worklet and Worker glue around `EngineCore`, and `faust-wam.js` (the optional WAM2 adapter).
+  - `scripts/audition-*.ts`: offline listening tools (filter A/B matrix, kick/bass low-end fixture).
+  - `runtime/`: the M1 spike runtime and `faust-wam.js` (the optional WAM2 adapter). The engine itself now lives in `packages/synth`.
+- **`packages/analysis`**: DSP measurements (essentia.js, ffmpeg), the release report, and from PC day the **local analysis service** (beats and downbeats, stems, chords) as a separate Python process.
+- **`packages/*-gpl/`**: optional packs for GPL-licensed code. They are left out of the `sellable` profile.
 - **Web:** `apps/web/src/pages/Synth/`:
   - Page: `index.tsx` with the sub-tabs Rack | Playlist | Mixer | Patch | Mod, and the Edit/Play lock.
   - Views: `Rack.tsx`, `Playlist.tsx`, `PianoRoll.tsx` (SAG port), `StepGrid.tsx`, `Keys.tsx`, `Sing.tsx`, `Mixer.tsx`, `PatchView.tsx` (lazy-loaded `@xyflow/react`), `ModView.tsx`.
@@ -57,7 +89,8 @@ Research: `research/research-engine-stack.md`, `research-ui-samples.md`, `resear
 - **Server** (`apps/server/src/index.ts`):
   - `/api/songs`: commands with base revision + idempotency key; `/versions`; render jobs (`render_region`, status, cancel); `export.mid|json|zip`.
   - `POST /api/assets/upload` → `addAsset`.
-  - COOP/COEP headers today only for `/synth-spike*` and `/wam/*`; **app-wide in M4**, after checking every asset, worker and entry point.
+  - COOP/COEP headers today only for `/synth-spike*` and `/wam/*`; **app-wide in task B1**, after checking every asset, worker and entry point.
+  - `/api/dev/bridge` (task B2): the secure agent bridge. Loopback or `STUDIO_TOKEN` only, off unless `STUDIO_DEV_BRIDGE=1`, a fixed list of verbs, **no spend verbs**, edits through the revision envelope.
 
 ## Song model and time (F01, F21)
 
@@ -211,52 +244,84 @@ The promise: **"turn a clearly sung phrase into editable notes, with quick fixes
 7. **Takes:** 30 s max, several takes, pick one. Count-in and click; headphones recommended; a speaker mode with count-in then a silent click. Echo cancellation, noise suppression and AGC off where supported.
 8. **Voice privacy:** the recording stays local and temporary unless "Keep voice recording" is chosen; "Keep notes only" deletes the audio. Nothing is sent to a cloud API without consent per use.
 
-## Milestones (each ends with tests, a commit and memory-safe verification)
+## Done so far (2026-09-29)
 
-| # | Milestone | Done when |
-|---|---|---|
-| **M0** ✅ | SAG-synth safety: git, private GitHub, encrypted backup | Done 2026-09-29 |
-| **M1** ✅ | **Spike** (`/synth-spike.html`) + M1b (engine core, sleeping voices, render-ahead). Result: **feasible**. Compile 150–205 MB; offline renders bit-identical; 12 voices + 6 Zita sounded good on the phone with render-ahead. **Still open**: the ring ran dry for 4.5 s in 60 s when Android paused the Worker (handled in M2b) | Done 2026-09-29 |
-| **S0** | **Cloud safety** (F16–F18):<br>• the `billedCall` wrapper + reservations; unknown price blocks;<br>• RealTime needs `confirm` + a cap; honest tool wording;<br>• judgement cache (**E**);<br>• endpoint privacy table;<br>• `describe()` never falls back to Gemini's numbers;<br>• superseded advice marked in LABS and the research docs;<br>• the `toMidi` wrapper gets a unique job directory, an explicit result path and cancellation | Tests: an unknown-price call is refused; RealTime without `confirm` is refused; the ledger records judge calls; a cached judgement costs nothing; `npm test` green |
-| **M2a** | **Contracts** (F01, F02, F04, F08, F13):<br>• schemas: song + tempo map + sections, automation, patch graph + validator, module descriptor, assets, takes, privacy, commands, migrations;<br>• `commands.ts` with revisions and diffs; `unroll.ts`; `midi.ts` at PPQ 960 (Sol-2);<br>• the atomic `store.ts`;<br>• minimal MCP/CLI: `validate_song`, `apply_commands`, `inspect_region`.<br>(M2 part 1 is done: SAG ports, RNG, WAV, 22 tests) | vitest: schema round-trip, migrations, cycle rejection, command diffs + stale-revision refusal, unroll fixtures (loop crossings, same-pitch overlaps, swing, tempo map), MIDI round-trip |
-| **M2b** | **Engine hardening** (F05, F06, F07, F09, F10, F12; **A–E, G**):<br>• `EngineCore` moves into `packages/synth`, with Node tests and golden audio;<br>• the whole graph renders per event span; stable order; generation tokens; MIDI dispatch;<br>• the graph compiler: routing, sidechain, latency compensation;<br>• the transport protocol: cursors, epoch, parameter block, command queue, adaptive ahead, pre-render;<br>• the underrun policy;<br>• the live + playback final stage;<br>• the loopback calibration API;<br>• continuous Node export + render identity;<br>• the build measures CPU and imports | Fixtures: a param change at frame 64 affects effects from 64; retrigger order; any chunk size gives identical PCM; seek during a release; a loop crossing; render-ahead PCM == offline PCM; a stalled Worker raises an error; the golden hashes are stable |
-| **M3** | **Lean DSP** (F11, F26, F27):<br>• Kick, PsyBass, Ducker, EQ, Zita, limiter;<br>• smoothing; Eco/HQ contract; sample rates;<br>• the **PsyBass filter A/B matrix** (Sol-4) → the user listens;<br>• the **kick/bass low-end fixture** (Sol-4) | Each module renders; the EQ is within 0.5 dB of Faust; the user approves the filter and the low end by ear |
-| **M4** | **Synth tab** (design source: `design/HANDOFF.md`, Claude design @ d00335ea55; Stitch design to compare) (F03, **B** meter, **H**):<br>• frontend-design pass; Rack; transport UI with "audio lost", Stop/Panic and the CPU meter;<br>• COOP/COEP app-wide after checks; an unsupported-browser screen;<br>• knobs with number entry and ± buttons; a tap alternative for every drag; page zoom kept;<br>• Wake Lock | Playwright 412×900: add kick + bass + reverb, play, reload, same state; accessibility checks |
-| **M5** | **Mixer:** strips, inserts, sends/returns, groups, solo/mute, meters, sidechain matrix (on the M2b compiler) | Muted = silent; a send reaches its return; impulse routing/latency tests |
-| **M6** | **Playlist, pattern blocks, piano roll, step grid, Psy Bass Pattern, basic on-screen keys** (keys moved earlier to expose hybrid latency) | A 16-bar kick + rolling bass song plays; editing a pattern updates all copies; "make unique" works |
-| **M7** | **Export + save** (F28, F29; Sol-1):<br>• the mastering order; WAV/MP3 quality settings; MIDI; the project zip;<br>• autosave + versions + crash draft per the protocol;<br>• the release report.<br>→ **First result** | ffprobe per format; round-trips; the report matches ebur128; a draft conflict is offered as a branch |
-| **M8** | **Lyria + synth** (F14, F25 basics):<br>• the Audio Player; the **bounded asset service** (chunked, peak summaries, byte budget);<br>• manual downbeat correction; cached stretch; audio → MIDI;<br>• the **minimal melodic synth**.<br>→ **Second result** | A conformed Lyria phrase plays on the grid and resynthesises through the melodic synth |
-| **M8b** | **Sing an idea v1** (Sol-3 core + UI; **G** calibration UI) | The ABC golden passes; one real sung phrase becomes an editable lead + bass on the phone; a network check shows no voice leaves the phone |
-| **M9** | **Input:** Web MIDI (USB and BLE tested separately), XY pad, arpeggiator, recording with calibration | Recorded phrases land quantised in a pattern |
-| **M10** | **Patch canvas + macros:** React Flow canvas and macro matrix over the proven graph; one LFO; one event-routing action.<br>→ **Third result** | Tap-to-connect makes a typed edge; one macro drives several parameters; a note press triggers an action |
-| **M11** | **Expansion** (F12, F14; **F**): the modules in the expansion table, **Freeze + auto-freeze**, Worker partitioning only after profiling (independent voices before shared effects, fixed summation order) | Profile-driven; the golden tests stay green |
-| **M12** | **Docs + samples:** README, CLAUDE.md, architecture.mmd, LABS, NOTICE, the CC0 packs | `npm test` green; full E2E passes |
+| Step | What it delivered |
+|---|---|
+| **M0** | SAG-synth saved to git, private GitHub and the encrypted backup |
+| **M1 + M1b** | The spike: Faust compiles on the phone; the shared-memory engine and render-ahead are feasible (LABS §18–19) |
+| **S0** | Cloud safety: every paid call goes through `billedCall`; prices with dates; the endpoint privacy table (LABS §20) |
+| **M2 part 1, M2a** | SAG ports, RNG, WAV; song/patch/module schemas; commands with undo, revisions and idempotency; validation; migrations; `unroll`; the atomic song store with versions; song tools in MCP and the CLI |
+| **M2b parts 1–6** | `EngineCore` in TypeScript with the two timing fixes (F06); the graph compiler; song events with the note-scheduled duck; continuous Node export + render identity; the controllable render-ahead transport; browser bundles; `/synth-spike-transport.html` |
+| **Sol-1 … Sol-4** | Export backend + release report; MIDI files at PPQ 960; the sing-to-notes core (ABC golden); the DSP audition tools (LABS §21) |
+| **Design** | Claude's design chosen as the base; 11 Stitch ideas kept; `Note.slide` and automation clips reserved in the schema |
 
-**Memory rules:**
+**Known defect, from the user's phone test:** moving a slider crackles, and underruns climb to 10–12 (LABS §22). Task **A1** fixes it.
+
+## Roles and file ownership
+
+| Role | Owns (only this role edits these) |
+|---|---|
+| **Coordinator** (Claude, this session) | `packages/synth/src/schema/**`, `commands.ts`, `validate.ts`, `migrate.ts`, `packages/synth/src/index.ts` export lines, `docs/**`, `LABS.md`, `index.md`, `CLAUDE.md`, memory, task briefs, reviews, merges |
+| **Worker A: Engine & Sound** (Sonnet) | `packages/synth/src/engine/**`, `src/host/**`, `src/events/**`, `src/node/render.ts`, `src/node/faust.ts`, `packages/synth-dsp/**`, `apps/web/public/wam/**`, `packages/analysis/**` (PC analysis service) |
+| **Worker B: App & UI** (Sonnet) | `apps/web/src/**`, `apps/server/src/**`, `packages/mcp/**`, `packages/cli/**`, `packages/synth/src/node/store.ts`, `packages/labs/**` |
+
+- **Contract changes:** a worker that needs a schema or command change **asks for it in its report**. The coordinator makes the change and tells both workers.
+- **Worktrees:** each worker task runs in its own git worktree (Agent tool, `isolation: worktree`, `node_modules` symlinked). The worker first runs `git merge --ff-only master`.
+- **Heavy commands:** every heavy command runs under `flock /root/projects/.heavy.lock` on the phone.
+- **Task briefs** always contain: goal, files allowed, what to reuse (with paths), tests required, the "done when" check, the licence rule, and the report format.
+
+## Phases and tasks
+
+Each task is one worker run. The order inside a phase is top to bottom. The A and B columns run in parallel.
+
+| Phase | Worker A (engine, sound) | Worker B (app, UI) | Gate (user tests only where marked 🎧) |
+|---|---|---|---|
+| **P1 Foundation** | **A1** Crackle fix: `si.smoo`-style smoothing on continuous parameters in the three `.dsp` files; ahead buffer floor of ~200 ms on the phone, adaptive by measured underruns. **A2** DSP build records per module: WASM imports, measured CPU, latency, parameters and **licence** into `descriptor.json`; fails on unlisted per-sample JS math imports; confirms the licence of Zita/Dattorro | **B1** Design tokens (`--cs-*` mapped onto `styles.css`) and the four primitives **Key, Tape, Knob, Fader** from Claude's design, with `data-ctl` ids; Synth tab shell, transport bar (position, BPM, CPU, LOST, Panic), **Dev panel** (ring fill, underruns, worker stall, command log, revisions); Wake Lock while playing (**H**); the app becomes cross-origin isolated. Uses zustand. **B2** `/api/songs` routes on the atomic store; `Envelope.source`; secure dev bridge `/api/dev/bridge` + MCP `synth_live_*` tools; `studio licence-audit` | 🎧 Sliders move without crackle on the phone. Claude plays, seeks and edits the running page through the bridge. No spend verb is reachable from the bridge |
+| **P2 First result** | **A3** Kick v2 (short default decay, click, clipper), PsyBass v2 (Moog/TPT switch with resonance gain compensation, **slide**, sub oscillator), Ducker, parametric EQ, limiter (MIT design). Golden tests per module. **A4** Automation-clip and macro playback in the engine (ramps at the render cursor) | **B3** Rack + Psy Bass and Kick panels (envelope editor, note name beside Hz, preset A/B). **B4** Mixer (strips, sends, groups, **MONO/DIM**, duck curve + gain-reduction readout). **B5** Playlist, piano roll (slide flag, quantise strength), step grid, pattern search/filter. **B6** Export sheet, release report, **FL hand-off pack** (stems per channel, MIDI per part, tempo map, key, report; adds fflate), provenance check on export; autosave, versions and the crash draft in the UI | 🎧 **First result:** a psy kick/bass song is made, saved, reloaded, exported, and opens in FL Studio with the right tempo |
+| **PC day** (floating, when the PC arrives) | **A-PC** WSL2 setup script; Python stack with uv (beat_this, stem separation with an MIT checkpoint, SwiftF0); parallel test config; re-measure CPU and latency | **B-PC** FL MCP side experiment (MIT server, loopMIDI, read-only tools first); findings into LABS | Studio runs on the PC from the same repo and data; a written list of what FL control can and can't do |
+| **P3 Hybrid** | **A5** Audio Player unit, bounded asset service, live stretch (signalsmith-stretch), loopback latency calibration (**G**). **A6** PC analysis service: beats + downbeats, stems, chords; results cached by content hash. **A7** **Pattern Players** in `src/events/` (bass, arp, chords; seeded; follow the harmony lane and sections) | **B7** Lyria blocks: generate with price chip, fit to grid (downbeat correction), stems as lanes. **B8** **Sing an idea** UI on the Sol-3 core (record, trace, review, use as). **B9** Harmony lane UI; Lyria prompts read key and chords | 🎧 **Second result:** a Lyria texture plays in time over the psy bass; its stems are lanes (PC). Sing an idea works on the phone; no voice leaves the device |
+| **P4 Expression** | **A8** Modulators (LFO, envelope, macro) and Morph support (blend of four parameter sets, glide over a musical length). Live input on the audio-thread engine, mixed with render-ahead in a small final stage (F07) | **B10** Automation editor (points, tension, pencil, **shape stamps**) and **Morph pad** with Ride. **B11** Patch canvas (adds @xyflow/react; tap two ports to connect; cable-type filter). **B11b** Input: on-screen keys, Web MIDI (USB and Bluetooth tested separately), XY pad, arpeggiator, recording into a pattern | 🎧 **Third result:** draw a cutoff sweep; morph between four sounds and record it; patch a macro to three targets |
+| **P5 FL and PC power** | **A9** Faust → CLAP and VST3 builds of Kick and PsyBass (same `.dsp`). **A10** **Sound match** (search over a patch's parameters against a reference; go/no-go on three references). **A11** **Local generator** experiment (go/no-go: useful risers/textures on the RTX 3060) | **B12** FL bridge: map our commands to FL through the MCP server where the API allows. **B13** Sound match and local generator UI (only if their go/no-go passed) | 🎧 Our Psy Bass loads as a plugin in FL. Go/no-go results decide what ships |
+
+Roadmap items that are not scheduled here stay in the **Roadmap** below (R1 mix assistant, R2 AI producer, R3–R8, R10 extra cloud generators).
+
+## The licence switch (built in P1, enforced from then on)
+
+- `descriptor.json` for every module and `AssetRef` for every asset carry a `licence`.
+- GPL code goes only into `packages/*-gpl/` packs or into separate helper processes (Python tools).
+- `studio licence-audit --profile personal|sellable` lists what each profile contains, and fails if a GPL item is in the sellable profile.
+- The coordinator checks every worker diff for new dependencies and their licences.
+
+## Earlier milestone numbers → phases
+
+The M-numbers stay as references (the review checklist at the end uses them).
+
+| Milestone | Status, or where it lands now |
+|---|---|
+| M0, M1, S0, M2a | Done |
+| M2b Engine hardening | Done, except: the build measuring CPU and imports (**A2**), loopback calibration (**A5**), and the live-input final stage (**A8**) |
+| M3 Lean DSP | **A1** (smoothing), **A3** (modules). The filter A/B and low-end fixtures are done (Sol-4) |
+| M4 Synth tab | **B1**, **B2**, **B3** |
+| M5 Mixer | **B4** (the engine side is done in the compiler) |
+| M6 Playlist, piano roll, step grid | **B5** |
+| M7 Export + save | **B6** (the backends are done: Sol-1, `render.ts`, `store.ts`) |
+| M8 Lyria + synth | **A5**, **A6**, **B7** |
+| M8b Sing an idea | **B8** (the core is done: Sol-3) |
+| M9 Input | **A8**, **B11b** |
+| M10 Patch canvas + macros | **A8**, **B11** |
+| M11 Expansion | After P5, driven by profiling: more effects, Poly Synth, Hats, Sampler, Freeze and auto-freeze (**F**), Worker partitioning |
+| M12 Docs + samples | The coordinator keeps the docs current after every merge; the CC0 sample packs come with the Sampler |
+
+**Memory rules (phone):**
 - One studio server and one headless Chrome at 1× at a time.
-- Faust compiles one at a time.
+- Every heavy command (tests, typecheck, builds, Faust compiles, renders) runs under `flock /root/projects/.heavy.lock`.
 - Never `vite dev` and a build together.
 - Stop the server before a heavy install.
-- **One Sol task at a time.**
 
-## Parallel work with Sol (`codex exec --model gpt-6-sol`, effort medium)
+## Roadmap: AI features (nothing spends without a click)
 
-Self-contained tasks in files I don't touch run in parallel with my milestones.
-
-**Safety rules:**
-- Each Sol task gets **its own git worktree and branch**: `git worktree add ../creation-studio-sol -b sol/<task>`, then `codex exec -C ../creation-studio-sol -s workspace-write`.
-- The prompt lists the only files Sol may create or edit.
-- Sol runs only its own vitest paths and typecheck: no servers, no Chrome, no paid APIs.
-- It commits on its branch. I review the diff, run the full `npm test` + typecheck, then merge.
-
-| # | Task | Sol's files | Runs during |
-|---|---|---|---|
-| **Sol-1** | Export backend: `transcode()` (formats, SRC, dither once, decoded-MP3 peak check) + `releaseReport()` | `packages/core/src/ffmpeg.ts` (new functions only), `packages/core/test/transcode.test.ts`, `packages/analysis/src/report.ts`, `packages/analysis/test/report.test.ts` | S0 |
-| **Sol-2** | MIDI files at PPQ 960 (tempo/meter map, a track per channel, note-id sidecar) with `@tonejs/midi` | `packages/synth/src/midi.ts`, `packages/synth/test/midi.test.ts`, `packages/synth/package.json` | M2a |
-| **Sol-3** | Sing-to-notes pure core + a seeded synthetic "la la la" fixture + the ABC golden test | `packages/synth/src/sing/*`, `packages/synth/test/sing.test.ts` | M2a/M2b |
-| **Sol-4** | DSP audition tools: the PsyBass filter A/B matrix + the kick/bass low-end fixture (WAVs + report) | `packages/synth-dsp/dsp/psybass-tpt.dsp`, `packages/synth-dsp/scripts/audition-*.ts` | M2b |
-
-## Roadmap: AI features (after the three results; nothing spends without a click)
+Items marked **scheduled** are tasks in the phases above. The others come after the three results.
 
 | # | Feature | Idea | Effort / API cost (from the review) |
 |---|---|---|---|
@@ -269,12 +334,15 @@ Self-contained tasks in files I don't touch run in parallel with my milestones.
 | **R7** | **RealTime conducted by sections** | Section plan or macro performance drives weighted prompts, density and brightness; recorded, then conformed | L; the RealTime price must be verified and capped first |
 | **R8** | **Reference-track compare** | Loudness-matched regions, mono and quiet checks, spectral trends, a headphone check | M; $0 |
 | **R9** | **Sing an idea, extensions** | Harmonise; bass/chords under the melody (local, seeded); beatbox → drums (user templates); sing → automation; sing a variation; "backing inspired by this idea" (a text brief shown with its price); a CREPE-tiny experiment | M each; local $0 |
-
 | **R10** | **More generators behind one gate** ([`../future/multi-provider-music-generators.md`](../future/multi-provider-music-generators.md)) | Official APIs only (ElevenLabs Music first, then Stable Audio 2.5) as provider adapters behind `billedCall`: **inpainting** (repair 4 bars instead of a retake), **real stems** as audio blocks, exact length, a composition plan from our sections. No cookie proxies, no Suno/Udio until an official API exists. Starts after M8; M2a reserves `provider`/`licence`/`parentAsset` on assets now | PoC ~$2 with the user's click; then ~$0.10–0.30 per take (UNVERIFIED) |
-
-| **R11** | **Draw automation** (FL-style automation clips) | Drawn curves for any parameter (channel volume, filter cutoff, reverb wet, macros), placed and repeated on the playlist like patterns. "Right-click a knob → Create automation clip"; tap to add points, drag to move, curve tension handles, a pencil tool whose freehand line is simplified to points. Foundations already in the core: stable parameter addresses and `automation` clips in the song schema (M2a), sample-accurate parameter changes and smoothed ramps in the engine (M2b). Needs: transport playback of clips (engine ramps), DSP smoothing (M3), and the editor (after M6) | M; local, $0 |
-
-| **R12** | **Morph pad** (from the Claude design) | Four stored sounds on the corners of an XY pad; dragging blends every knob live, tapping a corner glides over a musical length, "Ride" records the movement as automation. Built on macros (M10) and automation clips (R11) | M; local, $0 |
+| **R11** | **Draw automation** (FL-style automation clips). **Scheduled: A4, B10** | Drawn curves for any parameter (channel volume, filter cutoff, reverb wet, macros), placed and repeated on the playlist like patterns. "Right-click a knob → Create automation clip"; tap to add points, drag to move, curve tension handles, a pencil tool whose freehand line is simplified to points. Foundations already in the core: stable parameter addresses and `automation` clips in the song schema (M2a), sample-accurate parameter changes and smoothed ramps in the engine (M2b). Needs: transport playback of clips (engine ramps), DSP smoothing (M3), and the editor (after M6) | M; local, $0 |
+| **R12** | **Morph pad** (from the Claude design). **Scheduled: A8, B10** | Four stored sounds on the corners of an XY pad; dragging blends every knob live, tapping a corner glides over a musical length, "Ride" records the movement as automation. Built on macros (M10) and automation clips (R11) | M; local, $0 |
+| **R13** | **Harmony lane + Pattern Players.** **Scheduled: A7, B9** | A chord and key track for the song. Pattern Players are rule-based, seeded generators (bass, arp, chords) that follow it and the section markers, and write MIDI you can edit. Lyria prompts read the same key and chords | M; local, $0 |
+| **R14** | **Sound match.** **Scheduled: A10, B13** (go/no-go) | "Make my synth sound like this": a search over one of our patches' parameters for the closest match to a reference (a Lyria pad, a sample). The result is an editable preset. It is approximate: good for layering, not exact clones. PC only | L; local, $0 |
+| **R15** | **FL hand-off pack.** **Scheduled: B6** | One zip that FL Studio opens cleanly: stems per channel, MIDI per part, the tempo map, the key and the release report | S; local, $0 |
+| **R16** | **Local generator on the PC.** **Scheduled: A11, B13** (go/no-go) | A free local engine beside Lyria (Stable Audio Small or ACE-Step on the RTX 3060) for risers, impacts, textures and repainting part of a take. Licence of the weights is checked before use | M; local, $0 |
+| **R17** | **Lyria stems + grid fit (PC).** **Scheduled: A6, B7** | Local stem separation (an MIT-licensed checkpoint) and beat/downbeat tracking: a Lyria take becomes drums/bass/other stems as lanes, snapped to the grid | M; local, $0 |
+| **R18** | **Claude drives the studio.** **Scheduled: B2**, then **B12** for FL | The secure bridge and MCP `synth_live_*` tools: Claude plays, seeks, edits and tests the running Synth tab. Later the same commands reach FL Studio where its API allows | M; $0 |
 
 **What Lyria can't take:** it takes text (and images) only, not audio or MIDI melodies. So "inspired by my melody" means a text brief built from the notes. There is no exact duration, grid alignment, faithful motif or stems (LABS §4–7).
 
@@ -288,24 +356,40 @@ Self-contained tasks in files I don't touch run in parallel with my milestones.
 | Eco/HQ difference is audible | Same musical settings; HQ region audition before export; golden tests per mode |
 | Sing-to-notes looks sure but is wrong | Keep the performance; show uncertain notes; fast fixes; never an "AI accuracy %" |
 | A cloud call slips past the budget or privacy rules | One `billedCall` wrapper; unknown price blocks; sensitive flag blocks |
+| GPL code ends up in the sellable build | Licence recorded per module and asset; GPL only in packs or helper processes; `studio licence-audit --profile sellable` fails on it |
+| The agent bridge becomes a way to spend or to reach the network | Loopback or token only; off by default; a fixed verb list with no spend verbs; a test asserts it |
+| Two workers edit the same file | File ownership per role; contract changes only by the coordinator; one worktree per task |
+| FL Studio's scripting API can't do what we need (it can't write notes from a device script) | The PC-day side experiment finds the limits early; the hand-off pack works without any FL API |
 
 ## Verification
 
-- `npm test` (vitest, Node; no Chrome needed for the engine thanks to **A**):
+**Every task**
+1. The worker commits on its branch.
+2. The coordinator reviews the diff: scope, licences of anything new, no spend paths.
+3. The coordinator runs typecheck, the task's tests and the full suite (under the lock), then merges.
+4. For a UI task, a Playwright screenshot at 412×900 (one browser at a time) goes to the user with the status report.
+5. The coordinator updates this plan, LABS and memory.
+
+**Phase gates:** the user tests only what needs ears or hands (🎧 in the phase table).
+
+**Standing checks**
+- `npm test` and `npm run typecheck` are green. The engine tests run in Node, with no Chrome (**A**):
   - schemas, commands, migrations, unroll, generators, SAG ports, determinism;
-  - **engine fixtures**: event spans, retriggers, chunk sizes, seek, loop, render-ahead == offline, a stalled Worker;
-  - **golden audio** per module;
+  - engine fixtures: event spans, retriggers, chunk sizes, seek, render-ahead == direct render, rebuffer;
+  - golden audio per module (a DSP change updates a golden on purpose, with `UPDATE_GOLDENS=1`);
   - the sing-to-notes fixtures, including the ABC golden;
   - export transcodes checked with ffprobe; the release report checked against ebur128;
   - cloud policy (an unknown price blocks; RealTime needs confirm).
-- Playwright E2E on the built app (412×900, 1×, one browser at a time): Rack → Playlist → Mixer → Export, then a Lyria block, then Sing, then the Patch view. Screenshots are shown before each milestone is declared done.
-- The user checks on the phone after M3 (filter and low end), M7, M8, M8b and M10: glitches, sound quality, feel. Warm-device and app-switch runs are done one after another.
 - Security and privacy:
   - the API stays loopback-only; no keys in `dist/`;
+  - the bridge exposes no spend verb;
+  - no voice or sensitive media leaves the device without consent;
   - SAG code carries Apache-2.0 headers;
-  - no voice or sensitive media leaves the phone without consent.
+  - `studio licence-audit --profile sellable` passes.
 
 ## Checklist: where each review finding lands
+
+The M-numbers below map to tasks in **Earlier milestone numbers → phases**.
 
 | Id | Lands in | Id | Lands in |
 |---|---|---|---|

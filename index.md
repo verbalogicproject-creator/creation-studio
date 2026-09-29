@@ -25,17 +25,17 @@ All paths are relative to the repository root unless they start with `~`.
 ## 2. Where it stands (2026-09-29)
 
 - **Studio S0–S8 are done:** Create, Judge, RealTime Studio, Voice, Images, Edit (ffmpeg timeline, sampler, Freesound), Library (search by sound, loops, audio → MIDI), Costs.
-- **Synth plan:** `docs/synth/PLAN.md`, re-planned 2026-09-29 after the outside reviews in `docs/synth/reviews/` (with a checklist mapping every finding to a milestone).
-  - **M0 is done:** the SAG-synth repo was saved to git, GitHub (private) and the encrypted backup.
-  - **M1 (spike) is done**, together with M1b; see §4.
-  - **M2 part 1 is done:** SAG-synth ports, seeded RNG and the WAV writer in `packages/synth`.
-  - **S0 (cloud safety) is done:** every paid call goes through `billedCall()`; see LABS §20.
-  - **M2a (contracts) is done:** song/patch/module schemas, commands with undo and revisions, atomic song store with versions, MIDI files, and song tools in MCP and the CLI.
-  - **Next:** M2b (engine hardening). Self-contained tasks go to background Sonnet agents in their own git worktrees.
+- **Synth plan:** `docs/synth/PLAN.md`, the **unified plan** of 2026-09-29. It combines the outside reviews, the SAG-synth tooling research, Claude's design (with the Stitch ideas that passed review) and three research sweeps.
+  - **Goal:** a standalone Lyria + DAW hybrid, built to become an FL Studio companion and then a VST3/CLAP plugin. Phone = sketch pad, desktop PC = studio.
+  - **Done:** M0, M1, S0 (cloud safety), M2a (contracts), most of M2b (engine, graph compiler, export, controllable transport), the export backend, MIDI files, the sing-to-notes core, the DSP audition tools.
+  - **How it is built now:** the main Claude session coordinates; two Sonnet workers implement in their own git worktrees (Worker A: engine and sound; Worker B: app and UI). Each task is reviewed and tested before it is merged.
+  - **Next:** phase **P1 Foundation**: A1 (crackle fix), A2 (the build measures each module), B1 (design primitives and the Synth tab shell), B2 (song routes, the secure agent bridge, the licence audit).
 - **Built so far for the synth:**
   - `packages/synth-dsp/`: Faust sources, build script, and the engine runtime.
   - `apps/web/public/wam/`: committed build output.
-  - The test page `apps/web/public/synth-spike.html`.
+  - `packages/synth/`: the pure core (schemas, commands, engine, transport, sing-to-notes, MIDI) and its server parts (`src/node/`).
+  - The test pages `apps/web/public/synth-spike.html` (M1) and `synth-spike-transport.html` (the new transport).
+  - The design sources in `docs/synth/design/`.
 
 ## 3. Hard constraints (read before suggesting anything)
 

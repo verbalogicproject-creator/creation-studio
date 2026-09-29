@@ -14,7 +14,7 @@ Guidance for Claude Code in this repository.
 | `README.md` | Setup, commands, CLI/MCP usage, presets |
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
 | `LABS.md` | Findings about the APIs (model ids, safety filter, adherence, judge, RealTime, memory). Check before "fixing" surprising behaviour |
-| `docs/synth/PLAN.md` (+ `docs/synth/research/`) | **Current work:** the approved plan for the modular Synth tab (Faust modules in a shared-memory engine with render-ahead Workers, playlist, mixer, export), milestones M0–M11, user decisions, and the research behind them |
+| `docs/synth/PLAN.md` (+ `docs/synth/research/`, `docs/synth/design/`) | **Current work:** the unified plan for the Synth tab, a Lyria + DAW hybrid (Faust modules in a shared-memory engine with render-ahead Workers, playlist, mixer, export, later FL Studio plugins). It has the user decisions, roles and file ownership, phases P1–P5 with tasks, the licence switch and the roadmap |
 
 ## Environment (Termux proot Ubuntu, arm64, 3.5 GB RAM)
 
@@ -36,7 +36,7 @@ Guidance for Claude Code in this repository.
 
 ## Layout
 
-`packages/`: `core` (config, library, ledger, ffmpeg, presets, model registry), `prompt` (spec → prompt, lint, rewrite, `generateSmart`), `analysis` (essentia.js + ffmpeg + Python helpers), `labs` (judge, describe, search, video scoring, loops, RealTime), `voice` (.mjs, moved from parents), `image` (.mjs, moved from parents), `edit` (edit-list schema, ffmpeg compiler, sampler, Freesound), `cli`, `mcp`. `apps/`: `server` (Hono), `web` (React 19 + Vite PWA). `presets/*.yaml`: cue packs.
+`packages/`: `core` (config, library, ledger, prices, ffmpeg, presets, model registry), `synth` (the Synth tab's pure core: schemas, commands, engine, transport, sing-to-notes, MIDI; server parts in `src/node`), `synth-dsp` (Faust sources, build, audition tools), `prompt` (spec → prompt, lint, rewrite, `generateSmart`), `analysis` (essentia.js + ffmpeg + Python helpers), `labs` (judge, describe, search, video scoring, loops, RealTime), `voice` (.mjs, moved from parents), `image` (.mjs, moved from parents), `edit` (edit-list schema, ffmpeg compiler, sampler, Freesound), `cli`, `mcp`. `apps/`: `server` (Hono), `web` (React 19 + Vite PWA). `presets/*.yaml`: cue packs.
 
 ## Rules
 
@@ -48,4 +48,7 @@ Guidance for Claude Code in this repository.
 - Voice and image work for the parents repo follows its `CLAUDE.md` guardrails: family likenesses only with `store: false`, never clone a relative's voice or face, never commit `story/refs/`.
 - The edit list (`packages/edit/src/schema.ts`) is the single source of truth for arrangements; add an effect there and in `effectFilter`, with a render test.
 - Preset YAML: quote any title or brief containing `": "`. Run `studio lint` on new cues; no artist names.
+- **Synth work is coordinated:** the main session plans, reviews, tests and merges; two Sonnet workers implement in their own git worktrees, inside the file ownership in `docs/synth/PLAN.md`. Only the coordinator changes `packages/synth/src/schema/**` and `commands.ts`.
+- **One heavy job at a time on the phone:** run tests, typecheck, builds and Faust compiles as `flock /root/projects/.heavy.lock <command>`.
+- **Licences:** shipped code stays permissive. GPL code goes only into `packages/*-gpl/` packs or separate helper processes, and every module and asset records its licence.
 - The user runs GitHub pushes.
