@@ -154,16 +154,19 @@ Find what we have **missed or could do better**, across the whole plan and the r
 4. **Upgrades and enhancements:** libraries, techniques or features that fit the constraints in §3 and the vision in §1, including better use of Lyria (RealTime, Lyria → MIDI, stems), sound quality, workflow, and the MCP/CLI side.
 5. **Order and scope:** milestones that should be split, merged, reordered or cut; the smallest path to each of the three first results.
 6. **Anything that contradicts** a constraint in §3 or a decision in §4. Say so if you think a decision is wrong, with evidence.
+7. **Killer features we haven't thought of:** a few bold upgrades that would make this a real **AI-integrated DAW that produces high-quality, release-grade music**, not a toy. Think about what only this combination can do (Lyria + Gemini judge/describe + DSP analysis + local synth engine + one library + MCP, so Claude and Codex can drive the studio). For each one, give the user value, a rough design on our stack, and the cost in effort and in API money.
+8. **New ways to use Lyria:** integrations beyond "generate a take, drop it in as an audio block". For example: RealTime steered by the song's own sections or macros, prompts made from the arrangement, Lyria as a texture or fill generator locked to the grid, call-and-response with the local synths, using takes as sample sources, iterating with the judge. Check them against what LABS.md says Lyria can and can't do (weak adherence, length not controllable by prompt, no pseudo-stems), and say which ideas survive those limits.
+9. **Sound quality:** what stands between the current design and professional-sounding output (mixing and mastering chain, loudness targets, oversampling, dither, sample-rate handling, reference-track matching), and the cheapest steps on this phone.
 
 **Output format:** one Markdown report.
 - **Top 10**: the ten most valuable points, ranked.
-- **Then sections 1–6**, one entry per finding, each with:
+- **Then sections 1–9**, one entry per finding, each with:
   - **What:** the gap or idea, one or two sentences.
   - **Why it matters:** the concrete failure or benefit.
   - **Where:** the file or section it touches.
   - **Suggestion:** what to do, sized S/M/L.
   - **Confidence:** high/medium/low. Mark guesses as guesses and cite files or sources for claims.
-- Skip generic advice that ignores the constraints. Twenty sharp findings beat a hundred vague ones.
+- Skip generic advice that ignores the constraints. Twenty to thirty sharp findings beat a hundred vague ones; for sections 7–8 aim for 3–6 strong ideas each.
 
 ### How to run this review
 
