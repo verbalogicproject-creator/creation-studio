@@ -1,0 +1,291 @@
+{
+    "name": "Kick",
+    "filename": "kick",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/envelopes.lib",
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/noises.lib",
+        "/usr/share/faust/filters.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 156,
+    "inputs": 0,
+    "outputs": 2,
+    "meta": [
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "envelopes.lib/ar:author": "Yann Orlarey, Stéphane Letz"
+        },
+        {
+            "envelopes.lib/author": "GRAME"
+        },
+        {
+            "envelopes.lib/copyright": "GRAME"
+        },
+        {
+            "envelopes.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "envelopes.lib/name": "Faust Envelope Library"
+        },
+        {
+            "envelopes.lib/version": "1.3.0"
+        },
+        {
+            "filename": "kick"
+        },
+        {
+            "filters.lib/bandpass0_bandstop1:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/bandpass0_bandstop1:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/bandpass0_bandstop1:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/bandpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/bandpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/bandpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/fir:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/fir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/fir:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/iir:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/iir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/iir:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/name": "Faust Filters Library"
+        },
+        {
+            "filters.lib/tf1sb:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf1sb:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf1sb:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/tf2:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf2:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf2:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/version": "1.9.0"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "Kick"
+        },
+        {
+            "noises.lib/name": "Faust Noise Generator Library"
+        },
+        {
+            "noises.lib/version": "1.6.0"
+        },
+        {
+            "options": "[midi:on][nvoices:2]"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "version": "0.1.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "Kick",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "click",
+                    "varname": "fHslider7",
+                    "shortname": "click",
+                    "address": "/Kick/click",
+                    "index": 116,
+                    "init": 0.35,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay",
+                    "varname": "fHslider6",
+                    "shortname": "decay",
+                    "address": "/Kick/decay",
+                    "index": 80,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.32,
+                    "min": 0.05,
+                    "max": 2,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "drive",
+                    "varname": "fHslider2",
+                    "shortname": "drive",
+                    "address": "/Kick/drive",
+                    "index": 8,
+                    "init": 2,
+                    "min": 1,
+                    "max": 12,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "gain",
+                    "varname": "fHslider0",
+                    "shortname": "gain",
+                    "address": "/Kick/gain",
+                    "index": 0,
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "gate",
+                    "varname": "fButton0",
+                    "shortname": "gate",
+                    "address": "/Kick/gate",
+                    "index": 12
+                },
+                {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider1",
+                    "shortname": "level",
+                    "address": "/Kick/level",
+                    "index": 4,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -3,
+                    "min": -40,
+                    "max": 6,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch_amount",
+                    "varname": "fHslider4",
+                    "shortname": "pitch_amount",
+                    "address": "/Kick/pitch_amount",
+                    "index": 40,
+                    "meta": [
+                        {
+                            "unit": "st"
+                        }
+                    ],
+                    "init": 40,
+                    "min": 0,
+                    "max": 72,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch_decay",
+                    "varname": "fHslider5",
+                    "shortname": "pitch_decay",
+                    "address": "/Kick/pitch_decay",
+                    "index": 60,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.04,
+                    "min": 0.003,
+                    "max": 0.3,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tune",
+                    "varname": "fHslider3",
+                    "shortname": "tune",
+                    "address": "/Kick/tune",
+                    "index": 36,
+                    "meta": [
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 48,
+                    "min": 30,
+                    "max": 90,
+                    "step": 0.1
+                }
+            ]
+        }
+    ]
+}

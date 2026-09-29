@@ -1,0 +1,19 @@
+{
+  "identifier": "studio.synth.kick",
+  "name": "Kick",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": true,
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module.wasm",
+  "sharedMeta": "dsp-meta.json",
+  "faustMeta": {
+    "poly": true,
+    "voices": 2
+  },
+  "sourceHash": "3a3cfaac986680d5"
+}
