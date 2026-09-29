@@ -69,10 +69,10 @@
                 {
                     "type": "hslider",
                     "label": "bpm",
-                    "varname": "fHslider4",
+                    "varname": "fHslider3",
                     "shortname": "bpm",
                     "address": "/Delay/bpm",
-                    "index": 64,
+                    "index": 56,
                     "meta": [
                         {
                             "unit": "BPM"
@@ -179,10 +179,10 @@
                 {
                     "type": "hslider",
                     "label": "time_ms",
-                    "varname": "fHslider3",
+                    "varname": "fHslider4",
                     "shortname": "time_ms",
                     "address": "/Delay/time_ms",
-                    "index": 56,
+                    "index": 64,
                     "meta": [
                         {
                             "unit": "ms"

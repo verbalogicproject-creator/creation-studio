@@ -11,10 +11,10 @@
 //
 // Why this form. Only k changes with a gain knob, and k glides per sample, so a gain never clicks and
 // no coefficient is recomputed per sample. The corner frequencies set the filter coefficient g =
-// tan(pi f / fs) at control rate (once per block); the TPT form tolerates that. With all three gains
+// tan(pi f / fs) at control rate (once per block) and glides per sample, so moving a corner is smooth. With all three gains
 // at 0 dB, k is exactly 0 and the output is the input bit for bit (x + 0 * band = x).
 declare name "EQ3";
-declare version "0.1.0";
+declare version "0.1.1";
 import("stdfaust.lib");
 
 // Parameter glide (see kick.dsp). On the first sample after init the pole is 0, so a fresh instance
@@ -44,15 +44,16 @@ with {
     s2n = g * bp + lp;
   };
 };
-warp(f) = tan(ma.PI * min(0.45 * ma.SR, f) / ma.SR); // once per block: f is a slider
+warp(f) = glide(tan(ma.PI * min(0.45 * ma.SR, f) / ma.SR)); // tan once per block (f is a slider), then the coefficient glides so a moved corner never steps
 
+gLow = warp(lowF); gMid = warp(midF); gHigh = warp(highF);
 RSHELF = 0.7071;
 RMID = 0.714; // Q = 0.7
 channel(x) = x + kLow * lp1 + kMid * (2 * RMID * bp2) + kHigh * hp3
 with {
-  lp1 = x : svf(warp(lowF), RSHELF) : (!, !, _);
-  bp2 = x : svf(warp(midF), RMID) : (!, _, !);
-  hp3 = x : svf(warp(highF), RSHELF) : (_, !, !);
+  lp1 = x : svf(gLow, RSHELF) : (!, !, _);
+  bp2 = x : svf(gMid, RMID) : (!, _, !);
+  hp3 = x : svf(gHigh, RSHELF) : (_, !, !);
 };
 
 process = channel, channel;

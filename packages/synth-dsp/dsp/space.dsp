@@ -19,7 +19,9 @@ tSm = 0.015;
 pole = ba.tau2pole(tSm) * (1 - first);
 glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
 
-predelay = glide(hslider("predelay[unit:ms]", 20, 0, 200, 1));
+// The pre-delay glides slowly (60 ms): a moved read point shifts the pitch of what passes while it moves.
+polePre = ba.tau2pole(0.06) * (1 - first);
+predelay = loop ~ _ with { loop(y) = x + polePre * (y - x); } with { x = hslider("predelay[unit:ms]", 20, 0, 200, 1); };
 decay = hslider("decay[unit:s][scale:log]", 2.5, 0.2, 30, 0.1);
 size = hslider("size", 1.2, 0.5, 3, 0.01);
 damping = hslider("damping", 0.3, 0, 1, 0.01);

@@ -23,7 +23,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 2393384,
+    "size": 2393388,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -249,7 +249,7 @@
                     "varname": "fHslider6",
                     "shortname": "decay",
                     "address": "/Space/decay",
-                    "index": 1655712,
+                    "index": 1655716,
                     "meta": [
                         {
                             "scale": "log"
@@ -269,7 +269,7 @@
                     "varname": "fHslider8",
                     "shortname": "diffusion",
                     "address": "/Space/diffusion",
-                    "index": 1860716,
+                    "index": 1860720,
                     "init": 0.8,
                     "min": 0,
                     "max": 1,
@@ -281,7 +281,7 @@
                     "varname": "fHslider7",
                     "shortname": "hf_decay",
                     "address": "/Space/hf_decay",
-                    "index": 1655716,
+                    "index": 1655720,
                     "init": 0.7,
                     "min": 0.05,
                     "max": 1,
@@ -293,7 +293,7 @@
                     "varname": "fHslider9",
                     "shortname": "level",
                     "address": "/Space/level",
-                    "index": 2385176,
+                    "index": 2385180,
                     "meta": [
                         {
                             "unit": "dB"
@@ -310,7 +310,7 @@
                     "varname": "fHslider5",
                     "shortname": "low_cut",
                     "address": "/Space/low_cut",
-                    "index": 1590164,
+                    "index": 1590168,
                     "meta": [
                         {
                             "scale": "log"

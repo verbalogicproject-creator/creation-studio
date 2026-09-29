@@ -133,7 +133,10 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
       const bus = busBuf.get(s.bus);
       if (bus === undefined) throw new CompileError(`Channel ${c.id} sends to ${s.bus}, which doesn't exist.`);
       // Post-fader sends follow the fader's level as set in the song; pre-fader sends ignore it.
-      units.push({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: s.levelDb + (s.pre ? 0 : c.volDb), mute: c.mute || (soloed && !c.solo) });
+      // A send switched off (`on: false`, a field the schema does not have yet) keeps its level in the song
+      // and compiles to silence (-96 dB is a gain of 0), so switching it on again restores the level.
+      const off = (s as { on?: boolean }).on === false;
+      units.push({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: off ? -96 : s.levelDb + (s.pre ? 0 : c.volDb), mute: c.mute || (soloed && !c.solo) });
     }
     if (c.duckFrom) ducks.push({ strip, from: c.duckFrom.channel, depthDb: c.duckFrom.depthDb, attackMs: c.duckFrom.attackMs, releaseMs: c.duckFrom.releaseMs });
     channels[c.id] = { instrument: b.instrumentKey, strip, latency: b.latency };
@@ -164,7 +167,9 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
   return {
     program: { buffers, units, output, params },
     types: [...types],
-    channels, buses, master: "master/strip", ducks, latency: maxLatency,
+    // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
+    // export can start the file at the beat.
+    channels, buses, master: "master/strip", ducks, latency: maxLatency + master.latency,
   };
 }
 

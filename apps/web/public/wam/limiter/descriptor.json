@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "d19b54d7a8d8752f",
+  "sourceHash": "932e8da3af57b41a",
   "imports": [
     "_expf",
     "_powf"
@@ -139,14 +139,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 0.391,
+    "percentOfCore": 0.258,
     "per": "instance",
     "runs": [
-      0.451,
-      0.289,
-      0.452,
-      0.291,
-      0.391
+      0.331,
+      0.434,
+      0.258,
+      0.009,
+      0.254
     ],
     "seconds": 20,
     "sampleRate": 48000,

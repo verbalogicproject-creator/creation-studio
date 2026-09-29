@@ -29,7 +29,8 @@ tSm = 0.010;
 pole = ba.tau2pole(tSm) * (1 - first);
 glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
 
-ceiling = glide(hslider("ceiling[unit:dB]", -1, -12, 0, 0.1) : ba.db2linear);
+// The working ceiling is 0.9999 of the setting (0.0009 dB), a margin for float rounding in the moving average.
+ceiling = glide(hslider("ceiling[unit:dB]", -1, -12, 0, 0.1) : ba.db2linear) * 0.9999;
 releasePole = ba.tau2pole(hslider("release[unit:ms]", 100, 10, 1000, 1) * 0.001);
 
 LA = 96;
@@ -49,7 +50,7 @@ with {
   zeros = loop ~ _ with { loop(c) = select2(h == 0, 0, min(1000000, c + 1)); };
   s = loop ~ _ with { loop(y) = select2(zeros >= LA + 1, y + h - h@LA, 0); };
   g = 1 - s / LA;
-  gfRaw = loop ~ _ with { loop(p) = min(1, min(g, p + (1 - p) * (1 - releasePole))); };
+  gfRaw = loop ~ _ with { loop(p) = min(1, min(g, select2(first, p, 1) + (1 - select2(first, p, 1)) * (1 - releasePole))); };
   gf = gfRaw <: (_, (1 - _ : hbargraph("reduction", 0, 1))) : attach;
 };
 

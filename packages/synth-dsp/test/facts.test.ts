@@ -123,7 +123,7 @@ const meta = (id: string): FaustMetaJson => JSON.parse(fs.readFileSync(path.join
 const wasm = (id: string) => fs.readFileSync(path.join(wamDir, id, read(id).sharedModule));
 
 describe("committed descriptor.json", () => {
-  it("covers the four modules", () => expect(ids.sort()).toEqual(["kick", "psybass", "psybass-moog", "zita"]));
+  it("covers every module", () => expect(ids.sort()).toEqual(["comp", "delay", "eq3", "kick", "limiter", "psybass", "psybass-moog", "space", "zita"]));
 
   for (const id of ids) {
     describe(id, () => {
@@ -155,7 +155,7 @@ describe("committed descriptor.json", () => {
 
       it("lists the parameters the compiled module exposes", () => {
         expect(d.parameters).toEqual(JSON.parse(JSON.stringify(parameterList(meta(id)))));
-        expect(d.parameters.length).toBeGreaterThan(3);
+        expect(d.parameters.length).toBeGreaterThanOrEqual(3);
         for (const p of d.parameters) {
           expect(p.address).toMatch(/^\/\w+\/\w+$/);
           expect(p.min, p.address).toBeLessThanOrEqual(p.default);
@@ -198,7 +198,7 @@ describe("committed descriptor.json", () => {
 
   it("is read by `studio licence-audit` under the field name it expects", () => {
     const items = collectModules(path.resolve(wamDir, "../../../.."));
-    expect(items.map((i) => i.name).sort()).toEqual(["kick", "psybass", "psybass-moog", "zita"]);
+    expect(items.map((i) => i.name).sort()).toEqual(["comp", "delay", "eq3", "kick", "limiter", "psybass", "psybass-moog", "space", "zita"]);
     for (const i of items) {
       expect(i.licence, i.name).toBe(read(i.name).licence);
       expect(classify(i.licence)).not.toBe("gpl");

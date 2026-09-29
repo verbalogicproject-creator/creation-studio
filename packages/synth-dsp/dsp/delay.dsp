@@ -37,7 +37,7 @@ level = glide(hslider("level[unit:dB]", 0, -40, 6, 0.1) : ba.db2linear);
 beats = (sync == 1) * 1 + (sync == 2) * 1.5 + (sync == 3) * 0.5 + (sync == 4) * 0.75 + (sync == 5) * 0.25
   + (sync == 6) * 0.375 + (sync == 7) * (1 / 3) + (sync == 8) * (2 / 3) + (sync == 9) * 2 + (sync == 10) * (1 / 6);
 MAXD = 2 * ma.SR; // 2 s
-target = max(64, min(MAXD, select2(sync == 0, timeMs * 0.001 * ma.SR, beats * 60 / bpm * ma.SR)));
+target = max(64, min(MAXD, select2(sync == 0, beats * 60 / bpm * ma.SR, timeMs * 0.001 * ma.SR)));
 
 // Two taps and the weight between them.
 change = target != target';

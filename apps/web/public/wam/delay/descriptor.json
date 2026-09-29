@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "d1f470873884960e",
+  "sourceHash": "dbb881d0090c9ded",
   "imports": [
     "_expf",
     "_powf",
@@ -26,7 +26,7 @@
     "_tanf": "control rate: the coefficients of the two feedback filters, once per block each"
   },
   "latency": 0,
-  "latencyMethod": "effect with no dry path: recorded as 0. Its echo time is the effect, not latency. Heard with {\"sync\":0,\"time_ms\":5} at frame 64 after a unit impulse",
+  "latencyMethod": "effect with no dry path: recorded as 0. Its echo time is the effect, not latency. Heard with {\"sync\":0,\"time_ms\":5} at frame 240 after a unit impulse",
   "parameters": [
     {
       "address": "/Delay/bpm",
@@ -38,7 +38,7 @@
       "step": 0.01,
       "unit": "BPM",
       "curve": "lin",
-      "index": 64
+      "index": 56
     },
     {
       "address": "/Delay/fb_highpass",
@@ -119,7 +119,7 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "lin",
-      "index": 56
+      "index": 64
     }
   ],
   "licence": "LicenseRef-STK-4.3",
@@ -213,14 +213,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 0.478,
+    "percentOfCore": 0.47,
     "per": "instance",
     "runs": [
-      0.562,
-      0.478,
-      0.475,
-      0.424,
-      0.729
+      0.463,
+      0.47,
+      -0.032,
+      0.512,
+      0.527
     ],
     "seconds": 20,
     "sampleRate": 48000,

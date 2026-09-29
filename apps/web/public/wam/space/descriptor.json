@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "92c8a727a9b5429e",
+  "sourceHash": "ce70c2f8074af0ee",
   "imports": [
     "_cosf",
     "_expf",
@@ -53,7 +53,7 @@
       "step": 0.1,
       "unit": "s",
       "curve": "log",
-      "index": 1655712
+      "index": 1655716
     },
     {
       "address": "/Space/diffusion",
@@ -64,7 +64,7 @@
       "default": 0.8,
       "step": 0.01,
       "curve": "lin",
-      "index": 1860716
+      "index": 1860720
     },
     {
       "address": "/Space/hf_decay",
@@ -75,7 +75,7 @@
       "default": 0.7,
       "step": 0.01,
       "curve": "lin",
-      "index": 1655716
+      "index": 1655720
     },
     {
       "address": "/Space/level",
@@ -87,7 +87,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 2385176
+      "index": 2385180
     },
     {
       "address": "/Space/low_cut",
@@ -99,7 +99,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 1590164
+      "index": 1590168
     },
     {
       "address": "/Space/mod_depth",
@@ -238,14 +238,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 5.286,
+    "percentOfCore": 5.386,
     "per": "instance",
     "runs": [
-      5.493,
-      5.394,
-      5.275,
-      5.286,
-      5.276
+      5.152,
+      3.526,
+      14.447,
+      5.753,
+      5.386
     ],
     "seconds": 20,
     "sampleRate": 48000,
