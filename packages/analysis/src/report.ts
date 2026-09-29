@@ -19,7 +19,7 @@ async function scanPcm(file: string, channels: number, onFrame: (bytes: Buffer, 
     child.once("close", (code) => code === 0 ? resolve() : reject(new Error(`ffmpeg PCM decode failed: ${Buffer.concat(errors).toString("utf8")}`)));
   });
   const frameBytes = channels * 4;
-  let pending = Buffer.alloc(0);
+  let pending: Buffer<ArrayBufferLike> = Buffer.alloc(0);
   try {
     for await (const chunk of child.stdout) {
       const bytes = pending.length ? Buffer.concat([pending, chunk as Buffer]) : chunk as Buffer;
