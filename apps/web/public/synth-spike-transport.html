@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transport Test</title>
+<style>
+  :root { --slate: #33404a; --deep: #2a353d; --alu: #c5cbcf; --text: #e9ecee; --dim: #a9b4bc; --amber: #f2b33d; --tally: #e0452b; --ok: #6cc17e; }
+  body { background: var(--slate); color: var(--text); font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 640px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } p { color: var(--dim); margin: 0 0 12px; }
+  fieldset { border: 1px solid var(--deep); border-radius: 8px; margin: 0 0 12px; padding: 10px 12px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--deep); background: var(--alu); color: #1f2a33; margin: 4px 4px 4px 0; min-height: 44px; }
+  button.tally { background: var(--tally); color: #fff; }
+  label { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  input[type=range] { flex: 1; min-height: 44px; }
+  pre { background: var(--deep); padding: 10px; border-radius: 8px; font-size: 12.5px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Transport test (M2b)</h1>
+<p>A 16-bar psy loop through the new engine: kick, rolling bass with a duck, reverb on the master. Render-ahead in a Worker, the audio thread only copies.</p>
+<fieldset><legend>Transport</legend>
+  <button id="start">Start audio</button>
+  <button id="play">Play</button><button id="stop">Stop</button>
+  <button id="seek0">To bar 1</button><button id="seek8">To bar 3</button>
+  <button id="panic" class="tally">Panic</button>
+</fieldset>
+<fieldset><legend>Live controls (touching one shortens the buffer)</legend>
+  <label>Bass cutoff <input id="cutoff" type="range" min="80" max="4000" value="300"></label>
+  <label>Master <input id="master" type="range" min="0" max="100" value="80"></label>
+  <label>Kick decay <input id="decay" type="range" min="50" max="500" value="120"></label>
+</fieldset>
+<pre id="stats">Tap "Start audio" (Chrome needs one tap before sound).</pre>
+<script type="module">
+import { Song, psyPattern } from "/wam/_runtime/synth-core.js";
+import { createTransport } from "/wam/_runtime/transport.js";
+
+const $ = (id) => document.getElementById(id);
+const inst = (type, params = {}) => ({ nodes: [{ id: "inst", module: { id: type, version: "0.1.0" }, state: { params, data: {} } }] });
+const p = psyPattern({ idPrefix: "p", bars: 1 });
+const song = Song.parse({
+  schemaVersion: 1, id: "transport-test", title: "Transport test", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 145 }],
+  channels: [
+    { id: "kick", name: "Kick", kind: "instrument", instrument: inst("kick", { decay: 0.12 }) },
+    { id: "bass", name: "Bass", kind: "instrument", instrument: inst("psybass"), volDb: -3, duckFrom: { channel: "kick", depthDb: 3 } },
+  ],
+  master: { inserts: { nodes: [{ id: "verb", module: { id: "zita", version: "0.1.0" }, state: { params: { wet: 0.12 }, data: {} } }] } },
+  patterns: [{ id: "roll", kind: "midi", name: "Roll", lengthBeats: 4, notes: { kick: p.kick, bass: p.bass } }],
+  lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "roll", start: 0, length: 64 }] }],
+  loop: { enabled: true, start: 0, end: 64 },
+});
+
+let t, slots = {};
+window.transportTest = { get t() { return t; }, song };
+$("start").onclick = async () => {
+  try {
+    const ctx = new AudioContext({ sampleRate: 48000, latencyHint: "playback" });
+    await ctx.resume();
+    t = await createTransport(ctx, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href, aheadMs: 400, activeAheadMs: 100 });
+    slots.cutoff = t.bind(t.keys.channels.bass.instrument, "cutoff");
+    slots.decay = t.bind(t.keys.channels.kick.instrument, "decay");
+    $("start").disabled = true;
+    setInterval(() => ($("stats").textContent = JSON.stringify({ beat: +t.position().toFixed(2), ...t.stats() }, null, 1)), 250);
+  } catch (e) { $("stats").textContent = "Error: " + e.message; }
+};
+$("play").onclick = () => t?.play();
+$("stop").onclick = () => t?.stop();
+$("seek0").onclick = () => t?.seek(0);
+$("seek8").onclick = () => t?.seek(8);
+$("panic").onclick = () => t?.panic();
+for (const id of ["cutoff", "master", "decay"]) {
+  const el = $(id);
+  el.addEventListener("pointerdown", () => t?.touch(true));
+  el.addEventListener("pointerup", () => t?.touch(false));
+  el.addEventListener("input", () => {
+    if (!t) return;
+    if (id === "master") t.setMaster(el.value / 100);
+    else t.setParam(slots[id], id === "decay" ? el.value / 1000 : +el.value);
+  });
+}
+</script>
+</body>
+</html>

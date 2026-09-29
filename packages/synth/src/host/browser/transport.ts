@@ -82,7 +82,12 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     /** While the user touches a control, render closer to the playhead so changes are heard sooner. */
     touch: (active: boolean) => Atomics.store(v.flags, FLAG.AHEAD_FRAMES, active ? activeFrames : aheadFrames),
     setMaster: (gain: number) => { v.master[0] = gain; },
-    panic: () => Atomics.add(v.flags, FLAG.PANIC, 1),
+    /** Silence now: stop, drop the buffered audio, and restart the engine (voices, tails) at the playhead. */
+    panic() {
+      Atomics.store(v.flags, FLAG.PLAYING, 0);
+      Atomics.add(v.flags, FLAG.PANIC, 1);
+      worker.postMessage({ type: "seek", beat: this.position() });
+    },
     /** The beat the listener hears now. */
     position: () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0)),
     stats() {
