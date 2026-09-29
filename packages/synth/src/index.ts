@@ -1,0 +1,10 @@
+// @creation-studio/synth: the Synth tab's pure core (no DOM, no audio), shared by the web
+// app, the render Workers, the server, the CLI and MCP.
+export * from "./core/notes.ts";
+export * from "./core/ahdsr.ts";
+export * from "./core/duck.ts";
+export * from "./core/patterns/psy.ts";
+export * from "./core/schedule.ts";
+export * from "./core/scale.ts";
+export * from "./core/wav.ts";
+export * from "./rng.ts";

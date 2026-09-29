@@ -1,0 +1,7 @@
+@creation-studio/synth
+
+Files marked "Ported from SAG-synth" are derived from SAG-synth
+(https://github.com/verbalogicproject-creator/SAG-synth),
+Copyright 2026 Eyal Nof, licensed under the Apache License, Version 2.0:
+http://www.apache.org/licenses/LICENSE-2.0
+Each such file says what was changed.
