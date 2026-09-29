@@ -39,6 +39,11 @@ export function database(): DatabaseSync {
       embedding BLOB
     );
     CREATE INDEX IF NOT EXISTS assets_project ON assets(project, cue);
+    CREATE TABLE IF NOT EXISTS derived_cache (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS ledger (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       at TEXT NOT NULL,

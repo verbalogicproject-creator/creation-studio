@@ -22,18 +22,25 @@ export default function Library() {
   const [msg, setMsg] = useState('')
   const [bySound, setBySound] = useState(false)
   const [like, setLike] = useState<Asset | null>(null)
+  const [pending, setPending] = useState<{ takes: number; usd: number } | null>(null)
+  const [indexing, setIndexing] = useState(0)
 
   useEffect(() => {
     const t = setTimeout(() => {
+      const bySoundRun = (query: { q?: string; like?: string }) =>
+        api.find({ ...query, ...(indexing ? { index: '1' as const } : {}) }).then((r) => {
+          setPending(r.pending)
+          return r.results.map((x) => x.asset).filter(Boolean)
+        })
       const run = like
-        ? api.find({ like: like.id }).then((r) => r.map((x) => x.asset).filter(Boolean))
+        ? bySoundRun({ like: like.id })
         : bySound && q.trim()
-          ? api.find({ q }).then((r) => r.map((x) => x.asset).filter(Boolean))
+          ? bySoundRun({ q })
           : api.assets({ q, ...(kept ? { favorite: '1' } : {}) })
       run.then(setAssets).catch((e) => setMsg(e.message))
     }, bySound ? 600 : 200)
     return () => clearTimeout(t)
-  }, [q, kept, bySound, like])
+  }, [q, kept, bySound, like, indexing])
 
   const doExport = async () => {
     if (!exporting) return
@@ -57,6 +64,12 @@ export default function Library() {
         <button className="chip" aria-pressed={bySound} onClick={() => setBySound(!bySound)} title="Search by what the music sounds like">By sound</button>
       </div>
       {like && <p className="notice">Takes that sound like "{like.title}". <button className="btn ghost small" onClick={() => setLike(null)}>Show everything</button></p>}
+      {(bySound || like) && pending && pending.takes > 0 && (
+        <p className="notice">
+          {pending.takes} newer {pending.takes === 1 ? 'take isn’t' : 'takes aren’t'} in the sound search yet.{' '}
+          <button className="btn ghost small" onClick={() => setIndexing(indexing + 1)}>Add them (about ${pending.usd.toFixed(2)})</button>
+        </p>
+      )}
 
       {msg && <p className="notice">{msg}</p>}
 

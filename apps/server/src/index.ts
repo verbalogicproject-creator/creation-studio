@@ -13,7 +13,7 @@ import {
   dataDir, MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@creation-studio/prompt";
-import { describe as describeTake, indexLibrary, judge, revisePrompt, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
+import { describe as describeTake, indexLibrary, judge, pendingIndex, revisePrompt, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 import { credits, deleteProject, getProject, importSfx, listProjects, newProject, redo, render, saveProject, searchSfx, slices, undo, type Project } from "@creation-studio/edit";
 import { jobStream, startJob } from "./jobs.ts";
 import { realtimeSocket } from "./realtime.ts";
@@ -192,10 +192,12 @@ app.get("/api/assets/:id/files/:name", (c) => {
   return new Response(fs.createReadStream(f) as never, { headers: { "Content-Type": type, "Content-Disposition": f.endsWith(".mid") ? `attachment; filename="${path.basename(f)}"` : "inline" } });
 });
 app.post("/api/labs/describe", async (c) => c.json(await describeTake((await c.req.json<{ id: string }>()).id)));
+// Searching never indexes on its own: embedding new takes is paid, so the page asks first (index=1).
 app.get("/api/labs/find", async (c) => {
-  await indexLibrary();
   const q = c.req.query();
-  return c.json(await semanticSearch({ text: q.q, like: q.like }, Number(q.limit ?? 12)));
+  if (q.index === "1") await indexLibrary();
+  const results = q.q || q.like ? await semanticSearch({ text: q.q, like: q.like }, Number(q.limit ?? 12)) : [];
+  return c.json({ results, pending: pendingIndex() });
 });
 
 // Narration panel API for projects (the story app's dev server proxies /__narration here).

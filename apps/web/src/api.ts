@@ -52,7 +52,7 @@ export const api = {
   cost: () => call<Ledger>('/cost'),
   judge: (b: { ids: string[]; brief: string; prompt?: string; model?: string; takes?: number }) => call<JudgeResult>('/labs/judge', { method: 'POST', json: b }),
   describe: (id: string) => call<Description>('/labs/describe', { method: 'POST', json: { id } }),
-  find: (q: { q?: string; like?: string }) => call<{ id: string; score: number; asset: Asset }[]>(`/labs/find?${new URLSearchParams(q as Record<string, string>)}`),
+  find: (q: { q?: string; like?: string; index?: '1' }) => call<{ results: { id: string; score: number; asset: Asset }[]; pending: { takes: number; usd: number } }>(`/labs/find?${new URLSearchParams(q as Record<string, string>)}`),
   smartLoop: (id: string, pick = 0) => call<{ method: 'section' | 'crossfade'; chosen?: { start: number; end: number; score: number }; seconds?: number; candidates: { start: number; end: number; score: number }[]; url: string; file: string }>('/labs/loop', { method: 'POST', json: { id, pick } }),
   midi: (id: string) => call<{ notes: number; midiKey: string; dspKey: string | null; agree: boolean | null; url: string }>('/labs/midi', { method: 'POST', json: { id } }),
   exportFile: (id: string, b: { file: string; to: string; profile: string }) => call<{ file: string; lufs: number; duration: number }>(`/assets/${id}/export-file`, { method: 'POST', json: b }),

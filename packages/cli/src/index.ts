@@ -5,8 +5,8 @@ import {
   MODELS, packs, PROFILES, assetPath, updateAsset,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
-import { coverArt, describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe, vary } from "@creation-studio/labs";
-import { duckUnder, record, type Asset } from "@creation-studio/core";
+import { coverArt, describe, indexLibrary, judge, pendingIndex, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe, vary } from "@creation-studio/labs";
+import { duckUnder, type Asset } from "@creation-studio/core";
 import { analyzeAsset, analyzeLibrary } from "@creation-studio/analysis";
 
 const program = new Command().name("studio").description("Creation Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
@@ -151,8 +151,9 @@ program.command("vary").description("A new piece with the same DNA as a take (de
 
 program.command("index").description("Embed takes for search by sound (gemini-embedding-2)").action(async () => out(`Indexed ${await indexLibrary()} new takes.`, {}));
 
-program.command("find").description("Search by words, an image, or 'more like' a take").argument("[text]").option("--image <path>").option("--like <id>").option("-n, --limit <n>", "", "8").action(async (text: string | undefined, o) => {
-  await indexLibrary();
+program.command("find").description("Search by words, an image, or 'more like' a take").argument("[text]").option("--image <path>").option("--like <id>").option("-n, --limit <n>", "", "8").option("--index", "embed new takes first (paid)").action(async (text: string | undefined, o) => {
+  if (o.index) await indexLibrary();
+  else if (pendingIndex().takes) console.error(`${pendingIndex().takes} takes are not indexed (about $${pendingIndex().usd.toFixed(2)}); add --index to include them.`);
   const r = await semanticSearch({ text, image: o.image, like: o.like }, Number(o.limit));
   out(r.map((x) => `${x.score.toFixed(3)}  ${x.id}  ${x.asset?.title}`).join("\n"), r);
 });
@@ -162,23 +163,22 @@ program.command("score-video").description("Music timed to a video's cuts, keyfr
   out(`cuts at ${r.cuts.map((c) => c.toFixed(1)).join(", ")} s\n${r.muxed ?? r.errors.join("\n")}`, r);
 });
 
-program.command("realtime").description("Render Lyria RealTime headlessly into a take").requiredOption("-p, --prompt <text...>", "weighted prompts as 'text:weight'").option("-s, --seconds <n>", "", "30").option("--bpm <n>").option("--density <0-1>").option("--brightness <0-1>").option("--no-drums").option("--title <t>").action(async (o) => {
+program.command("realtime").description("Render Lyria RealTime headlessly into a take (price unknown: needs --yes)").requiredOption("-p, --prompt <text...>", "weighted prompts as 'text:weight'").option("-s, --seconds <n>", "", "30").option("--bpm <n>").option("--density <0-1>").option("--brightness <0-1>").option("--no-drums").option("--title <t>").option("-y, --yes", "confirm the unknown-price render").action(async (o) => {
   const prompts = (o.prompt as string[]).map((p) => { const [t, w] = p.split(":"); return { text: t, weight: Number(w ?? 1) }; });
   const config: Record<string, unknown> = {};
   if (o.bpm) config.bpm = Number(o.bpm);
   if (o.density) config.density = Number(o.density);
   if (o.brightness) config.brightness = Number(o.brightness);
   if (o.drums === false) config.muteDrums = true;
-  const a = await renderRealtime({ prompts, seconds: Number(o.seconds), config, title: o.title });
+  const a = await renderRealtime({ prompts, seconds: Number(o.seconds), config, title: o.title, confirmed: o.yes });
   out(`${a.id}  ${a.duration?.toFixed(1)} s  ${assetPath(a)}`, a);
 });
 
-program.command("bed").description("A long background bed from Lyria RealTime (headless), normalised and looped. Price unknown until checked in Cloud billing").requiredOption("-p, --prompt <text...>", "weighted prompts 'text:weight'").option("-s, --seconds <n>", "", "120").option("--bpm <n>").option("--density <0-1>", "", "0.3").option("--brightness <0-1>", "", "0.4").option("--to <path>", "export into a project folder").option("--profile <p>", "", "bed").option("--title <t>").action(async (o) => {
+program.command("bed").description("A long background bed from Lyria RealTime (headless), normalised and looped. Price unknown until checked in Cloud billing: needs --yes").requiredOption("-p, --prompt <text...>", "weighted prompts 'text:weight'").option("-s, --seconds <n>", "", "120").option("--bpm <n>").option("--density <0-1>", "", "0.3").option("--brightness <0-1>", "", "0.4").option("--to <path>", "export into a project folder").option("--profile <p>", "", "bed").option("--title <t>").option("-y, --yes", "confirm the unknown-price render").action(async (o) => {
   const prompts = (o.prompt as string[]).map((p) => { const [t, w] = p.split(":"); return { text: t, weight: Number(w ?? 1) }; });
   const config: Record<string, unknown> = { density: Number(o.density), brightness: Number(o.brightness), muteDrums: true };
   if (o.bpm) config.bpm = Number(o.bpm);
-  const a = await renderRealtime({ prompts, seconds: Number(o.seconds), config, title: o.title ?? `Bed: ${prompts.map((p) => p.text).join(" + ")}` });
-  record("lyria-realtime-exp", 0, a.id, `bed ${o.seconds} s (price unknown; check Cloud billing)`);
+  const a = await renderRealtime({ prompts, seconds: Number(o.seconds), config, title: o.title ?? `Bed: ${prompts.map((p) => p.text).join(" + ")}`, confirmed: o.yes });
   const exported = o.to ? await exportAsset(a.id, { to: o.to, profile: o.profile, loop: 3 }) : null;
   out(`${a.id}  ${a.duration?.toFixed(0)} s${exported ? `\nexported: ${exported.file} (${exported.lufs} LUFS)` : ""}`, { asset: a, exported });
 });

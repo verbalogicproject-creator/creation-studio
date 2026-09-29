@@ -7,7 +7,7 @@ import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import type { Context } from "hono";
 import type { WSContext, WSEvents } from "hono/ws";
-import { addAsset, geminiKey, pcmToFile } from "@creation-studio/core";
+import { addAsset, geminiKey, pcmToFile, record } from "@creation-studio/core";
 
 type Command =
   | { type: "start"; weightedPrompts: { text: string; weight: number }[]; config?: Record<string, unknown> }
@@ -18,6 +18,9 @@ type Command =
 
 const MAX_RECORD_SECONDS = 300;
 const BYTES_PER_SECOND = 48000 * 2 * 2;
+// RealTime has no published price: every session the user starts is ledgered by its streamed
+// seconds, and a session stops itself after this long (STUDIO_REALTIME_SESSION_MAX_S).
+const MAX_SESSION_SECONDS = Number(process.env.STUDIO_REALTIME_SESSION_MAX_S ?? 1800);
 
 export function realtimeSocket(_c: Context): WSEvents {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -27,7 +30,22 @@ export function realtimeSocket(_c: Context): WSEvents {
   let recordMeta: { title?: string; project?: string; prompts?: unknown; config?: unknown } = {};
   let lastPrompts: unknown = null;
   let lastConfig: unknown = null;
+  let streamedBytes = 0;
   const send = (ws: WSContext, msg: unknown) => ws.send(JSON.stringify(msg));
+
+  function endSession() {
+    if (!session) return;
+    try {
+      session.stop();
+      session.close();
+    } catch {
+      /* already closed */
+    }
+    session = undefined;
+    const seconds = Math.round(streamedBytes / BYTES_PER_SECOND);
+    if (seconds > 0) record("lyria-realtime-exp", 0, undefined, `RealTime console ${seconds} s (price unknown)`);
+    streamedBytes = 0;
+  }
 
   async function finishRecording(ws: WSContext) {
     if (!recording) return;
@@ -58,6 +76,7 @@ export function realtimeSocket(_c: Context): WSEvents {
       }
       try {
         if (cmd.type === "start") {
+          endSession();
           const ai = new GoogleGenAI({ apiKey: geminiKey(), apiVersion: "v1alpha" });
           session = await ai.live.music.connect({
             model: "models/lyria-realtime-exp",
@@ -69,6 +88,14 @@ export function realtimeSocket(_c: Context): WSEvents {
                 for (const chunk of m.serverContent?.audioChunks ?? []) {
                   const pcm = Buffer.from(chunk.data, "base64");
                   ws.send(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength) as never);
+                  streamedBytes += pcm.length;
+                  if (streamedBytes >= MAX_SESSION_SECONDS * BYTES_PER_SECOND) {
+                    void finishRecording(ws).then(() => {
+                      endSession();
+                      send(ws, { type: "error", message: `Stopped after ${MAX_SESSION_SECONDS / 60} minutes (STUDIO_REALTIME_SESSION_MAX_S), because RealTime has no published price.` });
+                    });
+                    return;
+                  }
                   if (recording) {
                     recording.push(pcm);
                     recordBytes += pcm.length;
@@ -100,9 +127,7 @@ export function realtimeSocket(_c: Context): WSEvents {
         else if (cmd.type === "pause") session.pause();
         else if (cmd.type === "stop") {
           await finishRecording(ws);
-          session.stop();
-          session.close();
-          session = undefined;
+          endSession();
         } else if (cmd.type === "record") {
           if (cmd.on) {
             recording = [];
@@ -117,11 +142,7 @@ export function realtimeSocket(_c: Context): WSEvents {
     },
     onClose() {
       recording = null;
-      try {
-        session?.close();
-      } catch {
-        /* already closed */
-      }
+      endSession();
     },
   };
 }

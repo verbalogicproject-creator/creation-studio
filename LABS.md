@@ -32,6 +32,7 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
   - Lyria drifts from specs.
   - Gemini is good at **qualitative** judgement (mood, defects, "fits the brief") but unreliable at **numbers** (key, BPM).
 - **Upgrade:** a closed loop. Generate N, then measure key and BPM **deterministically** with DSP (essentia.js: key, BPM, onsets), then let Gemini judge only the qualities, then auto-pick or auto-retry. Or have Gemini listen 3 times and take the majority.
+- **Superseded (2026-09-29):** the "auto-retry" part. The rule is now "judge only, I decide": judging never triggers a new generation, and every paid call needs the user's click (CLAUDE.md, §20).
 
 ## 6. Gemini as judge finds real, fixable defects
 
@@ -57,6 +58,18 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
 ## 10. `store: false` works on Lyria
 
 - **Found:** Lyria accepts `store: false` in the Interactions API, so prompts, reference images and results aren't kept. It's now the default for every music call.
+- **Limit (Astra review F17, 2026-09-29):** `store: false` is an Interactions API setting, not a property of every call. What each endpoint the studio uses actually offers:
+
+| Endpoint | Used for | `store: false` | Sensitive media (family, the user's voice) |
+|---|---|---|---|
+| Interactions (`genai().interactions.create`) | Lyria, prompt writing, Gemini TTS, images | **Yes**, set on every call | Allowed (the parents guardrails apply) |
+| generateContent (`models.generateContent`) | judge, describe, revise prompt | **No such field** | Not verified: don't send the user's voice or family recordings without explicit consent per use |
+| embedContent | search by sound | **No such field** | Not verified: same rule |
+| Lyria RealTime (`live.music`) | RealTime console and renders | **No such field**; text prompts only | Takes no audio input |
+| OpenAI `audio.speech` | OpenAI TTS | Not applicable (text in, audio out) | Text only; never a relative's voice |
+| Freesound | SFX search and import (proxied) | Not applicable | Nothing sent but the search words |
+
+`store: false` controls whether the provider keeps the request for later retrieval. It is not a general statement about the provider's retention or data use, and it doesn't replace asking the user.
 
 ## 11. The phone's memory is the real ceiling
 
@@ -106,3 +119,22 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
 - **Found (headless, 12 voices + 6 Zita, 20 s):** render-ahead with 1 worker: 0 underruns, never below 277 ms buffered, worker at 60%. The audio-thread engine with sleeping voices: 0 ms lost (it was 3.2 s before). 2–3 workers did slightly worse here: one instance can't be split across workers, and extra threads compete on a busy machine. At 32 voices one worker passes 100% load and nothing buffers that away; the load readings also crept up from run to run (throttling).
 - **Found (Node):** PsyBass's `ve.moog_vcf_2bn` calls `tan` through a JS import twice per sample. Two TPT state-variable stages with a Padé `tan` cost 0.92% of a core per voice instead of 2.57% (2.8×). To apply in M3, with a listening check.
 - **Found (phone Chrome, render-ahead, 1 Worker, 300 ms ahead, 200 ms output, 12 voices + 6 Zita):** it sounded good to the user and the device reported 0 underruns. Offline renders were identical at 2.4× real time. But the ring ran dry for 4.5 s in 60 s, in bursts: the Worker's average load was 0.65, yet one second reached 9.6×, so Android paused the thread (probably during screenshots or app switches). Plan: a bigger ahead buffer while only playing, plus an "audio lost" indicator.
+
+## 20. Every paid call now goes through one gate (S0, 2026-09-29)
+
+- **Found (Astra F16, verified):** several paid calls bypassed the ledger. Judge, describe and "revise prompt" (Gemini text), embeddings, RealTime renders and the RealTime console, and TTS were never recorded. The MCP `judge_takes` said "Never spends money", and `render_realtime` had no confirmation. An unknown price counted as $0.
+- **Found while fixing it:**
+  - `packages/image` generated **2K** Flash images but recorded the 1K price (**$0.067 instead of $0.101**).
+  - The prompt package's Gemini text call lacked `store: false`.
+  - The Library's "By sound" search and MCP `find_by_sound` silently embedded every new take, at about $0.03 per 3-minute take.
+- **Did:**
+  - `billedCall()` in `packages/core/src/ledger.ts` reserves the cost before the request (so the daily cap holds while calls are in flight) and settles it from the response's token usage.
+  - A failed call keeps its reservation marked "charge uncertain", except for a 4xx refusal, which is recorded as not billed.
+  - An unknown price blocks the call unless the user confirmed it: RealTime needs `confirm` in MCP, `--yes` in the CLI, and a started session in the console, which is ledgered by seconds and auto-stops after `STUDIO_REALTIME_SESSION_MAX_S`.
+  - Prices live in `packages/core/src/prices.ts` with dated rates, because several Gemini prices double on 2027-01-01.
+  - Judgements and descriptions are cached by take, brief and model (`cached()`), so asking again is free.
+  - Search asks before indexing ("Add them (about $X)").
+  - `describe()` no longer falls back to Gemini's key and BPM, and tells Gemini to leave unmeasured values out of the prompt.
+  - `toMidi()` writes each run into its own job folder, so two transcriptions can't pick up each other's MIDI.
+- **Open:** OpenAI's speech endpoint reports no usage, so its cost is estimated from the audio length (the ledger note says so). RealTime's real price still has to be read from Cloud billing.
+

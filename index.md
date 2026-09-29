@@ -25,10 +25,12 @@ All paths are relative to the repository root unless they start with `~`.
 ## 2. Where it stands (2026-09-29)
 
 - **Studio S0–S8 are done:** Create, Judge, RealTime Studio, Voice, Images, Edit (ffmpeg timeline, sampler, Freesound), Library (search by sound, loops, audio → MIDI), Costs.
-- **Synth plan:** `docs/synth/PLAN.md`, milestones M0–M11.
+- **Synth plan:** `docs/synth/PLAN.md`, re-planned 2026-09-29 after the outside reviews in `docs/synth/reviews/` (with a checklist mapping every finding to a milestone).
   - **M0 is done:** the SAG-synth repo was saved to git, GitHub (private) and the encrypted backup.
   - **M1 (spike) is done**, together with M1b; see §4.
-  - **Next is M2:** the `packages/synth` core (zod schemas, event generators, SAG-synth ports, seeded RNG, MIDI export).
+  - **M2 part 1 is done:** SAG-synth ports, seeded RNG and the WAV writer in `packages/synth`.
+  - **S0 (cloud safety) is done:** every paid call goes through `billedCall()`; see LABS §20.
+  - **Next:** M2a (contracts: song time, automation, commands, module ABI), then M2b (engine hardening). Sol (GPT-6) takes self-contained tasks in its own git worktree.
 - **Built so far for the synth:**
   - `packages/synth-dsp/`: Faust sources, build script, and the engine runtime.
   - `apps/web/public/wam/`: committed build output.
@@ -87,7 +89,7 @@ All paths are relative to the repository root unless they start with `~`.
 | `index.md` | This page |
 | `CLAUDE.md` | Working rules for AI agents in this repo (environment, commands, rules) |
 | `README.md` | Features, setup, CLI/MCP usage, presets |
-| `docs/synth/PLAN.md` | **The approved Synth plan:** user decisions, architecture, song model, module list, milestones M0–M11, risks, verification |
+| `docs/synth/PLAN.md` | **The approved Synth plan:** user decisions, architecture, song model, module list, milestones M0–M12, risks, verification |
 | `LABS.md` | 19 findings from experiments: Lyria behaviour, safety filter, judge, RealTime, memory, **§18–19 engine spike** |
 | `architecture.mmd` (+ `.svg`/`.png`) | How the packages, server, web app, cloud APIs, data folder and the parents repo connect |
 

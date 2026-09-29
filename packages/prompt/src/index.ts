@@ -1,7 +1,7 @@
 // The prompt engine: turns a plain brief into Lyria prompts that follow Google's guidance,
 // checks prompts before they cost anything, and rewrites prompts the safety filter blocked.
 import { analyzeAsset } from "@creation-studio/analysis";
-import { generate, genai, modelInfo, type Cue, type GenerateRequest, type Pack, type Progress } from "@creation-studio/core";
+import { billedCall, generate, genai, modelInfo, tokenUsd, usageOf, type Cue, type GenerateRequest, type Pack, type Progress } from "@creation-studio/core";
 
 export const TEXT_MODEL = process.env.STUDIO_TEXT_MODEL ?? "gemini-3.8-flash";
 
@@ -56,13 +56,20 @@ precise mood adjectives, and the structure. Never name real artists, bands, song
 Prefer concrete, sensory, musical language over emotional labels. Keep music that sits under a voice
 sparse in the midrange (no busy melody, no drums unless asked). Loops need even energy and no ending.`;
 
+/** One Gemini text call, billed: reserved from a generous token estimate, settled from its usage. */
 async function askJson<T>(prompt: string, schema: object): Promise<T> {
+  const reserve = tokenUsd(TEXT_MODEL, { input: Math.ceil(prompt.length / 3) + 500, output: 8000 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const r: any = await genai().interactions.create({
-    model: TEXT_MODEL,
-    input: prompt,
-    response_format: { type: "text", mime_type: "application/json", schema },
-  } as never);
+  const r: any = await billedCall({ model: TEXT_MODEL, usd: reserve, note: "prompt writing" }, () =>
+    genai().interactions.create({
+      model: TEXT_MODEL,
+      input: prompt,
+      store: false,
+      response_format: { type: "text", mime_type: "application/json", schema },
+    } as never), (res) => {
+      const u = usageOf(res);
+      return { usd: u ? tokenUsd(TEXT_MODEL, u) : null };
+    });
   return JSON.parse(r.output_text);
 }
 

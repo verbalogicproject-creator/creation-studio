@@ -10,7 +10,7 @@ import {
   assetPath, budget, estimate, exportAsset, findCue, getAsset, ledgerSummary, listAssets, makeLoop, MODELS, packs, PROFILES,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
-import { describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
+import { describe, indexLibrary, judge, pendingIndex, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 
 const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -125,7 +125,7 @@ server.registerTool(
 
 server.registerTool(
   "judge_takes",
-  { description: "Scorecards for takes against a brief: measured key/tempo/loudness/peak (DSP) vs the prompt, plus Gemini's qualitative judgement; best first, with a suggested better prompt. Never spends money.", inputSchema: { ids: z.array(z.string()).min(1).max(8), brief: z.string() } },
+  { description: "Scorecards for takes against a brief: measured key/tempo/loudness/peak (DSP) vs the prompt, plus Gemini's qualitative judgement; best first, with a suggested better prompt. Never generates music; the Gemini listening costs about $0.01 per take and is cached per take and brief.", inputSchema: { ids: z.array(z.string()).min(1).max(8), brief: z.string() } },
   async ({ ids, brief }) => {
     const cards = await judge(ids, brief);
     const first = getAsset(ids[0]);
@@ -135,16 +135,18 @@ server.registerTool(
 
 server.registerTool(
   "describe_take",
-  { description: "Gemini describes a take (genre, instruments, BPM, key, structure) and writes a prompt with its musical DNA. Compare with the original prompt to check adherence.", inputSchema: { id: z.string() } },
+  { description: "Gemini describes a take (genre, instruments, structure; key and BPM are DSP measurements) and writes a prompt with its musical DNA. Compare with the original prompt to check adherence. About $0.01, cached.", inputSchema: { id: z.string() } },
   async ({ id }) => json(await describe(id)),
 );
 
 server.registerTool(
   "find_by_sound",
-  { description: "Search the library by what the music sounds like (multimodal embeddings): by words, or 'more like' an existing take.", inputSchema: { text: z.string().optional(), like: z.string().optional(), limit: z.number().int().max(30).default(8) } },
-  async ({ text, like, limit }) => {
-    await indexLibrary();
-    return json((await semanticSearch({ text, like }, limit)).map((r) => ({ id: r.id, score: Number(r.score.toFixed(3)), title: r.asset?.title })));
+  { description: "Search the library by what the music sounds like (multimodal embeddings): by words, or 'more like' an existing take. Only indexed takes are searched; set index=true to embed new takes first (paid, the reply says how much).", inputSchema: { text: z.string().optional(), like: z.string().optional(), limit: z.number().int().max(30).default(8), index: z.boolean().default(false) } },
+  async ({ text, like, limit, index }) => {
+    if (index) await indexLibrary();
+    const pending = pendingIndex();
+    const results = (await semanticSearch({ text, like }, limit)).map((r) => ({ id: r.id, score: Number(r.score.toFixed(3)), title: r.asset?.title }));
+    return json({ results, ...(pending.takes ? { notIndexed: `${pending.takes} takes are not indexed yet (about $${pending.usd.toFixed(2)}); call again with index=true to include them.` } : {}) });
   },
 );
 
@@ -160,9 +162,10 @@ server.registerTool(
 
 server.registerTool(
   "render_realtime",
-  { description: "Render Lyria RealTime (experimental, instrumental) for N seconds from weighted prompts and store it as a take.", inputSchema: { prompts: z.array(z.object({ text: z.string(), weight: z.number() })).min(1), seconds: z.number().min(5).max(120).default(30), bpm: z.number().min(60).max(200).optional(), density: z.number().min(0).max(1).optional(), brightness: z.number().min(0).max(1).optional(), title: z.string().optional() } },
-  async ({ prompts, seconds, bpm, density, brightness, title }) => {
-    const a = await renderRealtime({ prompts, seconds, config: { ...(bpm ? { bpm } : {}), ...(density != null ? { density } : {}), ...(brightness != null ? { brightness } : {}) }, title });
+  { description: "Render Lyria RealTime (experimental, instrumental) for N seconds from weighted prompts and store it as a take. RealTime has no published price: set confirm=true only after the user agreed.", inputSchema: { prompts: z.array(z.object({ text: z.string(), weight: z.number() })).min(1), seconds: z.number().min(5).max(120).default(30), bpm: z.number().min(60).max(200).optional(), density: z.number().min(0).max(1).optional(), brightness: z.number().min(0).max(1).optional(), title: z.string().optional(), confirm: z.boolean().default(false) } },
+  async ({ prompts, seconds, bpm, density, brightness, title, confirm }) => {
+    if (!confirm) return text(`Lyria RealTime has no published price, so a ${seconds} s render needs the user's OK. Call again with confirm=true.`);
+    const a = await renderRealtime({ prompts, seconds, config: { ...(bpm ? { bpm } : {}), ...(density != null ? { density } : {}), ...(brightness != null ? { brightness } : {}) }, title, confirmed: true });
     return json({ id: a.id, seconds: a.duration, file: assetPath(a) });
   },
 );

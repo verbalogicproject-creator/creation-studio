@@ -132,7 +132,7 @@ Single source of truth: `{modules: {id,type,params,pos}, edges: {id,from:{module
 **Practical plan for samples**
 1. **Bundled starter kit (safe to ship):** CC0 only. Sonic Pi (drums, loops, ambient) + VCSL percussion + Signature Sounds + Freesound CC0 picks. For **808/909 flavour**, *synthesise* them with the app's own kick/snare/hat modules (classic 808 BD = sine + pitch envelope + click, hats = 6 square oscillators + band-pass). This is more "modular" and avoids licensing, plus the GPL Hydrogen TR808EmulationKit if GPL is acceptable.
 2. **In-app online search:** Freesound (CC0 + CC-BY with stored credits), with the non-commercial API condition noted.
-3. **User import:** "Import folder/zip" so the user can add 99Sounds, SampleRadar, Goldbaby, Reverb, Looperman and psytrance packs they downloaded themselves. Keep a per-sample `source`/`licence` field and never re-export raw samples in shared projects.
+3. **User import:** "Import folder/zip" so the user can add 99Sounds, SampleRadar, Goldbaby, Reverb, Looperman and psytrance packs they downloaded themselves. *(Superseded 2026-09-29: the plan excludes Samples From Mars and Looperman from anything the app imports, bundles or exports; see PLAN.md → Modules → Samples.)* Keep a per-sample `source`/`licence` field and never re-export raw samples in shared projects.
 
 ---
 

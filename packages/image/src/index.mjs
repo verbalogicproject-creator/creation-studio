@@ -8,10 +8,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { addAsset, genai, record } from "@creation-studio/core";
+import { addAsset, billedCall, genai, imageUsd } from "@creation-studio/core";
 
 export const MODELS = { pro: "gemini-3-pro-image", flash: "gemini-3.1-flash-image" };
-const PRICE = { "gemini-3-pro-image": 0.134, "gemini-3.1-flash-image": 0.067 };
+const SIZE = "2K";
+// The price depends on the size: a 2K Flash image is $0.101, not the 1K $0.067 (prices.ts).
+const price = (model) => imageUsd(model, SIZE);
 export const defaultRoot = process.env.STUDIO_IMAGE_ROOT ?? path.join(process.env.HOME ?? "", "projects/parents");
 
 export async function loadJobs(scene, root = defaultRoot) {
@@ -39,30 +41,35 @@ export async function generateImages(scene, jobId, { root = defaultRoot, model: 
   const outDir = path.join(artDir, "candidates");
   const model = MODELS[modelKey ?? job.model ?? "pro"];
   const input = buildInput(job, artDir);
-  if (dryRun) return { job: job.id, model, references: (job.refs ?? []).length, usd: PRICE[model] * n, prompt: job.prompt };
+  if (dryRun) return { job: job.id, model, references: (job.refs ?? []).length, usd: price(model) === null ? null : price(model) * n, prompt: job.prompt };
   fs.mkdirSync(outDir, { recursive: true });
   const made = [];
   for (let k = 0; k < n; k++) {
     const started = Date.now();
-    let interaction;
+    let saved;
     try {
-      interaction = await genai().interactions.create({ model, input, store: false, response_format: { type: "image", aspect_ratio: "4:5", image_size: "2K" } });
+      // The image is saved inside the billed call, so the ledger entry points at its asset.
+      saved = await billedCall({ model, usd: price(model), note: `image ${scene}/${job.id}` }, async () => {
+        const interaction = await genai().interactions.create({ model, input, store: false, response_format: { type: "image", aspect_ratio: "4:5", image_size: SIZE } });
+        const img = interaction.output_image;
+        if (!img?.data) return { empty: interaction.output_text ?? "" };
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        const base = path.join(outDir, `${job.id}.${stamp}`);
+        const png = Buffer.from(img.data, "base64");
+        fs.writeFileSync(`${base}.png`, png);
+        const meta = { job: job.id, model, prompt: job.prompt, refs: job.refs ?? [], source_status: "model-generated", created: new Date().toISOString() };
+        fs.writeFileSync(`${base}.json`, JSON.stringify(meta, null, 2));
+        const asset = await addAsset({ model, kind: "image", title: `${scene} ${job.title ?? job.id}`, prompt: job.prompt, audio: png, ext: "png", mime: "image/png", project: path.basename(root), cue: `${scene}/${job.id}`, cost: price(model), meta: { projectFile: path.relative(root, `${base}.png`), refs: (job.refs ?? []).map((r) => r.role), sensitive: (job.refs ?? []).length > 0 } });
+        return { base, asset };
+      }, (r) => ({ assetId: r.asset?.id }));
     } catch (err) {
       throw new Error(`[${job.id}] ${model}: ${err.error?.error?.message ?? err.message}`);
     }
-    const img = interaction.output_image;
-    if (!img?.data) {
-      log(`[${job.id}] no image returned ${interaction.output_text ?? ""}`);
+    if (!saved.asset) {
+      log(`[${job.id}] no image returned ${saved.empty}`);
       continue;
     }
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-    const base = path.join(outDir, `${job.id}.${stamp}`);
-    const png = Buffer.from(img.data, "base64");
-    fs.writeFileSync(`${base}.png`, png);
-    const meta = { job: job.id, model, prompt: job.prompt, refs: job.refs ?? [], source_status: "model-generated", created: new Date().toISOString() };
-    fs.writeFileSync(`${base}.json`, JSON.stringify(meta, null, 2));
-    const asset = await addAsset({ model, kind: "image", title: `${scene} ${job.title ?? job.id}`, prompt: job.prompt, audio: png, ext: "png", mime: "image/png", project: path.basename(root), cue: `${scene}/${job.id}`, cost: PRICE[model], meta: { projectFile: path.relative(root, `${base}.png`), refs: (job.refs ?? []).map((r) => r.role) } });
-    record(model, PRICE[model], asset.id, `image ${scene}/${job.id}`);
+    const { base, asset } = saved;
     made.push({ file: `${base}.png`, asset: asset.id });
     log(`[${job.id}] ${path.relative(root, base)}.png  (${((Date.now() - started) / 1000).toFixed(0)}s)`);
   }

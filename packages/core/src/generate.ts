@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import { GoogleGenAI } from "@google/genai";
 import { budget, geminiKey } from "./config.ts";
-import { assertBudget, estimate, record } from "./ledger.ts";
+import { assertBudget, billedCall, estimate } from "./ledger.ts";
 import { addAsset, type Asset } from "./library.ts";
 import { modelInfo } from "./models.ts";
 
@@ -109,14 +109,16 @@ export async function generate(req: GenerateRequest, onProgress: Progress = () =
   const errors: string[] = [];
   for (let t = 1; t <= takes; t++) {
     try {
-      const out = await withRetry(() => once(req));
-      const asset = await addAsset({
-        model: m.id, kind: m.kind, title: req.title ?? req.prompt.slice(0, 60), prompt: req.prompt, audio: out.audio, ext: out.ext, mime: out.mime,
-        project: req.project, preset: req.preset, cue: req.cue, brief: req.brief, lyrics: out.lyrics, structure: out.structure,
-        tags: req.tags, parentId: req.parentId, cost: m.usdPerCall ?? 0,
-        meta: { ...req.meta, take: t, images: req.images?.length ?? 0 },
-      });
-      record(m.id, m.usdPerCall ?? 0, asset.id, req.cue ?? req.preset ?? undefined);
+      // Each attempt is its own ledger entry: a retried server error may still have been billed.
+      const asset = await withRetry(() => billedCall({ model: m.id, usd: m.usdPerCall, note: req.cue ?? req.preset ?? undefined }, async () => {
+        const out = await once(req);
+        return addAsset({
+          model: m.id, kind: m.kind, title: req.title ?? req.prompt.slice(0, 60), prompt: req.prompt, audio: out.audio, ext: out.ext, mime: out.mime,
+          project: req.project, preset: req.preset, cue: req.cue, brief: req.brief, lyrics: out.lyrics, structure: out.structure,
+          tags: req.tags, parentId: req.parentId, cost: m.usdPerCall ?? 0,
+          meta: { ...req.meta, take: t, images: req.images?.length ?? 0 },
+        });
+      }, (a) => ({ assetId: a.id })));
       assets.push(asset);
       onProgress({ type: "take", take: t, asset });
     } catch (err) {

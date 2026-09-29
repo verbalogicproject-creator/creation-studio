@@ -29,13 +29,25 @@ export async function loopPoints(file: string, top = 5): Promise<LoopPoint[] | n
     .sort((a, b) => b.score - a.score);
 }
 
-/** Transcribe to a MIDI file; returns its path and a pitch-class histogram. */
-export async function toMidi(file: string, outDir: string): Promise<{ midi: string; notes: number; pitchClasses: Record<string, number> } | null> {
+/**
+ * Transcribe to a MIDI file; returns its path and a pitch-class histogram. Each run writes into
+ * its own job folder, so two transcriptions in the same folder can't pick up each other's
+ * result; the MIDI is then moved to `<outDir>/<input name>.basic-pitch.mid`. Pass `signal` to cancel.
+ */
+export async function toMidi(file: string, outDir: string, opts: { signal?: AbortSignal } = {}): Promise<{ midi: string; notes: number; pitchClasses: Record<string, number> } | null> {
   if (!hasBasicPitch()) return null;
-  fs.mkdirSync(outDir, { recursive: true });
-  const model = fs.readdirSync(path.join(BP_VENV, "lib")).map((p) => path.join(BP_VENV, "lib", p, "site-packages/basic_pitch/saved_models/icassp_2022/nmp.onnx")).find((p) => fs.existsSync(p));
-  await run(BP_BIN, [outDir, file, ...(model ? ["--model-path", model] : [])], { maxBuffer: 1 << 24, timeout: 15 * 60_000 });
-  const midi = fs.readdirSync(outDir).filter((f) => f.endsWith(".mid")).map((f) => path.join(outDir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+  const job = path.join(outDir, `.basic-pitch-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  fs.mkdirSync(job, { recursive: true });
+  const midi = path.join(outDir, `${path.basename(file).replace(/\.[^.]+$/, "")}.basic-pitch.mid`);
+  try {
+    const model = fs.readdirSync(path.join(BP_VENV, "lib")).map((p) => path.join(BP_VENV, "lib", p, "site-packages/basic_pitch/saved_models/icassp_2022/nmp.onnx")).find((p) => fs.existsSync(p));
+    await run(BP_BIN, [job, file, ...(model ? ["--model-path", model] : [])], { maxBuffer: 1 << 24, timeout: 15 * 60_000, signal: opts.signal });
+    const made = fs.readdirSync(job).filter((f) => f.endsWith(".mid"));
+    if (made.length !== 1) throw new Error(`Basic Pitch wrote ${made.length} MIDI files for ${path.basename(file)}; expected one.`);
+    fs.renameSync(path.join(job, made[0]!), midi);
+  } finally {
+    fs.rmSync(job, { recursive: true, force: true });
+  }
   const { stdout } = await run(path.join(BP_VENV, "bin/python"), ["-c", `
 import pretty_midi, json, collections, sys
 m = pretty_midi.PrettyMIDI(sys.argv[1])
