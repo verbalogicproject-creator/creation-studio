@@ -37,6 +37,9 @@ export type Shared = {
   paramSeq: SharedArrayBuffer;
   /** Post-buffer master gain (linear), applied by the player so volume moves are instant. */
   master: SharedArrayBuffer; // Float32 × 1
+  /** Meter rows (see METER): Float32 [ROWS × COLS] values and BigInt64 [ROWS] ring-frame stamps. */
+  meters: SharedArrayBuffer;
+  meterStamps: SharedArrayBuffer;
   cap: number;
   paramSlots: number;
 };
@@ -50,10 +53,13 @@ export function createShared(cap: number, paramSlots = 256): Shared {
     params: new SharedArrayBuffer(paramSlots * 4),
     paramSeq: new SharedArrayBuffer(paramSlots * 4),
     master: new SharedArrayBuffer(4),
+    meters: new SharedArrayBuffer(METER.ROWS * METER.COLS * 4),
+    meterStamps: new SharedArrayBuffer(METER.ROWS * 8),
     cap,
     paramSlots,
   };
   new Float32Array(s.master)[0] = 1;
+  new BigInt64Array(s.meterStamps).fill(-1n);
   return s;
 }
 
@@ -64,6 +70,8 @@ export type Views = {
   params: Float32Array;
   paramSeq: Int32Array;
   master: Float32Array;
+  meterVals: Float32Array;
+  meterStamps: BigInt64Array;
   cap: number;
 };
 
@@ -75,6 +83,8 @@ export function views(s: Shared): Views {
     params: new Float32Array(s.params),
     paramSeq: new Int32Array(s.paramSeq),
     master: new Float32Array(s.master),
+    meterVals: new Float32Array(s.meters),
+    meterStamps: new BigInt64Array(s.meterStamps),
     cap: s.cap,
   };
 }
@@ -86,4 +96,25 @@ export const store = (v: Views, slot: number, value: number) => Atomics.store(v.
 export function writeParam(v: Views, slot: number, value: number) {
   v.params[slot] = value;
   Atomics.add(v.paramSeq, slot, 1);
+}
+
+// ---------- meters ----------
+// Values the Worker measures while rendering (a module's gain-reduction bargraph, the peak of each
+// strip) for the page to draw. The page hears audio later than it is rendered (the ring holds up to
+// about a second), so a value written at render time is early by the buffered amount. Every rendered
+// chunk therefore writes one ROW of values stamped with the ring frame the chunk starts at, and the
+// reader picks the newest row whose stamp is not after the frame the listener hears now. The last
+// ROWS chunks are kept (256 chunks of 512 frames is 2.7 s, more than the ring can hold).
+// Columns: 0..WATCH-1 are values the page asked for (`watch`), then two columns (left, right peak) for
+// each of the first STRIPS strips in program order, see `RenderAhead.keys.meters`.
+export const METER = { ROWS: 256, WATCH: 32, STRIPS: 48, COLS: 32 + 2 * 48 } as const;
+
+/** The newest value of column `col` stamped at or before ring frame `atFrame`; NaN when there is none (or no value could be measured). */
+export function readMeter(v: Views, col: number, atFrame: number): number {
+  let best = -1, bestStamp = -1;
+  for (let r = 0; r < METER.ROWS; r++) {
+    const s = Number(Atomics.load(v.meterStamps, r));
+    if (s >= 0 && s <= atFrame && s > bestStamp) { best = r; bestStamp = s; }
+  }
+  return best < 0 ? NaN : v.meterVals[best * METER.COLS + col]!;
 }

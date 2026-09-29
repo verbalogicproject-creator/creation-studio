@@ -59,7 +59,7 @@ type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: num
 type Voice = { note: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
-type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp };
+type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
 
 const f = Math;
@@ -151,7 +151,7 @@ export class EngineCore {
     }
     for (const u of program.units) {
       if (u.kind === "strip") {
-        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1) };
+        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1), peakL: 0, peakR: 0 };
         this.strips.set(u.key, s);
         this.order.push(s);
       } else if (u.kind === "delay") {
@@ -393,8 +393,24 @@ export class EngineCore {
       const p = tick(s.pan);
       // Balance: centre is unity on both sides; panning turns the other side down.
       const l = p <= 0 ? 1 : 1 - p, r = p >= 0 ? 1 : 1 + p;
-      f32[oL + k] += f32[iL + k]! * g * l;
-      f32[oR + k] += f32[iR + k]! * g * r;
+      const a = f32[iL + k]! * g * l, b = f32[iR + k]! * g * r;
+      f32[oL + k] += a;
+      f32[oR + k] += b;
+      const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
+      if (aa > s.peakL) s.peakL = aa;
+      if (bb > s.peakR) s.peakR = bb;
     }
+  }
+
+  /**
+   * The largest post-fader sample of strip `key` (left, right) since the last call, then reset. A meter
+   * reads it once per rendered chunk. [0, 0] for an unknown strip.
+   */
+  takePeaks(key: string): [number, number] {
+    const s = this.strips.get(key);
+    if (!s) return [0, 0];
+    const p: [number, number] = [s.peakL, s.peakR];
+    s.peakL = s.peakR = 0;
+    return p;
   }
 }

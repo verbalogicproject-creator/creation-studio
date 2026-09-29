@@ -8,7 +8,7 @@ import type { Song } from "../../schema/song.ts";
 import { beatAt, songPosition as loopedPosition } from "../../time.ts";
 import { primeFramesFor } from "../ahead.ts";
 import { audibleFrame } from "../player.ts";
-import { createShared, FLAG, load, RING, views, writeParam } from "../ring.ts";
+import { createShared, FLAG, load, METER, readMeter, RING, views, writeParam } from "../ring.ts";
 
 export type TransportOptions = {
   /** URL of the runtime folder (…/wam/_runtime/); module folders are its siblings. */
@@ -30,7 +30,9 @@ export type TransportOptions = {
   maxAheadMs?: number;
 };
 
-export type Keys = { channels: Record<string, { instrument?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string };
+export type Keys = { channels: Record<string, { instrument?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
+  /** Meter columns of the strips by strip key (left peak; the right peak is the next column), see `stripMeter`. */
+  meters?: { strips: Record<string, number> } };
 
 async function loadModule(base: string, type: string): Promise<{ code: ModuleCode; info: ModuleInfo }> {
   const dir = new URL(`../${type}/`, base);
@@ -75,6 +77,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
 
   let current = song;
   let slots = 0;
+  let watches = 0;
   let lastBeat = { hb: 0, at: performance.now() };
   /** The beat the listener hears now, in playback time (see `position` below). */
   const position = () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0));
@@ -110,6 +113,31 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       return slot;
     },
     setParam: (slot: number, value: number) => writeParam(v, slot, value),
+    /**
+     * Watch a module's parameter or meter (for example the limiter's or compressor's `reduction`, linear,
+     * 0 = none; dB = 20 log10(1 - x)) of the unit `key` (the insert's key in `keys`, "master/lim"). Returns a meter id
+     * for `meter`. Up to METER.WATCH watches; a watch stays until the page closes. Costs one read per rendered chunk.
+     */
+    watch(key: string, name: string) {
+      if (watches >= METER.WATCH) throw new Error("Too many meters watched.");
+      const id = watches++;
+      worker.postMessage({ type: "watch", slot: id, key, name });
+      return id;
+    },
+    /**
+     * The value of meter `id` (from `watch`) or of a raw meter column as the listener hears it now: the
+     * newest value the Worker measured for a chunk at or before the audible ring frame (less the output
+     * latency), so it lines up with the sound and is not early by the buffered time. NaN before the first
+     * value, or when the unit or name does not exist.
+     */
+    meter: (id: number) => readMeter(v, id, load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr)),
+    /** Post-fader peak of a strip (a channel's or bus's `strip` key from `keys`, or `keys.master`) as the listener hears it: { left, right } linear, per rendered chunk (about 11 ms); NaN when the strip has no meter. */
+    stripMeter(stripKey: string) {
+      const col = keys?.meters?.strips[stripKey];
+      if (col === undefined) return { left: NaN, right: NaN };
+      const at = load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr);
+      return { left: readMeter(v, col, at), right: readMeter(v, col + 1, at) };
+    },
     /** While the user touches a control, render closer to the playhead so changes are heard sooner. */
     touch: (active: boolean) => Atomics.store(v.flags, FLAG.AHEAD_FRAMES, active ? activeFrames : aheadFrames),
     setMaster: (gain: number) => { v.master[0] = gain; },

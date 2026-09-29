@@ -9,7 +9,7 @@ import { RenderAhead } from "../render-ahead.ts";
 import { RING, load, views, type Shared } from "../ring.ts";
 
 type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
-type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "close" };
+type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
@@ -29,6 +29,7 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
       postMessage({ type: "keys", keys: ra.keys });
     } else if (data.type === "seek") ra.seek(data.beat);
     else if (data.type === "bind") ra.bind(data.slot, data.key, data.param, data.seq);
+    else if (data.type === "watch") ra.watch(data.slot, data.key, data.name);
     else if (data.type === "close") running = false;
   } catch (e) {
     postMessage({ type: "error", message: String((e as Error)?.message ?? e) });
