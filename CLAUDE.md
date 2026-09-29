@@ -51,5 +51,5 @@ Guidance for Claude Code in this repository.
 - **Synth work is coordinated:** the main session plans, reviews, tests and merges; two Sonnet workers implement in their own git worktrees, inside the file ownership in `docs/synth/PLAN.md`. Only the coordinator changes `packages/synth/src/schema/**` and `commands.ts`.
 - **One heavy job at a time on the phone:** run tests, typecheck, builds and Faust compiles as `flock /root/projects/.heavy.lock <command>`.
 - **Licences:** shipped code stays permissive. GPL code goes only into `packages/*-gpl/` packs or separate helper processes, and every module and asset records its licence.
-- **Emergent insights:** when building reveals an unplanned connection, optimisation or feature, log it in `docs/future/future-upgrades-emergent-insights.md` (where it came from, what it gives, why it is cheap now). Log only what really emerged; never force it.
+- **Emergent insights and third knowledge:** when building reveals an unplanned connection, optimisation or feature, or when two components together make a new third feature that belongs to neither, log it in `docs/future/future-upgrades-emergent-insights.md` (where it came from, what it gives, why it is cheap now). Log only what really emerged; never force it.
 - The user runs GitHub pushes.
