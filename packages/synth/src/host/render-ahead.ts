@@ -5,10 +5,12 @@ import { compileSong, paramsDropped, structureKey, valueChanges, type Compiled, 
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import { songEvents } from "../engine/events.ts";
 import type { Song } from "../schema/song.ts";
-import { secondsAt } from "../time.ts";
+import { beatAt, secondsAt } from "../time.ts";
 import { unroll, type Unrolled } from "../unroll.ts";
 import { AheadFloor, effectiveAhead, primeFramesFor, type AheadFloorOptions } from "./ahead.ts";
+import { audibleFrame } from "./player.ts";
 import { FLAG, RING, load, store, type Views } from "./ring.ts";
+import { restartBeat, timingChanged } from "./timing.ts";
 export { audibleFrame, playerQuantum, type PlayerState } from "./player.ts";
 
 const WINDOW_BEATS = 1;
@@ -90,12 +92,24 @@ export class RenderAhead {
    * once the buffered audio has played (at most the ahead time). A change of STRUCTURE (modules,
    * routing, voices, sidechain, delays: `structureKey`) rebuilds the engine: at `atBeat` when given
    * (a seek, which also restores the live values), otherwise the caller seeks.
+   *
+   * A change of TIMING (the tempo map or the loop, `timingChanged`) is neither: the notes come from
+   * the new song, but the mapping between beats and frames that the render cursor and the buffered
+   * audio use is the old one. So the render restarts, with a seek, at the audible position, whether
+   * or not the structure changed (an unchanged structure keeps its compiled program; the seek only
+   * gives it a fresh engine with the live values restored). `atBeat` is the playback beat the
+   * listener hears, counted with the OLD song's tempo (the main thread has the old song at hand;
+   * the transport computes it before it switches songs); without it the ring's own position is used.
+   * `restartBeat` keeps the listener at the same beat through a tempo change and at the same song
+   * position through a loop change.
    */
-  setSong(song: Song, first = false, atBeat?: number): { rebuild: boolean } {
+  setSong(song: Song, first = false, atBeat?: number): { rebuild: boolean; restarted: boolean } {
+    const before = first ? undefined : this.song;
     const compiled = compileSong(song, this.init.infos);
     const key = structureKey(compiled);
     const previous = first ? undefined : this.compiled;
     const rebuild = first || key !== this.graphKey || paramsDropped(previous!, compiled);
+    const retimed = before !== undefined && timingChanged(before, song);
     const changes = previous ? valueChanges(previous, compiled) : [];
     this.song = song;
     this.unrolled = unroll(song);
@@ -103,14 +117,18 @@ export class RenderAhead {
     this.graphKey = key;
     // The song's newest value wins over an older live one for the same parameter.
     for (const c of changes) if (this.live.has(liveKey(c.key, c.param))) this.live.set(liveKey(c.key, c.param), c);
-    if (!rebuild) {
+    if (!rebuild && !retimed) {
       if (changes.length) this.core.push(changes.map((c) => ({ frame: this.songFrame, key: c.key, param: c.param, value: c.value })));
-      return { rebuild: false };
+      return { rebuild: false, restarted: false };
     }
-    if (!first) this.pruneLive();
-    if (!first && atBeat !== undefined) this.seek(atBeat);
-    else this.core = new EngineCore({ ...compiled.program, modules: this.init.modules }, this.init.sampleRate);
-    return { rebuild: !first };
+    if (!first && rebuild) this.pruneLive();
+    if (before && (retimed || atBeat !== undefined)) {
+      const heard = atBeat ?? beatAt(before.tempo, audibleFrame(this.v) / this.init.sampleRate);
+      this.seek(retimed ? restartBeat(before, song, heard) : heard);
+      return { rebuild, restarted: true };
+    }
+    this.core = new EngineCore({ ...compiled.program, modules: this.init.modules }, this.init.sampleRate);
+    return { rebuild: !first, restarted: false };
   }
 
   /** Forget remembered values whose unit no longer exists. */

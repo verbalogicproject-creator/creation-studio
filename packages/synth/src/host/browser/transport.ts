@@ -37,7 +37,7 @@ async function loadModule(base: string, type: string): Promise<{ code: ModuleCod
   const desc = await (await fetch(new URL("descriptor.json", dir))).json();
   const meta: FaustMeta = await (await fetch(new URL("dsp-meta.json", dir))).json();
   const module = await WebAssembly.compileStreaming(fetch(new URL(desc.sharedModule, dir)));
-  return { code: { module, meta }, info: { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latencySamples?.eco ?? 0 } };
+  return { code: { module, meta }, info: { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0 } };
 }
 
 /** Every module type a song uses. */
@@ -88,12 +88,16 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     /**
      * A new song revision. Notes and values (volume, pan, mute, module parameters) reach the running
      * engine without a seek: heard once the buffered audio has played (at most the ahead time). A
-     * changed graph (modules, routing) rebuilds at the audible position; values moved through knob
-     * slots are kept across that rebuild and across seek and panic.
+     * changed graph (modules, routing) rebuilds at the audible position, and so does a changed tempo
+     * map or loop; values moved through knob slots are kept across that rebuild and across seek and panic.
      */
     setSong(next: Song) {
+      // The buffered audio was rendered with the OLD tempo, so the beat the listener hears is counted
+      // with it: read the position before `current` switches. The Worker maps it through a changed
+      // tempo (same beat) or loop (same song position), `restartBeat`.
+      const heard = position();
       current = next;
-      worker.postMessage({ type: "song", song: next, atBeat: position() });
+      worker.postMessage({ type: "song", song: next, atBeat: heard });
     },
     /**
      * Reserve a knob slot bound to an engine parameter; move it with setParam(slot, value). The slot's
