@@ -1,0 +1,55 @@
+// Render Worker entry (bundled to public/wam/_runtime/transport-worker.js). Runs RenderAhead and
+// yields to its message queue between chunks, so play, seek, song edits and knob bindings
+// always get through (Astra F05). While the ring is full it sleeps on the player's read
+// counter with Atomics.waitAsync instead of blocking.
+import type { ModuleInfo } from "../../engine/compile.ts";
+import type { ModuleCode } from "../../engine/core.ts";
+import type { Song } from "../../schema/song.ts";
+import { RenderAhead } from "../render-ahead.ts";
+import { RING, load, views, type Shared } from "../ring.ts";
+
+type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][]; sampleRate: number };
+type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string } | { type: "close" };
+
+let ra: RenderAhead | undefined;
+let running = false;
+const channel = new MessageChannel();
+/** Let queued messages run (a macrotask), without the 4 ms clamp of setTimeout. */
+const yieldNow = () => new Promise<void>((r) => { channel.port1.onmessage = () => r(); channel.port2.postMessage(0); });
+
+self.onmessage = ({ data }: MessageEvent<Msg>) => {
+  try {
+    if (data.type === "init") {
+      ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, infos: new Map(data.infos), sampleRate: data.sampleRate });
+      postMessage({ type: "ready", keys: ra.keys });
+      void loop(views(data.shared));
+    } else if (!ra) return;
+    else if (data.type === "song") {
+      if (ra.setSong(data.song).rebuild) ra.seek(data.atBeat);
+      postMessage({ type: "keys", keys: ra.keys });
+    } else if (data.type === "seek") ra.seek(data.beat);
+    else if (data.type === "bind") ra.bind(data.slot, data.key, data.param);
+    else if (data.type === "close") running = false;
+  } catch (e) {
+    postMessage({ type: "error", message: String((e as Error)?.message ?? e) });
+  }
+};
+
+async function loop(v: ReturnType<typeof views>) {
+  running = true;
+  while (running) {
+    let n = 0;
+    try {
+      n = ra!.step();
+    } catch (e) {
+      postMessage({ type: "error", message: String((e as Error)?.message ?? e) });
+      running = false;
+      break;
+    }
+    if (n) { await yieldNow(); continue; }
+    // Full: wait for the player to read (or 20 ms), then let messages in.
+    const w = (Atomics as unknown as { waitAsync: (a: BigInt64Array, i: number, v: bigint, t: number) => { async: boolean; value: Promise<unknown> } }).waitAsync(v.counters, RING.READ, BigInt(load(v, RING.READ)), 20);
+    if (w.async) await w.value;
+    await yieldNow();
+  }
+}
