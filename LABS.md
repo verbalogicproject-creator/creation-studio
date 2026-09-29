@@ -71,3 +71,22 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
 
 - The parents narration tooling (`gen-voice`: ledger, library, provenance, takes, lock, audition, a tone panel) and this studio (ledger, library, provenance, takes, judge, panel) are the same shape.
 - **Upgrade:** one studio core for **voice, music, image and video**, behind one MCP server. Arrivals would then get narration, music beds, ducking under the voice, and judge/describe for voice takes too (Gemini can hear whether a line sounds "sad enough").
+
+## 14. DSP measures, Gemini judges: the split works
+
+- **Did:** key and BPM come from essentia.js (KeyExtractor, RhythmExtractor2013), loudness, true peak and tail from ffmpeg. Gemini gets those facts in its prompt and scores only fit, mood and defects. The revised prompt mentions tempo or key only when the measurement is "off".
+- **Found:** tempo must be matched octave-tolerantly (Lyria often plays half or double time: 70 asked, 140 measured is a match), and keys fifth, relative and parallel apart are "close", not wrong. Without that, most takes were falsely flagged.
+- **Found:** Gemini's own key/BPM guesses are now ignored; its description keeps the DSP numbers.
+
+## 15. Two independent key estimates agree
+
+- **Found:** transcribing a take to MIDI (Basic Pitch, ONNX on arm64 without TensorFlow) and fitting Krumhansl profiles to the note histogram gave **D major**, the same key essentia measured from the audio. Two unrelated methods agreeing is a cheap confidence check; disagreement marks a take as tonally ambiguous.
+
+## 16. Loops cut at a repeated section beat end-to-start crossfades
+
+- **Found:** PyMusicLooper found a 7.9–21.6 s loop (similarity 0.93) in an Arrival take. Snapped to essentia beats with a 30 ms seam, three cycles play without a click. The end-to-start crossfade remains the fallback when no repeat scores well.
+
+## 17. One edit list, rendered by ffmpeg, keeps preview and result honest
+
+- **Did:** an arrangement is one zod-validated JSON document compiled into a single ffmpeg `filter_complex`; renders are cached by content hash, so undo and re-render cost nothing. The trance-gate is a volume expression on the project's beat grid; filter sweeps drive `lowpass`/`highpass` with an `asendcmd` command file. Rubber Band handles stretch and pitch.
+- **Limit:** the browser preview uses `playbackRate`; stretch and effects are heard after Render. A live stretch preview (Signalsmith WASM) is still open.

@@ -1,0 +1,79 @@
+%% Creation Studio architecture. Render: node ~/pw/mermaid-render.mjs architecture.mmd
+flowchart LR
+  subgraph clients["Clients"]
+    web["Web app (React 19 PWA)<br/>Create · Studio · Voice · Edit<br/>Library · Projects · Costs"]
+    cli["CLI: studio / lyria"]
+    mcp["MCP: creation-studio<br/>(Claude Code, Codex)"]
+    parents["parents repo (Arrivals)<br/>gen-voice / gen-image wrappers<br/>story-app narration panel relay"]
+  end
+
+  subgraph server["apps/server (Hono, 127.0.0.1:5174)"]
+    api["/api: generate + SSE jobs, assets,<br/>labs, voice, edits, sfx, renders"]
+    rt["RealTime WebSocket relay + recorder"]
+  end
+
+  subgraph pkgs["packages"]
+    prompt["prompt<br/>spec → prompt, lint,<br/>rewrite, generateSmart"]
+    labs["labs<br/>judge, describe, vary, search,<br/>score-video, section loops, beds"]
+    analysis["analysis<br/>essentia.js key/BPM,<br/>ffmpeg loudness/peak/tail,<br/>Python loops + MIDI"]
+    voice["voice<br/>scene lines, takes, lock,<br/>build app audio"]
+    image["image<br/>jobs, references, store:false"]
+    edit["edit<br/>edit-list schema → ffmpeg<br/>filter_complex, sampler, SFX"]
+    core["core<br/>config, library, ledger,<br/>ffmpeg, presets, models"]
+  end
+
+  subgraph cloud["Cloud APIs (store:false)"]
+    lyria["Lyria 3.5 / Clip / Pro / RealTime"]
+    gem["Gemini: TTS, judge,<br/>embeddings, Nano Banana"]
+    oai["OpenAI TTS"]
+    fs["Freesound"]
+  end
+
+  subgraph local["Local tools"]
+    ff["ffmpeg + Rubber Band"]
+    py["PyMusicLooper, Basic Pitch"]
+  end
+
+  subgraph data["~/creation-studio-data (not in git)"]
+    db[("library.sqlite<br/>assets + ledger")]
+    files["assets/ · edits/ · renders/"]
+  end
+
+  presets["presets/*.yaml<br/>27 cues, 6 packs"]
+  story["parents: story/, mp3/,<br/>story-app/public"]
+  backup["rclone crypt → Google Drive"]
+
+  web --> api
+  web <--> rt
+  cli --> pkgs
+  mcp --> pkgs
+  parents -->|spawn studio voice/image| cli
+  parents -->|/__narration relay| api
+  api --> pkgs
+  rt --> lyria
+
+  prompt --> lyria
+  prompt --> analysis
+  labs --> gem
+  labs --> analysis
+  voice --> gem
+  voice --> oai
+  image --> gem
+  edit --> fs
+  analysis --> ff
+  analysis --> py
+  edit --> ff
+  core --> ff
+
+  prompt --> core
+  labs --> core
+  voice --> core
+  image --> core
+  edit --> core
+  presets --> core
+  core --> db
+  core --> files
+  voice -->|takes, locked audio| story
+  image -->|candidates| story
+  core -->|export with provenance| story
+  data -. planned .-> backup
