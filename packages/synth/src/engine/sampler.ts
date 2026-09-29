@@ -69,6 +69,7 @@ export class Sampler {
   private frames = 0; // engine frames rendered, for "age" of the decay envelope is per voice
   private fadeFrames: number;
   private rampFrames: number;
+  private ramping = 0; // ramps (level, pan) that are still moving
 
   constructor(samples: (SampleData | undefined)[], readonly sampleRate: number, params: Record<string, number> = {}) {
     this.fadeFrames = Math.max(1, Math.round((FADE_MS / 1000) * sampleRate));
@@ -93,8 +94,13 @@ export class Sampler {
     if (!spec || !Number.isFinite(value)) return;
     const v = Math.max(spec.min, Math.min(spec.max, value));
     const set = (r: Ramp, target: number) => {
-      if (now || this.rampFrames <= 1) Object.assign(r, { value: target, target, step: 0, left: 0 });
-      else Object.assign(r, { target, step: (target - r.value) / this.rampFrames, left: this.rampFrames });
+      if (now || this.rampFrames <= 1) {
+        if (r.left > 0) this.ramping--;
+        Object.assign(r, { value: target, target, step: 0, left: 0 });
+      } else {
+        if (r.left === 0) this.ramping++;
+        Object.assign(r, { target, step: (target - r.value) / this.rampFrames, left: this.rampFrames });
+      }
     };
     switch (key) {
       case "tune": p.tune = v; break;
@@ -146,11 +152,14 @@ export class Sampler {
 
   /** Add frames [pos, next) of every sounding voice into the two buffers at `oL + k`, `oR + k`. */
   render(f32: Float32Array, oL: number, oR: number, pos: number, next: number): void {
+    // Nothing sounding and nothing moving: nothing to do, and no state changes. The test depends only on
+    // state, so every chunking skips the same frames.
+    if (this.ramping === 0 && !this.voices.some((v) => v.active)) return;
     const sr = this.sampleRate, endFade = Math.max(1, Math.round((END_MS / 1000) * sr));
     for (let k = pos; k < next; k++) {
-      for (const p of this.pads) {
-        if (p.level.left > 0) { p.level.value += p.level.step; if (--p.level.left === 0) p.level.value = p.level.target; }
-        if (p.pan.left > 0) { p.pan.value += p.pan.step; if (--p.pan.left === 0) p.pan.value = p.pan.target; }
+      if (this.ramping > 0) for (const p of this.pads) {
+        if (p.level.left > 0) { p.level.value += p.level.step; if (--p.level.left === 0) { p.level.value = p.level.target; this.ramping--; } }
+        if (p.pan.left > 0) { p.pan.value += p.pan.step; if (--p.pan.left === 0) { p.pan.value = p.pan.target; this.ramping--; } }
       }
       let l = 0, r = 0;
       for (const v of this.voices) {
