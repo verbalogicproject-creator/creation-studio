@@ -13,7 +13,7 @@ Guidance for Claude Code in this repository.
 | `README.md` | Setup, commands, CLI/MCP usage, presets |
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
 | `LABS.md` | Findings about the APIs (model ids, safety filter, adherence, judge, RealTime, memory). Check before "fixing" surprising behaviour |
-| `~/.claude/plans/help-me-create-the-kind-lightning.md` | The approved plan (S0–S8) and user decisions |
+| `docs/synth/PLAN.md` (+ `docs/synth/research/`) | **Current work:** the approved plan for the modular Synth tab (WAM2 + Faust, playlist, mixer, export), milestones M0–M11, user decisions, and the research behind them |
 
 ## Environment (Termux proot Ubuntu, arm64, 3.5 GB RAM)
 

@@ -1,0 +1,290 @@
+# Lyria + DAW hybrid: can Lyria make psytrance building blocks?
+
+Research date: 2026-09-29. No paid generation APIs were called for this report.
+
+Evidence labels:
+- **[docs]**: official Gemini API docs, read through the gemini-docs MCP server.
+- **[LABS]**: your own measured findings in `~/projects/creation-studio/LABS.md` (real calls, 2026-09-28).
+- **[web]**: third-party or vendor web pages. URL given.
+- **[unverified]**: plausible but not confirmed by a primary source or by a test. Test it before relying on it.
+- **[reasoning]**: my inference from the above.
+
+---
+
+## 1. Short answer
+
+**Lyria cannot reliably make grid-exact DAW building blocks.** It works well as a source of timbre, texture and ideas, but it is not a sequencer.
+
+| Building block | Lyria 3 / 3.5 (Clip, Pro) | Lyria RealTime | Verdict |
+|---|---|---|---|
+| Psytrance rolling bass (K-B-B-B 16ths) | Genre-typical bass may appear, but the pattern, the tuning and phase to the kick are not controllable. BPM/key in the prompt are "aspirational" [LABS §4–5]. | `bpm` and `scale` are real config parameters [docs]. "Psytrance" and "303 Acid Bass" are in Google's own prompt list [docs]. `only_bass_and_drums` gives kick+bass in one pass, not separated [LABS §7]. | **Synthesize locally.** Use Lyria only as a groove reference. |
+| Gallop bass (K - B B / triplet feel) | Very unlikely to be held precisely [reasoning]. | Same as above. | **Synthesize locally.** |
+| Isolated keys/lead | You can prompt "solo supersaw lead, no drums, no bass". Leakage and extra parts are common [unverified]. | `mute_drums` + `mute_bass` + low `density` gets close. These flags change the arrangement, not a mix bus [LABS §7]. | **Lyria is good here** (timbre, phrasing). Stretch, then transcribe to MIDI if you need the notes. |
+| Drum machine: kick-only / hats-only | Not controllable [reasoning]. | `only_bass_and_drums` still includes bass. There is no "only drums" flag [docs]. | **Synthesize or sample locally.** A 909 kick is a solved DSP problem. |
+| Loop at exact BPM/key | No. Clip is always 30 s. Length, BPM and key drift, and the model often plays half or double time [LABS §4, §5, §14]. | Tempo is a parameter (60–200), so it is closer. Key is a *scale* enum that cannot tell relative major from minor [docs]. Chunk-based generation drifts by fractions of a beat [unverified]. | **Post-process.** Measure, time-stretch, snap to the bar grid, cut the loop. |
+| Pads, atmospheres, risers, ear candy, "psychedelic weird noises" | Strong. | Strong, and you can steer it live. | **Use Lyria.** |
+
+The rule that works [reasoning, consistent with LABS §14]: **anything whose value is timing goes on the grid; anything whose value is sound comes from Lyria.**
+
+---
+
+## 2. What the Google docs actually say
+
+### 2.1 Lyria 3.5 / Lyria 3 (Clip and Pro): batch, whole-song models [docs]
+
+Source: https://ai.google.dev/gemini-api/docs/music-generation
+
+- **Models:** `lyria-3.5-clip-preview` (always 30 s, MP3) and `lyria-3.5-pro-preview` ("a couple of minutes, controllable using prompt"). Output is 44.1 kHz stereo. Pro can also return WAV (`response_format: {type: "audio"}`).
+  - Your live check [LABS §1]: the API actually served `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview` and `lyria-realtime-exp`. The documented 3.5 IDs returned 404. Check `models.list` before you trust any ID.
+- **API:** the Interactions API (`client.interactions.create`). Music generation is single-turn: "iterative editing or refining a generated clip through multiple prompts is not supported" [docs].
+- **Inputs:** text plus **up to 10 images**. The docs describe no audio input and no audio conditioning for the API models.
+- **Response:** "the response always includes the generated lyrics and song structure alongside the audio". Text blocks contain lyrics "or a JSON description of the song structure" [docs].
+- **"Form letters"** (undocumented in that form) [LABS §3]:
+  - What it is: `lyria-3.5` returns text such as `[[A0]] [[B1]] [[C2]] [[D3]] [[C4]] [[E5]]`. Each letter is a section *identity*, each number is its order, and a repeated letter means a repeated section.
+  - Why it matters: it gives you musically coherent loop points. Loop between two occurrences of the same letter rather than crossfading end to start. Your studio already draws these as regions on the waveform.
+  - `lyria-3-clip` returns only `<instrumental>`.
+  - The official docs mention the "song structure" only in general terms; they do not document the letter notation itself.
+- **Prompt guidance** [docs]:
+  - Lead with the genre (a blend and an era are allowed). Name instruments and describe how they interact, e.g. "A dirty, distorted bassline fighting against clean, crisp hi-hats".
+  - Include BPM ("120 BPM"), key ("in G major"), mood, and structure (section tags or arrows).
+  - Timestamps work on Pro, e.g. `[0:00 - 0:10] Intro: …`.
+  - Write "Instrumental only, no vocals" when you want no vocals, since vocals are generated by default.
+  - The docs warn that bespoke genres such as "Berlin techno" are attempted, but the model "may not always get it right". Psytrance is exactly such a niche [reasoning].
+  - Best practice from the docs: iterate on Clip first, then render with Pro.
+  - The docs also note "Results may vary between calls, even with the same prompt", and there is no seed parameter.
+- **Safety filters:**
+  - The docs say artist voices and copyrighted lyrics are blocked, so never name artists or labels ("like Infected Mushroom").
+  - Your finding [LABS §2]: harmless similes about vehicles or places were blocked on `lyria-3.5` but accepted on `lyria-3-clip-preview`.
+- **Pricing** [docs, pricing page]:
+  - Lyria 3.5 and 3: Clip $0.04, Pro $0.08 per song. **The API has no free tier.**
+  - `store: false` works [LABS §10].
+  - All output is SynthID-watermarked.
+
+### 2.2 Lyria RealTime (`lyria-realtime-exp`): streaming, steerable [docs]
+
+Source: https://ai.google.dev/gemini-api/docs/realtime-music-generation (and the model page `models/lyria-realtime-exp`)
+
+- **Connection and output:** a WebSocket session (`client.aio.live.music.connect`, which is `ai.live.music.connect` in JS; your code uses `apiVersion: "v1alpha"`). Output is raw 16-bit PCM, 48 kHz stereo. Control latency is at most 2 s. Instrumental only.
+- **Prompts:** `WeightedPrompt[]`, each with a `text` and a `weight` (any value except 0; 1.0 is a good start). You can blend several prompts and crossfade them by sending intermediate weights.
+- **`MusicGenerationConfig`** [docs]:
+
+  | Parameter | Range / default | What the docs say |
+  |---|---|---|
+  | `guidance` | 0–6, default 4 | Higher means stricter prompt adherence, with more abrupt transitions. |
+  | `bpm` | 60–200 | **Needs `reset_context()` (or stop and play) to take effect.** |
+  | `scale` | 12 enums + unspecified | "Does not distinguish between relative keys". `F_MAJOR_D_MINOR` means all the white keys except B♭. **Needs `reset_context()`.** |
+  | `density` | 0–1 | Sparse to busy. |
+  | `brightness` | 0–1 | Higher emphasizes high frequencies. |
+  | `mute_bass`, `mute_drums` | bool | The model "reduces" bass or drums. |
+  | `only_bass_and_drums` | bool | "Steer the model to *try* to only output bass and drums". |
+  | `music_generation_mode` | `QUALITY` (default), `DIVERSITY`, `VOCALIZATION` | Vocalization means voice used as an instrument. |
+  | `temperature` | 0–3, default 1.1 | |
+  | `top_k` | 1–1000, default 40 | |
+  | `seed` | 0–2 147 483 647 | Random by default. |
+
+  - If you leave `bpm`, `density`, `brightness` or `scale` unset, the model decides.
+  - Every config update must send the **whole** config, because unset fields reset to their defaults.
+- **Google's own RealTime prompt vocabulary** includes `303 Acid Bass`, `TR-909 Drum Machine`, `Moog Oscillations`, `Spacey Synths`, `Dirty Synths`, `Synth Pads`, `Psytrance`, `Trance`, `Techno`, `Minimal Techno`, `Psychedelic`, `Swirling Phasers`, `Tight Groove`, `Huge Drop`, `Glitchy Effects` and `Weird Noises` [docs]. Psytrance is a first-class token, which is a good sign for genre adherence, though the quality is not proven [reasoning].
+- **Your measured limits:**
+  - Mute flags are **arrangement controls, not stems**. With the same seed, the full pass correlated with the sum of the "no bass/drums" and "bass+drums only" passes at **0.016** [LABS §7].
+  - Headless rendering is fast: 10 s of audio in 14 s of wall time from the phone [LABS §8].
+  - RealTime pricing is unlisted because the model is experimental [LABS §8; the docs pricing page lists no RealTime price].
+- **Chunking:** RealTime generates in 2 s chunks, looking back at earlier output for context [web: https://magenta.withgoogle.com/lyria-realtime, https://dev.to/googleai/lyria-realtime-the-developers-guide-to-infinite-music-streaming-4m1h]. Sub-beat phase stability over minutes is **[unverified]**. Measure it with beat tracking before trusting a long render as a loop source.
+
+### 2.3 Consumer surfaces (where "free" might exist)
+
+- **Google Flow Music** (flowmusic.app, iOS): runs on Lyria 3.5 since about 2026-07-29 [web: https://ppc.land/googles-lyria-3-5-puts-full-length-ai-songs-in-gemini-and-the-api/].
+  - Third-party pages report a free plan with daily credits, audio upload as a reference, Extend/Cover/Replace of a section, and **stem downloads** [web: https://veena.studio/blog/google-flow-music].
+  - A Threads post also claims BPM control and stems [web: https://www.threads.com/@ohneis652/post/DbadtkQgkYJ/…].
+  - MIDI export is contradictory: one API-reseller blog says yes (https://useapi.net/blog/260812), Veena says it is not on the plans page. **Treat all Flow Music feature claims as [unverified] until you check the app yourself.**
+  - If Flow Music stems are real, they are the closest thing to "Lyria stems". They are probably model-side separation, so bleed is still possible [unverified].
+- **Gemini app:** has had Lyria 3.5 since 2026-09-04 [web: https://ppc.land/…, https://pasqualepillitteri.it/en/news/14486/lyria-3-5-gemini-app-api-en]. One SEO article claims free-tier generation, with stems for AI Pro/Ultra subscribers (https://ailearningguides.com/lyria-3-5-gemini-music-generation/). That source is weak: **[unverified]**.
+- **Google AI Studio:** hosts RealTime demo apps ("PromptDJ", with MIDI-controller knobs). Whether that usage is free or billed to your key is **[unverified]**.
+- **MusicFX DJ** (labs.google): the first public front end for Lyria RealTime [web: https://magenta.withgoogle.com/lyria-realtime]. Its current availability is **[unverified]**.
+- **Music AI Sandbox** (Lyria 2): Create, Extend and Edit, with "tempo and key" specifiable in Create. It is waitlisted and US-only [web: https://deepmind.google/blog/music-ai-sandbox-now-with-new-features-and-broader-access/, 2025-04-24]. Not practical for you.
+
+---
+
+## 3. Open alternatives: what can be pinned to BPM, key or MIDI, or give stems
+
+| Tool | What it gives you | Exact BPM/key? | Runs where | Status |
+|---|---|---|---|---|
+| **Magenta RealTime v1** (open weights, 750–800M) | The open sibling of Lyria RealTime: text **and audio-example** style prompts, streaming. | No tempo lock described; style embedding only [web]. | Free Colab TPU v2-8, RTF ≈ 1.6 [web: https://huggingface.co/google/magenta-realtime]. Not a phone CPU. | Apache-2.0 code, CC-BY-4.0 weights. https://github.com/magenta/magenta-realtime/tree/v1_legacy |
+| **Magenta RealTime 2** (2026-06-04) | 230M "small" and 2.4B "base" models. **MIDI note input** ("hold a chord and the model follows your harmony"), audio-snippet-to-instrument, LFO/controller latent steering. AUv3 plugin plus a macOS app. | You control harmony via MIDI. Host tempo sync is not documented [web]. | **Apple Silicon only** for real time; offline on Apple Silicon or an NVIDIA GPU [web: https://github.com/magenta/magenta-realtime, https://magenta.withgoogle.com/mrt2]. Not Android. Colab NVIDIA offline is **[unverified]**. | Apache-2.0. This is the most "DAW-native" Google option, but it needs a Mac. |
+| **Stable Audio Open Small** (341M) | Short samples, **drum loops**, riffs, textures, up to about 11 s. | BPM **in the text prompt** ("128 BPM tech house drum loop"), not a hard constraint [web]. | **Runs on an Arm phone CPU**: about 11 s of audio in under 8 s on a flagship phone, via LiteRT + KleidiAI [web: https://stability.ai/news-updates/stability-ai-and-arm-release-stable-audio-open-small-enabling-real-world-deployment-for-on-device-audio-control, https://learn.arm.com/learning-paths/mobile-graphics-and-gaming/run-stable-audio-open-small-with-lite-rt/]. Feasible in Termux/proot: **[unverified]**. | Stability Community License (free under $1M revenue). https://huggingface.co/stabilityai/stable-audio-open-small |
+| **Stable Audio Open 1.0** (1.1B) | Up to 47 s of samples and loops. | BPM in the prompt [web]. No published adherence study. | Colab T4 (free) [unverified]. CPU is slow. | https://huggingface.co/stabilityai/stable-audio-open-1.0 |
+| **ACE-Step 1.5** | Full songs plus **explicit `bpm`, `keyscale`, time signature and duration fields**. **LEGO** adds one stem to existing audio, **Extract** isolates a stem, **Repaint** redoes a time range [web: https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Tutorial.md, https://huggingface.co/docs/diffusers/api/pipelines/ace_step]. | Conditioned (metadata), still not sample-exact [unverified]. | GPU. Colab T4 is plausible for small settings [unverified]. | Apache-2.0. The most promising open "stem-aware" generator for this workflow. |
+| **MusicGen-melody** (Meta, AudioCraft) | Text plus a **melody/chroma** conditioning audio, so you can hum or play the riff and it re-orchestrates it. | Follows the tempo of the conditioning melody loosely. BPM in text is weak [reasoning, from the paper]. | Colab T4 (small/medium). CPU is very slow. | CC-BY-NC weights (non-commercial). |
+| **YuE**, **DiffRhythm** | Full songs with vocals from lyrics. | Not tempo-exact. | GPU; YuE is heavy (≥24 GB for comfort) [unverified]. | Not useful for grid parts. |
+| **Riffusion** (open v1), **Mustango** | Spectrogram diffusion / text-to-music with beat/chord control (Mustango: tempo, key, chords in text) [unverified detail]. | Mustango claims it [unverified]. | GPU. | Research-grade. |
+| **MIDI generators**: text2midi (https://huggingface.co/amaai-lab/text2midi), Anticipatory Music Transformer (infilling), Moonbeam (https://arxiv.org/abs/2505.15559, 2025; infilling and conditional generation), MuseCoco, MIDI-LLM (https://arxiv.org/pdf/2511.03942) | **Symbolic output**: exact grid, any BPM, any key, any synth. | **Yes, by construction.** | Small models run on CPU; text2midi and AMT-small are feasible on CPU [unverified on your phone]. | The real answer for bass and arps, if you want AI at all. |
+| **Stem separation**: HTDemucs / htdemucs_ft, BS-RoFormer (incl. 6-stem SW), MDX-Net (UVR) | Drums / bass / other / vocals (BS-RoFormer SW adds guitar and piano). | n/a | HTDemucs on a desktop CPU: about 2 min 15 s for a 7-minute track; an ONNX export exists and runs 1.3× faster [web: https://mixxx.org/news/2025-10-27-gsoc2025-demucs-to-onnx-dhunstack/, https://stemsplit.io/blog/htdemucs-ft-onnx-export]. On a phone CPU, expect several minutes per 30 s clip and memory pressure [reasoning; LABS §11 shows the low-memory killer is your ceiling]. Better: **free Colab GPU** (demucs / `bs-roformer-infer`, https://github.com/openmirlab/bs-roformer-infer), or free web tools / HF Spaces, e.g. MVSEP (https://mvsep.com/algorithms/77). | Demucs MIT. |
+| **Basic Pitch** (Spotify) | Audio to MIDI with pitch bends. | n/a | **Already works in your studio** (ONNX on arm64, no TensorFlow) [LABS §15]. About 20× real time on a desktop CPU [web]. | Apache-2.0. Works best on **monophonic, separated** stems; weak on dense mixes and on filter-swept 303 lines [reasoning]. |
+
+---
+
+## 4. What to synthesize locally vs. what to generate with Lyria
+
+### 4.1 Deterministic, on the grid: never ask a generative audio model for these
+
+At project tempo T BPM, one 16th note lasts 15/T s (145 BPM → 103.45 ms) and one bar lasts 240/T s (145 BPM → 1.655 s).
+
+| Part | Pattern (16th-note steps 1–16 of a bar; K = kick, B = bass note) | Why local |
+|---|---|---|
+| **Kick** (909 / psy kick) | K on 1, 5, 9, 13. A pitch-swept sine (about 150→45 Hz, 40–80 ms) plus a click transient. | It must be sample-aligned, mono and phase-coherent with the bass. |
+| **Rolling bass** (full-on / psy) | Per beat: `K B B B`. Bass on the 16ths 2, 3 and 4 of each beat, short (≈60–80 ms) notes, with the root plus occasional octave or 2nd-degree notes. Kick and bass never overlap, so no sidechain is needed. | The whole genre hinges on this interlock. |
+| **Gallop bass** | Per beat: `K – B B` (16ths 3 and 4), or a triplet gallop (kick, then two 16th-triplets in the second half of the beat). | Same reason. Lyria has no concept of step placement. |
+| **Offbeat bass** (prog-psy / trance) | Bass on the "and" (16th 3 of each beat). | Same reason. |
+| **Arps / sequenced plucks** | A 16th-note arp in the project key, with notes from a scale mask. | Exact key and step, easy variation. |
+| **Hats / claps / snares** | Open hat on the offbeat (step 3 of each beat), closed 16ths, clap on 2 and 4 (5, 13). | Grid parts. A sample library or a synth is fine. |
+| **Trance gate, filter automation** | Already in your ffmpeg arrangement engine [LABS §17]. | Tempo-locked by definition. |
+
+**How to do it on the phone:**
+- **Write MIDI programmatically.** A 20-line Node script with `midi-writer-js` (pure JS), or Python `mido`, can emit the patterns above for any BPM and key.
+- **Render the MIDI**, with either of these:
+  - **FluidSynth** (apt, runs in proot) with a SoundFont.
+  - **Direct DSP**: ffmpeg `aevalsrc`, or numpy with a saw → resonant lowpass → amp envelope, which covers a psy bass and a 303-ish line.
+- **Or use an Android DAW for the grid parts** (FL Studio Mobile, Caustic, Koala, n-Track: names from general knowledge, [unverified] for current availability) and import the Lyria audio as samples.
+
+### 4.2 Generative: where Lyria earns its cost
+
+- **Pads, drones, atmospheres, "psychedelic weird noises", swirling-phaser textures and FX tails**: timbre is the value, timing tolerance is loose.
+- **Leads and melodic ideas** (supersaw hooks, acid-like phrasing, ethnic-instrument lines as psytrance ear candy): use them as audio, or transcribe them with Basic Pitch and re-synthesize them.
+- **Breakdown material and risers**: 30 s Clips are the right length.
+- **Inspiration and reference grooves**: RealTime with `only_bass_and_drums` at 145 BPM, as a feel reference you *re-program* on the grid, not a part you keep.
+- **Images to music**: Lyria takes up to 10 images [docs]. Useful for mood-matching beds (see LABS §9).
+
+---
+
+## 5. The hybrid workflow (concrete, fits your existing Creation Studio)
+
+1. **Fix the project:** tempo (for example 145 BPM) and key (for example F♯ minor / A major, i.e. `A_MAJOR_G_FLAT_MINOR`).
+2. **Build the grid locally:** kick, rolling or gallop bass, hats and clap from generated MIDI, rendered to WAV. This is your reference.
+3. **Generate Lyria material:**
+   - **Clip (3.5 or 3)** for textures and leads. Put the BPM and key in the prompt and ask for "Instrumental only, no vocals". Put "no drums, no bass" in the text when you want an isolated part (adherence is weak, so expect leakage [unverified]). Generate N takes.
+   - **RealTime** for long beds or grooves. Set `bpm` and `scale` in the config, call `reset_context()` after any change, fix `seed`, and keep `guidance` around 4–5.
+     - For pad or lead beds: `mute_drums` + `mute_bass`, `density` 0.2–0.4.
+     - For a groove reference: `only_bass_and_drums`.
+     - `brightness` high for leads, low for dark pads.
+4. **Measure deterministically:** essentia.js key and BPM, octave-tolerant (70 asked, 140 measured is a match) [LABS §14]. Use Basic Pitch → Krumhansl as a second key opinion [LABS §15]. Discard or re-prompt takes marked "off" (your `judge`/`revisePrompt` loop).
+5. **Conform:**
+   - Time-stretch to the project BPM with Rubber Band (the R3 "fine" engine for tonal material; already in your stack [LABS §17]).
+   - Pitch-shift by the semitone difference to the project key. A shift of more than ±3 semitones degrades quality, so re-prompt instead [reasoning].
+6. **Find the downbeat and cut bar-aligned loops:**
+   - Beat-track, then snap cuts to bar boundaries (240/T s).
+   - Prefer loops between repeated form letters (`[[C2]]`…`[[C4]]`) or PyMusicLooper points [LABS §3, §16].
+   - Seam is about 30 ms.
+7. **Separate if needed:** HTDemucs or BS-RoFormer on a free Colab GPU or HF Space (the phone CPU is too slow and memory-bound) to pull the "other" or "bass" stem out of a Lyria take.
+8. **Transcribe the parts you want to own:** run Basic Pitch on a *separated, monophonic* stem → quantize to 1/16 in the piano roll → fix the notes to the scale → **re-synthesize** with your own patch. The Lyria audio then becomes a disposable sketch, and the notes plus your sound become the part.
+9. **Slice and sample:** chop one-shots (stabs, vocal-like "vocalization" hits, FX) into a drum rack or sampler.
+10. **Arrange and mix** in your ffmpeg edit-list engine or a DAW. Sidechain Lyria pads to the local kick. High-pass Lyria material below about 150 Hz so the low end belongs only to your grid kick and bass [reasoning: standard psytrance practice].
+
+---
+
+## 6. Test prompts (3–5, formatted per Google's guidance)
+
+**How to test for free:**
+- The API has **no free tier** ($0.04 per Clip) [docs].
+- Free routes, all **[unverified]**: Flow Music's free daily credits, the Gemini app, and AI Studio's RealTime demos.
+- Evaluate each take with your free local measurement (essentia BPM and key, then `judge`), not by ear alone.
+
+Each prompt follows the doc order: genre → instruments and their interaction → BPM → key → mood → structure → "Instrumental only". No artist names, and no similes about people, places or vehicles (to avoid the safety filter [LABS §2]).
+
+### P1: Psytrance rolling bass
+- **Clip:**
+  > Full-on psytrance at 145 BPM in F sharp minor. A punchy four-on-the-floor kick drum with a tight, dry, mono rolling bassline: three short sixteenth-note bass hits between every kick, locked tightly to the kick. Minimal hi-hats only, no melody, no pads, no leads. Hypnotic, driving, relentless groove that stays constant for the whole clip. Instrumental only, no vocals.
+- **RealTime:** prompts `Psytrance` (1.0), `Tight Groove` (1.0), `Boomy Bass` (0.6). Config: `bpm: 145`, `scale: A_MAJOR_G_FLAT_MINOR`, `only_bass_and_drums: true`, `density: 0.6`, `brightness: 0.3`, `guidance: 5`, then `reset_context()`.
+- **Expectation** [reasoning]: the genre feel is likely, the exact K-B-B-B interlock is unlikely. Use it as a reference only.
+
+### P2: Gallop bass
+- **Clip:**
+  > Dark progressive psytrance at 138 BPM in D minor. A steady kick drum on every beat with a galloping bassline: two quick bass notes after each kick, leaving a gap right after the kick, creating a triplet-like forward-rolling gallop. Filtered, dark, warm analog bass tone, sparse closed hi-hats. No melody, no pads. Instrumental only, no vocals.
+- **RealTime:** `Psytrance` (1.0), `Minimal Techno` (0.4), `Moog Oscillations` (0.5). Config: `bpm: 138`, `scale: F_MAJOR_D_MINOR`, `only_bass_and_drums: true`, `density: 0.5`.
+
+### P3: 909 drum loop (drums only)
+- **Clip:**
+  > Techno drum machine loop at 140 BPM. TR-909 drum machine only: a hard four-on-the-floor kick, open hi-hat on every offbeat, crisp closed sixteenth-note hats, and a clap on beats two and four. No bass, no synths, no melody, no pads. Dry, punchy, tight, mixed for a club. Constant loop for the whole clip. Instrumental only, no vocals.
+- **RealTime:** `TR-909 Drum Machine` (1.5), `Techno` (1.0), `Tight Groove` (0.7). Config: `bpm: 140`, `mute_bass: true`, `density: 0.6`, `brightness: 0.6`.
+- **Note:** RealTime has no drums-only flag. `mute_bass` plus the prompt weight is the closest [docs].
+
+### P4: Supersaw lead (isolated)
+- **Clip:**
+  > Uplifting trance at 140 BPM in A minor. A solo, wide, detuned supersaw lead synth playing a soaring, memorable eight-bar melodic hook, with long reverb and a subtle delay. Only the lead synth: no drums, no bass, no pads. Euphoric, bright, emotional. Instrumental only, no vocals.
+- **RealTime:** `Trance` (1.0), `Spacey Synths` (1.0), `Bright Tones` (0.6). Config: `bpm: 140`, `scale: C_MAJOR_A_MINOR`, `mute_drums: true`, `mute_bass: true`, `density: 0.3`, `brightness: 0.8`.
+- **Follow-up:** Basic Pitch → MIDI → re-synthesize with your own supersaw.
+
+### P5: Acid 303 line
+- **Clip:**
+  > Acid techno at 135 BPM in E minor. A squelchy TB-303-style acid bassline: sixteenth-note pattern with slides and accents, resonant filter slowly opening and closing, slightly overdriven. Only the acid line with a very quiet steady kick for timing, no pads, no melody. Hypnotic, raw, psychedelic. Instrumental only, no vocals.
+- **RealTime:** `303 Acid Bass` (1.5), `Techno` (0.8), `Psychedelic` (0.5). Config: `bpm: 135`, `scale: G_MAJOR_E_MINOR`, `density: 0.6`, `brightness: 0.5`. Sweep the filter feel by stepping `brightness` live.
+- **Expectation:** audio is usable as texture. Basic Pitch will struggle with slides [reasoning], so reprogram the notes by hand on the grid.
+
+**What to measure on each take:**
+- Measured BPM (octave-tolerant) against the target.
+- Key against the target (relative major/minor counts as a match).
+- Beat-grid drift: tempo stability over 30 s, from the beat-tracker's IOI variance.
+- Leakage of unwanted parts: run Demucs on the take, then compare the stem energy ratios. For example, P3 should have almost no energy in the "bass" and "other" stems.
+
+This gives you a numeric adherence score per prompt without guessing by ear.
+
+---
+
+## 7. Key uncertainties and next tests
+
+1. **RealTime tempo lock:** does `bpm: 145` produce a stable 145 ± 0.1 over 60 s? Your pseudo-stem test used 90 BPM but did not measure tempo stability. Test: render 60 s headless, beat-track it, plot the IOI.
+2. **Flow Music stems and BPM control:** verify in the app (the claims are third-party). If they are real, they may beat Demucs on Lyria output.
+3. **Stable Audio Open Small inside Termux/proot:** the Arm LiteRT path targets Android native apps. Whether a Python or LiteRT CPU build runs in proot is untested. It would be the only fully on-phone generative drum-loop source.
+4. **ACE-Step on a free Colab T4:** BPM/key fields plus LEGO/Extract could produce a "bass stem over my drum loop". This is the most promising open experiment.
+5. **Magenta RT2:** needs a Mac. If you ever have one, the AUv3 plugin with MIDI harmony following is the closest thing to "Lyria as an instrument inside the DAW".
+
+---
+
+## Sources
+
+Official docs (via the gemini-docs MCP server):
+- https://ai.google.dev/gemini-api/docs/music-generation
+- https://ai.google.dev/gemini-api/docs/realtime-music-generation
+- https://ai.google.dev/gemini-api/docs/models/lyria-realtime-exp
+- https://ai.google.dev/gemini-api/docs/pricing (Lyria 3 / 3.5 sections)
+- https://ai.google.dev/gemini-api/docs/changelog (2026-03-25: Lyria 3 launch)
+
+Google / Magenta:
+- https://magenta.withgoogle.com/lyria-realtime
+- https://deepmind.google/models/lyria/
+- https://deepmind.google/models/lyria/lyria-realtime/
+- https://deepmind.google/blog/music-ai-sandbox-now-with-new-features-and-broader-access/
+- https://github.com/magenta/magenta-realtime
+- https://magenta.withgoogle.com/mrt2
+- https://huggingface.co/google/magenta-realtime
+- https://arxiv.org/abs/2508.04651
+
+Lyria 3.5 roll-out coverage (secondary):
+- https://ppc.land/googles-lyria-3-5-puts-full-length-ai-songs-in-gemini-and-the-api/
+- https://veena.studio/blog/google-flow-music
+- https://useapi.net/blog/260812
+- https://ailearningguides.com/lyria-3-5-gemini-music-generation/ (weak)
+- https://www.threads.com/@ohneis652/post/DbadtkQgkYJ/video-nice-update-for-flow-music-google-just-integrated-lyria-into-flow-music
+
+Open models:
+- https://huggingface.co/stabilityai/stable-audio-open-small
+- https://stability.ai/news-updates/stability-ai-and-arm-release-stable-audio-open-small-enabling-real-world-deployment-for-on-device-audio-control
+- https://learn.arm.com/learning-paths/mobile-graphics-and-gaming/run-stable-audio-open-small-with-lite-rt/2-testing-model/
+- https://huggingface.co/stabilityai/stable-audio-open-1.0
+- https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Tutorial.md
+- https://huggingface.co/docs/diffusers/api/pipelines/ace_step
+- https://huggingface.co/amaai-lab/text2midi
+- https://arxiv.org/abs/2505.15559
+- https://arxiv.org/pdf/2511.03942
+- https://arxiv.org/pdf/2503.08638 (YuE)
+
+Stem separation:
+- https://github.com/facebookresearch/demucs
+- https://mixxx.org/news/2025-10-27-gsoc2025-demucs-to-onnx-dhunstack/
+- https://stemsplit.io/blog/htdemucs-ft-onnx-export
+- https://github.com/openmirlab/bs-roformer-infer
+- https://mvsep.com/algorithms/77
+
+Local:
+- `~/projects/creation-studio/LABS.md` §1–5, 7–8, 10, 14–17
+- `packages/labs/src/index.ts` (`renderRealtime`, `pseudoStems`, `transcribe`)
+- `packages/prompt/src/index.ts` (`renderPrompt`, `renderRealtime`, `lint`)
