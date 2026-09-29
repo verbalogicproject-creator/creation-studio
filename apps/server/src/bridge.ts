@@ -150,12 +150,15 @@ type RegisterOptions = { env?: Record<string, string | undefined>; hub?: BridgeH
 
 /**
  * Lock 1: the routes are registered only when STUDIO_DEV_BRIDGE=1. Otherwise every /api/dev/*
- * request answers 404 with {enabled:false}, so a client can tell "off" from "no page open".
+ * request answers 404 with {enabled:false}, so a client can tell "off" from "no page open". The one
+ * exception is the status route, which answers 200 {enabled:false}: asking "is it on?" is not an error,
+ * and a 404 would put a line in the browser console each time the Dev panel opens.
  * Returns the hub, or undefined when the bridge is off.
  */
 export function registerBridge(app: Hono, upgradeWebSocket: UpgradeWebSocket, opts: RegisterOptions = {}): BridgeHub | undefined {
   const env = opts.env ?? process.env;
   if (env.STUDIO_DEV_BRIDGE !== "1") {
+    app.get("/api/dev/bridge/status", (c) => c.json({ enabled: false }));
     app.all("/api/dev/*", (c) => c.json({ enabled: false, error: "The agent bridge is off. Start the studio server with STUDIO_DEV_BRIDGE=1 to turn it on." }, 404));
     return undefined;
   }

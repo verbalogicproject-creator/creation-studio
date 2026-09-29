@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatBpm, formatClock, formatMs, formatPosition } from "./format.ts";
+import { probeBridge, bridgeStore } from "./bridge-client.ts";
 import { checkSupport, explainAudioError, type SupportEnv } from "./support.ts";
 
 const CAPABLE: SupportEnv = {
@@ -84,5 +85,16 @@ describe("transport text", () => {
     expect(formatClock(new Date(2026, 8, 29, 14, 3, 9).getTime())).toBe("14:03:09");
     expect(formatMs(212.4)).toBe("212 ms");
     expect(formatMs(undefined)).toBe("—");
+  });
+});
+
+describe("probeBridge", () => {
+  it("reads 200 {enabled:false} as off, 200 {enabled:true} as on, and an old 404 as off", async () => {
+    const answer = (ok: boolean, body: unknown) => async () => ({ ok, json: async () => body });
+    expect(await probeBridge(answer(true, { enabled: false }))).toBe(false);
+    expect(bridgeStore.getState().available).toBe("no");
+    expect(await probeBridge(answer(true, { enabled: true, connected: false }))).toBe(true);
+    expect(bridgeStore.getState().available).toBe("yes");
+    expect(await probeBridge(answer(false, { enabled: false }))).toBe(false);
   });
 });
