@@ -10,10 +10,9 @@
   "hasMidiInput": true,
   "hasMidiOutput": false,
   "sharedModule": "dsp-module.wasm",
-  "sharedMeta": "dsp-meta.json",
   "faustMeta": {
     "poly": true,
     "voices": 16
   },
-  "sourceHash": "75279ed4fc15113c"
+  "sourceHash": "d79a69de34ad5422"
 }

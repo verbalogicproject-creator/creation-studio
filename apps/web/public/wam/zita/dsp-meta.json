@@ -5,13 +5,13 @@
     "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
     "library_list": [
         "/usr/share/faust/stdfaust.lib",
-        "/usr/share/faust/reverbs.lib",
-        "/usr/share/faust/delays.lib",
+        "/usr/share/faust/basics.lib",
         "/usr/share/faust/maths.lib",
         "/usr/share/faust/platform.lib",
+        "/usr/share/faust/reverbs.lib",
+        "/usr/share/faust/delays.lib",
         "/usr/share/faust/signals.lib",
         "/usr/share/faust/filters.lib",
-        "/usr/share/faust/basics.lib",
         "/usr/share/faust/routes.lib"
     ],
     "include_pathnames": [
@@ -22,7 +22,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 958964,
+    "size": 958992,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -152,10 +152,10 @@
                 {
                     "type": "hslider",
                     "label": "crossover",
-                    "varname": "fHslider2",
+                    "varname": "fHslider1",
                     "shortname": "crossover",
                     "address": "/Zita/crossover",
-                    "index": 65560,
+                    "index": 65576,
                     "meta": [
                         {
                             "scale": "log"
@@ -172,10 +172,10 @@
                 {
                     "type": "hslider",
                     "label": "hf_damping",
-                    "varname": "fHslider4",
+                    "varname": "fHslider3",
                     "shortname": "hf_damping",
                     "address": "/Zita/hf_damping",
-                    "index": 65588,
+                    "index": 65604,
                     "meta": [
                         {
                             "scale": "log"
@@ -192,10 +192,10 @@
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider0",
+                    "varname": "fHslider6",
                     "shortname": "level",
                     "address": "/Zita/level",
-                    "index": 0,
+                    "index": 958980,
                     "meta": [
                         {
                             "unit": "dB"
@@ -209,10 +209,10 @@
                 {
                     "type": "hslider",
                     "label": "predelay",
-                    "varname": "fHslider6",
+                    "varname": "fHslider5",
                     "shortname": "predelay",
                     "address": "/Zita/predelay",
-                    "index": 65608,
+                    "index": 65624,
                     "meta": [
                         {
                             "unit": "ms"
@@ -226,10 +226,10 @@
                 {
                     "type": "hslider",
                     "label": "rt60_low",
-                    "varname": "fHslider5",
+                    "varname": "fHslider4",
                     "shortname": "rt60_low",
                     "address": "/Zita/rt60_low",
-                    "index": 65592,
+                    "index": 65608,
                     "meta": [
                         {
                             "unit": "s"
@@ -243,10 +243,10 @@
                 {
                     "type": "hslider",
                     "label": "rt60_mid",
-                    "varname": "fHslider3",
+                    "varname": "fHslider2",
                     "shortname": "rt60_mid",
                     "address": "/Zita/rt60_mid",
-                    "index": 65580,
+                    "index": 65596,
                     "meta": [
                         {
                             "unit": "s"
@@ -260,10 +260,10 @@
                 {
                     "type": "hslider",
                     "label": "wet",
-                    "varname": "fHslider1",
+                    "varname": "fHslider0",
                     "shortname": "wet",
                     "address": "/Zita/wet",
-                    "index": 4,
+                    "index": 65540,
                     "init": 0.25,
                     "min": 0,
                     "max": 1,

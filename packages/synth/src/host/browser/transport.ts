@@ -1,19 +1,27 @@
 // Main-thread transport API (bundled to public/wam/_runtime/transport.js). Starts the render
 // Worker and the player worklet around one shared ring, and gives the UI play/stop/seek,
-// knob slots, adaptive ahead time, panic and status.
+// knob slots, the ahead time (short while touching, with an adaptive floor the Worker raises after
+// underruns, ahead.ts), panic and status.
 import type { ModuleInfo } from "../../engine/compile.ts";
 import type { FaustMeta, ModuleCode } from "../../engine/core.ts";
 import type { Song } from "../../schema/song.ts";
 import { beatAt } from "../../time.ts";
+import { primeFramesFor } from "../ahead.ts";
 import { audibleFrame } from "../player.ts";
-import { createShared, FLAG, views, writeParam } from "../ring.ts";
+import { createShared, FLAG, load, RING, views, writeParam } from "../ring.ts";
 
 export type TransportOptions = {
   /** URL of the runtime folder (…/wam/_runtime/); module folders are its siblings. */
   runtimeUrl: string;
-  /** Ahead time while only listening, and while the user touches a control (improvement C). */
+  /** Ahead time while only listening (default 400 ms), and while the user touches a control (default 200 ms; improvement C). */
   aheadMs?: number;
   activeAheadMs?: number;
+  /**
+   * The lowest ahead time the transport will ever use (default 200 ms, what the phone needs, LABS 22).
+   * The Worker raises a floor above this by 100 ms per burst of underruns, up to what the ring holds,
+   * and lowers it again after 10 s without one; the effective target is max(requested, floor).
+   */
+  minAheadMs?: number;
 };
 
 export type Keys = { channels: Record<string, { instrument?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string };
@@ -33,12 +41,13 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   if (!self.crossOriginIsolated) throw new Error("The synth engine needs cross-origin isolation (COOP/COEP headers).");
   const sr = ctx.sampleRate;
   const aheadFrames = Math.round(((opts.aheadMs ?? 400) / 1000) * sr);
-  const activeFrames = Math.round(((opts.activeAheadMs ?? 100) / 1000) * sr);
+  const activeFrames = Math.round(((opts.activeAheadMs ?? 200) / 1000) * sr);
+  const minAheadMs = opts.minAheadMs ?? 200;
   const cap = 2 ** Math.ceil(Math.log2(aheadFrames * 2 + 4096));
   const shared = createShared(cap);
   const v = views(shared);
   Atomics.store(v.flags, FLAG.AHEAD_FRAMES, aheadFrames);
-  Atomics.store(v.flags, FLAG.PRIME_FRAMES, Math.min(activeFrames, Math.round(0.08 * sr)));
+  Atomics.store(v.flags, FLAG.PRIME_FRAMES, primeFramesFor(Math.round((minAheadMs / 1000) * sr))); // the Worker keeps it at half the floor from now on
 
   const loaded = await Promise.all([...typesOf(song)].map((t) => loadModule(opts.runtimeUrl, t)));
   const worker = new Worker(new URL("transport-worker.js", opts.runtimeUrl), { type: "module" });
@@ -51,7 +60,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     };
     worker.onerror = (e) => { errors.push(e.message); reject(new Error(e.message)); };
   });
-  worker.postMessage({ type: "init", shared, song, sampleRate: sr, modules: Object.fromEntries(loaded.map((l) => [l.info.type, l.code])), infos: loaded.map((l) => [l.info.type, l.info]) });
+  worker.postMessage({ type: "init", shared, song, sampleRate: sr, floor: { minMs: minAheadMs }, modules: Object.fromEntries(loaded.map((l) => [l.info.type, l.code])), infos: loaded.map((l) => [l.info.type, l.info]) });
   await ready;
   await ctx.audioWorklet.addModule(new URL("transport-player.js", opts.runtimeUrl));
   const node = new AudioWorkletNode(ctx, "studio-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared } });
@@ -94,10 +103,18 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       const hb = Atomics.load(v.flags, FLAG.HEARTBEAT), now = performance.now();
       if (hb !== lastBeat.hb) lastBeat = { hb, at: now };
       const playing = Atomics.load(v.flags, FLAG.PLAYING) === 1;
+      const ms = (frames: number) => Math.round((frames / sr) * 1000);
       return {
         state: (["idle", "priming", "playing", "rebuffering"] as const)[Atomics.load(v.flags, FLAG.STATE)] ?? "idle",
+        /** Dropouts: times the player ran dry while playing and had to rebuffer. */
         underruns: Atomics.load(v.flags, FLAG.UNDERRUNS),
         workerStalledMs: playing ? Math.round(now - lastBeat.at) : 0,
+        /** Audio in the ring ahead of the player right now (ms); while stopped, what is pre-rendered. */
+        bufferedMs: ms(Math.max(0, load(v, RING.WRITTEN) - Math.max(load(v, RING.READ), load(v, RING.EPOCH_START)))),
+        /** The ahead target the Worker keeps: max(requested, floor), within the ring (ms). */
+        aheadMs: ms(Atomics.load(v.flags, FLAG.EFFECTIVE_FRAMES)),
+        /** The adaptive floor: minAheadMs, raised after underruns and lowered after clean stretches (ms). */
+        floorMs: ms(Atomics.load(v.flags, FLAG.FLOOR_FRAMES)),
         errors: [...errors],
       };
     },

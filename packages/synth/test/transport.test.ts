@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compileSong, createShared, EngineCore, FLAG, playerQuantum, psyPattern, RenderAhead, RING, Song, songEvents, views, writeParam, audibleFrame, load } from "../src/index.ts";
+import { AheadFloor, compileSong, createShared, effectiveAhead, EngineCore, FLAG, playerQuantum, primeFramesFor, psyPattern, RenderAhead, RING, Song, songEvents, views, writeParam, audibleFrame, load, type RenderAheadInit } from "../src/index.ts";
 import { installedModules, loadModules } from "../src/node/index.ts";
 
 const SR = 48000;
@@ -14,12 +14,12 @@ const song = () => {
   });
 };
 
-function setup(cap = 8192) {
+function setup(cap = 8192, extra: Partial<RenderAheadInit> = {}) {
   const shared = createShared(cap);
   const v = views(shared);
   const infos = installedModules();
   const modules = loadModules(infos.keys());
-  const ra = new RenderAhead(v, { song: song(), modules, infos, sampleRate: SR, chunk: 512 });
+  const ra = new RenderAhead(v, { song: song(), modules, infos, sampleRate: SR, chunk: 512, ...extra });
   return { v, ra, st: { fade: 0, lastPanic: 0 } };
 }
 const QUANTUM = 128;
@@ -101,5 +101,171 @@ describe("render-ahead transport", () => {
     ra.step();
     playerQuantum(v, q, QUANTUM, st);
     expect(Atomics.load(v.flags, FLAG.STATE)).toBe(2);
+  });
+});
+
+const ms = (frames: number) => (frames / SR) * 1000;
+const frames = (millis: number) => Math.round((millis / 1000) * SR);
+
+describe("the adaptive ahead floor (policy)", () => {
+  const opts = { minMs: 200, maxMs: 1000 };
+
+  it("starts at the minimum, and a counter that is already above zero is not a burst", () => {
+    const f = new AheadFloor(opts);
+    expect(f.ms).toBe(200);
+    expect(f.update(0, 7)).toBe(200);
+    expect(f.update(50, 7)).toBe(200);
+  });
+
+  it("rises 100 ms per burst: underruns inside the settle window are the same burst, a later one is a new burst", () => {
+    const f = new AheadFloor(opts);
+    f.update(0, 0);
+    expect(f.update(1000, 1)).toBe(300);
+    expect(f.update(1100, 3)).toBe(300); // still refilling to 300: same burst
+    expect(f.update(1250, 4)).toBe(300);
+    expect(f.update(1400, 5)).toBe(400); // still running dry 300 ms after the last rise: raise again
+    expect(f.update(1500, 5)).toBe(400); // nothing new: no change
+  });
+
+  it("never rises above the ring limit", () => {
+    const f = new AheadFloor({ minMs: 200, maxMs: 450 });
+    f.update(0, 0);
+    let n = 0;
+    for (let t = 1000; t < 6000; t += 400) f.update(t, ++n);
+    expect(f.ms).toBe(450);
+  });
+
+  it("falls 100 ms per clean period of 10 s, never below the minimum, and an underrun restarts the wait", () => {
+    const f = new AheadFloor(opts);
+    f.update(0, 0);
+    f.update(1000, 1); f.update(1400, 2); f.update(1800, 3); // 500 ms
+    expect(f.ms).toBe(500);
+    expect(f.update(1800 + 9_999, 3)).toBe(500); // not yet
+    expect(f.update(1800 + 10_000, 3)).toBe(400);
+    expect(f.update(1800 + 19_999, 3)).toBe(400);
+    f.update(1800 + 15_000, 4); // an underrun in the middle of a clean period (a burst: it raises)
+    expect(f.ms).toBe(500);
+    expect(f.update(1800 + 15_000 + 10_000, 4)).toBe(400);
+    for (let k = 1; k <= 6; k++) f.update(1800 + 25_000 + k * 10_000, 4);
+    expect(f.ms).toBe(200); // the minimum
+    expect(f.update(1800 + 200_000, 4)).toBe(200);
+  });
+
+  it("is deterministic: the same numbers give the same floor", () => {
+    const run = () => {
+      const f = new AheadFloor(opts);
+      const out: number[] = [];
+      for (let t = 0, n = 0; t < 60_000; t += 250) out.push(f.update(t, (n += t % 7000 === 0 ? 1 : 0)));
+      return out;
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it("the effective target is max(requested, floor) within the limit, and the priming follows the floor", () => {
+    expect(effectiveAhead(100, 200)).toBe(200);
+    expect(effectiveAhead(400, 200)).toBe(400);
+    expect(effectiveAhead(400, 500)).toBe(500);
+    expect(effectiveAhead(400, 500, 450)).toBe(450);
+    expect(primeFramesFor(frames(200))).toBe(frames(100));
+    expect(primeFramesFor(frames(600))).toBe(frames(300));
+    expect(primeFramesFor(100)).toBe(512); // never less than four quanta
+  });
+});
+
+describe("the adaptive ahead floor in the transport", () => {
+  const clock = { t: 0 };
+  const CAP = 65536; // 1.37 s
+  const fresh = () => {
+    clock.t = 0;
+    return setup(CAP, { now: () => clock.t });
+  };
+  const flag = (v: ReturnType<typeof views>, f: number) => Atomics.load(v.flags, f);
+  const drain = (v: ReturnType<typeof views>, st: { fade: number; lastPanic: number }, quanta: number) => {
+    const q = [new Float32Array(QUANTUM), new Float32Array(QUANTUM)];
+    for (let i = 0; i < quanta; i++) playerQuantum(v, q, QUANTUM, st);
+  };
+
+  it("starts at 200 ms even when the UI asks for less (touch used to shrink the buffer to 100 ms)", () => {
+    const { v, ra } = fresh();
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, frames(100)); // "touch" with an old-style 100 ms request
+    ra.step();
+    expect(flag(v, FLAG.FLOOR_FRAMES)).toBe(frames(200));
+    expect(flag(v, FLAG.EFFECTIVE_FRAMES)).toBe(frames(200));
+    expect(flag(v, FLAG.PRIME_FRAMES)).toBe(frames(100));
+    const buffered = load(v, RING.WRITTEN) - load(v, RING.READ);
+    expect(buffered).toBeGreaterThanOrEqual(frames(200));
+    expect(buffered).toBeLessThan(frames(200) + 512);
+  });
+
+  it("a longer request wins over the floor: the target is max(requested, floor)", () => {
+    const { v, ra } = fresh();
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, frames(400));
+    ra.step();
+    expect(flag(v, FLAG.EFFECTIVE_FRAMES)).toBe(frames(400));
+    expect(flag(v, FLAG.FLOOR_FRAMES)).toBe(frames(200));
+  });
+
+  it("raises the floor after the player runs dry, fills the ring to the new target, and primes on half of it", () => {
+    const { v, ra, st } = fresh();
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, frames(100));
+    Atomics.store(v.flags, FLAG.PLAYING, 1);
+    ra.step();
+    drain(v, st, 200); // the Worker "stalls": the ring (200 ms) runs dry
+    expect(flag(v, FLAG.UNDERRUNS)).toBeGreaterThan(0);
+    clock.t = 5000;
+    ra.step();
+    expect(flag(v, FLAG.FLOOR_FRAMES)).toBe(frames(300));
+    expect(flag(v, FLAG.EFFECTIVE_FRAMES)).toBe(frames(300));
+    expect(flag(v, FLAG.PRIME_FRAMES)).toBe(frames(150));
+    expect(load(v, RING.WRITTEN) - load(v, RING.READ)).toBeGreaterThanOrEqual(frames(300));
+    // The player restarts on the cushion, not on the last scraps.
+    drain(v, st, 1);
+    expect(flag(v, FLAG.STATE)).toBe(2);
+  });
+
+  it("does not restart on a nearly empty buffer after a dropout", () => {
+    const { v, ra, st } = fresh();
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, frames(100));
+    Atomics.store(v.flags, FLAG.PLAYING, 1);
+    ra.step();
+    drain(v, st, 200);
+    expect(flag(v, FLAG.STATE)).toBe(3);
+    // A trickle arrives, below the priming amount: the player keeps waiting.
+    Atomics.store(v.flags, FLAG.PRIME_FRAMES, frames(100));
+    Atomics.store(v.counters, RING.WRITTEN, BigInt(load(v, RING.READ) + frames(30)));
+    drain(v, st, 1);
+    expect(flag(v, FLAG.STATE)).toBe(3);
+  });
+
+  it("raises once per burst, keeps rising while the burst goes on, and lowers slowly after a clean stretch", () => {
+    const { v, ra } = fresh();
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, frames(100));
+    const floor = () => ms(flag(v, FLAG.FLOOR_FRAMES));
+    ra.step();
+    expect(floor()).toBe(200);
+    Atomics.add(v.flags, FLAG.UNDERRUNS, 1); clock.t = 1000; ra.step();
+    expect(floor()).toBe(300);
+    Atomics.add(v.flags, FLAG.UNDERRUNS, 2); clock.t = 1150; ra.step(); // same burst
+    expect(floor()).toBe(300);
+    Atomics.add(v.flags, FLAG.UNDERRUNS, 1); clock.t = 1400; ra.step(); // the burst outlasts the settle window
+    expect(floor()).toBe(400);
+    clock.t = 1400 + 10_000; ra.step();
+    expect(floor()).toBe(300);
+    expect(ms(flag(v, FLAG.EFFECTIVE_FRAMES))).toBe(300);
+    clock.t = 1400 + 20_000; ra.step();
+    expect(floor()).toBe(200);
+    clock.t = 1400 + 90_000; ra.step();
+    expect(floor()).toBe(200); // never below the default
+  });
+
+  it("stays inside the ring: a small ring caps the floor and the target", () => {
+    const { v, ra } = setup(8192, { now: () => clock.t }); // 170 ms of ring
+    clock.t = 0;
+    ra.step();
+    const limit = 8192 - 512;
+    expect(flag(v, FLAG.FLOOR_FRAMES)).toBeLessThanOrEqual(limit);
+    Atomics.add(v.flags, FLAG.UNDERRUNS, 1); clock.t = 1000; ra.step();
+    expect(flag(v, FLAG.EFFECTIVE_FRAMES)).toBeLessThanOrEqual(limit);
+    expect(load(v, RING.WRITTEN) - load(v, RING.READ)).toBeLessThanOrEqual(8192);
   });
 });

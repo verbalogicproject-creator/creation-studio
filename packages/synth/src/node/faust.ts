@@ -2,11 +2,18 @@
 // headless export and benchmarks run the same WASM the browser runs.
 import fs from "node:fs";
 import path from "node:path";
-import { repoRoot } from "@creation-studio/core";
+import { fileURLToPath } from "node:url";
 import type { ModuleCode } from "../engine/core.ts";
 import type { ModuleInfo } from "../engine/compile.ts";
 
-export const wamDir = path.join(repoRoot, "apps/web/public/wam");
+/**
+ * Where the modules live: <this repo>/apps/web/public/wam, found from this file (not from the core
+ * package, which can resolve to another checkout through a symlinked node_modules). STUDIO_WAM_DIR
+ * overrides it.
+ */
+export const wamDir = process.env.STUDIO_WAM_DIR
+  ? path.resolve(process.env.STUDIO_WAM_DIR)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/web/public/wam");
 const cache = new Map<string, ModuleCode>();
 
 export function loadModuleCode(type: string): ModuleCode {
