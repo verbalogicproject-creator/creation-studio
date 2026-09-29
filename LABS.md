@@ -213,3 +213,15 @@ Measured in Node on the phone (median of 5 runs of 20 s, about ±5%). Compare th
 - **No licence is chosen yet for our own `.dsp` files.** The build records a placeholder. The owner decides.
 - **A tempo or loop edit while playing** now restarts the render at the beat being heard (a short fade). The meter does not restart anything: nothing that renders reads it. Dragging a tempo control would restart on every step, so the UI must debounce it.
 - **`studio licence-audit` lists STK-4.3 as "other".** It should count as permissive (small task for Worker B).
+
+## 26. Kick v2 and Psy Bass v2 (task A3a, 2026-09-29)
+
+- **Module ids:** `psybass` is now version 2 on the TPT filter, `psybass-moog` is the old Moog version, `psybass-tpt` is gone. Old songs load unchanged but sound slightly different (filter, and the kick's default decay is now 0.12 s).
+- **Cost per voice on the phone:** kick 1.18%, Psy Bass v2 1.05% (the phone ran about 18% slower during this measurement than during §25, judged by the unchanged Moog module: 1.62% then, 1.92% now). The target of 0.9% is met only after that correction. Measurements on this phone vary by device state; compare within one run.
+- **Masking:** with the new defaults the kick is 17.4 dB under its peak when the first 1/16 bass note starts (old default: 2.5 dB under), and 6.5 dB under the bass in the 30–120 Hz band. That is clear, but not by a wide margin.
+- **Resonance keeps its level:** within 1.27 dB over 16 cases (before: up to +14 dB). The correction depends only on the ratio of cutoff to note frequency. It does not cover the filter envelope's sweep.
+- **Neither instrument calls JavaScript per sample for the new parts:** the sub is a parabola with a correction, not a `sin`; drive and clip are cubic soft clips with exact bypass at 0.
+- **Slide** is hardware legato: the slid note-on moves the held voice and the previous note's off is not sent. A slide is ignored when the previous note ended more than a 1/16 before. The glide is linear in Hz, not in pitch (a 303 glides in pitch); to be judged by ear.
+- **To clean up:** `unroll.ts` does not carry the `slide` flag, so `slideInfo` finds it by parsing the unrolled note id. Carry the flag in the timeline note instead.
+- **Tests must not pin measured numbers.** Worker B's tests expected the CPU values of the committed descriptors and failed when the modules were rebuilt.
+- **Audition files** for the ear: `packages/synth-dsp/auditions/a3a/` (not in git; render with `npx tsx packages/synth-dsp/scripts/audition-a3a.ts`).

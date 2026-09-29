@@ -46,6 +46,8 @@ Ideas that were **not planned**. They are candidates for the roadmap, not commit
 
 | E13 | **B** | **A licence check per library function, done by the build.** The Faust libraries declare a licence per function, and the compile lists what a module uses | Worker A, task A2 | The sellable profile can be checked by a machine for every new module, not by reading. It found one undeclared function on its first run | The scanner over-approximates, and a declaration can be wrong or missing the point (Zita's algorithm comes from a GPL program, LABS §25). It reports; a person still decides | done in A2 |
 
+| E14 | **C** | **One rule for keeping a resonant filter's level.** The level change from resonance depends only on the ratio of cutoff to note frequency | Worker A, task A3a: the resonance table (G1 at 150 Hz behaves as G2 at 300 Hz) | The same correction can serve the Lite Synth's filter and later ones | Measured on one filter design (two TPT stages) only. Another filter type needs its own constants, and the filter envelope's sweep is not covered | note for A3c |
+
 ## Third knowledge (A + B → a new third thing)
 
 | # | Grade | Component A | Component B | The third thing | Caveat | Status |
