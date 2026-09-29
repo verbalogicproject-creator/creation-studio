@@ -138,3 +138,17 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
   - `toMidi()` writes each run into its own job folder, so two transcriptions can't pick up each other's MIDI.
 - **Open:** OpenAI's speech endpoint reports no usage, so its cost is estimated from the audio length (the ledger note says so). RealTime's real price still has to be read from Cloud billing.
 
+
+## 21. The kick masks the bass; the TPT filter is cheaper and close in sound (Sol-4 auditions)
+
+- **Did:** offline renders in Node of the committed Faust modules (`npm run audition:filter` / `audition:lowend -w packages/synth-dsp`). Reports are in `docs/synth/auditions/2026-09-29-*.md`, and the WAVs are in the phone's `Download/creation-studio-auditions/2026-09-29/` (including 108 blind A/B clips with a key file).
+- **Filter:**
+  - The TPT cascade costs **1.77% of a core per voice against 3.99% for the Moog ladder** (2.3×; 4 held voices, Node).
+  - Loudness-matched, they differ little: at most 0.4 dB in 30–120 Hz. The largest brightness gap is at low cutoff and high resonance (TPT up to 80 Hz duller).
+  - **Before matching, TPT is louder at high resonance: +2.2 dB at reso 0.5 and +9.6 dB at 0.85.** The ladder loses bass as resonance rises and the cascade doesn't, so a Moog→TPT switch needs resonance-dependent gain compensation.
+- **Kick vs bass:**
+  - With the kick's default 0.32 s decay, the kick is only 2.5 dB below its own peak when the first bass 16th starts (103 ms), and 10.8 dB louder than the bass in 30–120 Hz. **It masks the bass.**
+  - Decay 0.18 s is borderline; **0.12 s is clean** (tail 19 dB down).
+  - M3 should default to a short psy kick, and keep the long kick as a preset.
+- **Duck:** at 3 dB / 1 ms / 60 ms, the duck has recovered 61 ms after the kick, before the first rolling-bass note, so it changes nothing for the roll. The pattern's gap does the work. It matters only for long or sustained bass.
+- **Clean:** no clicks at note starts; sum peak −1.2 dBFS.
