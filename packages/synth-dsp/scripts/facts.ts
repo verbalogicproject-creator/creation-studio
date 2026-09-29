@@ -31,6 +31,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: the one-pole glide coefficients exp(-1/(tau*SR)) (the 10 ms parameter glide, and the slide time), recomputed once per block",
     _powf: "control rate only: 10^(dB/20) for the level, once per block. The squares in the Pade tan, the pulse, the sub sine and the drive use sq(x), which does not call powf",
   },
+  eq3: {
+    _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
+    _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
+    _tanf: "control rate: the filter coefficient tan(pi f / fs) of the three corner frequencies, once per block each",
+  },
   zita: {
     _expf: "control rate: the reverb's decay gains exp(-3 ln10 delay/t60) and the glide coefficient, recomputed once per block",
     _powf: "control rate: 10^(dB/20) for the output level, once per block",
