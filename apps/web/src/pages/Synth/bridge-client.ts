@@ -122,12 +122,15 @@ export function createBridgeClient(opts: ClientOptions) {
   };
 }
 
-/** Ask the server whether it has a bridge at all (it does only with STUDIO_DEV_BRIDGE=1). */
-export async function probeBridge(fetchImpl: (url: string) => Promise<{ ok: boolean }> = (u) => fetch(u), state = bridgeStore): Promise<boolean> {
+/** Ask the server whether it has a bridge at all (it does only with STUDIO_DEV_BRIDGE=1; off answers {enabled:false}). */
+export async function probeBridge(fetchImpl: (url: string) => Promise<{ ok: boolean; json?: () => Promise<unknown> }> = (u) => fetch(u), state = bridgeStore): Promise<boolean> {
   try {
     const res = await fetchImpl("/api/dev/bridge/status");
-    state.setState({ available: res.ok ? "yes" : "no" });
-    return res.ok;
+    // Off answers 200 {enabled:false}; an older server answered 404.
+    const body = res.ok && typeof res.json === "function" ? ((await res.json().catch(() => undefined)) as { enabled?: boolean } | undefined) : undefined;
+    const on = res.ok && body?.enabled !== false;
+    state.setState({ available: on ? "yes" : "no" });
+    return on;
   } catch {
     state.setState({ available: "unknown" });
     return false;

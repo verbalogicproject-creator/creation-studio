@@ -56,16 +56,36 @@ export const KICK_LAYOUT: LayoutMap = {
     {
       id: "pitch",
       title: "Pitch",
-      hint: "the drop from click to tone",
       items: [
         { param: "tune", label: "Tune", note: "show" },
-        { param: "pitch_amount", label: "Pitch amount" },
-        { param: "pitch_decay", label: "Pitch decay" },
+        { param: "pitch_amount", label: "Sweep" },
+        { param: "pitch_decay", label: "Sweep time", taper: "log" },
       ],
     },
-    { id: "body", title: "Body", items: [{ param: "decay", label: "Decay" }] },
-    { id: "click", title: "Click", items: [{ param: "click", label: "Click", percent: true }] },
-    { id: "drive", title: "Drive", items: [{ param: "drive", label: "Drive", unit: "×" }] },
+    {
+      id: "body",
+      title: "Body",
+      items: [
+        { param: "decay", label: "Decay" },
+        { param: "hold", label: "Hold" },
+      ],
+    },
+    {
+      id: "click",
+      title: "Click",
+      items: [
+        { param: "click", label: "Click", percent: true },
+        { param: "click_tone", label: "Click tone" },
+      ],
+    },
+    {
+      id: "drive",
+      title: "Drive",
+      items: [
+        { param: "drive", label: "Drive", unit: "×" },
+        { param: "clip", label: "Clip", percent: true },
+      ],
+    },
     { id: "output", title: "Output", items: [{ param: "level", label: "Level" }] },
   ],
 };
@@ -73,7 +93,16 @@ export const KICK_LAYOUT: LayoutMap = {
 export const PSYBASS_LAYOUT: LayoutMap = {
   module: "psybass",
   plates: [
-    { id: "osc", title: "Osc", hint: "wave morph, saw to square", items: [{ param: "wave", label: "Wave", percent: true }] },
+    {
+      id: "osc",
+      title: "Osc",
+      items: [
+        { param: "wave", label: "Saw/Pulse", percent: true },
+        { param: "pulse_width", label: "Pulse width", percent: true },
+        { param: "sub", label: "Sub", percent: true },
+        { param: "slide_time", label: "Slide", taper: "log" },
+      ],
+    },
     {
       id: "filter",
       title: "Filter",
@@ -87,10 +116,13 @@ export const PSYBASS_LAYOUT: LayoutMap = {
       title: "Filter envelope",
       items: [
         { param: "env_amount", label: "Amount" },
-        { param: "filter_decay", label: "Decay" },
+        { param: "fenv_attack", label: "Attack", taper: "log" },
+        { param: "fenv_hold", label: "Hold" },
+        { param: "filter_decay", label: "Decay", taper: "log" },
       ],
     },
-    { id: "amp", title: "Amp envelope", hint: "AHDSR", envelope: { attack: "attack", hold: "hold", decay: "decay", sustain: "sustain", release: "release" } },
+    { id: "amp", title: "Amp envelope", envelope: { attack: "attack", hold: "hold", decay: "decay", sustain: "sustain", release: "release" } },
+    { id: "drive", title: "Drive", items: [{ param: "drive", label: "Drive", percent: true }] },
     { id: "output", title: "Output", items: [{ param: "level", label: "Level" }] },
   ],
 };

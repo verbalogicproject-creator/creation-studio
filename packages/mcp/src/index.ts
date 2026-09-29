@@ -274,7 +274,8 @@ async function live(path: string, body?: unknown): Promise<{ ok: boolean; text: 
     const raw = await res.text();
     let data: { enabled?: boolean; error?: string } | undefined;
     try { data = JSON.parse(raw); } catch { /* not JSON */ }
-    if (res.status === 404 && data?.enabled === false) return { ok: false, text: "The agent bridge is off. The user must start the studio server with STUDIO_DEV_BRIDGE=1." };
+    // Off answers 404 {enabled:false} (200 for the status route).
+    if (data?.enabled === false) return { ok: false, text: "The agent bridge is off. The user must start the studio server with STUDIO_DEV_BRIDGE=1." };
     return { ok: res.ok, text: data === undefined ? `The studio server answered ${res.status}, not JSON.` : JSON.stringify(data, null, 2) };
   } catch (e) {
     return { ok: false, text: `The studio server did not answer on ${LIVE_URL} (${(e as Error).message}). Is it running (npm start)?` };

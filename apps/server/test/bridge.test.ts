@@ -45,12 +45,15 @@ const command = (app: Hono, body: unknown, headers?: Record<string, string>) => 
 };
 
 describe("lock 1: the bridge is off unless STUDIO_DEV_BRIDGE=1", () => {
-  it("registers nothing without the variable: every /api/dev/* answers 404 {enabled:false}", async () => {
+  it("registers nothing without the variable: every /api/dev/* answers 404 {enabled:false}, except status, which answers 200 {enabled:false}", async () => {
     for (const env of [{}, { STUDIO_DEV_BRIDGE: "" }, { STUDIO_DEV_BRIDGE: "0" }, { STUDIO_DEV_BRIDGE: "true" }]) {
       const { app, registered, factories } = appWith(env);
       expect(registered).toBeUndefined();
       expect(factories).toHaveLength(0); // no WebSocket route was made
-      for (const path of ["/api/dev/bridge/status", "/api/dev/bridge"]) {
+      const status = await get(app, "/api/dev/bridge/status");
+      expect(status.status).toBe(200);
+      expect(await status.json()).toEqual({ enabled: false });
+      for (const path of ["/api/dev/bridge", "/api/dev/bridge/observe"]) {
         const res = await get(app, path);
         expect(res.status).toBe(404);
         expect(((await res.json()) as { enabled: boolean }).enabled).toBe(false);
