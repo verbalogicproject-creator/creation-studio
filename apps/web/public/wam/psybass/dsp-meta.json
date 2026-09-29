@@ -96,12 +96,6 @@
             "oscillators.lib/saw2ptr:license": "LicenseRef-STK-4.3"
         },
         {
-            "oscillators.lib/sawN:author": "Julius O. Smith III"
-        },
-        {
-            "oscillators.lib/sawN:license": "LicenseRef-STK-4.3"
-        },
-        {
             "oscillators.lib/version": "1.8.0"
         },
         {

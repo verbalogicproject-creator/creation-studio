@@ -18,7 +18,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 16676,
+    "size": 16668,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -71,12 +71,6 @@
             "oscillators.lib/saw2ptr:license": "LicenseRef-STK-4.3"
         },
         {
-            "oscillators.lib/sawN:author": "Julius O. Smith III"
-        },
-        {
-            "oscillators.lib/sawN:license": "LicenseRef-STK-4.3"
-        },
-        {
             "oscillators.lib/version": "1.8.0"
         },
         {
@@ -100,7 +94,7 @@
                     "varname": "fHslider7",
                     "shortname": "attack",
                     "address": "/PsyBass/attack",
-                    "index": 16616,
+                    "index": 16608,
                     "meta": [
                         {
                             "unit": "s"
@@ -137,7 +131,7 @@
                     "varname": "fHslider8",
                     "shortname": "decay",
                     "address": "/PsyBass/decay",
-                    "index": 16628,
+                    "index": 16620,
                     "meta": [
                         {
                             "unit": "s"
@@ -188,7 +182,7 @@
                     "varname": "fHslider4",
                     "shortname": "freq",
                     "address": "/PsyBass/freq",
-                    "index": 124,
+                    "index": 120,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -220,7 +214,7 @@
                     "varname": "fHslider11",
                     "shortname": "level",
                     "address": "/PsyBass/level",
-                    "index": 16664,
+                    "index": 16656,
                     "meta": [
                         {
                             "unit": "dB"
@@ -237,7 +231,7 @@
                     "varname": "fHslider10",
                     "shortname": "release",
                     "address": "/PsyBass/release",
-                    "index": 16652,
+                    "index": 16644,
                     "meta": [
                         {
                             "unit": "s"
@@ -254,7 +248,7 @@
                     "varname": "fHslider6",
                     "shortname": "reso",
                     "address": "/PsyBass/reso",
-                    "index": 16568,
+                    "index": 16560,
                     "init": 0.35,
                     "min": 0,
                     "max": 0.95,
@@ -266,7 +260,7 @@
                     "varname": "fHslider9",
                     "shortname": "sustain",
                     "address": "/PsyBass/sustain",
-                    "index": 16632,
+                    "index": 16624,
                     "init": 0.2,
                     "min": 0,
                     "max": 1,
@@ -278,7 +272,7 @@
                     "varname": "fHslider5",
                     "shortname": "wave",
                     "address": "/PsyBass/wave",
-                    "index": 136,
+                    "index": 132,
                     "init": 0,
                     "min": 0,
                     "max": 1,

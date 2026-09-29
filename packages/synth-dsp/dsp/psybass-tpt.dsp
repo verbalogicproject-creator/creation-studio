@@ -31,6 +31,28 @@ tSm = 0.010; // glide time constant, s
 pole = ba.tau2pole(tSm) * (1 - snap); // one multiply per sample, shared by every glide
 glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
 
+// A square x*x compiles (Faust wasm backend) to a powf(x,2) call into JavaScript, per sample and voice.
+// Multiplying by a clamped copy gives the same number (the product of two f32 values is exact in
+// double, so it rounds the same way) and Faust does not see that the two factors are one signal.
+sq(x) = x * min(1e30, max(-1e30, x));
+
+// os.square, which is os.pulsetrainN(2, freq, 0.5) (oscillators.lib, Julius O. Smith III, STK-4.3
+// licence), written out with one change: its sawN polynomial x*x is sq(x), so the square wave makes
+// no powf call per sample. Every other expression is the library's.
+square(freq) = diffdel(saw2(freqC), del)
+with {
+  diffdel(x, d) = x - x@int(d) * (1 - ma.frac(d)) - x@(int(d) + 1) * ma.frac(d);
+  delmax = 2047; // the library's DELPWR2 - 1
+  freqC = max(freq, 96000.0 / float(2.0 * delmax));
+  del = max(0, min(delmax, 0.5 * (float(ma.SR) / freqC)));
+  // sawN(2, f): a zero-mean saw, squared, differenced once and scaled, with the start blanked.
+  saw2(f) = (2 * os.lf_sawpos(fc) - 1) : sq : diff1 : /(2) : *(1@1)
+  with {
+    fc = max(20.0, abs(f));
+    diff1(x) = (x - x') / (2.0 / (float(ma.SR) / fc));
+  };
+};
+
 // Linear ADSR that INTEGRATES its segments: changing attack, decay or release while a note sounds
 // only changes the slope from that moment, so the level never jumps. (en.adsr computes the level from
 // the time since the note started, so any change of a time makes the level jump.) Same shape as
@@ -60,13 +82,13 @@ sus = glide(hslider("sustain", 0.2, 0, 1, 0.01));
 rel = hslider("release[unit:s]", 0.03, 0.002, 2, 0.001);
 level = glide(hslider("level[unit:dB]", -6, -40, 6, 0.1) : ba.db2linear); // dB to linear at control rate, then glide
 
-osc = os.sawtooth(freq) * (1 - wave) + os.square(freq) * wave;
+osc = os.sawtooth(freq) * (1 - wave) + square(freq) * wave;
 fenv = adsrI(0.0005, fdecay, 0, 0.02, gate);
 fc = min(18000, cutoff + envAmt * fenv);
 amp = adsrI(attack, dec, sus, rel, gate);
 
 // Pade [3/2] approximant of tan, good to x = 1.2 (fc 18 kHz at 48 kHz is x = 1.18).
-ftan(x) = x * (15 - x * x) / (15 - 6 * x * x);
+ftan(x) = x * (15 - x2) / (15 - 6 * x2) with { x2 = sq(x); };
 g = ftan(ma.PI * min(0.45 * ma.SR, fc) / ma.SR);
 damp = glide(sqrt(max(0.0025, 1 - resoRaw))); // the square root at control rate, then glide
 

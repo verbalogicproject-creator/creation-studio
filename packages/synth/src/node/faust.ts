@@ -36,7 +36,7 @@ export function moduleInfo(type: string): ModuleInfo {
   const dir = path.join(wamDir, path.basename(type));
   const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
   const meta = loadModuleCode(type).meta;
-  return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latencySamples?.eco ?? 0 };
+  return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0 };
 }
 
 /** Every installed module (folders in apps/web/public/wam with a descriptor). */

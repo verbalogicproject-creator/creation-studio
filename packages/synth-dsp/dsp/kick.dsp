@@ -17,6 +17,11 @@ gate = button("gate");
 // While a note starts (trig = 1) the pole is 0, so every glide jumps to its target: a fresh or
 // long-asleep voice never glides in from a stale value, and a note starts on its exact frame.
 trig = gate > gate';
+
+// A square x*x compiles (Faust wasm backend) to a powf(x,2) call into JavaScript, per sample and voice.
+// Multiplying by a clamped copy gives the same number (the product of two f32 values is exact in
+// double, so it rounds the same way) and Faust does not see that the two factors are one signal.
+sq(x) = x * min(1e30, max(-1e30, x));
 tSm = 0.010; // glide time constant, s
 pole = ba.tau2pole(tSm) * (1 - trig); // one multiply per sample, shared by every glide
 glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
@@ -45,7 +50,7 @@ level = glide(hslider("level[unit:dB]", -3, -40, 6, 0.1) : ba.db2linear); // dB 
 phasor(f) = (*(1 - trig) : +(f / ma.SR) : ma.frac) ~ _;
 penv = arI(0.0001, pitchDecay);
 aenv = arI(0.0005, decay);
-f = tune * ba.semi2ratio(pitchAmt * penv * penv);
+f = tune * ba.semi2ratio(pitchAmt * sq(penv));
 body = sin(2 * ma.PI * phasor(f)) * aenv * sqrt(aenv); // aenv^1.5 without a pow() call per sample
 click = no.noise : fi.bandpass(1, 2500, 6000) * en.ar(0.0001, 0.004, gate) * clickLvl;
 // The normaliser 1/tanh(drive) is computed at control rate and glided on its own, so gliding the
