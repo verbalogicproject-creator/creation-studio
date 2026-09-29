@@ -1,5 +1,5 @@
-// PsyBass filter A/B matrix: the Moog ladder (psybass) against the two-stage TPT state-variable
-// filter (psybass-tpt), loudness-matched, for listening on the phone before M3 picks one.
+// PsyBass filter A/B matrix: the Moog ladder (psybass-moog) against the two-stage TPT state-variable
+// filter (psybass, v2), loudness-matched, for listening on the phone before M3 picks one.
 //   npm run audition:filter          (from the repo root: npm run audition:filter -w packages/synth-dsp)
 // Writes WAVs to /storage/emulated/0/Download/creation-studio-auditions/<date>/filter/ and a report
 // to docs/synth/auditions/<date>-filter.md.
@@ -54,7 +54,7 @@ for (const note of NOTES) for (const cutoff of CUTOFFS) for (const reso of RESOS
   const notes: AuditionNote[] = pattern.bass.map((b) => ({ start: b.start * BEAT, duration: b.duration * BEAT, pitch: b.pitch, velocity: b.velocity }));
   const params = { cutoff, reso, env_amount: env };
 
-  const raw = { moog: (await renderNotes("psybass", notes, SECONDS, params))[0]!, tpt: (await renderNotes("psybass-tpt", notes, SECONDS, params))[0]! };
+  const raw = { moog: (await renderNotes("psybass-moog", notes, SECONDS, params))[0]!, tpt: (await renderNotes("psybass", notes, SECONDS, params))[0]! };
   const rawLufs = { moog: lufs(raw.moog), tpt: lufs(raw.tpt) };
   // Static gain to the target; if either would pass the ceiling, both come down together.
   let gm = 10 ** ((TARGET_LUFS - rawLufs.moog) / 20), gt = 10 ** ((TARGET_LUFS - rawLufs.tpt) / 20);
@@ -73,7 +73,7 @@ for (const note of NOTES) for (const cutoff of CUTOFFS) for (const reso of RESOS
   writeWav(join(outDir, "blind", `blind-${index}-B.wav`), [aIsMoog ? out.tpt : out.moog]);
   key.push(`| ${index} | ${aIsMoog ? "Moog" : "TPT"} | ${aIsMoog ? "TPT" : "Moog"} | ${note.name} | ${cutoff} | ${reso} | ${env} |`);
 
-  const cpu = { moog: await cpuPerVoice("psybass", params), tpt: await cpuPerVoice("psybass-tpt", params) };
+  const cpu = { moog: await cpuPerVoice("psybass-moog", params), tpt: await cpuPerVoice("psybass", params) };
   rows.push({
     index, cutoff, reso, env, note: note.name, cpu,
     peakDb: { moog: toDb(peak(out.moog)), tpt: toDb(peak(out.tpt)) },
@@ -114,7 +114,7 @@ lines.push(`# PsyBass filter audition, ${date}`, "");
 lines.push(`WAVs (mono, 16-bit, 48 kHz, 2 bars of the rolling bass at 145 BPM, no kick): \`${outDir}/\``);
 lines.push("Named `<index>-<moog|tpt>-c<cutoff>-r<reso>-e<env>-<note>.wav`. Blind pairs in `blind/` (`blind-<n>-A.wav`, `-B.wav`), key in `blind/KEY.md`.");
 lines.push("", `Each pair is loudness-matched to ${TARGET_LUFS} LUFS integrated (ffmpeg ebur128, one static gain per file, both lowered together if a peak would pass ${PEAK_CEILING}). Largest remaining difference in a pair: ${fmt(Math.max(...rows.map((r) => Math.abs(r.lufsDiff))), 1)} LU.`);
-lines.push("", "Moog = `psybass` (ve.moog_vcf_2bn). TPT = `psybass-tpt` (two TPT SVF low-pass stages, Pade tan; reso mapped to damping sqrt(1 - reso), see the header of `psybass-tpt.dsp`). Both use the module defaults except cutoff, reso and env_amount.", "");
+lines.push("", "Moog = `psybass-moog` (ve.moog_vcf_2bn). TPT = `psybass` (v2) (two TPT SVF low-pass stages, Pade tan; reso mapped to damping sqrt(1 - reso), see the header of `psybass-tpt.dsp`). Both use the module defaults except cutoff, reso and env_amount.", "");
 lines.push("## Cost", "");
 lines.push(`Mean over all 54 renders, 4 held voices, 10 s render after 2 s warm-up (Node, one core, this phone): Moog **${fmt(cpuM, 2)} %** of a core per voice, TPT **${fmt(cpuT, 2)} %** per voice (${fmt(cpuM / cpuT, 1)}x cheaper). LABS 19 measured 2.57 % and 0.92 %.`, "");
 lines.push("## Plain-English notes", "");

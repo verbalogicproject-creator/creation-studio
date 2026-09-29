@@ -163,13 +163,15 @@ with {
   };
 };
 
-// Drive: z = G x is clipped by the cubic 1.5 (z - z^3 / 3), which reaches exactly 1 at z = 1 and stays
-// there. The signal after the filter peaks near 1, so a clipped wave peaks at 1 too: more drive raises
-// the level of the body and leaves the peak where it was, which is what the normaliser of the kick's
-// tanh does; a cubic needs none, its top is fixed. G rises from 1 to 16 (24 dB), mixed in by the amount:
+// Drive: z = G x / C is clipped by the cubic 1.5 (z - z^3 / 3), which reaches exactly 1 at z = 1 and
+// stays there, and the result is scaled by the ceiling C. The filtered saw peaks near C = 0.8 (measured,
+// cutoff 300 Hz), so a driven wave peaks where the clean one did: more drive raises the level of the
+// body and leaves the peak where it was. That is the job of the kick's 1 / tanh(drive) normaliser; a
+// cubic needs none, its top is fixed. G rises from 1 to 16 (24 dB), mixed in by the amount:
 // 0 is x itself, bit for bit.
-driveGain = 1 + 15 * driveAmt;
-drive(x) = x + driveAmt * (1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * driveGain)); };
+CEIL = 0.8;
+driveGain = (1 + 15 * driveAmt) / CEIL;
+drive(x) = x + driveAmt * (CEIL * 1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * driveGain)); };
 
 osc = os.sawtooth(pitch) * (1 - wave) + pulse(pitch, pulseWidth) * wave;
 voice = ((osc : stage : stage : *(resoComp)) + subOsc * subLevel * 0.8) : drive;

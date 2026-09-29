@@ -12,18 +12,81 @@ import type { Compiled } from "./compile.ts";
 /** Swing moves a note later by at most a third of a beat; hits are searched this much earlier so a swung one is never missed. */
 const SWING_MARGIN_BEATS = 0.5;
 
+/** A slid note glides from the previous one only if that one ended no more than this long before it began (a 16th). */
+export const SLIDE_MAX_GAP_BEATS = 0.25;
+
+export type SlideInfo = {
+  /** "trackId\0noteId" of notes that glide in from the previous note: their note-on carries `slide`. */
+  slid: Set<string>;
+  /** Notes whose note-off is not sent, because the next note slides on from them (the gate stays up until that one ends). */
+  held: Set<string>;
+};
+const slideCache = new WeakMap<Unrolled, SlideInfo>();
+const slideKey = (track: string, note: string) => `${track}\0${note}`;
+
+/**
+ * Which notes slide, decided once per unrolled song (not per window, so a note-off in one window and the
+ * slid note-on in the next agree). A note with `slide` glides from the previous note of its channel (the
+ * latest one that began earlier) when that note ended at most SLIDE_MAX_GAP_BEATS before it began; the
+ * previous note's off is dropped so the voice stays held (hardware legato) and the module never sees a
+ * new gate. With a loop on, a slide into a note past the loop end is ignored (it never plays, so the
+ * held note would hang).
+ */
+export function slideInfo(song: Song, unrolled: Unrolled): SlideInfo {
+  const hit = slideCache.get(unrolled);
+  if (hit) return hit;
+  const info: SlideInfo = { slid: new Set(), held: new Set() };
+  slideCache.set(unrolled, info);
+  const blocks = new Map(song.lanes.flatMap((l) => l.blocks).map((b) => [b.id, b]));
+  const patterns = new Map(song.patterns.map((p) => [p.id, p]));
+  /** The song note behind an unrolled id `${block}:${repeat}:${note}` (ids may contain colons, so try each block id that prefixes it). */
+  const flagged = (track: string, id: string): boolean => {
+    for (const [bid, b] of blocks) {
+      const m = id.startsWith(`${bid}:`) ? /^(\d+):(.*)$/.exec(id.slice(bid.length + 1)) : null;
+      const p = m && patterns.get(b.pattern);
+      if (p && p.kind === "midi") {
+        const n = p.notes[track]?.find((x) => x.id === m![2]);
+        if (n) return n.slide;
+      }
+    }
+    return false;
+  };
+  const { loop } = unrolled.timeline;
+  for (const tr of unrolled.timeline.tracks) {
+    const notes = tr.notes;
+    for (let i = 1; i < notes.length; i++) {
+      const n = notes[i]!;
+      if (!flagged(tr.id, n.id)) continue;
+      let j = i - 1;
+      while (j >= 0 && notes[j]!.time >= n.time) j--;
+      const prev = notes[j];
+      if (!prev) continue;
+      if (n.time - (prev.time + prev.duration) > SLIDE_MAX_GAP_BEATS + 1e-9) continue;
+      if (loop.enabled && loop.end > loop.start && n.time >= loop.end && prev.time < loop.end) continue;
+      info.slid.add(slideKey(tr.id, n.id));
+      info.held.add(slideKey(tr.id, prev.id));
+    }
+  }
+  return info;
+}
+
 /**
  * Engine events for playback beats [from, to). Muted channels still send their notes (a muted
  * kick keeps ducking the bass, like a pre-fader sidechain); the strip's mute silences them.
+ * A note that slides in (Note.slide, see slideInfo) is sent with `slide: true` and the note before it
+ * sends no note-off: the engine keeps that voice and the module glides its pitch.
  */
 export function songEvents(song: Song, compiled: Compiled, from: number, to: number, sampleRate: number, unrolled: Unrolled = unroll(song)): EngineEvent[] {
   const frame = (beat: number) => Math.round(secondsAt(song.tempo, beat) * sampleRate);
   const out: EngineEvent[] = [];
+  const slides = slideInfo(song, unrolled);
   for (const e of eventsBetween(song, from, to, unrolled)) {
     const key = compiled.channels[e.trackId]?.instrument;
     if (!key) continue;
+    const id = slideKey(e.trackId, e.noteId);
+    if (e.kind === "off" && slides.held.has(id)) continue;
     const vel = Math.max(1, Math.min(127, Math.round(e.velocity * 127)));
-    out.push({ frame: frame(from + e.offset), key, midi: e.kind === "on" ? [0x90, e.pitch, vel] : [0x80, e.pitch, 0] });
+    out.push({ frame: frame(from + e.offset), key, midi: e.kind === "on" ? [0x90, e.pitch, vel] : [0x80, e.pitch, 0], ...(e.kind === "on" && slides.slid.has(id) ? { slide: true } : {}) });
   }
   const scans = new Map<number, ScheduledEvent[]>();
   for (const d of compiled.ducks) {
