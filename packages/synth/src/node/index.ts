@@ -1,3 +1,4 @@
 // Server-only parts of the synth package (file system); import as "@creation-studio/synth/node".
 export * from "./store.ts";
 export * from "./faust.ts";
+export * from "./render.ts";
