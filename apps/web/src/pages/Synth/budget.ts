@@ -1,7 +1,9 @@
 // The Rack's budget line: an estimate of the CPU the song needs, as the sum over the instrument
 // channels of (voices in use × the module's measured cost per voice). The cost per voice is the
 // number in the module's descriptor.json (task A2's benchmark, % of one core). A channel's voices in
-// use are the most notes its patterns ever hold at once, capped at the module's voice count.
+// use are the most notes its patterns ever hold at once, capped at the module's voice count. The song's
+// effects (inserts on channels, buses and the master, sends' returns) add one instance each at the cost
+// per instance in the descriptor; a bypassed insert is compiled away and adds nothing.
 //
 // It is an estimate: it does not know the effects, the mixer or the master. A missing number stays
 // missing ("—"); nothing is filled in. Frozen tracks do not exist yet, so nothing is left out for them.
@@ -41,8 +43,20 @@ export type ChannelCost = {
   percent: number | undefined;
 };
 
+/** One effect instance in the song (an insert on a channel, a bus or the master), costed once: the descriptor's cost per instance. */
+export type InsertCost = {
+  /** Channel or bus name, or "Master". */
+  owner: string;
+  node: string;
+  moduleId: string;
+  /** % of one core for one instance; undefined when the descriptor has no number (or has not loaded). */
+  percent: number | undefined;
+};
+
 export type Budget = {
   channels: ChannelCost[];
+  /** The effects in use: bypassed inserts are compiled away and cost nothing, so they are left out. */
+  inserts: InsertCost[];
   /** The sum, % of one core; undefined when any channel that has voices lacks its number. */
   total: number | undefined;
   /** Voices in use, over all instrument channels. */
@@ -64,10 +78,18 @@ export function estimateBudget(song: Song, facts: Record<string, ModuleFacts | u
     const perVoice = f?.cpuPerVoice;
     channels.push({ channelId: c.id, name: c.name, moduleId, voices, perVoice, percent: voices === 0 ? 0 : perVoice === undefined ? undefined : voices * perVoice });
   }
-  const missing = channels.filter((c) => c.percent === undefined).map((c) => c.name);
+  const inserts: InsertCost[] = [];
+  const addInserts = (owner: string, patch: Song["master"]["inserts"]) => {
+    for (const n of patch.nodes) if (!n.bypass) inserts.push({ owner, node: n.id, moduleId: n.module.id, percent: facts[n.module.id]?.cpuPerInstance });
+  };
+  for (const c of song.channels) addInserts(c.name, c.inserts);
+  for (const b of song.buses) addInserts(b.name, b.inserts);
+  addInserts("Master", song.master.inserts);
+  const missing = [...channels.filter((c) => c.percent === undefined).map((c) => c.name), ...inserts.filter((i) => i.percent === undefined).map((i) => `${i.owner} ${i.moduleId}`)];
   return {
     channels,
-    total: missing.length > 0 ? undefined : channels.reduce((sum, c) => sum + (c.percent ?? 0), 0),
+    inserts,
+    total: missing.length > 0 ? undefined : channels.reduce((sum, c) => sum + (c.percent ?? 0), 0) + inserts.reduce((sum, i) => sum + (i.percent ?? 0), 0),
     voices: channels.reduce((sum, c) => sum + c.voices, 0),
     missing,
   };
@@ -78,7 +100,7 @@ export const formatPercent = (p: number | undefined) => (p === undefined || !Num
 
 /** The words beside the number: "3 voices in use", and which channels have no measured cost. */
 export function budgetDetail(b: Budget): string {
-  const voices = `${b.voices} ${b.voices === 1 ? "voice" : "voices"} in use`;
+  const voices = `${b.voices} ${b.voices === 1 ? "voice" : "voices"} in use${b.inserts.length > 0 ? ` · ${b.inserts.length} ${b.inserts.length === 1 ? "effect" : "effects"}` : ""}`;
   return b.missing.length > 0 ? `${voices} · cost not measured for ${b.missing.join(", ")}` : voices;
 }
 
@@ -87,3 +109,12 @@ export const budgetText = (b: Budget): string => `${b.total === undefined ? "—
 
 /** How full the meter is, 0..1 (a whole core is full). Zero when unknown. */
 export const budgetFill = (b: Budget) => (b.total === undefined ? 0 : Math.min(1, Math.max(0, b.total / 100)));
+
+/** Every module id the song uses (instruments and effects): the descriptors to read for the estimate. */
+export function moduleIdsOf(song: Song): string[] {
+  const ids = new Set<string>();
+  for (const c of song.channels) for (const n of [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]) ids.add(n.module.id);
+  for (const b of song.buses) for (const n of b.inserts.nodes) ids.add(n.module.id);
+  for (const n of song.master.inserts.nodes) ids.add(n.module.id);
+  return [...ids].sort();
+}

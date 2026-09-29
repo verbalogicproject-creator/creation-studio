@@ -1,14 +1,19 @@
 // The geometry of the AHDSR envelope editor: envelope values <-> points on a canvas, hit testing,
 // dragging and keys, clamping. No DOM, no React, so vitest checks it in Node.
 //
-// The drawing follows the design (components.md, spec 4): attack, hold and decay are widths that
-// are shares of the inner canvas width; the sustain plateau is a fixed share; release is a share;
-// the sustain level is the height of the decay's end point. Four round handles: attack end, hold
-// end (only when the module has a hold), decay end (which also sets the sustain level) and
-// release end. Times sit on a log track, so 1 ms and 100 ms are both easy to reach.
+// The drawing follows the design (components.md, spec 4): four round handles (attack end, hold end,
+// decay end which also sets the sustain level, release end) on a curve drawn from the values.
 //
-// Values are in the module's units (seconds, 0..1). A canvas is `width` x `height` in its own
-// units (an SVG viewBox) with `pad` around the drawing.
+// TIME AXIS. Stage widths are LINEAR in time, on a window that fits the current envelope with
+// headroom (fitWindow: twice the total of attack, hold, decay and release, never under 40 ms). A short
+// psytrance envelope (tens to hundreds of ms) therefore fills the canvas and 30 px of drag is a few
+// tens of ms, not a jump of a decade. The window is fixed for the length of a gesture and recomputed
+// when it ends, so the curve never moves under the finger. A stage never draws narrower than MIN_STAGE
+// units, so a 1 ms attack is still a point you can grab; a drag is RELATIVE (it starts from the value
+// the stage has), so that minimum causes no jump. Fine mode moves a tenth as far per pixel.
+//
+// The hold handle is drawn as a small tab above the curve (HOLD_TAB units up) so that with hold 0 it
+// does not sit on the attack handle: each has its own hit area.
 
 export type Stage = "attack" | "hold" | "decay" | "sustain" | "release";
 /** The four draggable points, in keyboard order. */
@@ -37,11 +42,18 @@ export const DEFAULT_PAD = 16;
 /** Radius of the touch target around a handle: 22 gives the design's 44 x 44. */
 export const HIT_RADIUS = 22;
 export const HANDLE_RADIUS = 7;
-
-/** How wide each stage can grow, as a share of the drawing. Attack, hold, decay and release move; the plateau is fixed. */
-const SHARE: Record<Exclude<Stage, "sustain"> | "plateau", number> = { attack: 0.22, hold: 0.16, decay: 0.26, plateau: 0.14, release: 0.22 };
-/** A stage at its minimum still has this share of its width, so its handle never sits on the one before it. */
-const FLOOR = 0.12;
+/** How far above the curve the hold tab is drawn. */
+export const HOLD_TAB = 12;
+/** A drag in fine mode moves this fraction as far. */
+export const FINE_FACTOR = 0.1;
+/** The narrowest a stage is drawn, in canvas units. */
+export const MIN_STAGE = 9;
+/** The sustain plateau's share of the drawing width. */
+const PLATEAU = 0.14;
+/** The shortest window, seconds. */
+const MIN_WINDOW = 0.04;
+/** The window is this many times the envelope's own length. */
+const HEADROOM = 2;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 const inner = (size: Size) => {
@@ -49,63 +61,69 @@ const inner = (size: Size) => {
   return { pad, w: Math.max(1, size.width - 2 * pad), h: Math.max(1, size.height - 2 * pad) };
 };
 
-/** Where a time sits along its stage, 0..1: log when the range starts above zero, straight otherwise (a hold may start at 0). */
+/** Where a time sits along its parameter range, 0..1 (log when the range starts above zero). Used by the keys, not by the drawing. */
 export function positionOf(value: number, range: Range): number {
   if (range.max <= range.min) return 0;
   if (range.min > 0) return clamp(Math.log(Math.max(value, range.min) / range.min) / Math.log(range.max / range.min), 0, 1);
   return clamp((value - range.min) / (range.max - range.min), 0, 1);
 }
 
-/** The time at a position along its stage, 0..1. The inverse of positionOf. */
+/** The time at a position along its parameter range, 0..1. The inverse of positionOf. */
 export function valueAtPosition(pos: number, range: Range): number {
   const p = clamp(pos, 0, 1);
   if (range.min > 0) return range.min * (range.max / range.min) ** p;
   return range.min + p * (range.max - range.min);
 }
 
-/** Widths of the stages as shares of the drawing, normalised so the drawing always spans the canvas. */
-function shares(hasHold: boolean) {
-  const total = SHARE.attack + (hasHold ? SHARE.hold : 0) + SHARE.decay + SHARE.plateau + SHARE.release;
-  return { attack: SHARE.attack / total, hold: hasHold ? SHARE.hold / total : 0, decay: SHARE.decay / total, plateau: SHARE.plateau / total, release: SHARE.release / total };
+/** The seconds the canvas spans for these values: the envelope's own length with headroom. Recomputed when a gesture ends. */
+export function fitWindow(values: EnvValues): number {
+  return Math.max(MIN_WINDOW, HEADROOM * (values.attack + (values.hold ?? 0) + values.decay + values.release));
 }
 
-const stageWidth = (value: number, range: Range, share: number, w: number) => share * w * (FLOOR + (1 - FLOOR) * positionOf(value, range));
-/** The time whose stage is `width` wide. */
-const stageValue = (width: number, range: Range, share: number, w: number) => valueAtPosition((width / (share * w) - FLOOR) / (1 - FLOOR), range);
+/** Canvas units per second, and the width the four time stages may use in all. */
+function scale(size: Size, window: number) {
+  const { w } = inner(size);
+  const timeWidth = w * (1 - PLATEAU);
+  return { timeWidth, perSecond: timeWidth / window, plateau: w * PLATEAU };
+}
+
+const stageWidth = (t: number, perSecond: number) => Math.max(MIN_STAGE, t * perSecond);
 
 const levelToY = (level: number, size: Size) => {
   const { pad, h } = inner(size);
   return pad + (1 - clamp(level, 0, 1)) * h;
 };
-const yToLevel = (y: number, size: Size) => {
-  const { pad, h } = inner(size);
-  return clamp(1 - (y - pad) / h, 0, 1);
-};
 
-/** The points of the curve for these values. */
-export function layout(values: EnvValues, ranges: EnvRanges, size: Size): EnvPoints {
-  const { pad, w } = inner(size);
+/** The points of the curve for these values, on the window (default: the fitted one). */
+export function layout(values: EnvValues, ranges: EnvRanges, size: Size, window = fitWindow(values)): EnvPoints {
+  const { pad } = inner(size);
+  const k = scale(size, window);
   const hasHold = ranges.hold !== undefined && values.hold !== undefined;
-  const s = shares(hasHold);
   const base = levelToY(0, size), top = levelToY(1, size), sus = levelToY(values.sustain, size);
   const start = { x: pad, y: base };
-  const attack = { x: start.x + stageWidth(values.attack, ranges.attack, s.attack, w), y: top };
-  const hold = hasHold ? { x: attack.x + stageWidth(values.hold!, ranges.hold!, s.hold, w), y: top } : undefined;
-  const decay = { x: (hold ?? attack).x + stageWidth(values.decay, ranges.decay, s.decay, w), y: sus };
-  const plateauEnd = { x: decay.x + s.plateau * w, y: sus };
-  const release = { x: plateauEnd.x + stageWidth(values.release, ranges.release, s.release, w), y: base };
+  const attack = { x: start.x + stageWidth(values.attack, k.perSecond), y: top };
+  const hold = hasHold ? { x: attack.x + stageWidth(values.hold!, k.perSecond), y: top } : undefined;
+  const decay = { x: (hold ?? attack).x + stageWidth(values.decay, k.perSecond), y: sus };
+  const plateauEnd = { x: decay.x + k.plateau, y: sus };
+  const release = { x: plateauEnd.x + stageWidth(values.release, k.perSecond), y: base };
   return { start, attack, ...(hold === undefined ? {} : { hold }), decay, plateauEnd, release };
 }
 
 /** The handles that exist for these points, in keyboard order (attack, hold, decay, release). */
 export const handlesOf = (points: EnvPoints): Handle[] => (["attack", "hold", "decay", "release"] as const).filter((h) => points[h] !== undefined);
 
+/** Where a handle is DRAWN (and grabbed): the hold handle is a tab above the curve, the others sit on it. */
+export function displayPoint(points: EnvPoints, handle: Handle): Pt {
+  const p = points[handle]!;
+  return handle === "hold" ? { x: p.x, y: p.y - HOLD_TAB } : p;
+}
+
 /** The handle nearest to (x, y) within `radius`, or undefined. Where two are equally near, the earlier one wins. */
 export function hitTest(points: EnvPoints, x: number, y: number, radius = HIT_RADIUS): Handle | undefined {
   let best: Handle | undefined;
   let bestD = Infinity;
   for (const h of handlesOf(points)) {
-    const p = points[h]!;
+    const p = displayPoint(points, h);
     const d = Math.hypot(p.x - x, p.y - y);
     if (d <= radius && d < bestD - 1e-9) {
       best = h;
@@ -116,24 +134,29 @@ export function hitTest(points: EnvPoints, x: number, y: number, radius = HIT_RA
 }
 
 /**
- * Move a handle to (x, y) and return the new values. Only the stage the handle ends is changed (the
- * decay handle also changes the sustain level); every result is clamped into its range.
+ * Move a handle by (dx, dy) canvas units and return the new values. RELATIVE to `values`, on the given
+ * window (keep it fixed during a gesture). Only the stage the handle ends changes (the decay handle
+ * also moves the sustain level). Times are clamped into their range and into the room left on the
+ * canvas; fine mode moves a tenth as far.
  */
-export function dragHandle(handle: Handle, x: number, y: number, values: EnvValues, ranges: EnvRanges, size: Size): EnvValues {
-  const { w } = inner(size);
-  const hasHold = ranges.hold !== undefined && values.hold !== undefined;
-  const s = shares(hasHold);
-  const at = layout(values, ranges, size);
-  switch (handle) {
-    case "attack":
-      return { ...values, attack: stageValue(x - at.start.x, ranges.attack, s.attack, w) };
-    case "hold":
-      return hasHold ? { ...values, hold: stageValue(x - at.attack.x, ranges.hold!, s.hold, w) } : values;
-    case "decay":
-      return { ...values, decay: stageValue(x - (at.hold ?? at.attack).x, ranges.decay, s.decay, w), sustain: yToLevel(y, size) };
-    case "release":
-      return { ...values, release: stageValue(x - at.plateauEnd.x, ranges.release, s.release, w) };
-  }
+export function dragBy(handle: Handle, dx: number, dy: number, values: EnvValues, ranges: EnvRanges, size: Size, window: number, fine = false): EnvValues {
+  const k = scale(size, window);
+  const f = fine ? FINE_FACTOR : 1;
+  const { h } = inner(size);
+  const at = layout(values, ranges, size, window);
+  const stageOf = { attack: "attack", hold: "hold", decay: "decay", release: "release" } as const;
+  const stage = stageOf[handle];
+  const range = ranges[stage];
+  if (range === undefined || values[stage] === undefined) return values;
+  // The room left for this stage: the canvas end, less what comes after it.
+  const after = handle === "attack" ? [values.hold, values.decay, values.release] : handle === "hold" ? [values.decay, values.release] : handle === "decay" ? [values.release] : [];
+  const later = after.reduce<number>((sum, t) => sum + (t === undefined ? 0 : stageWidth(t, k.perSecond)), 0) + (handle === "release" ? 0 : k.plateau);
+  const begin = handle === "attack" ? at.start.x : handle === "hold" ? at.attack.x : handle === "decay" ? (at.hold ?? at.attack).x : at.plateauEnd.x;
+  const end = (size.pad ?? DEFAULT_PAD) + inner(size).w;
+  const room = Math.max(MIN_STAGE, end - begin - later);
+  const seconds = clamp(values[stage]! + (dx * f) / k.perSecond, range.min, Math.max(range.min, Math.min(range.max, room / k.perSecond)));
+  const next = { ...values, [stage]: seconds } as EnvValues;
+  return handle === "decay" ? { ...next, sustain: clamp(values.sustain - (dy * f) / h, 0, 1) } : next;
 }
 
 /** Clamp every time into its range and the sustain into 0..1. */

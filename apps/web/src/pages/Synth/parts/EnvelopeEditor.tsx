@@ -11,14 +11,15 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { liveParam, setTouched } from "../audio.ts";
 import { clampValue, formatParam, TAP_SLOP } from "../controls/logic.ts";
+import { Key } from "../controls/Key.tsx";
 import { NumberEntry } from "../controls/NumberEntry.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { changedStages, clampValues, curvePath, dragHandle, fillPath, gridLines, handlesOf, hitTest, HANDLE_RADIUS, layout, nudgeHandle, toCanvas, type EnvKey, type EnvRanges, type EnvValues, type Handle, type Size, type Stage } from "../envelope.ts";
+import { changedStages, clampValues, curvePath, dragBy, displayPoint, fillPath, fitWindow, gridLines, handlesOf, hitTest, HANDLE_RADIUS, HOLD_TAB, layout, nudgeHandle, toCanvas, type EnvKey, type EnvRanges, type EnvValues, type Handle, type Size, type Stage } from "../envelope.ts";
 import { taperOf, type ControlModel, type EnvelopeModel } from "../layouts.ts";
 import { headNode } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 
-const SIZE: Size = { width: 360, height: 128, pad: 16 };
+const SIZE: Size = { width: 360, height: 136, pad: 20 };
 const KEY_COMMIT_MS = 500;
 const STAGE_LABEL: Record<Stage, string> = { attack: "Attack", hold: "Hold", decay: "Decay", sustain: "Sustain", release: "Release" };
 const STAGE_LETTER: Record<Stage, string> = { attack: "A", hold: "H", decay: "D", sustain: "S", release: "R" };
@@ -49,7 +50,7 @@ export function envelopeRanges(m: EnvelopeModel): EnvRanges {
   return { attack: r(m.params.attack), ...(m.params.hold === undefined ? {} : { hold: r(m.params.hold) }), decay: r(m.params.decay), release: r(m.params.release) };
 }
 
-type Session = { id: number; handle: Handle; start: EnvValues; last: EnvValues; moved: boolean; x: number; y: number };
+type Session = { id: number; handle: Handle; start: EnvValues; last: EnvValues; moved: boolean; x: number; y: number; window: number; at: { x: number; y: number }; extras: Set<number> };
 
 export function EnvelopeEditor({ channelId, model }: { channelId: string; model: EnvelopeModel }) {
   const params = useInstrumentParams(channelId);
@@ -58,12 +59,19 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
   const [live, setLive] = useState<EnvValues | null>(null);
   const [selected, setSelected] = useState<Handle | undefined>(undefined);
   const [entry, setEntry] = useState<Stage | null>(null);
+  const [fine, setFine] = useState(false);
+  const [fingers, setFingers] = useState(0);
   const shown = live ?? values;
-  const points = layout(shown, ranges, SIZE);
+  // The time axis fits the envelope at rest and stays put while a gesture is on, so the curve never moves under the finger.
+  const gestureWindow = useRef(fitWindow(values));
+  const window_ = live === null ? fitWindow(values) : gestureWindow.current;
+  const points = layout(shown, ranges, SIZE, window_);
   const grid = useMemo(() => gridLines(SIZE), []);
   const svg = useRef<SVGSVGElement>(null);
   const session = useRef<Session | null>(null);
   const keys = useRef<{ timer: number; start: EnvValues; last: EnvValues } | null>(null);
+  const fineRef = useRef(false);
+  fineRef.current = fine;
   const latest = useRef({ values, model, ranges });
   latest.current = { values, model, ranges };
 
@@ -120,14 +128,23 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
   const canvasPoint = (e: { clientX: number; clientY: number }) => toCanvas(e.clientX, e.clientY, svg.current!.getBoundingClientRect(), SIZE);
 
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
-    if (session.current !== null) return;
+    if (session.current !== null) {
+      // A second finger held anywhere on the canvas makes the drag fine (a tenth as far).
+      if (e.pointerId !== session.current.id) {
+        session.current.extras.add(e.pointerId);
+        setFingers(session.current.extras.size);
+      }
+      return;
+    }
     if (e.pointerType === "mouse" && e.button !== 0) return;
     flushKeys();
     const p = canvasPoint(e);
-    const handle = hitTest(layout(latest.current.values, latest.current.ranges, SIZE), p.x, p.y);
+    const win = fitWindow(latest.current.values);
+    const handle = hitTest(layout(latest.current.values, latest.current.ranges, SIZE, win), p.x, p.y);
     if (handle === undefined) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    session.current = { id: e.pointerId, handle, start: latest.current.values, last: latest.current.values, moved: false, x: e.clientX, y: e.clientY };
+    gestureWindow.current = win;
+    session.current = { id: e.pointerId, handle, start: latest.current.values, last: latest.current.values, moved: false, x: e.clientX, y: e.clientY, window: win, at: p, extras: new Set() };
     setSelected(handle);
     setTouched(true);
   };
@@ -137,14 +154,22 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
     if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) <= TAP_SLOP) return;
     s.moved = true;
     const p = canvasPoint(e);
-    const next = snap(dragHandle(s.handle, p.x, p.y, s.last, latest.current.ranges, SIZE));
+    const isFine = fineRef.current || e.shiftKey || s.extras.size > 0;
+    const next = snap(dragBy(s.handle, p.x - s.at.x, p.y - s.at.y, s.last, latest.current.ranges, SIZE, s.window, isFine));
+    s.at = p;
     emit(s.last, next);
     s.last = next;
     setLive(next);
   };
   const finish = (e: PointerEvent<SVGSVGElement>, cancelled: boolean) => {
     const s = session.current;
+    if (s !== null && e.pointerId !== s.id) {
+      s.extras.delete(e.pointerId);
+      setFingers(s.extras.size);
+      return;
+    }
     if (s === null || e.pointerId !== s.id) return;
+    setFingers(0);
     session.current = null;
     setLive(null);
     setTouched(false);
@@ -171,6 +196,7 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
     const next = snap(nudgeHandle(handle, e.key as EnvKey, e.shiftKey, base, latest.current.ranges));
     if (changedStages(base, next).length === 0) return;
     if (keys.current === null) {
+      gestureWindow.current = fitWindow(base);
       setTouched(true);
       keys.current = { timer: 0, start: base, last: next };
     } else window.clearTimeout(keys.current.timer);
@@ -207,12 +233,15 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
         <path className="cs-env__fill" d={fillPath(points)} />
         <path className="cs-env__curve" d={curvePath(points)} />
         {handlesOf(points).map((h) => {
-          const p = points[h]!;
+          const p = displayPoint(points, h);
           const c = model.params[h]!;
           const value = shown[h] ?? c.native.default;
           const text = formatParam(value * c.scale, c.spec);
           const range = c.native;
-          const labelY = p.y + 20 > SIZE.height - 2 ? p.y - 11 : p.y + 20;
+          // The hold tab sits above the curve: its letter goes beside it, so no two letters overlap.
+          const tab = h === "hold";
+          const labelX = tab ? p.x + 13 : p.x;
+          const labelY = tab ? p.y + 4 : p.y + 20 > SIZE.height - 2 ? p.y - 11 : p.y + 20;
           return (
             <g
               key={h}
@@ -233,7 +262,8 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
               <circle className="cs-env__hit" cx={p.x} cy={p.y} r="22" />
               {selected === h && <circle className="cs-env__ring" cx={p.x} cy={p.y} r="12" />}
               <circle className="cs-env__dot" cx={p.x} cy={p.y} r={HANDLE_RADIUS} />
-              <text className="cs-env__letter" x={p.x} y={labelY} textAnchor="middle">
+              {tab && <line className="cs-env__stem" x1={p.x} y1={p.y + HANDLE_RADIUS} x2={p.x} y2={p.y + HOLD_TAB} />}
+              <text className="cs-env__letter" x={labelX} y={labelY} textAnchor={tab ? "start" : "middle"}>
                 {STAGE_LETTER[h]}
               </text>
             </g>
@@ -252,6 +282,7 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
           );
         })}
       </div>
+      <Key ctl={`panel.${channelId}.env.fine`} toggle on={fine || fingers > 0} label="Fine" ariaLabel="Fine drag: a tenth as far. Shift or a second finger does the same." onClick={() => setFine(!fine)} />
       {entryControl !== undefined && entry !== null && (
         <NumberEntry
           open

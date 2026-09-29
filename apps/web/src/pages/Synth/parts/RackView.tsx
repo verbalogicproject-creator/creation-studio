@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Channel } from "@creation-studio/synth";
 import { liveParam, setTouched } from "../audio.ts";
-import { budgetDetail, budgetFill, budgetText, estimateBudget, formatPercent } from "../budget.ts";
+import { budgetDetail, budgetFill, budgetText, estimateBudget, formatPercent, moduleIdsOf } from "../budget.ts";
 import { Fader } from "../controls/Fader.tsx";
 import { IconKnob } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
@@ -94,7 +94,7 @@ export function RackView() {
   const [open, setOpen] = useState<string | undefined>(undefined);
   const [fxFor, setFxFor] = useState<string | undefined>(undefined);
   // Read the descriptors of every module in the song once: the budget line and the panels use them.
-  const modules = channels.map((c) => headNode(c)?.module.id).filter((m): m is string => m !== undefined).join(",");
+  const modules = useSynth((s) => moduleIdsOf(s.song).join(","));
   useEffect(() => {
     if (modules !== "") void loadModuleFacts(modules.split(","));
   }, [modules]);

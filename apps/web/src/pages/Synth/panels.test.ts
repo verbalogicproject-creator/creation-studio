@@ -8,10 +8,11 @@ import { copyAToB, currentParams, diffParams, initialAb, resolveActive, runSwitc
 import { budgetText, estimateBudget, peakVoices } from "./budget.ts";
 import { formatParam, parseEntry, type ParamSpec } from "./controls/logic.ts";
 import { nearestNote, noteText, parseNoteName } from "./controls/note.ts";
-import { changedStages, clampValues, dragHandle, handlesOf, hitTest, layout, nudgeHandle, positionOf, valueAtPosition, type EnvRanges, type EnvValues, type Size } from "./envelope.ts";
+import { changedStages, clampValues, displayPoint, dragBy, fitWindow, FINE_FACTOR, handlesOf, hitTest, HOLD_TAB, layout, MIN_STAGE, nudgeHandle, positionOf, valueAtPosition, type EnvRanges, type EnvValues, type Size } from "./envelope.ts";
 import { KICK_LAYOUT, PSYBASS_LAYOUT, buildPanel, panelParams, visibleParams } from "./layouts.ts";
 import { parseDescriptor, type ModuleFacts } from "./modules.ts";
 import { createSynthStore } from "./store.ts";
+import { psyTemplate } from "./template.ts";
 
 const read = (id: string) => parseDescriptor(id, JSON.parse(id === "kick" ? kickRaw : bassRaw));
 const kick = read("kick");
@@ -123,73 +124,96 @@ describe("note names", () => {
 });
 
 describe("envelope geometry", () => {
-  const size: Size = { width: 360, height: 128, pad: 16 };
+  const size: Size = { width: 360, height: 136, pad: 20 };
   const ranges: EnvRanges = { attack: { min: 0.0005, max: 0.5 }, decay: { min: 0.005, max: 2 }, release: { min: 0.002, max: 2 } };
   const values: EnvValues = { attack: 0.001, decay: 0.12, sustain: 0.2, release: 0.03 };
   const withHold: EnvRanges = { ...ranges, hold: { min: 0, max: 0.2 } };
+  const win = (v: EnvValues) => fitWindow(v);
 
   it("draws the points in order, inside the canvas, with the sustain height from the level", () => {
     const p = layout(values, ranges, size);
     expect(p.hold).toBeUndefined();
     expect(handlesOf(p)).toEqual(["attack", "decay", "release"]);
-    expect(p.start.x).toBe(16);
+    expect(p.start.x).toBe(20);
     expect(p.attack.x).toBeGreaterThan(p.start.x);
     expect(p.decay.x).toBeGreaterThan(p.attack.x);
     expect(p.release.x).toBeGreaterThan(p.plateauEnd.x);
-    expect(p.release.x).toBeLessThanOrEqual(size.width - 16 + 1e-6);
-    expect(p.attack.y).toBe(16);
-    expect(p.release.y).toBe(112);
-    expect(p.decay.y).toBeCloseTo(16 + 0.8 * 96, 6);
+    expect(p.release.x).toBeLessThanOrEqual(size.width - 20 + 1e-6);
+    expect(p.attack.y).toBe(20);
+    expect(p.release.y).toBe(116);
+    expect(p.decay.y).toBeCloseTo(20 + 0.8 * 96, 6);
     const h = layout({ ...values, hold: 0.05 }, withHold, size);
     expect(handlesOf(h)).toEqual(["attack", "hold", "decay", "release"]);
-    expect(h.hold!.y).toBe(16);
+    expect(h.hold!.y).toBe(20);
   });
 
-  it("times sit on a log track and positionOf inverts valueAtPosition", () => {
-    expect(valueAtPosition(0, ranges.attack)).toBeCloseTo(0.0005);
-    expect(valueAtPosition(1, ranges.attack)).toBeCloseTo(0.5);
+  it("the time axis is linear on a window that fits the envelope with headroom", () => {
+    expect(win(values)).toBeCloseTo(2 * (0.001 + 0.12 + 0.03), 9);
+    expect(fitWindow({ attack: 0.001, decay: 0.005, sustain: 0, release: 0.002 })).toBe(0.04);
+    // Twice the decay is twice as wide (past the minimum stage width).
+    const a = layout(values, ranges, size), b = layout({ ...values, decay: 0.24 }, ranges, size, win(values));
+    expect((b.decay.x - b.attack.x) / (a.decay.x - a.attack.x)).toBeCloseTo(2, 6);
+    // A 1 ms attack is still drawn as a stage you can grab.
+    expect(a.attack.x - a.start.x).toBeGreaterThanOrEqual(MIN_STAGE);
+    // The log positions are still there for the keys.
     expect(positionOf(0.0005 * Math.sqrt(1000), ranges.attack)).toBeCloseTo(0.5, 5);
-    expect(positionOf(valueAtPosition(0.3, ranges.decay), ranges.decay)).toBeCloseTo(0.3, 9);
-    // A range that starts at zero is straight.
+    expect(valueAtPosition(1, ranges.attack)).toBeCloseTo(0.5);
     expect(valueAtPosition(0.5, withHold.hold!)).toBeCloseTo(0.1);
   });
 
-  it("dragging a handle to where it already is changes nothing, and dragging changes only its stage", () => {
-    const v: EnvValues = { ...values, hold: 0.05 };
-    const p = layout(v, withHold, size);
-    for (const h of ["attack", "hold", "decay", "release"] as const) {
-      const same = dragHandle(h, p[h]!.x, p[h]!.y, v, withHold, size);
-      expect(same.sustain).toBeCloseTo(v.sustain, 9);
-      expect(same.attack).toBeCloseTo(v.attack, 9);
-      expect(same.decay).toBeCloseTo(v.decay, 9);
-      expect(same.release).toBeCloseTo(v.release, 9);
-      expect(same.hold!).toBeCloseTo(v.hold!, 9);
-    }
-    const moved = dragHandle("release", layout(v, withHold, size).plateauEnd.x + 60, 112, v, withHold, size);
-    expect(moved.release).toBeGreaterThan(v.release);
-    expect(changedStages(v, moved)).toEqual(["release"]);
+  it("a 30-unit drag of the decay point moves a 120 ms decay by tens of ms, not a decade", () => {
+    const moved = dragBy("decay", 30, 0, values, ranges, size, win(values));
+    expect(moved.decay).toBeGreaterThan(0.12);
+    expect(moved.decay).toBeLessThan(0.2);
+    expect(moved.sustain).toBe(values.sustain);
+    const back = dragBy("decay", -30, 0, values, ranges, size, win(values));
+    expect(back.decay).toBeLessThan(0.12);
+    expect(back.decay).toBeGreaterThan(0.06);
   });
 
-  it("the decay handle sets decay and the sustain level together, clamped", () => {
-    const p = layout(values, ranges, size);
-    const moved = dragHandle("decay", p.decay.x + 40, 16, values, ranges, size);
-    expect(moved.sustain).toBe(1);
-    expect(moved.decay).toBeGreaterThan(values.decay);
-    const low = dragHandle("decay", -500, 999, values, ranges, size);
-    expect(low.sustain).toBe(0);
-    expect(low.decay).toBeCloseTo(ranges.decay.min, 9);
-    const far = dragHandle("attack", 9999, 0, values, ranges, size);
-    expect(far.attack).toBeCloseTo(ranges.attack.max, 9);
+  it("fine mode moves a tenth as far", () => {
+    const coarse = dragBy("release", 40, 0, values, ranges, size, win(values));
+    const fine = dragBy("release", 40, 0, values, ranges, size, win(values), true);
+    expect((fine.release - values.release) / (coarse.release - values.release)).toBeCloseTo(FINE_FACTOR, 6);
+  });
+
+  it("dragging changes only its stage; the decay point also sets the sustain, clamped", () => {
+    const v: EnvValues = { ...values, hold: 0.05 };
+    const w = win(v);
+    const r = dragBy("release", 25, 0, v, withHold, size, w);
+    expect(changedStages(v, r)).toEqual(["release"]);
+    const d = dragBy("decay", 10, -30, v, withHold, size, w);
+    expect(changedStages(v, d)).toEqual(["decay", "sustain"]);
+    expect(d.sustain).toBeGreaterThan(v.sustain);
+    expect(dragBy("decay", 0, -999, v, withHold, size, w).sustain).toBe(1);
+    expect(dragBy("decay", 0, 999, v, withHold, size, w).sustain).toBe(0);
+    // A drag off the left edge stops at the range's minimum; one off the right at the room left on the canvas.
+    expect(dragBy("attack", -999, 0, v, withHold, size, w).attack).toBeCloseTo(ranges.attack.min, 9);
+    const far = dragBy("release", 9999, 0, v, withHold, size, w);
+    const end = layout(far, withHold, size, w).release.x;
+    expect(end).toBeLessThanOrEqual(size.width - 20 + 1e-6);
+    // The hold handle does nothing on a module without a hold.
+    expect(dragBy("hold", 50, 0, values, ranges, size, win(values))).toBe(values);
+  });
+
+  it("with hold at 0 the hold handle is a tab above the attack handle: separate hit areas, and no drawn point on another", () => {
+    const v: EnvValues = { ...values, hold: 0 };
+    const p = layout(v, withHold, size);
+    // A zero hold is still drawn MIN_STAGE wide, and its handle is lifted HOLD_TAB above the curve.
+    expect(p.hold!.x - p.attack.x).toBe(MIN_STAGE);
+    const tab = displayPoint(p, "hold"), a = displayPoint(p, "attack");
+    expect(a.y - tab.y).toBe(HOLD_TAB);
+    expect(hitTest(p, tab.x, tab.y - 4)).toBe("hold");
+    expect(hitTest(p, a.x, a.y + 6)).toBe("attack");
+    expect(hitTest(p, a.x + 3, a.y)).toBe("attack");
+    // Every drawn handle is at least 2 handle radii from another vertically or horizontally (no stacked letters).
+    expect(Math.hypot(tab.x - a.x, tab.y - a.y)).toBeGreaterThanOrEqual(HOLD_TAB);
   });
 
   it("hit tests within 22 units and picks the nearest handle", () => {
     const p = layout(values, ranges, size);
     expect(hitTest(p, p.decay.x + 10, p.decay.y - 10)).toBe("decay");
     expect(hitTest(p, p.decay.x, p.decay.y + 40)).toBeUndefined();
-    // Attack and decay may be close together; the nearer one wins.
-    const q = layout({ ...values, attack: 0.0005, decay: 0.005 }, ranges, size);
-    const near = hitTest(q, q.attack.x, q.attack.y);
-    expect(near).toBe("attack");
   });
 
   it("clamps values into their ranges and moves with keys", () => {
@@ -289,6 +313,21 @@ describe("the CPU budget", () => {
     expect(budgetText(b)).toBe("7.0 % of one core · 4 voices in use");
     const capped = estimateBudget(song(), { kick: { ...kickFx, voices: 1 }, psybass: { ...bassFx, voices: 2 } });
     expect(capped.voices).toBe(3);
+  });
+  it("adds one instance for each effect in use, not for a bypassed one", () => {
+    const fxFx = (id: string, cost: number | undefined) => parseDescriptor(id, { name: id, cpu: cost === undefined ? {} : { per: "instance", percentOfCore: cost }, parameters: [] });
+    const facts2 = { ...facts, eq3: fxFx("eq3", 0.5), comp: fxFx("comp", 1), limiter: fxFx("limiter", 0.25), zita: fxFx("zita", 2), delay: fxFx("delay", 0.25) };
+    const s = psyTemplate();
+    const b = estimateBudget(s, facts2);
+    // Template: eq on kick and bass, comp (bypassed, not counted), zita and delay returns, limiter on the master.
+    expect(b.inserts.map((i) => i.moduleId).sort()).toEqual(["delay", "eq3", "eq3", "limiter", "zita"]);
+    expect(b.inserts.every((i) => i.moduleId !== "comp")).toBe(true);
+    expect(b.total).toBeCloseTo(0.5 * 2 + 0.25 + 2 + 0.25 + (b.channels.reduce((sum, c) => sum + (c.percent ?? 0), 0)), 9);
+    expect(budgetText(b)).toContain("5 effects");
+    // A missing per-instance number makes the total an em dash and names the effect.
+    const missing = estimateBudget(s, { ...facts2, limiter: fxFx("limiter", undefined) });
+    expect(missing.total).toBeUndefined();
+    expect(missing.missing).toContain("Master limiter");
   });
   it("shows an em dash when a number is missing, and never invents one", () => {
     const b = estimateBudget(song(), { kick: kickFx, psybass: undefined });
