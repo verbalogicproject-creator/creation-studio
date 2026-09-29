@@ -15,15 +15,7 @@ Stitch's export: 25 screens (`stitch/*.jpg`, originals in `~/creation-studio-dat
 | Phone rules | 44 px targets, tap alternative for every drag, contrast checked | very small text, truncated labels ("SUB-KIC…"), a half-empty rack grid |
 | Honesty | matches the engine (LOST badge, revisions, consent) | shows things we can't do ("Lyria co-producer: generate stem", "stem inference"), uses hardware brand names (909, TB-303, Virus) |
 
-**Ideas worth taking from Stitch** into the Claude base during M4:
-- The **status footer**: engine online · 48 kHz / 24-bit · buffer 128 (2.7 ms) · master meter · clock source.
-- **Automation clips with visible curve tension** (the value at the cursor, e.g. "18.4 kHz (max)"), and colour per target type.
-- A **Pattern Vault** side panel with search and filters (All / MIDI / Audio / Auto) and a one-line description per pattern.
-- A **clip action popover** (Make unique, Edit in piano roll, Duplicate, Split at playhead) anchored to the block.
-- An **arrangement overview strip** with section colours and the visible viewport.
-- On the kick panel, an **oscilloscope of the transient**, a **Trig** button to audition, and "Tune" shown as Hz and note (52.4 Hz [G#1]).
-- On the bass panel, a **sub-oscillator (−1/−2 oct)** and a "fast psy snap" envelope preset.
-- **Macro "linked mod" chips** under a macro knob (Cutoff +48 %, Drive +12 %).
+**Ideas worth taking from Stitch:** see [`stitch-ideas.md`](stitch-ideas.md). All 25 screens were reviewed with a "skip unless it clearly helps the hybrid" bar; 11 ideas survived. Agreed with the user: MONO/DIM monitor keys (M5), duck curve + gain-reduction readout (M5), automation shape stamps (R11), per-note Slide (schema field added in M2b; sound in M3, editing in M6), release report + more export options (M7), pattern search/filter (M6), preset A/B (M4), note name beside Hz (M4), seeded Mutate (M11), and hearing alternatives for an unsure sung note (M8b). Items that were on the first short list but are already in Claude's design (clip popover, overview strip, kick scope/Trig, macro chips) come from Claude's design.
 
 ## Answers to the design's open questions (from decisions already made)
 

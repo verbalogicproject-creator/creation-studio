@@ -27,6 +27,8 @@ export const Note = z.object({
   start: Beats,
   duration: Duration,
   velocity: z.number().min(0).max(1).default(0.8),
+  /** Glide into this note from the previous one (acid / psy bass slides). */
+  slide: z.boolean().default(false),
   /** For notes from a take: the span of the recording they came from (seconds). */
   sourceSpan: z.object({ take: Id, from: z.number().min(0), to: z.number().min(0) }).optional(),
   /** Expression kept beside the note (pitch curve, scoop), stored as an asset. */
