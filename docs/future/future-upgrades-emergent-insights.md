@@ -57,7 +57,10 @@ Ideas that were **not planned**. They are candidates for the roadmap, not commit
 | T8 | **B** | Every edit kept with its inverse and revision (`store.ts`) | Playback of the same bar | **Hear what one edit did.** Apply the inverse, play the bar, redo, play it again | Found by Worker B. It overlaps with T1 (blind test) and T4 (hear what changed); the three should become one feature, not three | idea; merge with T1 and T4 |
 
 | T9 | **B** | The parameter glide in the DSP | The pitch contour from Sing an idea (`packages/synth/src/sing`) | **Sung slides.** A sung glissando becomes a slide note (as on a 303) instead of stepped notes | Found by Worker A. It needs the slide to exist in the bass (task A3) and a rule for when a sung glide is a slide and when it is two notes | idea; consider in task B8 |
+| T10 | **C** | The structure key and value diff of two compiled graphs (`structureKey`, `valueChanges`, task A1b) | Freeze, and the cached renders it needs | **Know when a frozen track is stale.** A track whose structure and values did not change keeps its frozen audio | Found by Worker A, who called it "the dependency hash at no extra cost". **That is overstated:** the key covers the whole graph, not one channel, and it leaves out the notes and the tempo. Freeze needs a key per channel that includes them. The diff is a starting point for it, not the finished hash | note for the Freeze task |
 
 E1 is also third knowledge: the note-scheduled duck + audio blocks.
+
+Worker A also reported "the duck cost no longer grows with playback length, so sessions of hours are possible". That is a fixed defect, not an insight, so it is not logged.
 
 Two reported insights were not logged as new entries, because they repeat earlier ones: "playback of recorded knob moves is exact" (it is E8, the hook for Ride), and "a live CPU budget meter" (it is improvement B in the plan, now with the buffer numbers of E11).
