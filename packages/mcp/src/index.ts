@@ -212,6 +212,49 @@ server.registerTool(
   async ({ query, max }) => json(await (await import("@creation-studio/edit")).searchSfx(query, { max })),
 );
 
+// ---------- Synth songs (commands only: every edit carries the revision it was made against) ----------
+
+server.registerTool("list_songs", { description: "Synth songs (id, title, revision, last change). Free." }, async () => json((await import("@creation-studio/synth/node")).listSongs()));
+
+server.registerTool(
+  "create_song",
+  { description: "Create a Synth song: empty, or the psy template (kick + rolling bass, 16 beats). Free.", inputSchema: { title: z.string(), bpm: z.number().min(20).max(400).default(145), template: z.enum(["empty", "psy"]).default("psy") } },
+  async ({ title, bpm, template }) => {
+    const s = (await import("@creation-studio/synth/node")).createSong(title, { bpm, template });
+    return json({ id: s.id, revision: s.revision, channels: s.channels.map((c) => c.id), patterns: s.patterns.map((p) => p.id) });
+  },
+);
+
+server.registerTool(
+  "validate_song",
+  { description: "Check a Synth song (by id, or a full song JSON) against the schema and the graph rules. Free.", inputSchema: { id: z.string().optional(), song: z.record(z.unknown()).optional() } },
+  async ({ id, song }) => {
+    const synth = await import("@creation-studio/synth");
+    const input = song ?? (id ? (await import("@creation-studio/synth/node")).getSong(id) : null);
+    if (!input) return text("Give an id or a song.");
+    const r = synth.validateSong(input);
+    return json({ valid: !!r.song, problems: r.problems });
+  },
+);
+
+server.registerTool(
+  "apply_commands",
+  {
+    description: "Edit a Synth song with commands. Primitives: set {field,value}, add {coll,item}, remove {coll,id}, update {coll,id,patch}; coll is e.g. 'patterns', 'lanes/<lane>/blocks', 'patterns/<pattern>/notes/<channel>'. Domain: transpose_pattern, quantize_notes {grid,strength}, split_note, merge_notes, update_notes, commit_take_as_pattern, make_unique. baseRevision must be the song's current revision; reuse the same idempotencyKey when retrying. Returns the new revision, what changed, and the inverse commands (undo). Free.",
+    inputSchema: { id: z.string(), baseRevision: z.number().int(), idempotencyKey: z.string().min(8), commands: z.array(z.record(z.unknown())).min(1), label: z.string().optional() },
+  },
+  async ({ id, baseRevision, idempotencyKey, commands, label }) => {
+    const r = await (await import("@creation-studio/synth/node")).applyToSong(id, { baseRevision, idempotencyKey, commands: commands as never, label });
+    return json({ revision: r.revision, replayed: !!r.replayed, changes: r.changes, inverse: r.inverse, problems: r.problems });
+  },
+);
+
+server.registerTool(
+  "inspect_region",
+  { description: "What plays in beats [from, to) of a Synth song: sections, blocks, audio regions, notes per channel, automation. Free.", inputSchema: { id: z.string(), from: z.number().min(0).default(0), to: z.number().positive().default(16) } },
+  async ({ id, from, to }) => json((await import("@creation-studio/synth")).inspectRegion((await import("@creation-studio/synth/node")).getSong(id), from, to)),
+);
+
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));
 
 await server.connect(new StdioServerTransport());

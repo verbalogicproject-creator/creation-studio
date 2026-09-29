@@ -14,6 +14,7 @@
     "@creation-studio/analysis": "*",
     "@creation-studio/voice": "*",
     "@creation-studio/image": "*",
-    "@creation-studio/edit": "*"
+    "@creation-studio/edit": "*",
+    "@creation-studio/synth": "*"
   }
 }

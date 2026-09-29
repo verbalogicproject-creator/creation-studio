@@ -1,1 +1,1 @@
-{ "name": "@creation-studio/synth", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "dependencies": { "zod": "^3.25.0" } }
+{"name": "@creation-studio/synth", "private": true, "type": "module", "exports": {".": "./src/index.ts", "./node": "./src/node/index.ts"}, "dependencies": {"zod": "^3.25.0", "@creation-studio/core": "*"}}

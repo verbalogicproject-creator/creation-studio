@@ -255,6 +255,29 @@ program.command("sfx").description("Sound effects from Freesound: studio sfx sea
   throw new Error(`Unknown action "${action}"`);
 });
 
+const song = program.command("song").description("Synth songs: create, show, check, inspect and edit with commands");
+song.command("list").action(async () => {
+  const songs = (await import("@creation-studio/synth/node")).listSongs();
+  out(songs.map((s) => `${s.id}  r${s.revision}  ${s.title}`).join("\n") || "No songs yet.", songs);
+});
+song.command("new").argument("<title>").option("--bpm <n>", "", "145").option("--empty", "no template (default: psy kick + rolling bass)").action(async (title: string, o) => {
+  const s = (await import("@creation-studio/synth/node")).createSong(title, { bpm: Number(o.bpm), template: o.empty ? "empty" : "psy" });
+  out(`${s.id}  "${s.title}"  ${s.tempo[0]!.bpm} BPM`, s);
+});
+song.command("validate").argument("<id>").action(async (id: string) => {
+  const r = (await import("@creation-studio/synth")).validateSong((await import("@creation-studio/synth/node")).getSong(id));
+  out(r.problems.length ? r.problems.map((p) => `${p.severity}: ${p.message}`).join("\n") : "Valid.", r.problems);
+});
+song.command("inspect").argument("<id>").option("--from <beat>", "", "0").option("--to <beat>", "", "16").action(async (id: string, o) => {
+  const r = (await import("@creation-studio/synth")).inspectRegion((await import("@creation-studio/synth/node")).getSong(id), Number(o.from), Number(o.to));
+  out(`${r.song.title} r${r.song.revision}, beats ${o.from}-${o.to}: ${Object.entries(r.notesPerChannel).map(([c, n]) => `${c} ${n} notes`).join(", ")}; ${r.blocks.length} blocks`, r);
+});
+song.command("apply").description("Apply a command envelope from a JSON file ({baseRevision, idempotencyKey, commands})").argument("<id>").argument("<file>").action(async (id: string, f: string) => {
+  const fs = await import("node:fs");
+  const r = await (await import("@creation-studio/synth/node")).applyToSong(id, JSON.parse(fs.readFileSync(f, "utf8")));
+  out(`revision ${r.revision}${r.replayed ? " (already applied)" : ""}: ${r.changes.length} changes`, r);
+});
+
 program.parseAsync().catch((err: Error) => {
   console.error(`studio: ${err.message}`);
   process.exit(1);
