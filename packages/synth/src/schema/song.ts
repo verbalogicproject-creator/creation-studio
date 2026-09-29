@@ -68,7 +68,21 @@ export const AudioPattern = z.object({
   derivedFrom: DerivedFrom.optional(),
 });
 
-export const Pattern = z.discriminatedUnion("kind", [MidiPattern, AudioPattern]);
+/**
+ * An automation clip, as in FL Studio: a drawn curve for one parameter that is placed (and
+ * repeated) on the playlist like any pattern. Points are in beats from the clip's start;
+ * values are in the parameter's own units.
+ */
+export const AutomationPattern = z.object({
+  id: Id,
+  kind: z.literal("automation"),
+  name: z.string(),
+  lengthBeats: Duration,
+  target: ParamAddress,
+  points: z.array(z.object({ beat: Beats, value: z.number(), curve: Curve.default("linear"), tension: z.number().min(-1).max(1).default(0) })).default([]),
+});
+
+export const Pattern = z.discriminatedUnion("kind", [MidiPattern, AudioPattern, AutomationPattern]);
 export type Pattern = z.infer<typeof Pattern>;
 
 /**

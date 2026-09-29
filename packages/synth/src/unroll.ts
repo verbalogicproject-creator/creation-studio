@@ -42,6 +42,7 @@ export function unroll(song: Song): Unrolled {
       const first = Math.floor(b.offset / len), last = Math.ceil((b.offset + b.length) / len);
       for (let k = first; k < last; k++) {
         const origin = b.start - b.offset + k * len;
+        if (p.kind === "automation") break; // automation clips are played by the transport (roadmap R11)
         if (p.kind === "audio") {
           const start = Math.max(b.start, origin), end = Math.min(blockEnd, origin + len);
           if (end > start) audio.push({ channel: p.channel, block: b.id, pattern: p.id, asset: p.asset, start: snapBeat(start), length: snapBeat(end - start), patternOffset: snapBeat(start - origin), srcIn: p.srcIn, srcOut: p.srcOut });

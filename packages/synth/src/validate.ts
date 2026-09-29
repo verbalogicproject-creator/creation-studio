@@ -40,7 +40,7 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
         unique(notes, `notes in ${p.id}/${ch}`);
         for (const n of notes) if (n.start >= p.lengthBeats) warn(`patterns.${p.id}`, `Note ${n.id} starts after the end of pattern ${p.id}, so it never plays.`);
       }
-    } else if (!channels.has(p.channel)) err(`patterns.${p.id}.channel`, `Audio pattern ${p.id} plays on channel ${p.channel}, which doesn't exist.`);
+    } else if (p.kind === "audio" && !channels.has(p.channel)) err(`patterns.${p.id}.channel`, `Audio pattern ${p.id} plays on channel ${p.channel}, which doesn't exist.`);
   }
   for (const lane of song.lanes) {
     for (const b of lane.blocks) if (!patterns.has(b.pattern)) err(`lanes.${lane.id}.blocks.${b.id}`, `Block ${b.id} uses pattern ${b.pattern}, which doesn't exist.`);
