@@ -8,3 +8,4 @@ export * from "./core/schedule.ts";
 export * from "./core/scale.ts";
 export * from "./core/wav.ts";
 export * from "./rng.ts";
+export * from "./midi.ts";
