@@ -9,5 +9,7 @@ export default defineConfig({
     testTimeout: 120_000,
     pool: "forks",
     fileParallelism: false,
+    // Agent worktrees live under .claude/worktrees; never run their copies of the tests.
+    exclude: ["**/node_modules/**", "**/.claude/**", "**/dist/**"],
   },
 });
