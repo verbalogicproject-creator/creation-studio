@@ -7,3 +7,4 @@ export * from "./generate.ts";
 export * from "./presets.ts";
 export * from "./discover.ts";
 export * from "./export.ts";
+export * from "./db.ts";

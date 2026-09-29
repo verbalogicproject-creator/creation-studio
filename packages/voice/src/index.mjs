@@ -87,3 +87,25 @@ export async function openScene(scene, { root = defaultRoot, preview, project } 
 
   return { root, scene, cfg, lines, store, plan, generate, lock, writeTuning: (patch) => writeTuning(root, scene, patch) };
 }
+
+/** Copy a project's existing takes into the studio library (once each, matched by take file). */
+export async function importTakes(scene, { root = defaultRoot, project } = {}) {
+  const { database } = await import("@creation-studio/core");
+  const s = await openScene(scene, { root, project });
+  const known = new Set(database().prepare("SELECT json_extract(meta, '$.projectTake') AS f FROM assets WHERE kind = 'voice'").all().map((r) => r.f));
+  const projectName = project ?? path.basename(root);
+  let n = 0;
+  for (const [id, takes] of Object.entries(s.store.takes())) {
+    for (const t of takes) {
+      if (known.has(t.file)) continue;
+      const wav = fs.readFileSync(path.join(s.store.outDir, t.file));
+      await addAsset({
+        model: t.model, kind: "voice", title: `${scene} ${id}: ${t.text.slice(0, 50)}`, prompt: t.style ?? "", audio: wav, ext: "wav", mime: "audio/wav",
+        project: projectName, cue: `${scene}/${id}`, brief: t.text, cost: 0,
+        meta: { voice: t.voice, provider: t.provider ?? "gemini", mood: t.mood, hash: t.hash, projectTake: t.file, text: t.text, imported: true },
+      });
+      n++;
+    }
+  }
+  return n;
+}

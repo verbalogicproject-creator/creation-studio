@@ -6,7 +6,7 @@
 //   studio voice scene-01 --lock table-2=B | --lock current | --export
 //   studio voice scene-01 --build-app        locked takes → the project's app (MP3 + manifest)
 //   studio voice --design "a man in his early forties, soft-spoken" --name "Narrator"
-import { defaultRoot, designVoice, openScene } from "./index.mjs";
+import { defaultRoot, designVoice, importTakes, openScene } from "./index.mjs";
 
 export async function voiceCli(args) {
   const flag = (name, dflt) => {
@@ -32,6 +32,10 @@ export async function voiceCli(args) {
 
   if (has("lines")) {
     for (const l of s.lines) console.log(`${l.id.padEnd(20)} ${l.tags.said ? "[said] " : l.tags.heard ? "[heard] " : ""}${l.text}`);
+    return;
+  }
+  if (has("import-library")) {
+    console.log(`Imported ${await importTakes(scene, { root: s.root })} take(s) into the studio library.`);
     return;
   }
   if (has("build-app")) {

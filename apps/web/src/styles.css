@@ -206,7 +206,7 @@ canvas.wave { width: 100%; display: block; cursor: pointer; }
 .player { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px var(--gutter) 6px; max-width: 980px; margin: 0 auto; border-bottom: 1px solid #1a2127; }
 .player .tape { font-size: 13px; max-width: 46vw; }
 .player .time { font-size: 13px; color: var(--amber); }
-.transport { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 980px; margin: 0 auto; }
+.transport { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 980px; margin: 0 auto; }
 .transport button {
   background: none; border: 0; color: var(--text-dim); display: grid; justify-items: center; gap: 2px;
   padding: 8px 0 10px; min-height: 58px; cursor: pointer; font-size: 12px; font-stretch: 80%;
@@ -251,3 +251,8 @@ canvas.wave { width: 100%; display: block; cursor: pointer; }
 .measured .m-off { color: #f4b3a6; }
 .revised { margin-top: 14px; padding: 12px; border-left: 3px solid var(--amber); background: var(--slate-deep); }
 .revised p { margin: 6px 0; }
+
+/* Plain take rows (Voice page) */
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rows li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px; }
+.rows li.on { background: color-mix(in srgb, var(--amber) 12%, transparent); }
