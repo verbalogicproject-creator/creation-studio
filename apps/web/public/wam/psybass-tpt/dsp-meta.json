@@ -8,7 +8,6 @@
         "/usr/share/faust/oscillators.lib",
         "/usr/share/faust/maths.lib",
         "/usr/share/faust/platform.lib",
-        "/usr/share/faust/envelopes.lib",
         "/usr/share/faust/basics.lib"
     ],
     "include_pathnames": [
@@ -19,7 +18,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 16588,
+    "size": 16676,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -31,24 +30,6 @@
         },
         {
             "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
-        },
-        {
-            "envelopes.lib/adsr:author": "Yann Orlarey and Andrey Bundin"
-        },
-        {
-            "envelopes.lib/author": "GRAME"
-        },
-        {
-            "envelopes.lib/copyright": "GRAME"
-        },
-        {
-            "envelopes.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
-        },
-        {
-            "envelopes.lib/name": "Faust Envelope Library"
-        },
-        {
-            "envelopes.lib/version": "1.3.0"
         },
         {
             "filename": "psybass-tpt"
@@ -116,10 +97,10 @@
                 {
                     "type": "hslider",
                     "label": "attack",
-                    "varname": "fHslider8",
+                    "varname": "fHslider7",
                     "shortname": "attack",
                     "address": "/PsyBass/attack",
-                    "index": 16572,
+                    "index": 16616,
                     "meta": [
                         {
                             "unit": "s"
@@ -133,10 +114,10 @@
                 {
                     "type": "hslider",
                     "label": "cutoff",
-                    "varname": "fHslider2",
+                    "varname": "fHslider1",
                     "shortname": "cutoff",
                     "address": "/PsyBass/cutoff",
-                    "index": 32,
+                    "index": 28,
                     "meta": [
                         {
                             "scale": "log"
@@ -153,10 +134,10 @@
                 {
                     "type": "hslider",
                     "label": "decay",
-                    "varname": "fHslider10",
+                    "varname": "fHslider8",
                     "shortname": "decay",
                     "address": "/PsyBass/decay",
-                    "index": 16580,
+                    "index": 16628,
                     "meta": [
                         {
                             "unit": "s"
@@ -170,10 +151,10 @@
                 {
                     "type": "hslider",
                     "label": "env_amount",
-                    "varname": "fHslider3",
+                    "varname": "fHslider2",
                     "shortname": "env_amount",
                     "address": "/PsyBass/env_amount",
-                    "index": 36,
+                    "index": 56,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -187,10 +168,10 @@
                 {
                     "type": "hslider",
                     "label": "filter_decay",
-                    "varname": "fHslider4",
+                    "varname": "fHslider3",
                     "shortname": "filter_decay",
                     "address": "/PsyBass/filter_decay",
-                    "index": 68,
+                    "index": 84,
                     "meta": [
                         {
                             "unit": "s"
@@ -204,10 +185,10 @@
                 {
                     "type": "hslider",
                     "label": "freq",
-                    "varname": "fHslider6",
+                    "varname": "fHslider4",
                     "shortname": "freq",
                     "address": "/PsyBass/freq",
-                    "index": 100,
+                    "index": 124,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -231,15 +212,15 @@
                     "varname": "fButton0",
                     "shortname": "gate",
                     "address": "/PsyBass/gate",
-                    "index": 48
+                    "index": 36
                 },
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider1",
+                    "varname": "fHslider11",
                     "shortname": "level",
                     "address": "/PsyBass/level",
-                    "index": 4,
+                    "index": 16664,
                     "meta": [
                         {
                             "unit": "dB"
@@ -253,10 +234,10 @@
                 {
                     "type": "hslider",
                     "label": "release",
-                    "varname": "fHslider11",
+                    "varname": "fHslider10",
                     "shortname": "release",
                     "address": "/PsyBass/release",
-                    "index": 16584,
+                    "index": 16652,
                     "meta": [
                         {
                             "unit": "s"
@@ -270,10 +251,10 @@
                 {
                     "type": "hslider",
                     "label": "reso",
-                    "varname": "fHslider7",
+                    "varname": "fHslider6",
                     "shortname": "reso",
                     "address": "/PsyBass/reso",
-                    "index": 16524,
+                    "index": 16568,
                     "init": 0.35,
                     "min": 0,
                     "max": 0.95,
@@ -285,7 +266,7 @@
                     "varname": "fHslider9",
                     "shortname": "sustain",
                     "address": "/PsyBass/sustain",
-                    "index": 16576,
+                    "index": 16632,
                     "init": 0.2,
                     "min": 0,
                     "max": 1,
@@ -297,7 +278,7 @@
                     "varname": "fHslider5",
                     "shortname": "wave",
                     "address": "/PsyBass/wave",
-                    "index": 92,
+                    "index": 136,
                     "init": 0,
                     "min": 0,
                     "max": 1,

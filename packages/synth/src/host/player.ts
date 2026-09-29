@@ -35,7 +35,9 @@ export function playerQuantum(v: Views, out: Float32Array[], n: number, st: Play
   const prime = Atomics.load(flags, FLAG.PRIME_FRAMES) || n * 4;
   if (state !== 2) {
     // Idle, priming or rebuffering: start only with a real cushion, never on the last few frames.
-    if (avail < (state === 3 ? prime / 2 : prime)) {
+    // After a dropout the same cushion applies: the Worker just fell behind, so restarting on a
+    // thin buffer would run dry again at once. The Worker keeps `prime` at half its ahead floor.
+    if (avail < prime) {
       if (state === 0) Atomics.store(flags, FLAG.STATE, 1);
       return;
     }

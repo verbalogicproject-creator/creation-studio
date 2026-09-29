@@ -8,7 +8,7 @@ import type { Song } from "../../schema/song.ts";
 import { RenderAhead } from "../render-ahead.ts";
 import { RING, load, views, type Shared } from "../ring.ts";
 
-type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][]; sampleRate: number };
+type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number } };
 type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string } | { type: "close" };
 
 let ra: RenderAhead | undefined;
@@ -20,7 +20,7 @@ const yieldNow = () => new Promise<void>((r) => { channel.port1.onmessage = () =
 self.onmessage = ({ data }: MessageEvent<Msg>) => {
   try {
     if (data.type === "init") {
-      ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, infos: new Map(data.infos), sampleRate: data.sampleRate });
+      ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, infos: new Map(data.infos), sampleRate: data.sampleRate, floor: data.floor });
       postMessage({ type: "ready", keys: ra.keys });
       void loop(views(data.shared));
     } else if (!ra) return;

@@ -18,12 +18,14 @@ export const FLAG = {
   EPOCH: 0, // bumped by the Worker when it starts a new epoch
   PLAYING: 1, // 1 = the player consumes, 0 = paused (the Worker still pre-renders)
   STATE: 2, // player state: 0 idle, 1 priming, 2 playing, 3 rebuffering
-  UNDERRUNS: 3, // quanta the player had to leave silent
-  AHEAD_FRAMES: 4, // how far ahead the Worker should render (adaptive)
+  UNDERRUNS: 3, // dropouts: times the player ran dry in the middle of playing and had to rebuffer
+  AHEAD_FRAMES: 4, // how far ahead the UI asks the Worker to render (short while a control is touched)
   HEARTBEAT: 5, // incremented by the Worker after every chunk
   PANIC: 6, // bumped by the UI: the player cuts to silence at once
   PLAYER_EPOCH: 7, // the epoch the player is currently playing
-  PRIME_FRAMES: 8, // how much must be buffered before (re)starting
+  PRIME_FRAMES: 8, // how much must be buffered before (re)starting; the Worker keeps it at half the floor
+  FLOOR_FRAMES: 9, // written by the Worker: the adaptive ahead floor (rises after underruns, see ahead.ts)
+  EFFECTIVE_FRAMES: 10, // written by the Worker: the target in use, max(AHEAD_FRAMES, FLOOR_FRAMES), within the ring
 } as const;
 
 export type Shared = {

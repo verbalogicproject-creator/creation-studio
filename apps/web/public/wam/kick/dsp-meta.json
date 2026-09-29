@@ -7,10 +7,10 @@
         "/usr/share/faust/stdfaust.lib",
         "/usr/share/faust/maths.lib",
         "/usr/share/faust/basics.lib",
-        "/usr/share/faust/envelopes.lib",
         "/usr/share/faust/platform.lib",
         "/usr/share/faust/noises.lib",
-        "/usr/share/faust/filters.lib"
+        "/usr/share/faust/filters.lib",
+        "/usr/share/faust/envelopes.lib"
     ],
     "include_pathnames": [
         "/faust/user/inc0",
@@ -20,7 +20,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 156,
+    "size": 248,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -159,10 +159,10 @@
                 {
                     "type": "hslider",
                     "label": "click",
-                    "varname": "fHslider7",
+                    "varname": "fHslider5",
                     "shortname": "click",
                     "address": "/Kick/click",
-                    "index": 116,
+                    "index": 204,
                     "init": 0.35,
                     "min": 0,
                     "max": 1,
@@ -171,10 +171,10 @@
                 {
                     "type": "hslider",
                     "label": "decay",
-                    "varname": "fHslider6",
+                    "varname": "fHslider4",
                     "shortname": "decay",
                     "address": "/Kick/decay",
-                    "index": 80,
+                    "index": 112,
                     "meta": [
                         {
                             "unit": "s"
@@ -188,10 +188,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider2",
+                    "varname": "fHslider6",
                     "shortname": "drive",
                     "address": "/Kick/drive",
-                    "index": 8,
+                    "index": 216,
                     "init": 2,
                     "min": 1,
                     "max": 12,
@@ -215,15 +215,15 @@
                     "varname": "fButton0",
                     "shortname": "gate",
                     "address": "/Kick/gate",
-                    "index": 12
+                    "index": 4
                 },
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider1",
+                    "varname": "fHslider7",
                     "shortname": "level",
                     "address": "/Kick/level",
-                    "index": 4,
+                    "index": 236,
                     "meta": [
                         {
                             "unit": "dB"
@@ -237,10 +237,10 @@
                 {
                     "type": "hslider",
                     "label": "pitch_amount",
-                    "varname": "fHslider4",
+                    "varname": "fHslider2",
                     "shortname": "pitch_amount",
                     "address": "/Kick/pitch_amount",
-                    "index": 40,
+                    "index": 44,
                     "meta": [
                         {
                             "unit": "st"
@@ -254,10 +254,10 @@
                 {
                     "type": "hslider",
                     "label": "pitch_decay",
-                    "varname": "fHslider5",
+                    "varname": "fHslider3",
                     "shortname": "pitch_decay",
                     "address": "/Kick/pitch_decay",
-                    "index": 60,
+                    "index": 72,
                     "meta": [
                         {
                             "unit": "s"
@@ -271,10 +271,10 @@
                 {
                     "type": "hslider",
                     "label": "tune",
-                    "varname": "fHslider3",
+                    "varname": "fHslider1",
                     "shortname": "tune",
                     "address": "/Kick/tune",
-                    "index": 36,
+                    "index": 28,
                     "meta": [
                         {
                             "unit": "Hz"
