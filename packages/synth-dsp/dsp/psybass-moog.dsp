@@ -1,19 +1,9 @@
-// Psy bass voice, cheap filter variant: same parameters and defaults as psybass.dsp, but the
-// Moog ladder (two JS tan() imports per sample) is replaced by two cascaded zero-delay-feedback
-// (TPT, Zavalishin) state-variable low-pass stages with a Pade tan approximation.
-// LABS 19: 0.92% vs 2.57% of a core per voice.
-//
-// reso mapping. A 4-pole ladder with feedback k = 4*reso has |H(fc)| = 0.25 / (1 - reso), so its
-// resonant peak grows as 1/(1-reso) and it self-oscillates at reso = 1. Two 2-pole stages that each
-// peak at Q give Q^2 at fc, so Q = 0.5 / sqrt(1 - reso) and damping R = 1 / (2 Q) = sqrt(1 - reso).
-// At reso 0 both stages are critically damped (R = 1, the ladder's -12 dB at fc); at 0.95 the peak is
-// +14 dB, as for the ladder. Unlike the ladder, the cascade never self-oscillates (R stays > 0) and
-// keeps its passband gain as reso rises. Compare by ear with scripts/audition-filter.ts.
+// Psy bass voice: saw/square morph into a Moog ladder with a short filter envelope.
 //
 // Moving a control while a note sounds must not click (LABS 22): the continuous parameters glide
 // (about 10 ms), and the envelope is an integrating ADSR whose attack, decay, sustain and release
-// can change mid-note without a jump. Keep this block identical in psybass.dsp.
-declare name "PsyBass"; // same name as psybass.dsp so parameter addresses (/PsyBass/cutoff ...) are identical
+// can change mid-note without a jump. Keep this block identical in psybass-tpt.dsp.
+declare name "PsyBass";
 declare version "0.1.0";
 declare options "[midi:on][nvoices:16]";
 import("stdfaust.lib");
@@ -73,7 +63,7 @@ with {
 
 wave = glide(hslider("wave", 0, 0, 1, 0.01));
 cutoff = glide(hslider("cutoff[unit:Hz][scale:log]", 300, 40, 8000, 1));
-resoRaw = hslider("reso", 0.35, 0, 0.95, 0.01);
+reso = glide(hslider("reso", 0.35, 0, 0.95, 0.01));
 envAmt = glide(hslider("env_amount[unit:Hz]", 1800, 0, 8000, 1));
 fdecay = hslider("filter_decay[unit:s]", 0.09, 0.005, 1, 0.001);
 attack = hslider("attack[unit:s]", 0.001, 0.0005, 0.5, 0.0005);
@@ -87,23 +77,35 @@ fenv = adsrI(0.0005, fdecay, 0, 0.02, gate);
 fc = min(18000, cutoff + envAmt * fenv);
 amp = adsrI(attack, dec, sus, rel, gate);
 
-// Pade [3/2] approximant of tan, good to x = 1.2 (fc 18 kHz at 48 kHz is x = 1.18).
-ftan(x) = x * (15 - x2) / (15 - 6 * x2) with { x2 = sq(x); };
-g = ftan(ma.PI * min(0.45 * ma.SR, fc) / ma.SR);
-damp = glide(sqrt(max(0.0025, 1 - resoRaw))); // the square root at control rate, then glide
-
-// TPT state-variable low-pass: states s1, s2 come back through the implicit one-sample delay of `~`.
-stage = ((core ~ (_, _)) : (!, !, _))
+// fi.tf2snp (filters.lib, Julius O. Smith III, STK-4.3 licence) written out with one change: its
+// csq = c*c is sq(c), so it makes no powf call per sample. It still calls tan() per sample (the
+// bilinear frequency warp); that is the cost the TPT variant (psybass-tpt.dsp) avoids.
+tf2snp(b2, b1, b0, a1, a0, w1) = fi.tf2np(b0d, b1d, b2d, a1d, a2d)
 with {
-  h = 1 / (1 + 2 * damp * g + g * g);
-  core(s1, s2, x) = s1n, s2n, lp
-  with {
-    hp = (x - (2 * damp + g) * s1 - s2) * h;
-    bp = g * hp + s1;
-    lp = g * bp + s2;
-    s1n = g * hp + bp;
-    s2n = g * bp + lp;
-  };
+  c = 1 / tan(w1 * 0.5 / ma.SR); // bilinear-transform scale-factor
+  csq = sq(c);
+  d = a0 + a1 * c + csq;
+  b0d = (b0 + b1 * c + b2 * csq) / d;
+  b1d = 2 * (b0 - b2 * csq) / d;
+  b2d = (b0 - b1 * c + b2 * csq) / d;
+  a1d = 2 * (a0 - csq) / d;
+  a2d = (a0 - a1 * c + csq) / d;
 };
 
-process = osc : stage : stage : *(amp * gain * level) <: _, _;
+// ve.moog_vcf_2bn (vaeffects.lib, Julius O. Smith III, STK-4.3 licence) with one change: sq(k) where the
+// library writes k^2. With the resonance gliding, k is a per-sample signal, and k^2 then costs a JS
+// pow() call per sample and voice; sq(k) is the same number. tf2snp is the copy above.
+moogVcf(res, fr) = tf2snp(0, 0, b0, a11, a01, w1) : tf2snp(0, 0, b0, a12, a02, w1)
+with {
+  s = 1; // minus the open-loop location of all four poles
+  w1 = 2 * ma.PI * max(fr, 20); // frequency-scaling parameter for the bilinear transform
+  k = sqrt(2) * 0.99999 * res; // fourth root of the ladder's feedback gain
+  b0 = s * s;
+  s2k = sqrt(2) * k;
+  a11 = s * (2 + s2k);
+  a12 = s * (2 - s2k);
+  a01 = b0 * (1 + s2k + sq(k));
+  a02 = b0 * (1 - s2k + sq(k));
+};
+
+process = osc : moogVcf(reso, fc) : *(amp * gain * level) <: _, _;

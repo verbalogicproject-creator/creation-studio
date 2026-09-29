@@ -1,10 +1,32 @@
-// Psy bass voice: saw/square morph into a Moog ladder with a short filter envelope.
+// Psy Bass v2 (task A3a): a mono-style bass voice on a cheap zero-delay-feedback filter.
+//
+//   oscillators  saw and a pulse (width 0.1 to 0.5, 0.5 = square) blended by `wave`, plus a sine sub one
+//                octave below (`sub`), which skips the filter
+//   filter       two cascaded TPT (Zavalishin) state-variable low-pass stages with a Pade tan; `reso`
+//                is mapped to damping, and a gain compensation keeps the loudness about constant as
+//                reso rises (the TPT stage keeps its passband gain, a Moog ladder loses it)
+//   envelopes    the amplitude envelope is an integrating AHDSR; the filter envelope has its own
+//                attack, hold and decay (sustain 0)
+//   drive        a cubic soft clip after the filter and sub, before the amplitude envelope; amount 0 is
+//                bypassed exactly
+//   slide        303 style: a note that arrives while a voice is held (EngineEvent.slide, see
+//                packages/synth/src/engine/core.ts) changes `freq` without a new gate edge. The
+//                envelopes are not restarted and the pitch glides to it over `slide_time`.
+//
+// Replaces the Moog-ladder module (now psybass-moog.dsp) and the earlier psybass-tpt. Every v1 parameter
+// address and default is kept, so saved songs load; new parameters start neutral (sub 0, drive 0, hold 0).
+//
+// reso mapping. A 4-pole ladder with feedback k = 4*reso has |H(fc)| = 0.25 / (1 - reso), so its
+// resonant peak grows as 1/(1-reso) and it self-oscillates at reso = 1. Two 2-pole stages that each
+// peak at Q give Q^2 at fc, so Q = 0.5 / sqrt(1 - reso) and damping R = 1 / (2 Q) = sqrt(1 - reso).
+// At reso 0 both stages are critically damped (R = 1, the ladder's -12 dB at fc); at 0.95 the peak is
+// +14 dB, as for the ladder. Unlike the ladder, the cascade never self-oscillates (R stays > 0).
 //
 // Moving a control while a note sounds must not click (LABS 22): the continuous parameters glide
-// (about 10 ms), and the envelope is an integrating ADSR whose attack, decay, sustain and release
-// can change mid-note without a jump. Keep this block identical in psybass-tpt.dsp.
-declare name "PsyBass";
-declare version "0.1.0";
+// (about 10 ms), and the envelopes integrate, so attack, hold, decay, sustain and release can change
+// mid-note without a jump.
+declare name "PsyBass"; // same name in psybass-moog.dsp so parameter addresses (/PsyBass/cutoff ...) are identical
+declare version "0.2.0";
 declare options "[midi:on][nvoices:16]";
 import("stdfaust.lib");
 
@@ -26,15 +48,23 @@ glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
 // double, so it rounds the same way) and Faust does not see that the two factors are one signal.
 sq(x) = x * min(1e30, max(-1e30, x));
 
-// os.square, which is os.pulsetrainN(2, freq, 0.5) (oscillators.lib, Julius O. Smith III, STK-4.3
-// licence), written out with one change: its sawN polynomial x*x is sq(x), so the square wave makes
-// no powf call per sample. Every other expression is the library's.
-square(freq) = diffdel(saw2(freqC), del)
+// Slide. The pitch glides in Hz with a one-pole whose time constant is slide_time / 5, so it has covered
+// all but 0.7 % of the interval (4 to 6 cents for a fifth or an octave) after slide_time. A new note
+// (snap = 1) jumps at once; a slid note (the engine changes freq while the gate stays up) glides.
+slideTime = hslider("slide_time[unit:s]", 0.06, 0.005, 0.5, 0.001);
+spole = ba.tau2pole(slideTime / 5) * (1 - snap); // one exp per block
+pitch = loop ~ _ with { loop(y) = freq + spole * (y - freq); };
+
+// The pulse: os.pulsetrainN(2, f, duty) (oscillators.lib, Julius O. Smith III, STK-4.3 licence), written
+// out with one change: its sawN polynomial x*x is sq(x), so the wave makes no powf call per sample.
+// Every other expression is the library's. duty = pw. The two levels of the raw pulse are 2 pw and
+// 2 pw - 2 (zero mean), so it is scaled to a peak of 1: at pw 0.5 that is the square, unchanged.
+pulse(freq, pw) = diffdel(saw2(freqC), del) / max(2 * pw, 2 - 2 * pw)
 with {
   diffdel(x, d) = x - x@int(d) * (1 - ma.frac(d)) - x@(int(d) + 1) * ma.frac(d);
   delmax = 2047; // the library's DELPWR2 - 1
   freqC = max(freq, 96000.0 / float(2.0 * delmax));
-  del = max(0, min(delmax, 0.5 * (float(ma.SR) / freqC)));
+  del = max(0, min(delmax, pw * (float(ma.SR) / freqC)));
   // sawN(2, f): a zero-mean saw, squared, differenced once and scaled, with the start blanked.
   saw2(f) = (2 * os.lf_sawpos(fc) - 1) : sq : diff1 : /(2) : *(1@1)
   with {
@@ -43,69 +73,105 @@ with {
   };
 };
 
-// Linear ADSR that INTEGRATES its segments: changing attack, decay or release while a note sounds
+// Frames since the note began (the trigger, not a slide): the hold of both envelopes counts from it.
+since = loop ~ _ with { loop(y) = select2(snap, min(1e7, y + 1), 0); };
+
+// Linear AHDSR that INTEGRATES its segments: changing attack, hold, decay or release while a note sounds
 // only changes the slope from that moment, so the level never jumps. (en.adsr computes the level from
 // the time since the note started, so any change of a time makes the level jump.) Same shape as
-// en.adsr for constant settings: linear attack, linear decay to the sustain level, and a linear
-// release from wherever the level is. Only the sustain, a level and not a slope, is glided.
-adsrI(at, dt, sl, rt, gate) = max(0, min(a, max(d, sl)) * (1 - r))
+// en.adsr for constant settings: linear attack, hold at full level, linear decay to the sustain level,
+// and a linear release from wherever the level is. The hold is a flag, "fewer than attack + hold seconds
+// since the note began": the decay line moves only while it is down, so a hold made longer after the
+// decay began freezes the line where it is and never jumps the level back to full. Only the sustain, a
+// level and not a slope, is glided.
+ahdsrI(at, hd, dt, sl, rt, gate) = max(0, min(a, max(d, sl)) * (1 - r))
 with {
   an = max(1, at * ma.SR);
   dn = max(1, dt * ma.SR);
   adelta = 1 / an;
   ddelta = (1 - sl) * (1 / dn);
   rdelta = 1 / max(1, rt * ma.SR);
+  holding = since < an + hd * ma.SR;
   // The attack ramp and the decay line advance while the gate is high and stay frozen in the release.
   a = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y + adelta), adelta); };
-  d = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y - ddelta), 1 + (an - 1) * ddelta); };
+  d = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y - ddelta * (1 - holding)), 1 + (an - 1) * ddelta); };
   r = loop ~ _ with { loop(y) = select2(gate, y + rdelta, 0); }; // release ramp, 0 while the gate is high
 };
 
 wave = glide(hslider("wave", 0, 0, 1, 0.01));
-cutoff = glide(hslider("cutoff[unit:Hz][scale:log]", 300, 40, 8000, 1));
-reso = glide(hslider("reso", 0.35, 0, 0.95, 0.01));
+pulseWidth = glide(hslider("pulse_width", 0.5, 0.1, 0.5, 0.01));
+subLevel = glide(hslider("sub", 0, 0, 1, 0.01));
+cutoffRaw = hslider("cutoff[unit:Hz][scale:log]", 300, 40, 8000, 1);
+cutoff = glide(cutoffRaw);
+resoRaw = hslider("reso", 0.35, 0, 0.95, 0.01);
 envAmt = glide(hslider("env_amount[unit:Hz]", 1800, 0, 8000, 1));
+fatk = hslider("fenv_attack[unit:s]", 0.0005, 0.0005, 0.5, 0.0005);
+fhold = hslider("fenv_hold[unit:s]", 0, 0, 0.5, 0.001);
 fdecay = hslider("filter_decay[unit:s]", 0.09, 0.005, 1, 0.001);
 attack = hslider("attack[unit:s]", 0.001, 0.0005, 0.5, 0.0005);
+hold = hslider("hold[unit:s]", 0, 0, 0.5, 0.001);
 dec = hslider("decay[unit:s]", 0.12, 0.005, 2, 0.001);
 sus = glide(hslider("sustain", 0.2, 0, 1, 0.01));
 rel = hslider("release[unit:s]", 0.03, 0.002, 2, 0.001);
+driveAmt = glide(hslider("drive", 0, 0, 1, 0.01));
 level = glide(hslider("level[unit:dB]", -6, -40, 6, 0.1) : ba.db2linear); // dB to linear at control rate, then glide
+vel = glide(gain); // a slid note changes the velocity without a step
 
-osc = os.sawtooth(freq) * (1 - wave) + square(freq) * wave;
-fenv = adsrI(0.0005, fdecay, 0, 0.02, gate);
+// A sine an octave below the note from a phase that restarts with every new note (a slid note keeps it):
+// every note starts the same way, at a zero crossing. The sine is a parabola with one correction term
+// (the classic 0.225 refinement of the parabola, error below 0.1 %), so no per-sample sin() call into JavaScript.
+subOsc = 0 - y
+with {
+  ph = (*(1 - snap) : +(pitch * 0.5 / ma.SR) : ma.frac) ~ _;
+  x = 2 * ph - 1;
+  b = 4 * x * (1 - abs(x));
+  y = 0.225 * (b * abs(b) - b) + b;
+};
+
+fenv = ahdsrI(fatk, fhold, fdecay, 0, 0.02, gate);
 fc = min(18000, cutoff + envAmt * fenv);
-amp = adsrI(attack, dec, sus, rel, gate);
+amp = ahdsrI(attack, hold, dec, sus, rel, gate);
 
-// fi.tf2snp (filters.lib, Julius O. Smith III, STK-4.3 licence) written out with one change: its
-// csq = c*c is sq(c), so it makes no powf call per sample. It still calls tan() per sample (the
-// bilinear frequency warp); that is the cost the TPT variant (psybass-tpt.dsp) avoids.
-tf2snp(b2, b1, b0, a1, a0, w1) = fi.tf2np(b0d, b1d, b2d, a1d, a2d)
+// Pade [3/2] approximant of tan, good to x = 1.2 (fc 18 kHz at 48 kHz is x = 1.18).
+ftan(x) = x * (15 - x2) / (15 - 6 * x2) with { x2 = sq(x); };
+g = ftan(ma.PI * min(0.45 * ma.SR, fc) / ma.SR);
+damp = glide(sqrt(max(0.0025, 1 - resoRaw))); // the square root at control rate, then glide
+// Resonance gain compensation, computed at control rate from the sliders (then glided). The peak at the
+// cutoff adds power in proportion to how many harmonics of the note it lifts, that is by about
+// 1 / rho, rho = cutoff / note frequency (measured, packages/synth-dsp/scripts/reso-comp.ts: the same
+// dB gain for G1 at 150 Hz and G2 at 300 Hz), and by a factor of the peak height, 1 / damping - 1.
+// Near rho = 1 the fundamental itself is lifted and the excess is larger, hence the second term.
+// power excess = RESO_K * (1 / damping - 1) * (1 + RESO_NEAR / rho^1.5) / rho; gain = 1 / sqrt(1 + excess).
+// The constants were fitted to the table that reso-comp.ts prints (saw and square, G1 and G2, 150 Hz to 2 kHz).
+// At reso 0 the gain is exactly 1. The envelope's sweep above the cutoff is not included.
+RESO_K = 2.5;
+RESO_NEAR = 4.5;
+resoComp = glide(1 / sqrt(1 + RESO_K * (1 / sqrt(max(0.0025, 1 - resoRaw)) - 1) * (1 + RESO_NEAR / (rho * sqrt(rho))) / rho))
+with { rho = max(1, cutoffRaw / freq); };
+
+// TPT state-variable low-pass: states s1, s2 come back through the implicit one-sample delay of `~`.
+stage = ((core ~ (_, _)) : (!, !, _))
 with {
-  c = 1 / tan(w1 * 0.5 / ma.SR); // bilinear-transform scale-factor
-  csq = sq(c);
-  d = a0 + a1 * c + csq;
-  b0d = (b0 + b1 * c + b2 * csq) / d;
-  b1d = 2 * (b0 - b2 * csq) / d;
-  b2d = (b0 - b1 * c + b2 * csq) / d;
-  a1d = 2 * (a0 - csq) / d;
-  a2d = (a0 - a1 * c + csq) / d;
+  h = 1 / (1 + 2 * damp * g + g * g);
+  core(s1, s2, x) = s1n, s2n, lp
+  with {
+    hp = (x - (2 * damp + g) * s1 - s2) * h;
+    bp = g * hp + s1;
+    lp = g * bp + s2;
+    s1n = g * hp + bp;
+    s2n = g * bp + lp;
+  };
 };
 
-// ve.moog_vcf_2bn (vaeffects.lib, Julius O. Smith III, STK-4.3 licence) with one change: sq(k) where the
-// library writes k^2. With the resonance gliding, k is a per-sample signal, and k^2 then costs a JS
-// pow() call per sample and voice; sq(k) is the same number. tf2snp is the copy above.
-moogVcf(res, fr) = tf2snp(0, 0, b0, a11, a01, w1) : tf2snp(0, 0, b0, a12, a02, w1)
-with {
-  s = 1; // minus the open-loop location of all four poles
-  w1 = 2 * ma.PI * max(fr, 20); // frequency-scaling parameter for the bilinear transform
-  k = sqrt(2) * 0.99999 * res; // fourth root of the ladder's feedback gain
-  b0 = s * s;
-  s2k = sqrt(2) * k;
-  a11 = s * (2 + s2k);
-  a12 = s * (2 - s2k);
-  a01 = b0 * (1 + s2k + sq(k));
-  a02 = b0 * (1 - s2k + sq(k));
-};
+// Drive: z = G x is clipped by the cubic 1.5 (z - z^3 / 3), which reaches exactly 1 at z = 1 and stays
+// there. The signal after the filter peaks near 1, so a clipped wave peaks at 1 too: more drive raises
+// the level of the body and leaves the peak where it was, which is what the normaliser of the kick's
+// tanh does; a cubic needs none, its top is fixed. G rises from 1 to 16 (24 dB), mixed in by the amount:
+// 0 is x itself, bit for bit.
+driveGain = 1 + 15 * driveAmt;
+drive(x) = x + driveAmt * (1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * driveGain)); };
 
-process = osc : moogVcf(reso, fc) : *(amp * gain * level) <: _, _;
+osc = os.sawtooth(pitch) * (1 - wave) + pulse(pitch, pulseWidth) * wave;
+voice = ((osc : stage : stage : *(resoComp)) + subOsc * subLevel * 0.8) : drive;
+
+process = voice : *(amp * vel * level) <: _, _;
