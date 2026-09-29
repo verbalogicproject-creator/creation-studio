@@ -200,6 +200,13 @@ program.command("voice").description("Narration (Gemini / OpenAI TTS) for a proj
   await voiceCli(args);
 });
 
+program.command("image").description("Image generation from a project's jobs (Nano Banana, store:false); same flags as the old gen-image.mjs, plus --root and --dry-run").allowUnknownOption().helpOption(false).argument("[args...]").action(async (args: string[]) => {
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore: JS module
+  const { imageCli } = await import("@creation-studio/image");
+  await imageCli(args);
+});
+
 program.parseAsync().catch((err: Error) => {
   console.error(`studio: ${err.message}`);
   process.exit(1);

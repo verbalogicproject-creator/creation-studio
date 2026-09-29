@@ -11,7 +11,7 @@ export type Asset = {
   id: string;
   created: string;
   model: string;
-  kind: "clip" | "pro" | "realtime" | "derived";
+  kind: "clip" | "pro" | "realtime" | "derived" | "voice" | "image" | "sfx" | "render";
   project: string | null;
   preset: string | null;
   cue: string | null;
@@ -68,8 +68,9 @@ export type NewAsset = {
   kind: Asset["kind"];
   title: string;
   prompt: string;
+  /** The file's bytes (audio, or an image for kind "image"). */
   audio: Buffer;
-  ext: "mp3" | "wav" | "flac";
+  ext: "mp3" | "wav" | "flac" | "png" | "jpg" | "webp";
   mime: string;
   project?: string | null;
   preset?: string | null;
@@ -90,8 +91,9 @@ export async function addAsset(n: NewAsset): Promise<Asset> {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(id, `original.${n.ext}`);
   fs.writeFileSync(path.join(assetsDir, file), n.audio);
-  const p = await probe(path.join(assetsDir, file));
-  const lufs = await loudness(path.join(assetsDir, file)).catch(() => null);
+  const isAudio = n.mime.startsWith("audio/");
+  const p = isAudio ? await probe(path.join(assetsDir, file)) : { duration: 0, sampleRate: 0, channels: 0 };
+  const lufs = isAudio ? await loudness(path.join(assetsDir, file)).catch(() => null) : null;
   database()
     .prepare(`INSERT INTO assets (id, created, model, kind, project, preset, cue, title, brief, prompt, lyrics, structure, file, mime,
       duration, sample_rate, channels, loudness, tags, parent_id, cost, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
