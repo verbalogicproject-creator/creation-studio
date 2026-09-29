@@ -1,0 +1,363 @@
+// The engine core: runs a compiled program of units (instruments, Faust effects, mixer strips,
+// delays) with every Faust instance in ONE shared WASM memory (Chrome on arm64 allows only a
+// handful of memories per page, LABS §18). Each module type is instantiated once; each voice or
+// effect is a region of the memory, passed as the `dsp` pointer to the module's functions.
+//
+// Rules the tests hold it to:
+// - The whole graph renders per event span, so a parameter change at frame 64 affects an effect
+//   from frame 64, not from the next block (Astra F06).
+// - Events apply in a stable order (frame, then arrival); a voice retrigger keeps its place and
+//   carries the voice's generation, so it can't reopen a voice that was reassigned since.
+// - The same events rendered in any chunk sizes give identical samples.
+// No DOM, no globals: the same file runs in the AudioWorklet, render Workers, Node export and vitest.
+
+export const BLOCK = 128;
+const CH = 2;
+const SLEEP_AFTER = 2048; // frames of silence after note-off before a voice sleeps
+const SLEEP_LEVEL = 1e-5; // -100 dBFS
+const SMOOTH_FRAMES = 240; // 5 ms at 48 kHz: default glide for JS gain/pan changes
+
+export type FaustMeta = { size: number; inputs: number; outputs: number; ui: FaustUiItem[] };
+type FaustUiItem = { items?: FaustUiItem[]; address?: string; index?: number };
+export type ModuleCode = { module: WebAssembly.Module; meta: FaustMeta };
+
+/** One step of the program. Buffers are stereo scratch buffers numbered 0..buffers-1. */
+export type Unit =
+  | { kind: "clear"; buf: number }
+  | { kind: "instrument"; key: string; type: string; voices: number; out: number }
+  /** A Faust effect: reads the listed buffers (stereo each: main, then sidechain key), writes `out`. */
+  | { kind: "effect"; key: string; type: string; in: number[]; out: number }
+  /** A mixer strip or send: out += in × gain × duck × balance(pan), unless muted. */
+  | { kind: "strip"; key: string; in: number; out: number; gainDb?: number; pan?: number; mute?: boolean }
+  /** Latency compensation: delays a buffer in place by a fixed number of samples. */
+  | { kind: "delay"; key: string; buf: number; samples: number };
+
+export type Program = {
+  modules: Record<string, ModuleCode>;
+  buffers: number;
+  units: Unit[];
+  /** The buffer that holds the final mix. */
+  output: number;
+  /** Initial Faust parameter values by unit key. */
+  params?: Record<string, Record<string, number>>;
+};
+
+/** A timed event. `midi` for instruments; `param` for Faust or strip parameters (gainDb, pan, mute, duck). */
+export type EngineEvent = { frame: number; key: string; midi?: number[]; param?: string; value?: number; rampFrames?: number };
+
+type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
+
+type Voice = { note: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
+type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
+type Ramp = { value: number; target: number; step: number; left: number };
+type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp };
+type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
+
+const f = Math;
+const MATH = {
+  _abs: f.abs, _acosf: f.acos, _asinf: f.asin, _atanf: f.atan, _atan2f: f.atan2, _ceilf: f.ceil, _cosf: f.cos,
+  _expf: f.exp, _floorf: f.floor, _fmodf: (x: number, y: number) => x % y, _logf: f.log, _log10f: f.log10, _max_f: f.max,
+  _min_f: f.min, _remainderf: (x: number, y: number) => x - f.round(x / y) * y, _powf: f.pow, _roundf: f.round, _sinf: f.sin,
+  _sqrtf: f.sqrt, _tanf: f.tan, _acoshf: f.acosh, _asinhf: f.asinh, _atanhf: f.atanh, _coshf: f.cosh,
+  _sinhf: f.sinh, _tanhf: f.tanh, _isnanf: Number.isNaN, _isinff: (x: number) => !isFinite(x),
+  _copysignf: (x: number, y: number) => (f.sign(x) === f.sign(y) ? x : -x),
+};
+
+type FaustExports = {
+  init(dsp: number, sr: number): void;
+  instanceClear(dsp: number): void;
+  compute(dsp: number, n: number, ins: number, outs: number): void;
+  setParamValue(dsp: number, index: number, value: number): void;
+};
+
+function paramIndex(meta: FaustMeta): Record<string, number> {
+  const map: Record<string, number> = {};
+  const walk = (items: FaustUiItem[]) => items.forEach((it) => (it.items ? walk(it.items) : it.address && it.index !== undefined && (map[it.address.replace(/^\/[^/]+\//, "")] = it.index)));
+  walk(meta.ui);
+  return map;
+}
+
+const ramp = (value: number): Ramp => ({ value, target: value, step: 0, left: 0 });
+const dbToGain = (db: number) => (db <= -96 ? 0 : 10 ** (db / 20));
+
+export class EngineCore {
+  readonly sampleRate: number;
+  readonly memory: WebAssembly.Memory;
+  readonly stats = { blocks: 0, events: 0, activeVoices: 0, maxActiveVoices: 0, memoryKB: 0, dspInstances: 0 };
+  private f32: Float32Array;
+  private i32: Int32Array;
+  private fx: Record<string, FaustExports> = {};
+  private faust = new Map<string, FaustUnit>();
+  private strips = new Map<string, StripState>();
+  private delays = new Map<string, DelayState>();
+  private order: (FaustUnit | StripState | DelayState | { clear: number })[] = [];
+  private bufBase: number;
+  private tBase: number; // voice scratch buffer
+  private zBase: number; // silence
+  private queue: Queued[] = [];
+  private head = 0;
+  private seq = 0;
+  private output: number;
+
+  constructor(program: Program, sampleRate: number) {
+    this.sampleRate = sampleRate;
+    this.output = program.output;
+    const align = (n: number) => (n + 15) & ~15;
+    let off = 16;
+    const faustUnits = program.units.filter((u): u is Extract<Unit, { kind: "instrument" | "effect" }> => u.kind === "instrument" || u.kind === "effect");
+    const layout = faustUnits.map((u) => {
+      const code = program.modules[u.type];
+      if (!code) throw new Error(`No module code for ${u.type}.`);
+      const n = u.kind === "instrument" ? Math.max(1, u.voices) : 1;
+      const dsps: number[] = [];
+      for (let v = 0; v < n; v++) { dsps.push(off); off += align(code.meta.size); }
+      // A pointer array per unit: up to 8 input and 8 output channel pointers.
+      const ptr = off; off += 16 * 4;
+      return { u, code, dsps, ptr };
+    });
+    this.bufBase = off; off += program.buffers * CH * BLOCK * 4;
+    this.tBase = off; off += CH * BLOCK * 4;
+    this.zBase = off; off += 8 * BLOCK * 4;
+    this.memory = new WebAssembly.Memory({ initial: Math.ceil(off / 65536) + 1 });
+    this.stats.memoryKB = Math.round(off / 1024);
+    const env = { memory: this.memory, memoryBase: 0, tableBase: 0, ...MATH };
+    for (const type of new Set(faustUnits.map((u) => u.type))) {
+      this.fx[type] = new WebAssembly.Instance(program.modules[type]!.module, { env }).exports as unknown as FaustExports;
+    }
+    this.f32 = new Float32Array(this.memory.buffer);
+    this.i32 = new Int32Array(this.memory.buffer);
+    for (const { u, code, dsps, ptr } of layout) {
+      const fu: FaustUnit = {
+        kind: u.kind, key: u.key, type: u.type, dsps, idx: paramIndex(code.meta), meta: code.meta, unit: u,
+        voices: dsps.map(() => ({ note: -1, gate: false, on: 0, gen: 0, asleep: true, quiet: 0 })),
+        ins: ptr, outs: ptr + 8 * 4,
+      };
+      for (const dsp of dsps) this.fx[u.type]!.init(dsp, sampleRate);
+      for (const [p, v] of Object.entries(program.params?.[u.key] ?? {})) this.setFaustParam(fu, p, v);
+      if (u.kind === "effect") fu.voices[0]!.asleep = false;
+      this.faust.set(u.key, fu);
+      this.stats.dspInstances += dsps.length;
+    }
+    for (const u of program.units) {
+      if (u.kind === "strip") {
+        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1) };
+        this.strips.set(u.key, s);
+        this.order.push(s);
+      } else if (u.kind === "delay") {
+        const d: DelayState = { unit: u, ring: [new Float32Array(Math.max(1, u.samples)), new Float32Array(Math.max(1, u.samples))], at: 0 };
+        this.delays.set(u.key, d);
+        this.order.push(d);
+      } else if (u.kind === "clear") this.order.push({ clear: u.buf });
+      else this.order.push(this.faust.get(u.key)!);
+    }
+  }
+
+  /** Queue events. Order is stable: by frame, then by arrival. */
+  push(events: EngineEvent[]) {
+    if (this.head > 0) { this.queue = this.queue.slice(this.head); this.head = 0; }
+    for (const e of events) this.insert({ ...e, seq: this.seq++ });
+  }
+
+  /** Events still waiting, in the order they will apply (for tests and diagnostics). */
+  pending(): { frame: number; key: string; retrigger: boolean }[] {
+    return this.queue.slice(this.head).map((q) => ({ frame: q.frame, key: q.key, retrigger: !!q.retrigger }));
+  }
+
+  private insert(q: Queued) {
+    // Binary search for the first entry that sorts after q (frame, then seq).
+    let lo = this.head, hi = this.queue.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1, m = this.queue[mid]!;
+      if (m.frame < q.frame || (m.frame === q.frame && m.seq <= q.seq)) lo = mid + 1;
+      else hi = mid;
+    }
+    this.queue.splice(lo, 0, q);
+  }
+
+  private setFaustParam(u: FaustUnit, name: string, value: number) {
+    const i = u.idx[name];
+    if (i === undefined) return;
+    for (const dsp of u.dsps) this.fx[u.type]!.setParamValue(dsp, i, value);
+  }
+
+  private apply(ev: Queued, frame: number) {
+    this.stats.events++;
+    const strip = this.strips.get(ev.key);
+    if (strip && ev.param) {
+      const r = ev.param === "gainDb" ? strip.gain : ev.param === "pan" ? strip.pan : ev.param === "mute" ? strip.mute : ev.param === "duck" ? strip.duck : null;
+      if (!r || ev.value === undefined) return;
+      const target = ev.param === "gainDb" ? dbToGain(ev.value) : ev.param === "mute" ? (ev.value ? 0 : 1) : ev.value;
+      const frames = ev.rampFrames ?? (ev.param === "duck" ? 0 : SMOOTH_FRAMES);
+      if (frames <= 0) Object.assign(r, { value: target, target, step: 0, left: 0 });
+      else Object.assign(r, { target, step: (target - r.value) / frames, left: frames });
+      return;
+    }
+    const u = this.faust.get(ev.key);
+    if (!u) return;
+    if (ev.param) return ev.value === undefined ? undefined : this.setFaustParam(u, ev.param, ev.value);
+    const x = this.fx[u.type]!;
+    if (ev.retrigger) {
+      const s = u.voices[ev.retrigger.voice]!;
+      if (s.gen === ev.retrigger.gen && s.gate) x.setParamValue(u.dsps[ev.retrigger.voice]!, u.idx.gate!, 1);
+      return;
+    }
+    if (!ev.midi || u.kind !== "instrument") return;
+    const [st = 0, a = 0, b = 0] = ev.midi;
+    const type = st & 0xf0;
+    if (type === 0x90 && b > 0) return this.noteOn(u, a, b, frame, ev.seq);
+    if (type === 0x80 || type === 0x90) return this.noteOff(u, a, frame);
+    if (type === 0xb0 && (a === 120 || a === 123)) return this.panic(u, a === 120);
+    // Pitch bend, aftertouch, other controllers: not used by the current modules.
+  }
+
+  private noteOn(u: FaustUnit, note: number, vel: number, frame: number, seq: number) {
+    // A sleeping voice, else a released one, else the oldest. A gated voice is closed now and
+    // reopened one frame later, so the DSP sees a rising edge.
+    const vs = u.voices;
+    let v = vs.findIndex((s) => s.asleep);
+    if (v < 0) v = vs.findIndex((s) => !s.gate);
+    if (v < 0) v = vs.reduce((best, s, k) => (s.on < vs[best]!.on ? k : best), 0);
+    const s = vs[v]!, dsp = u.dsps[v]!, x = this.fx[u.type]!;
+    x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
+    x.setParamValue(dsp, u.idx.gain!, vel / 127);
+    const wasGated = s.gate;
+    Object.assign(s, { note, gate: true, on: frame, gen: s.gen + 1, asleep: false, quiet: 0 });
+    if (wasGated) {
+      x.setParamValue(dsp, u.idx.gate!, 0);
+      this.insert({ frame: frame + 1, key: u.key, seq, retrigger: { voice: v, gen: s.gen } });
+    } else x.setParamValue(dsp, u.idx.gate!, 1);
+  }
+
+  private noteOff(u: FaustUnit, note: number, _frame: number) {
+    // The oldest held voice with this note: overlapping same-pitch notes release in order.
+    let pick = -1;
+    u.voices.forEach((s, k) => { if (s.gate && s.note === note && (pick < 0 || s.on < u.voices[pick]!.on)) pick = k; });
+    if (pick < 0) return;
+    this.fx[u.type]!.setParamValue(u.dsps[pick]!, u.idx.gate!, 0);
+    u.voices[pick]!.gate = false;
+  }
+
+  /** CC 123 (all notes off) releases every voice; CC 120 (all sound off) also silences them. */
+  private panic(u: FaustUnit, sound: boolean) {
+    const x = this.fx[u.type]!;
+    u.voices.forEach((s, k) => {
+      x.setParamValue(u.dsps[k]!, u.idx.gate!, 0);
+      s.gate = false;
+      if (sound) { x.instanceClear(u.dsps[k]!); s.asleep = true; }
+    });
+  }
+
+  private bufIndex(buf: number, ch: number) {
+    return (this.bufBase >> 2) + (buf * CH + ch) * BLOCK;
+  }
+
+  /** Render n frames starting at `start` into out[0], out[1] (from offset `at`). Any n. */
+  render(start: number, n: number, out: Float32Array[], at = 0) {
+    for (let done = 0; done < n; ) {
+      // Blocks end on absolute multiples of BLOCK, so any chunking splits the audio the same way.
+      const frame = start + done;
+      const len = Math.min(BLOCK - (frame % BLOCK), n - done);
+      this.renderBlock(start + done, len);
+      const o = this.output;
+      out[0]!.set(this.f32.subarray(this.bufIndex(o, 0), this.bufIndex(o, 0) + len), at + done);
+      out[1]?.set(this.f32.subarray(this.bufIndex(o, 1), this.bufIndex(o, 1) + len), at + done);
+      done += len;
+    }
+  }
+
+  private renderBlock(start: number, len: number) {
+    let pos = 0;
+    while (pos < len) {
+      while (this.head < this.queue.length && this.queue[this.head]!.frame <= start + pos) this.apply(this.queue[this.head++]!, start + pos);
+      const nextFrame = this.head < this.queue.length ? this.queue[this.head]!.frame - start : len;
+      const next = Math.min(len, Math.max(pos + 1, nextFrame));
+      this.renderSpan(pos, next, (start + next) % BLOCK === 0);
+      pos = next;
+    }
+    if (this.head > 256) { this.queue = this.queue.slice(this.head); this.head = 0; }
+    let active = 0;
+    for (const u of this.faust.values()) if (u.kind === "instrument") for (const s of u.voices) if (!s.asleep) active++;
+    this.stats.activeVoices = active;
+    this.stats.maxActiveVoices = Math.max(this.stats.maxActiveVoices, active);
+    this.stats.blocks++;
+  }
+
+  /** Run every unit, in program order, over frames [pos, next) of the current block. */
+  private renderSpan(pos: number, next: number, blockEnd: boolean) {
+    const n = next - pos, f32 = this.f32;
+    for (const step of this.order) {
+      if ("clear" in step) {
+        for (let c = 0; c < CH; c++) f32.fill(0, this.bufIndex(step.clear, c) + pos, this.bufIndex(step.clear, c) + next);
+      } else if ("voices" in step) {
+        if (step.kind === "instrument") this.runInstrument(step, pos, next, blockEnd);
+        else this.runEffect(step, pos, n);
+      } else if ("ring" in step) {
+        for (let c = 0; c < CH; c++) {
+          const ring = step.ring[c]!, base = this.bufIndex(step.unit.buf, c);
+          let at = step.at;
+          for (let k = pos; k < next; k++) {
+            const x = f32[base + k]!;
+            f32[base + k] = ring[at]!;
+            ring[at] = x;
+            if (++at === ring.length) at = 0;
+          }
+          if (c === CH - 1) step.at = at;
+        }
+      } else this.runStrip(step, pos, next);
+    }
+  }
+
+  private setPtrs(u: FaustUnit, bufs: number[], outBuf: number, pos: number) {
+    const i32 = this.i32;
+    let k = 0;
+    for (const b of bufs) for (let c = 0; c < CH && k < u.meta.inputs; c++) i32[(u.ins >> 2) + k++] = (this.bufIndex(b, c) + pos) * 4;
+    while (k < u.meta.inputs) i32[(u.ins >> 2) + k++] = this.zBase + pos * 4;
+    for (let c = 0; c < u.meta.outputs; c++) i32[(u.outs >> 2) + c] = outBuf < 0 ? this.tBase + (c * BLOCK + pos) * 4 : (this.bufIndex(outBuf, Math.min(c, CH - 1)) + pos) * 4;
+  }
+
+  private runInstrument(u: FaustUnit, pos: number, next: number, blockEnd: boolean) {
+    const unit = u.unit as Extract<Unit, { kind: "instrument" }>;
+    const f32 = this.f32, x = this.fx[u.type]!, n = next - pos;
+    const oL = this.bufIndex(unit.out, 0), oR = this.bufIndex(unit.out, 1), tL = this.tBase >> 2, tR = tL + BLOCK;
+    f32.fill(0, oL + pos, oL + next);
+    f32.fill(0, oR + pos, oR + next);
+    this.setPtrs(u, [], -1, pos);
+    for (let v = 0; v < u.dsps.length; v++) {
+      const s = u.voices[v]!;
+      if (s.asleep) continue;
+      x.compute(u.dsps[v]!, n, u.ins, u.outs);
+      if (u.meta.outputs === 1) f32.copyWithin(tR + pos, tL + pos, tL + next);
+      for (let k = pos; k < next; k++) {
+        const l = f32[tL + k]!, r = f32[tR + k]!;
+        f32[oL + k] += l; f32[oR + k] += r;
+        // Consecutive silent samples on every channel, counted per sample so chunking can't change it.
+        s.quiet = (l > 0 ? l : -l) < SLEEP_LEVEL && (r > 0 ? r : -r) < SLEEP_LEVEL ? s.quiet + 1 : 0;
+      }
+      // A released, silent voice sleeps (its state frozen) until its next note; decided only at
+      // absolute block ends, so every chunking decides at the same frame.
+      if (blockEnd && !s.gate && s.quiet >= SLEEP_AFTER) s.asleep = true;
+    }
+  }
+
+  private runEffect(u: FaustUnit, pos: number, n: number) {
+    const unit = u.unit as Extract<Unit, { kind: "effect" }>;
+    this.setPtrs(u, unit.in, unit.out, pos);
+    this.fx[u.type]!.compute(u.dsps[0]!, n, u.ins, u.outs);
+    if (u.meta.outputs === 1) { const L = this.bufIndex(unit.out, 0), R = this.bufIndex(unit.out, 1); this.f32.copyWithin(R + pos, L + pos, L + pos + n); }
+  }
+
+  private runStrip(s: StripState, pos: number, next: number) {
+    const f32 = this.f32;
+    const iL = this.bufIndex(s.unit.in, 0), iR = this.bufIndex(s.unit.in, 1);
+    const oL = this.bufIndex(s.unit.out, 0), oR = this.bufIndex(s.unit.out, 1);
+    const tick = (r: Ramp) => { if (r.left > 0) { r.value += r.step; if (--r.left === 0) r.value = r.target; } return r.value; };
+    for (let k = pos; k < next; k++) {
+      const g = tick(s.gain) * tick(s.duck) * tick(s.mute);
+      const p = tick(s.pan);
+      // Balance: centre is unity on both sides; panning turns the other side down.
+      const l = p <= 0 ? 1 : 1 - p, r = p >= 0 ? 1 : 1 + p;
+      f32[oL + k] += f32[iL + k]! * g * l;
+      f32[oR + k] += f32[iR + k]! * g * r;
+    }
+  }
+}
