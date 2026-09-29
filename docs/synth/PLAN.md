@@ -270,6 +270,7 @@ The promise: **"turn a clearly sung phrase into editable notes, with quick fixes
 - **Worktrees:** each worker task runs in its own git worktree (Agent tool, `isolation: worktree`, `node_modules` symlinked). The worker first runs `git merge --ff-only master`.
 - **Heavy commands:** every heavy command runs under `flock /root/projects/.heavy.lock` on the phone.
 - **Task briefs** always contain: goal, files allowed, what to reuse (with paths), tests required, the "done when" check, the licence rule, and the report format.
+- **Emergent insights:** every task report ends with an "Emergent insights" section (or "none"). These are unplanned connections, optimisations or features that the work made visible. The coordinator logs the real ones in [`../future/future-upgrades-emergent-insights.md`](../future/future-upgrades-emergent-insights.md), and we read the log together at each phase gate. Nothing is forced.
 
 ## Phases and tasks
 
