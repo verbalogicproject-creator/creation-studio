@@ -1,0 +1,277 @@
+// The Lite mixer (Mixer tab): ONE strip at a time in portrait, with a strip selector for the channels,
+// the two return buses (reverb, delay) and the master.
+//   channel  volume fader, pan, mute, solo, the FX key (opens the Track FX sheet), a level-meter place
+//   return   volume, mute and the effect's main controls (reverb: Decay, Damping, Pre-delay, Low cut,
+//            Level; delay: note value, Feedback, Ping-pong, the two feedback filters, Level)
+//   master   volume, the limiter (Ceiling, Release, a gain-reduction place), and MONO and DIM
+// MONO and DIM are monitoring only (monitor.ts): they never change the song or the export.
+// Level meters and gain reduction wait for the engine to report meters; their places show "—".
+import { useEffect, useMemo, useState } from "react";
+import { liveParam, setTouched } from "../audio.ts";
+import { Fader } from "../controls/Fader.tsx";
+import { Key } from "../controls/Key.tsx";
+import { Knob } from "../controls/Knob.tsx";
+import type { ParamSpec } from "../controls/logic.ts";
+import { Tape } from "../controls/Tape.tsx";
+import { DELAY_SYNC_NAMES, LIMITER_NODE, busCommand, insertParamsCommand, masterVolumeCommand } from "../fx.ts";
+import { DELAY_ITEMS, DELAY_TIME_ITEM, LIMITER_ITEMS, REVERB_ITEMS, REVERB_MORE_ITEMS, controlsFor } from "../fxlayouts.ts";
+import { DIM_DB, setDim, setMono, useMonitor } from "../monitor.ts";
+import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
+import { VOLUME_DB, capOf, effectiveMute, instrumentLabel, paramValue } from "../params.ts";
+import { synthStore, useSynth } from "../store.ts";
+import { Disclosure, FxKnob, MeterPlace } from "./FxControls.tsx";
+import { AddLiteEffects, TrackFxSheet } from "./TrackFxSheet.tsx";
+
+const PAN_SPEC: ParamSpec = { min: -100, max: 100, unit: "%", default: 0, step: 1, pageStep: 10 };
+const MASTER_ID = "master";
+const FADER_HEIGHT = 200;
+
+/** Pan as words beside the knob: "L 30", "C", "R 20". */
+const panText = (pan: number) => (Math.round(pan * 100) === 0 ? "C" : `${pan < 0 ? "L" : "R"} ${Math.abs(Math.round(pan * 100))}`);
+
+function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: number; onFx: () => void }) {
+  const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
+  const silenced = useSynth((s) => effectiveMute(s.song, channelId));
+  if (channel === undefined) return null;
+  const cap = capOf(index);
+  return (
+    <div className={`cs-strip${silenced ? " is-dim" : ""}`} data-ctl="mixer.strip" data-strip={channelId}>
+      <div className="cs-strip__head">
+        <Tape size="m" ctl="mixer.strip.name">{channel.name}</Tape>
+        <span className="cs-row__inst">{instrumentLabel(channel)}</span>
+      </div>
+      <div className="cs-strip__body">
+        <Fader
+          ctl="mixer.volume"
+          label={`Volume ${channel.name}`}
+          cap={cap}
+          height={FADER_HEIGHT}
+          value={channel.volDb}
+          spec={VOLUME_DB}
+          onChange={(v) => liveParam({ kind: "strip", channel: channelId, param: "gainDb" }, v)}
+          onCommit={(v) => synthStore.getState().setChannelVolume(channelId, v)}
+          onTouch={setTouched}
+        />
+        <div className="cs-strip__side">
+          <Knob
+            ctl="mixer.pan"
+            label={`Pan ${panText(channel.pan)}`}
+            size="md"
+            value={channel.pan * 100}
+            spec={PAN_SPEC}
+            onChange={(v) => liveParam({ kind: "strip", channel: channelId, param: "pan" }, v / 100)}
+            onCommit={(v) => synthStore.getState().setChannelPan(channelId, v / 100)}
+            onTouch={setTouched}
+          />
+          <div className="cs-strip__keys">
+            <Key ctl="mixer.mute" toggle tone="yellow" square on={channel.mute} label="M" ariaLabel={`Mute ${channel.name}`} onClick={() => synthStore.getState().setChannelMute(channelId, !channel.mute)} />
+            <Key ctl="mixer.solo" toggle tone="white" square on={channel.solo} label="S" ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(channelId, !channel.solo)} />
+            <Key ctl="mixer.fx" label="FX" ariaLabel={`Open the track effects of ${channel.name}`} onClick={onFx} />
+          </div>
+          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The delay's note value as a row of keys (a stepped selector), one of them on. */
+function DelaySync({ owner, node }: { owner: string; node: string }) {
+  const value = useSynth((s) => paramValue(s.song, { kind: "insert", owner, node, param: "sync" })) ?? 4;
+  return (
+    <div className="cs-sync-sel" role="group" aria-label="Delay note value" data-ctl="mixer.delay.sync">
+      {DELAY_SYNC_NAMES.map((name, n) => (
+        <Key
+          key={name}
+          ctl={`mixer.delay.sync.${n}`}
+          toggle
+          on={Math.round(value) === n}
+          label={name}
+          onClick={() => {
+            liveParam({ kind: "insert", owner, node, param: "sync" }, n);
+            const cmd = insertParamsCommand(synthStore.getState().song, { kind: "bus", id: owner }, node, { sync: n });
+            if (cmd !== undefined) synthStore.getState().edit(`Delay ${name}`, [cmd]);
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function BusStrip({ busId, given }: { busId: string; given?: Record<string, ModuleFacts> }) {
+  const bus = useSynth((s) => s.song.buses.find((b) => b.id === busId));
+  const storedReverb = useModules((s) => s.facts.zita);
+  const storedDelay = useModules((s) => s.facts.delay);
+  const reverbFacts = given?.zita ?? storedReverb;
+  const delayFacts = given?.delay ?? storedDelay;
+  const zita = bus?.inserts.nodes.find((n) => n.module.id === "zita");
+  const delay = bus?.inserts.nodes.find((n) => n.module.id === "delay");
+  const syncValue = useSynth((s) => (delay === undefined ? 4 : (paramValue(s.song, { kind: "insert", owner: busId, node: delay.id, param: "sync" }) ?? 4)));
+  const reverb = useMemo(() => controlsFor(reverbFacts, REVERB_ITEMS), [reverbFacts]);
+  const reverbMore = useMemo(() => controlsFor(reverbFacts, REVERB_MORE_ITEMS), [reverbFacts]);
+  const delayControls = useMemo(() => controlsFor(delayFacts, DELAY_ITEMS), [delayFacts]);
+  const delayTime = useMemo(() => controlsFor(delayFacts, [DELAY_TIME_ITEM]), [delayFacts]);
+  if (bus === undefined) return null;
+  const owner = { kind: "bus", id: busId } as const;
+  return (
+    <div className="cs-strip" data-ctl="mixer.strip" data-strip={busId}>
+      <div className="cs-strip__head">
+        <Tape size="m" ctl="mixer.strip.name">{bus.name}</Tape>
+        <span className="cs-row__inst">return bus</span>
+      </div>
+      <div className="cs-strip__body">
+        <Fader
+          ctl="mixer.volume"
+          label={`Volume ${bus.name}`}
+          cap="green"
+          height={FADER_HEIGHT}
+          value={bus.volDb}
+          spec={VOLUME_DB}
+          onChange={(v) => liveParam({ kind: "bus", bus: busId, param: "gainDb" }, v)}
+          onCommit={(v) => {
+            const cmd = busCommand(synthStore.getState().song, busId, { volDb: v });
+            if (cmd !== undefined) synthStore.getState().edit(`${bus.name} volume`, [cmd]);
+          }}
+          onTouch={setTouched}
+        />
+        <div className="cs-strip__side">
+          <div className="cs-strip__keys">
+            <Key
+              ctl="mixer.mute"
+              toggle
+              tone="yellow"
+              square
+              on={bus.mute}
+              label="M"
+              ariaLabel={`Mute ${bus.name}`}
+              onClick={() => {
+                const cmd = busCommand(synthStore.getState().song, busId, { mute: !bus.mute });
+                if (cmd !== undefined) synthStore.getState().edit(`${bus.name} ${bus.mute ? "unmute" : "mute"}`, [cmd]);
+              }}
+            />
+          </div>
+          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" />
+        </div>
+      </div>
+      {zita !== undefined && (
+        <section className="cs-fx__sec" data-ctl="mixer.reverb" aria-label="Reverb">
+          <h3 className="cs-fx__h"><Tape size="s">Reverb</Tape></h3>
+          <div className="cs-fx__row">
+            {reverb.map((m) => (
+              <FxKnob key={m.param} owner={owner} node={zita.id} model={m} ctl={`mixer.reverb.${m.param}`} />
+            ))}
+          </div>
+          {reverbMore.length > 0 && (
+            <Disclosure ctl="mixer.reverb.more" label="More">
+              <div className="cs-fx__row">
+                {reverbMore.map((m) => (
+                  <FxKnob key={m.param} owner={owner} node={zita.id} model={m} ctl={`mixer.reverb.${m.param}`} size="sm" />
+                ))}
+              </div>
+            </Disclosure>
+          )}
+        </section>
+      )}
+      {delay !== undefined && (
+        <section className="cs-fx__sec" data-ctl="mixer.delay" aria-label="Delay">
+          <h3 className="cs-fx__h"><Tape size="s">Delay</Tape></h3>
+          <DelaySync owner={busId} node={delay.id} />
+          <div className="cs-fx__row">
+            {Math.round(syncValue) === 0 && delayTime.map((m) => <FxKnob key={m.param} owner={owner} node={delay.id} model={m} ctl={`mixer.delay.${m.param}`} />)}
+            {delayControls.map((m) => (
+              <FxKnob key={m.param} owner={owner} node={delay.id} model={m} ctl={`mixer.delay.${m.param}`} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
+  const vol = useSynth((s) => s.song.master.volDb);
+  const hasLimiter = useSynth((s) => s.song.master.inserts.nodes.some((n) => n.id === LIMITER_NODE));
+  const storedLim = useModules((s) => s.facts.limiter);
+  const limFacts = given?.limiter ?? storedLim;
+  const limiter = useMemo(() => controlsFor(limFacts, LIMITER_ITEMS), [limFacts]);
+  const mono = useMonitor((s) => s.mono);
+  const dim = useMonitor((s) => s.dim);
+  const owner = { kind: "master", id: MASTER_ID } as const;
+  return (
+    <div className="cs-strip" data-ctl="mixer.strip" data-strip={MASTER_ID}>
+      <div className="cs-strip__head">
+        <Tape size="m" ctl="mixer.strip.name">Master</Tape>
+        <span className="cs-row__inst">output</span>
+      </div>
+      <div className="cs-strip__body">
+        <Fader
+          ctl="mixer.volume"
+          label="Volume Master"
+          cap="white"
+          height={FADER_HEIGHT}
+          value={vol}
+          spec={VOLUME_DB}
+          onChange={(v) => liveParam({ kind: "master", param: "gainDb" }, v)}
+          onCommit={(v) => synthStore.getState().edit("Master volume", [masterVolumeCommand(synthStore.getState().song, v)])}
+          onTouch={setTouched}
+        />
+        <div className="cs-strip__side">
+          <div className="cs-strip__keys">
+            <Key ctl="mixer.mono" toggle on={mono} label="Mono" ariaLabel={`Mono monitoring ${mono ? "on" : "off"}`} onClick={() => setMono(!mono)} />
+            <Key ctl="mixer.dim" toggle on={dim} label="Dim" ariaLabel={`Dim ${dim ? "on" : "off"}`} onClick={() => setDim(!dim)} />
+          </div>
+          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" />
+        </div>
+      </div>
+      <p className="cs-fx__none" data-ctl="mixer.monitor.note">Mono and Dim ({DIM_DB} dB) are for listening only. They do not change the song or the export.</p>
+      {hasLimiter && (
+        <section className="cs-fx__sec" data-ctl="mixer.limiter" aria-label="Limiter">
+          <h3 className="cs-fx__h"><Tape size="s">Limiter</Tape></h3>
+          <div className="cs-fx__row">
+            {limiter.map((m) => (
+              <FxKnob key={m.param} owner={owner} node={LIMITER_NODE} model={m} ctl={`mixer.limiter.${m.param}`} />
+            ))}
+            <MeterPlace ctl="mixer.limiter.reduction" label="Gain reduction" unit="dB" />
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** `initial` picks the strip shown first; `facts` lets a test pass descriptors in (the view otherwise reads the loaded ones). */
+export function MixerView({ initial, facts }: { initial?: string; facts?: Record<string, ModuleFacts> }) {
+  const channels = useSynth((s) => s.song.channels);
+  const buses = useSynth((s) => s.song.buses);
+  const [picked, setPicked] = useState<string | undefined>(initial);
+  const [fxFor, setFxFor] = useState<string | undefined>(undefined);
+  useEffect(() => void loadModuleFacts(["zita", "delay", "limiter", "eq3", "comp"]), []);
+  const returns = buses.filter((b) => b.kind === "return");
+  const ids = [...channels.map((c) => c.id), ...returns.map((b) => b.id), MASTER_ID];
+  const selected = picked !== undefined && ids.includes(picked) ? picked : ids[0]!;
+  const chIndex = channels.findIndex((c) => c.id === selected);
+  return (
+    <section className="cs-mx" aria-label="Mixer" data-ctl="view.mixer">
+      <AddLiteEffects ctl="mixer.lite" />
+      <nav className="cs-mx__sel" aria-label="Strips" data-ctl="mixer.select">
+        {channels.map((c) => (
+          <StripKey key={c.id} id={c.id} label={c.name} selected={selected === c.id} onPick={setPicked} />
+        ))}
+        {returns.map((b) => (
+          <StripKey key={b.id} id={b.id} label={b.name} selected={selected === b.id} onPick={setPicked} />
+        ))}
+        <StripKey id={MASTER_ID} label="Master" selected={selected === MASTER_ID} onPick={setPicked} />
+      </nav>
+      {chIndex >= 0 ? <ChannelStrip channelId={selected} index={chIndex} onFx={() => setFxFor(selected)} /> : selected === MASTER_ID ? <MasterStrip given={facts} /> : <BusStrip busId={selected} given={facts} />}
+      <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />
+    </section>
+  );
+}
+
+function StripKey({ id, label, selected, onPick }: { id: string; label: string; selected: boolean; onPick: (id: string) => void }) {
+  return (
+    <button type="button" className={`cs-mx__key${selected ? " is-on" : ""}`} data-ctl={`mixer.select.${id}`} aria-pressed={selected} onClick={() => onPick(id)}>
+      {label}
+    </button>
+  );
+}

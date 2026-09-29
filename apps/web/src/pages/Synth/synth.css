@@ -462,3 +462,17 @@
 .cs-readout__unit { color: var(--cs-text-dim); font-size: 11px; font-weight: 700; }
 .cs-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 1.5px dashed var(--cs-alu-dim); border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; white-space: nowrap; color: var(--cs-text-dim); }
 .cs-banner__actions { display: flex; gap: 8px; margin-top: 8px; }
+
+/* The Lite mixer: one strip at a time. */
+.cs-mx { display: grid; gap: 10px; align-content: start; padding: 8px; }
+.cs-mx__sel { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--cs-seam); border-radius: 7px; }
+.cs-mx__key { flex: 1 1 auto; min-width: var(--cs-touch); min-height: var(--cs-touch); padding: 0 10px; border: 0; border-radius: var(--cs-radius-key); background: var(--cs-slate-deep); color: var(--cs-text-dim); font-size: 13px; font-weight: 700; cursor: pointer; }
+.cs-mx__key.is-on { background: var(--cs-alu); color: var(--cs-ink); box-shadow: inset 0 -3px 0 var(--cs-amber); }
+.cs-strip { display: grid; gap: 10px; padding: 10px 12px 12px; background: var(--cs-slate-lift); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-plate); box-shadow: var(--cs-depth-plate); }
+.cs-strip.is-dim { opacity: 0.75; }
+.cs-strip__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cs-strip__body { display: flex; gap: 16px; align-items: flex-start; }
+.cs-strip__side { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.cs-strip__keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-sync-sel { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-sync-sel .cs-key { flex: 1 1 auto; padding: 8px 8px 0; }

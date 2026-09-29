@@ -17,6 +17,7 @@
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
+import { monitorGain, useMonitor, type MonitorState } from "./monitor.ts";
 import { engineKeyOf, paramValue, rackTargets, targetExists, targetId, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthState } from "./store.ts";
 import { explainAudioError, checkSupport, type AudioIssue } from "./support.ts";
@@ -62,6 +63,8 @@ let touching = 0;
 /** Bumped when the session is torn down, so a start that was still loading knows it was overtaken. */
 let generation = 0;
 let unsubscribe: (() => void) | undefined;
+let unsubscribeMonitor: (() => void) | undefined;
+let monoNode: GainNode | undefined;
 let statusTimer = 0;
 let sentinel: WakeLockSentinel | undefined;
 const problems: string[] = [];
@@ -146,6 +149,33 @@ function onSongChange(state: SynthState, previous: SynthState) {
 
 const startBeat = (song: SynthState["song"]) => (song.loop.enabled ? song.loop.start : 0);
 
+// ---------- monitoring (MONO, DIM): what you hear, never the song ----------
+
+/**
+ * DIM is the transport's post-buffer master gain. MONO puts a one-channel GainNode between the engine
+ * and the speakers: an explicit channel count of 1 makes the browser sum left and right (the "speakers"
+ * down-mix, half of each), and the output plays that on both sides. Nothing here touches the song.
+ */
+function applyMonitor(m: MonitorState) {
+  if (transport === undefined || ctx === undefined) return;
+  transport.setMaster(monitorGain(m.dim));
+  if (m.mono && monoNode === undefined) {
+    const node = ctx.createGain();
+    node.channelCount = 1;
+    node.channelCountMode = "explicit";
+    node.channelInterpretation = "speakers";
+    transport.node.disconnect(ctx.destination);
+    transport.node.connect(node);
+    node.connect(ctx.destination);
+    monoNode = node;
+  } else if (!m.mono && monoNode !== undefined) {
+    transport.node.disconnect(monoNode);
+    monoNode.disconnect();
+    transport.node.connect(ctx.destination);
+    monoNode = undefined;
+  }
+}
+
 // ---------- status polling ----------
 
 function statusTick() {
@@ -193,6 +223,8 @@ export async function startAudio(): Promise<boolean> {
       slots.set(targetId(target), { id: t.bind(engineKey, target.param), target, last: paramValue(song, target) });
     }
     unsubscribe = synthStore.subscribe(onSongChange);
+    applyMonitor(useMonitor.getState());
+    unsubscribeMonitor = useMonitor.subscribe(applyMonitor);
     // Edits made while the engine was loading: catch the engine up.
     const latest = synthStore.getState().song;
     if (latest !== song) {
@@ -221,6 +253,9 @@ export function disposeAudio() {
   document.removeEventListener("visibilitychange", onVisible);
   unsubscribe?.();
   unsubscribe = undefined;
+  unsubscribeMonitor?.();
+  unsubscribeMonitor = undefined;
+  monoNode = undefined;
   releaseWakeLock();
   try {
     transport?.stop();
