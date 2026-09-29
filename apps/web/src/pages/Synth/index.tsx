@@ -6,7 +6,9 @@
 // browser that can't run the engine gets one screen saying what is missing.
 import { useEffect, useMemo, useState } from "react";
 import { disposeAudio, useAudio } from "./audio.ts";
+import { setAgentControl } from "./bridge-control.ts";
 import { synthStore } from "./store.ts";
+import { refreshSync, startSync } from "./sync.ts";
 import { checkSupport } from "./support.ts";
 import { DevPanel } from "./parts/DevPanel.tsx";
 import { EmptyView } from "./parts/EmptyView.tsx";
@@ -14,6 +16,7 @@ import { Header } from "./parts/Header.tsx";
 import { RackView } from "./parts/RackView.tsx";
 import { SingSheet } from "./parts/SingSheet.tsx";
 import { StartAudio } from "./parts/StartAudio.tsx";
+import { SyncNotice } from "./parts/SyncNotice.tsx";
 import { TransportBar } from "./parts/TransportBar.tsx";
 import { Unsupported } from "./parts/Unsupported.tsx";
 import { ViewNav, type ViewId } from "./parts/ViewNav.tsx";
@@ -39,6 +42,25 @@ function useUndoKeys() {
   }, []);
 }
 
+/** How often the tab looks for changes made elsewhere (an agent through MCP, another tab) while it is visible and nothing is unsaved. */
+const REFRESH_MS = 4000;
+
+/** Open the last song from the server, and keep watching it. */
+function useSongSync() {
+  useEffect(() => {
+    void startSync();
+    const look = () => {
+      if (document.visibilityState === "visible") void refreshSync();
+    };
+    const id = window.setInterval(look, REFRESH_MS);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, []);
+}
+
 export default function Synth({ onBack }: { onBack: () => void }) {
   const missing = useMemo(() => checkSupport(), []);
   const [view, setView] = useState<ViewId>("rack");
@@ -46,8 +68,16 @@ export default function Synth({ onBack }: { onBack: () => void }) {
   const [silent, setSilent] = useState(false);
   const ready = useAudio((s) => s.status === "ready");
   useUndoKeys();
+  useSongSync();
   // Leaving the tab frees the audio thread and the worker; coming back starts from a tap again.
-  useEffect(() => () => disposeAudio(), []);
+  // Agent control goes off too: it is only ever on while the tab is open and the user allowed it.
+  useEffect(
+    () => () => {
+      disposeAudio();
+      setAgentControl(false);
+    },
+    [],
+  );
 
   if (missing.length > 0) {
     return (
@@ -65,6 +95,7 @@ export default function Synth({ onBack }: { onBack: () => void }) {
       <Header onBack={onBack} onDev={() => setSheet("dev")} />
       <TransportBar />
       <main className="cs-view" id="synth-view">
+        <SyncNotice />
         {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : <EmptyView id={view} onRack={() => setView("rack")} />}
       </main>
       <ViewNav view={view} onView={setView} onSing={() => setSheet("sing")} />

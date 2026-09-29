@@ -16,7 +16,9 @@ import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@crea
 import { describe as describeTake, indexLibrary, judge, pendingIndex, revisePrompt, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 import { credits, deleteProject, getProject, importSfx, listProjects, newProject, redo, render, saveProject, searchSfx, slices, undo, type Project } from "@creation-studio/edit";
 import { jobStream, startJob } from "./jobs.ts";
+import { registerBridge } from "./bridge.ts";
 import { realtimeSocket } from "./realtime.ts";
+import { songRoutes } from "./synth.ts";
 
 const PORT = Number(process.env.STUDIO_PORT ?? 5174);
 const HOST = process.env.STUDIO_HOST ?? "127.0.0.1";
@@ -252,6 +254,11 @@ app.post("/api/sfx/import", async (c) => {
 });
 
 app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
+
+// ---------- Synth ----------
+app.route("/api/songs", songRoutes);
+// The agent bridge exists only when STUDIO_DEV_BRIDGE=1 (see bridge.ts for its three locks).
+registerBridge(app, upgradeWebSocket, { tokenSet: Boolean(TOKEN) });
 
 // The built web app (apps/web/dist) in production; Vite serves it in development.
 const webDist = path.join(repoRoot, "apps/web/dist");

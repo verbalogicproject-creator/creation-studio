@@ -1,7 +1,7 @@
-// The song the Synth tab opens with until task B2 connects it to /api/songs: the psy template from
-// /synth-spike-transport.html. A kick, a rolling bass ducked by the kick, Zita on the master,
-// 145 BPM, a 16-bar loop.
-import { Song, psyPattern } from "@creation-studio/synth";
+// The template song: the first-run song, and the fallback the Synth tab shows when the server
+// cannot be reached. The psy template from /synth-spike-transport.html: a kick, a rolling bass
+// ducked by the kick, Zita on the master, 145 BPM, a 16-bar loop.
+import { Song, psyPattern, type Command } from "@creation-studio/synth";
 
 const inst = (type: string, params: Record<string, number> = {}) => ({ nodes: [{ id: "inst", module: { id: type, version: "0.1.0" }, state: { params, data: {} } }] });
 
@@ -24,4 +24,20 @@ export function psyTemplate(now: () => string = () => new Date().toISOString()):
     lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "roll", start: 0, length: 64 }] }],
     loop: { enabled: true, start: 0, end: 64 },
   });
+}
+
+/**
+ * The commands that turn an EMPTY server song into the template (first run, when the server has
+ * no song to open). The server's own psy template has no instruments in it, so the page builds
+ * this one with plain commands: one envelope, one revision.
+ */
+export function templateCommands(song: Song = psyTemplate()): Command[] {
+  return [
+    { op: "set", field: "tempo", value: song.tempo },
+    { op: "set", field: "loop", value: song.loop },
+    { op: "set", field: "master", value: song.master },
+    ...song.channels.map((item): Command => ({ op: "add", coll: "channels", item })),
+    ...song.patterns.map((item): Command => ({ op: "add", coll: "patterns", item })),
+    ...song.lanes.map((item): Command => ({ op: "add", coll: "lanes", item })),
+  ];
 }
