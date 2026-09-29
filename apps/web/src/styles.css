@@ -243,3 +243,11 @@ canvas.wave { width: 100%; display: block; cursor: pointer; }
 .lab-note p { margin: 4px 0; max-width: 70ch; }
 .lab-note .dim { color: var(--text-dim); font-size: 14px; }
 .take .score { font-size: 14px; font-stretch: 80%; font-weight: 650; }
+
+/* Measured facts: amber = matches, dim = close (half/double time, neighbour key), red = off. */
+.measured { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 13px; font-stretch: 80%; }
+.measured span { padding: 1px 7px; border-radius: 2px; background: var(--slate-deep); color: var(--text-dim); }
+.measured .m-match { color: var(--amber); }
+.measured .m-off { color: #f4b3a6; }
+.revised { margin-top: 14px; padding: 12px; border-left: 3px solid var(--amber); background: var(--slate-deep); }
+.revised p { margin: 6px 0; }

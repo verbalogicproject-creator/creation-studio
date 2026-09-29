@@ -32,6 +32,7 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
   const [results, setResults] = useState<Asset[]>([])
   const [error, setError] = useState('')
   const [verdicts, setVerdicts] = useState<Verdict[]>([])
+  const [revised, setRevised] = useState<{ prompt: string; why: string } | null>(null)
   const [judging, setJudging] = useState(false)
 
   useEffect(() => {
@@ -193,8 +194,20 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
               <span className="meta" style={{ alignSelf: 'center', color: 'var(--text-dim)', fontSize: 14 }}>Switch takes without losing your place</span>
               <button className="btn small" disabled={judging} onClick={async () => {
                 setJudging(true)
-                try { setVerdicts(await api.judge(fresh.map((a) => a.id), draft?.brief || brief || draft?.prompt || '')) } catch (e) { setError((e as Error).message) } finally { setJudging(false) }
+                try {
+                  const r = await api.judge({ ids: fresh.map((a) => a.id), brief: draft?.brief || brief || draft?.prompt || '', prompt: draft?.prompt, model, takes })
+                  setVerdicts(r.cards)
+                  setRevised(r.revised)
+                } catch (e) { setError((e as Error).message) } finally { setJudging(false) }
               }}>{judging ? 'Listening to each take…' : 'Pick the best'}</button>
+            </div>
+          )}
+          {revised && draft && (
+            <div className="revised">
+              <p><strong>Suggested prompt.</strong> {revised.why}</p>
+              <p className="dim" style={{ color: 'var(--text-dim)', fontSize: 14 }}>{revised.prompt}</p>
+              <button className="btn small" onClick={() => { setDraft({ ...draft, prompt: revised.prompt }); setRevised(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Use this prompt</button>
+              <span className="meta" style={{ marginLeft: 8, color: 'var(--text-dim)', fontSize: 13 }}>Nothing is spent until you press Generate.</span>
             </div>
           )}
           <div className="takes">

@@ -1,6 +1,6 @@
 // One take in a list: play button, tape label, facts, waveform, rating and actions.
 import { useState } from 'react'
-import { api, secs, type Asset, type Description, type Verdict } from '../api'
+import { api, secs, type Asset, type Description, type Match, type Verdict } from '../api'
 import { usePlayer } from './player'
 import { Waveform } from './controls'
 
@@ -11,6 +11,20 @@ function sectionsOf(a: Asset): string[] | undefined {
   const text = typeof a.lyrics === 'string' ? a.lyrics : ''
   const letters = [...text.matchAll(/\[\[([A-Z])\d+\]\]/g)].map((m) => m[1])
   return letters.length > 1 ? letters : undefined
+}
+
+/** Measured facts (DSP) against what the prompt asked, from the stored scorecard. */
+function Measured({ a }: { a: Asset }) {
+  const card = a.meta?.scorecard as { tempo: Match | null; key: Match | null; issues: string[] } | undefined
+  if (!a.bpm && !a.key) return null
+  const mark = (m: Match | null) => (!m ? '' : m.verdict === 'match' ? ' ✓' : m.verdict === 'close' ? ' ≈' : ' ✗')
+  return (
+    <p className="measured" title={[card?.tempo?.note, card?.key?.note, ...(card?.issues ?? [])].filter(Boolean).join('\n')}>
+      <span className={`m-${card?.key?.verdict ?? 'none'}`}>{a.key}{mark(card?.key ?? null)}</span>
+      <span className={`m-${card?.tempo?.verdict ?? 'none'}`}>{a.bpm} BPM{mark(card?.tempo ?? null)}</span>
+      {card?.issues.map((i) => <span key={i} className="m-off">{i}</span>)}
+    </p>
+  )
 }
 
 export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }: { asset: Asset; onChange?: (a: Asset | null) => void; onExport?: (a: Asset) => void; onMoreLike?: (a: Asset) => void; verdict?: Verdict; best?: boolean }) {
@@ -43,6 +57,7 @@ export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }
           {a.project && `, ${a.project}${a.cue ? ` / ${a.cue}` : ''}`}
         </span>
       </div>
+      <Measured a={a} />
       <div className="wave">
         <Waveform id={a.id} progress={progress} sections={sectionsOf(a)} onSeek={(f) => (isCurrent ? player.seek(f) : player.play(a))} />
       </div>
@@ -61,6 +76,7 @@ export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }
       {verdict && (
         <div className="lab-note">
           <p>{verdict.fitsBrief}</p>
+          {(verdict.tempo || verdict.key) && <p className="dim">Measured: {[verdict.tempo?.note, verdict.key?.note].filter(Boolean).join('; ')}</p>}
           {verdict.defects.length > 0 && <p className="dim">Heard: {verdict.defects.join('; ')}</p>}
         </div>
       )}

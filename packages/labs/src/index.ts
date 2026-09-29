@@ -10,6 +10,7 @@ import {
   sceneCuts, setEmbedding, type Asset, type GenerateRequest,
 } from "@creation-studio/core";
 import { generateSmart, TEXT_MODEL } from "@creation-studio/prompt";
+import { analyzeAsset, type Match } from "@creation-studio/analysis";
 import { GoogleGenAI } from "@google/genai";
 
 const run = promisify(execFile);
@@ -38,24 +39,73 @@ async function askJson<T>(parts: object[], schema: object): Promise<T> {
 
 // ---------- 1. Gemini as judge (best-of-N) ----------
 
-export type Verdict = { id: string; score: number; fitsBrief: string; defects: string[]; vocalsHeard: boolean; bpmEstimate: number | null };
+export type Scorecard = {
+  id: string;
+  /** Final ranking score: Gemini's quality score adjusted by measured misses. */
+  score: number;
+  geminiScore: number;
+  fitsBrief: string;
+  defects: string[];
+  vocalsHeard: boolean;
+  measured: { key: string | null; bpm: number | null; lufs: number | null; truePeakDb: number | null; tailSilence: number | null };
+  tempo: { verdict: Match; note: string } | null;
+  key: { verdict: Match; note: string } | null;
+  issues: string[];
+};
+/** Kept for older callers. */
+export type Verdict = Scorecard;
 
-/** Listen to takes and score each against the brief; returns best first. */
-export async function judge(ids: string[], brief: string): Promise<Verdict[]> {
-  const out: Verdict[] = [];
+type StoredCard = { tempo: { verdict: Match; note: string } | null; key: { verdict: Match; note: string } | null; issues: string[] };
+
+/**
+ * Score takes against a brief. Numbers (key, tempo, loudness, peak, tail) are measured with DSP
+ * and handed to Gemini as facts; Gemini only judges what it's good at (fit, mood, arrangement,
+ * audible defects, vocals). Gemini hears audio at 16 Kbps mono, 32 tokens/s, too coarse for
+ * reliable key/BPM (LABS.md §5). Best first. Never spends on Lyria.
+ */
+export async function judge(ids: string[], brief: string): Promise<Scorecard[]> {
+  const out: Scorecard[] = [];
   for (const id of ids) {
-    const a = getAsset(id);
+    let a = getAsset(id);
     if (!a) continue;
-    const v = await askJson<Omit<Verdict, "id">>(
+    if (!a.meta?.analysis) a = await analyzeAsset(id);
+    const an = a.meta.analysis as { lufs: number | null; truePeakDb: number | null; tailSilence: number } | undefined;
+    const card = (a.meta.scorecard ?? { tempo: null, key: null, issues: [] }) as StoredCard;
+    const facts = [
+      a.key && `key ${a.key}`,
+      a.bpm && `tempo ${a.bpm} BPM (the true tempo may be half or double this)`,
+      an?.lufs != null && `integrated loudness ${an.lufs} LUFS`,
+      an?.truePeakDb != null && `true peak ${an.truePeakDb} dBFS`,
+      an && `${an.tailSilence} s of silence at the end`,
+    ].filter(Boolean).join("; ");
+    const v = await askJson<{ score: number; fitsBrief: string; defects: string[]; vocalsHeard: boolean }>(
       [
-        { text: `You are a music supervisor. Listen and judge this track against the brief.\nBrief: ${brief}\nScore 0-10 for how well it serves the brief. List concrete defects (vocals where none were wanted, abrupt ending, clipping, busy midrange under a voice, wrong tempo, awkward loop point). Estimate the BPM.` },
+        {
+          text: `You are a music supervisor. Listen and judge this track against the brief.\nBrief: ${brief}\n` +
+            `Measured by signal analysis (treat as facts; do not re-estimate key or tempo): ${facts || "n/a"}.\n` +
+            `Judge only what you hear: how well it serves the brief (score 0-10), mood, arrangement, audible defects (vocals where none were wanted, abrupt ending, harsh or muddy sound, busy midrange under a voice, an awkward loop point) and whether there are vocals.`,
+        },
         { inlineData: await audioPart(a) },
       ],
-      { type: "object", properties: { score: { type: "number" }, fitsBrief: { type: "string" }, defects: { type: "array", items: { type: "string" } }, vocalsHeard: { type: "boolean" }, bpmEstimate: { type: "number", nullable: true } }, required: ["score", "fitsBrief", "defects", "vocalsHeard", "bpmEstimate"] },
+      { type: "object", properties: { score: { type: "number" }, fitsBrief: { type: "string" }, defects: { type: "array", items: { type: "string" } }, vocalsHeard: { type: "boolean" } }, required: ["score", "fitsBrief", "defects", "vocalsHeard"] },
     );
-    out.push({ id, ...v });
+    const penalty = (card.tempo?.verdict === "off" ? 1 : 0) + (card.key?.verdict === "off" ? 1 : 0) + 0.5 * card.issues.length;
+    out.push({
+      id, score: Number(Math.max(0, v.score - penalty).toFixed(1)), geminiScore: v.score, fitsBrief: v.fitsBrief, defects: v.defects, vocalsHeard: v.vocalsHeard,
+      measured: { key: a.key, bpm: a.bpm, lufs: an?.lufs ?? null, truePeakDb: an?.truePeakDb ?? null, tailSilence: an?.tailSilence ?? null },
+      tempo: card.tempo, key: card.key, issues: card.issues,
+    });
   }
-  return out.sort((a, b) => b.score - a.score);
+  return out.sort((x, y) => y.score - x.score);
+}
+
+/** A better prompt from the scorecards' notes. Costs nothing; the user decides whether to spend. */
+export async function revisePrompt(prompt: string, brief: string, cards: Scorecard[]): Promise<{ prompt: string; why: string }> {
+  const notes = cards.map((c, i) => `Take ${i + 1} (score ${c.score}): ${c.fitsBrief} Defects: ${c.defects.join("; ") || "none"}. ${c.tempo?.verdict === "off" ? `Tempo missed: ${c.tempo.note}.` : ""} ${c.key?.verdict === "off" ? `Key missed: ${c.key.note}.` : ""} ${c.issues.join("; ")}`).join("\n");
+  return askJson<{ prompt: string; why: string }>(
+    [{ text: `Improve this Lyria music prompt so the next takes fix the problems below while keeping what worked. Follow Google's prompt guidance (genre, instruments, BPM, key, mood, structure); no artist names; keep "Instrumental only, no vocals" if present.\nBrief: ${brief}\nPrompt: ${prompt}\nWhat the takes did:\n${notes}\nTempo and key within half/double time or a closely related key already count as correct; don't try to "fix" them. Return the new prompt and one sentence on what changed.` }],
+    { type: "object", properties: { prompt: { type: "string" }, why: { type: "string" } }, required: ["prompt", "why"] },
+  );
 }
 
 // ---------- 2. Describe, then regenerate (a text bridge for audio conditioning) ----------
@@ -64,15 +114,18 @@ export type Description = { summary: string; genre: string; instruments: string[
 
 /** Gemini listens and writes a Lyria-ready prompt that recreates the piece's musical DNA. */
 export async function describe(id: string): Promise<Description> {
-  const a = getAsset(id);
+  let a = getAsset(id);
   if (!a) throw new Error(`No take ${id}`);
-  return askJson<Description>(
+  if (!a.meta?.analysis) a = await analyzeAsset(id);
+  const d = await askJson<Description>(
     [
       { text: "Listen closely and describe this music in precise production terms: genre, every instrument and its role, tempo, key/mode, harmonic movement, rhythm feel, texture, dynamics and structure with approximate times. Then write a Lyria prompt (genre, instruments, BPM, key, mood, structure; no artist names) that would recreate its musical identity." },
       { inlineData: await audioPart(a) },
     ],
     { type: "object", properties: { summary: { type: "string" }, genre: { type: "string" }, instruments: { type: "array", items: { type: "string" } }, bpm: { type: "number" }, key: { type: "string" }, structure: { type: "string" }, texture: { type: "string" }, prompt: { type: "string" } }, required: ["summary", "genre", "instruments", "bpm", "key", "structure", "texture", "prompt"] },
   );
+  // Key and tempo come from DSP, not Gemini's ears (16 Kbps mono; unreliable for numbers).
+  return { ...d, key: a.key ?? d.key, bpm: a.bpm ?? d.bpm };
 }
 
 /** Variation / extension of a take: describe it, then ask Lyria for a new piece with the same DNA. */

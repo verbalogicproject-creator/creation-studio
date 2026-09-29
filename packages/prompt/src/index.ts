@@ -1,5 +1,6 @@
 // The prompt engine: turns a plain brief into Lyria prompts that follow Google's guidance,
 // checks prompts before they cost anything, and rewrites prompts the safety filter blocked.
+import { analyzeAsset } from "@creation-studio/analysis";
 import { generate, genai, modelInfo, type Cue, type GenerateRequest, type Pack, type Progress } from "@creation-studio/core";
 
 export const TEXT_MODEL = process.env.STUDIO_TEXT_MODEL ?? "gemini-3.8-flash";
@@ -159,6 +160,13 @@ export type SmartResult = Awaited<ReturnType<typeof generate>> & { usedPrompt: s
  * model (a prompt can pass on one Lyria model and be blocked on another).
  */
 export async function generateSmart(req: GenerateRequest, opts: { fallbackModel?: string; onProgress?: Progress } = {}): Promise<SmartResult> {
+  const r = await generateSmartRaw(req, opts);
+  // Deterministic measurements for every new take (key, tempo, loudness, peak, tail).
+  r.assets = await Promise.all(r.assets.map((a) => analyzeAsset(a.id).catch(() => a)));
+  return r;
+}
+
+async function generateSmartRaw(req: GenerateRequest, opts: { fallbackModel?: string; onProgress?: Progress } = {}): Promise<SmartResult> {
   const notes: string[] = [];
   const errors = lint(req.prompt, req.model, { instrumental: /instrumental only|no vocals/i.test(req.prompt) }).filter((l) => l.level === "error");
   if (errors.length) throw new Error(errors.map((e) => e.message).join(" "));

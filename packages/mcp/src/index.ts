@@ -10,7 +10,7 @@ import {
   assetPath, budget, estimate, exportAsset, findCue, getAsset, ledgerSummary, listAssets, makeLoop, MODELS, packs, PROFILES,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
-import { describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch } from "@creation-studio/labs";
+import { describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, semanticSearch } from "@creation-studio/labs";
 
 const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -125,8 +125,12 @@ server.registerTool(
 
 server.registerTool(
   "judge_takes",
-  { description: "Gemini listens to takes and scores each 0-10 against a brief, listing defects (best first). Use after generating several takes.", inputSchema: { ids: z.array(z.string()).min(1).max(8), brief: z.string() } },
-  async ({ ids, brief }) => json(await judge(ids, brief)),
+  { description: "Scorecards for takes against a brief: measured key/tempo/loudness/peak (DSP) vs the prompt, plus Gemini's qualitative judgement; best first, with a suggested better prompt. Never spends money.", inputSchema: { ids: z.array(z.string()).min(1).max(8), brief: z.string() } },
+  async ({ ids, brief }) => {
+    const cards = await judge(ids, brief);
+    const first = getAsset(ids[0]);
+    return json({ cards, revised: first ? await revisePrompt(first.prompt, brief, cards) : null });
+  },
 );
 
 server.registerTool(

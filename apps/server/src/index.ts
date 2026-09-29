@@ -13,7 +13,7 @@ import {
   MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@creation-studio/prompt";
-import { describe as describeTake, indexLibrary, judge, semanticSearch } from "@creation-studio/labs";
+import { describe as describeTake, indexLibrary, judge, revisePrompt, semanticSearch } from "@creation-studio/labs";
 import { jobStream, startJob } from "./jobs.ts";
 import { realtimeSocket } from "./realtime.ts";
 
@@ -156,8 +156,12 @@ app.get("/api/cost", (c) => c.json(ledgerSummary()));
 
 // Labs
 app.post("/api/labs/judge", async (c) => {
-  const b = await c.req.json<{ ids: string[]; brief: string }>();
-  return c.json(await judge(b.ids, b.brief));
+  const b = await c.req.json<{ ids: string[]; brief: string; prompt?: string; model?: string; takes?: number }>();
+  const cards = await judge(b.ids, b.brief);
+  const revised = b.prompt ? await revisePrompt(b.prompt, b.brief, cards) : null;
+  // The price of trying again is shown, never spent here.
+  const retry = b.model ? estimate(b.model, b.takes ?? cards.length) : null;
+  return c.json({ cards, revised, retry });
 });
 app.post("/api/labs/describe", async (c) => c.json(await describeTake((await c.req.json<{ id: string }>()).id)));
 app.get("/api/labs/find", async (c) => {

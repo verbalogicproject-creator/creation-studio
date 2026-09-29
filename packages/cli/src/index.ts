@@ -5,8 +5,9 @@ import {
   MODELS, packs, PROFILES, assetPath, updateAsset,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
-import { coverArt, describe, indexLibrary, judge, renderRealtime, scoreVideo, semanticSearch, vary } from "@creation-studio/labs";
-import { duckUnder } from "@creation-studio/core";
+import { coverArt, describe, indexLibrary, judge, renderRealtime, revisePrompt, scoreVideo, semanticSearch, vary } from "@creation-studio/labs";
+import { duckUnder, type Asset } from "@creation-studio/core";
+import { analyzeAsset, analyzeLibrary } from "@creation-studio/analysis";
 
 const program = new Command().name("studio").description("Creation Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
 const json = () => program.opts().json as boolean;
@@ -100,11 +101,30 @@ program.command("cost").description("Spending").action(() => {
   out(`Today $${s.today.toFixed(2)} of $${s.dailyCap.toFixed(2)} · all time $${s.total.toFixed(2)}\n${(s.byModel as { model: string; usd: number; calls: number }[]).map((m) => `  ${m.model.padEnd(24)} $${m.usd.toFixed(2)}  ${m.calls} calls`).join("\n")}`, s);
 });
 
+program.command("analyze").description("Measure key, tempo, loudness, true peak and tail (deterministic), and compare with the prompt").argument("[id]", "one take; omit for every unanalyzed take").action(async (id?: string) => {
+  const show = (a: Asset) => {
+    const c = a.meta.scorecard as { tempo?: { note: string }; key?: { note: string }; issues: string[] } | undefined;
+    return `${a.id}  ${a.key ?? "?"}, ${a.bpm ?? "?"} BPM${c?.tempo ? `  tempo: ${c.tempo.note}` : ""}${c?.key ? `  key: ${c.key.note}` : ""}${c?.issues.length ? `\n      ${c.issues.join("; ")}` : ""}`;
+  };
+  if (id) return out(show(await analyzeAsset(id)), getAsset(id));
+  const n = await analyzeLibrary((a) => !json() && console.log(show(a)));
+  if (json()) out("", { analyzed: n });
+  else console.log(`${n} take(s) analyzed.`);
+});
+
 // ---------- Labs ----------
 
-program.command("judge").description("Gemini listens and scores takes against a brief (best first)").argument("<brief>").argument("<ids...>").action(async (brief: string, ids: string[]) => {
-  const v = await judge(ids, brief);
-  out(v.map((x) => `${x.score.toFixed(1)}  ${x.id}  ~${x.bpmEstimate ?? "?"} BPM${x.vocalsHeard ? "  VOCALS" : ""}\n      ${x.fitsBrief}${x.defects.length ? `\n      defects: ${x.defects.join("; ")}` : ""}`).join("\n"), v);
+program.command("judge").description("Scorecards: measured key/tempo/loudness vs the prompt, plus Gemini's judgement (best first); proposes a better prompt, never spends").argument("<brief>").argument("<ids...>").action(async (brief: string, ids: string[]) => {
+  const cards = await judge(ids, brief);
+  const first = getAsset(ids[0]);
+  const revised = first ? await revisePrompt(first.prompt, brief, cards) : null;
+  out(
+    cards.map((c) => `${c.score.toFixed(1)}  ${c.id}  measured ${c.measured.key ?? "?"}, ${c.measured.bpm ?? "?"} BPM${c.vocalsHeard ? "  VOCALS" : ""}` +
+      `${c.tempo ? `\n      tempo: ${c.tempo.note}` : ""}${c.key ? `\n      key: ${c.key.note}` : ""}` +
+      `\n      ${c.fitsBrief}${c.defects.length ? `\n      heard: ${c.defects.join("; ")}` : ""}${c.issues.length ? `\n      measured issues: ${c.issues.join("; ")}` : ""}`).join("\n") +
+      (revised ? `\n\nSuggested prompt (${revised.why}):\n${revised.prompt}\nTo try it: studio gen --prompt "<that prompt>" --takes 2` : ""),
+    { cards, revised },
+  );
 });
 
 program.command("describe").description("Gemini describes a take and writes a prompt with its musical DNA (also an adherence check)").argument("<id>").action(async (id: string) => {

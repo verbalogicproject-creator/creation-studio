@@ -1,1 +1,14 @@
-{ "name": "@creation-studio/labs", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "dependencies": { "@creation-studio/core": "*", "@creation-studio/prompt": "*", "@google/genai": "^2.24.0" } }
+{
+  "name": "@creation-studio/labs",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@creation-studio/core": "*",
+    "@creation-studio/prompt": "*",
+    "@google/genai": "^2.24.0",
+    "@creation-studio/analysis": "*"
+  }
+}

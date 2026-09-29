@@ -10,6 +10,7 @@
     "@creation-studio/core": "*",
     "@creation-studio/prompt": "*",
     "commander": "^14.0.0",
-    "@creation-studio/labs": "*"
+    "@creation-studio/labs": "*",
+    "@creation-studio/analysis": "*"
   }
 }
