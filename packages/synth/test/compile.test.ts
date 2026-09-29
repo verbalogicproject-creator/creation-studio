@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { compileSong, CompileError, EngineCore, psyPattern, Song, songEvents, type ModuleInfo, type SongInput } from "../src/index.ts";
+import { compileSong, CompileError, EngineCore, paramsDropped, psyPattern, Song, songEvents, structureKey, valueChanges, type ModuleInfo, type SongInput } from "../src/index.ts";
 import { installedModules, loadModules } from "../src/node/index.ts";
 
 const SR = 48000;
@@ -95,5 +95,71 @@ describe("transport events", () => {
     // Windows tile: [0,2) + [2,4) give the same note events as [0,4).
     const split = [...songEvents(s, c, 0, 2, SR), ...songEvents(s, c, 2, 4, SR)].filter((e) => e.midi);
     expect(split.map((e) => `${e.frame}:${e.key}:${e.midi}`).sort()).toEqual(ev.filter((e) => e.midi).map((e) => `${e.frame}:${e.key}:${e.midi}`).sort());
+  });
+});
+
+describe("structure key and value changes", () => {
+  const mods = installedModules();
+  const compiled = (extra: Partial<SongInput> = {}) => compileSong(song(extra), mods);
+  const channels = (over: { kick?: object; bass?: object; bassParams?: Record<string, number>; bassInserts?: object } = {}) => [
+    { id: "kick", name: "Kick", kind: "instrument", instrument: inst("kick"), ...over.kick },
+    { id: "bass", name: "Bass", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "psybass", version: "0.1.0" }, state: { params: over.bassParams ?? {} } }] }, duckFrom: { channel: "kick", depthDb: 6 }, ...over.bass, ...(over.bassInserts ? { inserts: over.bassInserts } : {}) },
+  ] as SongInput["channels"];
+
+  it("is equal for songs that differ only in values, and differs when routing differs", () => {
+    const base = compiled({ channels: channels() });
+    const values = compiled({ channels: channels({ kick: { volDb: -9, pan: 0.3 }, bass: { mute: true, volDb: -3 }, bassParams: { cutoff: 800 } }) });
+    expect(structureKey(values)).toBe(structureKey(base));
+    // Depth, attack and release of a duck are values too; who ducks whom is routing.
+    const depth = compiled({ channels: channels({ bass: { duckFrom: { channel: "kick", depthDb: 12, attackMs: 5, releaseMs: 300 } } }) });
+    expect(structureKey(depth)).toBe(structureKey(base));
+    const withFx = compiled({ channels: channels({ bassInserts: fx("zita", "verb") }) });
+    expect(structureKey(withFx)).not.toBe(structureKey(base));
+    const noDuck = compiled({ channels: channels({ bass: { duckFrom: undefined } }) });
+    expect(structureKey(noDuck)).not.toBe(structureKey(base));
+    const extraChannel = compiled({ channels: [...channels(), { id: "kick2", name: "K2", kind: "instrument", instrument: inst("kick") }] as SongInput["channels"] });
+    expect(structureKey(extraChannel)).not.toBe(structureKey(base));
+    const bus = compiled({ channels: channels({ kick: { output: "grp" } }), buses: [{ id: "grp", name: "Group", kind: "group" }] as SongInput["buses"] });
+    expect(structureKey(bus)).not.toBe(structureKey(base));
+    // A bypassed insert leaves the graph, so bypassing it is a structure change.
+    const on = compiled({ channels: channels({ bassInserts: fx("zita", "verb") }) });
+    const bypassed = compiled({ channels: channels({ bassInserts: { nodes: [{ id: "verb", module: { id: "zita", version: "0.1.0" }, bypass: true }] } }) });
+    expect(structureKey(bypassed)).not.toBe(structureKey(on));
+  });
+
+  it("lists exactly the values that changed: strip gain, pan and mute, and Faust parameters", () => {
+    const a = compiled({ channels: channels({ bassParams: { cutoff: 400 } }) });
+    expect(valueChanges(a, a)).toEqual([]);
+    const b = compiled({ channels: channels({ kick: { volDb: -9, pan: -0.5 }, bass: { mute: true }, bassParams: { cutoff: 800 } }) });
+    expect(valueChanges(a, b)).toEqual([
+      { key: "kick/strip", param: "gainDb", value: -9 },
+      { key: "kick/strip", param: "pan", value: -0.5 },
+      { key: "bass/strip", param: "mute", value: 1 },
+      { key: "bass/inst", param: "cutoff", value: 800 },
+    ]);
+    // Back again: the mute is released with value 0, and only what differs is listed.
+    expect(valueChanges(b, a)).toEqual([
+      { key: "kick/strip", param: "gainDb", value: 0 },
+      { key: "kick/strip", param: "pan", value: 0 },
+      { key: "bass/strip", param: "mute", value: 0 },
+      { key: "bass/inst", param: "cutoff", value: 400 },
+    ]);
+    // A parameter set for the first time is a change; one removed cannot be sent, and says so.
+    const none = compiled({ channels: channels() });
+    expect(valueChanges(none, a)).toEqual([{ key: "bass/inst", param: "cutoff", value: 400 }]);
+    expect(paramsDropped(none, a)).toBe(false);
+    expect(paramsDropped(a, none)).toBe(true);
+    expect(valueChanges(a, none)).toEqual([]);
+  });
+
+  it("a post-fader send follows its channel's fader (a strip value), and a solo flips the other channels' mute", () => {
+    const send = (volDb: number, solo = false) => compiled({
+      channels: [{ id: "kick", name: "Kick", kind: "instrument", instrument: inst("kick"), volDb, sends: [{ bus: "verb", levelDb: -6, pre: false }] }, { id: "bass", name: "Bass", kind: "instrument", instrument: inst("psybass"), solo }] as SongInput["channels"],
+      buses: [{ id: "verb", name: "Reverb", kind: "return", inserts: fx("zita", "z") }] as SongInput["buses"],
+    });
+    const changes = valueChanges(send(0), send(-6, true));
+    expect(changes).toContainEqual({ key: "kick/send/verb", param: "gainDb", value: -12 });
+    expect(changes).toContainEqual({ key: "kick/strip", param: "mute", value: 1 });
+    expect(structureKey(send(0))).toBe(structureKey(send(-6, true)));
   });
 });

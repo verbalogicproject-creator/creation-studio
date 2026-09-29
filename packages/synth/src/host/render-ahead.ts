@@ -1,7 +1,7 @@
 // Render-ahead, without the browser: the loop the render Worker runs, and the quantum the
 // audio-thread player runs. Both work on the shared views (ring.ts), so Node tests drive them
 // exactly as the Worker and the AudioWorklet do.
-import { compileSong, type Compiled, type ModuleInfo } from "../engine/compile.ts";
+import { compileSong, paramsDropped, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import { songEvents } from "../engine/events.ts";
 import type { Song } from "../schema/song.ts";
@@ -12,6 +12,7 @@ import { FLAG, RING, load, store, type Views } from "./ring.ts";
 export { audibleFrame, playerQuantum, type PlayerState } from "./player.ts";
 
 const WINDOW_BEATS = 1;
+const liveKey = (key: string, param: string) => `${key}\u0000${param}`;
 
 export type RenderAheadInit = {
   song: Song; modules: Record<string, ModuleCode>; infos: Map<string, ModuleInfo>; sampleRate: number; chunk?: number;
@@ -31,6 +32,11 @@ export class RenderAhead {
   private songFrame = 0; // song frame at the render cursor
   private sentTo = 0; // playback beat up to which events are queued
   private bound = new Map<number, { key: string; param: string }>();
+  /**
+   * The current value of every engine parameter moved live (by a bound slot) or changed by a song
+   * edit since, so a fresh engine (seek, rebuild, panic) can be given them again. Keyed by unit key + name.
+   */
+  private live = new Map<string, { key: string; param: string; value: number }>();
   private seenSeq: Int32Array;
   private floor: AheadFloor;
   private clock: () => number;
@@ -78,33 +84,59 @@ export class RenderAhead {
   }
 
   /**
-   * A new song revision. Note and parameter edits are heard once the buffered audio has played
-   * (at most the ahead time); a changed graph (modules, routing) needs a rebuild at the audible
-   * position, which the caller triggers with seek().
+   * A new song revision. Note edits (patterns, blocks) need nothing: windows not yet rendered come
+   * from the new song. A change of VALUES only (a Faust parameter, a strip's gain, pan or mute) goes
+   * to the running engine as parameter events at the render cursor: no seek, no new epoch, heard
+   * once the buffered audio has played (at most the ahead time). A change of STRUCTURE (modules,
+   * routing, voices, sidechain, delays: `structureKey`) rebuilds the engine: at `atBeat` when given
+   * (a seek, which also restores the live values), otherwise the caller seeks.
    */
-  setSong(song: Song, first = false): { rebuild: boolean } {
+  setSong(song: Song, first = false, atBeat?: number): { rebuild: boolean } {
     const compiled = compileSong(song, this.init.infos);
-    const key = JSON.stringify(compiled.program);
+    const key = structureKey(compiled);
+    const previous = first ? undefined : this.compiled;
+    const rebuild = first || key !== this.graphKey || paramsDropped(previous!, compiled);
+    const changes = previous ? valueChanges(previous, compiled) : [];
     this.song = song;
     this.unrolled = unroll(song);
-    const rebuild = first || key !== this.graphKey;
     this.compiled = compiled;
     this.graphKey = key;
-    if (rebuild) this.core = new EngineCore({ ...compiled.program, modules: this.init.modules }, this.init.sampleRate);
-    return { rebuild: rebuild && !first };
+    // The song's newest value wins over an older live one for the same parameter.
+    for (const c of changes) if (this.live.has(liveKey(c.key, c.param))) this.live.set(liveKey(c.key, c.param), c);
+    if (!rebuild) {
+      if (changes.length) this.core.push(changes.map((c) => ({ frame: this.songFrame, key: c.key, param: c.param, value: c.value })));
+      return { rebuild: false };
+    }
+    if (!first) this.pruneLive();
+    if (!first && atBeat !== undefined) this.seek(atBeat);
+    else this.core = new EngineCore({ ...compiled.program, modules: this.init.modules }, this.init.sampleRate);
+    return { rebuild: !first };
   }
 
-  /** Link a parameter-block slot to an engine parameter (a strip's gainDb, a module's cutoff…). */
-  bind(slot: number, key: string, param: string) {
+  /** Forget remembered values whose unit no longer exists. */
+  private pruneLive() {
+    const keys = new Set(this.compiled.program.units.flatMap((u) => ("key" in u ? [u.key] : [])));
+    for (const [k, l] of this.live) if (!keys.has(l.key)) this.live.delete(k);
+  }
+
+  /**
+   * Link a parameter-block slot to an engine parameter (a strip's gainDb, a module's cutoff…).
+   * `seq` is the slot's change counter as the main thread read it when it called bind: a move made
+   * after that, even in the same tick, is applied. Without it the counter is read now (for a caller
+   * that shares a thread with this class, as the tests do). A bind never applies a value by itself.
+   */
+  bind(slot: number, key: string, param: string, seq?: number) {
     this.bound.set(slot, { key, param });
-    this.seenSeq[slot] = Atomics.load(this.v.paramSeq, slot);
+    this.seenSeq[slot] = seq ?? Atomics.load(this.v.paramSeq, slot);
   }
 
-  /** Start a new epoch at `beat`: fresh engine state, the player drops what it had buffered. */
+  /** Start a new epoch at `beat`: fresh engine state with the live values restored; the player drops what it had buffered. */
   seek(beat: number) {
     this.core = new EngineCore({ ...this.compiled.program, modules: this.init.modules }, this.init.sampleRate);
     this.sentTo = beat;
     this.songFrame = this.frame(beat);
+    // Values moved live (or edited in the song since) hold from the first rendered frame, without a glide.
+    if (this.live.size) this.core.push([...this.live.values()].map((l) => ({ frame: this.songFrame, key: l.key, param: l.param, value: l.value, rampFrames: 0 })));
     const written = load(this.v, RING.WRITTEN);
     store(this.v, RING.EPOCH_START, written);
     store(this.v, RING.SONG_FRAME, this.songFrame);
@@ -148,7 +180,9 @@ export class RenderAhead {
       const seq = Atomics.load(this.v.paramSeq, slot);
       if (seq === this.seenSeq[slot]) continue;
       this.seenSeq[slot] = seq;
-      this.core.push([{ frame: this.songFrame, key: target.key, param: target.param, value: this.v.params[slot]! }]);
+      const value = this.v.params[slot]!;
+      this.live.set(liveKey(target.key, target.param), { key: target.key, param: target.param, value });
+      this.core.push([{ frame: this.songFrame, key: target.key, param: target.param, value }]);
     }
   }
 }

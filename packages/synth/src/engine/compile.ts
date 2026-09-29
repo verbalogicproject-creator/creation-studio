@@ -167,3 +167,59 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
     channels, buses, master: "master/strip", ducks, latency: maxLatency,
   };
 }
+
+/**
+ * The STRUCTURE of a compiled graph as a string: units, module types, voices, buffer routing,
+ * sidechain inputs, duck wiring and delay lengths. Values are left out on purpose (Faust parameter
+ * values, strip gain, pan and mute), so two songs with equal keys can share one running engine:
+ * a value edit is sent to it as parameter events (`valueChanges`), not by rebuilding it.
+ */
+export function structureKey(c: Compiled): string {
+  return JSON.stringify({
+    buffers: c.program.buffers,
+    output: c.program.output,
+    units: c.program.units.map((u) => (u.kind === "strip" ? { kind: u.kind, key: u.key, in: u.in, out: u.out } : u)),
+    channels: c.channels,
+    buses: c.buses,
+    master: c.master,
+    ducks: c.ducks.map((d) => [d.strip, d.from]),
+    latency: c.latency,
+  });
+}
+
+/** One value the running engine must be told: a Faust parameter (unit key + name) or a strip's `gainDb`, `pan`, `mute` (1 = muted). */
+export type ValueChange = { key: string; param: string; value: number };
+
+/**
+ * The values that differ between two compiled graphs with the same structure (`structureKey`),
+ * in a stable order: strips first (gainDb, pan, mute), then Faust parameters. A parameter that is
+ * new in `next` counts as changed; one that disappeared cannot be sent (its default is unknown),
+ * see `paramsDropped`.
+ */
+export function valueChanges(previous: Compiled, next: Compiled): ValueChange[] {
+  const out: ValueChange[] = [];
+  const before = new Map<string, Extract<Unit, { kind: "strip" }>>();
+  for (const u of previous.program.units) if (u.kind === "strip") before.set(u.key, u);
+  for (const u of next.program.units) {
+    if (u.kind !== "strip") continue;
+    const p = before.get(u.key);
+    if (!p) continue;
+    if ((u.gainDb ?? 0) !== (p.gainDb ?? 0)) out.push({ key: u.key, param: "gainDb", value: u.gainDb ?? 0 });
+    if ((u.pan ?? 0) !== (p.pan ?? 0)) out.push({ key: u.key, param: "pan", value: u.pan ?? 0 });
+    if (!!u.mute !== !!p.mute) out.push({ key: u.key, param: "mute", value: u.mute ? 1 : 0 });
+  }
+  for (const [key, params] of Object.entries(next.program.params ?? {})) {
+    const old = previous.program.params?.[key];
+    for (const [name, value] of Object.entries(params)) if (old?.[name] !== value) out.push({ key, param: name, value });
+  }
+  return out;
+}
+
+/** True when `next` lacks a Faust parameter that `previous` had set: it is back at its default, which only a rebuild can restore. */
+export function paramsDropped(previous: Compiled, next: Compiled): boolean {
+  for (const [key, params] of Object.entries(previous.program.params ?? {})) {
+    const now = next.program.params?.[key];
+    for (const name of Object.keys(params)) if (!now || !(name in now)) return true;
+  }
+  return false;
+}

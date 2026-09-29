@@ -5,7 +5,7 @@
 import type { ModuleInfo } from "../../engine/compile.ts";
 import type { FaustMeta, ModuleCode } from "../../engine/core.ts";
 import type { Song } from "../../schema/song.ts";
-import { beatAt } from "../../time.ts";
+import { beatAt, songPosition as loopedPosition } from "../../time.ts";
 import { primeFramesFor } from "../ahead.ts";
 import { audibleFrame } from "../player.ts";
 import { createShared, FLAG, load, RING, views, writeParam } from "../ring.ts";
@@ -22,6 +22,12 @@ export type TransportOptions = {
    * and lowers it again after 10 s without one; the effective target is max(requested, floor).
    */
   minAheadMs?: number;
+  /**
+   * The most the adaptive floor may ever rise to (default 800 ms), still limited by what the ring
+   * holds. Without a cap the floor climbs to the ring's ceiling (about 1.35 s) on a phone that keeps
+   * running dry, and every knob then feels sluggish; past this, dropouts are left as dropouts.
+   */
+  maxAheadMs?: number;
 };
 
 export type Keys = { channels: Record<string, { instrument?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string };
@@ -43,6 +49,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const aheadFrames = Math.round(((opts.aheadMs ?? 400) / 1000) * sr);
   const activeFrames = Math.round(((opts.activeAheadMs ?? 200) / 1000) * sr);
   const minAheadMs = opts.minAheadMs ?? 200;
+  const maxAheadMs = opts.maxAheadMs ?? 800;
   const cap = 2 ** Math.ceil(Math.log2(aheadFrames * 2 + 4096));
   const shared = createShared(cap);
   const v = views(shared);
@@ -60,7 +67,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     };
     worker.onerror = (e) => { errors.push(e.message); reject(new Error(e.message)); };
   });
-  worker.postMessage({ type: "init", shared, song, sampleRate: sr, floor: { minMs: minAheadMs }, modules: Object.fromEntries(loaded.map((l) => [l.info.type, l.code])), infos: loaded.map((l) => [l.info.type, l.info]) });
+  worker.postMessage({ type: "init", shared, song, sampleRate: sr, floor: { minMs: minAheadMs, maxMs: maxAheadMs }, modules: Object.fromEntries(loaded.map((l) => [l.info.type, l.code])), infos: loaded.map((l) => [l.info.type, l.info]) });
   await ready;
   await ctx.audioWorklet.addModule(new URL("transport-player.js", opts.runtimeUrl));
   const node = new AudioWorkletNode(ctx, "studio-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared } });
@@ -69,6 +76,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   let current = song;
   let slots = 0;
   let lastBeat = { hb: 0, at: performance.now() };
+  /** The beat the listener hears now, in playback time (see `position` below). */
+  const position = () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0));
   return {
     node,
     get keys() { return keys!; },
@@ -76,15 +85,24 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     play: () => Atomics.store(v.flags, FLAG.PLAYING, 1),
     stop: () => Atomics.store(v.flags, FLAG.PLAYING, 0),
     seek: (beat: number) => worker.postMessage({ type: "seek", beat }),
-    /** A new song revision; a changed graph rebuilds at the audible position. */
+    /**
+     * A new song revision. Notes and values (volume, pan, mute, module parameters) reach the running
+     * engine without a seek: heard once the buffered audio has played (at most the ahead time). A
+     * changed graph (modules, routing) rebuilds at the audible position; values moved through knob
+     * slots are kept across that rebuild and across seek and panic.
+     */
     setSong(next: Song) {
       current = next;
-      worker.postMessage({ type: "song", song: next, atBeat: this.position() });
+      worker.postMessage({ type: "song", song: next, atBeat: position() });
     },
-    /** Reserve a knob slot bound to an engine parameter; move it with setParam(slot, value). */
+    /**
+     * Reserve a knob slot bound to an engine parameter; move it with setParam(slot, value). The slot's
+     * change counter is read here and sent along, so a setParam made right after bind (even in the
+     * same tick, before the Worker has seen the message) is not lost, and bind alone changes nothing.
+     */
     bind(key: string, param: string) {
       const slot = slots++;
-      worker.postMessage({ type: "bind", slot, key, param });
+      worker.postMessage({ type: "bind", slot, key, param, seq: Atomics.load(v.paramSeq, slot) });
       return slot;
     },
     setParam: (slot: number, value: number) => writeParam(v, slot, value),
@@ -95,10 +113,16 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     panic() {
       Atomics.store(v.flags, FLAG.PLAYING, 0);
       Atomics.add(v.flags, FLAG.PANIC, 1);
-      worker.postMessage({ type: "seek", beat: this.position() });
+      worker.postMessage({ type: "seek", beat: position() });
     },
-    /** The beat the listener hears now. */
-    position: () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0)),
+    /**
+     * The beat the listener hears now, in PLAYBACK time: it keeps counting through the loop (the
+     * scheduler wraps the notes), so with a loop on it runs past loop.end. This is what `seek` takes.
+     * To show a playhead on the song, use `songPosition()`.
+     */
+    position,
+    /** The beat the listener hears now, on the song: `position()` mapped back into the loop (the same as position() with no loop). */
+    songPosition: () => loopedPosition(position(), current.loop),
     stats() {
       const hb = Atomics.load(v.flags, FLAG.HEARTBEAT), now = performance.now();
       if (hb !== lastBeat.hb) lastBeat = { hb, at: now };
