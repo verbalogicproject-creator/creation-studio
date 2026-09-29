@@ -1,4 +1,4 @@
-# Plan: Synth tab, a modular synth and DAW in Creation Studio (WAM2 + Faust)
+# Plan: Synth tab, a modular synth and DAW in Creation Studio (Faust + shared-memory engine)
 
 ## Context
 
@@ -6,6 +6,7 @@ Creation Studio (`~/projects/creation-studio`, S0–S8 done and pushed) makes mu
 
 **User decisions (2026-09-29):**
 - Engine: **WAM2 plugin contract + Faust DSP** + a thin host of our own.
+  - **Changed after the M1 spike (2026-09-29, user agreed):** Chrome on the phone allows only a handful of WASM memories per page, so one WAM2 node per module cannot hold a song. Modules now run in **our shared-memory engine** (`EngineCore`: every Faust module type is instantiated once in one WASM memory, each voice or effect is a region of it), with **render-ahead Workers** for playback. Each module stays self-contained, with a descriptor, ports and parameters. WAM2 is kept only as an optional adapter for outside plugins. See LABS.md §18–19.
 - A new **Synth** tab inside Creation Studio.
 - **Better-quality effects with many parameters:** clean, configurable reverb; better distortion; delay. Heavy effects get **quality modes**: Eco for live playback on the phone, HQ used automatically for export.
 - A **mixer** with volume, pan, insert FX, sends/returns and groups, for real routing.
@@ -44,9 +45,10 @@ Research reports (scratchpad): `research-engine-stack.md`, `research-ui-samples.
   - `src/events/`: event generators as pure functions of `(window, state, seed)`, so live and offline run the same code: arpeggiator, step sequencer, Psy Bass Pattern, piano-roll playback, Event Router.
   - `src/core/`: SAG ports: `ahdsr.ts`, `duck.ts`, `schedule.ts`, `seq-voices.ts` + `allocate.ts`, `patterns/psy.ts`, `scale.ts`, `param-coalescer.ts`, `wav.ts` (extended to 16/24/32f), `export.ts`, `history.ts`.
   - `src/unroll.ts` (song → per-channel events), `src/rng.ts` (seeded), `src/midi.ts` (`@tonejs/midi`).
-  - `src/host/` (DOM): `graph-builder.ts` (any `BaseAudioContext`), `scheduler.ts` (look-ahead, `wam.scheduleEvents`), `transport.ts`, `mixer.ts`, `meter-worklet.ts`, `render-offline.ts`, `midi-in.ts` (Web MIDI).
+  - `src/host/` (DOM): `engine-graph.ts` (song → EngineCore graph: instances, routing, params), `transport.ts` (render-ahead playback; live-played channels on the audio-thread engine), `meter.ts`, `render-offline.ts`, `midi-in.ts` (Web MIDI).
   - `src/node/` (server): `store.ts` (songs, versions), `export.ts` (ffmpeg transcode, zip, MIDI).
-- **`packages/synth-dsp`**: Faust sources in `dsp/*.dsp`. `scripts/build.ts` compiles one module at a time (`--max-old-space-size=512`, skipped when the source hash is unchanged) into `apps/web/public/wam/<id>@<ver>/`. The output is **committed**, so the phone never compiles during a build.
+- **`packages/synth-dsp`**: Faust sources in `dsp/*.dsp`. `scripts/build.ts` compiles one module at a time (`--max-old-space-size=512`, skipped when the source hash is unchanged) into `apps/web/public/wam/<id>/`, including a shared-memory build (`sharedModule`) for the engine. The output is **committed**, so the phone never compiles during a build.
+  - `runtime/`: `engine-core.js` (the one engine, used by the worklet, the Workers and offline), `engine-processor.js` (audio thread), `render-worker.js` + `ra-player-processor.js` (render-ahead ring buffer), `engine.js` (main-thread API), `faust-wam.js` (optional WAM2 adapter). The core grows the mixer (strips, sends, groups, sidechain) in M5.
 - **Web:** `apps/web/src/pages/Synth/`:
   - Page: `index.tsx` with the sub-tabs Rack | Playlist | Mixer | Patch | Mod, and the Edit/Play lock.
   - Views: `Rack.tsx`, `Playlist.tsx`, `PianoRoll.tsx` (SAG port), `StepGrid.tsx`, `Keys.tsx` (on-screen keys + XY pad), `Mixer.tsx`, `PatchView.tsx` (`@xyflow/react`, lazy-loaded), `ModView.tsx`.
@@ -56,7 +58,7 @@ Research reports (scratchpad): `research-engine-stack.md`, `research-ui-samples.
 - **Server** (`apps/server/src/index.ts`):
   - `/api/songs` CRUD with `If-Match` revisions, `/versions`, `POST /:id/mixdown` (raw WAV body), `export.mid|json|zip`.
   - `POST /api/assets/upload` → `addAsset` (`packages/core/src/library.ts`).
-  - COOP/COEP headers if the spike needs SharedArrayBuffer.
+  - COOP/COEP headers (SharedArrayBuffer for render-ahead): today only for `/synth-spike*` and `/wam/*`; app-wide in M4, after checking nothing cross-origin breaks.
 
 **Song model**
 - Time is in **beats**, snapped to 1/960; MIDI export uses PPQ 480.
@@ -68,13 +70,16 @@ Research reports (scratchpad): `research-engine-stack.md`, `research-ui-samples.
 - "Make unique" clones a pattern.
 
 **Audio**
-- A look-ahead scheduler (25 ms tick, 150 ms window) sends sample-accurate WAM events.
+- **Playback renders ahead** on Workers (default 1 Worker, 300 ms, larger if Android pauses the thread) into a SharedArrayBuffer ring; the audio thread only copies. Event generators run inside the Worker from the song, so the main thread can't make the timing late.
+- **Live input** (keys, MIDI keyboard) plays through the audio-thread engine for low latency; recording writes the notes into the song.
+- Events split the block at their frame (sample-accurate). Released voices sleep when silent.
+- The Synth tab shows an "audio lost" indicator (audio time vs wall time).
 - Modulators (LFO, envelope, MSEG, macro) are evaluated at control rate (5 ms) as automation events.
 - Mixer strip: source → inserts → duck gain → fader → pan → sends → bus.
 - The sidechain is deterministic by default: `duckPoints` computed from the kick's notes. The compressor also has a real key input (inputs 3–4).
 
 **Render and export**
-1. `OfflineAudioContext` at 48 kHz renders the same graph and events. Heavy modules switch to **HQ**. Long songs render in sections with preroll.
+1. `OfflineAudioContext` at 48 kHz renders the same `EngineCore` graph and events (bit-identical run to run). Heavy modules switch to **HQ**. Long songs render in sections with preroll.
 2. The WAV is encoded as float32 and uploaded to `/mixdown`.
 3. The server uses ffmpeg (a new `transcode` next to `exportAudio` in `packages/core/src/ffmpeg.ts`):
    - WAV `pcm_s16le|s24le|f32le` at 44.1 or 48 kHz;
@@ -115,9 +120,9 @@ Research reports (scratchpad): `research-engine-stack.md`, `research-ui-samples.
 | # | Milestone | Done when |
 |---|---|---|
 | **M0** | **SAG-synth safety:** `git init` in `~/projects/SAG-synth`, bring back `scripts/` and `fixtures/` from the remote, add LICENSE (Apache-2.0) + NOTICE, commit, push to `verbalogicproject-creator/SAG-synth` (as a new branch if history diverges; the user confirms force/merge), add it to `scripts/backup-private.sh` (rclone crypt) | The remote shows the commit; the backup dry-run lists SAG-synth |
-| **M1** | **Spike** (`#/synth-spike`): compile `kick.dsp`, `psybass.dsp`, `zita.dsp` to WAM in Node; play live on the phone; render in `OfflineAudioContext`; test with and without COOP/COEP; stress test 8→32 voices + 6 effects | **Go if:** compile uses <600 MB RSS; offline render is non-silent and identical twice; 60 s live with no dropouts, with ≥12 voices + 6 effects; runtime + one module <400 KB gzip. **Otherwise:** fallback (see Risks) |
+| **M1** ✅ | **Spike** (`/synth-spike.html`; done 2026-09-29, M1b added the engine core, sleeping voices and render-ahead): compile `kick.dsp`, `psybass.dsp`, `zita.dsp` to WAM in Node; play live on the phone; render in `OfflineAudioContext`; test with and without COOP/COEP; stress test 8→32 voices + 6 effects | **Go if:** compile uses <600 MB RSS; offline render is non-silent and identical twice; 60 s live with no dropouts, with ≥12 voices + 6 effects; runtime + one module <400 KB gzip. **Otherwise:** fallback (see Risks) |
 | **M2** | `packages/synth` core: schemas, migrations, unroll, event generators, SAG ports, seeded RNG, MIDI export | vitest: schema round-trip, `psyPattern` snapshots, scheduler window edges, determinism, `.mid` parses |
-| **M3** | DSP set v1 for the **first result**: Kick, Psy Bass, Zita/Plate/Space, Drive, Delay, Compressor, Limiter, EQ, Ducker, each with Eco and HQ | Each module renders offline; the EQ response is within 0.5 dB of Faust's |
+| **M3** | DSP set v1 for the **first result**: Kick, Psy Bass, Zita/Plate/Space, Drive, Delay, Compressor, Limiter, EQ, Ducker, each with Eco and HQ. **CPU:** no per-sample JS math imports (PsyBass TPT filter + Padé tan: 2.8× cheaper, checked by ear); split big instances across Workers | Each module renders offline; the EQ response is within 0.5 dB of Faust's |
 | **M4** | **frontend-design** pass for the Synth tab, then Rack view, host, transport, song store, routes, `PAGES` entry | Playwright (412×900, 1×): add kick + bass + reverb, play, reload, same state |
 | **M5** | Mixer: strips, inserts, sends/returns, groups, solo/mute, meters, sidechain matrix | A muted channel is silent offline; a send reaches its return |
 | **M6** | Playlist + pattern blocks + Piano Roll + Step Grid + Psy Bass Pattern | A 16-bar psy kick + rolling bass song plays; editing a pattern updates all copies; "make unique" works |
@@ -137,7 +142,8 @@ Research reports (scratchpad): `research-engine-stack.md`, `research-ui-samples.
 
 | Risk | Fallback |
 |---|---|
-| WAM2 fails offline or without SharedArrayBuffer | Host Faust `AudioWorklet`s directly behind our own `ModuleInstance` interface, which mirrors WAM2 (`scheduleEvents`, params, `getState`/`setState`). Schemas and registry are unchanged. Or add COOP/COEP (everything is same-origin). |
+| ~~WAM2 fails offline or without SharedArrayBuffer~~ | Resolved in M1: WAM2 works but hits the WASM-memory ceiling; the shared-memory engine replaces it. |
+| Android pauses the render Worker for seconds (seen on the phone: one second at 9.6× load) | Bigger ahead buffer while only playing, "audio lost" indicator, Freeze heavy channels. |
 | Phone CPU too low | Eco modes, voice caps, and **Freeze** (render a channel offline to an audio block). |
 | Faust won't compile on arm64 | Compile elsewhere; the artifacts are committed anyway. |
 | Long renders run out of memory | Render in sections with preroll. |
