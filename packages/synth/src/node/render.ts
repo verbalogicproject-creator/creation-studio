@@ -4,15 +4,16 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { toInt } from "../core/wav.ts";
-import { compileSong } from "../engine/compile.ts";
+import { compileSong, sampleAssets } from "../engine/compile.ts";
 import { EngineCore } from "../engine/core.ts";
 import { songEvents } from "../engine/events.ts";
 import { rng } from "../rng.ts";
 import type { Song } from "../schema/song.ts";
 import { secondsAt } from "../time.ts";
 import { unroll } from "../unroll.ts";
-import { installedModules, loadModules, wamDir } from "./faust.ts";
+import { installedModules, loadModules, loadSamples, wamDir } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
 export const ENGINE_VERSION = "2026-09-29.1";
@@ -39,11 +40,19 @@ export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
   const modules = Object.fromEntries([...installedModules().keys()].sort().map((t) => {
     const dir = path.join(wamDir, t);
     const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
-    const wasm = createHash("sha256").update(fs.readFileSync(path.join(dir, desc.sharedModule))).digest("hex").slice(0, 16);
+    // A native module (the Drum Kit) has no binary: its code is the engine's sampler source.
+    const code = desc.native ? fileURLToPath(new URL("../engine/sampler.ts", import.meta.url)) : path.join(dir, desc.sharedModule);
+    const wasm = createHash("sha256").update(fs.readFileSync(code)).digest("hex").slice(0, 16);
     return [t, `${desc.version}:${wasm}`];
   }));
+  // The samples a Drum Kit plays are part of what the render sounds like.
+  const samples = Object.fromEntries(Object.entries(loadSamples(sampleAssets(song))).sort(([x], [y]) => x.localeCompare(y)).map(([id, d]) => {
+    const h = createHash("sha256").update(String(d.rate));
+    for (const c of d.channels) h.update(Buffer.from(c.buffer, c.byteOffset, c.byteLength));
+    return [id, h.digest("hex").slice(0, 16)];
+  }));
   const settings = { from: opts.from ?? 0, to: opts.to ?? null, sampleRate: opts.sampleRate ?? 48000, format: opts.format ?? "f32", tail: opts.tailSeconds ?? 2, quality: opts.quality ?? "hq" };
-  return createHash("sha256").update(JSON.stringify({ engine: ENGINE_VERSION, music, modules, settings })).digest("hex");
+  return createHash("sha256").update(JSON.stringify({ engine: ENGINE_VERSION, music, modules, ...(Object.keys(samples).length ? { samples } : {}), settings })).digest("hex");
 }
 
 /** Render beats [from, to) (+ tail) to a WAV file. Returns what was written. */
@@ -55,7 +64,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   const from = opts.from ?? 0, to = opts.to ?? u.endBeat;
   if (!(to > from)) throw new Error("Nothing to render: the song has no blocks in that range.");
   const compiled = compileSong(linear, installedModules(), { quality: opts.quality ?? "hq" });
-  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types) }, sampleRate);
+  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear)) }, sampleRate);
   const frame = (beat: number) => Math.round(secondsAt(linear.tempo, beat) * sampleRate);
   const start = frame(from);
   const end = frame(to) + Math.round((opts.tailSeconds ?? 2) * sampleRate);

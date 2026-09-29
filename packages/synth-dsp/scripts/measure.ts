@@ -32,7 +32,7 @@ export type Cpu = {
 
 export type MeasureOptions = { seconds?: number; reps?: number; voices?: number };
 
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+export const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 
 export const deviceNote = () => process.env.STUDIO_DEVICE ?? `${process.arch === "arm64" ? "arm64 phone" : process.arch}, Node ${process.versions.node.split(".")[0]}`;
 
@@ -47,7 +47,7 @@ function load(dir: string, type: string): ModuleCode & { instrument: boolean; vo
 }
 
 /** A warmed-up core; the returned function renders `seconds` more and gives the wall time in ms. */
-function runner(program: Program, events: EngineEvent[]) {
+export function runner(program: Program, events: EngineEvent[]) {
   const core = new EngineCore(program, SR);
   core.push(events);
   const out = [new Float32Array(CHUNK), new Float32Array(CHUNK)];

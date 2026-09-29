@@ -3,6 +3,7 @@
 // exactly as the Worker and the AudioWorklet do.
 import { compileSong, paramsDropped, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
+import type { SampleData } from "../engine/sampler.ts";
 import { songEvents } from "../engine/events.ts";
 import type { Song } from "../schema/song.ts";
 import { beatAt, secondsAt } from "../time.ts";
@@ -18,6 +19,8 @@ const liveKey = (key: string, param: string) => `${key}\u0000${param}`;
 
 export type RenderAheadInit = {
   song: Song; modules: Record<string, ModuleCode>; infos: Map<string, ModuleInfo>; sampleRate: number; chunk?: number;
+  /** Decoded samples by asset id for the Drum Kit's pads (never part of the song); more arrive with `addSamples`. */
+  samples?: Record<string, SampleData>;
   /** The adaptive ahead floor (ahead.ts): defaults 200 ms minimum, up to what the ring holds. */
   floor?: Partial<AheadFloorOptions>;
   /** Clock in ms for the floor policy; performance.now by default (tests pass a fake). */
@@ -42,6 +45,7 @@ export class RenderAhead {
   private watched = new Map<number, { key: string; name: string }>();
   private meterChunk = 0;
   private stripCols: Record<string, number> = {};
+  private samples: Record<string, SampleData> = {};
   private seenSeq: Int32Array;
   private floor: AheadFloor;
   private clock: () => number;
@@ -50,6 +54,7 @@ export class RenderAhead {
 
   constructor(private v: Views, private init: RenderAheadInit) {
     this.chunk = init.chunk ?? 512;
+    this.samples = { ...init.samples };
     this.buf = [new Float32Array(this.chunk), new Float32Array(this.chunk)];
     this.seenSeq = new Int32Array(v.paramSeq.length);
     this.clock = init.now ?? (() => performance.now());
@@ -168,8 +173,21 @@ export class RenderAhead {
       this.seek(retimed ? restartBeat(before, song, heard) : heard);
       return { rebuild, restarted: true };
     }
-    this.core = new EngineCore({ ...compiled.program, modules: this.init.modules }, this.init.sampleRate);
+    this.core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
     return { rebuild: !first, restarted: false };
+  }
+
+  /**
+   * Samples that arrived after the engine was built (a pad was given a sample, or a slow download finished).
+   * A Drum Kit that refers to one gets it by a rebuild at the audible position (`atBeat`, playback beats as
+   * for `setSong`), like a change of structure; nothing else is touched. Returns whether a rebuild happened.
+   */
+  addSamples(samples: Record<string, SampleData>, atBeat?: number): boolean {
+    Object.assign(this.samples, samples);
+    const wanted = this.compiled.program.units.some((u) => u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples));
+    if (!wanted) return false;
+    this.seek(atBeat ?? beatAt(this.song.tempo, audibleFrame(this.v) / this.init.sampleRate));
+    return true;
   }
 
   /** Forget remembered values whose unit no longer exists. */
@@ -191,7 +209,7 @@ export class RenderAhead {
 
   /** Start a new epoch at `beat`: fresh engine state with the live values restored; the player drops what it had buffered. */
   seek(beat: number) {
-    this.core = new EngineCore({ ...this.compiled.program, modules: this.init.modules }, this.init.sampleRate);
+    this.core = new EngineCore({ ...this.compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
     this.sentTo = beat;
     this.songFrame = this.frame(beat);
     // Values moved live (or edited in the song since) hold from the first rendered frame, without a glide.
