@@ -13,7 +13,7 @@ import path from "node:path";
 export type Profile = "personal" | "sellable";
 export type Kind = "module" | "dependency" | "pack";
 /** How restrictive a licence is, least first. gpl and agpl fail the sellable profile. */
-export type Family = "permissive" | "lgpl" | "other" | "unknown" | "gpl" | "agpl";
+export type Family = "permissive" | "faust-exception" | "lgpl" | "other" | "unknown" | "gpl" | "agpl";
 
 export type Item = {
   kind: Kind;
@@ -25,15 +25,24 @@ export type Item = {
   usedBy: string[];
 };
 
-const RANK: Record<Family, number> = { permissive: 0, lgpl: 1, other: 2, unknown: 3, gpl: 4, agpl: 5 };
+const RANK: Record<Family, number> = { permissive: 0, "faust-exception": 1, lgpl: 2, other: 3, unknown: 4, gpl: 5, agpl: 6 };
+
+/** A note shown beside a family in the tables. */
+export const FAMILY_NOTE: Partial<Record<Family, string>> = {
+  "faust-exception": "LGPL with the Faust exception: compiled code may be distributed under any licence",
+};
 const FAMILY_BY_RANK = Object.keys(RANK) as Family[];
 
-const PERMISSIVE = /^(MIT(-0)?|ISC|BSD(-\d-Clause(-.+)?)?|Apache([- ]?2(\.0)?)?|0BSD|Unlicense|CC0(-1\.0)?|BlueOak-1\.0\.0|Zlib|Python-2\.0|CC-BY-\d(\.\d)?|WTFPL|Artistic-2\.0|Public Domain|X11|Libpng|OFL-1\.1)$/i;
+const PERMISSIVE = /^(MIT(-0)?|ISC|BSD(-\d-Clause(-.+)?)?|Apache([- ]?2(\.0)?)?|0BSD|Unlicense|CC0(-1\.0)?|BlueOak-1\.0\.0|Zlib|Python-2\.0|CC-BY-\d(\.\d)?|WTFPL|Artistic-2\.0|Public Domain|X11|Libpng|OFL-1\.1|LicenseRef-STK-4\.3)$/i;
+
+/** Faust's own libraries: LGPL with an exception that lets the compiled code ship under any licence. Allowed in the sellable profile. */
+const FAUST_EXCEPTION = /^LicenseRef-LGPL-2\.1-or-later-with-Faust-exception$/i;
 
 /** The family of one plain licence id (no OR/AND). */
 function familyOfId(id: string): Family {
   const s = id.trim().replace(/^\(|\)$/g, "").trim();
   if (s === "" || /^(unknown|unlicensed|none|see license in .*|see licence in .*)$/i.test(s)) return "unknown";
+  if (FAUST_EXCEPTION.test(s)) return "faust-exception";
   if (/AGPL/i.test(s)) return "agpl";
   if (/LGPL/i.test(s)) return "lgpl";
   if (/GPL/i.test(s)) return "gpl";
@@ -192,7 +201,7 @@ function table(rows: Row[]): string[] {
   if (rows.length === 0) return ["  (none)"];
   const name = Math.min(44, Math.max(...rows.map((r) => `${r.name}${r.version ? `@${r.version}` : ""}`.length)));
   const lic = Math.min(36, Math.max(...rows.map((r) => r.licence.length)));
-  return rows.map((r) => `  ${pad(`${r.name}${r.version ? `@${r.version}` : ""}`, name)}  ${pad(r.licence, lic)}  ${r.family}`);
+  return rows.map((r) => `  ${pad(`${r.name}${r.version ? `@${r.version}` : ""}`, name)}  ${pad(r.licence, lic)}  ${r.family}${FAMILY_NOTE[r.family] === undefined ? "" : ` (${FAMILY_NOTE[r.family]})`}`);
 }
 
 /** A readable report. Dependencies are summarised by licence; only the ones that are not plainly permissive are listed, unless `all`. */

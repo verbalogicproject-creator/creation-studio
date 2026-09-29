@@ -6,6 +6,24 @@ import { audit, classify, collectItems, formatReport, runAudit, type Item } from
 
 const item = (over: Partial<Item> & Pick<Item, "name" | "licence">): Item => ({ kind: "dependency", usedBy: ["apps/web"], ...over });
 
+describe("Faust licences", () => {
+  it("STK-4.3 is permissive; the Faust exception is its own class, allowed in sellable and shown with a note", () => {
+    const items: Item[] = [
+      { kind: "module", name: "a", licence: "LicenseRef-STK-4.3", usedBy: ["x"] },
+      { kind: "module", name: "b", licence: "LicenseRef-LGPL-2.1-or-later-with-Faust-exception", usedBy: ["x"] },
+      { kind: "module", name: "c", licence: "unknown", usedBy: ["x"] },
+      { kind: "module", name: "d", licence: "GPL-3.0-only", usedBy: ["x"] },
+    ];
+    const r = audit(items, "sellable");
+    expect(r.failures.map((f) => f.name)).toEqual(["d"]);
+    expect(r.warnings.map((f) => f.name)).toEqual(["c"]);
+    expect(formatReport(r)).toContain("compiled code may be distributed under any licence");
+    const ok = audit(items.slice(0, 2), "sellable");
+    expect(ok.ok).toBe(true);
+    expect(ok.warnings).toEqual([]);
+  });
+});
+
 describe("classify", () => {
   it("knows the families", () => {
     expect(classify("MIT")).toBe("permissive");
@@ -15,6 +33,8 @@ describe("classify", () => {
     expect(classify("GPL-3.0-only")).toBe("gpl");
     expect(classify("AGPL-3.0")).toBe("agpl");
     expect(classify("MPL-2.0")).toBe("other");
+    expect(classify("LicenseRef-STK-4.3")).toBe("permissive");
+    expect(classify("LicenseRef-LGPL-2.1-or-later-with-Faust-exception")).toBe("faust-exception");
     expect(classify("unknown")).toBe("unknown");
     expect(classify(undefined)).toBe("unknown");
     expect(classify("SEE LICENSE IN LICENSE.md")).toBe("unknown");
