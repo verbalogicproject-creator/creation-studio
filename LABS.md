@@ -164,3 +164,19 @@ Findings from real calls (2026-09-28), not from the docs. Each one changed the d
   2. "Touch" shortens the ahead buffer to 100 ms, which is too tight for this phone.
   
   Fix: `si.smoo` on continuous parameters, and a minimum of about 200 ms ahead on the phone.
+
+## 23. Click-free parameters: glides, and envelopes that integrate (task A1, 2026-09-29)
+
+- **Found:** the crackle on the phone had two sources in the DSP.
+  1. Parameters arrived as steps.
+  2. The library envelopes (`en.adsr`, `en.ar`) compute their level from the time since the note started. Changing an attack, decay or sustain while a note sounds makes the level **jump**: up to 500× the sound's own steepest slope in our test. This is very likely the "kick decay crackles" report.
+- **Did:**
+  - Continuous parameters glide with a one-pole (10 ms; 15 ms for the reverb's wet and level). The glide **jumps to its target when a note starts**, so a fresh or sleeping voice doesn't fade in from a stale value, and notes still start on their exact frame.
+  - The envelopes were replaced by **integrating** ones (`adsrI`, `arI`): a changed time only changes the slope from that moment. For constant settings the shape is the same (the golden render differs by −70 dB).
+- **Cost, measured in pairs on the phone:** PsyBass Moog +5 to +10%, PsyBass TPT +3 to +8%, Kick −6 to −8%, Zita 0 to +4%.
+  - A naive version cost 17–27%.
+  - The biggest single saving: with a gliding resonance, the library's `k^2` became a JavaScript `pow()` call per sample and voice. Writing `k*k` gives the same number.
+  - Short benchmark runs (2–4 s) mislead badly on this phone; only paired ratios from 10 s runs are trustworthy.
+- **Render-ahead floor:** the target is now `max(what the UI asks, an adaptive floor)`. The floor starts at 200 ms, rises 100 ms per burst of dropouts, and falls 100 ms after each 10 s without one. The player restarts only on a real cushion.
+- **Checked in Chrome (headless, Synth tab):** 180 control moves in 6 s while playing: 0 dropouts, 405 ms buffered, no errors. The phone check by ear is the gate.
+

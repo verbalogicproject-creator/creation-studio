@@ -22,6 +22,7 @@ Creation Studio (`~/projects/creation-studio`, S0–S8 done and pushed) makes mu
 | FL Studio | **Standalone DAW first**, with the foundation laid for companion and plugin: one `.dsp` per module (Faust → WASM now, → CLAP/VST3 later), the command API as the contract, a MIDI/WAV/tempo hand-off |
 | Licence | **Personal and GPL-friendly now, sellable later by switch.** See **The licence switch** |
 | Devices | **Phone = sketch pad, PC = studio.** One song format. PC-only power features run as an optional local analysis service |
+| Profiles | **Lite on the phone, Full on the PC**, one codebase (decided 2026-09-29, late). See **Two profiles** |
 | PC environment | **Windows + WSL2.** FL Studio, the sound card and the MIDI keyboard run in Windows. The studio server, Claude Code and the Python/GPU stack run in WSL2. The studio's UI and audio run in Chrome on Windows against `localhost` |
 | Features brought forward | Sing an idea; Lyria stems + grid fit (PC); draw automation + Morph pad; Claude drives the studio (secure bridge) |
 | New ideas that joined the plan | Harmony lane + Pattern Players; Sound match; FL hand-off pack; a local generator on the PC (experiment with a go/no-go test) |
@@ -47,14 +48,39 @@ Creation Studio (`~/projects/creation-studio`, S0–S8 done and pushed) makes mu
 
 Research: `research/research-engine-stack.md`, `research-ui-samples.md`, `research-lyria-hybrid.md`, `research-sag-synth.md`.
 
+## Two profiles: Lite (phone) and Full (PC)
+
+One app and one song format. A profile is a list of modules plus limits, chosen from the measured cost of each module. A song made in Lite opens in Full unchanged. A heavy song from Full opens in Lite with its heavy tracks frozen.
+
+| Area | **Lite** (Android phone) | **Full** (PC) adds |
+|---|---|---|
+| Drums | Kick (synth). **Drum Kit** (samples): snare, hats, cymbals, free pads | More kits, Hats/Perc synthesis |
+| Bass | Psy Bass | |
+| Synths | **Lite Synth** on 1–2 tracks: 2 oscillators, filter, AHDSR, one LFO, 6 voices | Poly Synth (supersaw/FM), more voices |
+| Lyria | Generate with the price shown; the take as an audio track; fit to tempo | Stems and grid fit with local AI; a local generator |
+| Per track | Volume, pan, mute, solo, 3-band EQ, reverb send, delay send, kick duck | The full mixer: groups, 8 insert slots, parametric EQ, compressor |
+| Shared | One reverb, one delay, a limiter on the master | More effects |
+| Editing | Piano roll, **drum step grid**, playlist, draw automation | Patch canvas, modulation matrix, Morph pad |
+| Playing | On-screen keys, a USB MIDI keyboard, Sing an idea | XY pad, arpeggiator, MIDI learn |
+| Safety | CPU meter, voice limits, Freeze for a track | Parallel render Workers |
+| Out | WAV/MP3, MIDI, the FL hand-off pack | CLAP/VST3 plugins, the FL bridge |
+
+**Why Lite fits the phone** (estimate from the measured costs, LABS §21 and §23): drums about 7% of one fast core, bass 4%, two synth tracks up to 24%, shared effects and EQs 7%, a Lyria audio track 1%: about **42%** in total. The phone played a test at about 60% well. The synth figure is an estimate until the Lite Synth exists.
+
+**Known limits of Lite:** dense pads with long tails will reach the ceiling (Freeze is the answer), and Android can pause the render Worker for a moment.
+
+**Later, a fuller phone version:** the phone as hands and ears, with the PC as its engine room (insight E5).
+
+**Lite = the end of phases P2 and P3. Full = phases P4 and P5.**
+
 ## Order, and why
 
 1. **Safety and contracts first** (done: S0, M2a, most of M2b). The spending and privacy rules hold, and song time, automation, commands, the module ABI and the transport are fixed before the UI depends on them.
 2. **P1 Foundation.** Fix the crackle, build the design primitives and the Synth tab shell, and give Claude a secure way to drive the running page. Every later task is tested through these.
-3. **P2 First result: psy kick + rolling bass.** A vertical slice through engine, mixer, playlist and export, with a lean module set. It ends with a song that opens in FL Studio.
-4. **P3 Hybrid.** Lyria takes on the grid, stems as lanes, Sing an idea, the harmony lane and Pattern Players.
-5. **P4 Expression.** Draw automation, the Morph pad, modulators, the patch canvas and live input.
-6. **P5 FL and PC power.** Our synths as FL plugins, Sound match, and the local generator.
+3. **P2 Lite core.** Drums, bass, a synth, the keys, the editors and export. It ends with a track made on the phone that opens in FL Studio.
+4. **P3 Lite complete.** Lyria takes on the grid, Sing an idea, Freeze, the harmony lane and Pattern Players.
+5. **P4 Full: expression.** Draw automation in full, the Morph pad, modulators, the patch canvas, the full mixer.
+6. **P5 Full: FL and PC power.** Our synths as FL plugins, Sound match, and the local generator.
 
 ## Architecture
 
@@ -278,12 +304,12 @@ Each task is one worker run. The order inside a phase is top to bottom. The A an
 
 | Phase | Worker A (engine, sound) | Worker B (app, UI) | Gate (user tests only where marked 🎧) |
 |---|---|---|---|
-| **P1 Foundation** | **A1** Crackle fix: `si.smoo`-style smoothing on continuous parameters in the three `.dsp` files; ahead buffer floor of ~200 ms on the phone, adaptive by measured underruns. **A1b** Transport follow-ups found in the B1 review: a seek keeps the live parameter values; an edit of a value is not a graph change (no rebuild while playing); a race-free `bind`; duck events computed from the window, not from beat 0; `transport.position()` documented as playback time (the app maps it with `songPosition`). **A2** DSP build records per module: WASM imports, measured CPU, latency, parameters and **licence** into `descriptor.json`; fails on unlisted per-sample JS math imports; confirms the licence of Zita/Dattorro | **B1** Design tokens (`--cs-*` mapped onto `styles.css`) and the four primitives **Key, Tape, Knob, Fader** from Claude's design, with `data-ctl` ids; Synth tab shell, transport bar (position, BPM, CPU, LOST, Panic), **Dev panel** (ring fill, underruns, worker stall, command log, revisions); Wake Lock while playing (**H**); the app becomes cross-origin isolated. Uses zustand. **B2** `/api/songs` routes on the atomic store; `Envelope.source`; secure dev bridge `/api/dev/bridge` + MCP `synth_live_*` tools; `studio licence-audit` | 🎧 Sliders move without crackle on the phone. Claude plays, seeks and edits the running page through the bridge. No spend verb is reachable from the bridge |
-| **P2 First result** | **A3** Kick v2 (short default decay, click, clipper), PsyBass v2 (Moog/TPT switch with resonance gain compensation, **slide**, sub oscillator), Ducker, parametric EQ, limiter (MIT design). Golden tests per module. **A4** Automation-clip and macro playback in the engine (ramps at the render cursor) | **B3** Rack + Psy Bass and Kick panels (envelope editor, note name beside Hz, preset A/B). **B4** Mixer (strips, sends, groups, **MONO/DIM**, duck curve + gain-reduction readout). **B5** Playlist, piano roll (slide flag, quantise strength), step grid, pattern search/filter. **B6** Export sheet, release report, **FL hand-off pack** (stems per channel, MIDI per part, tempo map, key, report; adds fflate), provenance check on export; autosave, versions and the crash draft in the UI | 🎧 **First result:** a psy kick/bass song is made, saved, reloaded, exported, and opens in FL Studio with the right tempo |
-| **PC day** (floating, when the PC arrives) | **A-PC** WSL2 setup script; Python stack with uv (beat_this, stem separation with an MIT checkpoint, SwiftF0); parallel test config; re-measure CPU and latency | **B-PC** FL MCP side experiment (MIT server, loopMIDI, read-only tools first); findings into LABS | Studio runs on the PC from the same repo and data; a written list of what FL control can and can't do |
-| **P3 Hybrid** | **A5** Audio Player unit, bounded asset service, live stretch (signalsmith-stretch), loopback latency calibration (**G**). **A6** PC analysis service: beats + downbeats, stems, chords; results cached by content hash. **A7** **Pattern Players** in `src/events/` (bass, arp, chords; seeded; follow the harmony lane and sections) | **B7** Lyria blocks: generate with price chip, fit to grid (downbeat correction), stems as lanes. **B8** **Sing an idea** UI on the Sol-3 core (record, trace, review, use as). **B9** Harmony lane UI; Lyria prompts read key and chords | 🎧 **Second result:** a Lyria texture plays in time over the psy bass; its stems are lanes (PC). Sing an idea works on the phone; no voice leaves the device |
-| **P4 Expression** | **A8** Modulators (LFO, envelope, macro) and Morph support (blend of four parameter sets, glide over a musical length). Live input on the audio-thread engine, mixed with render-ahead in a small final stage (F07) | **B10** Automation editor (points, tension, pencil, **shape stamps**) and **Morph pad** with Ride. **B11** Patch canvas (adds @xyflow/react; tap two ports to connect; cable-type filter). **B11b** Input: on-screen keys, Web MIDI (USB and Bluetooth tested separately), XY pad, arpeggiator, recording into a pattern | 🎧 **Third result:** draw a cutoff sweep; morph between four sounds and record it; patch a macro to three targets |
-| **P5 FL and PC power** | **A9** Faust → CLAP and VST3 builds of Kick and PsyBass (same `.dsp`). **A10** **Sound match** (search over a patch's parameters against a reference; go/no-go on three references). **A11** **Local generator** experiment (go/no-go: useful risers/textures on the RTX 3060) | **B12** FL bridge: map our commands to FL through the MCP server where the API allows. **B13** Sound match and local generator UI (only if their go/no-go passed) | 🎧 Our Psy Bass loads as a plugin in FL. Go/no-go results decide what ships |
+| **P1 Foundation** | **A1** ✅ Crackle fix: parameter glides, integrating envelopes, the adaptive buffer floor (done 2026-09-29, LABS §23). **A1b** Transport follow-ups found in the B1 review: a seek keeps the live parameter values; an edit of a value is not a graph change (no rebuild while playing); a race-free `bind`; duck events computed from the window, not from beat 0. **A2** The DSP build records per module: WASM imports, measured CPU, latency, parameters and **licence** into `descriptor.json`; it fails on unlisted per-sample JS math imports; it confirms the licence of Zita | **B1** ✅ Design tokens, the primitives Key, Tape, Knob and Fader, the Synth tab shell with transport bar, a minimal Rack, undo and redo, the Dev panel, Wake Lock; the app is cross-origin isolated (done 2026-09-29). **B2** `/api/songs` routes on the atomic store; `Envelope.source`; the secure dev bridge `/api/dev/bridge` + MCP `synth_live_*` tools; `studio licence-audit` | 🎧 Sliders move without crackle on the phone. Claude plays, seeks and edits the running page through the bridge. No spend verb is reachable from the bridge |
+| **P2 Lite core** | **A3** Kick v2 (short default decay, click, clipper), PsyBass v2 (Moog/TPT switch with resonance gain compensation, **slide**, sub oscillator), Ducker, 3-band EQ, limiter, one shared reverb and one shared delay as sends. Golden tests per module. **A3b** **Drum Kit**: a sample player in the engine (8 pads; tune, decay, filter, level, pan; choke groups), with a built-in free kit whose licence is recorded per sample. **A3c** **Lite Synth**: 2 oscillators, filter, AHDSR, one LFO (to cutoff, pitch or volume), 6 voices. **A3d** **Live input**: the instrument being played runs on the audio thread and is mixed with the render-ahead output, so keys answer at once (F07). **A4** Automation-clip and macro playback in the engine; voice limits | **B3** Rack and instrument panels: Psy Bass, Kick, Drum Kit, Lite Synth (envelope editor, note name beside Hz, preset A/B, the sample picker). **B4** Lite mixer: one strip at a time, the Track FX sheet (3-band EQ, reverb and delay sends, duck with a gain-reduction readout), **MONO/DIM** on the master. **B5** Playlist, piano roll (slide flag, quantise strength), **drum step grid**, **on-screen keys** with recording into a pattern, pattern search and filter. **B6** Export sheet, release report, **FL hand-off pack** (stems per channel, MIDI per part, tempo map, key, report; adds fflate), provenance check on export; autosave, versions and the crash draft in the UI | 🎧 **First result:** a track with drums, bass and a synth line, made on the phone, saved, reloaded, exported, and opened in FL Studio with the right tempo |
+| **PC day** (floating, when the PC arrives) | **A-PC** WSL2 setup script; Python stack with uv (beat_this, stem separation with an MIT checkpoint, SwiftF0); parallel test config; re-measure CPU and latency | **B-PC** FL MCP side experiment (MIT server, loopMIDI, read-only tools first); findings into LABS | The studio runs on the PC from the same repo and data; a written list of what FL control can and can't do |
+| **P3 Lite complete** | **A5** Audio Player unit, bounded asset service, stretch to the tempo (signalsmith-stretch live on the PC; a cached ffmpeg stretch on the phone), **Freeze** for a track, loopback latency calibration (**G**). **A6** PC analysis service: beats and downbeats, stems, chords; results cached by content hash. **A7** **Pattern Players** in `src/events/` (bass, arp, chords; seeded; they follow the harmony lane and the sections) | **B7** Lyria blocks: generate with the price chip, fit to the grid (downbeat correction), stems as lanes (PC). **B8** **Sing an idea** UI on the Sol-3 core (record, trace, review, use as). **B9** Harmony lane UI; Lyria prompts read the key and chords; frozen-track states | 🎧 **Second result, and Lite is complete:** a Lyria texture plays in time over the track; Sing an idea works on the phone and no voice leaves the device; a frozen track plays as audio |
+| **P4 Full: expression** | **A8** Modulators (LFO, envelope, macro) and Morph support (a blend of four parameter sets, a glide over a musical length). Compressor, parametric EQ | **B10** Automation editor (points, tension, pencil, **shape stamps**) and the **Morph pad** with Ride. **B11** Patch canvas (adds @xyflow/react; tap two ports to connect; cable-type filter). **B4b** The full mixer: groups, 8 insert slots, landscape and desktop layouts. **B11b** Input: Web MIDI learn, XY pad, arpeggiator | 🎧 **Third result:** draw a cutoff sweep; morph between four sounds and record it; patch a macro to three targets |
+| **P5 Full: FL and PC power** | **A9** Faust → CLAP and VST3 builds of Kick and PsyBass (the same `.dsp`). **A10** **Sound match** (a search over a patch's parameters against a reference; go/no-go on three references). **A11** **Local generator** experiment (go/no-go: useful risers and textures on the RTX 3060) | **B12** FL bridge: map our commands to FL through the MCP server where the API allows. **B13** Sound match and local generator UI (only if their go/no-go passed) | 🎧 Our Psy Bass loads as a plugin in FL. The go/no-go results decide what ships |
 
 Roadmap items that are not scheduled here stay in the **Roadmap** below (R1 mix assistant, R2 AI producer, R3–R8, R10 extra cloud generators).
 
@@ -301,17 +327,17 @@ The M-numbers stay as references (the review checklist at the end uses them).
 | Milestone | Status, or where it lands now |
 |---|---|
 | M0, M1, S0, M2a | Done |
-| M2b Engine hardening | Done, except: the build measuring CPU and imports (**A2**), loopback calibration (**A5**), and the live-input final stage (**A8**) |
-| M3 Lean DSP | **A1** (smoothing), **A3** (modules). The filter A/B and low-end fixtures are done (Sol-4) |
+| M2b Engine hardening | Done, except: the transport follow-ups (**A1b**), the build measuring CPU and imports (**A2**), the live-input stage (**A3d**), and loopback calibration (**A5**) |
+| M3 Lean DSP | **A1** (done), **A3**, **A3b**, **A3c**. The filter A/B and low-end fixtures are done (Sol-4) |
 | M4 Synth tab | **B1**, **B2**, **B3** |
-| M5 Mixer | **B4** (the engine side is done in the compiler) |
+| M5 Mixer | **B4** (Lite), **B4b** (Full). The engine side is done in the compiler |
 | M6 Playlist, piano roll, step grid | **B5** |
 | M7 Export + save | **B6** (the backends are done: Sol-1, `render.ts`, `store.ts`) |
 | M8 Lyria + synth | **A5**, **A6**, **B7** |
 | M8b Sing an idea | **B8** (the core is done: Sol-3) |
-| M9 Input | **A8**, **B11b** |
+| M9 Input | **A3d** (live input), **B5** (on-screen keys), **B11b** (Web MIDI learn, XY pad, arpeggiator) |
 | M10 Patch canvas + macros | **A8**, **B11** |
-| M11 Expansion | After P5, driven by profiling: more effects, Poly Synth, Hats, Sampler, Freeze and auto-freeze (**F**), Worker partitioning |
+| M11 Expansion | The Drum Kit and the Lite Synth moved to P2, and Freeze to P3, because Lite needs them. The rest comes after P5, driven by profiling: more effects, Poly Synth, Hats synthesis, auto-freeze (**F**), Worker partitioning |
 | M12 Docs + samples | The coordinator keeps the docs current after every merge; the CC0 sample packs come with the Sampler |
 
 **Memory rules (phone):**
