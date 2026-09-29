@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node --max-old-space-size=512 --import tsx scripts/build.ts"
+    "build": "node --max-old-space-size=512 --import tsx scripts/build.ts",
+    "audition:filter": "node --max-old-space-size=512 --import tsx scripts/audition-filter.ts",
+    "audition:lowend": "node --max-old-space-size=512 --import tsx scripts/audition-lowend.ts"
   },
   "devDependencies": {
     "@grame/faustwasm": "0.18.5",
