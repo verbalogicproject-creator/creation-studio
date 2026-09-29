@@ -1,5 +1,6 @@
-// The Synth tab's state: one Song, plus its undo history and the command log. The song lives in
-// memory for now; task B2 connects it to /api/songs.
+// The Synth tab's state: one Song, plus its undo history and the command log. The song is applied
+// here first (the page never waits for the server to hear a note change), and every committed edit
+// is also queued in `pending` as a command envelope; sync.ts sends them to /api/songs in order.
 //
 // Every edit goes through applyEnvelope, the same path the CLI, MCP and AI proposals use. The
 // result's `inverse` is kept for undo; undoing sends that inverse through applyEnvelope too, and
@@ -14,6 +15,7 @@
 import {
   applyEnvelope,
   type Command,
+  type EnvelopeInput,
   type Primitive,
   type Song,
 } from "@creation-studio/synth";
@@ -23,12 +25,16 @@ import { clamp } from "./controls/logic.ts";
 import { VOLUME_DB, headNode } from "./params.ts";
 import { psyTemplate } from "./template.ts";
 
-export type EditSource = "ui" | "undo" | "redo";
+/** Where an edit came from, for the Dev panel's log. On the wire, undo and redo are "ui" and an agent's edit is "agent". */
+export type EditSource = "ui" | "undo" | "redo" | "agent";
+
+/** A command envelope as it is queued for the server: everything applyEnvelope needs, source included. */
+export type PendingEnvelope = EnvelopeInput & { baseRevision: number; idempotencyKey: string; label?: string; source: "ui" | "agent" };
 
 /** What it takes to undo (or redo) one edit: the commands to send, and its label. */
 export type HistoryEntry = { label: string; commands: Primitive[] };
 
-/** One line of the command log. The envelope has no `source` field yet, so it is kept beside the entry. */
+/** One line of the command log. */
 export type LogEntry = { seq: number; at: number; source: EditSource; label: string; changes: number; revision: number; key: string };
 
 export type EditorState = {
@@ -39,8 +45,16 @@ export type EditorState = {
   log: LogEntry[];
   /** The revision last written to the server; null while the song only exists in memory. */
   savedRevision: number | null;
+  /** A send is in flight. */
   saving: boolean;
+  /** The last send failed (network or server error); it is retried with backoff. */
   saveFailed: boolean;
+  /** "server": edits are queued for /api/songs. "memory": the song lives only in this page (no server, or it failed). */
+  sync: "server" | "memory";
+  /** Envelopes committed here that the server has not acknowledged yet, oldest first. */
+  pending: PendingEnvelope[];
+  /** A short plain sentence for the user: working offline, or the song was reloaded after a conflict. */
+  notice: string | undefined;
   /** Plain-language reason the last edit was refused, if it was. */
   error: string | undefined;
   nextSeq: number;
@@ -56,22 +70,33 @@ export const defaultUid = (): string => `ui-${globalThis.crypto?.randomUUID?.() 
 const defaultEnv: Env = { now: () => Date.now(), uid: defaultUid };
 
 export function initialEditor(song: Song): EditorState {
-  return { song, undoStack: [], redoStack: [], log: [], savedRevision: null, saving: false, saveFailed: false, error: undefined, nextSeq: 1 };
+  return { song, undoStack: [], redoStack: [], log: [], savedRevision: null, saving: false, saveFailed: false, sync: "memory", pending: [], notice: undefined, error: undefined, nextSeq: 1 };
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 type Applied = { state: EditorState; inverse: Primitive[] | undefined };
 
+/** An outside envelope (an agent's) carries its own base revision and idempotency key. */
+type Given = { baseRevision: number; idempotencyKey: string };
+
 /** Apply one batch at the song's current revision and log it. On refusal the state is unchanged apart from `error`. */
-function apply(state: EditorState, commands: Command[], label: string, source: EditSource, env: Env): Applied {
-  const key = env.uid();
+function apply(state: EditorState, commands: Command[], label: string, source: EditSource, env: Env, given?: Given): Applied {
+  const key = given?.idempotencyKey ?? env.uid();
+  const envelope: PendingEnvelope = { baseRevision: given?.baseRevision ?? state.song.revision, idempotencyKey: key, commands, label, source: source === "agent" ? "agent" : "ui" };
   try {
-    const result = applyEnvelope(state.song, { baseRevision: state.song.revision, idempotencyKey: key, commands, label });
+    const result = applyEnvelope(state.song, envelope);
     const entry: LogEntry = { seq: state.nextSeq, at: env.now(), source, label, changes: result.changes.length, revision: result.revision, key };
     return {
       inverse: result.inverse,
-      state: { ...state, song: result.song, error: undefined, nextSeq: state.nextSeq + 1, log: [...state.log, entry].slice(-LOG_LIMIT) },
+      state: {
+        ...state,
+        song: result.song,
+        error: undefined,
+        nextSeq: state.nextSeq + 1,
+        log: [...state.log, entry].slice(-LOG_LIMIT),
+        pending: state.sync === "server" ? [...state.pending, envelope] : state.pending,
+      },
     };
   } catch (e) {
     return { inverse: undefined, state: { ...state, error: messageOf(e) } };
@@ -79,8 +104,9 @@ function apply(state: EditorState, commands: Command[], label: string, source: E
 }
 
 /** A new edit from the UI: pushes an undo step and clears the redo stack. */
-export function commitEdit(state: EditorState, edit: { label: string; commands: Command[]; source?: EditSource }, env: Env = defaultEnv): EditorState {
-  const { state: next, inverse } = apply(state, edit.commands, edit.label, edit.source ?? "ui", env);
+export function commitEdit(state: EditorState, edit: { label: string; commands: Command[]; source?: EditSource } & Partial<Given>, env: Env = defaultEnv): EditorState {
+  const given = edit.baseRevision !== undefined && edit.idempotencyKey !== undefined ? { baseRevision: edit.baseRevision, idempotencyKey: edit.idempotencyKey } : undefined;
+  const { state: next, inverse } = apply(state, edit.commands, edit.label, edit.source ?? "ui", env, given);
   if (inverse === undefined) return next;
   return { ...next, undoStack: [...next.undoStack, { label: edit.label, commands: inverse }].slice(-HISTORY_LIMIT), redoStack: [] };
 }
@@ -126,10 +152,11 @@ export const tempoCommand = (bpm: number): Command => ({ op: "set", field: "temp
 
 // ---------- the save badge ----------
 
-export type SaveBadge = { kind: "saved" | "unsaved" | "saving" | "failed"; text: string };
+export type SaveBadge = { kind: "saved" | "unsaved" | "saving"; text: string };
 
+/** `saved rN` when the server has the latest, `saving…` while a send is in flight, `unsaved` otherwise (including after a failed send, which is retried). */
 export function saveBadge(s: Pick<EditorState, "song" | "savedRevision" | "saving" | "saveFailed">): SaveBadge {
-  if (s.saveFailed) return { kind: "failed", text: "not saved · retry" };
+  if (s.saveFailed) return { kind: "unsaved", text: `unsaved · r${s.song.revision} · retrying` };
   if (s.saving) return { kind: "saving", text: "saving…" };
   if (s.savedRevision === s.song.revision) return { kind: "saved", text: `saved r${s.song.revision}` };
   return { kind: "unsaved", text: `unsaved · r${s.song.revision}` };
@@ -150,9 +177,20 @@ export type SynthActions = {
   undo: () => boolean;
   redo: () => boolean;
   clearError: () => void;
-  /** For task B2: the server saved this revision. */
+  /**
+   * An envelope from outside the UI (an agent, through the bridge): applied here exactly as a UI edit is
+   * (undoable, queued for the server), but with its own base revision and key. A stale base is refused.
+   */
+  commitEnvelope: (envelope: { baseRevision: number; idempotencyKey: string; commands: Command[]; label?: string }, source: "agent") => { ok: true; revision: number; changes: number } | { ok: false; error: string };
+  /** The server has this envelope: drop it from the queue and remember the revision. */
+  acknowledge: (key: string, revision: number) => void;
   markSaved: (revision: number) => void;
   setSaving: (saving: boolean, failed?: boolean) => void;
+  /** Replace the song with the server's copy (first load, or after a conflict). History and the queue start over. */
+  loadSong: (song: Song, opts: { sync: "server" | "memory"; notice?: string }) => void;
+  /** Stay on the in-memory song and say why. */
+  goMemory: (notice: string) => void;
+  setNotice: (notice: string | undefined) => void;
 };
 export type SynthState = EditorState & SynthActions;
 export type SynthStore = StoreApi<SynthState>;
@@ -212,8 +250,31 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
       undo: () => run((s) => undoStep(s, e)),
       redo: () => run((s) => redoStep(s, e)),
       clearError: () => set({ error: undefined }),
+      commitEnvelope: (envelope, source) => {
+        const before = get();
+        const next = commitEdit(before, { label: envelope.label ?? "Agent edit", commands: envelope.commands, source, baseRevision: envelope.baseRevision, idempotencyKey: envelope.idempotencyKey }, e);
+        set(next);
+        if (next.song === before.song) return { ok: false, error: next.error ?? "The edit was refused." };
+        return { ok: true, revision: next.song.revision, changes: next.log.at(-1)?.changes ?? 0 };
+      },
+      acknowledge: (key, revision) =>
+        set((s) => {
+          const pending = s.pending[0]?.idempotencyKey === key ? s.pending.slice(1) : s.pending;
+          return { pending, savedRevision: revision, saving: pending.length > 0 && s.saving, saveFailed: false };
+        }),
       markSaved: (revision) => set({ savedRevision: revision, saving: false, saveFailed: false }),
       setSaving: (saving, failed = false) => set({ saving, saveFailed: failed }),
+      loadSong: (song, opts) =>
+        set((s) => ({
+          ...initialEditor(song),
+          log: s.log,
+          nextSeq: s.nextSeq,
+          sync: opts.sync,
+          savedRevision: opts.sync === "server" ? song.revision : null,
+          notice: opts.notice,
+        })),
+      goMemory: (notice) => set({ sync: "memory", pending: [], saving: false, saveFailed: false, savedRevision: null, notice }),
+      setNotice: (notice) => set({ notice }),
     };
   });
 }

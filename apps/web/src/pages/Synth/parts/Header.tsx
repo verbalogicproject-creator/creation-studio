@@ -1,8 +1,9 @@
 // The Synth tab's header: back to the studio, the project name on tape, undo and redo, the
 // revision badge, and the small Dev key.
-import { IconBack, IconCheck, IconDev, IconRedo, IconUndo, IconWarn } from "../controls/icons.tsx";
+import { IconBack, IconCheck, IconDev, IconRedo, IconUndo } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
+import { useBridge } from "../bridge-client.ts";
 import { saveBadge, synthStore, useSynth } from "../store.ts";
 
 function RevisionBadge() {
@@ -12,8 +13,20 @@ function RevisionBadge() {
     <span className={`cs-rev cs-rev--${kind}`} data-ctl="header.revision" role="status">
       {kind === "saved" && <IconCheck />}
       {kind === "unsaved" && <i className="cs-rev__ring" aria-hidden="true" />}
-      {kind === "failed" && <IconWarn />}
       <span>{text}</span>
+    </span>
+  );
+}
+
+/** Visible whenever "Allow agent control" is on: an agent can drive this tab. */
+function AgentIndicator() {
+  const enabled = useBridge((s) => s.enabled);
+  const connected = useBridge((s) => s.connected);
+  if (!enabled) return null;
+  return (
+    <span className={`cs-agent${connected ? " is-live" : ""}`} data-ctl="header.agent" role="status" title="An agent may play, seek and edit this tab. Switch it off in the Dev panel.">
+      <i className="cs-agent__lamp" aria-hidden="true" />
+      <span>{connected ? "Agent on" : "Agent…"}</span>
     </span>
   );
 }
@@ -33,6 +46,7 @@ export function Header({ onBack, onDev }: { onBack: () => void; onDev?: () => vo
       </span>
       <Key ctl="header.undo" variant="ghost" square ariaLabel="Undo" title="Undo" icon={<IconUndo />} disabled={!canUndo} onClick={() => synthStore.getState().undo()} />
       <Key ctl="header.redo" variant="ghost" square ariaLabel="Redo" title="Redo" icon={<IconRedo />} disabled={!canRedo} onClick={() => synthStore.getState().redo()} />
+      <AgentIndicator />
       <RevisionBadge />
       {onDev !== undefined && <Key ctl="header.dev" variant="ghost" square ariaLabel="Developer panel" title="Developer panel" icon={<IconDev />} onClick={onDev} />}
     </header>

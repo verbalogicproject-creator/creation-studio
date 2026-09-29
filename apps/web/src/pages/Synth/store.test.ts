@@ -295,14 +295,14 @@ describe("what the engine needs to know", () => {
 });
 
 describe("the revision badge", () => {
-  it("says saved, unsaved, saving or not saved", () => {
+  it("says saved, saving or unsaved", () => {
     const song = psyTemplate(() => FIXED);
     const base = { song, savedRevision: null, saving: false, saveFailed: false };
     expect(saveBadge(base)).toEqual({ kind: "unsaved", text: "unsaved · r0" });
     expect(saveBadge({ ...base, savedRevision: 0 })).toEqual({ kind: "saved", text: "saved r0" });
     expect(saveBadge({ ...base, savedRevision: 3, song: { ...song, revision: 5 } })).toEqual({ kind: "unsaved", text: "unsaved · r5" });
     expect(saveBadge({ ...base, saving: true }).kind).toBe("saving");
-    expect(saveBadge({ ...base, saving: true, saveFailed: true }).kind).toBe("failed");
+    expect(saveBadge({ ...base, saving: true, saveFailed: true }).kind).toBe("unsaved"); // a failed send is "unsaved", and it is retried
   });
 
   it("markSaved follows the store", () => {

@@ -274,8 +274,17 @@ song.command("inspect").argument("<id>").option("--from <beat>", "", "0").option
 });
 song.command("apply").description("Apply a command envelope from a JSON file ({baseRevision, idempotencyKey, commands})").argument("<id>").argument("<file>").action(async (id: string, f: string) => {
   const fs = await import("node:fs");
-  const r = await (await import("@creation-studio/synth/node")).applyToSong(id, JSON.parse(fs.readFileSync(f, "utf8")));
+  const r = await (await import("@creation-studio/synth/node")).applyToSong(id, { ...JSON.parse(fs.readFileSync(f, "utf8")), source: "cli" });
   out(`revision ${r.revision}${r.replayed ? " (already applied)" : ""}: ${r.changes.length} changes`, r);
+});
+
+program.command("licence-audit").description("What each licence profile ships, with every licence; the sellable profile fails on GPL or AGPL").option("--profile <profile>", "personal (everything) or sellable (no *-gpl packs; fails on GPL/AGPL)", "personal").option("--all", "list every dependency, not only the ones that are not plainly permissive").action(async (o) => {
+  if (o.profile !== "personal" && o.profile !== "sellable") throw new Error(`--profile must be personal or sellable, not "${o.profile}".`);
+  const { formatReport, runAudit } = await import("./licence-audit.ts");
+  const root = (await import("node:path")).resolve((await import("node:path")).dirname((await import("node:url")).fileURLToPath(import.meta.url)), "../../..");
+  const report = runAudit(root, o.profile);
+  out(formatReport(report, { all: o.all }), report);
+  if (!report.ok) process.exitCode = 1;
 });
 
 program.parseAsync().catch((err: Error) => {

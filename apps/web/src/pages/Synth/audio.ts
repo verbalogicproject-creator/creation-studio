@@ -15,6 +15,7 @@
 import { songPosition } from "@creation-studio/synth";
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
+import { measureLevels, type Observation } from "./bridge-handler.ts";
 import { paramValue, rackTargets, targetId, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthState } from "./store.ts";
 import { explainAudioError, checkSupport, type AudioIssue } from "./support.ts";
@@ -267,6 +268,60 @@ export function panic() {
   set({ playing: false });
   releaseWakeLock();
   syncEngine(synthStore.getState().song);
+}
+
+/** For the agent bridge: the audio must have been started by a tap first (Chrome will not start sound otherwise). */
+export function requireReady(): void {
+  if (transport === undefined || useAudio.getState().status !== "ready") {
+    throw new Error("The audio has not started. Tap Play once in the Synth tab (Chrome only starts sound after a tap), then try again.");
+  }
+}
+
+/** Jump to a song beat. The worker is given the song first, so faders keep their values (as in stop). */
+export function seek(beat: number) {
+  requireReady();
+  syncEngine(synthStore.getState().song);
+  transport!.seek(beat);
+}
+
+/**
+ * Listen to what the transport is really sending to the speakers for `ms` milliseconds and say
+ * whether it sounded. Sampled on a setInterval (not requestAnimationFrame, which stops in a
+ * hidden tab), with the first sample taken at once.
+ */
+export async function observe(ms: number): Promise<Observation> {
+  requireReady();
+  const t = transport!;
+  const c = ctx!;
+  const analyser = c.createAnalyser();
+  analyser.fftSize = 2048;
+  t.node.connect(analyser);
+  const before = t.stats().underruns;
+  const chunks: Float32Array[] = [];
+  const grab = () => {
+    const buf = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(buf);
+    chunks.push(buf);
+  };
+  try {
+    // Give the analyser one render quantum to fill before the first read.
+    await new Promise((r) => window.setTimeout(r, 30));
+    const started = performance.now();
+    grab();
+    await new Promise<void>((resolve) => {
+      const id = window.setInterval(() => {
+        grab();
+        if (performance.now() - started >= ms) {
+          window.clearInterval(id);
+          resolve();
+        }
+      }, 40);
+    });
+  } finally {
+    t.node.disconnect(analyser);
+  }
+  const after = t.stats().underruns;
+  return { ...measureLevels(chunks), underrunsBefore: before, underrunsAfter: after, positionBeat: Math.round(positionBeat() * 1000) / 1000, playing: useAudio.getState().playing, contextState: c.state, ms };
 }
 
 export async function togglePlay() {

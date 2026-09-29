@@ -3,7 +3,10 @@
 // report yet (task A1 adds bufferedMs, aheadMs and floorMs to its stats) show an em dash.
 import { useEffect, useState } from "react";
 import { localErrors, snapshot, useAudio, type EngineSnapshot } from "../audio.ts";
+import { setAgentControl } from "../bridge-control.ts";
+import { probeBridge, useBridge } from "../bridge-client.ts";
 import { formatClock, formatMs, formatPosition } from "../format.ts";
+import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { useSynth } from "../store.ts";
@@ -17,6 +20,39 @@ function Row({ label, value, ctl }: { label: string; value: string; ctl: string 
       <dt className="cs-lbl">{label}</dt>
       <dd data-ctl={ctl}>{value}</dd>
     </div>
+  );
+}
+
+/** The words under the agent switch. */
+export function agentStatus(s: { enabled: boolean; connected: boolean; available: "unknown" | "yes" | "no"; handled: number; note: string | undefined }): string {
+  if (s.enabled) return s.connected ? `On, connected. ${s.handled} ${s.handled === 1 ? "command" : "commands"} answered.` : "On, connecting to the server…";
+  if (s.note !== undefined) return s.note;
+  if (s.available === "no") return "The server was not started with STUDIO_DEV_BRIDGE=1, so there is nothing to connect to.";
+  if (s.available === "unknown") return "Could not ask the server whether the bridge is on.";
+  return "Off.";
+}
+
+/** Lock 3 of the agent bridge: the switch that lets an agent drive this tab. Off on every page load. */
+function AgentControl() {
+  const enabled = useBridge((s) => s.enabled);
+  const connected = useBridge((s) => s.connected);
+  const available = useBridge((s) => s.available);
+  const handled = useBridge((s) => s.handled);
+  const note = useBridge((s) => s.note);
+  useEffect(() => {
+    void probeBridge();
+  }, []);
+  return (
+    <section aria-label="Agent control">
+      <h3 className="cs-h2">Agent control</h3>
+      <p className="cs-dev__none">
+        Lets an agent (Claude, through MCP) play, seek, edit and listen to this tab. It is free: it cannot generate, judge, export or reach the internet. It switches itself off whenever this page loads.
+      </p>
+      <Key ctl="dev.agent" toggle on={enabled} label="Allow agent control" disabled={!enabled && available === "no"} onClick={() => setAgentControl(!enabled)} />
+      <p className="cs-dev__none" data-ctl="dev.agent.status" role="status">
+        {agentStatus({ enabled, connected, available, handled, note })}
+      </p>
+    </section>
   );
 }
 
@@ -34,6 +70,8 @@ export function DevContent() {
   const perBar = useSynth((s) => s.song.meter[0]?.numerator ?? 4);
   const log = useSynth((s) => s.log);
   const error = useSynth((s) => s.error);
+  const syncMode = useSynth((s) => s.sync);
+  const unsent = useSynth((s) => s.pending.length);
 
   useEffect(() => {
     const tick = () => setSnap(snapshot());
@@ -71,9 +109,12 @@ export function DevContent() {
         <Row ctl="dev.song" label="Song" value={songId} />
         <Row ctl="dev.revision" label="Revision" value={`r${revision}`} />
         <Row ctl="dev.saved" label="Saved" value={saved === null ? "not saved" : `r${saved}`} />
+        <Row ctl="dev.sync" label="Storage" value={syncMode === "server" ? (unsent === 0 ? "server" : `server, ${unsent} unsent`) : "this page only"} />
         <Row ctl="dev.undo" label="Undo depth" value={String(undoDepth)} />
         <Row ctl="dev.redo" label="Redo depth" value={String(redoDepth)} />
       </dl>
+
+      <AgentControl />
 
       <h3 className="cs-h2">Errors</h3>
       {errors.length === 0 && error === undefined ? (
