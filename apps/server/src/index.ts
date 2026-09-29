@@ -6,7 +6,7 @@ import path from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createNodeWebSocket } from "@hono/node-ws";
-import { Hono } from "hono";
+import { Hono, type Context, type Next } from "hono";
 import { streamSSE } from "hono/streaming";
 import {
   assetPath, budget, deleteAsset, discoverModels, estimate, exportAsset, getAsset, ledgerSummary, listAssets, makeLoop,
@@ -254,6 +254,15 @@ app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
 // The built web app (apps/web/dist) in production; Vite serves it in development.
 const webDist = path.join(repoRoot, "apps/web/dist");
 if (fs.existsSync(webDist)) {
+  // Cross-origin isolation (SharedArrayBuffer) for the synth engine's render-ahead workers.
+  // Scoped to the synth files for now; the Synth tab (M4) will need it app-wide.
+  const isolate = async (c: Context, next: Next) => {
+    await next();
+    c.header("Cross-Origin-Opener-Policy", "same-origin");
+    c.header("Cross-Origin-Embedder-Policy", "require-corp");
+  };
+  app.use("/synth-spike*", isolate);
+  app.use("/wam/*", isolate);
   app.use("/*", serveStatic({ root: path.relative(process.cwd(), webDist) }));
   app.get("*", (c) => c.html(fs.readFileSync(path.join(webDist, "index.html"), "utf8")));
 }

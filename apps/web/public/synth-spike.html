@@ -7,6 +7,7 @@
 <style>
   :root { --bg: #f6f4ef; --fg: #1d1b18; --muted: #6b665d; --line: #d8d3c8; --accent: #b3471d; --ok: #2d7a3e; --bad: #b3261e; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161513; --fg: #ece8e1; --muted: #9c968b; --line: #34312c; --accent: #e07a4f; --ok: #6cc17e; --bad: #ef7b72; } }
+  :root[data-theme="dark"] { --bg: #161513; --fg: #ece8e1; --muted: #9c968b; --line: #34312c; --accent: #e07a4f; --ok: #6cc17e; --bad: #ef7b72; }
   body { background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 640px; }
   h1 { font-size: 20px; margin: 0 0 4px; } p { color: var(--muted); margin: 0 0 12px; }
   fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 10px 12px; }
@@ -14,39 +15,47 @@
   button, select { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); margin: 4px 4px 4px 0; min-height: 44px; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   label { display: inline-flex; gap: 6px; align-items: center; margin-right: 10px; }
+  label.row { display: flex; margin: 4px 0; }
   pre { background: color-mix(in srgb, var(--fg) 6%, transparent); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; white-space: pre-wrap; }
-  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .hint { color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
-<h1>Synth spike (M1)</h1>
-<p>Faust → WAM2 modules: Kick, PsyBass, Zita. Live look-ahead playback, a stress test, and an offline render checked for determinism.</p>
+<h1>Synth spike (M1b)</h1>
+<p>Kick, PsyBass and Zita as Faust modules. Compare the backends live, find the headroom, and check offline renders are identical.</p>
 
 <fieldset><legend>Environment</legend><pre id="env">…</pre>
-  <button id="memcheck">WASM memory check</button><pre id="mem">How many WASM memories this browser allows (the old one-worklet-per-module design needs one per module).</pre>
+  <button id="memcheck">WASM memory check</button><pre id="mem">How many WASM memories this browser allows.</pre>
 </fieldset>
+
 <fieldset><legend>Backend</legend>
-  <label><input type="radio" name="backend" value="engine" checked> Engine (one worklet, shared memory)</label>
-  <label><input type="radio" name="backend" value="wam"> WAM2 per module</label>
+  <label class="row"><input type="radio" name="backend" value="ahead" checked> Render-ahead (workers on other cores)</label>
+  <label class="row"><input type="radio" name="backend" value="engine"> Engine on the audio thread</label>
+  <label class="row"><input type="radio" name="backend" value="wam"> WAM2 per module (old design)</label>
+  <label>Workers <select id="workers"><option selected>1</option><option>2</option><option>3</option></select></label>
+  <label>Ahead <select id="ahead"><option value="150">150 ms</option><option value="300" selected>300 ms</option><option value="600">600 ms</option></select></label>
+  <label>Output buffer <select id="latency"><option value="playback" selected>playback</option><option value="0.1">100 ms</option><option value="0.2">200 ms</option><option value="0.4">400 ms</option></select></label>
+  <div class="hint">Workers and Ahead apply to render-ahead; Output buffer applies to all.</div>
 </fieldset>
 
 <fieldset><legend>Live</legend>
   <label>Extra voices <select id="voices"><option>0</option><option>8</option><option selected>12</option><option>16</option><option>32</option></select></label>
   <label>Effects <select id="fx"><option>1</option><option>3</option><option selected>6</option></select></label><br>
   <button class="primary" id="play">Play 60 s</button><button id="stop">Stop</button>
-  <pre id="live">Press Play, listen for clicks or dropouts.</pre>
+  <pre id="live">Press Play and listen for clicks or dropouts. The test ends after 60 s of audio, so scrolling is fine.</pre>
 </fieldset>
 
 <fieldset><legend>Offline</legend>
-  <button class="primary" id="offline">Render 8 s twice (uses the voices/effects above)</button>
+  <button class="primary" id="offline">Render 8 s twice (voices/effects above)</button>
   <pre id="off">–</pre>
 </fieldset>
 
 <script type="module">
 import { initializeWamHost } from "/wam/_runtime/wam-sdk.js";
-import { createEngine } from "/wam/_runtime/engine.js";
+import { createEngine, createRenderAhead } from "/wam/_runtime/engine.js";
+import { BPM, pattern } from "/synth-spike-pattern.js";
 
-const BPM = 145, SPB = 60 / BPM;
+const SPB = 60 / BPM;
 const $ = (id) => document.getElementById(id);
 const plugins = {};
 const errors = [];
@@ -54,12 +63,13 @@ const plugin = async (id) => (plugins[id] ??= (await import(`/wam/${id}/index.js
 
 $("env").textContent = JSON.stringify({
   crossOriginIsolated: self.crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer !== "undefined",
-  renderCapacity: "renderCapacity" in AudioContext.prototype, playbackStats: "playbackStats" in AudioContext.prototype,
-  cores: navigator.hardwareConcurrency, memoryGB: navigator.deviceMemory ?? "?", ua: navigator.userAgent.replace(/.*(Chrome\/[\d.]+).*/, "$1"),
+  playbackStats: "playbackStats" in AudioContext.prototype, cores: navigator.hardwareConcurrency, memoryGB: navigator.deviceMemory ?? "?",
+  ua: navigator.userAgent.replace(/.*(Chrome\/[\d.]+).*/, "$1"),
 }, null, 1);
 
-// One graph builder for any BaseAudioContext: kick + bass -> fx chain (Zita x n) -> master.
-async function build(ctx, { voices = 0, fx = 1 } = {}) {
+// ---------- backends ----------
+// Old design: one WAM2 plugin (one worklet, one WASM memory) per module.
+async function buildWam(ctx, { voices = 0, fx = 1 } = {}) {
   const [group] = await initializeWamHost(ctx);
   const make = async (id) => {
     const node = (await (await plugin(id)).createInstance(group, ctx)).audioNode;
@@ -77,7 +87,6 @@ async function build(ctx, { voices = 0, fx = 1 } = {}) {
   kick.connect(chain[0]); bass.connect(chain[0]);
   for (let i = 1; i < chain.length; i++) chain[i - 1].connect(chain[i]);
   chain.at(-1).connect(master); master.connect(ctx.destination);
-  // Stress: extra PsyBass instances (16 voices each) holding sustained notes.
   const pads = [];
   for (let v = 0; v < voices; v += 16) {
     const p = await make("psybass");
@@ -88,102 +97,109 @@ async function build(ctx, { voices = 0, fx = 1 } = {}) {
   return {
     send: (evs, t0) => evs.forEach((e) => nodes[e.to].scheduleEvents({ type: "wam-midi", time: t0 + e.beat * SPB, data: { bytes: e.bytes } })),
     hold: (t) => pads.forEach((p) => { for (let i = 0; i < p.notes; i++) p.node.scheduleEvents({ type: "wam-midi", time: t, data: { bytes: [0x90, 48 + i * 3, 70] } }); }),
-    sync: () => new Promise((r) => setTimeout(r, 300)), // port messages have no ack in WAM
+    sync: () => new Promise((r) => setTimeout(r, 300)), // WAM port messages have no ack
     stats: async () => ({}),
+    stop: () => {},
   };
 }
 
-// Same graph on the shared-memory engine: one worklet node, one WASM memory.
-async function buildEngine(ctx, { voices = 0, fx = 1 } = {}) {
+// The same graph for the shared-memory engine (both the audio-thread and render-ahead variants).
+function engineGraph({ voices = 0, fx = 1 }) {
   const instances = [{ key: "kick", type: "kick", voices: 2 }, { key: "bass", type: "psybass", voices: 4 }];
-  const params = {};
-  const pads = [];
+  const params = {}, hold = [], chain = [];
   for (let v = 0; v < voices; v += 16) {
     const key = `pad${v}`, notes = Math.min(16, voices - v);
     instances.push({ key, type: "psybass", voices: notes });
     params[key] = { sustain: 0.6, level: -24 };
-    pads.push({ key, notes });
+    for (let i = 0; i < notes; i++) hold.push({ key, midi: [0x90, 48 + i * 3, 70] });
   }
-  const chain = [];
   for (let i = 0; i < fx; i++) {
     instances.push({ key: `fx${i}`, type: "zita" });
     if (i > 0) params[`fx${i}`] = { wet: 0.08 };
     chain.push(`fx${i}`);
   }
-  const eng = await createEngine(ctx, { instances, chain, params });
-  const master = ctx.createGain(); master.gain.value = 0.5;
-  eng.node.connect(master); master.connect(ctx.destination);
+  return { instances, chain, params, hold };
+}
+const withMaster = (ctx, node) => { const m = ctx.createGain(); m.gain.value = 0.5; node.connect(m); m.connect(ctx.destination); };
+
+async function buildEngine(ctx, opts) {
+  const { hold, ...graph } = engineGraph(opts);
+  const eng = await createEngine(ctx, graph);
+  withMaster(ctx, eng.node);
   return {
     send: (evs, t0) => eng.send(evs.map((e) => ({ key: e.to, time: t0 + e.beat * SPB, midi: e.bytes }))),
-    hold: (t) => eng.send(pads.flatMap((p) => Array.from({ length: p.notes }, (_, i) => ({ key: p.key, time: t, midi: [0x90, 48 + i * 3, 70] })))),
+    hold: (t) => eng.send(hold.map((h) => ({ ...h, time: t }))),
     sync: () => eng.sync(),
     stats: async () => { const { id, ...st } = await eng.stats(); errors.push(...eng.errors.splice(0)); if (st.errors) errors.push(`engine: ${st.errors} × ${st.lastError}`); return st; },
+    stop: () => {},
   };
 }
-const builders = { wam: build, engine: buildEngine };
-
-// Pure pattern: events in [fromBeat, toBeat). Kick on beats, rolling bass on the three 16ths after.
-function pattern(fromBeat, toBeat) {
-  const ev = [];
-  for (let s = Math.ceil(fromBeat * 4); s < toBeat * 4; s++) {
-    const beat = s / 4;
-    if (s % 4 === 0) { ev.push({ to: "kick", beat, bytes: [0x90, 36, 110] }, { to: "kick", beat: beat + 0.2, bytes: [0x80, 36, 0] }); }
-    else { const n = [33, 33, 45][s % 4 - 1]; ev.push({ to: "bass", beat, bytes: [0x90, n, 100] }, { to: "bass", beat: beat + 0.15, bytes: [0x80, n, 0] }); }
-  }
-  return ev;
-}
+const builders = { wam: buildWam, engine: buildEngine };
 
 // ---------- live ----------
 let live = null;
-async function play({ voices, fx, seconds = 60, backend = "engine" } = {}) {
+async function play({ voices = 12, fx = 6, seconds = 60, backend = "ahead", latency = "playback", workers = 1, aheadMs = 300 } = {}) {
   await stop();
-  const ctx = new AudioContext({ sampleRate: 48000, latencyHint: "playback" });
-  const g = await builders[backend](ctx, { voices, fx });
-  await ctx.resume();
-  const stats = { backend, voices, fx, lateTicks: 0, maxTickLateMs: 0, capacity: null, glitchMs: 0 };
-  const t0 = ctx.currentTime + 0.2;
-  g.hold(t0);
-  let scheduledTo = 0, lastTick = performance.now();
-  const ts0 = ctx.getOutputTimestamp();
-  const tick = () => {
-    const now = performance.now(), late = now - lastTick - 25; lastTick = now;
-    if (late > 15) stats.lateTicks++;
-    stats.maxTickLateMs = Math.max(stats.maxTickLateMs, Math.round(late));
-    const horizon = (ctx.currentTime + 0.15 - t0) / SPB;
-    if (horizon > scheduledTo) { g.send(pattern(scheduledTo, horizon), t0); scheduledTo = horizon; }
-  };
-  const timer = setInterval(tick, 25);
-  if (ctx.renderCapacity) {
-    const peaks = [];
-    ctx.renderCapacity.addEventListener("update", (e) => { peaks.push(e.peakLoad); stats.capacity = { avg: +e.averageLoad.toFixed(2), peak: +Math.max(...peaks).toFixed(2), underrunRatio: +e.underrunRatio.toFixed(4) }; });
-    ctx.renderCapacity.start({ updateInterval: 1 });
+  const ctx = new AudioContext({ sampleRate: 48000, latencyHint: latency === "playback" ? "playback" : +latency });
+  const stats = { backend, voices, fx, latency, baseLatencyMs: Math.round((ctx.baseLatency ?? 0) * 1000) };
+  let g, position, timer;
+  if (backend === "ahead") {
+    Object.assign(stats, { workers, aheadMs });
+    const { hold, ...graph } = engineGraph({ voices, fx });
+    g = await createRenderAhead(ctx, graph, { workers, aheadMs, bpm: BPM, patternUrl: new URL("/synth-spike-pattern.js", location.href).href, initialEvents: hold.map((h) => ({ ...h, frame: 0 })) });
+    withMaster(ctx, g.node);
+    await ctx.resume();
+    position = g.position;
+  } else {
+    g = await builders[backend](ctx, { voices, fx });
+    await ctx.resume();
+    const t0 = ctx.currentTime + 0.2;
+    g.hold(t0);
+    let scheduledTo = 0, lastTick = performance.now();
+    Object.assign(stats, { lateTicks: 0, maxTickLateMs: 0 });
+    timer = setInterval(() => {
+      const now = performance.now(), late = now - lastTick - 25; lastTick = now;
+      if (late > 15) stats.lateTicks++;
+      stats.maxTickLateMs = Math.max(stats.maxTickLateMs, Math.round(late));
+      const horizon = (ctx.currentTime + 0.15 - t0) / SPB;
+      if (horizon > scheduledTo) { g.send(pattern(scheduledTo, horizon), t0); scheduledTo = horizon; }
+    }, 25);
+    position = () => Math.max(0, ctx.currentTime - t0);
   }
-  live = { ctx, timer, stats, g };
+  const wall0 = performance.now(), pos0 = position();
   const show = () => {
-    // Audio time lost against the wall clock ~ time spent in dropouts.
-    const ts = ctx.getOutputTimestamp();
-    stats.glitchMs = Math.max(0, Math.round((ts.performanceTime - ts0.performanceTime) - (ts.contextTime - ts0.contextTime) * 1000));
-    if (ctx.playbackStats) stats.playback = { underrunEvents: ctx.playbackStats.underrunEvents, underrunMs: Math.round(ctx.playbackStats.underrunDuration * 1000) };
-    stats.elapsed = Math.round(ctx.currentTime - t0);
+    const audio = position() - pos0, wall = (performance.now() - wall0) / 1000;
+    stats.audioSec = +audio.toFixed(1);
+    stats.wallSec = +wall.toFixed(1);
+    // Audio that fell behind the wall clock = time lost to dropouts (after a 1 s start-up allowance).
+    stats.lostMs = Math.max(0, Math.round((wall - audio - 1) * 1000));
+    if (backend === "ahead") Object.assign(stats, g.stats());
+    if (ctx.playbackStats) stats.device = { underrunEvents: ctx.playbackStats.underrunEvents, underrunMs: Math.round(ctx.playbackStats.underrunDuration * 1000) };
     $("live").textContent = JSON.stringify(stats, null, 1);
   };
-  live.shower = setInterval(show, 500);
-  await new Promise((r) => { live.done = r; live.end = setTimeout(r, seconds * 1000); });
+  live = { ctx, g, timer, shower: setInterval(show, 500) };
+  await new Promise((resolve) => {
+    live.done = resolve;
+    live.check = setInterval(() => { if (position() >= seconds || performance.now() - wall0 > (seconds * 3 + 10) * 1000) resolve(); }, 200);
+  });
   show();
-  const engine = await live.g.stats();
+  const engine = backend === "ahead" ? undefined : await live?.g.stats();
   const result = { ...stats, engine, errors: errors.splice(0) };
   await stop();
+  $("live").textContent = JSON.stringify(result, null, 1);
   return result;
 }
 async function stop() {
   if (!live) return;
   const l = live; live = null;
-  clearInterval(l.timer); clearInterval(l.shower); clearTimeout(l.end); l.done?.();
+  clearInterval(l.timer); clearInterval(l.shower); clearInterval(l.check); l.done?.();
+  l.g?.stop();
   await l.ctx.close();
 }
 
 // ---------- offline ----------
 async function renderOnce({ seconds = 8, voices = 0, fx = 1, backend = "engine" } = {}) {
+  if (backend === "ahead") backend = "engine"; // offline is the same core without workers
   const ctx = new OfflineAudioContext(2, 48000 * seconds, 48000);
   const g = await builders[backend](ctx, { voices, fx });
   g.hold(0);
@@ -193,20 +209,18 @@ async function renderOnce({ seconds = 8, voices = 0, fx = 1, backend = "engine" 
   const buf = await ctx.startRendering();
   const ms = Math.round(performance.now() - t);
   const L = buf.getChannelData(0), R = buf.getChannelData(1);
-  let peak = 0, sum = 0, firstSound = -1;
-  for (let i = 0; i < L.length; i++) { const a = Math.abs(L[i]); if (a > peak) peak = a; sum += L[i] * L[i]; if (firstSound < 0 && a > 1e-4) firstSound = i; }
+  let peak = 0, sum = 0;
+  for (let i = 0; i < L.length; i++) { const a = Math.abs(L[i]); if (a > peak) peak = a; sum += L[i] * L[i]; }
   const bytes = new Uint8Array(L.byteLength * 2); bytes.set(new Uint8Array(L.buffer)); bytes.set(new Uint8Array(R.buffer), L.byteLength);
   const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
   const engine = await g.stats();
-  return { hash, ms, engine, realtimeX: +(seconds * 1000 / ms).toFixed(1), peak: +peak.toFixed(3), rmsDb: +(10 * Math.log10(sum / L.length)).toFixed(1), firstSoundFrame: firstSound, buffer: buf };
+  return { hash, ms, realtimeX: +(seconds * 1000 / ms).toFixed(1), peak: +peak.toFixed(3), rmsDb: +(10 * Math.log10(sum / L.length)).toFixed(1), engine, buffer: buf };
 }
 async function offline(opts) {
   const a = await renderOnce(opts), b = await renderOnce(opts);
-  let maxDiff = 0;
-  for (let c = 0; c < 2; c++) { const x = a.buffer.getChannelData(c), y = b.buffer.getChannelData(c); for (let i = 0; i < x.length; i++) maxDiff = Math.max(maxDiff, Math.abs(x[i] - y[i])); }
   window.lastRender = a.buffer;
   const strip = ({ buffer, ...r }) => r;
-  return { errors: errors.splice(0), a: strip(a), b: strip(b), identical: a.hash === b.hash, maxDiffDb: maxDiff ? +(20 * Math.log10(maxDiff)).toFixed(1) : null, nonSilent: a.peak > 0.01 };
+  return { errors: errors.splice(0), a: strip(a), b: strip(b), identical: a.hash === b.hash, nonSilent: a.peak > 0.01 };
 }
 // Float32 stereo WAV of the last offline render, base64, for the test harness.
 function lastWavBase64() {
@@ -219,20 +233,24 @@ function lastWavBase64() {
   let s = ""; const u = new Uint8Array(dv.buffer); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
   return btoa(s);
 }
-window.spike = { play, stop, offline, lastWavBase64, memCheck: () => memCheck() };
-
-const backend = () => document.querySelector("input[name=backend]:checked").value;
 function memCheck() {
   const keep = []; let err = "";
   try { for (let i = 0; i < 200; i++) keep.push(new WebAssembly.Memory({ initial: 100 })); } catch (e) { err = e.message; }
   return { memories: keep.length, error: err || null };
 }
+window.spike = { play, stop, offline, lastWavBase64, memCheck };
+
+// ---------- UI ----------
+const opts = () => ({
+  backend: document.querySelector("input[name=backend]:checked").value, voices: +$("voices").value, fx: +$("fx").value,
+  latency: $("latency").value, workers: +$("workers").value, aheadMs: +$("ahead").value,
+});
 $("memcheck").onclick = () => ($("mem").textContent = JSON.stringify(memCheck()));
-$("play").onclick = () => play({ voices: +$("voices").value, fx: +$("fx").value, backend: backend() }).catch((e) => ($("live").textContent = "Error: " + e.message));
+$("play").onclick = () => play(opts()).catch((e) => ($("live").textContent = "Error: " + e.message));
 $("stop").onclick = stop;
 $("offline").onclick = async () => {
   $("off").textContent = "Rendering…";
-  try { const r = await offline({ backend: backend(), voices: +$("voices").value, fx: +$("fx").value }); $("off").innerHTML = `<span class="${r.identical && r.nonSilent ? "ok" : "bad"}">${r.identical ? "Identical" : "Different"}, ${r.nonSilent ? "non-silent" : "SILENT"}</span>\n` + JSON.stringify(r, null, 1); }
+  try { const r = await offline(opts()); $("off").innerHTML = `<span class="${r.identical && r.nonSilent ? "ok" : "bad"}">${r.identical ? "Identical" : "Different"}, ${r.nonSilent ? "non-silent" : "SILENT"}</span>\n` + JSON.stringify(r, null, 1); }
   catch (e) { $("off").textContent = "Error: " + e.message; }
 };
 </script>

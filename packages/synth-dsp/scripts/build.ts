@@ -14,14 +14,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outRoot = join(root, "../../apps/web/public/wam");
 const only = process.argv.slice(2);
 
-// The shared runtime (our WAM wrapper + faustwasm + WAM SDK), copied as single ESM files.
+// The shared runtime (engine, WAM wrapper, faustwasm, WAM SDK), copied as single ESM files.
 const require = createRequire(import.meta.url);
 const pkgFile = (pkg: string, file: string) => join(dirname(require.resolve(`${pkg}/package.json`)), file);
 mkdirSync(join(outRoot, "_runtime"), { recursive: true });
 for (const [from, to] of [
-  [join(root, "runtime/faust-wam.js"), "faust-wam.js"],
-  [join(root, "runtime/engine-processor.js"), "engine-processor.js"],
-  [join(root, "runtime/engine.js"), "engine.js"],
+  ...readdirSync(join(root, "runtime")).map((f) => [join(root, "runtime", f), f]),
   [pkgFile("@grame/faustwasm", "dist/esm/index.js"), "faustwasm.js"],
   [pkgFile("@webaudiomodules/sdk", "dist/index.js"), "wam-sdk.js"],
   [pkgFile("@webaudiomodules/sdk-parammgr", "dist/index.js"), "wam-parammgr.js"],
