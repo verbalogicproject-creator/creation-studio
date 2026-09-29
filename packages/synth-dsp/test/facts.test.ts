@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, measureLatency, parameterList, staleAllowed, unlistedImports, type FaustMetaJson } from "../scripts/facts.ts";
+import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, LATENCY_PROBE, measureLatency, parameterList, staleAllowed, unlistedImports, type FaustMetaJson } from "../scripts/facts.ts";
 import { effectiveLicence, FAUST_LGPL, moduleLicence, OWN, rank, scanLibraryUse, STK } from "../scripts/licence.ts";
 import { collectModules, classify } from "../../cli/src/licence-audit.ts";
 import { wamDir } from "../../synth/src/node/faust.ts";
@@ -167,9 +167,12 @@ describe("committed descriptor.json", () => {
       });
 
       it("has the latency the code shows", () => {
-        const first = measureLatency(wasm(id), meta(id), d.isInstrument);
+        const probe = LATENCY_PROBE[id];
+        const first = measureLatency(wasm(id), meta(id), d.isInstrument, probe?.params);
         expect(first).toBeGreaterThanOrEqual(0);
-        if (d.isInstrument) { expect(d.latency).toBe(0); expect(d.onsetFrames).toBe(first); } else expect(d.latency).toBe(first);
+        if (d.isInstrument || probe?.wetOnly) expect(d.latency).toBe(0);
+        if (d.isInstrument) expect(d.onsetFrames).toBe(first);
+        else if (!probe?.wetOnly) expect(d.latency).toBe(first);
       });
 
       it("records its licence, the effective one, with the evidence", () => {

@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import faust2wasmFiles from "@grame/faustwasm/src/faust2wasmFiles.js";
 import { createRequire } from "node:module";
 import { copyFileSync, rmSync } from "node:fs";
-import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, measureLatency, parameterList, staleAllowed, type FaustMetaJson } from "./facts.ts";
+import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, LATENCY_PROBE, measureLatency, parameterList, staleAllowed, type FaustMetaJson } from "./facts.ts";
 import { LICENCE_EXTRAS, loadFaustLibs, moduleLicence } from "./licence.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -88,9 +88,10 @@ for (const id of ids) {
   // An effect's latency is the frame its output first answers a unit impulse. An instrument has no
   // input, so its latency is 0 by definition; what is measured is how many frames after a note-on
   // the first audible sample comes (its onset), which the engine does not compensate.
-  const firstSound = measureLatency(wasm, dspMeta, poly);
+  const probe = LATENCY_PROBE[id];
+  const firstSound = measureLatency(wasm, dspMeta, poly, probe?.params);
   if (firstSound < 0) failures.push(`${id}: no sound within 1024 frames of the impulse or note; the latency could not be measured.`);
-  const latency = poly ? 0 : firstSound;
+  const latency = poly || probe?.wetOnly ? 0 : firstSound;
   const extras = LICENCE_EXTRAS[id] ?? { derived: [], notes: [] };
   const licenceDetail = moduleLicence(code, libs, extras.derived, extras.notes);
   if (licenceDetail.licence === "unknown") {
@@ -117,7 +118,9 @@ for (const id of ids) {
     latency,
     latencyMethod: poly
       ? "instrument: no audio input, so 0; onsetFrames is the first frame above -140 dBFS after a note-on at frame 0 (parameters at their defaults)"
-      : "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once)",
+      : probe?.wetOnly
+        ? `effect with no dry path: recorded as 0. Its echo time is the effect, not latency. Heard with ${JSON.stringify(probe.params)} at frame ${firstSound} after a unit impulse`
+        : "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
     ...(poly ? { onsetFrames: firstSound } : {}),
     parameters: parameterList(dspMeta),
     licence: licenceDetail.licence,

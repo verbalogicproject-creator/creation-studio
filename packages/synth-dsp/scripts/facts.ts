@@ -36,6 +36,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
     _tanf: "control rate: the filter coefficient tan(pi f / fs) of the three corner frequencies, once per block each",
   },
+  delay: {
+    _expf: "control rate: the one-pole glide and crossfade coefficients exp(-1/(tau*SR)), once per block",
+    _powf: "control rate: 10^(dB/20) for the return level, once per block",
+    _tanf: "control rate: the coefficients of the two feedback filters, once per block each",
+  },
   zita: {
     _expf: "control rate: the reverb's decay gains exp(-3 ln10 delay/t60) and the glide coefficient, recomputed once per block",
     _powf: "control rate: 10^(dB/20) for the output level, once per block",
@@ -170,9 +175,14 @@ export function checkParameters(wasm: Uint8Array | WebAssembly.Module, meta: Fau
  * an instrument gets a note on (gate up, frequency and gain at their defaults). The latency is the
  * first frame whose output is above -140 dBFS. 0 means the sound starts on the frame that asked for it.
  */
-export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: FaustMetaJson, instrument: boolean): number {
+export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: FaustMetaJson, instrument: boolean, params: Record<string, number> = {}): number {
   const m = openInstance(wasm, meta);
   const byName = new Map(parameterList(meta).map((p) => [p.name, p]));
+  for (const [name, value] of Object.entries(params)) {
+    const p = byName.get(name);
+    if (!p) throw new Error(`No parameter ${name} to set for the latency probe.`);
+    m.set(p.index, value);
+  }
   if (instrument) {
     const gate = byName.get("gate");
     if (!gate) throw new Error("An instrument module needs a gate parameter.");
@@ -185,3 +195,13 @@ export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: Faus
   }
   return -1; // never sounded within 1024 frames: the caller treats it as unknown
 }
+
+/**
+ * Effects with no dry path. An echo is silent for as long as its delay time, so the impulse probe of
+ * `measureLatency` would find no sound in 1024 frames at the musical default. The probe sets the listed
+ * parameters (by name) to a short time so the module can be heard within the probe, and the module's
+ * latency is recorded as 0: its delay time is the effect, not latency to compensate.
+ */
+export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly: true }> = {
+  delay: { params: { sync: 0, time_ms: 5 }, wetOnly: true },
+};
