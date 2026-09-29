@@ -36,6 +36,10 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
     _tanf: "control rate: the filter coefficient tan(pi f / fs) of the three corner frequencies, once per block each",
   },
+  limiter: {
+    _expf: "control rate: the glide and release coefficients exp(-1/(tau*SR)), once per block",
+    _powf: "control rate: 10^(dB/20) for the ceiling, once per block",
+  },
   delay: {
     _expf: "control rate: the one-pole glide and crossfade coefficients exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the return level, once per block",

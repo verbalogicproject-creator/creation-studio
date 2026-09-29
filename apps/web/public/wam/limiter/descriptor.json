@@ -20,8 +20,8 @@
     "_powf"
   ],
   "importsAllowed": {
-    "_expf": "NOT ALLOWED",
-    "_powf": "NOT ALLOWED"
+    "_expf": "control rate: the glide and release coefficients exp(-1/(tau*SR)), once per block",
+    "_powf": "control rate: 10^(dB/20) for the ceiling, once per block"
   },
   "latency": 96,
   "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",

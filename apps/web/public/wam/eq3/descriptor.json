@@ -26,7 +26,7 @@
     "_tanf": "control rate: the filter coefficient tan(pi f / fs) of the three corner frequencies, once per block each"
   },
   "latency": 0,
-  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once)",
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
   "parameters": [
     {
       "address": "/EQ3/high_freq",
