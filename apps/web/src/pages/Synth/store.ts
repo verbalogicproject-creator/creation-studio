@@ -1,0 +1,225 @@
+// The Synth tab's state: one Song, plus its undo history and the command log. The song lives in
+// memory for now; task B2 connects it to /api/songs.
+//
+// Every edit goes through applyEnvelope, the same path the CLI, MCP and AI proposals use. The
+// result's `inverse` is kept for undo; undoing sends that inverse through applyEnvelope too, and
+// what that returns is the redo. So there is one code path, one revision counter and one log.
+//
+// A drag is not many edits. While a control is being dragged the value goes to the engine only
+// (the transport's parameter slot); ONE command is committed when the drag ends, so one gesture is
+// one undo step. That is the contract of the actions below: call them once per gesture.
+//
+// The transitions are pure functions (commitEdit, undoStep, redoStep) over a plain EditorState, so
+// tests drive them without a browser; createSynthStore wraps them in a zustand store.
+import {
+  applyEnvelope,
+  type Command,
+  type Primitive,
+  type Song,
+} from "@creation-studio/synth";
+import { useStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { clamp } from "./controls/logic.ts";
+import { VOLUME_DB, headNode } from "./params.ts";
+import { psyTemplate } from "./template.ts";
+
+export type EditSource = "ui" | "undo" | "redo";
+
+/** What it takes to undo (or redo) one edit: the commands to send, and its label. */
+export type HistoryEntry = { label: string; commands: Primitive[] };
+
+/** One line of the command log. The envelope has no `source` field yet, so it is kept beside the entry. */
+export type LogEntry = { seq: number; at: number; source: EditSource; label: string; changes: number; revision: number; key: string };
+
+export type EditorState = {
+  song: Song;
+  undoStack: HistoryEntry[];
+  redoStack: HistoryEntry[];
+  /** The last LOG_LIMIT edits, oldest first. */
+  log: LogEntry[];
+  /** The revision last written to the server; null while the song only exists in memory. */
+  savedRevision: number | null;
+  saving: boolean;
+  saveFailed: boolean;
+  /** Plain-language reason the last edit was refused, if it was. */
+  error: string | undefined;
+  nextSeq: number;
+};
+
+export type Env = { now: () => number; uid: () => string };
+
+export const LOG_LIMIT = 50;
+export const HISTORY_LIMIT = 200;
+
+let counter = 0;
+export const defaultUid = (): string => `ui-${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${(counter++).toString(36)}`}`;
+const defaultEnv: Env = { now: () => Date.now(), uid: defaultUid };
+
+export function initialEditor(song: Song): EditorState {
+  return { song, undoStack: [], redoStack: [], log: [], savedRevision: null, saving: false, saveFailed: false, error: undefined, nextSeq: 1 };
+}
+
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+type Applied = { state: EditorState; inverse: Primitive[] | undefined };
+
+/** Apply one batch at the song's current revision and log it. On refusal the state is unchanged apart from `error`. */
+function apply(state: EditorState, commands: Command[], label: string, source: EditSource, env: Env): Applied {
+  const key = env.uid();
+  try {
+    const result = applyEnvelope(state.song, { baseRevision: state.song.revision, idempotencyKey: key, commands, label });
+    const entry: LogEntry = { seq: state.nextSeq, at: env.now(), source, label, changes: result.changes.length, revision: result.revision, key };
+    return {
+      inverse: result.inverse,
+      state: { ...state, song: result.song, error: undefined, nextSeq: state.nextSeq + 1, log: [...state.log, entry].slice(-LOG_LIMIT) },
+    };
+  } catch (e) {
+    return { inverse: undefined, state: { ...state, error: messageOf(e) } };
+  }
+}
+
+/** A new edit from the UI: pushes an undo step and clears the redo stack. */
+export function commitEdit(state: EditorState, edit: { label: string; commands: Command[]; source?: EditSource }, env: Env = defaultEnv): EditorState {
+  const { state: next, inverse } = apply(state, edit.commands, edit.label, edit.source ?? "ui", env);
+  if (inverse === undefined) return next;
+  return { ...next, undoStack: [...next.undoStack, { label: edit.label, commands: inverse }].slice(-HISTORY_LIMIT), redoStack: [] };
+}
+
+/** Undo the last edit: send its inverse; what comes back is the redo. */
+export function undoStep(state: EditorState, env: Env = defaultEnv): EditorState {
+  const entry = state.undoStack.at(-1);
+  if (entry === undefined) return state;
+  const { state: next, inverse } = apply(state, entry.commands, `Undo: ${entry.label}`, "undo", env);
+  if (inverse === undefined) return next;
+  return { ...next, undoStack: state.undoStack.slice(0, -1), redoStack: [...state.redoStack, { label: entry.label, commands: inverse }] };
+}
+
+/** Redo the last undone edit. */
+export function redoStep(state: EditorState, env: Env = defaultEnv): EditorState {
+  const entry = state.redoStack.at(-1);
+  if (entry === undefined) return state;
+  const { state: next, inverse } = apply(state, entry.commands, `Redo: ${entry.label}`, "redo", env);
+  if (inverse === undefined) return next;
+  return { ...next, redoStack: state.redoStack.slice(0, -1), undoStack: [...state.undoStack, { label: entry.label, commands: inverse }].slice(-HISTORY_LIMIT) };
+}
+
+// ---------- command builders ----------
+
+const channelOf = (song: Song, id: string) => song.channels.find((c) => c.id === id);
+
+/** A channel setting as one `update` command. */
+export const channelUpdate = (id: string, patch: Record<string, unknown>): Command => ({ op: "update", coll: "channels", id, patch });
+
+/** Set one instrument parameter: the instrument patch, copied with the value changed (the command set has no path into a node). */
+export function instrumentParamCommand(song: Song, channelId: string, param: string, value: number): Command | undefined {
+  const channel = channelOf(song, channelId);
+  const head = channel === undefined ? undefined : headNode(channel);
+  if (channel?.instrument === undefined || head === undefined) return undefined;
+  const instrument = structuredClone(channel.instrument);
+  const node = instrument.nodes.find((n) => n.id === head.id)!;
+  node.state = { ...node.state, params: { ...node.state.params, [param]: value } };
+  return channelUpdate(channelId, { instrument });
+}
+
+export const loopCommand = (song: Song, enabled: boolean): Command => ({ op: "set", field: "loop", value: { ...song.loop, enabled } });
+export const tempoCommand = (bpm: number): Command => ({ op: "set", field: "tempo", value: [{ beat: 0, bpm }] });
+
+// ---------- the save badge ----------
+
+export type SaveBadge = { kind: "saved" | "unsaved" | "saving" | "failed"; text: string };
+
+export function saveBadge(s: Pick<EditorState, "song" | "savedRevision" | "saving" | "saveFailed">): SaveBadge {
+  if (s.saveFailed) return { kind: "failed", text: "not saved · retry" };
+  if (s.saving) return { kind: "saving", text: "saving…" };
+  if (s.savedRevision === s.song.revision) return { kind: "saved", text: `saved r${s.song.revision}` };
+  return { kind: "unsaved", text: `unsaved · r${s.song.revision}` };
+}
+
+// ---------- the store ----------
+
+export type SynthActions = {
+  /** Any edit. Returns true if it was applied. */
+  edit: (label: string, commands: Command[], source?: EditSource) => boolean;
+  setChannelVolume: (channelId: string, db: number) => boolean;
+  setChannelMute: (channelId: string, mute: boolean) => boolean;
+  setChannelSolo: (channelId: string, solo: boolean) => boolean;
+  setChannelPan: (channelId: string, pan: number) => boolean;
+  setInstrumentParam: (channelId: string, param: string, value: number) => boolean;
+  setLoopEnabled: (enabled: boolean) => boolean;
+  setTempo: (bpm: number) => boolean;
+  undo: () => boolean;
+  redo: () => boolean;
+  clearError: () => void;
+  /** For task B2: the server saved this revision. */
+  markSaved: (revision: number) => void;
+  setSaving: (saving: boolean, failed?: boolean) => void;
+};
+export type SynthState = EditorState & SynthActions;
+export type SynthStore = StoreApi<SynthState>;
+
+export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env> = {}): SynthStore {
+  const e: Env = { ...defaultEnv, ...env };
+  return createStore<SynthState>()((set, get) => {
+    /** Run a transition; true if the song changed. */
+    const run = (transition: (s: EditorState) => EditorState): boolean => {
+      const before = get();
+      const next = transition(before);
+      set(next);
+      return next.song !== before.song;
+    };
+    const commit = (label: string, command: Command | undefined, source: EditSource = "ui") =>
+      command === undefined ? refuse(`That can't be changed: ${label}.`) : run((s) => commitEdit(s, { label, commands: [command], source }, e));
+    const refuse = (message: string) => {
+      set({ error: message });
+      return false;
+    };
+    const named = (id: string) => channelOf(get().song, id)?.name ?? id;
+    return {
+      ...initialEditor(initial),
+      edit: (label, commands, source) => run((s) => commitEdit(s, { label, commands, source }, e)),
+      setChannelVolume: (id, db) => {
+        const channel = channelOf(get().song, id);
+        if (channel === undefined) return refuse(`There is no channel ${id}.`);
+        const value = clamp(db, VOLUME_DB.min, VOLUME_DB.max);
+        return channel.volDb === value ? false : commit(`${channel.name} volume`, channelUpdate(id, { volDb: value }));
+      },
+      setChannelMute: (id, mute) => {
+        const channel = channelOf(get().song, id);
+        if (channel === undefined) return refuse(`There is no channel ${id}.`);
+        return channel.mute === mute ? false : commit(`${channel.name} ${mute ? "mute" : "unmute"}`, channelUpdate(id, { mute }));
+      },
+      setChannelSolo: (id, solo) => {
+        const channel = channelOf(get().song, id);
+        if (channel === undefined) return refuse(`There is no channel ${id}.`);
+        return channel.solo === solo ? false : commit(`${channel.name} ${solo ? "solo" : "unsolo"}`, channelUpdate(id, { solo }));
+      },
+      setChannelPan: (id, pan) => {
+        const channel = channelOf(get().song, id);
+        if (channel === undefined) return refuse(`There is no channel ${id}.`);
+        const value = clamp(pan, -1, 1);
+        return channel.pan === value ? false : commit(`${channel.name} pan`, channelUpdate(id, { pan: value }));
+      },
+      setInstrumentParam: (id, param, value) => {
+        const command = instrumentParamCommand(get().song, id, param, value);
+        if (command === undefined) return refuse(`${named(id)} has no instrument to edit.`);
+        return commit(`${named(id)} ${param}`, command);
+      },
+      setLoopEnabled: (enabled) => (get().song.loop.enabled === enabled ? false : commit(enabled ? "Loop on" : "Loop off", loopCommand(get().song, enabled))),
+      setTempo: (bpm) => {
+        const value = clamp(Math.round(bpm * 10) / 10, 20, 400);
+        return get().song.tempo.length === 1 && get().song.tempo[0]!.bpm === value ? false : commit(`Tempo ${value}`, tempoCommand(value));
+      },
+      undo: () => run((s) => undoStep(s, e)),
+      redo: () => run((s) => redoStep(s, e)),
+      clearError: () => set({ error: undefined }),
+      markSaved: (revision) => set({ savedRevision: revision, saving: false, saveFailed: false }),
+      setSaving: (saving, failed = false) => set({ saving, saveFailed: failed }),
+    };
+  });
+}
+
+/** The app's one song store. */
+export const synthStore: SynthStore = createSynthStore();
+export function useSynth<T>(selector: (state: SynthState) => T): T {
+  return useStore(synthStore, selector);
+}

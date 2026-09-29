@@ -1,0 +1,27 @@
+// The song the Synth tab opens with until task B2 connects it to /api/songs: the psy template from
+// /synth-spike-transport.html. A kick, a rolling bass ducked by the kick, Zita on the master,
+// 145 BPM, a 16-bar loop.
+import { Song, psyPattern } from "@creation-studio/synth";
+
+const inst = (type: string, params: Record<string, number> = {}) => ({ nodes: [{ id: "inst", module: { id: type, version: "0.1.0" }, state: { params, data: {} } }] });
+
+export function psyTemplate(now: () => string = () => new Date().toISOString()): Song {
+  const p = psyPattern({ idPrefix: "p", bars: 1 });
+  const stamp = now();
+  return Song.parse({
+    schemaVersion: 1,
+    id: "sketch",
+    title: "Psy Roll",
+    created: stamp,
+    updated: stamp,
+    tempo: [{ beat: 0, bpm: 145 }],
+    channels: [
+      { id: "kick", name: "Kick", kind: "instrument", instrument: inst("kick", { decay: 0.12 }) },
+      { id: "bass", name: "Bass", kind: "instrument", instrument: inst("psybass", { cutoff: 300 }), volDb: -3, duckFrom: { channel: "kick", depthDb: 3 } },
+    ],
+    master: { inserts: { nodes: [{ id: "verb", module: { id: "zita", version: "0.1.0" }, state: { params: { wet: 0.12 }, data: {} } }] } },
+    patterns: [{ id: "roll", kind: "midi", name: "Roll", lengthBeats: 4, notes: { kick: p.kick, bass: p.bass } }],
+    lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "roll", start: 0, length: 64 }] }],
+    loop: { enabled: true, start: 0, end: 64 },
+  });
+}

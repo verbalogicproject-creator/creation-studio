@@ -1,0 +1,354 @@
+// The audio session: one AudioContext and one transport for the Synth tab, started by a tap
+// (Chrome keeps sound off until then), and the glue between the song store and the engine.
+//
+// Live values: while a control is dragged, its value goes straight to the transport's parameter
+// slot (liveParam). The song is edited once, when the gesture ends; a subscription then pushes any
+// value that differs from what the engine last got, so a commit, an undo and a redo all reach the
+// engine the same way.
+//
+// The worker only re-reads the song when it is told. A seek (Stop, Panic, the loop wrap below)
+// rebuilds the engine from the song the worker last saw, which would put every fader back where it
+// was when playback began; so before those the song is sent again (syncEngine).
+import { createTransport, type Transport } from "@creation-studio/synth/browser";
+import { create } from "zustand";
+import { paramValue, rackTargets, targetId, type ParamTarget } from "./params.ts";
+import { synthStore, type SynthState } from "./store.ts";
+import { explainAudioError, checkSupport, type AudioIssue } from "./support.ts";
+
+export type AudioStatus = "off" | "starting" | "ready" | "error";
+
+export type AudioState = {
+  status: AudioStatus;
+  issue: AudioIssue | undefined;
+  playing: boolean;
+  /** Underruns the transport has counted, and how many of them you have acknowledged. */
+  underruns: number;
+  acked: number;
+  /** Errors the engine's Worker reported. */
+  engineErrors: string[];
+  wakeLock: "off" | "held" | "unsupported" | "failed";
+  sampleRate: number | undefined;
+};
+
+export const useAudio = create<AudioState>()(() => ({
+  status: "off",
+  issue: undefined,
+  playing: false,
+  underruns: 0,
+  acked: 0,
+  engineErrors: [],
+  wakeLock: "off",
+  sampleRate: undefined,
+}));
+const set = (patch: Partial<AudioState>) => useAudio.setState(patch);
+
+/** How long the engine may take to start before we call it failed. */
+const START_TIMEOUT_MS = 20_000;
+const STATUS_POLL_MS = 250;
+const LOOP_POLL_MS = 60;
+
+type Slot = { id: number; target: ParamTarget; last: number | undefined };
+
+let ctx: AudioContext | undefined;
+let transport: Transport | undefined;
+let slots = new Map<string, Slot>();
+let syncedSong: unknown;
+let touching = 0;
+/** Bumped when the session is torn down, so a start that was still loading knows it was overtaken. */
+let generation = 0;
+let unsubscribe: (() => void) | undefined;
+let statusTimer = 0;
+let loopTimer = 0;
+let sentinel: WakeLockSentinel | undefined;
+const problems: string[] = [];
+
+const note = (message: string) => {
+  problems.push(`${new Date().toLocaleTimeString()} ${message}`);
+  if (problems.length > 20) problems.shift();
+};
+/** Errors seen by this module (wake lock, start), for the Dev panel. */
+export const localErrors = () => [...problems];
+
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = window.setTimeout(() => reject(new Error(`Timed out: ${what} took longer than ${ms / 1000} s.`)), ms);
+    p.then(
+      (v) => { window.clearTimeout(t); resolve(v); },
+      (e: unknown) => { window.clearTimeout(t); reject(e); },
+    );
+  });
+}
+
+// ---------- wake lock ----------
+
+async function acquireWakeLock() {
+  if (!("wakeLock" in navigator)) return set({ wakeLock: "unsupported" });
+  if (sentinel !== undefined && !sentinel.released) return;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    sentinel = lock;
+    lock.addEventListener("release", () => {
+      if (sentinel === lock) sentinel = undefined;
+      if (useAudio.getState().wakeLock === "held") set({ wakeLock: "off" });
+    });
+    set({ wakeLock: "held" });
+  } catch (e) {
+    note(`Wake lock refused: ${e instanceof Error ? e.message : String(e)}`);
+    set({ wakeLock: "failed" });
+  }
+}
+
+function releaseWakeLock() {
+  const lock = sentinel;
+  sentinel = undefined;
+  if (lock !== undefined && !lock.released) void lock.release().catch(() => undefined);
+  if (useAudio.getState().wakeLock === "held") set({ wakeLock: "off" });
+}
+
+/** The browser drops the lock when the page is hidden; take it again when the page comes back and we are still playing. */
+const onVisible = () => {
+  if (document.visibilityState === "visible" && useAudio.getState().playing) void acquireWakeLock();
+};
+
+// ---------- engine sync ----------
+
+function pushBound(song: SynthState["song"]) {
+  if (transport === undefined) return;
+  for (const slot of slots.values()) {
+    const v = paramValue(song, slot.target);
+    if (v === undefined || v === slot.last) continue;
+    transport.setParam(slot.id, v);
+    slot.last = v;
+  }
+}
+
+/** Send the song to the worker if it hasn't seen this version. A changed graph rebuilds at the audible position. */
+function syncEngine(song: SynthState["song"]) {
+  if (transport === undefined || syncedSong === song) return;
+  transport.setSong(song);
+  syncedSong = song;
+}
+
+function onSongChange(state: SynthState, previous: SynthState) {
+  if (transport === undefined || state.song === previous.song) return;
+  pushBound(state.song);
+  // Stopped or paused: a rebuild is inaudible, so keep the engine exactly on the song.
+  if (!useAudio.getState().playing) syncEngine(state.song);
+}
+
+const startBeat = (song: SynthState["song"]) => (song.loop.enabled ? song.loop.start : 0);
+
+// ---------- status polling ----------
+
+function statusTick() {
+  if (transport === undefined) return;
+  const s = transport.stats();
+  const cur = useAudio.getState();
+  if (s.underruns !== cur.underruns) set({ underruns: s.underruns });
+  if (s.errors.length !== cur.engineErrors.length) set({ engineErrors: [...s.errors] });
+}
+
+/** The engine has no loop wrap yet: when the playhead passes the loop end, jump back. A stopgap until the worker does it sample-accurately. */
+function loopTick() {
+  if (transport === undefined || !useAudio.getState().playing) return;
+  const song = synthStore.getState().song;
+  if (!song.loop.enabled || song.loop.end <= song.loop.start) return;
+  if (transport.position() >= song.loop.end) {
+    syncEngine(song);
+    transport.seek(song.loop.start);
+  }
+}
+
+// ---------- starting and stopping the session ----------
+
+/** Start the audio. Call it from a tap: the AudioContext is created before anything is awaited. */
+export async function startAudio(): Promise<boolean> {
+  const { status } = useAudio.getState();
+  if (status === "ready") return true;
+  if (status === "starting") return false;
+  set({ status: "starting", issue: undefined });
+  const missing = checkSupport();
+  if (missing.length > 0) {
+    set({ status: "error", issue: { title: "This browser can't run the sound engine", fix: missing.map((m) => m.fix).join(" ") } });
+    return false;
+  }
+  const mine = ++generation;
+  let c: AudioContext | undefined;
+  try {
+    c = new AudioContext({ sampleRate: 48000, latencyHint: "playback" });
+    // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
+    void c.resume().catch(() => undefined);
+    const song = synthStore.getState().song;
+    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href }), START_TIMEOUT_MS, "starting the sound engine");
+    if (mine !== generation) {
+      // The tab was closed while the engine loaded.
+      t.destroy();
+      void c.close().catch(() => undefined);
+      return false;
+    }
+    ctx = c;
+    transport = t;
+    syncedSong = song;
+    slots = new Map();
+    for (const target of rackTargets(song)) {
+      const key = t.keys.channels[target.channel];
+      const engineKey = target.kind === "strip" ? key?.strip : key?.instrument;
+      if (engineKey === undefined) continue;
+      slots.set(targetId(target), { id: t.bind(engineKey, target.param), target, last: paramValue(song, target) });
+    }
+    unsubscribe = synthStore.subscribe(onSongChange);
+    // Edits made while the engine was loading: catch the engine up.
+    const latest = synthStore.getState().song;
+    if (latest !== song) {
+      pushBound(latest);
+      syncEngine(latest);
+    }
+    statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
+    loopTimer = window.setInterval(loopTick, LOOP_POLL_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [] });
+    return true;
+  } catch (e) {
+    void c?.close().catch(() => undefined);
+    if (mine !== generation) return false;
+    note(`Start failed: ${e instanceof Error ? e.message : String(e)}`);
+    ctx = undefined;
+    transport = undefined;
+    set({ status: "error", issue: explainAudioError(e) });
+    return false;
+  }
+}
+
+/** Tear the session down (leaving the tab): stop, free the worker and the AudioContext. The next visit starts from the tap again. */
+export function disposeAudio() {
+  generation++;
+  window.clearInterval(statusTimer);
+  window.clearInterval(loopTimer);
+  document.removeEventListener("visibilitychange", onVisible);
+  unsubscribe?.();
+  unsubscribe = undefined;
+  releaseWakeLock();
+  try {
+    transport?.stop();
+    transport?.destroy();
+  } catch (e) {
+    note(`Closing the transport failed: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  void ctx?.close().catch(() => undefined);
+  transport = undefined;
+  ctx = undefined;
+  slots = new Map();
+  touching = 0;
+  set({ status: "off", issue: undefined, playing: false, underruns: 0, acked: 0, engineErrors: [], wakeLock: "off", sampleRate: undefined });
+}
+
+// ---------- transport ----------
+
+export function play() {
+  if (transport === undefined) return;
+  void ctx?.resume().catch(() => undefined);
+  transport.play();
+  set({ playing: true });
+  void acquireWakeLock();
+}
+
+/** Pause keeps the position. */
+export function pause() {
+  if (transport === undefined) return;
+  transport.stop();
+  set({ playing: false });
+  releaseWakeLock();
+}
+
+/** Stop pauses and returns to the start (the loop start when looping). */
+export function stop() {
+  if (transport === undefined) return;
+  transport.stop();
+  set({ playing: false });
+  releaseWakeLock();
+  const song = synthStore.getState().song;
+  syncEngine(song);
+  transport.seek(startBeat(song));
+}
+
+/** Silence now. Never refused, even before the audio has started. */
+export function panic() {
+  if (transport === undefined) return;
+  transport.panic();
+  set({ playing: false });
+  releaseWakeLock();
+  syncEngine(synthStore.getState().song);
+}
+
+export async function togglePlay() {
+  if (useAudio.getState().status !== "ready") {
+    // The first Play starts the audio, then plays.
+    if (!(await startAudio())) return;
+    return play();
+  }
+  if (useAudio.getState().playing) pause();
+  else play();
+}
+
+/** The beat the listener hears. 0 before the audio has started. */
+export function positionBeat(): number {
+  return transport === undefined ? 0 : transport.position();
+}
+
+export function ackLost() {
+  set({ acked: useAudio.getState().underruns });
+}
+
+// ---------- live parameters ----------
+
+/** A live value from a control being dragged: straight to the engine, not to the song. */
+export function liveParam(target: ParamTarget, value: number) {
+  const slot = slots.get(targetId(target));
+  if (transport === undefined || slot === undefined) return;
+  transport.setParam(slot.id, value);
+  slot.last = value;
+}
+
+/** A finger (or key) is on a control: render closer to the playhead until it lets go. */
+export function setTouched(active: boolean) {
+  touching = Math.max(0, touching + (active ? 1 : -1));
+  transport?.touch(touching > 0);
+}
+
+// ---------- for the Dev panel ----------
+
+export type EngineSnapshot = {
+  /** idle, priming, playing or rebuffering. */
+  state: string;
+  underruns: number;
+  workerStalledMs: number;
+  /** Task A1 adds these to the transport's stats; until then they are undefined and show as an em dash. */
+  bufferedMs: number | undefined;
+  aheadMs: number | undefined;
+  floorMs: number | undefined;
+  errors: string[];
+  positionBeat: number;
+  sampleRate: number | undefined;
+  latencyMs: number | undefined;
+  contextState: string | undefined;
+};
+
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+export function snapshot(): EngineSnapshot {
+  const raw: Record<string, unknown> = transport === undefined ? {} : { ...transport.stats() };
+  const latency = ctx === undefined ? undefined : (ctx.outputLatency || ctx.baseLatency || 0) * 1000;
+  return {
+    state: typeof raw.state === "string" ? raw.state : "off",
+    underruns: num(raw.underruns) ?? 0,
+    workerStalledMs: num(raw.workerStalledMs) ?? 0,
+    bufferedMs: num(raw.bufferedMs),
+    aheadMs: num(raw.aheadMs),
+    floorMs: num(raw.floorMs),
+    errors: [...(Array.isArray(raw.errors) ? (raw.errors as unknown[]).map(String) : []), ...problems],
+    positionBeat: positionBeat(),
+    sampleRate: ctx?.sampleRate,
+    latencyMs: latency,
+    contextState: ctx?.state,
+  };
+}
