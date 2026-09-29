@@ -11,7 +11,7 @@ export type ModuleParam = {
   name: string;
   /** The full Faust address: "/PsyBass/cutoff". */
   address: string;
-  type: "slider" | "button" | "other";
+  type: "slider" | "button" | "meter" | "other";
   min: number;
   max: number;
   default: number;
@@ -26,8 +26,10 @@ export type ModuleFacts = {
   name: string;
   /** How many voices the module has, when it says. */
   voices: number | undefined;
-  /** Measured cost of one voice, % of one core; undefined when the descriptor has no number. */
+  /** Measured cost of one voice (instruments), % of one core; undefined when the descriptor has no number. */
   cpuPerVoice: number | undefined;
+  /** Measured cost of one instance (effects), % of one core; undefined when the descriptor has no number. */
+  cpuPerInstance: number | undefined;
   licence: string | undefined;
   parameters: ModuleParam[];
 };
@@ -46,7 +48,7 @@ export function parseDescriptor(id: string, json: unknown): ModuleFacts {
     const min = num(raw.min), max = num(raw.max), def = num(raw.default);
     if (address === undefined || min === undefined || max === undefined || def === undefined) continue;
     const name = str(raw.name) ?? address.replace(/^\/[^/]+\//, "");
-    const type = raw.type === "button" ? "button" : raw.type === "hslider" || raw.type === "vslider" || raw.type === "nentry" ? "slider" : "other";
+    const type = raw.type === "button" ? "button" : raw.type === "hbargraph" || raw.type === "vbargraph" ? "meter" : raw.type === "hslider" || raw.type === "vslider" || raw.type === "nentry" ? "slider" : "other";
     parameters.push({ name, address, type, min, max, default: def, step: num(raw.step), unit: str(raw.unit), curve: raw.curve === "log" ? "log" : "lin" });
   }
   const meta = isRecord(d.faustMeta) ? d.faustMeta : {};
@@ -56,6 +58,7 @@ export function parseDescriptor(id: string, json: unknown): ModuleFacts {
     name: str(d.name) ?? id,
     voices: num(meta.voices),
     cpuPerVoice: cpu.per === "voice" || cpu.per === undefined ? num(cpu.percentOfCore) : undefined,
+    cpuPerInstance: cpu.per === "instance" ? num(cpu.percentOfCore) : undefined,
     licence: str(d.licence),
     parameters,
   };

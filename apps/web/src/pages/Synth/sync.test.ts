@@ -45,7 +45,7 @@ function fakeServer(initial: Song | undefined = template()) {
     },
     async create(input) {
       if (!server.reachable) throw new NetworkError("offline");
-      const song = { ...template(), id: `song-new${++server.created}`, title: input.title, channels: [], patterns: [], lanes: [], tempo: [{ beat: 0, bpm: input.bpm ?? 145 }] } as Song;
+      const song = { ...template(), id: `song-new${++server.created}`, title: input.title, channels: [], buses: [], patterns: [], lanes: [], tempo: [{ beat: 0, bpm: input.bpm ?? 145 }] } as Song;
       server.songs.set(song.id, song);
       return song;
     },
@@ -164,7 +164,8 @@ describe("opening the Synth tab", () => {
     expect(state.song.id).toBe("song-new1");
     expect(state.song.channels.map((c) => c.id)).toEqual(["kick", "bass"]);
     expect(state.song.channels[0]!.instrument?.nodes[0]?.module.id).toBe("kick");
-    expect(state.song.master.inserts.nodes[0]?.module.id).toBe("zita");
+    expect(state.song.master.inserts.nodes[0]?.module.id).toBe("limiter");
+    expect(state.song.buses.map((b) => b.id)).toEqual(["verb", "delay"]);
     expect(state.song.revision).toBe(1);
     expect(state.savedRevision).toBe(1);
     expect(s.storage.data[LAST_SONG_KEY]).toBe("song-new1");

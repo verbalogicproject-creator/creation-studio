@@ -214,7 +214,7 @@ export function straightTaper(spec: { min: number; max: number }): Taper {
 export const taperOf = (c: Pick<ControlModel, "taper" | "spec">): Taper => (c.taper === "log" ? logTaper(c.spec) : straightTaper(c.spec));
 
 /** The parameters the panel can offer at all: everything but the note-driven ones and buttons. */
-export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && !NOTE_DRIVEN.includes(p.name));
+export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && p.type !== "meter" && !NOTE_DRIVEN.includes(p.name));
 
 /**
  * Join a layout map to a module's parameter list. Items naming a parameter the module doesn't have are

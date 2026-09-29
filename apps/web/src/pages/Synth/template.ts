@@ -1,14 +1,15 @@
 // The template song: the first-run song, and the fallback the Synth tab shows when the server
 // cannot be reached. The psy template from /synth-spike-transport.html: a kick, a rolling bass
-// ducked by the kick, Zita on the master, 145 BPM, a 16-bar loop.
+// ducked by the kick, the Lite effects (see fx.ts), 145 BPM, a 16-bar loop.
 import { Song, psyPattern, type Command } from "@creation-studio/synth";
+import { withLiteEffects } from "./fx.ts";
 
 const inst = (type: string, params: Record<string, number> = {}) => ({ nodes: [{ id: "inst", module: { id: type, version: "0.1.0" }, state: { params, data: {} } }] });
 
 export function psyTemplate(now: () => string = () => new Date().toISOString()): Song {
   const p = psyPattern({ idPrefix: "p", bars: 1 });
   const stamp = now();
-  return Song.parse({
+  const base = Song.parse({
     schemaVersion: 1,
     id: "sketch",
     title: "Psy Roll",
@@ -19,11 +20,12 @@ export function psyTemplate(now: () => string = () => new Date().toISOString()):
       { id: "kick", name: "Kick", kind: "instrument", instrument: inst("kick", { decay: 0.12 }) },
       { id: "bass", name: "Bass", kind: "instrument", instrument: inst("psybass", { cutoff: 300 }), volDb: -3, duckFrom: { channel: "kick", depthDb: 3 } },
     ],
-    master: { inserts: { nodes: [{ id: "verb", module: { id: "zita", version: "0.1.0" }, state: { params: { wet: 0.12 }, data: {} } }] } },
     patterns: [{ id: "roll", kind: "midi", name: "Roll", lengthBeats: 4, notes: { kick: p.kick, bass: p.bass } }],
     lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "roll", start: 0, length: 64 }] }],
     loop: { enabled: true, start: 0, end: 64 },
   });
+  // Reverb and delay returns, an EQ on every channel, a compressor on the bass, a limiter on the master.
+  return withLiteEffects(base);
 }
 
 /**
@@ -36,6 +38,7 @@ export function templateCommands(song: Song = psyTemplate()): Command[] {
     { op: "set", field: "tempo", value: song.tempo },
     { op: "set", field: "loop", value: song.loop },
     { op: "set", field: "master", value: song.master },
+    ...song.buses.map((item): Command => ({ op: "add", coll: "buses", item })),
     ...song.channels.map((item): Command => ({ op: "add", coll: "channels", item })),
     ...song.patterns.map((item): Command => ({ op: "add", coll: "patterns", item })),
     ...song.lanes.map((item): Command => ({ op: "add", coll: "lanes", item })),

@@ -21,13 +21,14 @@ const bass = (song: Song) => song.channels.find((c) => c.id === "bass")!;
 const tap = (t: number, x = 0, y = 0): Tap => ({ t, x, y });
 
 describe("the template", () => {
-  it("is a valid psy song: a kick, a ducked rolling bass, Zita on the master, 145 BPM, a 16-bar loop", () => {
+  it("is a valid psy song: a kick, a ducked rolling bass, the Lite effects (reverb and delay returns, a limiter on the master), 145 BPM, a 16-bar loop", () => {
     const song = psyTemplate(() => FIXED);
     expect(validateSong(song).problems.filter((p) => p.severity === "error")).toEqual([]);
     expect(song.channels.map((c) => c.id)).toEqual(["kick", "bass"]);
     expect(song.tempo).toEqual([{ beat: 0, bpm: 145 }]);
     expect(song.loop).toEqual({ enabled: true, start: 0, end: 64 });
-    expect(song.master.inserts.nodes[0]!.module.id).toBe("zita");
+    expect(song.master.inserts.nodes[0]!.module.id).toBe("limiter");
+    expect(song.buses.map((b) => b.id)).toEqual(["verb", "delay"]);
     expect(bass(song).duckFrom?.channel).toBe("kick");
     expect(song.revision).toBe(0);
   });

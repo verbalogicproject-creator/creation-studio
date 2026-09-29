@@ -17,7 +17,7 @@
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
-import { paramValue, rackTargets, targetId, type ParamTarget } from "./params.ts";
+import { engineKeyOf, paramValue, rackTargets, targetExists, targetId, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthState } from "./store.ts";
 import { explainAudioError, checkSupport, type AudioIssue } from "./support.ts";
 
@@ -119,6 +119,11 @@ const onVisible = () => {
 function pushBound(song: SynthState["song"]) {
   if (transport === undefined) return;
   for (const slot of slots.values()) {
+    // A unit the compiled program no longer has (a bypassed insert): the engine dropped its live value on the rebuild, so push it again when it returns.
+    if (!targetExists(song, slot.target)) {
+      slot.last = undefined;
+      continue;
+    }
     const v = paramValue(song, slot.target);
     if (v === undefined || v === slot.last) continue;
     transport.setParam(slot.id, v);
@@ -183,8 +188,7 @@ export async function startAudio(): Promise<boolean> {
     syncedSong = song;
     slots = new Map();
     for (const target of rackTargets(song)) {
-      const key = t.keys.channels[target.channel];
-      const engineKey = target.kind === "strip" ? key?.strip : key?.instrument;
+      const engineKey = engineKeyOf(target, t.keys);
       if (engineKey === undefined) continue;
       slots.set(targetId(target), { id: t.bind(engineKey, target.param), target, last: paramValue(song, target) });
     }
@@ -357,10 +361,12 @@ export function liveParam(target: ParamTarget, value: number) {
  */
 function bindOnTouch(target: ParamTarget): Slot | undefined {
   if (transport === undefined) return undefined;
-  const key = transport.keys.channels[target.channel];
-  const engineKey = target.kind === "strip" ? key?.strip : key?.instrument;
+  const song = synthStore.getState().song;
+  // Only bind what the compiled program has: binding a unit that is not there would be an engine error.
+  if (!targetExists(song, target)) return undefined;
+  const engineKey = engineKeyOf(target, transport.keys);
   if (engineKey === undefined) return undefined;
-  const slot: Slot = { id: transport.bind(engineKey, target.param), target, last: paramValue(synthStore.getState().song, target) };
+  const slot: Slot = { id: transport.bind(engineKey, target.param), target, last: paramValue(song, target) };
   slots.set(targetId(target), slot);
   return slot;
 }
