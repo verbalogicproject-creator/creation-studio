@@ -124,7 +124,7 @@ All paths are relative to the repository root unless they start with `~`.
 | `packages/edit/src/` | Edit-list schema, ffmpeg render compiler, sampler, Freesound |
 | `packages/voice/src/`, `packages/image/src/` | Voice and image pipelines (moved from the parents repo) |
 | `packages/cli/src/`, `packages/mcp/src/` | `studio` CLI and the MCP server |
-| `apps/server/src/index.ts` | Hono API; serves the built web app; COOP/COEP scoping |
+| `apps/server/src/app.ts` (+ `index.ts`, the listener; `origin-guard.ts`) | Hono API; refuses calls from other websites; serves the built web app; COOP/COEP scoping |
 | `apps/web/src/` | React 19 + Vite PWA; pages in `pages/`, tokens in `styles.css` |
 | `presets/*.yaml` | Cue packs |
 | `packages/*/test/*.test.ts` | vitest suites |
