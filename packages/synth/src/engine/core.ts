@@ -42,8 +42,17 @@ export type Program = {
   params?: Record<string, Record<string, number>>;
 };
 
-/** A timed event. `midi` for instruments; `param` for Faust or strip parameters (gainDb, pan, mute, duck). */
-export type EngineEvent = { frame: number; key: string; midi?: number[]; param?: string; value?: number; rampFrames?: number };
+/**
+ * A timed event. `midi` for instruments; `param` for Faust or strip parameters (gainDb, pan, mute, duck).
+ *
+ * `slide` on a note-on is legato (a 303 slide): when a voice of the instrument is still held (its gate
+ * is up), that voice takes the new pitch and velocity instead of a second voice starting. The gate has
+ * no new edge, so the module does not restart its envelopes, and it glides the pitch over its own
+ * slide time. Without a held voice the note starts normally, so a slide after a rest, or after a seek
+ * into the gap, is an ordinary note. The previous note's note-off must not be sent (or is ignored: it
+ * names a pitch no voice holds any more), see `songEvents`.
+ */
+export type EngineEvent = { frame: number; key: string; midi?: number[]; param?: string; value?: number; rampFrames?: number; slide?: boolean };
 
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
@@ -205,7 +214,7 @@ export class EngineCore {
     if (!ev.midi || u.kind !== "instrument") return;
     const [st = 0, a = 0, b = 0] = ev.midi;
     const type = st & 0xf0;
-    if (type === 0x90 && b > 0) return this.noteOn(u, a, b, frame, ev.seq);
+    if (type === 0x90 && b > 0) return ev.slide && this.slideTo(u, a, b) ? undefined : this.noteOn(u, a, b, frame, ev.seq);
     if (type === 0x80 || type === 0x90) return this.noteOff(u, a, frame);
     if (type === 0xb0 && (a === 120 || a === 123)) return this.panic(u, a === 120);
     // Pitch bend, aftertouch, other controllers: not used by the current modules.
@@ -227,6 +236,22 @@ export class EngineCore {
       x.setParamValue(dsp, u.idx.gate!, 0);
       this.insert({ frame: frame + 1, key: u.key, seq, retrigger: { voice: v, gen: s.gen } });
     } else x.setParamValue(dsp, u.idx.gate!, 1);
+  }
+
+  /**
+   * Legato: move the most recently started held voice to `note`. False when no voice is held (the caller
+   * then plays an ordinary note). The voice keeps its start time and generation, so a pending retrigger
+   * for an earlier use of it still cannot reach it, and the note-off of `note` finds it.
+   */
+  private slideTo(u: FaustUnit, note: number, vel: number): boolean {
+    let pick = -1;
+    u.voices.forEach((s, k) => { if (s.gate && (pick < 0 || s.on >= u.voices[pick]!.on)) pick = k; });
+    if (pick < 0) return false;
+    const x = this.fx[u.type]!, dsp = u.dsps[pick]!;
+    x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
+    x.setParamValue(dsp, u.idx.gain!, vel / 127);
+    u.voices[pick]!.note = note;
+    return true;
   }
 
   private noteOff(u: FaustUnit, note: number, _frame: number) {
