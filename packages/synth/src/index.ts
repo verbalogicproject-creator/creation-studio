@@ -16,3 +16,4 @@ export * from "./commands.ts";
 export * from "./unroll.ts";
 export * from "./midi.ts";
 export * from "./inspect.ts";
+export * from "./sing/index.ts";
