@@ -206,10 +206,10 @@ canvas.wave { width: 100%; display: block; cursor: pointer; }
 .player { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px var(--gutter) 6px; max-width: 980px; margin: 0 auto; border-bottom: 1px solid #1a2127; }
 .player .tape { font-size: 13px; max-width: 46vw; }
 .player .time { font-size: 13px; color: var(--amber); }
-.transport { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 980px; margin: 0 auto; }
+.transport { display: grid; grid-template-columns: repeat(7, 1fr); max-width: 980px; margin: 0 auto; }
 .transport button {
   background: none; border: 0; color: var(--text-dim); display: grid; justify-items: center; gap: 2px;
-  padding: 8px 0 10px; min-height: 58px; cursor: pointer; font-size: 12px; font-stretch: 80%;
+  padding: 8px 0 10px; min-height: 58px; cursor: pointer; font-size: 11px; font-stretch: 75%;
 }
 .transport button svg { width: 24px; height: 24px; }
 .transport button[aria-current='page'] { color: var(--text); }
@@ -256,3 +256,34 @@ canvas.wave { width: 100%; display: block; cursor: pointer; }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .rows li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px; }
 .rows li.on { background: color-mix(in srgb, var(--amber) 12%, transparent); }
+
+/* ---------- Edit: timeline ---------- */
+.timeline { overflow-x: auto; padding: 6px 0 10px; touch-action: pan-x; }
+.lanes { position: relative; }
+.ruler { position: relative; height: 18px; }
+.ruler span { position: absolute; top: 0; font-size: 11px; color: var(--text-dim); border-left: 1px solid var(--seam); padding-left: 3px; height: 18px; }
+.lane { position: relative; height: 54px; border-top: 1px solid var(--seam); }
+.lane-name { position: absolute; left: 0; top: 0; bottom: 0; width: 68px; background: var(--slate-lift); border: 0; border-right: 1px solid var(--seam); color: var(--text); font-stretch: 75%; font-size: 13px; cursor: pointer; z-index: 2; }
+.lane-name.muted { color: var(--text-dim); text-decoration: line-through; }
+.clip { position: absolute; top: 6px; height: 42px; background: var(--tape); color: var(--ink); border-radius: 2px; cursor: grab; touch-action: none; box-shadow: 0 1px 0 var(--tape-shadow); overflow: hidden; }
+.clip.sel { outline: 2px solid var(--amber); }
+.clip-label { display: block; padding: 4px 12px; font-family: var(--marker); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.clip .edge { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; background: rgb(0 0 0 / 12%); }
+.clip .edge.in { left: 0; }
+.clip .edge.out { right: 0; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber); box-shadow: 0 0 6px var(--amber); pointer-events: none; }
+.inspector { display: grid; gap: 6px; margin-top: 8px; }
+.inspector label { display: grid; grid-template-columns: 80px 1fr 44px; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); font-stretch: 80%; }
+.inspector input[type='range'] { accent-color: var(--amber); }
+.inspector b { color: var(--amber); font-weight: 600; text-align: right; }
+
+/* ---------- Edit: sampler ---------- */
+.pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+.pad { aspect-ratio: 1; border-radius: 6px; border: 1px solid #111820; background: linear-gradient(#46555f, #2f3b44); color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: inset 0 -4px 0 var(--cap), 0 2px 4px rgb(0 0 0 / 40%); touch-action: manipulation; }
+.pad:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--cap); }
+.pad.armed { outline: 2px solid var(--amber); }
+.steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.step { height: 40px; border-radius: 3px; border: 1px solid var(--seam); background: var(--slate-deep); color: var(--ink); font-size: 12px; cursor: pointer; }
+.step.beat { border-color: var(--alu-dim); }
+.step.on { background: var(--tape); }
+.step.now { box-shadow: 0 0 0 2px var(--amber); }

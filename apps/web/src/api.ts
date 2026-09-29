@@ -1,7 +1,7 @@
 // Thin client for the studio server. Types mirror packages/core.
 
 export type Asset = {
-  id: string; created: string; model: string; kind: 'clip' | 'pro' | 'realtime' | 'derived';
+  id: string; created: string; model: string; kind: 'clip' | 'pro' | 'realtime' | 'derived' | 'voice' | 'image' | 'sfx' | 'render';
   project: string | null; preset: string | null; cue: string | null; title: string; brief: string | null; prompt: string;
   lyrics: string | null; structure: unknown; mime: string; duration: number | null; sampleRate: number | null;
   loudness: number | null; bpm: number | null; key: string | null; tags: string[]; rating: number; favorite: boolean; cost: number;

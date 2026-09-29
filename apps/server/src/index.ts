@@ -10,10 +10,11 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import {
   assetPath, budget, deleteAsset, discoverModels, estimate, exportAsset, getAsset, ledgerSummary, listAssets, makeLoop,
-  MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
+  dataDir, MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
 } from "@creation-studio/core";
 import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@creation-studio/prompt";
 import { describe as describeTake, indexLibrary, judge, revisePrompt, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
+import { credits, deleteProject, getProject, importSfx, listProjects, newProject, redo, render, saveProject, searchSfx, slices, undo, type Project } from "@creation-studio/edit";
 import { jobStream, startJob } from "./jobs.ts";
 import { realtimeSocket } from "./realtime.ts";
 
@@ -213,6 +214,39 @@ app.on(["GET", "POST"], "/api/voice/:scene/:route", async (c) => {
   const body = c.req.method === "POST" ? await c.req.json().catch(() => ({})) : {};
   const [status, json] = await voiceApi(c.req.param("scene"), c.req.param("route"), body, { root: c.req.query("root") || undefined });
   return c.json(json, status);
+});
+
+// ---------- Edit (DAW) ----------
+const clipIds = (p: Project) => p.tracks.flatMap((t) => t.clips.map((c) => c.sourceId));
+app.get("/api/edits", (c) => c.json(listProjects()));
+app.post("/api/edits", async (c) => {
+  const b = await c.req.json<{ title?: string; bpm?: number }>().catch(() => ({ title: undefined, bpm: undefined }));
+  return c.json(newProject(b.title ?? "Untitled arrangement", b.bpm ?? 90));
+});
+app.get("/api/edits/:id", (c) => c.json(getProject(c.req.param("id"))));
+app.put("/api/edits/:id", async (c) => c.json(saveProject(await c.req.json())));
+app.post("/api/edits/:id/undo", (c) => c.json(undo(c.req.param("id"))));
+app.post("/api/edits/:id/redo", (c) => c.json(redo(c.req.param("id"))));
+app.delete("/api/edits/:id", (c) => (deleteProject(c.req.param("id")), c.json({ ok: true })));
+app.post("/api/edits/:id/render", async (c) => {
+  const b = await c.req.json<{ toLibrary?: boolean }>().catch(() => ({ toLibrary: false }));
+  const p = getProject(c.req.param("id"));
+  const r = await render(p, { toLibrary: b.toLibrary });
+  return c.json({ ...r, url: `/api/renders/${path.basename(r.file)}`, credits: credits(clipIds(p)) });
+});
+app.get("/api/renders/:name", (c) => {
+  const f = path.join(dataDir, "renders", path.basename(c.req.param("name")));
+  if (!fs.existsSync(f)) return c.json({ error: "Not found" }, 404);
+  return new Response(fs.createReadStream(f) as never, { headers: { "Content-Type": "audio/wav" } });
+});
+app.post("/api/assets/:id/slices", async (c) => {
+  const b = await c.req.json<{ everyBeats?: number }>().catch(() => ({ everyBeats: 2 }));
+  return c.json(await slices(c.req.param("id"), { everyBeats: b.everyBeats }));
+});
+app.get("/api/sfx/search", async (c) => c.json(await searchSfx(c.req.query("q") ?? "", { max: 12 })));
+app.post("/api/sfx/import", async (c) => {
+  const b = await c.req.json<{ hit: Parameters<typeof importSfx>[0]; project?: string }>();
+  return c.json(await importSfx(b.hit, b.project));
 });
 
 app.get("/api/realtime", upgradeWebSocket(realtimeSocket));

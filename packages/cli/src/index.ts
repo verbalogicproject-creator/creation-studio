@@ -207,6 +207,54 @@ program.command("image").description("Image generation from a project's jobs (Na
   await imageCli(args);
 });
 
+// ---------- Edit ----------
+
+program.command("edit").description("Arrangements: studio edit list | new <title> [--bpm] | show <id> | render <id> [--library] | add <id> <take> [--track n] [--at s] [--in s] [--out s] [--fx trancegate,...] | undo <id> | redo <id>").argument("<action>").argument("[args...]").option("--bpm <n>", "", "90").option("--library").option("--track <n>", "1").option("--at <s>", "0").option("--in <s>", "0").option("--out <s>").option("--fx <list>").action(async (action: string, args: string[], o) => {
+  const e = await import("@creation-studio/edit");
+  if (action === "list") return out(e.listProjects().map((p) => `${p.id}  ${p.title}  (${p.tracks} tracks)`).join("\n") || "No arrangements yet: studio edit new \"My piece\"", e.listProjects());
+  if (action === "new") { const p = e.newProject(args.join(" ") || "Untitled arrangement", Number(o.bpm)); return out(`${p.id}  ${p.title}`, p); }
+  const id = args[0];
+  if (action === "show") { const p = e.getProject(id); return out(p.tracks.map((t) => `${t.name}: ${t.clips.map((c) => `${c.label ?? c.sourceId} @${c.start}s`).join(", ") || "(empty)"}`).join("\n"), p); }
+  if (action === "undo") return out("Undone.", e.undo(id));
+  if (action === "redo") return out("Redone.", e.redo(id));
+  if (action === "add") {
+    const p = e.getProject(id);
+    const a = getAsset(args[1]);
+    if (!a) throw new Error(`No take ${args[1]}`);
+    const t = p.tracks[Number(o.track) - 1] ?? p.tracks[0];
+    const fx = (o.fx ? String(o.fx).split(",") : []).map((type) => ({ type })) as never;
+    t.clips.push({ id: `c${Date.now()}`, sourceId: a.id, label: a.title, srcIn: Number(o.in), srcOut: o.out ? Number(o.out) : a.duration ?? 10, start: Number(o.at), gainDb: 0, fadeIn: 0, fadeOut: 0, effects: fx });
+    return out("Added.", e.saveProject(p));
+  }
+  if (action === "render") {
+    const r = await e.render(e.getProject(id), { toLibrary: o.library });
+    return out(`${r.file}${r.cached ? " (cached)" : ""}  ${r.length.toFixed(1)} s${r.asset ? `\nlibrary: ${r.asset.id}` : ""}`, r);
+  }
+  throw new Error(`Unknown action "${action}"`);
+});
+
+program.command("slices").description("Beat-aligned slices of a take for the sampler").argument("<id>").option("--every <beats>", "", "2").action(async (id: string, o) => {
+  const { slices } = await import("@creation-studio/edit");
+  const r = await slices(id, { everyBeats: Number(o.every) });
+  out(r.slices.map((s) => `${String(s.index).padStart(2)}  ${s.start.toFixed(2)}–${s.end.toFixed(2)} s`).join("\n"), r);
+});
+
+program.command("sfx").description("Sound effects from Freesound: studio sfx search <words> | studio sfx add <freesound-id-from-search> <words>").argument("<action>").argument("[args...]").option("--project <p>").action(async (action: string, args: string[], o) => {
+  const { searchSfx, importSfx } = await import("@creation-studio/edit");
+  if (action === "search") {
+    const hits = await searchSfx(args.join(" "));
+    return out(hits.map((h) => `${h.id}  ${h.duration.toFixed(1)} s  ${h.license.padEnd(9)} ${h.name}  (by ${h.username})`).join("\n") || "No sounds found.", hits);
+  }
+  if (action === "add") {
+    const [fid, ...words] = args;
+    const hit = (await searchSfx(words.join(" ") || fid, { max: 50 })).find((h) => String(h.id) === fid);
+    if (!hit) throw new Error(`Sound ${fid} not in the results for "${words.join(" ")}"; search first and pass the same words.`);
+    const a = await importSfx(hit, o.project);
+    return out(`${a.id}  ${a.title} (${a.meta.license}, by ${a.meta.author})`, a);
+  }
+  throw new Error(`Unknown action "${action}"`);
+});
+
 program.parseAsync().catch((err: Error) => {
   console.error(`studio: ${err.message}`);
   process.exit(1);

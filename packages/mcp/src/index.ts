@@ -183,6 +183,32 @@ server.registerTool(
   async ({ id }) => json(await transcribe(id)),
 );
 
+server.registerTool(
+  "edit_arrangement",
+  { description: "Create or change an arrangement (non-destructive edit list: tracks of clips with in/out, start, gain, fades, stretch {tempo, semitones}, effects: trancegate, gate, sweep, delay, compressor, bitcrush, reverb). Pass the full project JSON to save it, or only a title to create one.", inputSchema: { project: z.any().optional(), title: z.string().optional(), bpm: z.number().optional() } },
+  async ({ project, title, bpm }) => {
+    const e = await import("@creation-studio/edit");
+    return json(project ? e.saveProject(project) : e.newProject(title ?? "Untitled arrangement", bpm ?? 90));
+  },
+);
+
+server.registerTool(
+  "render_arrangement",
+  { description: "Render an arrangement with ffmpeg (cached by content); optionally store the result in the library. Lists the sound-effect credits it needs. Free.", inputSchema: { id: z.string(), toLibrary: z.boolean().default(false) } },
+  async ({ id, toLibrary }) => {
+    const e = await import("@creation-studio/edit");
+    const p = e.getProject(id);
+    const r = await e.render(p, { toLibrary });
+    return json({ ...r, credits: e.credits(p.tracks.flatMap((t) => t.clips.map((c) => c.sourceId))) });
+  },
+);
+
+server.registerTool(
+  "search_sfx",
+  { description: "Search Freesound for sound effects (needs STUDIO_FREESOUND_KEY). Returns licence and author for each.", inputSchema: { query: z.string(), max: z.number().int().max(30).default(10) } },
+  async ({ query, max }) => json(await (await import("@creation-studio/edit")).searchSfx(query, { max })),
+);
+
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));
 
 await server.connect(new StdioServerTransport());

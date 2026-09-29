@@ -13,6 +13,7 @@
     "@creation-studio/labs": "*",
     "@creation-studio/analysis": "*",
     "@creation-studio/voice": "*",
-    "@creation-studio/image": "*"
+    "@creation-studio/image": "*",
+    "@creation-studio/edit": "*"
   }
 }
