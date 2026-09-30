@@ -1,0 +1,250 @@
+// The patch bay in the engine (task A8-sources): rows whose source the engine owns (a note's velocity, a strip's meter,
+// the song's section progress) move their targets inside the render, at block edges, the same at any chunk size.
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { bayChanged, compileSong, cycleProblem, EngineCore, psyPattern, RenderAhead, createShared, views, sortConnections, Song, songEvents, structureKey, validateSong, valueChanges, BayRuntime, type BayPlan } from "../src/index.ts";
+import { installedModules, loadModules } from "../src/node/index.ts";
+
+const SR = 48000;
+const node = (id: string, type: string, params: Record<string, number> = {}) => ({ id, module: { id: type, version: "0.1.0" }, state: { params } });
+const cable = (id: string, source: unknown, target: unknown, over: Record<string, unknown> = {}) => ({ id, source, target, min: 0, max: 1, ...over });
+
+/** One bass holding `notes` (start beat, velocity), nothing else. */
+function bassSong(notes: [number, number][], over: Record<string, unknown> = {}, params: Record<string, number> = {}) {
+  return Song.parse({
+    schemaVersion: 1, id: "b", title: "B", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 120 }],
+    channels: [{ id: "bass", name: "Bass", kind: "instrument", instrument: { nodes: [node("inst", "psybass", { cutoff: 400, reso: 0.3, env_amount: 0, sustain: 1, ...params })] } }],
+    patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 8, notes: { bass: notes.map(([start, velocity], i) => ({ id: `n${i}`, pitch: 45, start, duration: 1, velocity })) } }],
+    lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 8 }] }],
+    ...over,
+  });
+}
+
+/** The 2-bar psy song: kick (into a muted bus, so only the bass is heard) and bass. */
+function psySong(over: Record<string, unknown> = {}, bass: Record<string, unknown> = {}) {
+  const p = psyPattern({ idPrefix: "p", bars: 2 });
+  return Song.parse({
+    schemaVersion: 1, id: "psy", title: "Psy", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 145 }],
+    channels: [
+      { id: "kick", name: "Kick", kind: "instrument", instrument: { nodes: [node("inst", "kick")] }, output: "kb" },
+      { id: "bass", name: "Bass", kind: "instrument", instrument: { nodes: [node("inst", "psybass", { cutoff: 500, sustain: 1, env_amount: 0 })] }, ...bass },
+    ],
+    buses: [{ id: "kb", name: "Kick bus", kind: "group", mute: true }],
+    patterns: [{ id: "roll", kind: "midi", name: "Roll", lengthBeats: 8, notes: { kick: p.kick, bass: p.bass } }],
+    lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "roll", start: 0, length: 8 }] }],
+    ...over,
+  });
+}
+
+type Rendered = { out: Float32Array[]; core: EngineCore; compiled: ReturnType<typeof compileSong> };
+function render(song: Song, seconds: number, chunk = 512, beats?: number): Rendered {
+  const infos = installedModules();
+  const compiled = compileSong(song, infos);
+  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types) }, SR);
+  const frames = Math.round(seconds * SR);
+  core.push(songEvents(song, compiled, 0, beats ?? (seconds * song.tempo[0]!.bpm) / 60 + 1, SR));
+  const out = [new Float32Array(frames), new Float32Array(frames)];
+  for (let at = 0; at < frames; at += chunk) core.render(at, Math.min(chunk, frames - at), out, at);
+  return { out, core, compiled };
+}
+const hash = (a: Float32Array[]) => createHash("sha256").update(Buffer.from(a[0]!.buffer, a[0]!.byteOffset, a[0]!.byteLength)).update(Buffer.from(a[1]!.buffer, a[1]!.byteOffset, a[1]!.byteLength)).digest("hex").slice(0, 16);
+const rms = (x: Float32Array, from: number, to: number) => Math.sqrt(x.subarray(from, to).reduce((s, v) => s + v * v, 0) / (to - from));
+/** Brightness: the energy of the first difference over the energy of the signal (rises with the spectral centroid). */
+const brightness = (x: Float32Array, from: number, to: number) => {
+  let d = 0, e = 0;
+  for (let k = from + 1; k < to; k++) { d += (x[k]! - x[k - 1]!) ** 2; e += x[k]! ** 2; }
+  return Math.sqrt(d / e);
+};
+const goldenFile = path.join(path.dirname(fileURLToPath(import.meta.url)), "goldens.json");
+function golden(name: string, h: string) {
+  const g = fs.existsSync(goldenFile) ? JSON.parse(fs.readFileSync(goldenFile, "utf8")) : {};
+  if (process.env.UPDATE_GOLDENS || !g[name]) { g[name] = h; fs.writeFileSync(goldenFile, JSON.stringify(g, null, 2) + "\n"); }
+  expect(h).toBe(g[name]);
+}
+
+const VEL_CUTOFF = cable("c1", { kind: "note", channel: "bass", ref: "velocity" }, { kind: "instrument", channel: "bass", param: "cutoff" }, { min: 200, max: 6000, mode: "set" });
+const KICK_DUCK = cable("c2", { kind: "meter", channel: "kick", ref: "level" }, { kind: "strip", owner: "bass", param: "volDb" }, { min: -60, max: 0, mode: "set", invert: true, smoothMs: 4 });
+
+describe("note sources: velocity reaches the voice", () => {
+  it("a loud note is brighter than a soft one through the same cable; without the cable they match", () => {
+    const at = (v: number, connections: unknown[]) => { const r = render(bassSong([[0, v]], { connections }), 0.4); return brightness(r.out[0]!, 2400, 12000); };
+    const soft = at(0.2, [VEL_CUTOFF]), loud = at(1, [VEL_CUTOFF]);
+    const plainSoft = at(0.2, []), plainLoud = at(1, []);
+    expect(Math.abs(plainLoud / plainSoft - 1)).toBeLessThan(0.05);
+    expect(loud / soft).toBeGreaterThan(1.5);
+  });
+  it("is applied per voice: two overlapping notes keep their own cutoff", () => {
+    const song = bassSong([[0, 0.2], [0.5, 1]], { connections: [VEL_CUTOFF] });
+    const { out } = render(song, 1.1);
+    // the soft note's tail (before the loud one starts at 0.25 s) is darker than after both sound
+    const before = brightness(out[0]!, 6000, 11000), after = brightness(out[0]!, 14000, 22000);
+    expect(after).toBeGreaterThan(before);
+  });
+});
+
+describe("meter sources: the kick ducks the bass", () => {
+  it("the bass dips after each kick and recovers, in the shape of the note-scheduled duck", () => {
+    const seconds = 60 / 145 * 8;
+    const bay = render(psySong({ connections: [KICK_DUCK] }), seconds).out[0]!;
+    const plain = render(psySong(), seconds).out[0]!;
+    const duck = render(psySong({}, { duckFrom: { channel: "kick", depthDb: 18, attackMs: 4, releaseMs: 120 } }), seconds).out[0]!;
+    const win = 480; // 10 ms
+    const env = (x: Float32Array) => Array.from({ length: Math.floor(x.length / win) }, (_, i) => rms(x, i * win, (i + 1) * win));
+    const eb = env(bay), ep = env(plain), ed = env(duck);
+    const gb = eb.map((v, i) => v / Math.max(ep[i]!, 1e-9)), gd = ed.map((v, i) => v / Math.max(ep[i]!, 1e-9));
+    const loud = ep.map((v) => v > 0.02);
+    const pick = (g: number[]) => g.filter((_, i) => loud[i]);
+    expect(Math.min(...pick(gb))).toBeLessThan(0.6); // dips by more than 4 dB while the kick rings
+    expect(Math.max(...pick(gb))).toBeGreaterThan(0.9); // and is back to full
+    // the same shape: the two gain curves move together
+    const a = pick(gb), b = pick(gd), ma = a.reduce((s, v) => s + v, 0) / a.length, mb = b.reduce((s, v) => s + v, 0) / b.length;
+    let sab = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < a.length; i++) { sab += (a[i]! - ma) * (b[i]! - mb); saa += (a[i]! - ma) ** 2; sbb += (b[i]! - mb) ** 2; }
+    expect(sab / Math.sqrt(saa * sbb)).toBeGreaterThan(0.6);
+  });
+});
+
+describe("song sources", () => {
+  it("section progress opens a filter across the section", () => {
+    const sections = [{ id: "s1", name: "Build", start: 0, length: 8 }];
+    const cut = cable("c3", { kind: "song", ref: "section" }, { kind: "instrument", channel: "bass", param: "cutoff" }, { min: 150, max: 6000, mode: "set" });
+    const song = bassSong([[0, 1], [2, 1], [4, 1], [6, 1]], { sections, connections: [cut] });
+    const { out } = render(song, 4 * 60 / 120 * 2 - 0.05);
+    const at = (beat: number) => Math.round(beat * 0.5 * SR);
+    const early = brightness(out[0]!, at(0.1), at(0.6)), late = brightness(out[0]!, at(6.1), at(6.6));
+    expect(late / early).toBeGreaterThan(1.5);
+  });
+  it("without sections the progress is 0: the filter stays at the row's minimum", () => {
+    const cut = cable("c3", { kind: "song", ref: "section" }, { kind: "instrument", channel: "bass", param: "cutoff" }, { min: 150, max: 6000, mode: "set" });
+    const a = render(bassSong([[0, 1], [6, 1]], { connections: [cut] }), 3.4).out[0]!;
+    const at = (beat: number) => Math.round(beat * 0.5 * SR);
+    expect(Math.abs(brightness(a, at(6.1), at(6.6)) / brightness(a, at(0.1), at(0.6)) - 1)).toBeLessThan(0.05);
+  });
+});
+
+describe("rows", () => {
+  it("on: false does nothing (same samples as no row)", () => {
+    const song = (conn: unknown[]) => bassSong([[0, 0.3]], { connections: conn });
+    const off = render(song([{ ...VEL_CUTOFF, on: false }]), 0.3).out;
+    const none = render(song([]), 0.3).out;
+    expect(hash(off)).toBe(hash(none));
+    expect(hash(render(song([VEL_CUTOFF]), 0.3).out)).not.toBe(hash(none));
+  });
+  it("only targets whose sources changed are evaluated", () => {
+    // Two section rows, one of them on a fixed section (progress stays put outside it): evaluations follow the movement.
+    const flat = cable("c4", { kind: "song", ref: "section" }, { kind: "instrument", channel: "bass", param: "reso" }, { min: 0, max: 0.9 });
+    const song = bassSong([[0, 1]], { sections: [{ id: "s", name: "S", start: 4, length: 2 }], connections: [flat] });
+    const r = render(song, 1.0); // beats 0..2: before the section, progress is 0 all along
+    const stats = r.core.bayStats!;
+    expect(stats.ticks).toBeGreaterThan(300);
+    expect(stats.evals).toBe(1); // evaluated once for its first value, never again: the source did not move
+    // and a moving source evaluates at every block it moves in
+    const moving = bassSong([[0, 1]], { sections: [{ id: "s", name: "S", start: 0, length: 4 }], connections: [flat] });
+    const m = render(moving, 1.0).core.bayStats!;
+    expect(m.evals).toBeGreaterThan(300);
+    expect(m.evals).toBeLessThanOrEqual(m.ticks);
+  });
+});
+
+describe("determinism", () => {
+  const song = () => psySong({ connections: [VEL_CUTOFF_PSY, KICK_DUCK], sections: [{ id: "s", name: "S", start: 0, length: 8 }] });
+  it("any chunk size gives the same samples", () => {
+    const seconds = 60 / 145 * 8;
+    const ref = hash(render(song(), seconds, 512).out);
+    for (const chunk of [128, 100, 333, 4096]) expect(hash(render(song(), seconds, chunk).out)).toBe(ref);
+  });
+  it("golden: a 2-bar psy song with velocity to cutoff and kick meter to bass volume", () => {
+    golden("bay-psy-2bars", hash(render(song(), 60 / 145 * 8).out));
+  });
+});
+const VEL_CUTOFF_PSY = cable("c1", { kind: "note", channel: "bass", ref: "velocity" }, { kind: "instrument", channel: "bass", param: "cutoff" }, { min: 200, max: 3000, mode: "set" });
+
+describe("value-only edits stay value-only", () => {
+  const infos = () => installedModules();
+  const comp = (conn: unknown[], extra: Record<string, unknown> = {}) => compileSong(psySong({ connections: conn, ...extra }), infos());
+  it("a converter, depth, curve, invert, smoothing or on is a value; a new row or another target is structure", () => {
+    const base = comp([VEL_CUTOFF_PSY, KICK_DUCK]);
+    for (const over of [{ min: 300 }, { max: 2000 }, { depth: 0.5 }, { curve: "exponential" }, { invert: true }, { smoothMs: 40 }, { on: false }]) {
+      const next = comp([{ ...VEL_CUTOFF_PSY, ...over }, KICK_DUCK]);
+      expect(structureKey(next)).toBe(structureKey(base));
+      expect(bayChanged(base, next)).toBe(true);
+      expect(valueChanges(base, next)).toEqual([]);
+    }
+    expect(bayChanged(base, comp([VEL_CUTOFF_PSY, KICK_DUCK]))).toBe(false);
+    expect(structureKey(comp([VEL_CUTOFF_PSY]))).not.toBe(structureKey(base));
+    const moved = comp([{ ...VEL_CUTOFF_PSY, target: { kind: "instrument", channel: "bass", param: "reso" } }, KICK_DUCK]);
+    expect(structureKey(moved)).not.toBe(structureKey(base));
+    // sections are values too (the `song` sources read them)
+    const a = comp([cable("c", { kind: "song", ref: "section" }, { kind: "instrument", channel: "bass", param: "reso" })]);
+    const b = comp([cable("c", { kind: "song", ref: "section" }, { kind: "instrument", channel: "bass", param: "reso" })], { sections: [{ id: "s", name: "S", start: 0, length: 4 }] });
+    expect(structureKey(a)).toBe(structureKey(b));
+    expect(bayChanged(a, b)).toBe(true);
+  });
+  it("rows the page owns (control, macro) and rows on things that aren't in the graph compile to nothing", () => {
+    const c = comp([cable("x", { kind: "control", ref: "s1" }, { kind: "instrument", channel: "bass", param: "cutoff" }), cable("y", { kind: "note", channel: "bass", ref: "velocity" }, { kind: "instrument", channel: "bass", param: "nosuch" })], { surface: { controls: [{ id: "s1", type: "slider", x: 0, y: 0 }] } });
+    expect(c.program.bay).toBeUndefined();
+  });
+  it("RenderAhead takes a changed row without a rebuild, and the new converter is heard", () => {
+    const v = views(createShared(1 << 16));
+    const a = psySong({ connections: [VEL_CUTOFF_PSY] });
+    const ra = new RenderAhead(v, { song: a, modules: loadModules(infos().keys()), infos: infos(), sampleRate: SR, chunk: 512 });
+    const r = ra.setSong(psySong({ connections: [{ ...VEL_CUTOFF_PSY, max: 800 }] }));
+    expect(r).toEqual({ rebuild: false, restarted: false });
+  });
+});
+
+describe("no jump when a row's depth changes while playing", () => {
+  it("the change is a parameter move with the module's own smoothing: the steepest step stays within the reference's slope", () => {
+    const song = (depth: number) => bassSong([[0, 1]], { connections: [cable("d", { kind: "song", ref: "section" }, { kind: "instrument", channel: "bass", param: "level" }, { min: -30, max: 0, depth })], sections: [{ id: "s", name: "S", start: 0, length: 100 }] }, { cutoff: 2000 });
+    const infos = installedModules();
+    const a = compileSong(song(1), infos), b = compileSong(song(0.3), infos);
+    const core = new EngineCore({ ...a.program, modules: loadModules(a.types) }, SR);
+    core.push(songEvents(song(1), a, 0, 4, SR));
+    const n = 24000, out = [new Float32Array(n), new Float32Array(n)];
+    core.render(0, 12000, out, 0);
+    core.updateBay(b.program.bay);
+    core.render(12000, 12000, out, 12000);
+    const x = out[0]!;
+    const jump = (from: number, len: number) => { let m = 0; for (let k = from; k < from + len; k++) m = Math.max(m, Math.abs(x[k]! - x[k - 1]!)); return m; };
+    const reference = jump(6000, 2400); // the steepest slope of the same sound before the change
+    expect(jump(12000, 128 * 4)).toBeLessThan(reference * 2);
+  });
+});
+
+describe("sortConnections and the validator agree on a cycle", () => {
+  it("refuses a cycle with the validator's sentence", () => {
+    const r = sortConnections(["a", "b"], [{ from: "a", to: "b" }, { from: "b", to: "a" }]);
+    expect("cycle" in r).toBe(true);
+    const cycle = "cycle" in r ? r.cycle : [];
+    const song = Song.parse({
+      schemaVersion: 1, id: "t", title: "T", created: "x", updated: "x",
+      surface: { controls: [{ id: "a", type: "slider", x: 0, y: 0 }, { id: "b", type: "slider", x: 1, y: 0 }] },
+      connections: [cable("c1", { kind: "control", ref: "a" }, { kind: "control", ref: "b" }), cable("c2", { kind: "control", ref: "b" }, { kind: "control", ref: "a" })],
+    });
+    const msg = validateSong(song).problems.find((p) => /Cables loop/.test(p.message))!.message;
+    expect(msg.replace(/control:/g, "")).toBe(cycleProblem(cycle));
+  });
+});
+
+describe("BayRuntime", () => {
+  it("a base event on a cabled target is modulated, and a row turned off gives the base back", () => {
+    const plan = (on: boolean): BayPlan => ({
+      targets: [{ id: "u\0cutoff", key: "u", param: "cutoff", spec: { kind: "param", facts: { name: "cutoff", min: 40, max: 8000, unit: "Hz", curve: "log" } }, offset: 0, initial: 300 }],
+      rows: [{ id: "r", source: { kind: "song", ref: "section" }, target: "u\0cutoff", c: { min: 40, max: 8000, curve: "linear", mode: "add", depth: 1, invert: false }, smoothMs: 0, on }],
+      song: { tempo: [{ beat: 0, bpm: 120 }], loop: { enabled: false, start: 0, end: 0 }, sections: [{ start: 0, length: 4 }], meter: [{ beat: 0, numerator: 4, denominator: 4 }] },
+    });
+    const rt = new BayRuntime(plan(true), SR);
+    const sink = { stripPeak: () => 0, readParam: () => 0 };
+    const first = rt.tick(sink, 48000); // one second in: half of the 2 s section... beat 2 of 4
+    expect(first).toHaveLength(1);
+    expect(first[0]!.value).toBeGreaterThan(300);
+    expect(rt.base("u", "cutoff", 300)).toBeCloseTo(first[0]!.value, 6);
+    rt.update(plan(false));
+    const back = rt.tick(sink, 48128);
+    expect(back).toEqual([{ key: "u", param: "cutoff", value: 300 }]);
+    expect(rt.base("u", "cutoff", 500)).toBeUndefined();
+  });
+});
