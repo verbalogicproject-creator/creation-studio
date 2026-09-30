@@ -5,6 +5,7 @@
 // The default taper is the dB fader taper (0 is minus infinity, 0.8 is unity, 1 is +6); give a
 // `taper` for anything else.
 import { useMemo, useRef, useState } from "react";
+import { ContextSheet, type CtxItem } from "./ContextSheet.tsx";
 import { FADER_POINTS, dbTaper, formatParam, positionOf, type ParamSpec, type Taper } from "./logic.ts";
 import { StereoMeter, type MeterRead } from "./Meter.tsx";
 import { NumberEntry, type EntryPreset } from "./NumberEntry.tsx";
@@ -36,13 +37,16 @@ export type FaderProps = {
   onChange?: (value: number) => void;
   onCommit?: (value: number) => void;
   onTouch?: (active: boolean) => void;
+  /** The menu a long press, a right click or the context-menu key opens (see Knob). */
+  menu?: CtxItem[] | ((api: { openEntry: () => void }) => CtxItem[]);
 };
 
 const CAP_V = 26;
 const CAP_H = 22;
 const DB_MARKS = [6, 0, -6, -12, -24];
 
-export function Fader({ ctl, label, value, spec, cap, orientation = "vertical", height = 220, scale = true, taper: given, meter, disabled = false, modulation, automated = false, onChange, onCommit, onTouch }: FaderProps) {
+export function Fader({ ctl, label, value, spec, cap, orientation = "vertical", height = 220, scale = true, taper: given, meter, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, menu }: FaderProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const taper = useMemo(() => given ?? dbTaper(FADER_POINTS), [given]);
   const vertical = orientation === "vertical";
   const surface = useRef<HTMLDivElement>(null);
@@ -58,6 +62,7 @@ export function Fader({ ctl, label, value, spec, cap, orientation = "vertical", 
     onChange,
     onCommit,
     onTouch,
+    onLongPress: menu === undefined ? undefined : () => setMenuOpen(true),
   });
   const pos = positionOf(c.shown, spec, taper);
   const text = disabled ? "—" : formatParam(c.shown, spec, { fine: c.fine });
@@ -80,6 +85,7 @@ export function Fader({ ctl, label, value, spec, cap, orientation = "vertical", 
   };
   const classes = ["cs-fdr", vertical ? "cs-fdr--v" : "cs-fdr--h", c.active ? "is-active" : "", disabled ? "is-disabled" : "", c.fine ? "is-fine" : "", clipped ? "is-clip" : ""].filter(Boolean).join(" ");
   const modBar = modulation === undefined ? undefined : { from: positionOf(modulation.min, spec, taper), to: positionOf(modulation.max, spec, taper) };
+  const menuSheet = menu === undefined ? null : <ContextSheet open={menuOpen} onClose={() => setMenuOpen(false)} ctl={`${ctl}.menu`} title={label} subtitle={text} items={!menuOpen ? [] : typeof menu === "function" ? menu({ openEntry: c.openEntry }) : menu} />;
   const entry = <NumberEntry open={c.entryOpen} ctl={ctl} title={label} subtitle="level" value={value} spec={spec} taper={taper} presets={presets} onSet={c.setFromEntry} onClose={c.closeEntry} />;
 
   if (!vertical) {
@@ -98,6 +104,7 @@ export function Fader({ ctl, label, value, spec, cap, orientation = "vertical", 
           </button>
         </div>
         {entry}
+        {menuSheet}
       </>
     );
   }
@@ -145,6 +152,7 @@ export function Fader({ ctl, label, value, spec, cap, orientation = "vertical", 
         </Tape>
       </div>
       {entry}
+      {menuSheet}
     </>
   );
 }

@@ -5,7 +5,9 @@
 // ends (for the song, so it is one undo step). A key press is a gesture too: nudges within half
 // a second are joined into one commit.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { dragEnd, dragMove, dragStart, keyToNudge, nudge, type Drag, type ParamSpec, type Taper, type Tap } from "./logic.ts";
+import { useFineMode } from "./fine.ts";
+import { createLongPress, isContextKey, type LongPress } from "./longpress.ts";
+import { TAP_SLOP, dragEnd, dragMove, dragStart, keyToNudge, nudge, type Drag, type ParamSpec, type Taper, type Tap } from "./logic.ts";
 
 export type ValueControlOptions = {
   spec: ParamSpec;
@@ -22,12 +24,17 @@ export type ValueControlOptions = {
   onCommit?: (value: number) => void;
   /** Pointer down / up (and key and entry bursts): the transport renders closer to the playhead while touched. */
   onTouch?: (active: boolean) => void;
+  /**
+   * A press held for half a second without moving (or the context-menu key, Shift+F10, or a right click): opens the
+   * control's menu. The press that fired it does nothing else: no drag, no value change, no double-tap reset.
+   */
+  onLongPress?: () => void;
 };
 
 /** How long after the last arrow key the nudges are committed as one edit. */
 const KEY_COMMIT_MS = 500;
 
-type Session = { id: number; d: Drag; last: number; emitted: number; extras: Set<number>; cleanup: () => void };
+type Session = { id: number; d: Drag; last: number; emitted: number; extras: Set<number>; cleanup: () => void; lp: LongPress | undefined; long: boolean };
 
 export function useValueControl(options: ValueControlOptions) {
   const latest = useRef(options);
@@ -61,7 +68,9 @@ export function useValueControl(options: ValueControlOptions) {
       session.current = null;
       const o = latest.current;
       const up = { t: performance.now(), x: e.clientX, y: e.clientY };
-      const end = cancelled ? ({ kind: "none" } as const) : dragEnd(s.d, up, lastTap.current, o.spec);
+      s.lp?.cancel();
+      const end = cancelled || s.long ? ({ kind: "none" } as const) : dragEnd(s.d, up, lastTap.current, o.spec);
+      if (s.long) lastTap.current = undefined;
       if (end.kind === "commit") {
         lastTap.current = undefined;
         o.onCommit?.(end.value);
@@ -101,7 +110,16 @@ export function useValueControl(options: ValueControlOptions) {
         emitted: o.value,
         extras: new Set(),
         cleanup: () => undefined,
+        lp: undefined,
+        long: false,
       };
+      if (o.onLongPress !== undefined) {
+        s.lp = createLongPress(() => {
+          s.long = true;
+          latest.current.onLongPress?.();
+        });
+        s.lp.down(e.clientX, e.clientY);
+      }
       session.current = s;
       setActive(true);
       o.onTouch?.(true);
@@ -150,13 +168,17 @@ export function useValueControl(options: ValueControlOptions) {
   const onPointerMove = useCallback((e: PointerEvent<HTMLElement>) => {
     const s = session.current;
     if (s === null || e.pointerId !== s.id) return;
+    if (s.long) return; // the menu is open: this press is not a drag
     const o = latest.current;
     const at = o.axis === "y" ? e.clientY : e.clientX;
     const amount = o.axis === "y" ? s.last - at : at - s.last;
     s.last = at;
-    const isFine = e.shiftKey || s.extras.size > 0;
+    const isFine = e.shiftKey || s.extras.size > 0 || useFineMode.getState().on;
     setFine(isFine);
     s.d = dragMove(s.d, amount, o.spec, o.taper, { travel: o.travel(), fine: isFine });
+    // Once the drag has started (past the tap slop) it is a drag: it can no longer become a long press.
+    if (s.d.travelled > TAP_SLOP) s.lp?.cancel();
+    else s.lp?.move(e.clientX, e.clientY);
     if (s.d.value !== s.emitted) {
       s.emitted = s.d.value;
       setLive(s.d.value);
@@ -177,6 +199,11 @@ export function useValueControl(options: ValueControlOptions) {
         setEntryOpen(true);
         return;
       }
+      if (o.onLongPress !== undefined && isContextKey(e)) {
+        e.preventDefault();
+        o.onLongPress();
+        return;
+      }
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const kind = keyToNudge(e.key);
       if (kind === undefined) return;
@@ -192,6 +219,13 @@ export function useValueControl(options: ValueControlOptions) {
     },
     [flushKeys],
   );
+
+  /** A right click, or the touch menu some browsers raise on a long press: the control's menu, not the browser's. */
+  const onContextMenu = useCallback((e: { preventDefault: () => void }) => {
+    if (latest.current.onLongPress === undefined) return;
+    e.preventDefault();
+    latest.current.onLongPress();
+  }, []);
 
   const openEntry = useCallback(() => {
     if (latest.current.disabled !== true) setEntryOpen(true);
@@ -231,7 +265,7 @@ export function useValueControl(options: ValueControlOptions) {
     closeEntry,
     setFromEntry,
     /** Put these on the drag surface. */
-    surface: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture },
+    surface: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, onContextMenu },
     /** Put these on the element with role="slider". */
     slider: { onKeyDown, onBlur: flushKeys },
   };

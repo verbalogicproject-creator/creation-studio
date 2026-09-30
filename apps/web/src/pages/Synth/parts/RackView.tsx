@@ -13,12 +13,20 @@ import { useEffect, useMemo, useState } from "react";
 import type { Channel } from "@creation-studio/synth";
 import { liveParam, setTouched } from "../audio.ts";
 import { budgetDetail, budgetFill, budgetText, estimateBudget, formatPercent, moduleIdsOf } from "../budget.ts";
+import { faderMenu } from "../contextmenus.ts";
 import { Fader } from "../controls/Fader.tsx";
+import { formatParam } from "../controls/logic.ts";
 import { IconKnob } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { loadModuleFacts, useModules } from "../modules.ts";
-import { VOLUME_DB, capOf, effectiveMute, headNode, instrumentLabel } from "../params.ts";
+import { VOLUME_DB, effectiveMute, headNode, instrumentLabel } from "../params.ts";
+import { channelCap, deleteTrackCommands, renameTrackCommand } from "../tracks.ts";
+import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
+import { ContextSheet } from "../controls/ContextSheet.tsx";
+import { isContextKey, useLongPress } from "../controls/longpress.ts";
+import { TextEntry } from "../controls/TextEntry.tsx";
+import { rowMenu } from "../contextmenus.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { DrumKitPanel } from "./DrumKitPanel.tsx";
 import { InstrumentPanel } from "./InstrumentPanel.tsx";
@@ -48,22 +56,26 @@ export function BudgetLine() {
   );
 }
 
-function ChannelRow({ channel, index, onOpen, onFx }: { channel: Channel; index: number; onOpen: () => void; onFx: () => void }) {
-  const cap = capOf(index);
+function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel; index: number; onOpen: () => void; onFx: () => void; onMenu: () => void }) {
+  const cap = channelCap(channel, index);
+  const press = useLongPress(onMenu);
   const silenced = useSynth((s) => effectiveMute(s.song, channel.id));
   const id = channel.id;
   const hasInstrument = headNode(channel) !== undefined;
   return (
-    <div className={`cs-row${silenced ? " is-dim" : ""}`} data-ctl={`channel.${id}`}>
+    // The context-menu key (or Shift+F10) on anything in the row opens the row's menu, unless a control inside already took it (a fader's own menu).
+    <div className={`cs-row${silenced ? " is-dim" : ""}`} data-ctl={`channel.${id}`} onKeyDown={(e) => !e.defaultPrevented && isContextKey(e) && (e.preventDefault(), onMenu())}>
       <div className="cs-row__top">
-        <i className={`cs-row__cap cs-cap-${cap}`} aria-hidden="true" />
-        <span className="cs-row__num" aria-hidden="true">
-          {index + 1}
-        </span>
-        <Tape size="m" tilt={index % 2 === 0 ? 1 : 2}>
-          {channel.name}
-        </Tape>
-        <span className="cs-row__inst">{instrumentLabel(channel)}</span>
+        <div className="cs-row__id" data-ctl={`channel.${id}.id`} title="Hold for the track menu" {...press.handlers}>
+          <i className={`cs-row__cap cs-cap-${cap}`} aria-hidden="true" />
+          <span className="cs-row__num" aria-hidden="true">
+            {index + 1}
+          </span>
+          <Tape size="m" tilt={index % 2 === 0 ? 1 : 2}>
+            {channel.name}
+          </Tape>
+          <span className="cs-row__inst">{instrumentLabel(channel)}</span>
+        </div>
         <Key ctl={`channel.${id}.mute`} toggle tone="yellow" square on={channel.mute} label="M" ariaLabel={`Mute ${channel.name}`} onClick={() => synthStore.getState().setChannelMute(id, !channel.mute)} />
         <Key ctl={`channel.${id}.solo`} toggle tone="white" square on={channel.solo} label="S" ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(id, !channel.solo)} />
       </div>
@@ -78,6 +90,7 @@ function ChannelRow({ channel, index, onOpen, onFx }: { channel: Channel; index:
           onChange={(v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v)}
           onCommit={(v) => synthStore.getState().setChannelVolume(id, v)}
           onTouch={setTouched}
+          menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(id, v), openEntry })}
         />
         {silenced && !channel.mute && (
           <span className="cs-row__tag" data-ctl={`channel.${id}.silent`}>
@@ -95,6 +108,9 @@ export function RackView() {
   const channels = useSynth((s) => s.song.channels);
   const [open, setOpen] = useState<string | undefined>(undefined);
   const [fxFor, setFxFor] = useState<string | undefined>(undefined);
+  const [menuFor, setMenuFor] = useState<string | undefined>(undefined);
+  const [renaming, setRenaming] = useState<string | undefined>(undefined);
+  const [deleting, setDeleting] = useState<string | undefined>(undefined);
   // Read the descriptors of every module in the song once: the budget line and the panels use them.
   const modules = useSynth((s) => moduleIdsOf(s.song).join(","));
   useEffect(() => {
@@ -117,9 +133,42 @@ export function RackView() {
       <AddDrums ctl="rack.drums" />
       <BudgetLine />
       {channels.map((c, i) => (
-        <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} onFx={() => setFxFor(c.id)} />
+        <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} onFx={() => setFxFor(c.id)} onMenu={() => setMenuFor(c.id)} />
       ))}
       <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />
+      <ContextSheet
+        open={menuFor !== undefined}
+        onClose={() => setMenuFor(undefined)}
+        ctl="row.menu"
+        title={channels.find((c) => c.id === menuFor)?.name ?? "Track"}
+        subtitle="Track"
+        items={menuFor === undefined ? [] : rowMenu({ channelId: menuFor, onRename: () => setRenaming(menuFor), onDelete: () => setDeleting(menuFor) })}
+      />
+      <TextEntry
+        open={renaming !== undefined}
+        ctl="row.rename"
+        title="Rename track"
+        value={channels.find((c) => c.id === renaming)?.name ?? ""}
+        onSet={(name) => {
+          const cmd = renaming === undefined ? undefined : renameTrackCommand(synthStore.getState().song, renaming, name);
+          if (cmd !== undefined) synthStore.getState().edit(`Rename ${channels.find((c) => c.id === renaming)?.name ?? ""}`, [cmd]);
+          setRenaming(undefined);
+        }}
+        onClose={() => setRenaming(undefined)}
+      />
+      <ConfirmSheet
+        open={deleting !== undefined}
+        ctl="row.delete"
+        title="Delete track"
+        message={`${channels.find((c) => c.id === deleting)?.name ?? "This track"} and its notes will be removed from the song. Undo brings it all back.`}
+        action={`Delete ${channels.find((c) => c.id === deleting)?.name ?? "track"}`}
+        onConfirm={() => {
+          const cmds = deleting === undefined ? undefined : deleteTrackCommands(synthStore.getState().song, deleting);
+          if (cmds !== undefined) synthStore.getState().edit(`Delete ${channels.find((c) => c.id === deleting)?.name ?? ""}`, cmds);
+          setDeleting(undefined);
+        }}
+        onClose={() => setDeleting(undefined)}
+      />
     </section>
   );
 }

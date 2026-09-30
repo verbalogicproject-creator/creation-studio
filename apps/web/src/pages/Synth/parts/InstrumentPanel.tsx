@@ -11,11 +11,15 @@ import { formatPercent } from "../budget.ts";
 import { IconBack } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { buildPanel, type PlateModel } from "../layouts.ts";
+import { splitPadParam } from "../drumkit.ts";
+import { paramChoices } from "../macros.ts";
+import { buildPanel, type ControlModel, type PlateModel } from "../layouts.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
 import { capOf, headNode, instrumentLabel } from "../params.ts";
+import { channelCap } from "../tracks.ts";
 import { useSynth } from "../store.ts";
 import { EnvelopeEditor, useInstrumentParams } from "./EnvelopeEditor.tsx";
+import { MacroRow } from "./MacroRow.tsx";
 import { ParamControl } from "./ParamControl.tsx";
 
 function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel; cap: ReturnType<typeof capOf> }) {
@@ -45,6 +49,23 @@ function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel
           {link!.text}
         </p>
       )}
+    </section>
+  );
+}
+
+/** The Quick plate: the knobs that matter most. Each is the same target as its home knob on the plates below (both are live). */
+export function QuickPlate({ channelId, controls, cap, ctlPrefix }: { channelId: string; controls: ControlModel[]; cap: ReturnType<typeof capOf>; ctlPrefix: string }) {
+  if (controls.length === 0) return null;
+  return (
+    <section className="cs-plate cs-pl cs-pl--wide cs-quick" data-ctl={`${ctlPrefix}.plate`} aria-label="Quick">
+      <header className="cs-pl__head">
+        <Tape size="s">Quick</Tape>
+      </header>
+      <div className="cs-pl__row">
+        {controls.map((c) => (
+          <ParamControl key={c.param} channelId={channelId} model={c} cap={cap} ctl={`${ctlPrefix}.${splitPadParam(c.param)?.[1] ?? c.param}`} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -95,7 +116,7 @@ export function InstrumentPanelView({ channelId, index, onBack, facts, failed }:
   const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
   const moduleId = channel === undefined ? undefined : headNode(channel)?.module.id;
   const panel = useMemo(() => (facts === undefined ? undefined : buildPanel(facts)), [facts]);
-  const cap = capOf(index);
+  const cap = channel === undefined ? capOf(index) : channelCap(channel, index);
 
   if (channel === undefined) {
     return (
@@ -136,6 +157,8 @@ export function InstrumentPanelView({ channelId, index, onBack, facts, failed }:
           </p>
         ) : (
           <div className="cs-panel__plates">
+            <QuickPlate channelId={channelId} controls={panel.quick} cap={cap} ctlPrefix={`panel.${channelId}.quick`} />
+            <MacroRow channelId={channelId} choices={paramChoices(panel)} />
             {panel.plates.map((p) => (
               <Plate key={p.id} channelId={channelId} plate={p} cap={cap} />
             ))}

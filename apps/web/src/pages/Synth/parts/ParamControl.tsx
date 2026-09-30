@@ -12,6 +12,8 @@ import { NumberEntry, type EntryPreset } from "../controls/NumberEntry.tsx";
 import { nearestNote } from "../controls/note.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { taperOf, type ControlModel } from "../layouts.ts";
+import { knobMenu } from "../contextmenus.ts";
+import { connectionsOn } from "../macros.ts";
 import { paramValue, type Cap } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 
@@ -36,6 +38,17 @@ export function useShown(channelId: string, model: ControlModel): number {
   return (raw ?? model.native.default) * model.scale;
 }
 
+/** The reach of the connections on a parameter, in the control's display units, for the knob's ring; undefined when it has none. */
+export function useModulation(channelId: string, model: ControlModel, shown: number): { min: number; max: number; live: number } | undefined {
+  const song = useSynth((s) => s.song);
+  const channel = song.channels.find((c) => c.id === channelId);
+  const node = channel?.instrument?.nodes[0]?.id;
+  if (node === undefined || channel?.instrument?.macros.some((m) => m.targets.length > 0) !== true) return undefined;
+  const conns = connectionsOn(song, channelId, node, model.param);
+  if (conns.length === 0) return undefined;
+  return { min: Math.min(...conns.map((c) => c.reach[0])) * model.scale, max: Math.max(...conns.map((c) => c.reach[1])) * model.scale, live: shown };
+}
+
 export function ParamControl({ channelId, model, cap, ctl: given }: ParamControlProps) {
   const shown = useShown(channelId, model);
   const taper = useMemo(() => taperOf(model), [model]);
@@ -45,8 +58,10 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
   const onChange = (v: number) => liveParam(target, toSong(v));
   const onCommit = (v: number) => synthStore.getState().setInstrumentParam(channelId, model.param, toSong(v));
 
+  const menu = ({ openEntry }: { openEntry: () => void }) => knobMenu({ channelId, model, shown, onChange, onCommit, openEntry });
+  const modulation = useModulation(channelId, model, shown);
   if (model.control === "fader") {
-    return <Fader ctl={ctl} label={model.label} orientation="horizontal" cap={cap} value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} />;
+    return <Fader ctl={ctl} label={model.label} orientation="horizontal" cap={cap} value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} menu={menu} />;
   }
   if (model.control === "switch") {
     const on = shown >= (model.spec.min + model.spec.max) / 2;
@@ -58,11 +73,11 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
     return <Key ctl={ctl} toggle on={on} label={model.label} onClick={flip} />;
   }
   if (model.control === "entry") return <EntryField ctl={ctl} model={model} shown={shown} taper={taper} onChange={onChange} onCommit={onCommit} />;
-  return <Knob ctl={ctl} label={model.label} size="md" value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} entryPresets={snapPreset(model, shown)} />;
+  return <Knob ctl={ctl} label={model.label} size="md" value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} entryPresets={snapPreset(model, shown)} menu={menu} modulation={modulation} />;
 }
 
 /** A parameter shown only as its value on tape; tapping opens number entry. For values that are typed more than turned. */
-export function EntryField({ ctl, model, shown, taper, onChange, onCommit }: { ctl: string; model: ControlModel; shown: number; taper: ReturnType<typeof taperOf>; onChange: (v: number) => void; onCommit: (v: number) => void }) {
+export function EntryField({ ctl, model, shown, taper, onChange, onCommit, presets }: { ctl: string; model: ControlModel; shown: number; taper: ReturnType<typeof taperOf>; onChange: (v: number) => void; onCommit: (v: number) => void; /** Extra keys in the entry sheet (default: Snap to note for a pitch). */ presets?: EntryPreset[] }) {
   const [open, setOpen] = useState(false);
   const text = formatParam(shown, model.spec);
   return (
@@ -79,7 +94,7 @@ export function EntryField({ ctl, model, shown, taper, onChange, onCommit }: { c
         value={shown}
         spec={model.spec}
         taper={taper}
-        presets={snapPreset(model, shown)}
+        presets={presets ?? snapPreset(model, shown)}
         onSet={(v) => {
           setOpen(false);
           if (v === shown) return;

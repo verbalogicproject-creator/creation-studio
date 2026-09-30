@@ -4,6 +4,7 @@
 import type { Channel, Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
 import { MUTE_LEVEL_DB, isPadMuted, splitPadParam } from "./drumkit.ts";
+import { connectedValue } from "./macros.ts";
 import { paramDefault } from "./modules.ts";
 
 /** Channel volume in dB. The fader ends at +6; the song allows +12 for other tools. */
@@ -153,10 +154,9 @@ export function paramValue(song: Song, t: ParamTarget): number | undefined {
   // A pad muted for listening (drumkit.ts) plays at the sampler's floor; the song's own level is untouched.
   const pad = head.module.id === "drumkit" ? splitPadParam(t.param) : undefined;
   if (pad !== undefined && pad[1] === "level" && isPadMuted(pad[0])) return MUTE_LEVEL_DB;
-  const set = head.state.params[t.param];
-  if (set !== undefined) return set;
-  // Not set in the song: the module's own default (from its descriptor, once loaded).
-  return paramDefault(head.module.id, t.param) ?? RACK_PARAMS[head.module.id]?.[t.param]?.default;
+  // The knob's own value (stored, else the module's default once its descriptor is loaded) is the base; connections move it (macros.ts).
+  const base = head.state.params[t.param] ?? paramDefault(head.module.id, t.param) ?? RACK_PARAMS[head.module.id]?.[t.param]?.default;
+  return base === undefined ? undefined : connectedValue(song, t.channel, head.id, t.param, base);
 }
 
 /** Every target the Rack shows for a song: the engine binds a slot for each when audio starts. */
