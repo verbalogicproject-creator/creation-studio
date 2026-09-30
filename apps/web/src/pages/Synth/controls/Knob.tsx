@@ -78,7 +78,14 @@ export function Knob({ ctl, label, value, spec, size = "md", taper: given, disab
   return (
     <>
     <div className={classes} {...c.surface} style={{ ["--knob" as string]: `${px}px` }}>
-      <span className="cs-knob__name">{label}</span>
+      <span className="cs-knob__name">
+        {label}
+        {modulation !== undefined && (
+          <em className="cs-knob__m" title="Moved by a connection">
+            {" M"}
+          </em>
+        )}
+      </span>
       <div
         className="cs-knob__fig"
         role="slider"

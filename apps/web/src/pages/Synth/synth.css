@@ -569,3 +569,6 @@
 .cs-ctx__hint { font-size: 12px; font-weight: 600; opacity: 0.85; }
 .cs-ctx__key--danger .cs-ctx__label { color: var(--cs-tally-text); }
 .cs-ctx .cs-chip { color: inherit; border-color: currentColor; }
+.cs-knob__m { font-style: normal; font-weight: 800; color: var(--cs-green-text); }
+.cs-conn__mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cs-conn__note { margin: 0; color: var(--cs-text-dim); font-size: 12px; line-height: 1.4; }

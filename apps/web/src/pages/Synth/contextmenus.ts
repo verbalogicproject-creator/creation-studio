@@ -5,7 +5,7 @@ import { formatParam } from "./controls/logic.ts";
 import type { CtxItem } from "./controls/ContextSheet.tsx";
 import { toggleFineMode, useFineMode } from "./controls/fine.ts";
 import type { ControlModel } from "./layouts.ts";
-import { MACRO_COUNT, addTargetCommand, macrosOf } from "./macros.ts";
+import { MACRO_COUNT, addTargetCommand, connectionsOn, macrosOf } from "./macros.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
 export const AUTOMATION_SOON = "coming with the automation editor";
@@ -69,6 +69,26 @@ export function knobMenu(o: KnobMenu): CtxItem[] {
             },
           };
         }),
+      });
+    }
+  }
+  // "What moves this?": the connections on the parameter, as information (keepOpen: nothing runs).
+  if (o.channelId !== undefined) {
+    const song = store.getState().song;
+    const node = song.channels.find((c) => c.id === o.channelId)?.instrument?.nodes[0]?.id;
+    const conns = node === undefined ? [] : connectionsOn(song, o.channelId, node, o.model.param);
+    if (conns.length > 0) {
+      items.push({
+        id: "moves",
+        label: "What moves this?",
+        hint: `${conns.length} ${conns.length === 1 ? "connection" : "connections"}`,
+        children: conns.map((c, i): CtxItem => ({
+          id: `moves${i + 1}`,
+          label: c.macro.name,
+          hint: `${c.target.mode === "add" ? `adds, depth ${Math.round(c.target.depth * 100)} %` : "sets"}${c.target.invert ? ", inverted" : ""} · ${formatParam(c.reach[0] * o.model.scale, o.model.spec)} to ${formatParam(c.reach[1] * o.model.scale, o.model.spec)}`,
+          keepOpen: true,
+          onSelect: () => undefined,
+        })),
       });
     }
   }

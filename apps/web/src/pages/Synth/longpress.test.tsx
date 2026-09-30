@@ -187,11 +187,23 @@ describe("a knob's menu", () => {
     items[3]!.children![1]!.onSelect!();
     const s = store.getState();
     expect(s.undoStack).toHaveLength(1);
-    expect(macrosOf(s.song, "bass")[1]!.targets).toEqual([{ target: { node: "inst", param: "cutoff" }, min: 40, max: 8000, curve: "linear" }]);
+    expect(macrosOf(s.song, "bass")[1]!.targets).toMatchObject([{ target: { node: "inst", param: "cutoff" }, min: 40, max: 8000, curve: "linear", mode: "add", depth: 1, invert: false }]);
     const again = knobMenu({ channelId: "bass", model, shown: 300, onChange: () => undefined, onCommit: () => undefined, openEntry: () => undefined, store });
     expect(again[3]!.children![1]).toMatchObject({ disabled: true, reason: "Already driven by Macro 2" });
     s.undo();
     expect(macrosOf(store.getState().song, "bass")[1]!.targets).toEqual([]);
+  });
+  it("What moves this? lists the connections on the parameter (and is absent when there are none)", () => {
+    const { items, store } = calls();
+    expect(items.map((i) => i.id)).not.toContain("moves");
+    items[3]!.children![0]!.onSelect!();
+    items[3]!.children![2]!.onSelect!();
+    const after = knobMenu({ channelId: "bass", model, shown: 300, onChange: () => undefined, onCommit: () => undefined, openEntry: () => undefined, store });
+    const moves = after.find((i) => i.id === "moves")!;
+    expect(moves.hint).toBe("2 connections");
+    expect(moves.children!.map((c) => c.label)).toEqual(["Macro 1", "Macro 3"]);
+    expect(moves.children![0]!.hint).toMatch(/^adds, depth 100 % · 300 Hz to 8\.00 kHz$/);
+    expect(moves.children![0]!.keepOpen).toBe(true);
   });
   it("a parameter of nothing with an instrument has no Map to macro", () => {
     expect(calls({ channelId: undefined }).items.map((i) => i.id)).toEqual(["reset", "fine", "type", "automation"]);
