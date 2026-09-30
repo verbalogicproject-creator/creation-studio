@@ -339,3 +339,20 @@ The a4 (tempo-locked bass), a5 (Sample Synth), kit (starter drums) and earlier k
 The user tested the Macros tab and the macros on the phone (add a control, cable it, play it): **"the macro canvas and the macros are so cool."** The headless check had covered the flow by keyboard and through Edit mode only; the long-press, the drag of the control and the feel are now confirmed by hand. This is the user's own connection model (insight T14) working in the app.
 
 The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (an insert parameter) and the filter cutoff (an instrument parameter), and a slider cabled to the kick's click (another track). Two axes, three target kinds, cross-track reach, all through `song.connections`.
+
+## 39. The audio player (task A5, 2026-10-01)
+
+- **Audio channels play their patterns.** The position is computed from the absolute engine frame, never accumulated, so output is identical at any chunk size and entering a region mid-way (seek, loop wrap, a take arriving late) starts at the right offset. 5 ms fades at region edges; overlapping regions sum; a looping pattern wraps inside `srcIn..srcOut`.
+- **Stretch is by rate for now** ("tape" mode): `songBpm / sourceBpm × 2^(semitones/12)`; a 120 BPM take in a 145 BPM song reads 531.7 Hz for a 440 Hz tone. Pitch-keeping time-stretch is a later task. The rate is fixed per region (the tempo at its start).
+- **The kick duck is audible on audio channels** (the level dips after each hit): insight E1 works.
+- **Memory is the limit, not CPU:** a 30 s stereo take at 48 kHz is 11 MB in the Worker, held once per asset; 16 takes ≈ 180 MB (the page caps the song at 16). Cost: about 0.6% of a core per playing region, 1.4% with 16 different takes at once.
+- **The Worker decodes WAV only:** the page asks `/api/samples/:id/wav` for anything else (Lyria takes are mp3) before handing it over.
+- **Open:** a block moved or muted while its region plays sounds on to its old end; the seam between abutting repeats is a hard cut (fine for loopable takes only).
+
+## 40. The Forge, the Lite Synth panel and Add track (tasks B6-forge and B-litesynth, 2026-10-01)
+
+- **The Forge:** a take (library or upload) → the magic recipe on the whole take, previewed free → a grab window exactly one 1/16 at the song's tempo (also 1/8 and 1/32), dragged by finger or set in ms, heard as a loop while held, with Random (seeded, with Back) and Snap to onset → **Grab** renders the chunk on the server (recipe + trim + 2 ms fades) as a library asset with its parent → `rootOf` names its root or says "unpitched" → a new Sample Synth track (one envelope, a one-bar line on the root, tempo-locked envelope), a replacement sample, a Drum Kit pad, or a Sound. Dozens of chunks from one take; no step spends.
+- **A window position refers to the processed preview**, which lives 10 minutes; reopening previews again.
+- **Add track** on the Rack adds Lite Synth, Sample Synth, Psy Bass, Kick or Drum Kit in one envelope; the Lite Synth arrives with a one-bar line so it is heard at once.
+- **The Lite Synth panel is laid out from the module's own tags** (`plate`, `label`, `hidden` in the descriptor); stepped parameters are segmented keys with words. The words are in the layout because the descriptor carries no `choices` text yet.
+
