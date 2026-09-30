@@ -44,3 +44,59 @@ Steps 3–5 are the skill; 1, 2, 6, 7 are the discipline that makes it repeatabl
 | Audio software designer | Instruments, modulation systems, DAW features | Domain knowledge plus this skill |
 
 What opens the door: three design docs with the built result beside each (the background studio and the studio's patch bay exist already), in the field's vocabulary, each with its "what would break this" section.
+
+## The portfolio: from intuition to knowledge, in steps
+
+The portfolio is not a showcase; it is the training. Writing each document forces the intuition into words, and the words are what can be repeated, taught and hired.
+
+### The one-page design doc (the template; use it for every entry)
+
+1. **Problem** (2 sentences): what could not be built or changed before, and why (name the coupling, the missing abstraction).
+2. **The primitive** (1 sentence): the one thing everything reduces to ("signals in unit space and parameters with a spec").
+3. **Parts and what each may know** (a table): component, its inputs (ports), its outputs, what it is forbidden to know.
+4. **The contract** (a table or a schema): the shape of the message, row or document the parts share; who owns it; how it is edited (commands, undo).
+5. **The borrowed model** (1 paragraph): where the idea came from (the patch bay, a bus, a spreadsheet), and where the analogy stops.
+6. **Named patterns** (a list): "Mediator, table-driven design, one-way data flow, modulation matrix"; one line each on why it fits.
+7. **What would break it** (3 bullets): the failure modes you predict (scale, readability, feedback, performance) and the guard for each.
+8. **Evidence**: what was built on it, with numbers (tests, size, time, what changed without breaking).
+9. **What I would do differently** (2 bullets): written after the build, not before.
+
+### The first three entries (ordered, easiest first)
+
+| # | Entry | Source material you already have | What it proves |
+|---|---|---|---|
+| 1 | **The Universal I/O middleware** (2025) | The WhatsApp notes (principle, Node Director, React architecture), `background-studio.html`, `3.html` | The original derivation; the transfer from CV to software; "it worked as specified on the first build" |
+| 2 | **The background studio** (2025) | The "Background studio" folder: control panel, layers, grid, export, live preview | Scaling: the same table drove a much larger app; where it strained (hand-written converters) |
+| 3 | **The Creation Studio patch bay** (2026) | `packages/synth/src/schema/bay.ts`, `engine/convert.ts`, `engine/bay.ts`, the Macros tab, LABS §31–§32, the review with references | The mature version: converters from specs, add/set, cycles refused, two clock rates, verified by 1,000+ tests and two workers building in parallel |
+
+Write entry 1 first, from memory and the notes, in the field's vocabulary (use the review's table to translate). Then entry 3, because its evidence is the strongest. Entry 2 last: it is the honest one about limits.
+
+### The 30-day practice plan
+
+| Week | Do | Output |
+|---|---|---|
+| 1 | Write entry 1 with the template. Read the catalogue entries for Mediator, Observer, Strategy, Command in *Design Patterns* (Gamma et al.) and one page each on Publish-Subscribe and Message Translator (Hohpe & Woolf, online). | Entry 1; a vocabulary sheet: your word → the field's word |
+| 2 | Write entry 3. Read the libmapper introduction (libmapper.github.io/tutorials) and the Bitwig "Unified Modulation System" page. Note two things they do that yours does not, and one thing yours does that they do not. | Entry 3; a comparison paragraph |
+| 3 | Reverse-engineer two products from the outside (FL Studio's mixer routing; a chat app's message flow): draw the bus and the ports, then check the docs. | Two one-page diagrams with "what I got wrong" |
+| 4 | Write entry 2. Then predict, in writing, the next failure mode of the studio's bay (readability past 50 rows) and design the guard before it is needed. | Entry 2; one prediction doc, dated, to check later |
+
+### Habits that keep the skill sharp
+
+- **One line after every design decision:** "this is a [pattern] because …". The studio's LABS file is this habit at project scale.
+- **Predict before you build, check after.** The dated prediction is what turns intuition into calibrated judgment.
+- **Keep the emergent-insights log going.** Seeing a third thing from two parts is the skill in its fastest form; grading the insights honestly is what makes it knowledge instead of enthusiasm.
+- **Write for a reader who will frown.** A synth-engine developer, a senior engineer. If the doc survives their questions, it is done.
+
+### Reading, in order (short list on purpose)
+
+1. *Design Patterns* (Gamma, Helm, Johnson, Vlissides, 1994): the catalogue chapters, not the introduction.
+2. *Enterprise Integration Patterns* (Hohpe & Woolf, 2003): the online pattern pages for Message Router, Message Translator, Publish-Subscribe Channel.
+3. *A Philosophy of Software Design* (Ousterhout, 2018): short; it is about exactly this skill (deep modules, information hiding).
+4. Hunt, Wanderley, Paradis, *The importance of parameter mapping in electronic instrument design* (NIME 2002): the mapping layer in your own domain.
+5. *Structure and Interpretation of Computer Programs* (Abelson & Sussman), section 2.1 only: wishful thinking, named.
+
+### How to know it is working
+
+- You can explain the patch bay to a stranger in the field's words in two minutes, and they nod.
+- A new design doc takes an evening, not a week, and its "what would break it" section is right more often than wrong.
+- The three entries exist, with evidence, and you would send them to an employer without a covering apology.
