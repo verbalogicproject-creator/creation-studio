@@ -1,0 +1,184 @@
+// The sample routes, mounted at /api/samples (so the access guards in app.ts cover them). They prepare
+// sounds for the Drum Kit's pads: upload a file, cut a take into slices, convert a take to WAV, and run
+// the "magic" recipe. Everything the server writes is a 48 kHz 24-bit WAV, the only format the engine's
+// Worker decodes. No route here spends money.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { addAsset, assetPath, dataDir, getAsset, listAssets, probe, repoRoot, type Asset } from "@creation-studio/core";
+import { cutToWav, processSample, Recipe, slices, toWav } from "../../../packages/edit/src/index.ts"; // relative: in a worktree the package name resolves to the main checkout
+import { Hono } from "hono";
+import { z, ZodError } from "zod";
+
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+/** A pad sample is a short sound; longer files are refused with a hint to cut them first. */
+export const MAX_SAMPLE_SECONDS = 180;
+const PREVIEW_TTL_MS = 10 * 60 * 1000;
+
+const tmpDir = () => {
+  const d = path.join(dataDir, "tmp");
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+};
+const kitsDir = path.join(repoRoot, "apps/web/public/kits");
+const KIT = /^kit:([\w.-]+)\/([\w.-]+)$/;
+const AssetId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/, "That is not an asset id.");
+
+export const sampleRoutes = new Hono();
+
+/** The reference the page stores on a pad for an asset this module made. */
+const refOf = (a: Asset, provider: string, extra: Record<string, unknown> = {}) => ({ id: a.id, provider, licence: (a.meta.licence as string | undefined) ?? undefined, ...extra });
+
+async function saveWav(file: string, n: { model: string; title: string; prompt: string; parentId?: string | null; meta?: Record<string, unknown> }) {
+  return addAsset({ model: n.model, kind: "derived", title: n.title, prompt: n.prompt, audio: fs.readFileSync(file), ext: "wav", mime: "audio/wav", parentId: n.parentId ?? null, meta: n.meta ?? {} });
+}
+
+/** A short random name for a temporary file. */
+const scratch = (ext: string) => path.join(tmpDir(), `${crypto.randomBytes(6).toString("hex")}.${ext}`);
+
+// ---------- upload ----------
+
+sampleRoutes.post("/upload", async (c) => {
+  const declared = Number(c.req.header("content-length") ?? 0);
+  if (declared > MAX_UPLOAD_BYTES) return c.json({ error: `That file is over ${MAX_UPLOAD_BYTES / 1048576} MB. Cut it shorter first.` }, 413);
+  const bytes = Buffer.from(await c.req.arrayBuffer());
+  if (bytes.length === 0) return c.json({ error: "The file is empty." }, 400);
+  if (bytes.length > MAX_UPLOAD_BYTES) return c.json({ error: `That file is over ${MAX_UPLOAD_BYTES / 1048576} MB. Cut it shorter first.` }, 413);
+  let filename = "upload";
+  try {
+    filename = decodeURIComponent(c.req.header("x-filename") ?? "upload");
+  } catch {
+    /* keep the default */
+  }
+  filename = path.basename(filename).slice(0, 120) || "upload";
+  const guess = /\.([A-Za-z0-9]{1,5})$/.exec(filename)?.[1]?.toLowerCase() ?? "bin";
+  const input = scratch(guess);
+  const output = scratch("wav");
+  try {
+    fs.writeFileSync(input, bytes);
+    const info = await probe(input).catch(() => undefined);
+    if (info === undefined || !(info.duration > 0) || info.channels < 1) return c.json({ error: "That file is not audio that can be read. Try a WAV, MP3, FLAC or OGG file." }, 415);
+    if (info.duration > MAX_SAMPLE_SECONDS) return c.json({ error: `That sound is ${Math.round(info.duration)} seconds long. A pad sample should be short: cut it under ${MAX_SAMPLE_SECONDS} seconds first.` }, 413);
+    await toWav(input, output);
+    const asset = await saveWav(output, { model: "upload", title: filename, prompt: `Uploaded sample ${filename}`, meta: { upload: { filename, bytes: bytes.length, source: info } } });
+    return c.json({ asset, ref: refOf(asset, "upload", { licence: "yours" }) }, 201);
+  } catch (e) {
+    return c.json({ error: `That file could not be converted: ${(e as Error).message.slice(0, 200)}` }, 415);
+  } finally {
+    fs.rmSync(input, { force: true });
+    fs.rmSync(output, { force: true });
+  }
+});
+
+// ---------- slices ----------
+
+const SliceBody = z.object({ grid: z.enum(["beat", "1/16"]).default("beat"), max: z.number().int().min(1).max(32).default(16) });
+
+/** Cut a take on its measured beat grid into library assets. `beat` is one slice per beat, `1/16` four per beat. */
+sampleRoutes.post("/:id/slices", async (c) => {
+  const id = AssetId.parse(c.req.param("id"));
+  const take = getAsset(id);
+  if (take === null) return c.json({ error: `There is no take ${id}.` }, 404);
+  const body = SliceBody.parse(await c.req.json().catch(() => ({})));
+  const cut = await slices(id, { everyBeats: 1, subdivide: body.grid === "1/16" ? 4 : 1, max: body.max });
+  const made: Asset[] = [];
+  for (const s of cut.slices) {
+    const out = scratch("wav");
+    try {
+      await cutToWav(assetPath(take), s.start, s.end, out);
+      made.push(await saveWav(out, { model: "slice", title: `${take.title} · slice ${s.index + 1}`, prompt: `Slice ${s.index + 1} of ${take.title} (${s.start.toFixed(3)} to ${s.end.toFixed(3)} s, ${body.grid})`, parentId: id, meta: { slice: { index: s.index, start: s.start, end: s.end, grid: body.grid, parentAsset: id }, licence: take.meta.licence } }));
+    } finally {
+      fs.rmSync(out, { force: true });
+    }
+  }
+  return c.json({ bpm: cut.bpm, assets: made, refs: made.map((a) => refOf(a, "slice", { parentAsset: id })) }, 201);
+});
+
+// ---------- convert a take to WAV ----------
+
+/** The engine decodes WAV only: give back a WAV asset for any take (the asset itself if it is one). */
+sampleRoutes.post("/:id/wav", async (c) => {
+  const id = AssetId.parse(c.req.param("id"));
+  const a = getAsset(id);
+  if (a === null) return c.json({ error: `There is no asset ${id}.` }, 404);
+  if (!a.mime.startsWith("audio/")) return c.json({ error: "That asset is not audio." }, 415);
+  if (a.mime === "audio/wav" || a.mime === "audio/x-wav") return c.json({ asset: a, ref: refOf(a, a.model) });
+  const existing = listAssets({ model: "wav", limit: 200 }).find((x) => x.parentId === id);
+  if (existing !== undefined) return c.json({ asset: existing, ref: refOf(existing, "wav", { parentAsset: id }) });
+  const out = scratch("wav");
+  try {
+    await toWav(assetPath(a), out);
+    const made = await saveWav(out, { model: "wav", title: `${a.title} · wav`, prompt: `WAV copy of ${a.title}`, parentId: id, meta: { parentAsset: id } });
+    return c.json({ asset: made, ref: refOf(made, "wav", { parentAsset: id }) }, 201);
+  } finally {
+    fs.rmSync(out, { force: true });
+  }
+});
+
+// ---------- magic ----------
+
+const ProcessBody = z.object({ source: z.string().min(1).max(160), recipe: Recipe, save: z.boolean().default(false) });
+
+/** The file, title and licence of a processing source: a library asset, or a built-in kit sound. */
+function sourceOf(source: string): { file: string; title: string; licence: string | undefined; id: string } | undefined {
+  const kit = KIT.exec(source);
+  if (kit !== null) {
+    const file = path.join(kitsDir, kit[1]!, `${kit[2]}.wav`);
+    return fs.existsSync(file) ? { file, title: kit[2]!, licence: "LicenseRef-Creation-Studio-Original", id: source } : undefined;
+  }
+  const a = AssetId.safeParse(source).success ? getAsset(source) : null;
+  return a === null ? undefined : { file: assetPath(a), title: a.title, licence: a.meta.licence as string | undefined, id: a.id };
+}
+
+/** Remove preview files older than their time to live. */
+function sweepPreviews(now = Date.now()) {
+  const dir = tmpDir();
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.startsWith("preview-")) continue;
+    const p = path.join(dir, f);
+    if (now - fs.statSync(p).mtimeMs > PREVIEW_TTL_MS) fs.rmSync(p, { force: true });
+  }
+}
+
+/**
+ * Run a recipe on a sound. `save: false` writes a preview file (served at /api/samples/preview/<name>, deleted
+ * after 10 minutes); `save: true` stores a new library asset whose parent is the source, and returns the
+ * reference to put on the pad.
+ */
+sampleRoutes.post("/process", async (c) => {
+  const body = ProcessBody.parse(await c.req.json());
+  const src = sourceOf(body.source);
+  if (src === undefined) return c.json({ error: `There is no sound ${body.source}.` }, 404);
+  sweepPreviews();
+  if (!body.save) {
+    const name = `preview-${crypto.createHash("sha1").update(JSON.stringify([src.id, body.recipe])).digest("hex").slice(0, 16)}.wav`;
+    const file = path.join(tmpDir(), name);
+    const made = await processSample(src.file, body.recipe, file);
+    const now = new Date();
+    fs.utimesSync(file, now, now);
+    return c.json({ url: `/api/samples/preview/${name}`, seconds: made.seconds });
+  }
+  const out = scratch("wav");
+  try {
+    const made = await processSample(src.file, body.recipe, out);
+    const parentId = KIT.test(src.id) ? null : src.id;
+    const asset = await saveWav(out, { model: "magic", title: `${src.title} · magic`, prompt: `Processed ${src.id}: ${JSON.stringify(body.recipe)}`, parentId, meta: { recipe: body.recipe, parentAsset: src.id, licence: src.licence } });
+    return c.json({ asset, ref: { id: asset.id, provider: "magic", licence: src.licence, parentAsset: src.id }, seconds: made.seconds }, 201);
+  } finally {
+    fs.rmSync(out, { force: true });
+  }
+});
+
+sampleRoutes.get("/preview/:name", (c) => {
+  const name = path.basename(c.req.param("name"));
+  if (!/^preview-[0-9a-f]{16}\.wav$/.test(name)) return c.json({ error: "Not found" }, 404);
+  const file = path.join(tmpDir(), name);
+  if (!fs.existsSync(file)) return c.json({ error: "That preview has expired. Preview again." }, 404);
+  if (Date.now() - fs.statSync(file).mtimeMs > PREVIEW_TTL_MS) {
+    fs.rmSync(file, { force: true });
+    return c.json({ error: "That preview has expired. Preview again." }, 404);
+  }
+  return new Response(fs.createReadStream(file) as never, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+});
+
+sampleRoutes.onError((err, c) => (err instanceof ZodError ? c.json({ error: err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") }, 422) : c.json({ error: err.message }, 400)));

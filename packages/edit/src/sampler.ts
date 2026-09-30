@@ -5,7 +5,11 @@ import { analyzeAsset } from "@creation-studio/analysis";
 
 export type Slice = { index: number; start: number; end: number };
 
-export async function slices(id: string, opts: { everyBeats?: number; max?: number } = {}): Promise<{ bpm: number | null; slices: Slice[] }> {
+/**
+ * Beat-aligned slices of a take. `everyBeats` cuts on every Nth beat of the measured grid; `subdivide` (2, 4)
+ * then divides each of those pieces into that many equal parts, so `{ everyBeats: 1, subdivide: 4 }` is 1/16 notes.
+ */
+export async function slices(id: string, opts: { everyBeats?: number; max?: number; subdivide?: number } = {}): Promise<{ bpm: number | null; slices: Slice[] }> {
   let a = getAsset(id);
   if (!a) throw new Error(`No take ${id}`);
   if (!a.meta?.analysis) a = await analyzeAsset(id);
@@ -14,7 +18,13 @@ export async function slices(id: string, opts: { everyBeats?: number; max?: numb
   const max = opts.max ?? 16;
   const out: Slice[] = [];
   if (beats.length > every) {
-    for (let i = 0; i + every < beats.length && out.length < max; i += every) out.push({ index: out.length, start: beats[i], end: beats[i + every] });
+    const parts = Math.max(1, Math.min(8, Math.round(opts.subdivide ?? 1)));
+    for (let i = 0; i + every < beats.length && out.length < max; i += every) {
+      for (let k = 0; k < parts && out.length < max; k++) {
+        const a = beats[i], b = beats[i + every];
+        out.push({ index: out.length, start: a + ((b - a) * k) / parts, end: a + ((b - a) * (k + 1)) / parts });
+      }
+    }
   } else {
     // No beat grid (ambient takes): equal slices.
     const d = a.duration ?? 0;
