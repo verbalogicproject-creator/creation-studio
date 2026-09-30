@@ -17,6 +17,8 @@ export interface TimelineNote {
   duration: number;
   pitch: number;
   velocity: number;
+  /** The song note's slide flag (glide in from the previous note), carried so nobody has to parse the id for it. */
+  slide?: boolean;
 }
 
 export interface TimelineTrack {

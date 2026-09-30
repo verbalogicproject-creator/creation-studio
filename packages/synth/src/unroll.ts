@@ -57,7 +57,7 @@ export function unroll(song: Song): Unrolled {
             const at = origin + n.start;
             if (at < b.start || at >= blockEnd) continue;
             const end = Math.min(at + n.duration, blockEnd, origin + len);
-            out.push({ id: `${b.id}:${k}:${n.id}`, time: snapBeat(at), duration: Math.max(1 / 960, snapBeat(end - at)), pitch: n.pitch, velocity: n.velocity });
+            out.push({ id: `${b.id}:${k}:${n.id}`, time: snapBeat(at), duration: Math.max(1 / 960, snapBeat(end - at)), pitch: n.pitch, velocity: n.velocity, ...(n.slide ? { slide: true } : {}) });
           }
         }
       }

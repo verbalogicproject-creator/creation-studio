@@ -164,3 +164,18 @@ describe("tempo map", () => {
     expect(beatAt(tempo, secondsAt(tempo, 13.37))).toBeCloseTo(13.37);
   });
 });
+
+describe("unroll carries the slide flag", () => {
+  it("a slid note keeps `slide` on its timeline note; others have none", async () => {
+    const { Song, unroll } = await import("../src/index.ts");
+    const song = Song.parse({
+      schemaVersion: 1, id: "t", title: "T", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 145 }],
+      channels: [{ id: "bass", name: "Bass", kind: "instrument" }],
+      patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: { bass: [{ id: "a", pitch: 43, start: 0, duration: 0.25 }, { id: "b", pitch: 46, start: 0.25, duration: 0.25, slide: true }] } }],
+      lanes: [{ id: "L", blocks: [{ id: "b1", pattern: "p", start: 0, length: 4 }] }],
+    });
+    const notes = unroll(song).timeline.tracks.find((t) => t.id === "bass")!.notes;
+    expect(notes.find((n) => n.id.endsWith(":a"))!.slide).toBeUndefined();
+    expect(notes.find((n) => n.id.endsWith(":b"))!.slide).toBe(true);
+  });
+});
