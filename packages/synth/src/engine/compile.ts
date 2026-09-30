@@ -5,6 +5,8 @@
 // duck sources first.
 import { executionOrder } from "../schema/patch.ts";
 import type { Channel, Song } from "../schema/song.ts";
+import type { BayPlan, BayRowPlan, BaySource, BayTargetPlan } from "./bay.ts";
+import type { Converter, ParamFacts } from "./convert.ts";
 import type { Program, Unit } from "./core.ts";
 import { synthData } from "./samplesynth.ts";
 
@@ -13,7 +15,20 @@ export type ModuleInfo = {
   type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number;
   /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts), "samplesynth" the Sample Synth (samplesynth.ts). */
   native?: "sampler" | "samplesynth";
+  /** The module's controllable parameters (no bargraphs) with their ranges: what a patch-bay cable needs to convert into the parameter's units. */
+  params?: ModuleParam[];
 };
+/** A module parameter as the patch bay needs it: name as the engine knows it (`cutoff`, `pad1/tune`), range, unit, taper, step, default. */
+export type ModuleParam = ParamFacts & { name: string; default?: number };
+
+/** The controllable parameters of a module descriptor (`parameters`, as descriptor.json lists them): bargraphs are readouts, not targets. */
+export function moduleParams(desc: { parameters?: { address?: string; name?: string; type?: string; min: number; max: number; default?: number; step?: number; unit?: string; curve?: string }[] }): ModuleParam[] {
+  return (desc.parameters ?? []).filter((p) => p.type !== "hbargraph" && p.type !== "vbargraph").map((p) => ({
+    name: (p.address ?? p.name ?? "").replace(/^\/[^/]+\//, "") || (p.name ?? ""), min: p.min, max: p.max,
+    ...(p.unit === undefined ? {} : { unit: p.unit }), ...(p.curve === "lin" || p.curve === "log" ? { curve: p.curve } : {}),
+    ...(p.step === undefined ? {} : { step: p.step }), ...(p.default === undefined ? {} : { default: p.default }),
+  }));
+}
 
 /**
  * The sample asset ids of a Drum Kit node's 8 pads, from `state.data.pads` (a list of `{ asset: AssetRef, name? }`
@@ -49,6 +64,61 @@ export type Compiled = {
   /** Total latency added to every path so they line up, in samples. */
   latency: number;
 };
+
+const COMP_TYPES = new Set(["comp", "limiter"]);
+
+/**
+ * The song's patch-bay rows that the engine owns (sources: note, meter, song), resolved against the compiled graph. A row
+ * whose source or target isn't in the graph (a bypassed insert, a module without that parameter, a send that is off) is
+ * left out. The page owns control and macro sources; modulators arrive later.
+ */
+function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string, number>>, channels: Compiled["channels"], modules: Map<string, ModuleInfo>): BayPlan | undefined {
+  const rows: BayRowPlan[] = [];
+  const targets = new Map<string, BayTargetPlan>();
+  const unitByKey = new Map<string, Unit>();
+  for (const u of units) if ("key" in u) unitByKey.set(u.key, u);
+  const typeOf = (u: Unit | undefined) => (u && "type" in u ? u.type : undefined);
+  const channelOf = (id: string) => song.channels.find((c) => c.id === id);
+  for (const c of song.connections) {
+    // Source.
+    const s = c.source;
+    let source: BaySource | undefined;
+    if (s.kind === "note") { const unit = channels[s.channel]?.instrument; if (unit) source = { kind: "note", unit, ref: s.ref }; }
+    else if (s.kind === "meter") {
+      if (s.ref === "level") { if (channels[s.channel]) source = { kind: "level", strip: channels[s.channel]!.strip }; }
+      else {
+        const node = channelOf(s.channel)?.inserts.nodes.find((n) => !n.bypass && COMP_TYPES.has(n.module.id) && unitByKey.has(`${s.channel}/${n.id}`));
+        if (node) source = { kind: "reduction", unit: `${s.channel}/${node.id}` };
+      }
+    } else if (s.kind === "song") source = { kind: "song", ref: s.ref, ...(s.every === undefined ? {} : { every: s.every }) };
+    if (!source) continue;
+    // Target.
+    const t = c.target;
+    let target: BayTargetPlan | undefined;
+    if (t.kind === "instrument" || t.kind === "insert") {
+      const key = t.kind === "instrument" ? channels[t.channel]?.instrument : `${t.owner}/${t.node}`;
+      const u = key ? unitByKey.get(key) : undefined;
+      const fact = typeOf(u) ? modules.get(typeOf(u)!)?.params?.find((p) => p.name === t.param) : undefined;
+      if (key && u && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min };
+    } else if (t.kind === "strip") {
+      const chan = channelOf(t.owner);
+      if (t.param === "sendLevel") {
+        const send = chan?.sends.find((x) => x.bus === t.bus);
+        const key = `${t.owner}/send/${t.bus}`;
+        if (chan && send && send.on !== false && unitByKey.has(key)) { const offset = send.pre ? 0 : chan.volDb; target = { id: `${key}\0gainDb`, key, param: "gainDb", spec: { kind: "strip", param: "sendLevel" }, offset, initial: send.levelDb }; }
+      } else {
+        const key = `${t.owner}/strip`, u = unitByKey.get(key);
+        if (u && u.kind === "strip") target = { id: `${key}\0${t.param === "volDb" ? "gainDb" : "pan"}`, key, param: t.param === "volDb" ? "gainDb" : "pan", spec: { kind: "strip", param: t.param }, offset: 0, initial: (t.param === "volDb" ? u.gainDb : u.pan) ?? 0 };
+      }
+    }
+    if (!target) continue;
+    if (!targets.has(target.id)) targets.set(target.id, target);
+    const conv: Converter = { min: c.min, max: c.max, curve: c.curve, mode: c.mode, depth: c.depth, invert: c.invert };
+    rows.push({ id: c.id, source, target: target.id, c: conv, smoothMs: c.smoothMs, on: c.on });
+  }
+  if (rows.length === 0) return undefined;
+  return { targets: [...targets.values()], rows, song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
+}
 
 export class CompileError extends Error {}
 
@@ -193,8 +263,9 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
   const master = chain("master", song.master.inserts, masterIn);
   units.push(...master.units, { kind: "clear", buf: output }, { kind: "strip", key: "master/strip", in: master.out, out: output, gainDb: song.master.volDb });
 
+  const bay = bayPlan(song, units, params, channels, modules);
   return {
-    program: { buffers, units, output, params },
+    program: { buffers, units, output, params, ...(bay ? { bay } : {}) },
     types: [...types],
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
     // export can start the file at the beat.
@@ -218,7 +289,21 @@ export function structureKey(c: Compiled): string {
     master: c.master,
     ducks: c.ducks.map((d) => [d.strip, d.from]),
     latency: c.latency,
+    // The patch bay's wiring: which rows exist, from where to where. Their converters are values (`bayChanged`).
+    bay: c.program.bay?.rows.map((r) => [r.id, r.source, r.target]),
+    bayTargets: c.program.bay?.targets.map((t) => [t.id, t.spec]),
   });
+}
+
+/**
+ * True when the patch-bay rows' VALUES differ between two compiled graphs of the same structure: a converter (min, max,
+ * curve, mode, depth, invert), smoothing, `on`, a target's offset, or the song's sections, meter and loop that the `song`
+ * sources read. The engine takes them with `EngineCore.updateBay`, without a rebuild.
+ */
+export function bayChanged(previous: Compiled, next: Compiled): boolean {
+  const a = previous.program.bay, b = next.program.bay;
+  if (!a || !b) return false;
+  return JSON.stringify([a.rows.map((r) => [r.c, r.smoothMs, r.on]), a.targets.map((t) => t.offset), a.song]) !== JSON.stringify([b.rows.map((r) => [r.c, r.smoothMs, r.on]), b.targets.map((t) => t.offset), b.song]);
 }
 
 /** One value the running engine must be told: a Faust parameter (unit key + name) or a strip's `gainDb`, `pan`, `mute` (1 = muted). */

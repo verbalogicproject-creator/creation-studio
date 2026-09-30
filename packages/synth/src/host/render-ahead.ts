@@ -1,7 +1,7 @@
 // Render-ahead, without the browser: the loop the render Worker runs, and the quantum the
 // audio-thread player runs. Both work on the shared views (ring.ts), so Node tests drive them
 // exactly as the Worker and the AudioWorklet do.
-import { compileSong, paramsDropped, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
+import { bayChanged, compileSong, paramsDropped, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
 import { songEvents } from "../engine/events.ts";
@@ -174,6 +174,8 @@ export class RenderAhead {
     // The song's newest value wins over an older live one for the same parameter.
     for (const c of changes) if (this.live.has(liveKey(c.key, c.param))) this.live.set(liveKey(c.key, c.param), c);
     if (!rebuild && !retimed) {
+      // Patch-bay values (converters, on, sections) first, so the new bases below meet the new rows.
+      if (bayChanged(previous!, compiled)) this.core.updateBay(compiled.program.bay);
       if (changes.length) this.core.push(changes.map((c) => ({ frame: this.songFrame, key: c.key, param: c.param, value: c.value })));
       return { rebuild: false, restarted: false };
     }

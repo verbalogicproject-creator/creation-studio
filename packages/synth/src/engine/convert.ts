@@ -169,6 +169,9 @@ export function cycleMessage(names: readonly string[]): string {
   return unique.length <= 1 ? `${unique[0] ?? "A macro"} cannot drive itself.` : `${unique[0]} would end up driving itself through ${unique.slice(1).join(" and ")}. Connections cannot go round in a circle.`;
 }
 
+/** The validator's sentence for a cycle (`validateSong`, the patch bay rules): the same shape, so the page and the engine say what the validator says. */
+export const cycleProblem = (cycle: readonly string[]): string => `Cables loop: ${cycle.join(" → ")}. A source can't end up driving itself.`;
+
 /** Would adding the edge from -> to make a cycle among `edges`? */
 export const wouldCycle = (ids: readonly string[], edges: readonly Edge[], add: Edge): string[] | undefined => {
   const r = sortConnections(ids, [...edges, add]);
