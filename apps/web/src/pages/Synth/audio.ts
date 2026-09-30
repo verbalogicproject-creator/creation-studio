@@ -17,6 +17,8 @@
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
+import { useDrums } from "./drumkit.ts";
+import { resolveSampleBytes } from "./samples.ts";
 import { monitorGain, useMonitor, type MonitorState } from "./monitor.ts";
 import { engineKeyOf, paramValue, rackTargets, targetExists, targetId, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthState } from "./store.ts";
@@ -64,6 +66,7 @@ let touching = 0;
 let generation = 0;
 let unsubscribe: (() => void) | undefined;
 let unsubscribeMonitor: (() => void) | undefined;
+let unsubscribeDrums: (() => void) | undefined;
 let monoNode: GainNode | undefined;
 let statusTimer = 0;
 let sentinel: WakeLockSentinel | undefined;
@@ -206,7 +209,7 @@ export async function startAudio(): Promise<boolean> {
     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
     void c.resume().catch(() => undefined);
     const song = synthStore.getState().song;
-    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href }), START_TIMEOUT_MS, "starting the sound engine");
+    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleBytes(id) }), START_TIMEOUT_MS, "starting the sound engine");
     if (mine !== generation) {
       // The tab was closed while the engine loaded.
       t.destroy();
@@ -225,6 +228,10 @@ export async function startAudio(): Promise<boolean> {
     unsubscribe = synthStore.subscribe(onSongChange);
     applyMonitor(useMonitor.getState());
     unsubscribeMonitor = useMonitor.subscribe(applyMonitor);
+    // A pad muted for listening changes what its level slot should hold.
+    unsubscribeDrums = useDrums.subscribe((d, prev) => {
+      if (d.muted !== prev.muted) pushBound(synthStore.getState().song);
+    });
     // Edits made while the engine was loading: catch the engine up.
     const latest = synthStore.getState().song;
     if (latest !== song) {
@@ -255,6 +262,8 @@ export function disposeAudio() {
   unsubscribe = undefined;
   unsubscribeMonitor?.();
   unsubscribeMonitor = undefined;
+  unsubscribeDrums?.();
+  unsubscribeDrums = undefined;
   monoNode = undefined;
   releaseWakeLock();
   try {
@@ -404,6 +413,19 @@ function bindOnTouch(target: ParamTarget): Slot | undefined {
   const slot: Slot = { id: transport.bind(engineKey, target.param), target, last: paramValue(song, target) };
   slots.set(targetId(target), slot);
   return slot;
+}
+
+/**
+ * Play a note on a channel's instrument now (a pad tapped): starts the audio first if it has not started (call
+ * it from the tap itself, Chrome only starts sound inside one), then sends a note-on. Heard after the buffer,
+ * about 200 ms. False when the audio could not start or the channel has no instrument in the running engine.
+ */
+export async function auditionNote(channelId: string, note: number, velocity = 100): Promise<boolean> {
+  if (useAudio.getState().status !== "ready") {
+    if (!(await startAudio())) return false;
+  }
+  void ctx?.resume().catch(() => undefined);
+  return transport?.noteOn(channelId, note, velocity) ?? false;
 }
 
 /** A finger (or key) is on a control: render closer to the playhead until it lets go. */

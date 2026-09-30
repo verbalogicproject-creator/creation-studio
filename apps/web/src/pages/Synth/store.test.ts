@@ -24,7 +24,7 @@ describe("the template", () => {
   it("is a valid psy song: a kick, a ducked rolling bass, the Lite effects (reverb and delay returns, a limiter on the master), 145 BPM, a 16-bar loop", () => {
     const song = psyTemplate(() => FIXED);
     expect(validateSong(song).problems.filter((p) => p.severity === "error")).toEqual([]);
-    expect(song.channels.map((c) => c.id)).toEqual(["kick", "bass"]);
+    expect(song.channels.map((c) => c.id)).toEqual(["kick", "bass", "drums"]);
     expect(song.tempo).toEqual([{ beat: 0, bpm: 145 }]);
     expect(song.loop).toEqual({ enabled: true, start: 0, end: 64 });
     expect(song.master.inserts.nodes[0]!.module.id).toBe("limiter");
@@ -282,7 +282,7 @@ describe("mute, solo, pan and the instrument edit validate", () => {
 describe("what the engine needs to know", () => {
   it("lists a slot for every strip's gain and mute, and each shown instrument parameter", () => {
     const targets = rackTargets(psyTemplate(() => FIXED)).map(targetId);
-    expect(targets).toEqual(["kick/strip/gainDb", "kick/strip/mute", "bass/strip/gainDb", "bass/strip/mute", "bass/instrument/cutoff"]);
+    expect(targets).toEqual(["kick/strip/gainDb", "kick/strip/mute", "bass/strip/gainDb", "bass/strip/mute", "bass/instrument/cutoff", "drums/strip/gainDb", "drums/strip/mute"]);
   });
 
   it("reads gain, pan and the instrument value back out of a song", () => {

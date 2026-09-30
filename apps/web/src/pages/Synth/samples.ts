@@ -1,0 +1,68 @@
+// Samples in the page: where a pad's asset id is fetched from, its waveform peaks (computed here from the
+// decoded file, the same file the engine's transport fetches), and which ids could not be had.
+import { decodeWav } from "@creation-studio/synth";
+import { create } from "zustand";
+import { peaksOf } from "./drumkit.ts";
+
+/** `kit:<kit>/<sound>` names a built-in kit sound; anything else is a library asset. */
+export const KIT_ASSET = /^kit:([\w.-]+)\/([\w.-]+)$/;
+
+/** The URL a sample's audio comes from: the kit's file under /kits/, or the library asset's audio. */
+export function sampleUrl(assetId: string): string {
+  const m = KIT_ASSET.exec(assetId);
+  return m === null ? `/api/assets/${encodeURIComponent(assetId)}/audio` : `/kits/${m[1]}/${m[2]}.wav`;
+}
+
+export type SampleInfo = { peaks: number[]; seconds: number; rate: number };
+
+type SamplesState = {
+  info: Record<string, SampleInfo>;
+  /** Asset ids that could not be fetched or decoded: their pads show "Sample missing". */
+  missing: string[];
+};
+export const useSamples = create<SamplesState>()(() => ({ info: {}, missing: [] }));
+
+export const markMissing = (id: string) => useSamples.setState((s) => (s.missing.includes(id) ? s : { missing: [...s.missing, id] }));
+
+const inFlight = new Map<string, Promise<void>>();
+
+/** Fetch, decode and measure a sample once. A failure marks the id missing (and is not retried until `forget`). */
+export function ensureSample(id: string, fetcher: (url: string) => Promise<Response> = (u) => fetch(u)): Promise<void> {
+  if (useSamples.getState().info[id] !== undefined) return Promise.resolve();
+  const pending = inFlight.get(id);
+  if (pending !== undefined) return pending;
+  const p = (async () => {
+    try {
+      const res = await fetcher(sampleUrl(id));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = decodeWav(new Uint8Array(await res.arrayBuffer()));
+      const seconds = (data.channels[0]?.length ?? 0) / data.rate;
+      useSamples.setState((s) => ({ info: { ...s.info, [id]: { peaks: peaksOf(data.channels, 160), seconds, rate: data.rate } }, missing: s.missing.filter((m) => m !== id) }));
+    } catch {
+      markMissing(id);
+    } finally {
+      inFlight.delete(id);
+    }
+  })();
+  inFlight.set(id, p);
+  return p;
+}
+
+/** Forget what is known about an id (a sample that was just uploaded or replaced). */
+export const forgetSample = (id: string) =>
+  useSamples.setState((s) => {
+    const { [id]: _gone, ...info } = s.info;
+    return { info, missing: s.missing.filter((m) => m !== id) };
+  });
+
+/** For the transport: the bytes of a library sample. A failure marks the id missing. */
+export async function resolveSampleBytes(id: string, fetcher: (url: string) => Promise<Response> = (u) => fetch(u)): Promise<Uint8Array | undefined> {
+  try {
+    const res = await fetcher(sampleUrl(id));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
+  } catch {
+    markMissing(id);
+    return undefined;
+  }
+}

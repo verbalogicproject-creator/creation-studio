@@ -97,9 +97,9 @@ describe("the shell", () => {
     expect(m).not.toContain('data-ctl="transport.lost"');
   });
 
-  it("has the view navigation with six views and Sing, the Rack current", () => {
+  it("has the view navigation with seven views and Sing, the Rack current", () => {
     const m = shell();
-    expect(VIEWS.map((v) => v.id)).toEqual(["rack", "playlist", "mixer", "roll", "patch", "mod"]);
+    expect(VIEWS.map((v) => v.id)).toEqual(["rack", "playlist", "mixer", "roll", "drums", "patch", "mod"]);
     for (const v of VIEWS) expect(m).toContain(`data-ctl="nav.${v.id}"`);
     expect(tagOf(m, "nav.rack")).toContain('aria-current="page"');
     expect(tagOf(m, "nav.playlist")).not.toContain("aria-current");

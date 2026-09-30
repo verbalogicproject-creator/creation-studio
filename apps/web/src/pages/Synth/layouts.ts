@@ -127,6 +127,26 @@ export const PSYBASS_LAYOUT: LayoutMap = {
   ],
 };
 
+/**
+ * The Drum Kit's layout for ONE pad: the map is made from the pad number, because the module's parameters are
+ * `pad1/tune` ... `pad8/choke`. Use it with `padFacts(facts, pad)`, which keeps only that pad's parameters, so a
+ * parameter of the pad that the map does not place still lands on "More".
+ */
+export function padLayout(pad: number): LayoutMap {
+  const p = (name: string) => `pad${pad}/${name}`;
+  return {
+    module: "drumkit",
+    plates: [
+      { id: "sound", title: "Sound", items: [{ param: p("tune"), label: "Tune" }, { param: p("decay"), label: "Decay" }, { param: p("cutoff"), label: "Filter" }, { param: p("level"), label: "Level" }, { param: p("pan"), label: "Pan", percent: true }] },
+      { id: "region", title: "Region", items: [{ param: p("start"), label: "Start", percent: true }, { param: p("end"), label: "End", percent: true }] },
+      { id: "play", title: "Play", items: [{ param: p("reverse"), label: "Reverse", control: "switch" }, { param: p("choke"), label: "Choke group" }] },
+    ],
+  };
+}
+
+/** The module's facts reduced to one pad's parameters. */
+export const padFacts = (facts: ModuleFacts, pad: number): ModuleFacts => ({ ...facts, parameters: facts.parameters.filter((p) => p.name.startsWith(`pad${pad}/`)) });
+
 /** Layout maps by module id. A module without a map gets every parameter on the "More" plate (buildPanel). */
 export const LAYOUTS: Record<string, LayoutMap> = {
   kick: KICK_LAYOUT,
@@ -166,7 +186,8 @@ export type PanelModel = { module: string; plates: PlateModel[]; /** True when t
 
 /** "pulse_width" → "Pulse width". */
 export function humanize(name: string): string {
-  const words = name.replace(/[_-]+/g, " ").trim();
+  // A Drum Kit parameter is "pad3/tune": the pad number is not part of the label.
+  const words = name.replace(/^pad\d+\//, "").replace(/[_-]+/g, " ").trim();
   return words === "" ? name : words.charAt(0).toUpperCase() + words.slice(1);
 }
 

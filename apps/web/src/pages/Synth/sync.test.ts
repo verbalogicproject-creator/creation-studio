@@ -162,7 +162,7 @@ describe("opening the Synth tab", () => {
     expect(s.server.received[0]!.source).toBe("ui");
     expect(state.sync).toBe("server");
     expect(state.song.id).toBe("song-new1");
-    expect(state.song.channels.map((c) => c.id)).toEqual(["kick", "bass"]);
+    expect(state.song.channels.map((c) => c.id)).toEqual(["kick", "bass", "drums"]);
     expect(state.song.channels[0]!.instrument?.nodes[0]?.module.id).toBe("kick");
     expect(state.song.master.inserts.nodes[0]?.module.id).toBe("limiter");
     expect(state.song.buses.map((b) => b.id)).toEqual(["verb", "delay"]);
@@ -186,7 +186,7 @@ describe("opening the Synth tab", () => {
     expect(s.server.created).toBe(1); // no second song
     expect(state.sync).toBe("server");
     expect(state.song.id).toBe("song-new1");
-    expect(state.song.channels.map((c) => c.id)).toEqual(["kick", "bass"]);
+    expect(state.song.channels.map((c) => c.id)).toEqual(["kick", "bass", "drums"]);
     expect(s.storage.data[LAST_SONG_KEY]).toBe("song-new1");
     expect(s.storage.data[TEMPLATE_PENDING_KEY]).toBe("");
   });
@@ -199,7 +199,7 @@ describe("opening the Synth tab", () => {
     await s.sync.start();
     expect(s.server.created).toBe(2);
     expect(s.store.getState().song.id).toBe("song-new2");
-    expect(s.store.getState().song.channels).toHaveLength(2);
+    expect(s.store.getState().song.channels).toHaveLength(3);
   });
 
   it("makes a new song when the remembered one is gone", async () => {

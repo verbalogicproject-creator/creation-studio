@@ -1,0 +1,221 @@
+// The Drum Kit panel (Lite design): eight pads in 4 x 2, each with its name on tape in the channel
+// colour. A tap plays the pad (a note-on through the transport, heard after the buffer, about 200 ms) and
+// selects it. Below the pads, the selected pad: its waveform with S and E handles, Tune, Decay, Filter,
+// Level and Pan knobs, Reverse, the choke group (none, A, B), Mute, and (later steps) Change sample and
+// Add the magic.
+//
+// The controls are built from the module's parameter list with a layout map made for ONE pad
+// (layouts.ts padLayout): the module's parameters are `pad1/tune` ... `pad8/choke`, and the label drops
+// the `padN/` prefix. A parameter the map does not place lands on "More".
+//
+// Pad mute is page-side: it is not in the song (not saved, not undoable). It holds the pad's level slot at
+// the sampler's floor (-40 dB, silence) by way of `paramValue`, so a later song change does not undo it.
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { auditionNote, liveParam, setTouched, useAudio } from "../audio.ts";
+import { IconBack } from "../controls/icons.tsx";
+import { Key } from "../controls/Key.tsx";
+import { Tape } from "../controls/Tape.tsx";
+import { PAD_COUNT, padNote, padParam, padStatus, padsOf, selectPad, splitPadParam, togglePadMute, useDrums, type PadSample } from "../drumkit.ts";
+import { addDrumsCommands, lacksDrums } from "../fx.ts";
+import { buildPanel, padFacts, padLayout, type ControlModel } from "../layouts.ts";
+import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
+import { capOf, headNode, paramValue } from "../params.ts";
+import { ensureSample, useSamples } from "../samples.ts";
+import { synthStore, useSynth } from "../store.ts";
+import { ParamControl } from "./ParamControl.tsx";
+import { WavePreview } from "./WavePreview.tsx";
+
+const LAMP_MS = 150;
+const STATUS_TEXT = { empty: "+ Choose sample", missing: "Sample missing", muted: "M · MUTED", ready: "" } as const;
+
+/** "Add drums": offered when the song has no Drum Kit. One undoable edit. */
+export function AddDrums({ ctl, force }: { ctl: string; force?: boolean }) {
+  const missing = useSynth((s) => lacksDrums(s.song));
+  if (!(force ?? missing)) return null;
+  return (
+    <div className="cs-banner" data-ctl={ctl} role="status">
+      This song has no drums. Adding them puts a Drum Kit with the starter sounds and a groove in the song: it is one step you can undo.
+      <div className="cs-banner__actions">
+        <Key ctl={`${ctl}.add`} label="Add drums" onClick={() => synthStore.getState().edit("Add drums", addDrumsCommands(synthStore.getState().song))} />
+      </div>
+    </div>
+  );
+}
+
+/** One pad. Plays on pointer-down (touch and mouse) and on Space or Enter (a click with no pointer). */
+function Pad({ n, sample, status, selected, lit, cap, onPlay }: { n: number; sample: PadSample | null; status: keyof typeof STATUS_TEXT; selected: boolean; lit: boolean; cap: string; onPlay: (n: number, e?: PointerEvent<HTMLButtonElement>) => void }) {
+  const name = sample?.name ?? (sample === null ? `Pad ${n}` : sample.asset.id);
+  const words = status === "ready" ? "" : `, ${status === "empty" ? "empty" : status === "missing" ? "sample missing" : "muted"}`;
+  return (
+    <button
+      type="button"
+      className={`cs-pad cs-pad--${status}${selected ? " is-selected" : ""}${lit ? " is-lit" : ""}`}
+      data-ctl={`drums.pad.${n}`}
+      aria-pressed={selected}
+      aria-label={`Pad ${n}, ${name}${words}${lit ? ", playing" : ""}`}
+      onPointerDown={(e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        onPlay(n, e);
+      }}
+      onClick={(e) => {
+        // A click with no pointer behind it is the keyboard: Space or Enter.
+        if (e.detail === 0) onPlay(n);
+      }}
+    >
+      <i className={`cs-pad__stripe cs-cap-${cap}`} aria-hidden="true" />
+      <i className="cs-pad__lamp" aria-hidden="true" />
+      <Tape size="s" tilt={n % 2 === 0 ? 2 : 1}>
+        {name}
+      </Tape>
+      <span className="cs-pad__note">{status === "ready" ? `note ${padNote(n)}` : STATUS_TEXT[status]}</span>
+    </button>
+  );
+}
+
+/** The panel for facts already in hand (or not yet: undefined shows a waiting line). `onBack` adds a back key. */
+export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelId: string; index: number; onBack?: () => void; facts: ModuleFacts | undefined }) {
+  const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
+  const song = useSynth((s) => s.song);
+  const selected = useDrums((s) => s.selected);
+  const muted = useDrums((s) => s.muted);
+  const missing = useSamples((s) => s.missing);
+  const info = useSamples((s) => s.info);
+  const [lit, setLit] = useState<number | undefined>(undefined);
+  const timer = useRef(0);
+  const pads = useMemo(() => padsOf(song, channelId), [song, channelId]);
+  const cap = capOf(index);
+  const ids = pads.map((p) => p?.asset.id ?? "").join("|");
+  // Measure every pad's sample once (its waveform, and whether it can be had at all).
+  useEffect(() => {
+    for (const p of pads) if (p !== null) void ensureSample(p.asset.id);
+  }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const audio = useAudio((s) => s.status);
+
+  const model = useMemo(() => (facts === undefined ? undefined : buildPanel(padFacts(facts, selected), padLayout(selected))), [facts, selected]);
+  const plate = (id: string) => model?.plates.find((p) => p.id === id);
+  const by = (id: string, name: string): ControlModel | undefined => plate(id)?.controls.find((c) => splitPadParam(c.param)?.[1] === name);
+
+  if (channel === undefined) return <p className="cs-panel__msg">That channel is no longer in the song.</p>;
+
+  const play = (n: number, e?: PointerEvent<HTMLButtonElement>) => {
+    selectPad(n);
+    setLit(n);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setLit(undefined), LAMP_MS);
+    // Velocity from where the pad is hit: near the top is louder (60 to 127); a key press plays at 100.
+    let velocity = 100;
+    if (e !== undefined) {
+      const r = e.currentTarget.getBoundingClientRect();
+      if (r.height > 0) velocity = Math.round(60 + 67 * (1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))));
+    }
+    void auditionNote(channelId, padNote(n), velocity);
+  };
+
+  const sample = pads[selected - 1] ?? null;
+  const isMuted = muted.includes(selected);
+  const setValue = (param: string, value: number) => {
+    liveParam({ kind: "instrument", channel: channelId, param }, value);
+    synthStore.getState().setInstrumentParam(channelId, param, value);
+  };
+  const reverse = by("play", "reverse");
+  const choke = by("play", "choke");
+  const reverseOn = reverse === undefined ? false : (paramValue(song, { kind: "instrument", channel: channelId, param: reverse.param }) ?? 0) >= 0.5;
+  const chokeValue = choke === undefined ? 0 : Math.round(paramValue(song, { kind: "instrument", channel: channelId, param: choke.param }) ?? 0);
+  const more = plate("more");
+
+  return (
+    <section className="cs-panel cs-drums" data-ctl="view.drums" aria-label="Drum Kit">
+      <div className="cs-panel__bar">
+        {onBack !== undefined && <Key ctl="drums.back" variant="ghost" icon={<IconBack />} label="Rack" ariaLabel="Back to the Rack" onClick={onBack} />}
+        <i className={`cs-row__cap cs-cap-${cap}`} aria-hidden="true" />
+        <Tape size="m" ctl="drums.channel">
+          {channel.name}
+        </Tape>
+        <span className="cs-panel__ch">Drum Kit · {PAD_COUNT} pads</span>
+      </div>
+      <div className="cs-panel__body" data-ctl="drums.body">
+        {audio !== "ready" && (
+          <p className="cs-fx__none" data-ctl="drums.audio">
+            The pads make sound once the audio has started: tap a pad, or Play.
+          </p>
+        )}
+        <div className="cs-pads" role="group" aria-label="Pads">
+          {pads.map((p, i) => (
+            <Pad key={i} n={i + 1} sample={p} status={padStatus(p, missing, muted.includes(i + 1))} selected={selected === i + 1} lit={lit === i + 1} cap={cap} onPlay={play} />
+          ))}
+        </div>
+
+        <section className="cs-plate cs-pl cs-pl--wide" data-ctl="drums.selected" aria-label={`Pad ${selected}`}>
+          <header className="cs-pl__head">
+            <Tape size="s">
+              Pad {selected} · {sample?.name ?? "empty"}
+            </Tape>
+            <Key ctl="drums.mute" toggle tone="yellow" on={isMuted} label="Mute" ariaLabel={`Mute pad ${selected} for listening`} title="Listening only: not saved in the song" onClick={() => {
+              togglePadMute(selected);
+              const param = padParam(selected, "level");
+              liveParam({ kind: "instrument", channel: channelId, param }, paramValue(synthStore.getState().song, { kind: "instrument", channel: channelId, param }) ?? 0);
+            }} />
+          </header>
+          {model === undefined ? (
+            <p className="cs-panel__msg" role="status" data-ctl="drums.status">
+              Reading the module&apos;s parameters…
+            </p>
+          ) : (
+            <>
+              <WavePreview channelId={channelId} pad={selected} peaks={sample === null ? undefined : info[sample.asset.id]?.peaks} />
+              <div className="cs-pl__row">
+                {(["start", "end"] as const).map((n) => {
+                  const m = by("region", n);
+                  return m === undefined ? null : <ParamControl key={m.param} channelId={channelId} model={{ ...m, control: "entry" }} cap={cap} ctl={`drums.field.${n}`} />;
+                })}
+              </div>
+              <div className="cs-pl__row">
+                {plate("sound")?.controls.map((m) => (
+                  <ParamControl key={m.param} channelId={channelId} model={m} cap={cap} ctl={`drums.knob.${splitPadParam(m.param)?.[1] ?? m.param}`} />
+                ))}
+              </div>
+              <div className="cs-pl__row cs-drums__keys">
+                {reverse !== undefined && <Key ctl="drums.reverse" toggle on={reverseOn} label="Reverse" onClick={() => setValue(reverse.param, reverseOn ? 0 : 1)} />}
+                {choke !== undefined && (
+                  <div className="cs-seg" role="group" aria-label="Choke group">
+                    <Key ctl="drums.choke.none" toggle on={chokeValue === 0} label="No choke" onClick={() => setValue(choke.param, 0)} />
+                    <Key ctl="drums.choke.a" toggle on={chokeValue === 1} label="A" ariaLabel="Choke group A" onClick={() => setValue(choke.param, 1)} />
+                    <Key ctl="drums.choke.b" toggle on={chokeValue === 2} label="B" ariaLabel="Choke group B" onClick={() => setValue(choke.param, 2)} />
+                  </div>
+                )}
+              </div>
+              {more !== undefined && (
+                <div className="cs-pl__row" data-ctl="drums.more">
+                  {more.controls.map((m) => (
+                    <ParamControl key={m.param} channelId={channelId} model={m} cap={cap} ctl={`drums.knob.${splitPadParam(m.param)?.[1] ?? m.param}`} />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </section>
+  );
+}
+
+export function DrumKitPanel({ channelId, index, onBack }: { channelId: string; index: number; onBack?: () => void }) {
+  const facts = useModules((s) => s.facts.drumkit);
+  useEffect(() => void loadModuleFacts(["drumkit"]), []);
+  return <DrumKitPanelView channelId={channelId} index={index} onBack={onBack} facts={facts} />;
+}
+
+/** The Drums view: the song's Drum Kit, or the offer to add one. */
+export function DrumsView() {
+  const channels = useSynth((s) => s.song.channels);
+  const at = channels.findIndex((c) => headNode(c)?.module.id === "drumkit");
+  if (at < 0) {
+    return (
+      <section className="cs-panel" data-ctl="view.drums" aria-label="Drum Kit">
+        <AddDrums ctl="drums.none" force />
+      </section>
+    );
+  }
+  return <DrumKitPanel channelId={channels[at]!.id} index={at} />;
+}

@@ -13,6 +13,7 @@
 //  - the duck has no flag: "off" is depthDb 0, and the depth it had is remembered in this page (useFxMemory).
 import { Song, type Command, type Patch } from "@creation-studio/synth";
 import { create } from "zustand";
+import { drumsChannel, psyDrumNotes } from "./drumkit.ts";
 import { headNode, insertsOf } from "./params.ts";
 
 export const REVERB_BUS = "verb";
@@ -55,21 +56,66 @@ export function withLiteEffects(song: Song): Song {
 /** True when the song lacks part of the Lite effects. */
 export const lacksLiteEffects = (song: Song): boolean => liteEffectsCommands(song).length > 0;
 
-/** The commands that turn a song into `withLiteEffects(song)`: ONE envelope, so one undo step. Empty when nothing is missing. */
-export function liteEffectsCommands(song: Song): Command[] {
-  const next = withLiteEffects(song);
+/**
+ * The commands that turn `song` into `next`, where `next` only ADDS to it (buses, channels, sends, inserts,
+ * master inserts, notes of a new channel). ONE envelope, so one undo step.
+ */
+export function commandsBetween(song: Song, next: Song): Command[] {
   const commands: Command[] = [];
   for (const bus of next.buses) if (!song.buses.some((b) => b.id === bus.id)) commands.push({ op: "add", coll: "buses", item: bus });
   for (const c of next.channels) {
-    const before = song.channels.find((x) => x.id === c.id)!;
+    const before = song.channels.find((x) => x.id === c.id);
+    if (before === undefined) {
+      commands.push({ op: "add", coll: "channels", item: c });
+      continue;
+    }
     const patch: Record<string, unknown> = {};
     if (JSON.stringify(c.sends) !== JSON.stringify(before.sends)) patch.sends = c.sends;
     if (JSON.stringify(c.inserts) !== JSON.stringify(before.inserts)) patch.inserts = c.inserts;
     if (Object.keys(patch).length > 0) commands.push({ op: "update", coll: "channels", id: c.id, patch });
   }
+  // The notes of a new channel go in as ONE update of the pattern's `notes`: its inverse puts the old notes back,
+  // so undo can remove the channel afterwards (removing the notes one by one would leave an empty list for it).
+  for (const pattern of next.patterns) {
+    if (pattern.kind !== "midi") continue;
+    const before = song.patterns.find((x) => x.id === pattern.id);
+    if (before?.kind === "midi" && JSON.stringify(before.notes) !== JSON.stringify(pattern.notes)) commands.push({ op: "update", coll: "patterns", id: pattern.id, patch: { notes: pattern.notes } });
+  }
   if (JSON.stringify(next.master.inserts) !== JSON.stringify(song.master.inserts)) commands.push({ op: "set", field: "master", value: next.master });
   return commands;
 }
+
+/** The commands that turn a song into `withLiteEffects(song)`: ONE envelope, so one undo step. Empty when nothing is missing. */
+export const liteEffectsCommands = (song: Song): Command[] => commandsBetween(song, withLiteEffects(song));
+
+// ---------- drums ----------
+
+export const DRUMS_ID = "drums";
+/** The first channel whose instrument is the Drum Kit. */
+export const drumsChannelOf = (song: Song) => song.channels.find((c) => headNode(c)?.module.id === "drumkit");
+export const lacksDrums = (song: Song): boolean => drumsChannelOf(song) === undefined;
+
+/**
+ * A song with the Drum Kit added: a channel with the starter kit on its pads (hats in one choke group) and the
+ * template's groove in the pattern the playlist uses first. If the song already has the Lite effects the new
+ * channel gets its EQ and sends too. Pure; a song that has drums is returned as it is.
+ */
+export function withDrums(song: Song): Song {
+  if (!lacksDrums(song)) return song;
+  const next = structuredClone(song);
+  let id: string = DRUMS_ID;
+  for (let n = 2; next.channels.some((c) => c.id === id); n++) id = `${DRUMS_ID}${n}`;
+  const channel = drumsChannel();
+  next.channels.push({ ...channel, id, sends: [], inserts: { nodes: [], edges: [], macros: [] }, pan: 0, mute: false, solo: false } as Song["channels"][number]);
+  const used = new Set(next.lanes.flatMap((l) => l.blocks.filter((b) => !b.muted).map((b) => b.pattern)));
+  const pattern = next.patterns.find((p) => p.kind === "midi" && used.has(p.id)) ?? next.patterns.find((p) => p.kind === "midi");
+  if (pattern?.kind === "midi") pattern.notes[id] = psyDrumNotes(pattern.lengthBeats);
+  const parsed = Song.parse(next);
+  return next.buses.some((b) => b.id === REVERB_BUS) ? withLiteEffects(parsed) : parsed;
+}
+
+/** "Add drums": the commands, as ONE envelope. Empty when the song has a Drum Kit. */
+export const addDrumsCommands = (song: Song): Command[] => commandsBetween(song, withDrums(song));
 
 // ---------- editing an insert ----------
 
