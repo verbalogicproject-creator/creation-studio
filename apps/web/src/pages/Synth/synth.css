@@ -558,3 +558,14 @@
 .cs-conn__head { display: flex; align-items: center; gap: 8px; }
 .cs-conn__select { flex: 1 1 0; min-width: 0; min-height: var(--cs-touch); padding: 0 10px; background: var(--cs-well); color: var(--cs-text); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); font-size: 15px; font-weight: 700; }
 .cs-entry__input--text { text-align: left; }
+
+/* ---------- context sheet ---------- */
+
+.cs-ctx { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cs-ctx__key { justify-content: flex-start; width: 100%; min-height: 52px; height: auto; padding: 6px 14px; text-align: left; }
+.cs-ctx__key .cs-key__label { width: auto; }
+.cs-ctx__text { display: grid; gap: 2px; text-transform: none; letter-spacing: 0; font-stretch: 100%; }
+.cs-ctx__label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.cs-ctx__hint { font-size: 12px; font-weight: 600; opacity: 0.85; }
+.cs-ctx__key--danger .cs-ctx__label { color: var(--cs-tally-text); }
+.cs-ctx .cs-chip { color: inherit; border-color: currentColor; }

@@ -13,7 +13,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { Channel } from "@creation-studio/synth";
 import { liveParam, setTouched } from "../audio.ts";
 import { budgetDetail, budgetFill, budgetText, estimateBudget, formatPercent, moduleIdsOf } from "../budget.ts";
+import { faderMenu } from "../contextmenus.ts";
 import { Fader } from "../controls/Fader.tsx";
+import { formatParam } from "../controls/logic.ts";
 import { IconKnob } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
@@ -78,6 +80,7 @@ function ChannelRow({ channel, index, onOpen, onFx }: { channel: Channel; index:
           onChange={(v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v)}
           onCommit={(v) => synthStore.getState().setChannelVolume(id, v)}
           onTouch={setTouched}
+          menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(id, v), openEntry })}
         />
         {silenced && !channel.mute && (
           <span className="cs-row__tag" data-ctl={`channel.${id}.silent`}>

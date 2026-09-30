@@ -8,7 +8,9 @@
 // Level meters and gain reduction wait for the engine to report meters; their places show "—".
 import { useEffect, useMemo, useState } from "react";
 import { liveParam, setTouched } from "../audio.ts";
+import { faderMenu } from "../contextmenus.ts";
 import { Fader } from "../controls/Fader.tsx";
+import { formatParam } from "../controls/logic.ts";
 import { Key } from "../controls/Key.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
@@ -51,6 +53,7 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
           onChange={(v) => liveParam({ kind: "strip", channel: channelId, param: "gainDb" }, v)}
           onCommit={(v) => synthStore.getState().setChannelVolume(channelId, v)}
           onTouch={setTouched}
+          menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: channelId, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(channelId, v), openEntry })}
         />
         <div className="cs-strip__side">
           <Knob
@@ -133,6 +136,19 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
             if (cmd !== undefined) synthStore.getState().edit(`${bus.name} volume`, [cmd]);
           }}
           onTouch={setTouched}
+          menu={({ openEntry }) =>
+            faderMenu({
+              spec: VOLUME_DB,
+              shown: bus.volDb,
+              format: (v) => formatParam(v, VOLUME_DB),
+              onChange: (v) => liveParam({ kind: "bus", bus: busId, param: "gainDb" }, v),
+              onCommit: (v) => {
+                const cmd = busCommand(synthStore.getState().song, busId, { volDb: v });
+                if (cmd !== undefined) synthStore.getState().edit(`${bus.name} volume`, [cmd]);
+              },
+              openEntry,
+            })
+          }
         />
         <div className="cs-strip__side">
           <div className="cs-strip__keys">
@@ -214,6 +230,16 @@ function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
           onChange={(v) => liveParam({ kind: "master", param: "gainDb" }, v)}
           onCommit={(v) => synthStore.getState().edit("Master volume", [masterVolumeCommand(synthStore.getState().song, v)])}
           onTouch={setTouched}
+          menu={({ openEntry }) =>
+            faderMenu({
+              spec: VOLUME_DB,
+              shown: vol,
+              format: (v) => formatParam(v, VOLUME_DB),
+              onChange: (v) => liveParam({ kind: "master", param: "gainDb" }, v),
+              onCommit: (v) => synthStore.getState().edit("Master volume", [masterVolumeCommand(synthStore.getState().song, v)]),
+              openEntry,
+            })
+          }
         />
         <div className="cs-strip__side">
           <div className="cs-strip__keys">

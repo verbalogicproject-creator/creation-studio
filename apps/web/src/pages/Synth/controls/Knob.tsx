@@ -4,7 +4,8 @@
 // steps, Home/End go to the ends.
 //
 // The modulation ring and the automation dot are drawn from props; nothing feeds them yet.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ContextSheet, type CtxItem } from "./ContextSheet.tsx";
 import { DRAG_TRAVEL, formatParam, linearTaper, positionOf, type ParamSpec, type Taper } from "./logic.ts";
 import { NumberEntry, type EntryPreset } from "./NumberEntry.tsx";
 import { Tape } from "./Tape.tsx";
@@ -34,6 +35,11 @@ export type KnobProps = {
   entryPresets?: EntryPreset[];
   /** A press held for half a second (or the context-menu key): opens the control's menu. */
   onLongPress?: () => void;
+  /**
+   * The menu a long press (or a right click, or the context-menu key) opens: the items, or a function of what only the knob can do
+   * (open number entry). The sheet is the knob's own; `onLongPress` runs as well.
+   */
+  menu?: CtxItem[] | ((api: { openEntry: () => void }) => CtxItem[]);
 };
 
 const SIZES = { sm: 44, md: 60, lg: 76 } as const;
@@ -53,9 +59,13 @@ function arc(p0: number, p1: number, r: number): string {
   return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
-export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets, onLongPress }: KnobProps) {
+export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets, onLongPress, menu }: KnobProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const taper = useMemo(() => given ?? linearTaper(spec), [given, spec]);
-  const c = useValueControl({ spec, taper, value, disabled, axis: "y", travel: () => DRAG_TRAVEL, onChange, onCommit, onTouch });
+  const c = useValueControl({ spec, taper, value, disabled, axis: "y", travel: () => DRAG_TRAVEL, onChange, onCommit, onTouch, onLongPress: menu === undefined && onLongPress === undefined ? undefined : () => {
+    onLongPress?.();
+    if (menu !== undefined) setMenuOpen(true);
+  } });
   const pos = positionOf(c.shown, spec, taper);
   const text = disabled ? "—" : formatParam(c.shown, spec, { fine: c.fine });
   const readout = formatParam(c.shown, spec);
@@ -105,6 +115,7 @@ export function Knob({ ctl, label, value, spec, size = "md", taper: given, disab
         {c.fine && <small className="cs-knob__fine"> fine</small>}
       </Tape>
     </div>
+    {menu !== undefined && <ContextSheet open={menuOpen} onClose={() => setMenuOpen(false)} ctl={`${ctl}.menu`} title={label} subtitle={text} items={!menuOpen ? [] : typeof menu === "function" ? menu({ openEntry: c.openEntry }) : menu} />}
     <NumberEntry open={c.entryOpen} ctl={ctl} title={label} subtitle="value" value={value} spec={spec} taper={taper} presets={entryPresets} onSet={c.setFromEntry} onClose={c.closeEntry} />
     </>
   );

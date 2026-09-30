@@ -12,6 +12,7 @@ import { NumberEntry, type EntryPreset } from "../controls/NumberEntry.tsx";
 import { nearestNote } from "../controls/note.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { taperOf, type ControlModel } from "../layouts.ts";
+import { knobMenu } from "../contextmenus.ts";
 import { paramValue, type Cap } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 
@@ -45,8 +46,9 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
   const onChange = (v: number) => liveParam(target, toSong(v));
   const onCommit = (v: number) => synthStore.getState().setInstrumentParam(channelId, model.param, toSong(v));
 
+  const menu = ({ openEntry }: { openEntry: () => void }) => knobMenu({ channelId, model, shown, onChange, onCommit, openEntry });
   if (model.control === "fader") {
-    return <Fader ctl={ctl} label={model.label} orientation="horizontal" cap={cap} value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} />;
+    return <Fader ctl={ctl} label={model.label} orientation="horizontal" cap={cap} value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} menu={menu} />;
   }
   if (model.control === "switch") {
     const on = shown >= (model.spec.min + model.spec.max) / 2;
@@ -58,7 +60,7 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
     return <Key ctl={ctl} toggle on={on} label={model.label} onClick={flip} />;
   }
   if (model.control === "entry") return <EntryField ctl={ctl} model={model} shown={shown} taper={taper} onChange={onChange} onCommit={onCommit} />;
-  return <Knob ctl={ctl} label={model.label} size="md" value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} entryPresets={snapPreset(model, shown)} />;
+  return <Knob ctl={ctl} label={model.label} size="md" value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} entryPresets={snapPreset(model, shown)} menu={menu} />;
 }
 
 /** A parameter shown only as its value on tape; tapping opens number entry. For values that are typed more than turned. */
