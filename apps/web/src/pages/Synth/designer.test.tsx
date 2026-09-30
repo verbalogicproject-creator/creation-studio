@@ -200,15 +200,15 @@ describe("the result's keys", () => {
   it("the take plays at its own speed by default; with Fit to the song's tempo and a measured tempo the pattern stretches tape-style from the take's tempo", () => {
     const s = createSynthStore(t);
     const plain = audioTrackCommands(t, { ...asset, bpm: 101.3 });
-    const p0 = plain.find((c) => c.op === "add" && c.coll === "patterns") as { item: { stretch?: unknown; lengthBeats: number } };
+    const p0 = plain.find((c) => c.op === "add" && c.coll === "patterns") as unknown as { item: { stretch?: unknown; lengthBeats: number } };
     expect(p0.item.stretch).toBeUndefined();
     const conformed = audioTrackCommands(t, { ...asset, bpm: 101.3 }, undefined, { conform: true });
-    const p1 = conformed.find((c) => c.op === "add" && c.coll === "patterns") as { item: { stretch: { sourceBpm: number; semitones: number }; lengthBeats: number } };
+    const p1 = conformed.find((c) => c.op === "add" && c.coll === "patterns") as unknown as { item: { stretch: { sourceBpm: number; semitones: number }; lengthBeats: number } };
     expect(p1.item.stretch).toEqual({ sourceBpm: 101.3, semitones: 0 });
     expect(p1.item.lengthBeats).toBeCloseTo((12.4 * 101.3) / 60, 2);
     expect(s.getState().edit("conform", conformed)).toBe(true);
     // No measured tempo, nothing to conform from.
-    const none = audioTrackCommands(t, { ...asset, bpm: null }, undefined, { conform: true }).find((c) => c.op === "add" && c.coll === "patterns") as { item: { stretch?: unknown } };
+    const none = audioTrackCommands(t, { ...asset, bpm: null }, undefined, { conform: true }).find((c) => c.op === "add" && c.coll === "patterns") as unknown as { item: { stretch?: unknown } };
     expect(none.item.stretch).toBeUndefined();
     expect(STRETCH_NOTE).toMatch(/^Tape-style stretch/);
   });
