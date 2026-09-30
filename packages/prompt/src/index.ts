@@ -1,24 +1,14 @@
 // The prompt engine: turns a plain brief into Lyria prompts that follow Google's guidance,
 // checks prompts before they cost anything, and rewrites prompts the safety filter blocked.
 import { analyzeAsset } from "@creation-studio/analysis";
-import { billedCall, generate, genai, modelInfo, tokenUsd, usageOf, type Cue, type GenerateRequest, type Pack, type Progress } from "@creation-studio/core";
+import { billedCall, generate, genai, tokenUsd, usageOf, type Cue, type GenerateRequest, type Pack, type Progress } from "@creation-studio/core";
+import { lint, renderPrompt, type MusicSpec } from "./render.ts";
+
+// The spec, the prompt renderer and the linter are pure and live in render.ts (the web app imports them too, without the Gemini client);
+// they are re-exported here so every existing import keeps working.
+export { lint, renderPrompt, type Lint, type MusicSpec } from "./render.ts";
 
 export const TEXT_MODEL = process.env.STUDIO_TEXT_MODEL ?? "gemini-3.8-flash";
-
-/** The structured description Gemini fills in; every renderer reads from this. */
-export type MusicSpec = {
-  title: string;
-  genre: string;
-  instruments: string[];
-  bpm: number;
-  key: string;
-  mood: string[];
-  instrumental: boolean;
-  lengthSeconds: number;
-  sections: { from: string; to: string; label: string; description: string }[];
-  avoid: string[];
-  notes: string;
-};
 
 const SPEC_SCHEMA = {
   type: "object",
@@ -89,26 +79,6 @@ export async function craftSpecs(brief: string, opts: { variants?: number; pack?
   return out.variants.slice(0, n);
 }
 
-/** Render a spec into prompt text for a model (timestamps only where the model supports them). */
-export function renderPrompt(spec: MusicSpec, model: string): string {
-  const m = modelInfo(model);
-  const parts = [
-    `${cap(spec.genre)} at ${spec.bpm} BPM in ${spec.key}.`,
-    `${cap(listJoin(spec.instruments))}.`,
-    `${cap(listJoin(spec.mood))}.`,
-  ];
-  if (m.timestamps && spec.sections.length) {
-    parts.push(spec.sections.map((s) => `[${s.from}-${s.to}] ${s.label}: ${s.description.trim().replace(/[.;\s]+$/, "")}.`).join(" "));
-    if (!m.seconds) parts.push(`About ${spec.lengthSeconds} seconds long.`);
-  } else if (spec.sections.length) {
-    parts.push(`Shape: ${spec.sections.map((s) => s.description.trim().replace(/[.;\s]+$/, "")).join("; then ")}.`);
-  }
-  // Phrased positively where possible; the filter and the model both respond better to "keep".
-  if (spec.avoid.length) parts.push(`Keep it free of ${listJoin(spec.avoid)}.`);
-  if (spec.instrumental) parts.push("Instrumental only, no vocals.");
-  return parts.join(" ");
-}
-
 /** RealTime wants short weighted prompts plus a config, not a paragraph. */
 export function renderRealtime(spec: MusicSpec) {
   const prompts = [
@@ -117,25 +87,6 @@ export function renderRealtime(spec: MusicSpec) {
     ...spec.mood.slice(0, 2).map((t) => ({ text: t, weight: 0.5 })),
   ];
   return { weightedPrompts: prompts, config: { bpm: spec.bpm, density: 0.4, brightness: 0.5, guidance: 4 } };
-}
-
-export type Lint = { level: "error" | "warn" | "tip"; message: string };
-
-const ARTIST_HINTS = /\b(in the style of|like (?:the )?[A-Z][a-z]+ [A-Z][a-z]+|sounds like|by [A-Z][a-z]+)\b/;
-
-/** Free, instant checks before spending money: Google's guidance plus known filter triggers. */
-export function lint(prompt: string, model: string, opts: { instrumental?: boolean } = {}): Lint[] {
-  const out: Lint[] = [];
-  const m = modelInfo(model);
-  if (prompt.trim().length < 20) out.push({ level: "error", message: "Too short to steer the music. Name a genre, instruments, tempo and mood." });
-  if (!/\b\d{2,3}\s*BPM\b/i.test(prompt)) out.push({ level: "tip", message: "Add a tempo, e.g. '72 BPM'." });
-  if (!/\b[A-G](?:#|♯|b|♭)?\s*(major|minor)\b/i.test(prompt)) out.push({ level: "tip", message: "Add a key, e.g. 'in G major'." });
-  if (ARTIST_HINTS.test(prompt)) out.push({ level: "error", message: "Looks like it references an artist or song; Google blocks those. Describe the sound instead." });
-  if (opts.instrumental && !/instrumental only|no vocals/i.test(prompt)) out.push({ level: "warn", message: "This project is instrumental: add 'Instrumental only, no vocals.'" });
-  if (/\[\d+:\d{2}/.test(prompt) && !m.timestamps) out.push({ level: "warn", message: `${m.name} ignores timestamps; use a model with timestamp support for timed structure.` });
-  if (m.seconds === 30 && /\b([2-9]|\d{2,})[- ]minute/i.test(prompt)) out.push({ level: "warn", message: `${m.name} always makes 30 seconds.` });
-  if (prompt.length > 1500) out.push({ level: "warn", message: "Very long prompt; the most important details should come first." });
-  return out;
 }
 
 /** When the safety filter blocks a harmless prompt, ask Gemini for a plainer, musical-only version. */
@@ -152,11 +103,6 @@ export async function rewriteBlocked(prompt: string): Promise<string> {
 export function cuePrompt(pack: Pack, cue: Cue): string {
   const p = cue.prompt.trim();
   return pack.rules?.instrumental && !/instrumental only|no vocals/i.test(p) ? `${p} Instrumental only, no vocals.` : p;
-}
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-function listJoin(xs: string[]) {
-  return xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 }
 
 export type SmartResult = Awaited<ReturnType<typeof generate>> & { usedPrompt: string; usedModel: string; rewritten: boolean; notes: string[] };
