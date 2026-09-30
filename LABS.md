@@ -258,3 +258,11 @@ The user's rule: the Psy Bass envelope is always one 1/16 note long, so no note 
 - **Sync off is bit-identical to v2** (goldens unchanged). Cost: +2 to +4% on the bass voice (0.96% of a core).
 - **The −60 dB check** in the tests is at the last frame before the next step: the linear release reaches zero exactly at the step. Read it as "cut at the step", not "quiet well before it".
 - **Audition files:** `packages/synth-dsp/auditions/a4/` (punchy, rolling, round; link on and off; with slides; sync off for comparison).
+
+## 29. Drum Kit, magic and meters in the app; a start-up dropout (tasks B5-kit and B5-bass, 2026-09-30)
+
+- **The Drum Kit is usable on the phone:** 8 pads, waveform with start and end, tune, decay, filter, level, pan, reverse, choke; a picker with the kit, the library (106 takes, with slicing on the measured beat grid into beats or 1/16s) and uploads (any format ffmpeg reads, converted to 48 kHz wav); a "magic" recipe (trim, reverse, pitch, stretch, fade, filter, normalise, the Edit tab's effects) rendered once by ffmpeg into a new library asset that remembers its parent and its recipe. Nothing in it spends money.
+- **Meters are live** (strip peaks with fall-off and clip hold; compressor and limiter gain reduction), stamped to the audible frame.
+- **Dropouts at start-up, not in steady state.** Pressing Play right after the audio starts gave 2 dropouts in the first 8 s; waiting 8 s first gave 0, and a stop and restart gave 0 over 10 s. Cause: the kit samples arrive after the engine is built, and each `addSamples` rebuilds the engine at the audible position while the player is still priming. Fix planned as a small Worker A task (load samples before `ready`, or delay the rebuild until primed).
+- **The bass envelope graph** shows one 1/16 step ("1/16 · 103 ms @ 145"), hold 25 ms, decay and release as shares; Sync off returns the old graph and values. The template's bass is now tempo-locked with link on.
+- **Pad mute is page-side and not undoable**; a later edit of the pad's level could un-mute it. The duck has no gain-reduction meter yet (no unit to watch). The page cannot yet tell when the Worker failed to decode a sample.
