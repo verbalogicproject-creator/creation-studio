@@ -275,7 +275,7 @@ describe("duck events come from the window, not from beat 0", () => {
     it(`gives the same events as computing from beat 0: ${name}`, () => {
       const c = compileSong(s, installedModules());
       const u = unroll(s);
-      for (const [from, to] of windows) expect(songEvents(s, c, from, to, SR, u), `${from}..${to}`).toEqual(oldSongEvents(s, c, from, to));
+      for (const [from, to] of windows) expect(songEvents(s, c, from, to, SR, u).filter((e) => e.param !== "bpm"), `${from}..${to}`).toEqual(oldSongEvents(s, c, from, to));
     });
   }
 
@@ -296,7 +296,7 @@ describe("duck events come from the window, not from beat 0", () => {
     oldSongEvents(s, c, 100_000, 100_001);
     const old = performance.now() - t0;
     expect(old).toBeGreaterThan(near / 40); // sanity: the reference really did the long computation
-    expect(songEvents(s, c, 100_000, 100_001, SR, u)).toEqual(oldSongEvents(s, c, 100_000, 100_001));
+    expect(songEvents(s, c, 100_000, 100_001, SR, u).filter((e) => e.param !== "bpm")).toEqual(oldSongEvents(s, c, 100_000, 100_001));
   });
 });
 

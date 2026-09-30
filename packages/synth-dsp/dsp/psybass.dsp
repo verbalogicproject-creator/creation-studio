@@ -13,6 +13,20 @@
 //                packages/synth/src/engine/core.ts) changes `freq` without a new gate edge. The
 //                envelopes are not restarted and the pitch glides to it over `slide_time`.
 //
+// Tempo-locked envelope (task A4-sync). With `sync` on, the amplitude envelope is exactly one 1/16 note
+// long (step = 15 / bpm seconds; `bpm` is written by the host, hidden from the UI) and is finished before
+// the next step, so the bass cannot overflow into the next note:
+//   attack (ms, clamped to the step) | hold (ms, clamped to what is left) | decay | sustain | release
+//   rem     = step - attack - hold
+//   release = sync_release * rem (at least 2 ms)      decay = min(sync_decay, 1 - sync_release) * rem
+//   so decay + release <= 1: the release wins the remainder; dragging it up shortens the decay.
+// The note is released at step - release after its start whatever the gate does (a held or overlapping
+// note never crosses the step). The timer is `since`; it restarts on a slide (the engine bumps `retrig`).
+// A slide re-arms the timer without restarting the attack: the hold and decay restart from the current
+// level and, if the release had begun, the release ramps back up over the attack time, at least 4 ms (no jump).
+// `env_link` makes the filter envelope the amplitude envelope (scaled by env_amount).
+// With sync off the module is bit-identical to v2 (the goldens do not change).
+//
 // Replaces the Moog-ladder module (now psybass-moog.dsp) and the earlier psybass-tpt. Every v1 parameter
 // address and default is kept, so saved songs load; new parameters start neutral (sub 0, drive 0, hold 0).
 //
@@ -26,7 +40,7 @@
 // (about 10 ms), and the envelopes integrate, so attack, hold, decay, sustain and release can change
 // mid-note without a jump.
 declare name "PsyBass"; // same name in psybass-moog.dsp so parameter addresses (/PsyBass/cutoff ...) are identical
-declare version "0.2.0";
+declare version "0.3.0";
 declare options "[midi:on][nvoices:16]";
 import("stdfaust.lib");
 
@@ -74,7 +88,12 @@ with {
 };
 
 // Frames since the note began (the trigger, not a slide): the hold of both envelopes counts from it.
-since = loop ~ _ with { loop(y) = select2(snap, min(1e7, y + 1), 0); };
+// A slide in sync mode (the engine bumps `retrig`) restarts the count too, without touching the attack.
+bpm = hslider("bpm[unit:BPM]", 145, 20, 400, 0.01); // written by the host from the song's tempo (hidden in the UI)
+retrig = hslider("retrig", 0, 0, 1000000, 1); // a counter the engine bumps when a slide lands on this voice (hidden)
+syncOn = hslider("sync", 0, 0, 1, 1) > 0.5;
+rearm = (retrig != retrig') * syncOn;
+since = loop ~ _ with { loop(y) = select2(max(snap, rearm), min(1e7, y + 1), 0); };
 
 // Linear AHDSR that INTEGRATES its segments: changing attack, hold, decay or release while a note sounds
 // only changes the slope from that moment, so the level never jumps. (en.adsr computes the level from
@@ -91,11 +110,15 @@ with {
   adelta = 1 / an;
   ddelta = (1 - sl) * (1 / dn);
   rdelta = 1 / max(1, rt * ma.SR);
+  rrate = 1 / max(an, 0.004 * ma.SR); // the release falls back over the attack, but never faster than 4 ms (a steeper ramp is heard as a click)
   holding = since < an + hd * ma.SR;
   // The attack ramp and the decay line advance while the gate is high and stay frozen in the release.
   a = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y + adelta), adelta); };
   d = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y - ddelta * (1 - holding)), 1 + (an - 1) * ddelta); };
-  r = loop ~ _ with { loop(y) = select2(gate, y + rdelta, 0); }; // release ramp, 0 while the gate is high
+  // Release ramp, capped at 1. While the gate is high it falls back to 0 over the attack time (at least 4 ms) (it is
+  // already 0 unless a slide re-armed a released envelope or sync was switched off mid-release, so with
+  // sync off the shape is v2's); a new note (snap) starts it at 0.
+  r = loop ~ _ with { loop(y) = select2(snap, select2(gate, min(1, y + rdelta), max(0, y - rrate)), 0); };
 };
 
 wave = glide(hslider("wave", 0, 0, 1, 0.01));
@@ -115,6 +138,9 @@ hold = hslider("hold[unit:s]", 0, 0, 0.5, 0.001);
 dec = hslider("decay[unit:s]", 0.12, 0.005, 2, 0.001);
 sus = glide(hslider("sustain", 0.2, 0, 1, 0.01));
 rel = hslider("release[unit:s]", 0.03, 0.002, 2, 0.001);
+syncDecay = hslider("sync_decay", 0.5, 0, 1, 0.01); // sync mode: share of the time left after attack and hold
+syncRelease = hslider("sync_release", 0.2, 0, 1, 0.01);
+envLink = glide(hslider("env_link", 0, 0, 1, 1)); // 1: the filter envelope is the amplitude envelope
 driveAmt = glide(hslider("drive", 0, 0, 1, 0.01));
 level = glide(hslider("level[unit:dB]", -6, -40, 6, 0.1) : ba.db2linear); // dB to linear at control rate, then glide
 vel = glide(gain); // a slid note changes the velocity without a step
@@ -131,8 +157,19 @@ with {
 };
 
 fenv = ahdsrI(fatk, fhold, fdecay, 0, 0.02, gate);
-fc = min(18000, cutoff + envAmt * fenv);
-amp = ahdsrI(attack, hold, dec, sus, rel, gate);
+// Sync mode times, all at control rate (seconds).
+stepS = 15 / bpm; // one 1/16 note
+sA = min(attack, stepS);
+sH = min(hold, stepS - sA);
+sRem = max(0, stepS - sA - sH);
+sR = min(stepS, max(0.002, min(1, syncRelease) * sRem));
+sD = min(syncDecay, 1 - min(1, syncRelease)) * sRem;
+relAt = (stepS - sR) * ma.SR; // frames since the note began at which the forced release starts
+gateE = select2(syncOn, gate, gate * (since < relAt));
+amp = ahdsrI(select2(syncOn, attack, sA), select2(syncOn, hold, sH), select2(syncOn, dec, sD), sus, select2(syncOn, rel, sR), gateE);
+fenvUsed = fenv + envLink * (amp - fenv); // link 0 is the separate filter envelope, exactly
+
+fc = min(18000, cutoff + envAmt * fenvUsed);
 
 // Pade [3/2] approximant of tan, good to x = 1.2 (fc 18 kHz at 48 kHz is x = 1.18).
 ftan(x) = x * (15 - x2) / (15 - 6 * x2) with { x2 = sq(x); };

@@ -161,13 +161,13 @@ describe("slide", () => {
       lanes: [{ id: "L", blocks: [{ id: "blk", pattern: "p", start: 0, length: 4 }] }],
     });
     const compiled = compileSong(song, installedModules());
-    const ev = songEvents(song, compiled, 0, 4, SR);
+    const ev = songEvents(song, compiled, 0, 4, SR).filter((e) => e.midi); // the tempo events (bpm to the bass) are not notes
     const ons = ev.filter((e) => e.midi![0] === 0x90), offs = ev.filter((e) => e.midi![0] === 0x80);
     expect(ons.map((e) => !!e.slide)).toEqual([false, true, false, false]); // d is 0.8 beat after c ended: too far
     expect(offs).toHaveLength(3); // a's off is not sent; b, c, d end normally
     expect(ons.filter((e) => e.slide)).toHaveLength(1);
     // windows agree: the same result when the song is asked for in two halves
-    const halves = [...songEvents(song, compiled, 0, 0.3, SR), ...songEvents(song, compiled, 0.3, 4, SR)];
+    const halves = [...songEvents(song, compiled, 0, 0.3, SR), ...songEvents(song, compiled, 0.3, 4, SR)].filter((e) => e.midi);
     expect(halves.filter((e) => e.midi![0] === 0x80)).toHaveLength(3);
   });
 });

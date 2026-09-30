@@ -12,8 +12,8 @@ import type { Compiled } from "./compile.ts";
 /** Swing moves a note later by at most a third of a beat; hits are searched this much earlier so a swung one is never missed. */
 const SWING_MARGIN_BEATS = 0.5;
 
-/** Module types that take the song's tempo in a `bpm` parameter (the delay's note values). */
-export const TEMPO_SYNCED = new Set(["delay"]);
+/** Module types (effects and instruments) that take the song's tempo in a `bpm` parameter: the delay's note values, the Psy Bass envelope's 1/16 step. */
+export const TEMPO_SYNCED = new Set(["delay", "psybass"]);
 
 /** A slid note glides from the previous one only if that one ended no more than this long before it began (a 16th). */
 export const SLIDE_MAX_GAP_BEATS = 0.25;
@@ -91,10 +91,10 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
     const vel = Math.max(1, Math.min(127, Math.round(e.velocity * 127)));
     out.push({ frame: frame(from + e.offset), key, midi: e.kind === "on" ? [0x90, e.pitch, vel] : [0x80, e.pitch, 0], ...(e.kind === "on" && slides.slid.has(id) ? { slide: true } : {}) });
   }
-  // Tempo for the modules that sync to it: every unit of type "delay" gets its `bpm` parameter at the
+  // Tempo for the modules that sync to it: every effect or instrument unit whose type is in TEMPO_SYNCED gets its `bpm` parameter at the
   // start of the window and at each tempo point inside it (so a window is self-contained: a fresh
   // engine after a seek or a rebuild learns the tempo from its first window).
-  const synced = compiled.program.units.flatMap((u) => (u.kind === "effect" && TEMPO_SYNCED.has(u.type) ? [u] : []));
+  const synced = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument") && TEMPO_SYNCED.has(u.type) ? [u] : []));
   if (synced.length > 0) {
     const points = [from, ...song.tempo.map((t) => t.beat).filter((b) => b > from && b < to)];
     for (const beat of points) for (const u of synced) out.push({ frame: frame(beat), key: u.key, param: "bpm", value: bpmAt(song.tempo, beat), rampFrames: 0 });

@@ -278,10 +278,10 @@ describe("the Lite chain in the engine", () => {
   it("songEvents sends the song's tempo to the delay at the window start and at each tempo change", () => {
     const song = liteSong({ tempo: [{ beat: 0, bpm: 145 }, { beat: 2, bpm: 100 }] });
     const compiled = compileSong(song, installedModules());
-    const ev = songEvents(song, compiled, 0, 4, SR).filter((e) => e.param === "bpm");
+    const ev = songEvents(song, compiled, 0, 4, SR).filter((e) => e.param === "bpm" && e.key.startsWith("echo/"));
     expect(ev.map((e) => [e.key, e.value])).toEqual([["echo/d", 145], ["echo/d", 100]]);
     expect(ev[1]!.frame).toBeGreaterThan(ev[0]!.frame);
-    expect(songEvents(song, compiled, 3, 4, SR).filter((e) => e.param === "bpm").map((e) => e.value)).toEqual([100]);
+    expect(songEvents(song, compiled, 3, 4, SR).filter((e) => e.param === "bpm" && e.key.startsWith("echo/")).map((e) => e.value)).toEqual([100]);
   });
   it("the delay send lands one dotted 1/8 after the note (tempo reaches the module through the events)", () => {
     // A single bass note into the delay bus only: the echo starts 0.75 beat later than the dry note.
