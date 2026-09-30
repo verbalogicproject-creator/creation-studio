@@ -8,15 +8,15 @@ import { fileURLToPath } from "node:url";
 import { toInt } from "../core/wav.ts";
 import { compileSong, sampleAssets } from "../engine/compile.ts";
 import { EngineCore } from "../engine/core.ts";
-import { songEvents } from "../engine/events.ts";
+import { shiftEvent, songEvents } from "../engine/events.ts";
 import { rng } from "../rng.ts";
 import type { Song } from "../schema/song.ts";
 import { secondsAt } from "../time.ts";
 import { unroll } from "../unroll.ts";
-import { installedModules, loadModules, loadSamples, wamDir } from "./faust.ts";
+import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
-export const ENGINE_VERSION = "2026-09-29.1";
+export const ENGINE_VERSION = "2026-09-30.1";
 
 export type RenderOptions = {
   from?: number;
@@ -27,6 +27,8 @@ export type RenderOptions = {
   /** Seconds rendered after `to`, so reverb and release tails aren't cut. */
   tailSeconds?: number;
   quality?: "eco" | "hq";
+  /** Bytes of the WAV for a sample asset id that is not a built-in kit sound (a library take on an audio channel, an uploaded pad). The server passes one that reads the library; it must return WAV (convert an mp3 take first). */
+  resolveSample?: SampleResolver;
 };
 
 /**
@@ -46,7 +48,7 @@ export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
     return [t, `${desc.version}:${wasm}`];
   }));
   // The samples a Drum Kit plays are part of what the render sounds like.
-  const samples = Object.fromEntries(Object.entries(loadSamples(sampleAssets(song))).sort(([x], [y]) => x.localeCompare(y)).map(([id, d]) => {
+  const samples = Object.fromEntries(Object.entries(loadSamples(sampleAssets(song), resolverOf(opts))).sort(([x], [y]) => x.localeCompare(y)).map(([id, d]) => {
     const h = createHash("sha256").update(String(d.rate));
     for (const c of d.channels) h.update(Buffer.from(c.buffer, c.byteOffset, c.byteLength));
     return [id, h.digest("hex").slice(0, 16)];
@@ -54,6 +56,9 @@ export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
   const settings = { from: opts.from ?? 0, to: opts.to ?? null, sampleRate: opts.sampleRate ?? 48000, format: opts.format ?? "f32", tail: opts.tailSeconds ?? 2, quality: opts.quality ?? "hq" };
   return createHash("sha256").update(JSON.stringify({ engine: ENGINE_VERSION, music, modules, ...(Object.keys(samples).length ? { samples } : {}), settings })).digest("hex");
 }
+
+/** The caller's resolver first, then the built-in kits. */
+const resolverOf = (opts: RenderOptions): SampleResolver => (id) => opts.resolveSample?.(id) ?? builtinKitSample(id);
 
 /** Render beats [from, to) (+ tail) to a WAV file. Returns what was written. */
 export function renderSongToFile(song: Song, file: string, opts: RenderOptions = {}) {
@@ -64,7 +69,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   const from = opts.from ?? 0, to = opts.to ?? u.endBeat;
   if (!(to > from)) throw new Error("Nothing to render: the song has no blocks in that range.");
   const compiled = compileSong(linear, installedModules(), { quality: opts.quality ?? "hq" });
-  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear)) }, sampleRate);
+  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear), resolverOf(opts)) }, sampleRate);
   const frame = (beat: number) => Math.round(secondsAt(linear.tempo, beat) * sampleRate);
   const start = frame(from);
   const end = frame(to) + Math.round((opts.tailSeconds ?? 2) * sampleRate);
@@ -95,7 +100,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
       const n = Math.min(CHUNK, frames - at);
       while (sentTo < to && frame(sentTo) <= start + lat + at + n) {
         const next = Math.min(to, sentTo + WINDOW);
-        core.push(songEvents(linear, compiled, sentTo, next, sampleRate, u).map((e) => ({ ...e, frame: e.frame - start })));
+        core.push(songEvents(linear, compiled, sentTo, next, sampleRate, u).map((e) => shiftEvent(e, -start)));
         sentTo = next;
       }
       if (at === 0 && lat > 0) core.render(0, lat, [new Float32Array(lat), new Float32Array(lat)]);
