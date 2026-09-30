@@ -267,7 +267,9 @@ export function ConnectionsContent({ channelId, n, choices, given }: { channelId
 }
 
 export function ConnectionsSheet({ open, onClose, channelId, n, choices }: { open: boolean; onClose: () => void; channelId: string; n: number; choices: ControlModel[] }) {
-  const macro = useSynth((s) => macrosOf(s.song, channelId)[n - 1]);
+  // Select the song, derive the macro with useMemo: a selector that builds a new object on every call makes zustand re-render without end (React error 185).
+  const songForMacro = useSynth((s) => s.song);
+  const macro = useMemo(() => macrosOf(songForMacro, channelId)[n - 1], [songForMacro, channelId, n]);
   if (!open || macro === undefined) return null;
   return (
     <Sheet open onClose={onClose} label={`Connections of ${macro.name}`} ctl="conn.sheet" tall title={<><Tape size="m">{macro.name}</Tape><span className="cs-entry__sub">Connections</span></>}>

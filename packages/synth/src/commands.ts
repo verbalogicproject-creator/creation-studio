@@ -91,6 +91,8 @@ export class InvalidCommandError extends Error {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function collection(song: any, coll: string, create: boolean): any[] {
   const parts = coll.split("/");
+  // surface/controls: the Macros tab's controls live inside the `surface` object.
+  if (parts[0] === "surface") return (song.surface ??= { controls: [], pages: 1 }).controls ??= [];
   const top: any[] = song[parts[0]!];
   if (parts.length === 1) return top;
   const owner = top.find((x) => x.id === parts[1]);
