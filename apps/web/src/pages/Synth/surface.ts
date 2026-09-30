@@ -126,6 +126,26 @@ export function deleteControlCommands(song: Song, id: string): Command[] {
   return [...cablesOfControl(song, id).map((c): Command => ({ op: "remove", coll: "connections", id: c.id })), { op: "remove", coll: "surface/controls", id }];
 }
 
+// ---------- stepping ----------
+
+export type Dir = "up" | "down" | "left" | "right";
+
+/**
+ * One step of the arrow keys (the tap alternative to dragging): a cell left or right; up or down one row, and past the edge of a page onto the
+ * next (down from the last row of a page lands on the first row of the next; up from the first row lands at the foot of the previous).
+ */
+export function stepRect(r: Rect, dir: Dir): Rect {
+  if (dir === "left") return { ...r, x: r.x - 1 };
+  if (dir === "right") return { ...r, x: r.x + 1 };
+  if (dir === "down") {
+    const y = r.y + 1;
+    return pageOf(y + r.h - 1) === pageOf(r.y) ? { ...r, y } : { ...r, y: (pageOf(r.y) + 1) * PAGE_ROWS };
+  }
+  const y = r.y - 1;
+  if (y < 0) return r;
+  return pageOf(y) === pageOf(r.y) ? { ...r, y } : { ...r, y: pageOf(r.y) * PAGE_ROWS - r.h };
+}
+
 // ---------- drag snapping ----------
 
 /** How many cells a drag of (dx, dy) pixels moves a control, with the grid's pitch (a cell and a gap). */
