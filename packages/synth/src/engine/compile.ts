@@ -162,7 +162,7 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
       const off = s.on === false;
       units.push({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: off ? -96 : s.levelDb + (s.pre ? 0 : c.volDb), mute: c.mute || (soloed && !c.solo) });
     }
-    if (c.duckFrom) ducks.push({ strip, from: c.duckFrom.channel, depthDb: c.duckFrom.depthDb, attackMs: c.duckFrom.attackMs, releaseMs: c.duckFrom.releaseMs });
+    if (c.duckFrom && c.duckFrom.on !== false) ducks.push({ strip, from: c.duckFrom.channel, depthDb: c.duckFrom.depthDb, attackMs: c.duckFrom.attackMs, releaseMs: c.duckFrom.releaseMs });
     channels[c.id] = { instrument: b.instrumentKey, strip, latency: b.latency };
   }
 

@@ -242,7 +242,7 @@ server.registerTool(
 server.registerTool(
   "apply_commands",
   {
-    description: "Edit a Synth song with commands. Primitives: set {field,value}, add {coll,item}, remove {coll,id}, update {coll,id,patch}; coll is e.g. 'patterns', 'lanes/<lane>/blocks', 'patterns/<pattern>/notes/<channel>'. Domain: transpose_pattern, quantize_notes {grid,strength}, split_note, merge_notes, update_notes, commit_take_as_pattern, make_unique. baseRevision must be the song's current revision; reuse the same idempotencyKey when retrying. Returns the new revision, what changed, and the inverse commands (undo). Free.",
+    description: "Edit a Synth song with commands. Primitives: set {field,value}, add {coll,item}, remove {coll,id}, update {coll,id,patch}; coll is e.g. 'patterns', 'lanes/<lane>/blocks', 'patterns/<pattern>/notes/<channel>'. Domain: transpose_pattern, quantize_notes {grid,strength}, split_note, merge_notes, update_notes, commit_take_as_pattern, make_unique, apply_sound {channel, sound} (load a Sound preset onto a channel). baseRevision must be the song's current revision; reuse the same idempotencyKey when retrying. Returns the new revision, what changed, and the inverse commands (undo). Free.",
     inputSchema: { id: z.string(), baseRevision: z.number().int(), idempotencyKey: z.string().min(8), commands: z.array(z.record(z.unknown())).min(1), label: z.string().optional() },
   },
   async ({ id, baseRevision, idempotencyKey, commands, label }) => {

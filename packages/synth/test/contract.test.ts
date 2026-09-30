@@ -12,7 +12,7 @@ const song = () => Song.parse({
 
 describe("contract", () => {
   it("keeps the command verbs", () => {
-    const verbs = ["set", "add", "remove", "update", "transpose_pattern", "quantize_notes", "split_note", "merge_notes", "update_notes", "commit_take_as_pattern", "make_unique"];
+    const verbs = ["set", "add", "remove", "update", "transpose_pattern", "quantize_notes", "split_note", "merge_notes", "update_notes", "commit_take_as_pattern", "make_unique", "apply_sound"];
     // Every verb parses as a command (with the fields it needs), and nothing else does.
     const samples: Record<string, unknown> = {
       set: { op: "set", field: "title", value: "x" },
@@ -23,6 +23,7 @@ describe("contract", () => {
       quantize_notes: { op: "quantize_notes", pattern: "p", channel: "c", grid: 0.25 },
       split_note: { op: "split_note", pattern: "p", channel: "c", id: "n", at: 1, newId: "m" },
       merge_notes: { op: "merge_notes", pattern: "p", channel: "c", ids: ["a", "b"] },
+      apply_sound: { op: "apply_sound", channel: "c", sound: { id: "s", name: "S", module: { id: "psybass", version: "0.3.0" }, created: "x" } },
       update_notes: { op: "update_notes", pattern: "p", channel: "c", notes: [{ id: "n" }] },
       commit_take_as_pattern: { op: "commit_take_as_pattern", pattern: { id: "p", name: "P", lengthBeats: 4 }, channel: "c", notes: [] },
       make_unique: { op: "make_unique", lane: "l", block: "b", newPattern: "p2" },

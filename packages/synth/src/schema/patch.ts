@@ -28,6 +28,22 @@ export const DrumPad = z.object({
 export type DrumPad = z.infer<typeof DrumPad>;
 export const DrumPads = z.array(DrumPad.nullable()).max(8);
 
+/**
+ * The data of a Sample Synth node (`state.data`): one sample played across the keyboard from its
+ * root note. `pitched` false means the root is a guess on an unpitched sound (noise, a hit); it still
+ * plays. `source` remembers where a forged chunk was cut from, so it can be grabbed again.
+ */
+export const SampleSynthData = z.object({
+  sample: AssetRef,
+  root: z.number().int().min(0).max(127).default(60),
+  rootConfidence: z.number().min(0).max(1).optional(),
+  pitched: z.boolean().optional(),
+  loop: z.enum(["off", "forward"]).default("off"),
+  recipe: z.array(z.object({ step: z.string() }).passthrough()).optional(),
+  source: z.object({ asset: AssetRef, start: z.number().min(0), length: z.number().positive() }).optional(),
+}).passthrough();
+export type SampleSynthData = z.infer<typeof SampleSynthData>;
+
 export const PatchEdge = z.object({
   id: Id,
   kind: z.enum(["audio", "event", "mod"]),

@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { Id, snapBeat } from "./schema/common.ts";
 import { Note, type Song } from "./schema/song.ts";
+import { Sound } from "./schema/sound.ts";
 import { validateSong, type Problem } from "./validate.ts";
 
 // ---------- primitives ----------
@@ -47,6 +48,8 @@ export const DomainCommand = z.discriminatedUnion("op", [
     placement: z.object({ lane: Id, block: Id, start: z.number().min(0) }).optional(),
   }),
   z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
+  /** Load a Sound (preset) onto a channel: the instrument, and the inserts, sends, duck and macros the Sound carries. One undo step. */
+  z.object({ op: z.literal("apply_sound"), channel: Id, sound: Sound }),
 ]);
 export type DomainCommand = z.infer<typeof DomainCommand>;
 
@@ -198,6 +201,23 @@ export function expand(song: Song, c: Command): Primitive[] {
         prims.push({ op: "add", coll: `lanes/${c.placement.lane}/blocks`, item: { id: c.placement.block, pattern: c.pattern.id, start: c.placement.start, length: c.pattern.lengthBeats, offset: 0, muted: false } });
       }
       return prims;
+    }
+    case "apply_sound": {
+      const ch = song.channels.find((x) => x.id === c.channel);
+      if (!ch) throw new InvalidCommandError(`No channel ${c.channel}.`);
+      if (ch.kind !== "instrument") throw new InvalidCommandError(`Channel ${c.channel} is not an instrument channel.`);
+      const s = c.sound;
+      const headId = ch.instrument?.nodes[0]?.id ?? "inst";
+      const instrument = {
+        nodes: [{ id: headId, module: { ...s.module }, state: { params: { ...s.params }, data: structuredClone(s.data ?? {}) }, bypass: false }],
+        edges: [],
+        macros: s.macros ? structuredClone(s.macros) : (ch.instrument?.macros ?? []),
+      };
+      const patch: Record<string, unknown> = { instrument };
+      if (s.inserts) patch.inserts = structuredClone(s.inserts);
+      if (s.sends) patch.sends = structuredClone(s.sends);
+      if (s.duckFrom) patch.duckFrom = structuredClone(s.duckFrom);
+      return [{ op: "update", coll: "channels", id: ch.id, patch }];
     }
     case "make_unique": {
       const lane = song.lanes.find((l) => l.id === c.lane);
