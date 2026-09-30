@@ -229,6 +229,24 @@ describe("sortConnections and the validator agree on a cycle", () => {
   });
 });
 
+describe("meter reduction and sends", () => {
+  it("reduction reads the compressor on the strip; a send level is a target with the fader folded in", () => {
+    const comp = { inserts: { nodes: [node("cmp", "comp", { threshold: -30, ratio: 8, attack: 1, release: 30 })] }, volDb: -6, sends: [{ bus: "verb", levelDb: -12 }] };
+    const conns = [
+      cable("r1", { kind: "meter", channel: "bass", ref: "reduction" }, { kind: "strip", owner: "bass", param: "sendLevel", bus: "verb" }, { min: -12, max: -30, mode: "set" }),
+      cable("r2", { kind: "song", ref: "beat" }, { kind: "strip", owner: "bass", param: "pan" }, { min: -0.5, max: 0.5 }),
+    ];
+    const song = psySong({ connections: conns, buses: [{ id: "kb", name: "K", kind: "group", mute: true }, { id: "verb", name: "Verb", kind: "return" }] }, comp);
+    const r = render(song, 60 / 145 * 4);
+    const plan = r.compiled.program.bay!;
+    expect(plan.rows.map((x) => x.source.kind)).toEqual(["reduction", "song"]);
+    const send = plan.targets.find((t) => t.key === "bass/send/verb")!;
+    expect(send.offset).toBe(-6); // post-fader: the send's gain carries the fader
+    expect(send.initial).toBe(-12);
+    expect(r.core.bayStats!.evals).toBeGreaterThan(50); // the beat moves all along
+  });
+});
+
 describe("BayRuntime", () => {
   it("a base event on a cabled target is modulated, and a row turned off gives the base back", () => {
     const plan = (on: boolean): BayPlan => ({
