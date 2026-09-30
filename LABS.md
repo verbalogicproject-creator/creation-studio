@@ -316,3 +316,12 @@ The user's rule: the Psy Bass envelope is always one 1/16 note long, so no note 
 
 The a4 (tempo-locked bass), a5 (Sample Synth), kit (starter drums) and earlier kick/bass audition files, all made and checked by numbers only, were listened to by the user on 2026-10-01: **"actually good kick and bass; with drums, without, not bad at all."** The kick masking numbers (§26), the resonance compensation and the tempo-locked envelope (§28) hold up by ear. The synthesised starter kit is usable; a chopped real kit (task B5-chop) will be the comparison.
 
+## 36. The Lite Synth, and two crossfade curves (tasks A3c and A8-gain, 2026-10-01)
+
+- **`litesynth`:** two oscillators (saw, pulse, triangle, sine) with octave and detune, a sine sub, a 24 dB TPT filter (low, high, band) with resonance compensation and key tracking, the sync AHDSR with link, a filter ADSR, one LFO per voice (sine, triangle, saw, square, S&H; free or tempo-synced; retrigger per note or free from the note-on's song time, written by the engine as `song_time`), glide for slid notes, velocity, pan spread by note. 6 voices. Harmonic signatures verified (saw 1/n, pulse odd only, triangle odd 1/n², sine one line); the triangle is a naive closed form with aliasing about −44 dB.
+- **Cost: 1.36% of a core per voice**, 2.7× the 0.5% target; six voices about 8%. Faust computes every branch (an unused oscillator or LFO still costs), so reaching 0.5% would mean dropping features (one filter stage, one oscillator, a block-rate LFO). **Decision: accept 1.36%.** Two Lite Synths with three-note chords fit the phone budget; the target was a guess, the budget is the fact.
+- **Stepped parameters switch without a glide** (wave, filter type, LFO shape and target), like a hardware switch: they can click.
+- **Descriptor tags:** sliders may carry `[label:]`, `[plate:]` and `[hidden:1]` metadata; the build reads them into the descriptor, so a panel can be laid out from the module itself.
+- **Converter curves `gain` and `equal-power`:** on a dB "set" target `gain` is linear in amplitude and a −96 dB end reaches silence; `equal-power` is sin(u·π/2) and its inverted twin is the cos half: two cables sum to constant power within 0.1 dB, −3 dB at the middle. The schema's `Curve` enum now has both; the cable editor offers all five.
+- **Audition files:** `packages/synth-dsp/auditions/a3c/` (an off-beat chord stab, a lead with vibrato, a pad with a slow filter LFO; dry and through the delay).
+

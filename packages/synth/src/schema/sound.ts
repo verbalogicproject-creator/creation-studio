@@ -4,6 +4,7 @@
 // data folder and appear in every song. Applying one is a single command (`apply_sound`).
 import { z } from "zod";
 import { AssetRef, Id } from "./common.ts";
+import { Connection } from "./bay.ts";
 import { Macro, Patch } from "./patch.ts";
 
 export const SOUND_SCHEMA_VERSION = 1 as const;
@@ -21,6 +22,8 @@ export const Sound = z.object({
   sends: z.array(z.object({ bus: Id, levelDb: z.number().min(-96).max(12), pre: z.boolean().default(false), on: z.boolean().default(true) })).optional(),
   duckFrom: z.object({ channel: Id, depthDb: z.number().min(0).max(24), attackMs: z.number().min(0), releaseMs: z.number().min(1), on: z.boolean().default(true) }).optional(),
   macros: z.array(Macro).optional(),
+  /** Cables inside the track (macro sources to the track's own targets), added with fresh ids on load. */
+  connections: z.array(Connection).optional(),
   tags: z.array(z.string()).default([]),
   /** The licence of the sample inside, when there is one, and where it came from. */
   licence: z.string().optional(),

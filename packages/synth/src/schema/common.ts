@@ -13,7 +13,8 @@ export const Duration = z.number().positive().max(100_000).transform((b) => Math
 export const ParamAddress = z.object({ node: Id, param: z.string().min(1) });
 export type ParamAddress = z.infer<typeof ParamAddress>;
 
-export const Curve = z.enum(["linear", "exponential", "logarithmic", "hold"]);
+/** `gain` is linear in amplitude (a dB target reaches silence); `equal-power` is the sin/cos crossfade half (invert gives the other). */
+export const Curve = z.enum(["linear", "exponential", "logarithmic", "hold", "gain", "equal-power"]);
 
 /**
  * A reference to a library asset (audio block source, sample, take recording, freeze).

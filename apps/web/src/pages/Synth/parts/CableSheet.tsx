@@ -11,7 +11,7 @@
 //
 // The target picker lists the SUGGESTED targets for the kind of source first (Quick knobs, sends, each effect's main knobs), then every
 // target by scope. "Crossfade two tracks" is a recipe that adds two cables (bay.ts crossfadeCommands).
-import { CURVES, tempoPresets, type Command, type Connection, type ConnectionSource, type Song } from "@creation-studio/synth";
+import { ALL_CURVES, tempoPresets, type Command, type Connection, type ConnectionSource, type Song } from "@creation-studio/synth";
 import { useEffect, useMemo, useState } from "react";
 import { setTouched } from "../audio.ts";
 import { SCOPE_LABEL, addCable, connectionsFrom, crossfadeCommands, defaultReach, entryFor, insertNodesOf, offersCrossfade, optionGroups, reachCap, removeCable, setCable, sourceKey, sourceName, specForRow, targetCatalog, targetKey, type TargetEntry } from "../bay.ts";
@@ -334,7 +334,7 @@ function CableRow({ song, row: t, k, entries, groups, bpm, smoothing, run }: { s
         <Key ctl={`cable.row.${k}.on`} toggle on={t.on} label="On" ariaLabel={t.on ? "The cable is on. Tap to switch it off." : "The cable is off. Tap to switch it on."} onClick={() => patch({ on: !t.on }, t.on ? "off" : "on")} />
       </div>
       <div className="cs-seg" role="group" aria-label={`Cable ${k} curve`}>
-        {CURVES.map((cv) => (
+        {ALL_CURVES.map((cv) => (
           <Key key={cv} ctl={`cable.row.${k}.curve.${cv}`} toggle on={t.curve === cv} label={CURVE_LABEL[cv]} onClick={() => patch({ curve: cv }, "curve")} />
         ))}
       </div>
