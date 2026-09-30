@@ -30,6 +30,7 @@ import { SurfaceControlView, capOfColour } from "./SurfaceControls.tsx";
 
 const HELP: Record<ControlType, string> = {
   slider: "A fader you move with a finger.",
+  shape: "A movement you paint: curves in layers, looping or once.",
   knob: "A small knob.",
   xy: "Two values at once: left to right and bottom to top.",
   pad: "Plays while you hold it. Latch makes it stay on until tapped again.",

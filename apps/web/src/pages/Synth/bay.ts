@@ -30,6 +30,8 @@ export const sourceKey = (s: ConnectionSource): string => {
       return `macro:${s.channel}/${s.ref}`;
     case "song":
       return `song:${s.ref}`;
+    case "shape":
+      return `shape:${s.ref}/${s.layer}/${s.axis}`;
     default:
       return `${s.kind}:${s.channel}/${s.ref}`;
   }
@@ -62,7 +64,7 @@ const controlOf = (song: Song, id: string): SurfaceControl | undefined => song.s
 const controlName = (c: SurfaceControl | undefined, id: string) => (c === undefined ? id : c.name.trim() === "" ? defaultControlName(c) : c.name);
 
 /** "Slider 2": the name a control has until it is renamed (its type and its number among those of its type). */
-export const TYPE_LABEL: Record<SurfaceControl["type"], string> = { slider: "Slider", knob: "Knob", xy: "XY pad", pad: "Pad", toggle: "Toggle" };
+export const TYPE_LABEL: Record<SurfaceControl["type"], string> = { slider: "Slider", knob: "Knob", xy: "XY pad", pad: "Pad", toggle: "Toggle", shape: "Shape" };
 export function defaultControlName(c: SurfaceControl, controls?: readonly SurfaceControl[]): string {
   return `${TYPE_LABEL[c.type]} ${controls === undefined ? "" : (controls.filter((x) => x.type === c.type).findIndex((x) => x.id === c.id) + 1 || "")}`.trim();
 }
@@ -77,6 +79,10 @@ export function sourceName(song: Song, s: ConnectionSource): string {
     }
     case "macro":
       return `${nameOfOwner(song, s.channel)} ${macrosOf(song, s.channel).find((m) => m.id === s.ref)?.name ?? s.ref}`;
+    case "shape": {
+      const shape = song.shapes.find((x) => x.id === s.ref), layer = shape?.layers.find((l) => l.id === s.layer);
+      return `${shape?.name || "Shape"} · ${layer?.name || layer?.colour || s.layer}${s.axis === "z" ? " (z)" : ""}`;
+    }
     case "note":
       return `${nameOfOwner(song, s.channel)} note ${s.ref}`;
     case "meter":
@@ -412,6 +418,7 @@ const FX_MAIN: Record<string, Item[]> = { eq3: EQ_GAIN_ITEMS, comp: COMP_MAIN_IT
 /** Which roles are suggested first for each kind of source. */
 export const SUGGESTED_ROLES: Record<ConnectionSource["kind"], readonly Role[]> = {
   control: ["quick", "send", "fx"],
+  shape: ["quick", "send", "fx"],
   macro: ["quick", "send", "fx"],
   note: ["quick"],
   meter: ["fx", "send"],

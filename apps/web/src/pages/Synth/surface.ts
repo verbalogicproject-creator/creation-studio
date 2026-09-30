@@ -19,7 +19,7 @@ export type ControlType = SurfaceControl["type"];
 export const CONTROL_TYPES: readonly ControlType[] = ["slider", "knob", "xy", "pad", "toggle"];
 export type Rect = { x: number; y: number; w: number; h: number };
 
-export const DEFAULT_SIZE: Record<ControlType, { w: number; h: number }> = { slider: { w: 1, h: 2 }, knob: { w: 1, h: 1 }, xy: { w: 2, h: 2 }, pad: { w: 1, h: 1 }, toggle: { w: 1, h: 1 } };
+export const DEFAULT_SIZE: Record<ControlType, { w: number; h: number }> = { slider: { w: 1, h: 2 }, knob: { w: 1, h: 1 }, xy: { w: 2, h: 2 }, pad: { w: 1, h: 1 }, toggle: { w: 1, h: 1 }, shape: { w: 2, h: 1 } };
 export const MAX_SIZE = 4;
 /** A slider needs two cells (a fader in one cell would be a stub): 1 x 2 or 2 x 1, or more. */
 export const minCells = (type: ControlType): number => (type === "slider" ? 2 : 1);
