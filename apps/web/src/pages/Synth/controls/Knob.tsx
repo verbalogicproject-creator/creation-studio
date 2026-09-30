@@ -32,6 +32,8 @@ export type KnobProps = {
   onTouch?: (active: boolean) => void;
   /** Extra keys in the number-entry sheet beside Reset ("Snap to G1"). */
   entryPresets?: EntryPreset[];
+  /** A press held for half a second (or the context-menu key): opens the control's menu. */
+  onLongPress?: () => void;
 };
 
 const SIZES = { sm: 44, md: 60, lg: 76 } as const;
@@ -51,7 +53,7 @@ function arc(p0: number, p1: number, r: number): string {
   return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
-export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets }: KnobProps) {
+export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets, onLongPress }: KnobProps) {
   const taper = useMemo(() => given ?? linearTaper(spec), [given, spec]);
   const c = useValueControl({ spec, taper, value, disabled, axis: "y", travel: () => DRAG_TRAVEL, onChange, onCommit, onTouch });
   const pos = positionOf(c.shown, spec, taper);

@@ -12,11 +12,13 @@ import { IconBack } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { splitPadParam } from "../drumkit.ts";
+import { paramChoices } from "../macros.ts";
 import { buildPanel, type ControlModel, type PlateModel } from "../layouts.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
 import { capOf, headNode, instrumentLabel } from "../params.ts";
 import { useSynth } from "../store.ts";
 import { EnvelopeEditor, useInstrumentParams } from "./EnvelopeEditor.tsx";
+import { MacroRow } from "./MacroRow.tsx";
 import { ParamControl } from "./ParamControl.tsx";
 
 function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel; cap: ReturnType<typeof capOf> }) {
@@ -155,6 +157,7 @@ export function InstrumentPanelView({ channelId, index, onBack, facts, failed }:
         ) : (
           <div className="cs-panel__plates">
             <QuickPlate channelId={channelId} controls={panel.quick} cap={cap} ctlPrefix={`panel.${channelId}.quick`} />
+            <MacroRow channelId={channelId} choices={paramChoices(panel)} />
             {panel.plates.map((p) => (
               <Plate key={p.id} channelId={channelId} plate={p} cap={cap} />
             ))}
