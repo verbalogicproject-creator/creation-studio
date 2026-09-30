@@ -12,7 +12,7 @@ export const VIEWS: readonly { id: "rack" | "playlist" | "mixer" | "roll" | "dru
   { id: "roll", label: "Roll", icon: <IconRoll /> },
   { id: "drums", label: "Drums", icon: <IconDrums /> },
   { id: "patch", label: "Patch", icon: <IconPatch /> },
-  { id: "mod", label: "Mod", icon: <IconMod /> },
+  { id: "mod", label: "Macros", icon: <IconMod /> },
 ];
 export type ViewId = (typeof VIEWS)[number]["id"];
 

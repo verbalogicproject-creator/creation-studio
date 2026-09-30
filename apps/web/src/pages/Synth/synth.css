@@ -573,3 +573,45 @@
 .cs-conn__mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cs-conn__note { margin: 0; color: var(--cs-text-dim); font-size: 12px; line-height: 1.4; }
 .cs-row__id { display: flex; flex: 1 1 0; align-items: center; gap: 8px; min-width: 0; min-height: 50px; touch-action: pan-y; }
+
+/* ---------- cable editor ---------- */
+
+.cs-seg--wrap { flex-wrap: wrap; }
+.cs-chip--warn { border-style: solid; border-color: var(--cs-amber); color: var(--cs-amber); white-space: normal; }
+.cs-knob__mod--engine { stroke: var(--cs-alu-dim); stroke-dasharray: 3 3; }
+.cs-knob__m--engine { color: var(--cs-text-dim); }
+
+/* ---------- the Macros tab: a free canvas of controls on 88 px cells ---------- */
+
+.cs-mt { display: grid; gap: 12px; padding: 12px 16px 16px; }
+.cs-mt__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cs-mt__pages { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.cs-mt__hint { margin: 0; color: var(--cs-text-dim); font-size: 12px; line-height: 1.4; }
+.cs-mt__grid { position: relative; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 88px)); grid-auto-rows: 88px; gap: 8px; justify-content: center; }
+.cs-mt__cell { background: var(--cs-well); border: 1px dashed var(--cs-seam); border-radius: var(--cs-radius-key); }
+.cs-mt__empty { grid-column: 1 / -1; align-self: center; padding: 16px 8px; text-align: center; color: var(--cs-text-dim); font-size: 13px; }
+.cs-mt__move { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--cs-slate-deep); border: 1px solid var(--cs-amber); border-radius: var(--cs-radius-plate); }
+.cs-mt__move .cs-mt__hint { flex: 1 1 140px; }
+.cs-mt__arrows { display: flex; gap: 4px; }
+.cs-sfc { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 0; padding: 4px 2px; overflow: hidden; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-top: 4px solid var(--sfc, var(--cs-alu-dim)); border-radius: var(--cs-radius-plate); touch-action: none; }
+.cs-sfc.is-moving { outline: 2px solid var(--cs-amber); outline-offset: 1px; }
+.cs-sfc__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cs-text); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cs-sfc__body { display: flex; flex: 1 1 0; align-items: center; justify-content: center; width: 100%; min-height: 0; }
+.cs-sfc__overlay { position: absolute; inset: 0; z-index: 2; display: block; width: 100%; height: 100%; padding: 0; background: rgba(31, 42, 51, 0.4); border: 0; cursor: grab; touch-action: none; }
+.cs-sfc__overlay:focus-visible { outline: 3px solid var(--cs-focus); outline-offset: -3px; }
+.cs-xy { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 2px; width: 100%; height: 100%; min-height: 0; }
+.cs-xy__pad { position: relative; min-height: 44px; background: var(--cs-well); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); touch-action: none; background-image: linear-gradient(var(--cs-seam) 1px, transparent 1px), linear-gradient(90deg, var(--cs-seam) 1px, transparent 1px); background-size: 25% 25%; }
+.cs-xy__pad:focus-visible { outline: 3px solid var(--cs-focus); outline-offset: 1px; }
+.cs-xy__puck { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cs-alu); border: 2.5px solid var(--cs-ink); pointer-events: none; }
+.cs-xy__cross-x, .cs-xy__cross-y { position: absolute; background: var(--cs-alu-dim); pointer-events: none; }
+.cs-xy__cross-x { left: 0; right: 0; height: 1px; }
+.cs-xy__cross-y { top: 0; bottom: 0; width: 1px; }
+.cs-xy__pad.is-active .cs-xy__puck { box-shadow: 0 0 0 4px var(--cs-amber); }
+.cs-xy__vals { display: flex; justify-content: center; gap: 4px; }
+.cs-padkey { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: var(--cs-touch); background: var(--cs-alu); color: var(--cs-ink); border: 0; border-radius: var(--cs-radius-key); box-shadow: var(--cs-depth-key); font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; touch-action: none; -webkit-user-select: none; user-select: none; }
+.cs-padkey.is-on { background: var(--cs-amber); box-shadow: var(--cs-depth-key-pressed); transform: translateY(2px); }
+.cs-padkey:focus-visible { outline: 3px solid var(--cs-focus); outline-offset: 2px; }
+.cs-xyvals { display: grid; gap: 10px; }
+.cs-xyvals input { width: 100%; min-height: var(--cs-touch); padding: 0 10px; background: var(--cs-well); color: var(--cs-text); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); font-size: 16px; }
+.cs-size { display: flex; align-items: center; gap: 8px; }
+.cs-size__val { min-width: 2ch; text-align: center; font-weight: 800; }

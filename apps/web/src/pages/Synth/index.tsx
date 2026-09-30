@@ -6,6 +6,7 @@
 // browser that can't run the engine gets one screen saying what is missing.
 import { useEffect, useMemo, useState } from "react";
 import { disposeAudio, useAudio } from "./audio.ts";
+import { MIGRATION_NOTICE, migrationCommands, needsMigration } from "./bay.ts";
 import { setAgentControl } from "./bridge-control.ts";
 import { synthStore } from "./store.ts";
 import { refreshSync, startSync } from "./sync.ts";
@@ -44,6 +45,25 @@ function useUndoKeys() {
   }, []);
 }
 
+/**
+ * A song saved before the patch bay keeps macro targets in its patches and track colours in node data. Whenever the open song has any,
+ * move them onto the table (and onto `Channel.colour`) in ONE envelope, without an undo step, and say so once.
+ */
+function useMigration() {
+  useEffect(() => {
+    const run = () => {
+      const state = synthStore.getState();
+      if (!needsMigration(state.song)) return;
+      const commands = migrationCommands(state.song);
+      if (commands.length > 0) state.migrate("Move connections onto the song's table", commands, MIGRATION_NOTICE);
+    };
+    run();
+    return synthStore.subscribe((state, previous) => {
+      if (state.song !== previous.song) run();
+    });
+  }, []);
+}
+
 /** How often the tab looks for changes made elsewhere (an agent through MCP, another tab) while it is visible and nothing is unsaved. */
 const REFRESH_MS = 4000;
 
@@ -71,6 +91,7 @@ export default function Synth({ onBack }: { onBack: () => void }) {
   const ready = useAudio((s) => s.status === "ready");
   useUndoKeys();
   useSongSync();
+  useMigration();
   // Leaving the tab frees the audio thread and the worker; coming back starts from a tap again.
   // Agent control goes off too: it is only ever on while the tab is open and the user allowed it.
   useEffect(

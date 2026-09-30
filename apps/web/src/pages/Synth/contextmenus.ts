@@ -7,7 +7,9 @@ import { toggleFineMode, useFineMode } from "./controls/fine.ts";
 import type { ControlModel } from "./layouts.ts";
 import { PAD_COUNT, copyPadCommand, padParam, padsOf, setPadCommand } from "./drumkit.ts";
 import { PALETTE, channelCap, colourProblem, deleteTrackProblem, duplicateTrackCommand, setColourCommand } from "./tracks.ts";
-import { MACRO_COUNT, addTargetCommand, connectionsOn, macrosOf } from "./macros.ts";
+import type { ConnectionSource } from "@creation-studio/synth";
+import { addCable, connectionsFrom, connectionsOn, sameTarget, sourceName } from "./bay.ts";
+import { macroSource, macrosOf } from "./macros.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
 export const AUTOMATION_SOON = "coming with the automation editor";
@@ -29,7 +31,7 @@ type KnobMenu = {
   store?: SynthStore;
 };
 
-/** Reset to default, Fine mode, Type a value, Map to macro 1 to 4 (full range), Create automation clip (disabled). */
+/** Reset to default, Fine mode, Type a value, Connect from… (a control or a macro, full range), What moves this?, Create automation clip (disabled). */
 export function knobMenu(o: KnobMenu): CtxItem[] {
   const store = o.store ?? synthStore;
   const def = o.model.spec.default;
@@ -50,44 +52,49 @@ export function knobMenu(o: KnobMenu): CtxItem[] {
   if (o.channelId !== undefined) {
     const song = store.getState().song;
     const channel = o.channelId;
-    const macros = macrosOf(song, channel);
     if (song.channels.find((c) => c.id === channel)?.instrument !== undefined) {
+      const target = { kind: "instrument", channel, param: o.model.param } as const;
+      // Connect from…: a control on the Macros tab, or one of this track's macros (the table's rows, seen from the target's side).
+      const sources = [
+        ...song.surface.controls.flatMap((c): ConnectionSource[] => (c.type === "xy" ? [{ kind: "control", ref: c.id }, { kind: "control", ref: c.id, axis: "y" }] : [{ kind: "control", ref: c.id }])),
+        ...macrosOf(song, channel).map((m) => macroSource(channel, m.id)),
+      ];
       items.push({
         id: "macro",
-        label: "Map to macro",
-        hint: "The macro will drive this parameter over its full range",
-        children: Array.from({ length: MACRO_COUNT }, (_, i): CtxItem => {
-          const m = macros[i]!;
-          const already = m.targets.some((t) => t.target.param === o.model.param);
+        label: "Connect from…",
+        hint: "A control or a macro will drive this parameter over its full range",
+        children: sources.map((source): CtxItem => {
+          const name = sourceName(song, source);
+          const already = connectionsFrom(song, source).some((c) => sameTarget(c.target, target));
           return {
-            id: `macro${i + 1}`,
-            label: m.name,
-            hint: `Macro ${i + 1} · ${m.targets.length} ${m.targets.length === 1 ? "target" : "targets"}`,
+            id: source.kind === "macro" ? `macro${macrosOf(song, channel).findIndex((m) => m.id === source.ref) + 1}` : `control-${source.kind === "control" ? source.ref : ""}${source.kind === "control" && source.axis === "y" ? "-y" : ""}`,
+            label: name,
+            hint: source.kind === "macro" ? `${connectionsFrom(song, source).length} ${connectionsFrom(song, source).length === 1 ? "cable" : "cables"}` : "On the Macros tab",
             disabled: already,
-            reason: already ? `Already driven by ${m.name}` : undefined,
+            reason: already ? `Already driven by ${name}` : undefined,
             onSelect: () => {
-              const cmd = addTargetCommand(store.getState().song, channel, m.id, { param: o.model.param, min: o.model.native.min, max: o.model.native.max });
-              if (cmd !== undefined) store.getState().edit(`${o.model.label} to ${m.name}`, [cmd]);
+              const r = addCable(store.getState().song, source, { target, param: o.model.native });
+              if (r.commands !== undefined) store.getState().edit(`${o.model.label} from ${name}`, r.commands);
+              else store.setState({ error: r.problem });
             },
           };
         }),
       });
     }
   }
-  // "What moves this?": the connections on the parameter, as information (keepOpen: nothing runs).
+  // "What moves this?": the cables on the parameter, from every kind of source, as information (keepOpen: nothing runs).
   if (o.channelId !== undefined) {
     const song = store.getState().song;
-    const node = song.channels.find((c) => c.id === o.channelId)?.instrument?.nodes[0]?.id;
-    const conns = node === undefined ? [] : connectionsOn(song, o.channelId, node, o.model.param);
+    const conns = connectionsOn(song, o.channelId, o.model.param);
     if (conns.length > 0) {
       items.push({
         id: "moves",
         label: "What moves this?",
-        hint: `${conns.length} ${conns.length === 1 ? "connection" : "connections"}`,
+        hint: `${conns.length} ${conns.length === 1 ? "cable" : "cables"}`,
         children: conns.map((c, i): CtxItem => ({
           id: `moves${i + 1}`,
-          label: c.macro.name,
-          hint: `${c.target.mode === "add" ? `adds, depth ${Math.round(c.target.depth * 100)} %` : "sets"}${c.target.invert ? ", inverted" : ""} · ${formatParam(c.reach[0] * o.model.scale, o.model.spec)} to ${formatParam(c.reach[1] * o.model.scale, o.model.spec)}`,
+          label: c.name,
+          hint: `${c.engine ? "engine · " : ""}${c.conn.on ? "" : "off · "}${c.conn.mode === "add" ? `adds, depth ${Math.round(c.conn.depth * 100)} %` : "sets"}${c.conn.invert ? ", inverted" : ""} · ${formatParam(c.reach[0] * o.model.scale, o.model.spec)} to ${formatParam(c.reach[1] * o.model.scale, o.model.spec)}`,
           keepOpen: true,
           onSelect: () => undefined,
         })),

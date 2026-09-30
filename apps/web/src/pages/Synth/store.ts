@@ -184,6 +184,11 @@ export type SynthActions = {
   setInstrumentParams: (channelId: string, values: Record<string, number>, label?: string) => boolean;
   setLoopEnabled: (enabled: boolean) => boolean;
   setTempo: (bpm: number) => boolean;
+  /**
+   * A change to how the song is STORED, not to what it is (old macro targets onto the table, a colour onto the track): applied and queued for
+   * the server like any edit, but with no undo step (undoing it would only be made again) and with a plain notice.
+   */
+  migrate: (label: string, commands: Command[], notice: string) => boolean;
   undo: () => boolean;
   redo: () => boolean;
   clearError: () => void;
@@ -262,6 +267,12 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
       setTempo: (bpm) => {
         const value = clamp(Math.round(bpm * 10) / 10, 20, 400);
         return get().song.tempo.length === 1 && get().song.tempo[0]!.bpm === value ? false : commit(`Tempo ${value}`, tempoCommand(value));
+      },
+      migrate: (label, commands, notice) => {
+        const before = get();
+        const { state: next } = apply(before, commands, label, "ui", e);
+        set(next.song === before.song ? next : { ...next, notice });
+        return next.song !== before.song;
       },
       undo: () => run((s) => undoStep(s, e)),
       redo: () => run((s) => redoStep(s, e)),

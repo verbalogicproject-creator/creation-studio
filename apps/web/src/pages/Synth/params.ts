@@ -4,7 +4,7 @@
 import type { Channel, Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
 import { MUTE_LEVEL_DB, isPadMuted, splitPadParam } from "./drumkit.ts";
-import { connectedValue } from "./macros.ts";
+import { bayApplied, bayOf, type BayEval } from "./bay.ts";
 import { paramDefault } from "./modules.ts";
 
 /** Channel volume in dB. The fader ends at +6; the song allows +12 for other tools. */
@@ -121,32 +121,37 @@ export function effectiveMute(song: Song, channelId: string): boolean {
 /** The gain a send strip has: its level plus the fader (post-fader), or silence when the send is off (the compiler's rule). */
 export const sendGainDb = (volDb: number, s: { levelDb: number; pre: boolean; on: boolean }): number => (s.on === false ? -96 : s.levelDb + (s.pre ? 0 : volDb));
 
-/** The value a target has in the song (what the engine should be playing), or undefined if the song has no such thing. */
-export function paramValue(song: Song, t: ParamTarget): number | undefined {
+/**
+ * The value a target has in the song (what the engine should be playing), or undefined if the song has no such thing. The knob's own stored
+ * value is the base and the cables of the song's table (bay.ts) move it; `ev` is an evaluation with a drag in it (the default is the song as it is).
+ */
+export function paramValue(song: Song, t: ParamTarget, ev: BayEval = bayOf(song)): number | undefined {
+  const vol = (owner: string, base: number) => bayApplied(song, { kind: "strip", owner, param: "volDb" }, base, ev);
   switch (t.kind) {
     case "insert": {
       const node = insertsOf(song, t.owner)?.nodes.find((n) => n.id === t.node);
       if (node === undefined) return undefined;
-      return node.state.params[t.param] ?? paramDefault(node.module.id, t.param);
+      const base = node.state.params[t.param] ?? paramDefault(node.module.id, t.param);
+      return base === undefined ? undefined : bayApplied(song, { kind: "insert", owner: t.owner, node: t.node, param: t.param }, base, ev);
     }
     case "send": {
       const c = song.channels.find((x) => x.id === t.channel);
       const s = c?.sends.find((x) => x.bus === t.bus);
-      return c === undefined || s === undefined ? undefined : sendGainDb(c.volDb, s);
+      return c === undefined || s === undefined ? undefined : sendGainDb(vol(c.id, c.volDb), { ...s, levelDb: bayApplied(song, { kind: "strip", owner: c.id, param: "sendLevel", bus: t.bus }, s.levelDb, ev) });
     }
     case "bus": {
       const b = song.buses.find((x) => x.id === t.bus);
       if (b === undefined) return undefined;
-      return t.param === "gainDb" ? b.volDb : t.param === "pan" ? b.pan : b.mute ? 1 : 0;
+      return t.param === "gainDb" ? vol(b.id, b.volDb) : t.param === "pan" ? bayApplied(song, { kind: "strip", owner: b.id, param: "pan" }, b.pan, ev) : b.mute ? 1 : 0;
     }
     case "master":
-      return song.master.volDb;
+      return vol("master", song.master.volDb);
   }
   const channel = song.channels.find((c) => c.id === t.channel);
   if (channel === undefined) return undefined;
   if (t.kind === "strip") {
-    if (t.param === "gainDb") return channel.volDb;
-    if (t.param === "pan") return channel.pan;
+    if (t.param === "gainDb") return vol(channel.id, channel.volDb);
+    if (t.param === "pan") return bayApplied(song, { kind: "strip", owner: channel.id, param: "pan" }, channel.pan, ev);
     return effectiveMute(song, t.channel) ? 1 : 0;
   }
   const head = headNode(channel);
@@ -154,9 +159,9 @@ export function paramValue(song: Song, t: ParamTarget): number | undefined {
   // A pad muted for listening (drumkit.ts) plays at the sampler's floor; the song's own level is untouched.
   const pad = head.module.id === "drumkit" ? splitPadParam(t.param) : undefined;
   if (pad !== undefined && pad[1] === "level" && isPadMuted(pad[0])) return MUTE_LEVEL_DB;
-  // The knob's own value (stored, else the module's default once its descriptor is loaded) is the base; connections move it (macros.ts).
+  // The knob's own value (stored, else the module's default once its descriptor is loaded) is the base; cables move it (bay.ts).
   const base = head.state.params[t.param] ?? paramDefault(head.module.id, t.param) ?? RACK_PARAMS[head.module.id]?.[t.param]?.default;
-  return base === undefined ? undefined : connectedValue(song, t.channel, head.id, t.param, base);
+  return base === undefined ? undefined : bayApplied(song, { kind: "instrument", channel: t.channel, param: t.param }, base, ev);
 }
 
 /** Every target the Rack shows for a song: the engine binds a slot for each when audio starts. */

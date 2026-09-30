@@ -15,23 +15,19 @@ export const PALETTE: readonly { id: Cap; label: string }[] = [
 const isCap = (v: unknown): v is Cap => typeof v === "string" && (CAPS as readonly string[]).includes(v);
 
 /**
- * The colour of a track: the one the user chose, else the one its position gives. The choice is kept in the instrument node's
- * `state.data.colour` because the channel has no colour field of its own (see the report); a track without an instrument keeps its positional colour.
+ * The colour of a track: the one the user chose (`Channel.colour`), else the one its position gives. A song saved before the field
+ * existed kept the choice in the instrument node's `state.data.colour`; it is read until the page has moved it (bay.ts migrationCommands).
  */
 export function channelCap(channel: Song["channels"][number], index: number): Cap {
-  const chosen = channel.instrument?.nodes[0]?.state.data.colour;
+  const chosen = channel.colour ?? channel.instrument?.nodes[0]?.state.data.colour;
   return isCap(chosen) ? chosen : capOf(index);
 }
 
-/** Why a track cannot be given a colour, or undefined. */
-export const colourProblem = (song: Song, id: string): string | undefined => (song.channels.find((c) => c.id === id)?.instrument?.nodes[0] === undefined ? "This track has no instrument to keep a colour on yet." : undefined);
+/** Why a track cannot be given a colour, or undefined (every track can: the colour is the track's own). */
+export const colourProblem = (song: Song, id: string): string | undefined => (song.channels.some((c) => c.id === id) ? undefined : "That track is not in the song.");
 
 export function setColourCommand(song: Song, id: string, colour: Cap): Command | undefined {
-  const channel = song.channels.find((c) => c.id === id);
-  if (channel?.instrument?.nodes[0] === undefined) return undefined;
-  const instrument = structuredClone(channel.instrument);
-  instrument.nodes[0]!.state = { ...instrument.nodes[0]!.state, data: { ...instrument.nodes[0]!.state.data, colour } };
-  return { op: "update", coll: "channels", id, patch: { instrument } };
+  return song.channels.some((c) => c.id === id) ? { op: "update", coll: "channels", id, patch: { colour } } : undefined;
 }
 
 export function renameTrackCommand(song: Song, id: string, name: string): Command | undefined {

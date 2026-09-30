@@ -7,7 +7,6 @@ import { toggleFineMode, useFineMode } from "./controls/fine.ts";
 import { LONG_PRESS_MS, LONG_PRESS_SLOP, createLongPress, isContextKey, type Timers } from "./controls/longpress.ts";
 import { AUTOMATION_SOON, faderMenu, knobMenu } from "./contextmenus.ts";
 import { buildPanel } from "./layouts.ts";
-import { macrosOf } from "./macros.ts";
 import { parseDescriptor } from "./modules.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
@@ -152,12 +151,13 @@ describe("a knob's menu", () => {
     const items = knobMenu({ channelId: "bass", model, shown: 900, onChange: (v) => log.push(`live ${v}`), onCommit: (v) => log.push(`commit ${v}`), openEntry: () => log.push("entry"), store, ...over });
     return { items, log, store };
   };
-  it("has Reset to default, Fine mode, Type a value, Map to macro and a disabled automation item, in that order", () => {
+  it("has Reset to default, Fine mode, Type a value, Connect from and a disabled automation item, in that order", () => {
     const { items } = calls();
     expect(items.map((i) => i.id)).toEqual(["reset", "fine", "type", "macro", "automation"]);
     expect(items[0]!.hint).toBe("300 Hz");
     expect(items[4]).toMatchObject({ disabled: true, reason: AUTOMATION_SOON });
-    expect(items[3]!.children!.map((c) => c.label)).toEqual(["Macro 1", "Macro 2", "Macro 3", "Macro 4"]);
+    expect(items[3]).toMatchObject({ id: "macro", label: "Connect from…" });
+    expect(items[3]!.children!.map((c) => c.label)).toEqual(["Bass Macro 1", "Bass Macro 2", "Bass Macro 3", "Bass Macro 4"]);
   });
   it("Reset sends the default live and commits it once; at the default it does nothing", () => {
     const { items, log } = calls();
@@ -182,30 +182,49 @@ describe("a knob's menu", () => {
     toggleFineMode();
     expect(useFineMode.getState().on).toBe(false);
   });
-  it("Map to macro adds a target with the parameter's full range as ONE command, and that macro is then greyed out", () => {
+  it("Connect from a macro adds a cable with the parameter's full range as ONE command (the macros are written into the patch in the same one), and that macro is then greyed out", () => {
     const { items, store } = calls();
     items[3]!.children![1]!.onSelect!();
     const s = store.getState();
     expect(s.undoStack).toHaveLength(1);
-    expect(macrosOf(s.song, "bass")[1]!.targets).toMatchObject([{ target: { node: "inst", param: "cutoff" }, min: 40, max: 8000, curve: "linear", mode: "add", depth: 1, invert: false }]);
+    expect(s.song.connections).toMatchObject([{ source: { kind: "macro", channel: "bass", ref: "m2" }, target: { kind: "instrument", channel: "bass", param: "cutoff" }, min: 40, max: 8000, curve: "linear", mode: "add", depth: 1, invert: false }]);
     const again = knobMenu({ channelId: "bass", model, shown: 300, onChange: () => undefined, onCommit: () => undefined, openEntry: () => undefined, store });
-    expect(again[3]!.children![1]).toMatchObject({ disabled: true, reason: "Already driven by Macro 2" });
+    expect(again[3]!.children![1]).toMatchObject({ disabled: true, reason: "Already driven by Bass Macro 2" });
     s.undo();
-    expect(macrosOf(store.getState().song, "bass")[1]!.targets).toEqual([]);
+    expect(store.getState().song.connections).toEqual([]);
   });
-  it("What moves this? lists the connections on the parameter (and is absent when there are none)", () => {
+  it("Connect from lists the controls on the Macros tab before the macros, and connects one", () => {
+    const store = fresh();
+    store.getState().edit("add controls", [
+      { op: "add", coll: "surface/controls", item: { id: "s1", type: "slider", name: "Cut", x: 0, y: 0, w: 1, h: 2 } },
+      { op: "add", coll: "surface/controls", item: { id: "xy1", type: "xy", name: "", x: 1, y: 0, w: 2, h: 2 } },
+    ]);
+    const items = knobMenu({ channelId: "bass", model, shown: 300, onChange: () => undefined, onCommit: () => undefined, openEntry: () => undefined, store });
+    const kids = items.find((i) => i.id === "macro")!.children!;
+    expect(kids.map((c) => c.label)).toEqual(["Cut", "XY pad 1 X", "XY pad 1 Y", "Bass Macro 1", "Bass Macro 2", "Bass Macro 3", "Bass Macro 4"]);
+    kids[2]!.onSelect!();
+    expect(store.getState().song.connections).toMatchObject([{ source: { kind: "control", ref: "xy1", axis: "y" }, target: { kind: "instrument", param: "cutoff" } }]);
+  });
+  it("What moves this? lists the cables on the parameter (and is absent when there are none)", () => {
     const { items, store } = calls();
     expect(items.map((i) => i.id)).not.toContain("moves");
     items[3]!.children![0]!.onSelect!();
     items[3]!.children![2]!.onSelect!();
     const after = knobMenu({ channelId: "bass", model, shown: 300, onChange: () => undefined, onCommit: () => undefined, openEntry: () => undefined, store });
     const moves = after.find((i) => i.id === "moves")!;
-    expect(moves.hint).toBe("2 connections");
-    expect(moves.children!.map((c) => c.label)).toEqual(["Macro 1", "Macro 3"]);
+    expect(moves.hint).toBe("2 cables");
+    expect(moves.children!.map((c) => c.label)).toEqual(["Bass Macro 1", "Bass Macro 3"]);
     expect(moves.children![0]!.hint).toMatch(/^adds, depth 100 % · 300 Hz to 8\.00 kHz$/);
     expect(moves.children![0]!.keepOpen).toBe(true);
   });
-  it("a parameter of nothing with an instrument has no Map to macro", () => {
+  it("a cable from a source the engine owns is listed with the word engine", () => {
+    const { store } = calls();
+    store.getState().edit("engine cable", [{ op: "add", coll: "connections", item: { id: "n1", source: { kind: "note", channel: "bass", ref: "velocity" }, target: { kind: "instrument", channel: "bass", param: "cutoff" }, min: 300, max: 2000, curve: "linear", mode: "add", depth: 1, invert: false, smoothMs: 0, on: true } }]);
+    const moves = knobMenu({ channelId: "bass", model, shown: 300, onChange: () => undefined, onCommit: () => undefined, openEntry: () => undefined, store }).find((i) => i.id === "moves")!;
+    expect(moves.children![0]!.label).toBe("Bass note velocity");
+    expect(moves.children![0]!.hint).toMatch(/^engine · adds/);
+  });
+  it("a parameter of nothing with an instrument has no Connect from", () => {
     expect(calls({ channelId: undefined }).items.map((i) => i.id)).toEqual(["reset", "fine", "type", "automation"]);
   });
 });

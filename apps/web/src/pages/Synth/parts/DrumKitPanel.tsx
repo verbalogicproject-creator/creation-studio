@@ -29,7 +29,6 @@ import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
 import { QuickPlate } from "./InstrumentPanel.tsx";
 import { MacroRow } from "./MacroRow.tsx";
-import { paramChoices } from "../macros.ts";
 import { MagicSheet } from "./MagicSheet.tsx";
 import { SamplePicker } from "./SamplePicker.tsx";
 import { WavePreview } from "./WavePreview.tsx";
@@ -175,7 +174,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
         </div>
 
         {model !== undefined && <QuickPlate channelId={channelId} controls={model.quick} cap={cap} ctlPrefix="drums.quick" />}
-        {model !== undefined && <MacroRow channelId={channelId} choices={paramChoices(model)} />}
+        {model !== undefined && <MacroRow channelId={channelId} />}
 
         <section className="cs-plate cs-pl cs-pl--wide" data-ctl="drums.selected" aria-label={`Pad ${selected}`}>
           <header className="cs-pl__head">

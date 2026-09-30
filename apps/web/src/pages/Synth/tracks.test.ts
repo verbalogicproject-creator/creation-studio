@@ -21,14 +21,18 @@ describe("colour", () => {
     expect(channelCap(apply(r.song, ...r.inverse).song.channels[1]!, 1)).toBe("yellow");
     expect(PALETTE.map((p) => p.id)).toEqual(["red", "yellow", "blue", "white", "green"]);
   });
-  it("a track without an instrument cannot keep a colour, and says why; an unknown colour in the data is ignored", () => {
+  it("the colour is the track's own field, so an audio track keeps one too; a colour left in the node's data by an older song is still read; an unknown one is ignored", () => {
     const bare = Song.parse({ ...t, channels: [...t.channels, { id: "a1", name: "Audio", kind: "audio" }] });
-    expect(colourProblem(bare, "a1")).toMatch(/no instrument/);
-    expect(setColourCommand(bare, "a1", "red")).toBeUndefined();
-    expect(colourProblem(bare, "kick")).toBeUndefined();
-    const odd = structuredClone(t.channels[0]!);
-    odd.instrument!.nodes[0]!.state.data.colour = "chartreuse";
-    expect(channelCap(odd, 0)).toBe("red");
+    expect(colourProblem(bare, "a1")).toBeUndefined();
+    const r = apply(bare, setColourCommand(bare, "a1", "red")!);
+    expect(r.song.channels.find((c) => c.id === "a1")!.colour).toBe("red");
+    expect(setColourCommand(bare, "nope", "red")).toBeUndefined();
+    expect(colourProblem(bare, "nope")).toMatch(/not in the song/);
+    const old = structuredClone(t.channels[0]!);
+    old.instrument!.nodes[0]!.state.data.colour = "green";
+    expect(channelCap(old, 0)).toBe("green");
+    old.instrument!.nodes[0]!.state.data.colour = "chartreuse";
+    expect(channelCap(old, 0)).toBe("red");
   });
 });
 

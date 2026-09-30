@@ -22,7 +22,7 @@ export type KnobProps = {
   taper?: Taper;
   disabled?: boolean;
   /** The range a modulator sweeps, in the parameter's units, and where it is now. Drawn as a green ring. Not wired yet. */
-  modulation?: { min: number; max: number; live?: number };
+  modulation?: { min: number; max: number; live?: number; /** Every cable on it is the engine's (a note, a meter, the song): drawn grey and named, not evaluated by the page. */ engine?: boolean };
   /** Drawn as a white dot on the corner and an "A" before the value. Not wired yet. */
   automated?: boolean;
   /** A live value while dragging (goes to the engine). */
@@ -81,8 +81,8 @@ export function Knob({ ctl, label, value, spec, size = "md", taper: given, disab
       <span className="cs-knob__name">
         {label}
         {modulation !== undefined && (
-          <em className="cs-knob__m" title="Moved by a connection">
-            {" M"}
+          <em className={`cs-knob__m${modulation.engine === true ? " cs-knob__m--engine" : ""}`} title={modulation.engine === true ? "Moved by the engine (not shown live yet)" : "Moved by a connection"}>
+            {modulation.engine === true ? " engine" : " M"}
           </em>
         )}
       </span>
@@ -105,7 +105,7 @@ export function Knob({ ctl, label, value, spec, size = "md", taper: given, disab
           <path className="cs-knob__value" d="M13.62 50.38 A26 26 0 1 1 50.38 50.38" pathLength={100} strokeDasharray={`${Math.max(pos, 0.004) * 100} 100`} />
           {mod !== undefined && (
             <>
-              <path className="cs-knob__mod" d={arc(Math.min(mod.from, mod.to), Math.max(mod.from, mod.to), 30)} />
+              <path className={`cs-knob__mod${modulation?.engine === true ? " cs-knob__mod--engine" : ""}`} d={arc(Math.min(mod.from, mod.to), Math.max(mod.from, mod.to), 30)} />
               {mod.now !== undefined && <circle className="cs-knob__mod-dot" cx={at(START + SWEEP * mod.now, 30)[0]} cy={at(START + SWEEP * mod.now, 30)[1]} r="3.4" />}
             </>
           )}

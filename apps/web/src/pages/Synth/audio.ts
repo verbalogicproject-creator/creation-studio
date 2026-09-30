@@ -18,7 +18,7 @@ import { createTransport, type Transport } from "@creation-studio/synth/browser"
 import { create } from "zustand";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
 import { useDrums } from "./drumkit.ts";
-import { macroTargetList } from "./macros.ts";
+import { bayParamTargets } from "./bay.ts";
 import { resolveSampleBytes } from "./samples.ts";
 import type { MeterSource } from "./meters.ts";
 import { monitorGain, useMonitor, type MonitorState } from "./monitor.ts";
@@ -127,13 +127,12 @@ const onVisible = () => {
 // ---------- engine sync ----------
 
 /**
- * Every parameter a macro targets needs an engine slot: the engine reads only the stored value from the song, so the value a
- * macro makes (paramValue) reaches it through the slot. A new slot starts unsent, so the next pushBound sends it.
+ * Every parameter a cable of the song's table drives (bay.ts) needs an engine slot: the engine reads only the stored value from the
+ * song, so the value a cable makes (paramValue) reaches it through the slot. A new slot starts unsent, so the next pushBound sends it.
  */
 function bindMacroSlots(song: SynthState["song"]) {
   if (transport === undefined) return;
-  for (const m of macroTargetList(song)) {
-    const target: ParamTarget = { kind: "instrument", channel: m.channel, param: m.param };
+  for (const target of bayParamTargets(song)) {
     if (slots.has(targetId(target))) continue;
     const slot = bindOnTouch(target);
     if (slot !== undefined) slot.last = undefined;

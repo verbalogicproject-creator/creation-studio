@@ -13,7 +13,7 @@ import { nearestNote } from "../controls/note.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { taperOf, type ControlModel } from "../layouts.ts";
 import { knobMenu } from "../contextmenus.ts";
-import { connectionsOn } from "../macros.ts";
+import { connectionsOn } from "../bay.ts";
 import { paramValue, type Cap } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 
@@ -38,15 +38,13 @@ export function useShown(channelId: string, model: ControlModel): number {
   return (raw ?? model.native.default) * model.scale;
 }
 
-/** The reach of the connections on a parameter, in the control's display units, for the knob's ring; undefined when it has none. */
-export function useModulation(channelId: string, model: ControlModel, shown: number): { min: number; max: number; live: number } | undefined {
+/** The reach of the cables on a parameter (every source: the song's table), in the control's display units, for the knob's ring; undefined when it has none. */
+export function useModulation(channelId: string, model: ControlModel, shown: number): { min: number; max: number; live: number; engine: boolean } | undefined {
   const song = useSynth((s) => s.song);
-  const channel = song.channels.find((c) => c.id === channelId);
-  const node = channel?.instrument?.nodes[0]?.id;
-  if (node === undefined || channel?.instrument?.macros.some((m) => m.targets.length > 0) !== true) return undefined;
-  const conns = connectionsOn(song, channelId, node, model.param);
+  if (song.connections.length === 0) return undefined;
+  const conns = connectionsOn(song, channelId, model.param);
   if (conns.length === 0) return undefined;
-  return { min: Math.min(...conns.map((c) => c.reach[0])) * model.scale, max: Math.max(...conns.map((c) => c.reach[1])) * model.scale, live: shown };
+  return { min: Math.min(...conns.map((c) => c.reach[0])) * model.scale, max: Math.max(...conns.map((c) => c.reach[1])) * model.scale, live: shown, engine: conns.every((c) => c.engine) };
 }
 
 export function ParamControl({ channelId, model, cap, ctl: given }: ParamControlProps) {
