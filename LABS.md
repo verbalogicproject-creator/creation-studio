@@ -312,3 +312,7 @@ The user's rule: the Psy Bass envelope is always one 1/16 note long, so no note 
 - **Cables in a Sound** ride in the macro-targets form for now (macro sources to same-track targets); cables from surface controls or to strips stay in the song. A `Sound.connections` field is the cleaner form (queued).
 - **"Play a note"** auditions the track's current sound, not the row's, so auditioning means loading (undoable).
 
+## 35. The user's ears on the sound design (2026-10-01)
+
+The a4 (tempo-locked bass), a5 (Sample Synth), kit (starter drums) and earlier kick/bass audition files, all made and checked by numbers only, were listened to by the user on 2026-10-01: **"actually good kick and bass; with drums, without, not bad at all."** The kick masking numbers (§26), the resonance compensation and the tempo-locked envelope (§28) hold up by ear. The synthesised starter kit is usable; a chopped real kit (task B5-chop) will be the comparison.
+
