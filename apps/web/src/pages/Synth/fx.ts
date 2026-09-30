@@ -106,7 +106,7 @@ export function withDrums(song: Song): Song {
   let id: string = DRUMS_ID;
   for (let n = 2; next.channels.some((c) => c.id === id); n++) id = `${DRUMS_ID}${n}`;
   const channel = drumsChannel();
-  next.channels.push({ ...channel, id, sends: [], inserts: { nodes: [], edges: [], macros: [] }, pan: 0, mute: false, solo: false } as Song["channels"][number]);
+  next.channels.push({ ...channel, id, sends: [], inserts: { nodes: [], edges: [], macros: [] }, pan: 0, mute: false, solo: false } as unknown as Song["channels"][number]);
   const used = new Set(next.lanes.flatMap((l) => l.blocks.filter((b) => !b.muted).map((b) => b.pattern)));
   const pattern = next.patterns.find((p) => p.kind === "midi" && used.has(p.id)) ?? next.patterns.find((p) => p.kind === "midi");
   if (pattern?.kind === "midi") pattern.notes[id] = psyDrumNotes(pattern.lengthBeats);

@@ -70,10 +70,14 @@ export function newStep(name: StepName, bpm = 145): RecipeStepJson {
 
 /** The value of a control in a step (its default when the step does not carry it). */
 export function valueOf(step: RecipeStepJson, c: StepControl): number | boolean {
-  const from = step.step === "fx" ? ((step.params as Record<string, unknown> | undefined) ?? {}) : step;
-  const key = step.step === "fx" && c.kind === "switch" ? (c.key === "hall" ? "size" : c.key) : c.key;
-  const v = from[key];
-  if (c.kind === "switch") return step.step === "fx" ? (c.key === "hall" ? v === "hall" : c.key === "highpass" ? step.params && (step.params as Record<string, unknown>).mode === "highpass" : v === true) : v === true;
+  const params = step.step === "fx" ? ((step.params as Record<string, unknown> | undefined) ?? {}) : step;
+  if (c.kind === "switch") {
+    if (step.step !== "fx") return params[c.key] === true;
+    if (c.key === "hall") return params.size === "hall";
+    if (c.key === "highpass") return params.mode === "highpass";
+    return params[c.key] === true;
+  }
+  const v = params[c.key];
   return typeof v === "number" ? v : c.spec.default;
 }
 
