@@ -13,7 +13,7 @@ Guidance for Claude Code in this repository.
 | `index.md` | Entry point for outside reviewers: vision, status, constraints, decisions, file map, review brief |
 | `README.md` | Setup, commands, CLI/MCP usage, presets |
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
-| `LABS.md` | Findings about the APIs (model ids, safety filter, adherence, judge, RealTime, memory). Check before "fixing" surprising behaviour |
+| `LABS.md` | Findings: the APIs (§1–§17: model ids, safety filter, adherence, judge, RealTime, memory) and the Synth engine (§18–§34: the shared-memory engine, click-free parameters, module costs and licences, the bridge, the tempo-locked bass, the Drum Kit, the patch bay, Sounds). Check before "fixing" surprising behaviour |
 | `docs/synth/PLAN.md` (+ `docs/synth/research/`, `docs/synth/design/`) | **Current work:** the unified plan for the Synth tab, a Lyria + DAW hybrid (Faust modules in a shared-memory engine with render-ahead Workers, playlist, mixer, export, later FL Studio plugins). It has the user decisions, roles and file ownership, phases P1–P5 with tasks, the licence switch and the roadmap |
 
 ## Environment (Termux proot Ubuntu, arm64, 3.5 GB RAM)

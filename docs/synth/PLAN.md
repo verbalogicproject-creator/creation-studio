@@ -287,15 +287,27 @@ The promise: **"turn a clearly sung phrase into editable notes, with quick fixes
 | **Sol-1 … Sol-4** | Export backend + release report; MIDI files at PPQ 960; the sing-to-notes core (ABC golden); the DSP audition tools (LABS §21) |
 | **Design** | Claude's design chosen as the base; 11 Stitch ideas kept; `Note.slide` and automation clips reserved in the schema |
 
-**Known defect, from the user's phone test:** moving a slider crackles, and underruns climb to 10–12 (LABS §22). Task **A1** fixes it.
+**Known defect, from the user's phone test:** moving a slider crackles, and underruns climb to 10–12 (LABS §22). Task **A1** fixed it (confirmed by the user's ears, 2026-09-29).
+
+### Done 2026-09-29 and 2026-09-30 (phases P1 and most of P2; details in the task table below and LABS §23–§34)
+
+| Area | Delivered |
+|---|---|
+| Transport | Click-free parameters, adaptive buffer floor, live values that survive seek, value edits without rebuilds, tempo and loop edits while playing, samples loaded before ready, meters stamped to the audible frame, live note-on |
+| Safety | Origin/Host guard on all of `/api/*`, no spending GET routes, the agent bridge with three locks and no spend verb, the licence audit |
+| Instruments | Kick v2, Psy Bass v2 with the tempo-locked AHDSR and link, the Drum Kit (native sampler, starter kit), the Sample Synth (chromatic, sync envelope, `rootOf`), the Lite Synth in progress |
+| Effects | EQ3, delay, compressor, look-ahead limiter, Zita and Space reverbs, send on/off, duck on/off |
+| App | Design tokens and primitives, Rack, panels built from descriptors, envelope editor with sync mode, Track FX sheet, Lite mixer with meters, Drums view, sample picker (kit, library slices, upload), magic recipe, Quick plates, long-press menus, the Macros tab, the cable editor, the Sound sheet |
+| The patch bay | Schema, validation rules, one shared converter, engine-side sources (notes, meters, song motion, modulators), page-side sources (controls, macros), Sounds carrying cables |
+| Reviews | The connection model against prior art; the skill behind it made repeatable |
 
 ## Roles and file ownership
 
 | Role | Owns (only this role edits these) |
 |---|---|
-| **Coordinator** (Claude, this session) | `packages/synth/src/schema/**`, `commands.ts`, `validate.ts`, `migrate.ts`, `packages/synth/src/index.ts` export lines, `docs/**`, `LABS.md`, `index.md`, `CLAUDE.md`, memory, task briefs, reviews, merges |
+| **Coordinator** (Claude, this session) | `packages/synth/src/schema/**`, `commands.ts`, `validate.ts` (the bay rules), `migrate.ts`, `packages/synth/src/index.ts` export lines, `docs/**`, `LABS.md`, `index.md`, `CLAUDE.md`, memory, task briefs, reviews, merges |
 | **Worker A: Engine & Sound** (Sonnet) | `packages/synth/src/engine/**`, `src/host/**`, `src/events/**`, `src/node/render.ts`, `src/node/faust.ts`, `packages/synth-dsp/**`, `apps/web/public/wam/**`, `packages/analysis/**` (PC analysis service) |
-| **Worker B: App & UI** (Sonnet) | `apps/web/src/**`, `apps/server/src/**`, `packages/mcp/**`, `packages/cli/**`, `packages/synth/src/node/store.ts`, `packages/labs/**` |
+| **Worker B: App & UI** (Sonnet) | `apps/web/src/**`, `apps/web/public/{sounds,kits}/**` (data), `apps/server/src/**`, `packages/mcp/**`, `packages/cli/**`, `packages/edit/**` (server-side sample processing), `packages/prompt/**` (the designer), `packages/synth/src/node/store.ts`, `packages/labs/**` |
 
 - **Contract changes:** a worker that needs a schema or command change **asks for it in its report**. The coordinator makes the change and tells both workers.
 - **Worktrees:** each worker task runs in its own git worktree (Agent tool, `isolation: worktree`, `node_modules` symlinked). The worker first runs `git merge --ff-only master`.

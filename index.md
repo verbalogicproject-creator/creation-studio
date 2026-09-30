@@ -22,20 +22,15 @@ All paths are relative to the repository root unless they start with `~`.
   2. Lyria + synth.
   3. The patch canvas + macros.
 
-## 2. Where it stands (2026-09-29)
+## 2. Where it stands (2026-09-30)
 
 - **Studio S0–S8 are done:** Create, Judge, RealTime Studio, Voice, Images, Edit (ffmpeg timeline, sampler, Freesound), Library (search by sound, loops, audio → MIDI), Costs.
-- **Synth plan:** `docs/synth/PLAN.md`, the **unified plan** of 2026-09-29. It combines the outside reviews, the SAG-synth tooling research, Claude's design (with the Stitch ideas that passed review) and three research sweeps.
-  - **Goal:** a standalone Lyria + DAW hybrid, built to become an FL Studio companion and then a VST3/CLAP plugin. Phone = sketch pad, desktop PC = studio.
-  - **Done:** M0, M1, S0 (cloud safety), M2a (contracts), most of M2b (engine, graph compiler, export, controllable transport), the export backend, MIDI files, the sing-to-notes core, the DSP audition tools.
-  - **How it is built now:** the main Claude session coordinates; two Sonnet workers implement in their own git worktrees (Worker A: engine and sound; Worker B: app and UI). Each task is reviewed and tested before it is merged.
-  - **Next:** phase **P1 Foundation**: A1 (crackle fix), A2 (the build measures each module), B1 (design primitives and the Synth tab shell), B2 (song routes, the secure agent bridge, the licence audit).
-- **Built so far for the synth:**
-  - `packages/synth-dsp/`: Faust sources, build script, and the engine runtime.
-  - `apps/web/public/wam/`: committed build output.
-  - `packages/synth/`: the pure core (schemas, commands, engine, transport, sing-to-notes, MIDI) and its server parts (`src/node/`).
-  - The test pages `apps/web/public/synth-spike.html` (M1) and `synth-spike-transport.html` (the new transport).
-  - The design sources in `docs/synth/design/`.
+- **Synth: phase P1 (foundation) is closed and phase P2 (the Lite phone version) is most of the way.** The plan is `docs/synth/PLAN.md`; the day-by-day findings are LABS §18–§34.
+  - **On the phone today:** a click-free render-ahead engine (shared-memory WASM, 0 dropouts); songs saved with undo and versions; Kick v2 and Psy Bass v2 with an **AHDSR locked to one 1/16 at the song's tempo** (hold, slope, forced release, slides re-arm, envelope to cutoff); the **Drum Kit** (8 pads, a starter kit synthesised by us, a picker over the kit, the library with slicing, and uploads, a "magic" processing recipe rendered by ffmpeg); the **Sample Synth** (any sample chromatic across the keys, same sync envelope, root-note detection); effects (EQ3, delay, compressor, look-ahead limiter, two reverbs) with a Track FX sheet and a Lite mixer with live meters; Quick plates and long-press menus; **the patch bay** (any source to any parameter through a converter derived from the target's spec: surface controls on the Macros tab, per-instrument macros, note velocity and pitch, track meters, song motion, LFO / envelope follower / random), and **Sounds** (presets that carry the track, factory and user).
+  - **Verified how:** 1,097 tests (goldens per module, determinism across chunk sizes, no-jump tests for every continuous parameter, contract tests for the command verbs and the bridge), typecheck, and headless-Chrome checks of every merged view at 412 × 900. The user's ears confirmed the crackle fix; the sound-design audition files wait in the phone's Download folder.
+  - **How it is built:** the main Claude session coordinates (contracts, briefs, review, tests, merges, docs); two Sonnet workers implement in git worktrees (A: engine and sound; B: app and UI). The architecture rule is **the song is the bus; the connections table is the patch bay** (see `CLAUDE.md`).
+  - **Next:** the guided Lyria prompt designer, the **forge** (an abstract Lyria take → recipe → a 1/16 grab window → a Sample Synth note), chopping a kit file into hits, then the drum step grid with finger drumming, piano roll, playlist, keys and export: the "first result" gate. The Lite Synth is being built now. Then PC day (Windows + WSL2, the Python stack, the FL Studio MCP experiment).
+- **Built so far for the synth:** `packages/synth/` (the pure core: schemas incl. `sound.ts` and `bay.ts`, commands with inverses, the engine with native units, the bay runtime, the transport, sing-to-notes, MIDI; server parts in `src/node/`), `packages/synth-dsp/` (Faust sources, a build that records imports, CPU, latency and licence per module, a licence scanner, audition scripts), `apps/web/src/pages/Synth/` (the tab), `apps/web/public/{wam,kits,sounds}/` (modules, the starter kit, factory Sounds), the server routes for songs, samples, Sounds and the agent bridge, the design sources in `docs/synth/design/`, and the reviews in `docs/synth/reviews/`.
 
 ## 3. Hard constraints (read before suggesting anything)
 
@@ -91,7 +86,7 @@ All paths are relative to the repository root unless they start with `~`.
 | `CLAUDE.md` | Working rules for AI agents in this repo (environment, commands, rules) |
 | `README.md` | Features, setup, CLI/MCP usage, presets |
 | `docs/synth/PLAN.md` | **The approved Synth plan:** user decisions, architecture, song model, module list, milestones M0–M12, risks, verification |
-| `LABS.md` | 19 findings from experiments: Lyria behaviour, safety filter, judge, RealTime, memory, **§18–19 engine spike** |
+| `LABS.md` | 34 findings: Lyria behaviour, safety filter, judge, RealTime, memory (§1–§17); the Synth engine, modules, the bridge, the patch bay and Sounds (§18–§34) |
 | `architecture.mmd` (+ `.svg`/`.png`) | How the packages, server, web app, cloud APIs, data folder and the parents repo connect |
 
 ### Synth research (the background to the plan)
