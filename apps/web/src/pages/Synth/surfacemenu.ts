@@ -12,6 +12,8 @@ export type SurfaceMenuAsk = {
   resize: () => void;
   cables: () => void;
   remove: () => void;
+  /** A shape tile: open its editor. */
+  edit?: () => void;
 };
 
 export function surfaceMenu(o: { controlId: string; ask: SurfaceMenuAsk; store?: SynthStore }): CtxItem[] {
@@ -22,6 +24,7 @@ export function surfaceMenu(o: { controlId: string; ask: SurfaceMenuAsk; store?:
   const name = nameOf(song.surface.controls, c);
   const cables = song.connections.filter((x) => (x.source.kind === "control" && x.source.ref === c.id) || (x.target.kind === "control" && x.target.ref === c.id)).length;
   const items: CtxItem[] = [
+    ...(c.type === "shape" && o.ask.edit !== undefined ? [{ id: "edit", label: "Edit shape", hint: "Paint its layers, set its length and clock", onSelect: o.ask.edit } as CtxItem] : []),
     { id: "rename", label: "Rename", hint: name, onSelect: o.ask.rename },
     {
       id: "colour",
@@ -38,7 +41,7 @@ export function surfaceMenu(o: { controlId: string; ask: SurfaceMenuAsk; store?:
     { id: "resize", label: "Resize", hint: `${c.w} wide, ${c.h} high`, onSelect: o.ask.resize },
   ];
   if (c.type === "pad") items.push({ id: "latch", label: "Latch", hint: c.latch ? "Stays on until tapped again" : "Springs back when you let go", pressed: c.latch, onSelect: () => store.getState().edit(`${name} latch`, [latchCommand(c.id, !c.latch)]) });
-  items.push({ id: "connections", label: "Connections…", hint: `${cables} ${cables === 1 ? "cable" : "cables"}`, onSelect: o.ask.cables });
+  if (c.type !== "shape") items.push({ id: "connections", label: "Connections…", hint: `${cables} ${cables === 1 ? "cable" : "cables"}`, onSelect: o.ask.cables });
   items.push({ id: "delete", label: "Delete", hint: cables > 0 ? `Also removes its ${cables} ${cables === 1 ? "cable" : "cables"}` : undefined, danger: true, onSelect: o.ask.remove });
   return items;
 }
