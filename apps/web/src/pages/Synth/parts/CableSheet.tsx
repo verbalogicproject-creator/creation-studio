@@ -11,11 +11,10 @@
 //
 // The target picker lists the SUGGESTED targets for the kind of source first (Quick knobs, sends, each effect's main knobs), then every
 // target by scope. "Crossfade two tracks" is a recipe that adds two cables (bay.ts crossfadeCommands).
-import type { Command, Connection, ConnectionSource, Song } from "@creation-studio/synth";
+import { CURVES, tempoPresets, type Command, type Connection, type ConnectionSource, type Song } from "@creation-studio/synth";
 import { useEffect, useMemo, useState } from "react";
 import { setTouched } from "../audio.ts";
 import { SCOPE_LABEL, addCable, connectionsFrom, crossfadeCommands, defaultReach, entryFor, insertNodesOf, offersCrossfade, optionGroups, reachCap, removeCable, setCable, sourceKey, sourceName, specForRow, targetCatalog, targetKey, type TargetEntry } from "../bay.ts";
-import { CURVES, tempoPresets } from "../connections.ts";
 import { Key } from "../controls/Key.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
@@ -32,7 +31,7 @@ import { EntryField } from "./ParamControl.tsx";
 
 const DEPTH_SPEC: ParamSpec = { min: 0, max: 100, unit: "%", default: 100, decimals: 0 };
 const SOURCE_SPEC: ParamSpec = { min: 0, max: 100, unit: "%", default: 0, decimals: 0 };
-const CURVE_LABEL = { linear: "Linear", exponential: "Exponential", logarithmic: "Logarithmic" } as const;
+const CURVE_LABEL: Record<string, string> = { linear: "Linear", exponential: "Exponential", logarithmic: "Logarithmic", hold: "Hold" };
 const SMOOTH: ModuleParam = { name: "smooth", address: "smooth", type: "slider", min: 0, max: 5000, default: 0, step: 1, unit: undefined, curve: "lin" };
 
 /** The model of a target's entry fields (units, taper, scale): the layout's item when it has one, else the descriptor's parameter. */

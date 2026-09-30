@@ -4,16 +4,15 @@
 //   migration     a macro's old targets (in the patch, with extras in the node's data) and a track's colour (in the node's
 //                 data) move to the table and to `Channel.colour`, once, in ONE envelope
 //   evaluation    every row whose source the PAGE owns (a surface control, an instrument macro) is applied through the one
-//                 converter (connections.ts); rows whose source the engine owns (note, meter, modulator, song) are shown but not
+//                 converter (packages/synth engine/convert.ts, the one library); rows whose source the engine owns (note, meter, modulator, song) are shown but not
 //                 evaluated here. The song stores values and cables, never the values the cables make (see params.ts paramValue)
 //   catalog       the targets a cable can go to, by scope, with the suggested ones first per kind of source
 //   commands      add, change, remove a cable (ONE command each, more where a macro must be written into the patch first),
 //                 refused with the validator's own sentence; the crossfade recipe; deleting a control takes its cables along
 //
-// UNIT SPACE, add and set, invert, depth and summing are as in connections.ts.
-import { applyCommands, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
+// UNIT SPACE, add and set, invert, depth and summing are as in convert.ts.
+import { MACRO_SPEC, applyCommands, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
 import { clamp01 } from "./controls/logic.ts";
-import { MACRO_SPEC, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Curve, type Connection as Conv, type ParamFacts } from "./connections.ts";
 import { COMP_MAIN_ITEMS, DELAY_ITEMS, EQ_GAIN_ITEMS, LIMITER_ITEMS, REVERB_ITEMS } from "./fxlayouts.ts";
 import { HOST_WRITTEN, LAYOUTS, NOTE_DRIVEN, humanize, type Item } from "./layouts.ts";
 import { ensureMacrosCommand, macrosOf } from "./macros.ts";
@@ -154,8 +153,7 @@ export function targetBase(song: Song, t: ConnectionTarget): number | undefined 
 
 // ---------- evaluation ----------
 
-const asCurve = (c: string): Curve => (c === "exponential" || c === "logarithmic" ? c : "linear");
-export const conv = (c: Connection): Conv => ({ min: c.min, max: c.max, curve: asCurve(c.curve), mode: c.mode, depth: c.depth, invert: c.invert });
+export const conv = (c: Connection): Converter => ({ min: c.min, max: c.max, curve: c.curve, mode: c.mode, depth: c.depth, invert: c.invert });
 
 /** Returns and the master are capped so a slider cannot blow up the whole mix: ±6 dB on levels, 20 % of the range otherwise (in unit space). */
 export function isReturnOrMaster(song: Song, t: ConnectionTarget): boolean {

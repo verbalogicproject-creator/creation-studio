@@ -2,7 +2,7 @@
 // a switch (threshold), a stepped parameter (snaps), pan (centre-based). Then modes, depth, invert, summing,
 // reach, chaining and cycles, and the tempo presets.
 import { describe, expect, it } from "vitest";
-import { CURVES, DEFAULT_CONNECTION, MACRO_SPEC, cycleMessage, fromUnit, reach, resolve, shapeCurve, sortConnections, specOf, tempoPresets, toUnit, wouldCycle, type Connection } from "./connections.ts";
+import { CURVES, DEFAULT_CONNECTION, MACRO_SPEC, cycleMessage, fromUnit, reach, resolve, shapeCurve, sortConnections, specOf, tempoPresets, toUnit, wouldCycle, type Converter as Connection } from "@creation-studio/synth";
 
 const conn = (over: Partial<Connection> = {}): Connection => ({ min: 0, max: 1, curve: "linear", ...DEFAULT_CONNECTION, ...over });
 const HZ = specOf({ min: 40, max: 8000, unit: "Hz", curve: "log", step: 1 });

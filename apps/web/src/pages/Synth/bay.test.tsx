@@ -7,7 +7,7 @@ import bassRaw from "../../../public/wam/psybass/descriptor.json?raw";
 import eqRaw from "../../../public/wam/eq3/descriptor.json?raw";
 import zitaRaw from "../../../public/wam/zita/descriptor.json?raw";
 import limiterRaw from "../../../public/wam/limiter/descriptor.json?raw";
-import { MACRO_SPEC, resolve, specOf } from "./connections.ts";
+import { MACRO_SPEC, resolve, specOf } from "@creation-studio/synth";
 import {
   addCable, bayParamTargets, cablesOn, capRow, commandsProblem, connectionsFrom, crossfadeCommands, evaluateBay, affectedTargets, migrationCommands, needsMigration, optionGroups, paramTargetsOf, reachCap, removeCable, setCable, sourceName, suggestedEntries, targetCatalog,
   type TargetEntry,

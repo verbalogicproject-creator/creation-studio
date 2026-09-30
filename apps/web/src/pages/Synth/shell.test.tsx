@@ -100,6 +100,7 @@ describe("the shell", () => {
   it("has the view navigation with seven views and Sing, the Rack current", () => {
     const m = shell();
     expect(VIEWS.map((v) => v.id)).toEqual(["rack", "playlist", "mixer", "roll", "drums", "patch", "mod"]);
+    expect(VIEWS.find((v) => v.id === "mod")!.label).toBe("Macros");
     for (const v of VIEWS) expect(m).toContain(`data-ctl="nav.${v.id}"`);
     expect(tagOf(m, "nav.rack")).toContain('aria-current="page"');
     expect(tagOf(m, "nav.playlist")).not.toContain("aria-current");
@@ -194,7 +195,7 @@ describe("the Rack", () => {
 
 describe("the views that aren't built yet", () => {
   it("each say in a sentence what will be there, with one key back to the Rack", () => {
-    for (const id of ["playlist", "mixer", "roll", "patch", "mod"] as const) {
+    for (const id of ["playlist", "mixer", "roll", "patch"] as const) {
       const m = html(<EmptyView id={id} onRack={() => undefined} />);
       expect(m).toContain(`data-ctl="view.${id}"`);
       expect(m).toContain("will");
