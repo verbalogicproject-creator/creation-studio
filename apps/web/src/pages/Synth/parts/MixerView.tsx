@@ -19,7 +19,8 @@ import { DELAY_SYNC_NAMES, LIMITER_NODE, busCommand, insertParamsCommand, master
 import { DELAY_ITEMS, DELAY_TIME_ITEM, LIMITER_ITEMS, REVERB_ITEMS, REVERB_MORE_ITEMS, controlsFor } from "../fxlayouts.ts";
 import { DIM_DB, setDim, setMono, useMonitor } from "../monitor.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
-import { VOLUME_DB, capOf, effectiveMute, instrumentLabel, paramValue } from "../params.ts";
+import { VOLUME_DB, effectiveMute, instrumentLabel, paramValue } from "../params.ts";
+import { channelCap } from "../tracks.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { Disclosure, FxKnob, MeterPlace } from "./FxControls.tsx";
 import { AddLiteEffects, TrackFxSheet } from "./TrackFxSheet.tsx";
@@ -35,7 +36,7 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
   const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
   const silenced = useSynth((s) => effectiveMute(s.song, channelId));
   if (channel === undefined) return null;
-  const cap = capOf(index);
+  const cap = channelCap(channel, index);
   return (
     <div className={`cs-strip${silenced ? " is-dim" : ""}`} data-ctl="mixer.strip" data-strip={channelId}>
       <div className="cs-strip__head">

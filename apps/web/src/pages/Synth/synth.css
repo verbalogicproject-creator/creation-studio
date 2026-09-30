@@ -572,3 +572,4 @@
 .cs-knob__m { font-style: normal; font-weight: 800; color: var(--cs-green-text); }
 .cs-conn__mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cs-conn__note { margin: 0; color: var(--cs-text-dim); font-size: 12px; line-height: 1.4; }
+.cs-row__id { display: flex; flex: 1 1 0; align-items: center; gap: 8px; min-width: 0; min-height: 50px; touch-action: pan-y; }

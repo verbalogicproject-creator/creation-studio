@@ -16,6 +16,7 @@ import { paramChoices } from "../macros.ts";
 import { buildPanel, type ControlModel, type PlateModel } from "../layouts.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
 import { capOf, headNode, instrumentLabel } from "../params.ts";
+import { channelCap } from "../tracks.ts";
 import { useSynth } from "../store.ts";
 import { EnvelopeEditor, useInstrumentParams } from "./EnvelopeEditor.tsx";
 import { MacroRow } from "./MacroRow.tsx";
@@ -115,7 +116,7 @@ export function InstrumentPanelView({ channelId, index, onBack, facts, failed }:
   const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
   const moduleId = channel === undefined ? undefined : headNode(channel)?.module.id;
   const panel = useMemo(() => (facts === undefined ? undefined : buildPanel(facts)), [facts]);
-  const cap = capOf(index);
+  const cap = channel === undefined ? capOf(index) : channelCap(channel, index);
 
   if (channel === undefined) {
     return (

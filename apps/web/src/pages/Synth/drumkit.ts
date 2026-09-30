@@ -144,3 +144,28 @@ export function padStatus(sample: PadSample | null, missing: readonly string[], 
   if (missing.includes(sample.asset.id)) return "missing";
   return muted ? "muted" : "ready";
 }
+
+/** The parameters every pad has (`pad1/tune` ... `pad1/choke`). */
+export const PAD_PARAM_NAMES = ["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke"] as const;
+
+/**
+ * Copy pad `from` to pad `to`: its sample (with recipe and parent) and its nine settings, as ONE command. A setting the
+ * source has not changed (no stored value) removes the target's stored value, so the copy sounds the same. undefined for the same pad or a pad out of range.
+ */
+export function copyPadCommand(song: Song, channelId: string, from: number, to: number): Command | undefined {
+  const channel = song.channels.find((c) => c.id === channelId);
+  const node = channel?.instrument?.nodes[0];
+  if (channel?.instrument === undefined || node === undefined || from === to || from < 1 || to < 1 || from > PAD_COUNT || to > PAD_COUNT) return undefined;
+  const instrument = structuredClone(channel.instrument);
+  const target = instrument.nodes[0]!;
+  const pads = padsOf(song, channelId).map((p) => (p === null ? null : structuredClone(p)));
+  pads[to - 1] = pads[from - 1] === null || pads[from - 1] === undefined ? null : structuredClone(pads[from - 1]!);
+  const params = { ...target.state.params };
+  for (const name of PAD_PARAM_NAMES) {
+    const v = node.state.params[padParam(from, name)];
+    if (v === undefined) delete params[padParam(to, name)];
+    else params[padParam(to, name)] = v;
+  }
+  target.state = { ...target.state, params, data: { ...target.state.data, pads } };
+  return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
+}

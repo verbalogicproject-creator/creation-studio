@@ -19,7 +19,11 @@ import { PAD_COUNT, padNote, padParam, padStatus, padsOf, selectPad, splitPadPar
 import { addDrumsCommands, lacksDrums } from "../fx.ts";
 import { buildPanel, padFacts, padLayout, type ControlModel } from "../layouts.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
-import { capOf, headNode, paramValue } from "../params.ts";
+import { headNode, paramValue } from "../params.ts";
+import { channelCap } from "../tracks.ts";
+import { ContextSheet } from "../controls/ContextSheet.tsx";
+import { isContextKey, useLongPress } from "../controls/longpress.ts";
+import { padMenu } from "../contextmenus.ts";
 import { ensureSample, useSamples } from "../samples.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
@@ -48,7 +52,8 @@ export function AddDrums({ ctl, force }: { ctl: string; force?: boolean }) {
 }
 
 /** One pad. Plays on pointer-down (touch and mouse) and on Space or Enter (a click with no pointer). */
-function Pad({ n, sample, status, selected, lit, cap, onPlay }: { n: number; sample: PadSample | null; status: keyof typeof STATUS_TEXT; selected: boolean; lit: boolean; cap: string; onPlay: (n: number, e?: PointerEvent<HTMLButtonElement>) => void }) {
+function Pad({ n, sample, status, selected, lit, cap, onPlay, onMenu }: { n: number; sample: PadSample | null; status: keyof typeof STATUS_TEXT; selected: boolean; lit: boolean; cap: string; onPlay: (n: number, e?: PointerEvent<HTMLButtonElement>) => void; onMenu: (n: number) => void }) {
+  const press = useLongPress(() => onMenu(n));
   const name = sample?.name ?? (sample === null ? `Pad ${n}` : sample.asset.id);
   const words = status === "ready" ? "" : `, ${status === "empty" ? "empty" : status === "missing" ? "sample missing" : "muted"}`;
   return (
@@ -61,6 +66,19 @@ function Pad({ n, sample, status, selected, lit, cap, onPlay }: { n: number; sam
       onPointerDown={(e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         onPlay(n, e);
+        press.handlers.onPointerDown(e);
+      }}
+      onPointerMove={press.handlers.onPointerMove}
+      onPointerUp={press.handlers.onPointerUp}
+      onPointerCancel={press.handlers.onPointerCancel}
+      onPointerLeave={press.handlers.onPointerLeave}
+      onContextMenu={press.handlers.onContextMenu}
+      onKeyDown={(e) => {
+        // The context-menu key or Shift+F10 on a focused pad opens the same menu.
+        if (isContextKey(e)) {
+          e.preventDefault();
+          onMenu(n);
+        }
       }}
       onClick={(e) => {
         // A click with no pointer behind it is the keyboard: Space or Enter.
@@ -88,9 +106,10 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
   const [lit, setLit] = useState<number | undefined>(undefined);
   const [picking, setPicking] = useState(false);
   const [magic, setMagic] = useState(false);
+  const [menuPad, setMenuPad] = useState<number | undefined>(undefined);
   const timer = useRef(0);
   const pads = useMemo(() => padsOf(song, channelId), [song, channelId]);
-  const cap = capOf(index);
+  const cap = channel === undefined ? "red" : channelCap(channel, index);
   const ids = pads.map((p) => p?.asset.id ?? "").join("|");
   // Measure every pad's sample once (its waveform, and whether it can be had at all).
   useEffect(() => {
@@ -151,7 +170,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
         )}
         <div className="cs-pads" role="group" aria-label="Pads">
           {pads.map((p, i) => (
-            <Pad key={i} n={i + 1} sample={p} status={padStatus(p, missing, muted.includes(i + 1))} selected={selected === i + 1} lit={lit === i + 1} cap={cap} onPlay={play} />
+            <Pad key={i} n={i + 1} sample={p} status={padStatus(p, missing, muted.includes(i + 1))} selected={selected === i + 1} lit={lit === i + 1} cap={cap} onPlay={play} onMenu={(n) => { selectPad(n); setMenuPad(n); }} />
           ))}
         </div>
 
@@ -210,6 +229,30 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
           )}
         </section>
       </div>
+      <ContextSheet
+        open={menuPad !== undefined}
+        onClose={() => setMenuPad(undefined)}
+        ctl="pad.menu"
+        title={menuPad === undefined ? "Pad" : `Pad ${menuPad}`}
+        subtitle={menuPad === undefined ? undefined : (pads[menuPad - 1]?.name ?? "empty")}
+        items={
+          menuPad === undefined
+            ? []
+            : padMenu({
+                channelId,
+                pad: menuPad,
+                muted: muted.includes(menuPad),
+                chokeValue: Math.round(paramValue(song, { kind: "instrument", channel: channelId, param: padParam(menuPad, "choke") }) ?? 0),
+                onChangeSample: () => setPicking(true),
+                onMagic: () => setMagic(true),
+                onMute: () => {
+                  togglePadMute(menuPad);
+                  const param = padParam(menuPad, "level");
+                  liveParam({ kind: "instrument", channel: channelId, param }, paramValue(synthStore.getState().song, { kind: "instrument", channel: channelId, param }) ?? 0);
+                },
+              })
+        }
+      />
       <MagicSheet open={magic} onClose={() => setMagic(false)} channelId={channelId} pad={selected} />
       <SamplePicker open={picking} onClose={() => setPicking(false)} channelId={channelId} pad={selected} />
     </section>

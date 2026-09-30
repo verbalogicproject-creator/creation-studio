@@ -5,6 +5,8 @@ import { formatParam } from "./controls/logic.ts";
 import type { CtxItem } from "./controls/ContextSheet.tsx";
 import { toggleFineMode, useFineMode } from "./controls/fine.ts";
 import type { ControlModel } from "./layouts.ts";
+import { PAD_COUNT, copyPadCommand, padParam, padsOf, setPadCommand } from "./drumkit.ts";
+import { PALETTE, channelCap, colourProblem, deleteTrackProblem, duplicateTrackCommand, setColourCommand } from "./tracks.ts";
 import { MACRO_COUNT, addTargetCommand, connectionsOn, macrosOf } from "./macros.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
@@ -112,5 +114,95 @@ export function faderMenu(o: { spec: { default: number }; shown: number; format:
     fineItem(),
     { id: "type", label: "Type a value", hint: "Open the number entry", onSelect: o.openEntry },
     automationItem(),
+  ];
+}
+
+// ---------- a pad ----------
+
+/** Change sample, Add the magic, Choke none/A/B, Mute, Copy to pad…, Clear pad. Each command item is ONE command. */
+export function padMenu(o: { channelId: string; pad: number; muted: boolean; chokeValue: number; onChangeSample: () => void; onMagic: () => void; onMute: () => void; store?: SynthStore }): CtxItem[] {
+  const store = o.store ?? synthStore;
+  const song = store.getState().song;
+  const sample = padsOf(song, o.channelId)[o.pad - 1] ?? null;
+  const setChoke = (v: number) => () => store.getState().setInstrumentParam(o.channelId, padParam(o.pad, "choke"), v);
+  return [
+    { id: "change", label: "Change sample", hint: "Choose another sound for this pad", onSelect: o.onChangeSample },
+    { id: "magic", label: "Add the magic", hint: "Reverse, pitch, stretch, filter, effects", disabled: sample === null, reason: sample === null ? "Choose a sample first" : undefined, onSelect: o.onMagic },
+    { id: "choke0", label: "Choke: none", pressed: o.chokeValue === 0, onSelect: setChoke(0) },
+    { id: "choke1", label: "Choke: group A", hint: "Pads in the same group cut each other", pressed: o.chokeValue === 1, onSelect: setChoke(1) },
+    { id: "choke2", label: "Choke: group B", pressed: o.chokeValue === 2, onSelect: setChoke(2) },
+    { id: "mute", label: o.muted ? "Unmute" : "Mute", hint: "For listening only: not saved in the song", pressed: o.muted, onSelect: o.onMute },
+    {
+      id: "copy",
+      label: "Copy to pad",
+      hint: "The sample and its settings",
+      disabled: sample === null,
+      reason: sample === null ? "This pad is empty" : undefined,
+      children: Array.from({ length: PAD_COUNT }, (_, i) => i + 1)
+        .filter((n) => n !== o.pad)
+        .map((n): CtxItem => ({
+          id: `copy${n}`,
+          label: `Pad ${n}`,
+          hint: padsOf(song, o.channelId)[n - 1]?.name ?? "empty, will be replaced",
+          onSelect: () => {
+            const cmd = copyPadCommand(store.getState().song, o.channelId, o.pad, n);
+            if (cmd !== undefined) store.getState().edit(`Copy pad ${o.pad} to pad ${n}`, [cmd]);
+          },
+        })),
+    },
+    {
+      id: "clear",
+      label: "Clear pad",
+      danger: true,
+      hint: "Takes the sample off (undo brings it back)",
+      disabled: sample === null,
+      reason: sample === null ? "This pad is empty" : undefined,
+      onSelect: () => {
+        const cmd = setPadCommand(store.getState().song, o.channelId, o.pad, null);
+        if (cmd !== undefined) store.getState().edit(`Clear pad ${o.pad}`, [cmd]);
+      },
+    },
+  ];
+}
+
+// ---------- a Rack row ----------
+
+/** Rename, Colour, Duplicate track, Delete track (asks first), Freeze (On PC). */
+export function rowMenu(o: { channelId: string; onRename: () => void; onDelete: () => void; store?: SynthStore }): CtxItem[] {
+  const store = o.store ?? synthStore;
+  const song = store.getState().song;
+  const index = song.channels.findIndex((c) => c.id === o.channelId);
+  const channel = song.channels[index];
+  const colourWhy = colourProblem(song, o.channelId);
+  const deleteWhy = deleteTrackProblem(song, o.channelId);
+  const current = channel === undefined ? undefined : channelCap(channel, index);
+  return [
+    { id: "rename", label: "Rename", hint: channel?.name, onSelect: o.onRename },
+    {
+      id: "colour",
+      label: "Colour",
+      disabled: colourWhy !== undefined,
+      reason: colourWhy,
+      children: PALETTE.map((p): CtxItem => ({
+        id: `colour-${p.id}`,
+        label: p.label,
+        pressed: current === p.id,
+        onSelect: () => {
+          const cmd = setColourCommand(store.getState().song, o.channelId, p.id);
+          if (cmd !== undefined) store.getState().edit(`${channel?.name ?? o.channelId} colour ${p.label}`, [cmd]);
+        },
+      })),
+    },
+    {
+      id: "duplicate",
+      label: "Duplicate track",
+      hint: "With its sound, effects and sends. The notes are not copied",
+      onSelect: () => {
+        const cmd = duplicateTrackCommand(store.getState().song, o.channelId);
+        if (cmd !== undefined) store.getState().edit(`Duplicate ${channel?.name ?? o.channelId}`, [cmd]);
+      },
+    },
+    { id: "delete", label: "Delete track", danger: true, hint: "Asks first; undo brings it back", disabled: deleteWhy !== undefined, reason: deleteWhy, onSelect: o.onDelete },
+    { id: "freeze", label: "Freeze", disabled: true, reason: "Turning a track into audio is in the Full version", chip: "On PC" },
   ];
 }
