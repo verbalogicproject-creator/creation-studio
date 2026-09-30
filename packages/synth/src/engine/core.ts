@@ -193,7 +193,7 @@ export class EngineCore {
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
     }
-    if (program.bay?.rows.length) this.bay = new BayRuntime(program.bay, sampleRate);
+    if (program.bay && (program.bay.rows.length > 0 || (program.bay.modulators?.length ?? 0) > 0)) this.bay = new BayRuntime(program.bay, sampleRate);
   }
 
   /** Patch-bay counters (evaluations, ticks) for tests and diagnostics; undefined without rows. */
@@ -215,8 +215,11 @@ export class EngineCore {
    * the module left at the end of the last rendered block. undefined when the unit or the name is unknown.
    */
   readParam(key: string, name: string, voice = 0): number | undefined {
-    const u = this.faust.get(key), i = u?.idx[name], dsp = u?.dsps[voice];
-    return i === undefined || dsp === undefined ? undefined : this.fx[u!.type]!.getParamValue(dsp, i);
+    const u = this.faust.get(key);
+    // A modulator (LFO, envelope follower, random) of the patch bay has one meter, `value` (0..1), as of the last block edge.
+    if (!u) return name === "value" ? this.bay?.modulatorValue(key) : undefined;
+    const i = u.idx[name], dsp = u.dsps[voice];
+    return i === undefined || dsp === undefined ? undefined : this.fx[u.type]!.getParamValue(dsp, i);
   }
 
   /** Queue events. Order is stable: by frame, then by arrival. */
@@ -254,6 +257,8 @@ export class EngineCore {
 
   private apply(ev: Queued, frame: number) {
     this.stats.events++;
+    // A parameter of a modulator node belongs to the bay's runtime.
+    if (this.bay && ev.param !== undefined && ev.value !== undefined && this.bay.modulatorParam(ev.key, ev.param, ev.value)) return;
     // A parameter the bay cables is a new BASE: what is applied is the modulated value.
     if (this.bay && ev.param !== undefined && ev.value !== undefined && !ev.bay) {
       const m = this.bay.base(ev.key, ev.param, ev.value);
@@ -283,7 +288,7 @@ export class EngineCore {
       if (ev.param) return ev.value === undefined ? undefined : sy.synth.setParam(ev.param, ev.value);
       if (!ev.midi) return;
       const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
-      if (type === 0x90 && b > 0) { sy.synth.noteOn(a, b, !!ev.slide); this.bayNote(ev.key, a, b, frame); }
+      if (type === 0x90 && b > 0) { sy.synth.noteOn(a, b, !!ev.slide); this.bayNote(ev.key, a, b, frame, undefined, undefined, !!ev.slide); }
       else if (type === 0x80 || type === 0x90) sy.synth.noteOff(a);
       else if (type === 0xb0 && (a === 120 || a === 123)) sy.synth.panic(a === 120);
       return;
@@ -300,7 +305,7 @@ export class EngineCore {
     if (!ev.midi || u.kind !== "instrument") return;
     const [st = 0, a = 0, b = 0] = ev.midi;
     const type = st & 0xf0;
-    if (type === 0x90 && b > 0) return ev.slide && this.slideTo(u, a, b) ? undefined : this.noteOn(u, a, b, frame, ev.seq);
+    if (type === 0x90 && b > 0) return ev.slide && this.slideTo(u, a, b, frame) ? undefined : this.noteOn(u, a, b, frame, ev.seq);
     if (type === 0x80 || type === 0x90) return this.noteOff(u, a, frame);
     if (type === 0xb0 && (a === 120 || a === 123)) return this.panic(u, a === 120);
     // Pitch bend, aftertouch, other controllers: not used by the current modules.
@@ -310,9 +315,9 @@ export class EngineCore {
    * The patch bay's note sources: the new note's velocity and pitch go into the targets they cable. A parameter of the
    * unit itself goes to the voice that takes the note (`dsp`'s instance); anything else at the note's frame.
    */
-  private bayNote(key: string, note: number, vel: number, frame: number, u?: FaustUnit, dsp?: number) {
+  private bayNote(key: string, note: number, vel: number, frame: number, u?: FaustUnit, dsp?: number, legato = false) {
     if (!this.bay) return;
-    for (const o of this.bay.noteOn(key, note, vel)) {
+    for (const o of this.bay.noteOn(key, note, vel, frame, legato)) {
       const i = u && dsp !== undefined && o.key === u.key ? u.idx[o.param] : undefined;
       if (i !== undefined) this.fx[u!.type]!.setParamValue(dsp!, i, o.value);
       else this.applyBay(o, frame);
@@ -343,14 +348,14 @@ export class EngineCore {
    * then plays an ordinary note). The voice keeps its start time and generation, so a pending retrigger
    * for an earlier use of it still cannot reach it, and the note-off of `note` finds it.
    */
-  private slideTo(u: FaustUnit, note: number, vel: number): boolean {
+  private slideTo(u: FaustUnit, note: number, vel: number, frame: number): boolean {
     let pick = -1;
     u.voices.forEach((s, k) => { if (s.gate && (pick < 0 || s.on >= u.voices[pick]!.on)) pick = k; });
     if (pick < 0) return false;
     const x = this.fx[u.type]!, dsp = u.dsps[pick]!;
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
-    this.bayNote(u.key, note, vel, 0, u, dsp);
+    this.bayNote(u.key, note, vel, frame, u, dsp, true);
     // A module that has a `retrig` parameter (a counter) is told a slide landed: it can re-arm a
     // tempo-locked envelope timer without a gate edge. Modules without it are untouched.
     if (u.idx.retrig !== undefined) x.setParamValue(dsp, u.idx.retrig, (x.getParamValue(dsp, u.idx.retrig) + 1) % RETRIG_WRAP);

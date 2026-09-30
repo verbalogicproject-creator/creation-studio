@@ -41,7 +41,7 @@ export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
     const dir = path.join(wamDir, t);
     const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
     // A native module (the Drum Kit) has no binary: its code is the engine's sampler source.
-    const code = desc.native ? fileURLToPath(new URL("../engine/sampler.ts", import.meta.url)) : path.join(dir, desc.sharedModule);
+    const code = desc.native ? fileURLToPath(new URL(desc.native === "modulator" ? "../engine/modulators.ts" : "../engine/sampler.ts", import.meta.url)) : path.join(dir, desc.sharedModule);
     const wasm = createHash("sha256").update(fs.readFileSync(code)).digest("hex").slice(0, 16);
     return [t, `${desc.version}:${wasm}`];
   }));

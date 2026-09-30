@@ -64,3 +64,29 @@ describe("samplesynth descriptor.json", () => {
     expect(s.cpu.runs.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+import { MOD_PARAMS, MOD_TYPES } from "../../synth/src/engine/modulators.ts";
+describe("modulator descriptors (lfo, envfollow, random)", () => {
+  for (const type of MOD_TYPES) {
+    const m = JSON.parse(fs.readFileSync(path.join(wamDir, type, "descriptor.json"), "utf8"));
+    it(`${type}: native, no audio, parameters and ranges as the engine table, a measured cost per instance`, () => {
+      expect(m.native).toBe("modulator");
+      expect(m.modulator).toBe(type);
+      expect(m.hasAudioOutput).toBe(false);
+      expect(m.isInstrument).toBe(false);
+      expect(fs.readdirSync(path.join(wamDir, type))).toEqual(["descriptor.json"]);
+      expect(m.parameters.map((p: { address: string }) => p.address)).toEqual(Object.keys(MOD_PARAMS[type]));
+      for (const p of m.parameters) {
+        const s = (MOD_PARAMS[type] as Record<string, { min: number; max: number; def: number }>)[p.address]!;
+        expect(p).toMatchObject({ min: s.min, max: s.max, default: s.def });
+        expect(p.default).toBeGreaterThanOrEqual(p.min);
+        expect(p.default).toBeLessThanOrEqual(p.max);
+      }
+      expect(m.licence).toBe("LicenseRef-Creation-Studio-Original");
+      expect(m.cpu.per).toBe("instance");
+      expect(m.cpu.percentOfCore).toBeGreaterThan(0);
+      expect(m.cpu.percentOfCore).toBeLessThan(1);
+      expect(m.cpu.runs.length).toBeGreaterThanOrEqual(3);
+    });
+  }
+});

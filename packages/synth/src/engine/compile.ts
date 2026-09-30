@@ -8,13 +8,14 @@ import type { Channel, Song } from "../schema/song.ts";
 import type { BayPlan, BayRowPlan, BaySource, BayTargetPlan } from "./bay.ts";
 import type { Converter, ParamFacts } from "./convert.ts";
 import type { Program, Unit } from "./core.ts";
+import { isModType, seedOf, type ModPlan } from "./modulators.ts";
 import { synthData } from "./samplesynth.ts";
 
 /** What the compiler needs to know about a module type (from its descriptor and Faust metadata). */
 export type ModuleInfo = {
   type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number;
   /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts), "samplesynth" the Sample Synth (samplesynth.ts). */
-  native?: "sampler" | "samplesynth";
+  native?: "sampler" | "samplesynth" | "modulator";
   /** The module's controllable parameters (no bargraphs) with their ranges: what a patch-bay cable needs to convert into the parameter's units. */
   params?: ModuleParam[];
 };
@@ -52,6 +53,9 @@ export function sampleAssets(song: Song): string[] {
   return [...ids];
 }
 
+/** A modulator node (LFO, envelope follower, random): no audio, a source of the patch bay (modulators.ts). */
+const isModulator = (modules: Map<string, ModuleInfo>, moduleId: string) => modules.get(moduleId)?.native === "modulator" && isModType(moduleId);
+
 export type Compiled = {
   program: Omit<Program, "modules">;
   types: string[];
@@ -74,11 +78,28 @@ const COMP_TYPES = new Set(["comp", "limiter"]);
  */
 function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string, number>>, channels: Compiled["channels"], modules: Map<string, ModuleInfo>): BayPlan | undefined {
   const rows: BayRowPlan[] = [];
+  const modulators: ModPlan[] = [];
   const targets = new Map<string, BayTargetPlan>();
   const unitByKey = new Map<string, Unit>();
   for (const u of units) if ("key" in u) unitByKey.set(u.key, u);
   const typeOf = (u: Unit | undefined) => (u && "type" in u ? u.type : undefined);
   const channelOf = (id: string) => song.channels.find((c) => c.id === id);
+  // The modulator nodes of the instrument patches (a bypassed one is as good as absent). Their parameters are engine parameters
+  // of the unit `${channel}/${node}`: value changes like any other, no rebuild.
+  for (const ch of song.channels) {
+    for (const n of ch.instrument?.nodes ?? []) {
+      if (n.bypass || !isModulator(modules, n.module.id) || !channels[ch.id]) continue;
+      const key = `${ch.id}/${n.id}`, type = n.module.id as ModPlan["type"];
+      const from = typeof n.state.data?.source_channel === "string" ? (n.state.data.source_channel as string) : ch.id;
+      params[key] = { ...n.state.params };
+      modulators.push({
+        key, type, seed: seedOf(`${song.seed}:${key}`), params: { ...n.state.params },
+        ...(channels[ch.id]!.instrument ? { instrument: channels[ch.id]!.instrument } : {}),
+        ...(type === "envfollow" ? { strip: (channels[from] ?? channels[ch.id]!).strip } : {}),
+      });
+    }
+  }
+  const modKeys = new Set(modulators.map((m) => m.key));
   for (const c of song.connections) {
     // Source.
     const s = c.source;
@@ -91,6 +112,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
         if (node) source = { kind: "reduction", unit: `${s.channel}/${node.id}` };
       }
     } else if (s.kind === "song") source = { kind: "song", ref: s.ref, ...(s.every === undefined ? {} : { every: s.every }) };
+    else if (s.kind === "modulator") { if (modKeys.has(`${s.channel}/${s.ref}`)) source = { kind: "modulator", key: `${s.channel}/${s.ref}` }; }
     if (!source) continue;
     // Target.
     const t = c.target;
@@ -116,8 +138,8 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     const conv: Converter = { min: c.min, max: c.max, curve: c.curve, mode: c.mode, depth: c.depth, invert: c.invert };
     rows.push({ id: c.id, source, target: target.id, c: conv, smoothMs: c.smoothMs, on: c.on });
   }
-  if (rows.length === 0) return undefined;
-  return { targets: [...targets.values()], rows, song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
+  if (rows.length === 0 && modulators.length === 0) return undefined;
+  return { targets: [...targets.values()], rows, ...(modulators.length ? { modulators } : {}), song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
 }
 
 export class CompileError extends Error {}
@@ -145,6 +167,7 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
     const byId = new Map(patch.nodes.map((n) => [n.id, n]));
     for (const id of executionOrder(patch)) {
       const node = byId.get(id)!;
+      if (isModulator(modules, node.module.id)) continue;
       const m = info(node.module.id);
       if (m.instrument) throw new CompileError(`${owner}: ${node.module.id} is an instrument, not an effect.`);
       if (node.bypass) continue;
@@ -184,8 +207,8 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
     let instrumentKey: string | undefined;
     let latency = 0;
     let at = src;
-    if (c.kind === "instrument" && c.instrument?.nodes.length) {
-      const nodes = executionOrder(c.instrument).map((id) => c.instrument!.nodes.find((n) => n.id === id)!);
+    if (c.kind === "instrument" && c.instrument?.nodes.some((n) => !isModulator(modules, n.module.id))) {
+      const nodes = executionOrder(c.instrument).map((id) => c.instrument!.nodes.find((n) => n.id === id)!).filter((n) => !isModulator(modules, n.module.id));
       const head = nodes[0]!, m = info(head.module.id);
       if (!m.instrument) throw new CompileError(`Channel ${c.id}: ${head.module.id} is not an instrument.`);
       instrumentKey = `${c.id}/${head.id}`;
@@ -292,6 +315,8 @@ export function structureKey(c: Compiled): string {
     // The patch bay's wiring: which rows exist, from where to where. Their converters are values (`bayChanged`).
     bay: c.program.bay?.rows.map((r) => [r.id, r.source, r.target]),
     bayTargets: c.program.bay?.targets.map((t) => [t.id, t.spec]),
+    // The modulators: which nodes, of what type, wired to which instrument and strip, with which seed (their parameters are values).
+    bayMods: c.program.bay?.modulators?.map((m) => [m.key, m.type, m.instrument, m.strip, m.seed]),
   });
 }
 
