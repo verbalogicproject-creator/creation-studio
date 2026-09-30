@@ -325,3 +325,12 @@ The a4 (tempo-locked bass), a5 (Sample Synth), kit (starter drums) and earlier k
 - **Converter curves `gain` and `equal-power`:** on a dB "set" target `gain` is linear in amplitude and a −96 dB end reaches silence; `equal-power` is sin(u·π/2) and its inverted twin is the cos half: two cables sum to constant power within 0.1 dB, −3 dB at the middle. The schema's `Curve` enum now has both; the cable editor offers all five.
 - **Audition files:** `packages/synth-dsp/auditions/a3c/` (an off-beat chord stab, a lead with vibrato, a pad with a slow filter LFO; dry and through the delay).
 
+## 37. The guided prompt designer (task B6-designer, 2026-10-01)
+
+- **Four sound types as pure data** (`packages/prompt/src/designer.ts`): abstract sequence for the Forge (no tempo, no key, "free of any steady pulse", drums and melody kept out), texture or pad (a key, no tempo), riser/impact/SFX (bars at the song's tempo), lead phrase or loop (tempo and key). Every combination of the chips lints clean on the clip model and on Lyria 3.5 (108 + 360 + 120 + 192 combinations) with no filter words.
+- **No spend without the click, provably:** `api.generate` is reached from one function only; a press before the price is known, with a lint error, mid-run or with nothing picked does nothing; above `STUDIO_CONFIRM_USD` the press only opens the confirm sheet. Tests drive every question of every type and count zero generate calls. The Chrome check saw the prompt and the price ("Generate · $0.04") and zero generate requests.
+- **`renderPrompt` and `lint` moved to `packages/prompt/src/render.ts`** (pure, browser-safe); `bpm: 0` and `key: ""` mean "none".
+- **After a generation:** the take's measured BPM, key and loudness (DSP values from the asset record) are shown beside the prompt with the note that they come from analysis, not the model; "Use as audio track" adds a channel, an audio pattern, a lane and a block in one envelope (silent until the audio player, task A5); "Save as Sound" makes a `samplesynth` Sound from the take (WAV, `rootOf`); export as mp3 (`web`) or wav (`master`) to `~/creation-studio-exports`.
+- **Length is aspirational:** the designer says per model what will really happen (Clip always makes 30 s, LABS §4).
+- **The Chrome check of the day:** the Sound sheet opens first on the bass (7 bass Sounds), Load "Rolling (link)" sets the cutoff to 250 Hz with the chip reading the name; the Macros tab adds a slider whose keyboard moves commit; the designer builds an abstract prompt with the price and no spend.
+
