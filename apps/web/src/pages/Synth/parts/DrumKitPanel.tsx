@@ -23,6 +23,7 @@ import { capOf, headNode, paramValue } from "../params.ts";
 import { ensureSample, useSamples } from "../samples.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
+import { SamplePicker } from "./SamplePicker.tsx";
 import { WavePreview } from "./WavePreview.tsx";
 
 const LAMP_MS = 150;
@@ -81,6 +82,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
   const missing = useSamples((s) => s.missing);
   const info = useSamples((s) => s.info);
   const [lit, setLit] = useState<number | undefined>(undefined);
+  const [picking, setPicking] = useState(false);
   const timer = useRef(0);
   const pads = useMemo(() => padsOf(song, channelId), [song, channelId]);
   const cap = capOf(index);
@@ -110,6 +112,8 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
       if (r.height > 0) velocity = Math.round(60 + 67 * (1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))));
     }
     void auditionNote(channelId, padNote(n), velocity);
+    // An empty pad, or one whose sample is gone, asks for a sound.
+    if (pads[n - 1] === null || missing.includes(pads[n - 1]!.asset.id)) setPicking(true);
   };
 
   const sample = pads[selected - 1] ?? null;
@@ -151,6 +155,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
             <Tape size="s">
               Pad {selected} · {sample?.name ?? "empty"}
             </Tape>
+            <Key ctl="drums.change" variant="ghost" label="Change sample" ariaLabel={`Change the sample of pad ${selected}`} onClick={() => setPicking(true)} />
             <Key ctl="drums.mute" toggle tone="yellow" on={isMuted} label="Mute" ariaLabel={`Mute pad ${selected} for listening`} title="Listening only: not saved in the song" onClick={() => {
               togglePadMute(selected);
               const param = padParam(selected, "level");
@@ -196,6 +201,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
           )}
         </section>
       </div>
+      <SamplePicker open={picking} onClose={() => setPicking(false)} channelId={channelId} pad={selected} />
     </section>
   );
 }
