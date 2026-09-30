@@ -23,6 +23,7 @@ import { capOf, headNode, paramValue } from "../params.ts";
 import { ensureSample, useSamples } from "../samples.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
+import { MagicSheet } from "./MagicSheet.tsx";
 import { SamplePicker } from "./SamplePicker.tsx";
 import { WavePreview } from "./WavePreview.tsx";
 
@@ -83,6 +84,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
   const info = useSamples((s) => s.info);
   const [lit, setLit] = useState<number | undefined>(undefined);
   const [picking, setPicking] = useState(false);
+  const [magic, setMagic] = useState(false);
   const timer = useRef(0);
   const pads = useMemo(() => padsOf(song, channelId), [song, channelId]);
   const cap = capOf(index);
@@ -156,6 +158,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
               Pad {selected} · {sample?.name ?? "empty"}
             </Tape>
             <Key ctl="drums.change" variant="ghost" label="Change sample" ariaLabel={`Change the sample of pad ${selected}`} onClick={() => setPicking(true)} />
+            <Key ctl="drums.magic" variant="ghost" label="Add the magic" ariaLabel={`Add the magic to pad ${selected}: process its sound`} disabled={sample === null} title={sample === null ? "Choose a sample first" : undefined} onClick={() => setMagic(true)} />
             <Key ctl="drums.mute" toggle tone="yellow" on={isMuted} label="Mute" ariaLabel={`Mute pad ${selected} for listening`} title="Listening only: not saved in the song" onClick={() => {
               togglePadMute(selected);
               const param = padParam(selected, "level");
@@ -201,6 +204,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
           )}
         </section>
       </div>
+      <MagicSheet open={magic} onClose={() => setMagic(false)} channelId={channelId} pad={selected} />
       <SamplePicker open={picking} onClose={() => setPicking(false)} channelId={channelId} pad={selected} />
     </section>
   );

@@ -525,3 +525,14 @@
 .cs-srow__pick .cs-mini-wave { grid-area: wave; }
 .cs-srow > .cs-key:last-child { grid-column: 2 / -1; justify-self: end; }
 .cs-mini-wave { background: var(--cs-well); border-radius: 3px; stroke: var(--cs-amber); stroke-width: 1.4; }
+
+/* ---------- magic sheet ---------- */
+
+.cs-magic { display: grid; gap: 10px; }
+.cs-magic__steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cs-magic__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cs-magic__keys { display: flex; gap: 4px; }
+.cs-magic__fx, .cs-magic__menu { flex-wrap: wrap; }
+.cs-magic__add { display: grid; gap: 6px; }
+.cs-magic__foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-magic__audio { width: 100%; }
