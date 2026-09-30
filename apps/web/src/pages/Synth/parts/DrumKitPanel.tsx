@@ -23,6 +23,7 @@ import { capOf, headNode, paramValue } from "../params.ts";
 import { ensureSample, useSamples } from "../samples.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
+import { QuickPlate } from "./InstrumentPanel.tsx";
 import { MagicSheet } from "./MagicSheet.tsx";
 import { SamplePicker } from "./SamplePicker.tsx";
 import { WavePreview } from "./WavePreview.tsx";
@@ -151,6 +152,8 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
             <Pad key={i} n={i + 1} sample={p} status={padStatus(p, missing, muted.includes(i + 1))} selected={selected === i + 1} lit={lit === i + 1} cap={cap} onPlay={play} />
           ))}
         </div>
+
+        {model !== undefined && <QuickPlate channelId={channelId} controls={model.quick} cap={cap} ctlPrefix="drums.quick" />}
 
         <section className="cs-plate cs-pl cs-pl--wide" data-ctl="drums.selected" aria-label={`Pad ${selected}`}>
           <header className="cs-pl__head">

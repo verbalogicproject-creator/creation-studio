@@ -60,7 +60,12 @@ export type PlateDef = {
   link?: PlateLink;
 };
 
-export type LayoutMap = { module: string; plates: PlateDef[] };
+/**
+ * `quick` is the Quick plate: the few knobs that matter most, shown at the top of the panel. A Quick knob is the same
+ * target as its home knob on the full plates (both are live), so this list only says which parameters, under which
+ * label. A later module needs only its list.
+ */
+export type LayoutMap = { module: string; plates: PlateDef[]; quick?: Item[] };
 
 /** Parameters the notes drive (pitch, velocity, gate): not something to turn, so they get no control at all. */
 export const NOTE_DRIVEN: readonly string[] = ["gate", "gain", "freq"];
@@ -69,6 +74,7 @@ export const HOST_WRITTEN: readonly string[] = ["bpm", "retrig"];
 
 export const KICK_LAYOUT: LayoutMap = {
   module: "kick",
+  quick: [{ param: "tune", label: "Tune", note: "show" }, { param: "decay", label: "Decay" }, { param: "click", label: "Click", percent: true }, { param: "drive", label: "Drive", unit: "×" }],
   plates: [
     {
       id: "pitch",
@@ -109,6 +115,14 @@ export const KICK_LAYOUT: LayoutMap = {
 
 export const PSYBASS_LAYOUT: LayoutMap = {
   module: "psybass",
+  quick: [
+    { param: "cutoff", label: "Cutoff", note: "accept" },
+    { param: "reso", label: "Resonance", percent: true },
+    { param: "drive", label: "Drive", percent: true },
+    { param: "hold", label: "Hold" },
+    { param: "sync_decay", label: "Slope", percent: true },
+    { param: "sub", label: "Sub", percent: true },
+  ],
   plates: [
     {
       id: "osc",
@@ -155,6 +169,7 @@ export function padLayout(pad: number): LayoutMap {
   const p = (name: string) => `pad${pad}/${name}`;
   return {
     module: "drumkit",
+    quick: [{ param: p("level"), label: "Level" }, { param: p("tune"), label: "Tune" }, { param: p("decay"), label: "Decay" }, { param: p("cutoff"), label: "Filter" }],
     plates: [
       { id: "sound", title: "Sound", items: [{ param: p("tune"), label: "Tune" }, { param: p("decay"), label: "Decay" }, { param: p("cutoff"), label: "Filter" }, { param: p("level"), label: "Level" }, { param: p("pan"), label: "Pan", percent: true }] },
       { id: "region", title: "Region", items: [{ param: p("start"), label: "Start", percent: true }, { param: p("end"), label: "End", percent: true }] },
@@ -204,7 +219,7 @@ export type PlateModel = {
   link?: PlateLink;
 };
 
-export type PanelModel = { module: string; plates: PlateModel[]; /** True when the last plate is "More". */ hasMore: boolean };
+export type PanelModel = { module: string; plates: PlateModel[]; /** True when the last plate is "More". */ hasMore: boolean; /** The Quick plate's controls (empty when the layout has none). */ quick: ControlModel[] };
 
 /** "pulse_width" → "Pulse width". */
 export function humanize(name: string): string {
@@ -311,7 +326,12 @@ export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = L
 
   const more = [...params.values()].filter((p) => !placed.has(p.name));
   if (more.length > 0) plates.push({ id: "more", title: "More", controls: more.map((p) => controlFor(p)) });
-  return { module: facts.id, plates, hasMore: more.length > 0 };
+  const quick: ControlModel[] = [];
+  for (const item of layout?.quick ?? []) {
+    const p = params.get(item.param);
+    if (p !== undefined) quick.push(controlFor(p, item));
+  }
+  return { module: facts.id, plates, hasMore: more.length > 0, quick };
 }
 
 /** Every parameter the panel shows, in plate order (for tests and the A/B snapshot). */
