@@ -150,11 +150,25 @@ export function measuredLine(a: Pick<Asset, "bpm" | "key" | "loudness">): string
 }
 export const MEASURED_NOTE = "These come from analysis of the audio, not from the model: Lyria drifts from the tempo and key it was asked for.";
 
+/** Every audio take the song holds is decoded in the engine's Worker (a 30 s stereo take is about 11 MB), so there is a limit. */
+export const MAX_AUDIO_TAKES = 16;
+
+/** Why another take cannot be added as an audio track, in words, or undefined. */
+export function audioTrackProblem(song: Song, assetId: string): string | undefined {
+  const held = new Set(song.patterns.flatMap((p) => (p.kind === "audio" ? [p.asset.id] : [])));
+  return held.has(assetId) || held.size < MAX_AUDIO_TAKES ? undefined : `The song already holds ${MAX_AUDIO_TAKES} audio takes, the most it can play (each 30 second take takes about 11 MB in the audio engine). Remove one from the playlist first.`;
+}
+
+/** The small note under "Use as audio track" when the take is conformed to the song's tempo. */
+export const STRETCH_NOTE = "Tape-style stretch: the take is sped up or slowed down to the song's tempo, so its pitch follows the tempo.";
+
 /**
- * "Use as audio track": a new audio channel, an audio pattern for the take (its length in beats at the song's tempo) on a lane of its own, placed at
- * the start. ONE envelope, so one undo. The audio player is task A5: the track is in the song now and sounds when the player lands.
+ * "Use as audio track": a new audio channel, an audio pattern for the take on a lane of its own, placed at the start. ONE envelope, so one undo. The
+ * audio player plays it (WAV only in the engine: the page converts a take that is not WAV, see audio.ts). By default the take plays at its own speed and
+ * the pattern is as many beats long as it lasts at the song's tempo; with `conform` and a measured tempo the pattern stretches (by rate, tape-style)
+ * from the take's own tempo to the song's, and is as many beats long as the take has at its own tempo.
  */
-export function audioTrackCommands(song: Song, asset: Pick<Asset, "id" | "title" | "model" | "duration">, name?: string): Command[] {
+export function audioTrackCommands(song: Song, asset: Pick<Asset, "id" | "title" | "model" | "duration"> & { bpm?: number | null }, name?: string, o: { conform?: boolean } = {}): Command[] {
   const free = (prefix: string, taken: readonly string[]) => {
     let n = 1;
     while (taken.includes(`${prefix}${n}`)) n++;
@@ -164,18 +178,17 @@ export function audioTrackCommands(song: Song, asset: Pick<Asset, "id" | "title"
   const patternId = free("take", song.patterns.map((p) => p.id));
   const laneId = free("A", song.lanes.map((l) => l.id));
   const blockId = free("bk", song.lanes.flatMap((l) => l.blocks.map((b) => b.id)));
-  const bpm = song.tempo[0]?.bpm ?? 145;
-  const beats = Math.max(0.25, Math.round((((asset.duration ?? 8) * bpm) / 60) * 960) / 960);
+  const songBpm = song.tempo[0]?.bpm ?? 145;
+  const conform = o.conform === true && typeof asset.bpm === "number" && asset.bpm > 0;
+  const beats = Math.max(0.25, Math.round((((asset.duration ?? 8) * (conform ? asset.bpm! : songBpm)) / 60) * 960) / 960);
   const label = (name ?? asset.title).trim().slice(0, 40) || "Lyria take";
   return [
     { op: "add", coll: "channels", item: { id: channelId, name: label, kind: "audio" } },
-    { op: "add", coll: "patterns", item: { id: patternId, kind: "audio", name: label, lengthBeats: beats, asset: { id: asset.id, provider: "lyria", model: asset.model }, loop: false, channel: channelId } },
+    { op: "add", coll: "patterns", item: { id: patternId, kind: "audio", name: label, lengthBeats: beats, asset: { id: asset.id, provider: "lyria", model: asset.model }, loop: false, ...(conform ? { stretch: { sourceBpm: asset.bpm!, semitones: 0 } } : {}), channel: channelId } },
     { op: "add", coll: "lanes", item: { id: laneId, name: label, blocks: [] } },
     { op: "add", coll: `lanes/${laneId}/blocks`, item: { id: blockId, pattern: patternId, start: 0, length: beats } },
   ];
 }
-
-export const AUDIO_PLAYER_CHIP = "plays when the audio player lands";
 
 /** "Save as Sound": a Sample Synth Sound with the take (as a WAV asset) as its sample and the root the tracker found (a guess is marked, not hidden). */
 export function takeSoundDraft(o: { name: string; sample: { id: string; provider?: string; licence?: string }; root: { midi: number; confidence: number; pitched: boolean }; type?: string }): SoundDraft {

@@ -11,7 +11,7 @@ import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { ForgeSheet } from "./ForgeView.tsx";
-import { AUDIO_PLAYER_CHIP, MEASURED_NOTE, audioTrackCommands, contextOf, createDesigner, measuredLine, takeSoundDraft, viewOf, type DesignerApi, type DesignerStore } from "../designer.ts";
+import { MEASURED_NOTE, STRETCH_NOTE, audioTrackCommands, audioTrackProblem, contextOf, createDesigner, measuredLine, takeSoundDraft, viewOf, type DesignerApi, type DesignerStore } from "../designer.ts";
 import { SOUND_TYPES, visibleQuestions, type Question, type SoundTypeId } from "../designer-lib.ts";
 import { resolveSampleBytes } from "../samples.ts";
 import { toWavAsset } from "../samplesApi.ts";
@@ -60,9 +60,12 @@ function ResultCard({ asset, typeId, store }: { asset: Asset; typeId: SoundTypeI
   const [busy, setBusy] = useState(false);
   const [forging, setForging] = useState(false);
   const say = (s: string) => setNotice(s);
+  const [conform, setConform] = useState(false);
   const useAsTrack = () => {
-    const ok = synthStore.getState().edit(`Add audio track ${asset.title}`, audioTrackCommands(synthStore.getState().song, asset));
-    say(ok ? "Added as an audio track. It is in the song now and " + AUDIO_PLAYER_CHIP + "." : (synthStore.getState().error ?? "That could not be added."));
+    const why = audioTrackProblem(synthStore.getState().song, asset.id);
+    if (why !== undefined) return say(why);
+    const ok = synthStore.getState().edit(`Add audio track ${asset.title}`, audioTrackCommands(synthStore.getState().song, asset, undefined, { conform }));
+    say(ok ? "Added as an audio track at the start of the song." : (synthStore.getState().error ?? "That could not be added."));
   };
   const saveSound = async () => {
     setBusy(true);
@@ -110,9 +113,7 @@ function ResultCard({ asset, typeId, store }: { asset: Asset; typeId: SoundTypeI
       </p>
       <div className="cs-conn__mode">
         <Key ctl={`designer.result.${asset.id}.track`} label="Use as audio track" onClick={useAsTrack} />
-        <span className="cs-chip" data-ctl={`designer.result.${asset.id}.track.chip`}>
-          {AUDIO_PLAYER_CHIP}
-        </span>
+        {asset.bpm !== null && <Key ctl={`designer.result.${asset.id}.conform`} toggle on={conform} label="Fit to the song's tempo" ariaLabel="Stretch the take from its measured tempo to the song's tempo" onClick={() => setConform(!conform)} />}
       </div>
       <div className="cs-conn__mode">
         <Key ctl={`designer.result.${asset.id}.forge`} variant="ghost" label="Send to the Forge" onClick={() => setForging(true)} />
@@ -120,6 +121,11 @@ function ResultCard({ asset, typeId, store }: { asset: Asset; typeId: SoundTypeI
         <Key ctl={`designer.result.${asset.id}.export.mp3`} variant="ghost" label="Export mp3" disabled={busy} onClick={() => void exportAs("web", "mp3")} />
         <Key ctl={`designer.result.${asset.id}.export.wav`} variant="ghost" label="Export wav" disabled={busy} onClick={() => void exportAs("master", "wav")} />
       </div>
+      {conform && asset.bpm !== null && (
+        <p className="cs-conn__note" data-ctl={`designer.result.${asset.id}.stretch`}>
+          {STRETCH_NOTE}
+        </p>
+      )}
       {forging && <ForgeSheet open onClose={() => setForging(false)} source={{ id: asset.id, title: asset.title, duration: asset.duration, bpm: asset.bpm, key: asset.key }} />}
       {notice !== undefined && (
         <p className="cs-conn__note" role="status" data-ctl={`designer.result.${asset.id}.notice`}>

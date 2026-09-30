@@ -66,3 +66,21 @@ export async function resolveSampleBytes(id: string, fetcher: (url: string) => P
     return undefined;
   }
 }
+
+/**
+ * For the transport: the WAV bytes of a sample. The engine's Worker decodes WAV only, so a library asset that is not WAV (a Lyria take is mp3) is
+ * converted on the server first (`POST /api/samples/:id/wav` returns a cached WAV copy, or the asset itself when it is WAV) and that copy is fetched. A
+ * built-in kit sound is WAV already. A failure marks the id missing (its region or pad stays silent, and says so).
+ */
+export async function resolveSampleWav(id: string, fetcher: (url: string, init?: RequestInit) => Promise<Response> = (u, i) => fetch(u, i)): Promise<Uint8Array | undefined> {
+  if (KIT_ASSET.test(id)) return resolveSampleBytes(id, fetcher);
+  try {
+    const res = await fetcher(`/api/samples/${encodeURIComponent(id)}/wav`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { asset } = (await res.json()) as { asset: { id: string } };
+    return await resolveSampleBytes(asset.id, fetcher);
+  } catch {
+    markMissing(id);
+    return undefined;
+  }
+}
