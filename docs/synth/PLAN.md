@@ -84,6 +84,8 @@ One app and one song format. A profile is a list of modules plus limits, chosen 
 
 ## Architecture
 
+**The song is the bus, and the connections table is the patch bay.** Every component has typed ports: inputs are its parameters with a spec, outputs are unit values. A connection row (source → target through a converter derived from the target's spec) is stored in the song and applied by one library on the page and in the engine (insight T14).
+
 **The song is the bus.** Views, instruments and effects never talk to each other: each reads the song and edits it through command envelopes, and the engine plays whatever the song says. The piano roll edits `patterns/<id>/notes/<channel>`; the channel's instrument (a Faust synth, the Drum Kit, the Sample Synth) decides the sound; effects sit on channels and buses; a preset is an envelope that sets state. Verified 2026-09-30 (`commands.ts`, `unroll.ts`, `events.ts`, `core.ts`; no view imports another view's internals). Keep it so.
 
 
