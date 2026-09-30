@@ -356,3 +356,12 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **Add track** on the Rack adds Lite Synth, Sample Synth, Psy Bass, Kick or Drum Kit in one envelope; the Lite Synth arrives with a one-bar line so it is heard at once.
 - **The Lite Synth panel is laid out from the module's own tags** (`plate`, `label`, `hidden` in the descriptor); stepped parameters are segmented keys with words. The words are in the layout because the descriptor carries no `choices` text yet.
 
+## 41. Painted shapes in the engine (task A9-shapes, 2026-10-01)
+
+- **A shape layer is a bay source read with the one shared reader** (`packages/synth/src/shape.ts`), at block edges. Song clock: the loop-folded song position minus the shape's start (so a value is a pure function of where you are in the song; a `once` shape starts over at each pass of a song loop). Note clock: beats since the last note-on of its channel, "not yet" before the first note; slid notes do not restart it.
+- **Per voice:** a note-clock shape cabled into a parameter of its own Faust instrument runs separately for each voice (two overlapping notes each run their own drawn envelope). Native instruments (Drum Kit, Sample Synth) fall back to unit-wide.
+- **Repainting is a value edit:** points, length, mode, start and grid change nothing in the graph and are heard from the next block. Adding a layer, painting z for the first time, or changing a note clock's channel rebuilds once.
+- **Time resolution is one block (2.7 ms).** A step reaches a module parameter over its 10 ms glide and a strip gain over one block: no click (tested on the bass cutoff and a strip). A step lane costs one evaluation per step.
+- **Cost:** 8 shape cables (two per-voice) on a busy bar ≈ 2% of a core.
+- **Meter key:** `shape:<shape>/<layer>/<axis>` with name `value`, for every painted axis.
+
