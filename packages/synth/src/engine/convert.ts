@@ -14,9 +14,16 @@
 //
 // Sources that are themselves macros chain: `sortConnections` orders them once (topologically) and refuses a cycle.
 
-export type ConvCurve = "linear" | "exponential" | "logarithmic" | "hold";
+// GAIN CURVES (A8-gain). On a target in dB, `gain` moves the source linearly in AMPLITUDE between min and max (as gains; a
+// minimum of -96 dB or lower is true silence), so a "set" cable reaches silence; `equal-power` runs the amplitude as sin(u*pi/2)
+// (an inverted cable gives the cos half, so two cables make a crossfade whose powers sum to 1). Both work on "set" cables in dB;
+// on an "add" cable, and on a target that is not in dB, `gain` is linear and `equal-power` is sin(u*pi/2) in unit space.
+
+export type ConvCurve = "linear" | "exponential" | "logarithmic" | "hold" | "gain" | "equal-power";
 /** The curves a cable offers (the schema's `hold` is an automation curve: here it is a step that opens at the top of the source). */
 export const CURVES: readonly ConvCurve[] = ["linear", "exponential", "logarithmic"];
+/** The curves the converter understands, including the gain pair (the schema's `Curve` enum takes `gain` and `equal-power`; the cable sheet still lists `CURVES`). */
+export const ALL_CURVES: readonly ConvCurve[] = [...CURVES, "gain", "equal-power"];
 
 /** The track of a parameter. */
 export type Track = { toPos(value: number): number; fromPos(pos: number): number };
@@ -32,6 +39,8 @@ export type ConnSpec = {
   kind: "continuous" | "switch";
   /** Centre-based (pan): an "add" connection swings both ways around the knob. */
   bipolar?: boolean;
+  /** The value is a level in dB: the gain curves work in amplitude. */
+  db?: boolean;
 };
 
 export type Converter = { min: number; max: number; curve: ConvCurve; mode: "set" | "add"; depth: number; invert: boolean };
@@ -59,7 +68,7 @@ export function specOf(p: ParamFacts): ConnSpec {
   const step = p.step !== undefined && p.step > 0 ? p.step : undefined;
   const kind = p.min === 0 && p.max === 1 && step === 1 ? "switch" : "continuous";
   const bipolar = p.min < 0 && p.max > 0 && p.min === -p.max && p.unit === undefined;
-  return { min: p.min, max: p.max, track: log ? logTrack(p.min, p.max) : straightTrack(p.min, p.max), ...(step === undefined ? {} : { step }), kind, ...(bipolar ? { bipolar } : {}) };
+  return { min: p.min, max: p.max, track: log ? logTrack(p.min, p.max) : straightTrack(p.min, p.max), ...(step === undefined ? {} : { step }), kind, ...(bipolar ? { bipolar } : {}), ...(p.unit === "dB" ? { db: true } : {}) };
 }
 
 /** A macro's own 0..1 value, as a target of another macro. */
@@ -91,7 +100,7 @@ export function specFromParam(p: TargetSpec): ConnSpec {
   const log = p.taper === "log" && p.min > 0;
   const step = p.step !== undefined && p.step > 0 ? p.step : undefined;
   const kind = p.kind === "switch" ? "switch" : "continuous";
-  return { min: p.min, max: p.max, track: log ? logTrack(p.min, p.max) : straightTrack(p.min, p.max), ...(step === undefined || p.kind === "switch" ? {} : { step }), kind, ...(p.kind === "pan" ? { bipolar: true } : {}) };
+  return { min: p.min, max: p.max, track: log ? logTrack(p.min, p.max) : straightTrack(p.min, p.max), ...(step === undefined || p.kind === "switch" ? {} : { step }), kind, ...(p.kind === "pan" ? { bipolar: true } : {}), ...(p.taper === "db" ? { db: true } : {}) };
 }
 
 /** The strip targets' ranges: fader and send level in dB, pan from -1 to 1. */
@@ -106,7 +115,15 @@ export const STRIP_SPECS: Record<"volDb" | "pan" | "sendLevel", ConnSpec> = {
 /** The shape of the source before it is scaled: where along the reach a source value lands, 0..1 in and out. */
 export function shapeCurve(curve: ConvCurve, u: number): number {
   const x = clamp01(u);
-  return curve === "linear" ? x : curve === "exponential" ? x * x : curve === "hold" ? (x >= 1 ? 1 : 0) : Math.sqrt(x);
+  return curve === "linear" || curve === "gain" ? x : curve === "exponential" ? x * x : curve === "hold" ? (x >= 1 ? 1 : 0) : curve === "equal-power" ? Math.sin((x * Math.PI) / 2) : Math.sqrt(x);
+}
+
+/** A "set" cable with a gain curve on a dB target: the amplitude between the ends' gains, back to dB (silence at or below -96 dB: the spec's floor). */
+function gainUnit(spec: ConnSpec, c: Converter, s: number): number {
+  const gain = (db: number) => (db <= -96 ? 0 : 10 ** (db / 20));
+  const g0 = gain(c.min), g1 = gain(c.max);
+  const g = g0 + (g1 - g0) * s; // s is already shaped: linear for gain, sin for equal-power
+  return toUnit(spec, g <= 1e-5 ? Math.min(spec.min, spec.max) : 20 * Math.log10(g));
 }
 
 /** The source as the connection sees it (inverted or not), then shaped. */
@@ -125,7 +142,7 @@ export function resolve(spec: ConnSpec, base: number, inputs: readonly Input[]):
   let sum = 0;
   for (const { c, source } of inputs) {
     const a = toUnit(spec, c.min), b = toUnit(spec, c.max), s = shaped(c, source);
-    if (c.mode === "set") u = a + (b - a) * s;
+    if (c.mode === "set") u = spec.db === true && (c.curve === "gain" || c.curve === "equal-power") ? gainUnit(spec, c, s) : a + (b - a) * s;
     else sum += spec.bipolar === true ? c.depth * (2 * s - 1) * ((b - a) / 2) : c.depth * s * (b - a);
   }
   return fromUnit(spec, u + sum);

@@ -334,6 +334,8 @@ export class EngineCore {
     const s = vs[v]!, dsp = u.dsps[v]!, x = this.fx[u.type]!;
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
+    // The engine's own time, for a module that wants it (the Lite Synth's free LFO phase): seconds of the note-on, before the gate.
+    if (u.idx.song_time !== undefined) x.setParamValue(dsp, u.idx.song_time, frame / this.sampleRate);
     this.bayNote(u.key, note, vel, frame, u, dsp);
     const wasGated = s.gate;
     Object.assign(s, { note, gate: true, on: frame, gen: s.gen + 1, asleep: false, quiet: 0 });
