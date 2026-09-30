@@ -63,6 +63,8 @@ export type EngineEvent = { frame: number; key: string; midi?: number[]; param?:
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
 type Voice = { note: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
+/** `retrig` counts slides and wraps here (a module's slider range is 0 to RETRIG_WRAP - 1; f32 counts exactly far beyond it). */
+const RETRIG_WRAP = 1000000;
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
 type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number };
@@ -282,6 +284,9 @@ export class EngineCore {
     const x = this.fx[u.type]!, dsp = u.dsps[pick]!;
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
+    // A module that has a `retrig` parameter (a counter) is told a slide landed: it can re-arm a
+    // tempo-locked envelope timer without a gate edge. Modules without it are untouched.
+    if (u.idx.retrig !== undefined) x.setParamValue(dsp, u.idx.retrig, (x.getParamValue(dsp, u.idx.retrig) + 1) % RETRIG_WRAP);
     u.voices[pick]!.note = note;
     return true;
   }
