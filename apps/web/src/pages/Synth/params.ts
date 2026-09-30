@@ -3,6 +3,7 @@
 // slots in step (after a commit, an undo or a redo).
 import type { Channel, Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
+import { MUTE_LEVEL_DB, isPadMuted, splitPadParam } from "./drumkit.ts";
 import { paramDefault } from "./modules.ts";
 
 /** Channel volume in dB. The fader ends at +6; the song allows +12 for other tools. */
@@ -149,6 +150,9 @@ export function paramValue(song: Song, t: ParamTarget): number | undefined {
   }
   const head = headNode(channel);
   if (head === undefined) return undefined;
+  // A pad muted for listening (drumkit.ts) plays at the sampler's floor; the song's own level is untouched.
+  const pad = head.module.id === "drumkit" ? splitPadParam(t.param) : undefined;
+  if (pad !== undefined && pad[1] === "level" && isPadMuted(pad[0])) return MUTE_LEVEL_DB;
   const set = head.state.params[t.param];
   if (set !== undefined) return set;
   // Not set in the song: the module's own default (from its descriptor, once loaded).

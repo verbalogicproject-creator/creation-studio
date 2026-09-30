@@ -20,8 +20,10 @@ import { Tape } from "../controls/Tape.tsx";
 import { loadModuleFacts, useModules } from "../modules.ts";
 import { VOLUME_DB, capOf, effectiveMute, headNode, instrumentLabel } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
+import { DrumKitPanel } from "./DrumKitPanel.tsx";
 import { InstrumentPanel } from "./InstrumentPanel.tsx";
 import { TrackFxSheet } from "./TrackFxSheet.tsx";
+import { AddDrums } from "./DrumKitPanel.tsx";
 
 /** The estimated CPU of the song: voices in use × each module's measured cost per voice (descriptor.json). */
 export function BudgetLine() {
@@ -100,7 +102,10 @@ export function RackView() {
   }, [modules]);
 
   const at = open === undefined ? -1 : channels.findIndex((c) => c.id === open);
-  if (open !== undefined && at >= 0) return <InstrumentPanel channelId={open} index={at} onBack={() => setOpen(undefined)} />;
+  if (open !== undefined && at >= 0) {
+    // The Drum Kit has its own panel (pads, waveform, sample picker); every other instrument is built from its parameter list.
+    return headNode(channels[at]!)?.module.id === "drumkit" ? <DrumKitPanel channelId={open} index={at} onBack={() => setOpen(undefined)} /> : <InstrumentPanel channelId={open} index={at} onBack={() => setOpen(undefined)} />;
+  }
 
   return (
     <section className="cs-rack" aria-label="Channel rack" data-ctl="view.rack">
@@ -109,6 +114,7 @@ export function RackView() {
           Tracks {"·"} {channels.length}
         </h2>
       </div>
+      <AddDrums ctl="rack.drums" />
       <BudgetLine />
       {channels.map((c, i) => (
         <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} onFx={() => setFxFor(c.id)} />

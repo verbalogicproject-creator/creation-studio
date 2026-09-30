@@ -12,6 +12,7 @@ import { refreshSync, startSync } from "./sync.ts";
 import { checkSupport } from "./support.ts";
 import { DevPanel } from "./parts/DevPanel.tsx";
 import { EmptyView } from "./parts/EmptyView.tsx";
+import { DrumsView } from "./parts/DrumKitPanel.tsx";
 import { Header } from "./parts/Header.tsx";
 import { MixerView } from "./parts/MixerView.tsx";
 import { RackView } from "./parts/RackView.tsx";
@@ -97,7 +98,7 @@ export default function Synth({ onBack }: { onBack: () => void }) {
       <TransportBar />
       <main className="cs-view" id="synth-view">
         <SyncNotice />
-        {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : view === "mixer" ? <MixerView /> : <EmptyView id={view} onRack={() => setView("rack")} />}
+        {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : view === "mixer" ? <MixerView /> : view === "drums" ? <DrumsView /> : <EmptyView id={view} onRack={() => setView("rack")} />}
       </main>
       <ViewNav view={view} onView={setView} onSing={() => setSheet("sing")} />
       <SingSheet open={sheet === "sing"} onClose={() => setSheet(null)} />

@@ -3,6 +3,7 @@
 // (liveParam, to the engine), and ONE command when the gesture ends.
 import { useMemo, useState, type ReactNode } from "react";
 import { liveParam, setTouched } from "../audio.ts";
+import { dbText, useMeter, type MeterSource } from "../meters.ts";
 import { Key } from "../controls/Key.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import { formatParam, type ParamSpec } from "../controls/logic.ts";
@@ -12,13 +13,24 @@ import { taperOf, type ControlModel } from "../layouts.ts";
 import { paramValue, sendGainDb, type ParamTarget } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 
-/** The place where a gain-reduction or level readout goes. The engine cannot report meters to the page yet, so it says "—". */
-export function MeterPlace({ ctl, label, unit }: { ctl: string; label: string; unit?: string }) {
+/**
+ * A meter readout: live when the engine reports it (a strip's level, the compressor's or limiter's gain
+ * reduction), "—" while it does not (audio not started, no such unit, or no source given, as for the duck).
+ * The value is always text; a small bar and the word CLIP go with it. `unit` is shown only while waiting.
+ */
+export function MeterPlace({ ctl, label, unit, source }: { ctl: string; label: string; unit?: string; source?: MeterSource }) {
+  const r = useMeter(source);
   return (
-    <div className="cs-readout" data-ctl={ctl} data-waiting="meter">
+    <div className={`cs-readout${r?.kind === "level" && r.clip ? " is-clip" : ""}`} data-ctl={ctl} data-waiting={r === undefined ? "meter" : undefined} data-live={r === undefined ? undefined : r.kind}>
       <span className="cs-lbl">{label}</span>
-      <b aria-label={`${label}: not available yet`}>—</b>
-      {unit !== undefined && <span className="cs-readout__unit">{unit}</span>}
+      <b aria-label={r === undefined ? `${label}: not available` : `${label}: ${dbText(r.db)}`}>{r === undefined ? "—" : dbText(r.db)}</b>
+      {r === undefined && unit !== undefined && <span className="cs-readout__unit">{unit}</span>}
+      {r !== undefined && (
+        <i className="cs-readout__bar" aria-hidden="true">
+          <u style={{ width: `${Math.round(r.fill * 100)}%` }} />
+        </i>
+      )}
+      {r?.kind === "level" && <span className="cs-readout__clip">{r.clip ? "CLIP" : "OK"}</span>}
     </div>
   );
 }

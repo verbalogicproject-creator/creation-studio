@@ -2,9 +2,10 @@
 // cannot be reached. The psy template from /synth-spike-transport.html: a kick, a rolling bass
 // ducked by the kick, the Lite effects (see fx.ts), 145 BPM, a 16-bar loop.
 import { Song, psyPattern, type Command } from "@creation-studio/synth";
+import { drumsChannel, psyDrumNotes } from "./drumkit.ts";
 import { withLiteEffects } from "./fx.ts";
 
-const inst = (type: string, params: Record<string, number> = {}) => ({ nodes: [{ id: "inst", module: { id: type, version: "0.1.0" }, state: { params, data: {} } }] });
+export const inst = (type: string, params: Record<string, number> = {}, data: Record<string, unknown> = {}) => ({ nodes: [{ id: "inst", module: { id: type, version: "0.1.0" }, state: { params, data } }] });
 
 export function psyTemplate(now: () => string = () => new Date().toISOString()): Song {
   const p = psyPattern({ idPrefix: "p", bars: 1 });
@@ -19,12 +20,13 @@ export function psyTemplate(now: () => string = () => new Date().toISOString()):
     channels: [
       { id: "kick", name: "Kick", kind: "instrument", instrument: inst("kick", { decay: 0.12 }) },
       { id: "bass", name: "Bass", kind: "instrument", instrument: inst("psybass", { cutoff: 300 }), volDb: -3, duckFrom: { channel: "kick", depthDb: 3 } },
+      drumsChannel(),
     ],
-    patterns: [{ id: "roll", kind: "midi", name: "Roll", lengthBeats: 4, notes: { kick: p.kick, bass: p.bass } }],
+    patterns: [{ id: "roll", kind: "midi", name: "Roll", lengthBeats: 4, notes: { kick: p.kick, bass: p.bass, drums: psyDrumNotes(4) } }],
     lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "roll", start: 0, length: 64 }] }],
     loop: { enabled: true, start: 0, end: 64 },
   });
-  // Reverb and delay returns, an EQ on every channel, a compressor on the bass, a limiter on the master.
+  // Drums (the starter kit and a groove), reverb and delay returns, an EQ on every channel, a compressor on the bass, a limiter on the master.
   return withLiteEffects(base);
 }
 

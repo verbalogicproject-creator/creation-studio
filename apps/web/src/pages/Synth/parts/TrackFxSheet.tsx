@@ -149,7 +149,7 @@ function CompSection({ channelId, given }: { channelId: string; given?: ModuleFa
       <h3 className="cs-fx__h"><Tape size="s">Compressor</Tape></h3>
       <div className="cs-fx__row cs-fx__row--comp">
         <InsertToggle owner={owner} node={COMP_NODE} ctl="fx.comp.on" label="Comp" />
-        <MeterPlace ctl="fx.comp.reduction" label="Gain reduction" unit="dB" />
+        <MeterPlace ctl="fx.comp.reduction" label="Gain reduction" unit="dB" source={{ kind: "reduction", owner: channelId, node: COMP_NODE }} />
       </div>
       <div className="cs-fx__row">
         {main.map((m) => (

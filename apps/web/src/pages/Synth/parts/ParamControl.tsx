@@ -26,6 +26,8 @@ export type ParamControlProps = {
   channelId: string;
   model: ControlModel;
   cap: Cap;
+  /** data-ctl of the control; by default `panel.<channel>.<param>`. */
+  ctl?: string;
 };
 
 /** The song's value of this parameter in the control's display units (percent × 100). */
@@ -34,11 +36,11 @@ export function useShown(channelId: string, model: ControlModel): number {
   return (raw ?? model.native.default) * model.scale;
 }
 
-export function ParamControl({ channelId, model, cap }: ParamControlProps) {
+export function ParamControl({ channelId, model, cap, ctl: given }: ParamControlProps) {
   const shown = useShown(channelId, model);
   const taper = useMemo(() => taperOf(model), [model]);
   const target = { kind: "instrument", channel: channelId, param: model.param } as const;
-  const ctl = `panel.${channelId}.${model.param}`;
+  const ctl = given ?? `panel.${channelId}.${model.param}`;
   const toSong = (v: number) => Number((v / model.scale).toFixed(6));
   const onChange = (v: number) => liveParam(target, toSong(v));
   const onCommit = (v: number) => synthStore.getState().setInstrumentParam(channelId, model.param, toSong(v));
