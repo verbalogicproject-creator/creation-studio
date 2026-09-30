@@ -32,6 +32,7 @@ import { DrumKitPanel } from "./DrumKitPanel.tsx";
 import { InstrumentPanel } from "./InstrumentPanel.tsx";
 import { TrackFxSheet } from "./TrackFxSheet.tsx";
 import { AddDrums } from "./DrumKitPanel.tsx";
+import { PromptDesigner } from "./PromptDesigner.tsx";
 
 /** The estimated CPU of the song: voices in use × each module's measured cost per voice (descriptor.json). */
 export function BudgetLine() {
@@ -111,6 +112,7 @@ export function RackView() {
   const [menuFor, setMenuFor] = useState<string | undefined>(undefined);
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState<string | undefined>(undefined);
+  const [designing, setDesigning] = useState(false);
   // Read the descriptors of every module in the song once: the budget line and the panels use them.
   const modules = useSynth((s) => moduleIdsOf(s.song).join(","));
   useEffect(() => {
@@ -131,10 +133,14 @@ export function RackView() {
         </h2>
       </div>
       <AddDrums ctl="rack.drums" />
+      <div className="cs-conn__mode">
+        <Key ctl="rack.lyria" label="+ Lyria" ariaLabel="Design a sound with Lyria" title="A guided prompt designer. Nothing is spent until you press Generate." onClick={() => setDesigning(true)} />
+      </div>
       <BudgetLine />
       {channels.map((c, i) => (
         <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} onFx={() => setFxFor(c.id)} onMenu={() => setMenuFor(c.id)} />
       ))}
+      {designing && <PromptDesigner open onClose={() => setDesigning(false)} />}
       <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />
       <ContextSheet
         open={menuFor !== undefined}
