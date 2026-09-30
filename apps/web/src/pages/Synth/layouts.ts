@@ -33,7 +33,20 @@ export type Item = {
 };
 
 /** The parameter names of the amp envelope. `hold` is optional: when the module has none, the hold point is absent. */
-export type EnvelopeStages = { attack: string; hold?: string; decay: string; sustain: string; release: string };
+export type EnvelopeStages = {
+  attack: string;
+  hold?: string;
+  decay: string;
+  sustain: string;
+  release: string;
+  /** Tempo sync (psybass 0.3.0): the `sync` switch, and decay and release as shares of the step (`sync_decay`, `sync_release`). All three or none. */
+  sync?: string;
+  syncDecay?: string;
+  syncRelease?: string;
+};
+
+/** A plate that collapses when a switch is on: the `hides` parameters are left out and `text` says why. */
+export type PlateLink = { param: string; hides: string[]; text: string };
 
 export type PlateDef = {
   id: string;
@@ -43,12 +56,16 @@ export type PlateDef = {
   items?: Item[];
   /** This plate is the envelope editor instead of a row of controls. */
   envelope?: EnvelopeStages;
+  /** The plate collapses to one line while the switch `link.param` is on. */
+  link?: PlateLink;
 };
 
 export type LayoutMap = { module: string; plates: PlateDef[] };
 
 /** Parameters the notes drive (pitch, velocity, gate): not something to turn, so they get no control at all. */
 export const NOTE_DRIVEN: readonly string[] = ["gate", "gain", "freq"];
+/** Parameters the host writes (`bpm` from the tempo, `retrig` on a slide): not knobs and not "More". The descriptor has no hidden flag, so they are skipped by name. */
+export const HOST_WRITTEN: readonly string[] = ["bpm", "retrig"];
 
 export const KICK_LAYOUT: LayoutMap = {
   module: "kick",
@@ -114,14 +131,16 @@ export const PSYBASS_LAYOUT: LayoutMap = {
     {
       id: "filter-env",
       title: "Filter envelope",
+      link: { param: "env_link", hides: ["fenv_attack", "fenv_hold", "filter_decay"], text: "follows the amp envelope" },
       items: [
         { param: "env_amount", label: "Amount" },
+        { param: "env_link", label: "Envelope → cutoff", control: "switch" },
         { param: "fenv_attack", label: "Attack", taper: "log" },
         { param: "fenv_hold", label: "Hold" },
         { param: "filter_decay", label: "Decay", taper: "log" },
       ],
     },
-    { id: "amp", title: "Amp envelope", envelope: { attack: "attack", hold: "hold", decay: "decay", sustain: "sustain", release: "release" } },
+    { id: "amp", title: "Amp envelope", envelope: { attack: "attack", hold: "hold", decay: "decay", sustain: "sustain", release: "release", sync: "sync", syncDecay: "sync_decay", syncRelease: "sync_release" } },
     { id: "drive", title: "Drive", items: [{ param: "drive", label: "Drive", percent: true }] },
     { id: "output", title: "Output", items: [{ param: "level", label: "Level" }] },
   ],
@@ -172,6 +191,8 @@ export type ControlModel = {
 export type EnvelopeModel = {
   /** The five stages, by the parameter that drives each; `hold` only when the module has one. */
   params: { attack: ControlModel; hold?: ControlModel; decay: ControlModel; sustain: ControlModel; release: ControlModel };
+  /** Tempo sync: the switch, and decay and release as shares of the step (shown as percent). Present when the module has all three. */
+  sync?: { on: ControlModel; decay: ControlModel; release: ControlModel };
 };
 
 export type PlateModel = {
@@ -180,6 +201,7 @@ export type PlateModel = {
   hint?: string;
   controls: ControlModel[];
   envelope?: EnvelopeModel;
+  link?: PlateLink;
 };
 
 export type PanelModel = { module: string; plates: PlateModel[]; /** True when the last plate is "More". */ hasMore: boolean };
@@ -235,7 +257,7 @@ export function straightTaper(spec: { min: number; max: number }): Taper {
 export const taperOf = (c: Pick<ControlModel, "taper" | "spec">): Taper => (c.taper === "log" ? logTaper(c.spec) : straightTaper(c.spec));
 
 /** The parameters the panel can offer at all: everything but the note-driven ones and buttons. */
-export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && p.type !== "meter" && !NOTE_DRIVEN.includes(p.name));
+export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && p.type !== "meter" && !NOTE_DRIVEN.includes(p.name) && !HOST_WRITTEN.includes(p.name));
 
 /**
  * Join a layout map to a module's parameter list. Items naming a parameter the module doesn't have are
@@ -247,7 +269,7 @@ export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = L
   const plates: PlateModel[] = [];
 
   for (const def of layout?.plates ?? []) {
-    const plate: PlateModel = { id: def.id, title: def.title, ...(def.hint === undefined ? {} : { hint: def.hint }), controls: [] };
+    const plate: PlateModel = { id: def.id, title: def.title, ...(def.hint === undefined ? {} : { hint: def.hint }), ...(def.link === undefined ? {} : { link: def.link }), controls: [] };
     if (def.envelope !== undefined) {
       const s = def.envelope;
       const attack = params.get(s.attack), decay = params.get(s.decay), sustain = params.get(s.sustain), release = params.get(s.release);
@@ -264,6 +286,15 @@ export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = L
           },
         };
         for (const p of [attack, hold, decay, sustain, release]) if (p !== undefined) placed.add(p.name);
+        const sync = s.sync === undefined ? undefined : params.get(s.sync), syncDecay = s.syncDecay === undefined ? undefined : params.get(s.syncDecay), syncRelease = s.syncRelease === undefined ? undefined : params.get(s.syncRelease);
+        if (sync !== undefined && syncDecay !== undefined && syncRelease !== undefined) {
+          model.sync = {
+            on: controlFor(sync, { param: sync.name, label: "Sync", control: "switch" }),
+            decay: controlFor(syncDecay, { param: syncDecay.name, label: "D", percent: true }),
+            release: controlFor(syncRelease, { param: syncRelease.name, label: "R", percent: true }),
+          };
+          for (const p of [sync, syncDecay, syncRelease]) placed.add(p.name);
+        }
         plate.envelope = model;
         plates.push(plate);
       }
@@ -285,4 +316,4 @@ export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = L
 
 /** Every parameter the panel shows, in plate order (for tests and the A/B snapshot). */
 export const panelParams = (panel: PanelModel): string[] =>
-  panel.plates.flatMap((p) => [...(p.envelope === undefined ? [] : Object.values(p.envelope.params).map((c) => c.param)), ...p.controls.map((c) => c.param)]);
+  panel.plates.flatMap((p) => [...(p.envelope === undefined ? [] : [...Object.values(p.envelope.params).map((c) => c.param), ...(p.envelope.sync === undefined ? [] : [p.envelope.sync.on.param, p.envelope.sync.decay.param, p.envelope.sync.release.param])]), ...p.controls.map((c) => c.param)]);
