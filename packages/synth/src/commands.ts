@@ -209,9 +209,12 @@ export function expand(song: Song, c: Command): Primitive[] {
       if (!ch) throw new InvalidCommandError(`No channel ${c.channel}.`);
       if (ch.kind !== "instrument") throw new InvalidCommandError(`Channel ${c.channel} is not an instrument channel.`);
       const s = c.sound;
-      const headId = ch.instrument?.nodes[0]?.id ?? "inst";
+      // The head is the first node that is not a modulator (an LFO listed first must not become the instrument).
+      const MODULATORS = new Set(["lfo", "envfollow", "random"]);
+      const headId = ch.instrument?.nodes.find((n) => !MODULATORS.has(n.module.id))?.id ?? "inst";
+      const keep = (ch.instrument?.nodes ?? []).filter((n) => MODULATORS.has(n.module.id)).map((n) => structuredClone(n));
       const instrument = {
-        nodes: [{ id: headId, module: { ...s.module }, state: { params: { ...s.params }, data: structuredClone(s.data ?? {}) }, bypass: false }],
+        nodes: [{ id: headId, module: { ...s.module }, state: { params: { ...s.params }, data: structuredClone(s.data ?? {}) }, bypass: false }, ...keep],
         edges: [],
         macros: s.macros ? structuredClone(s.macros) : (ch.instrument?.macros ?? []),
       };

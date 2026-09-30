@@ -41,6 +41,15 @@ describe("apply_sound", () => {
     const back = applyCommands(r.song, r.inverse);
     expect(back.song.channels.find((c) => c.id === "bass")).toEqual(s.channels[1]);
   });
+  it("keeps the channel's modulators and never takes one as the head", () => {
+    const s = song();
+    const withLfo = Song.parse({ ...s, channels: s.channels.map((c) => (c.id === "bass" ? { ...c, instrument: { nodes: [{ id: "lfo1", module: { id: "lfo", version: "0.1.0" }, state: { params: { rate_hz: 2 }, data: {} } }, ...c.instrument!.nodes] } } : c)) });
+    const r = applyCommands(withLfo, [{ op: "apply_sound", channel: "bass", sound: rolling() }]);
+    const nodes = r.song.channels.find((c) => c.id === "bass")!.instrument!.nodes;
+    expect(nodes[0]!.id).toBe("inst");
+    expect(nodes[0]!.module.id).toBe("psybass");
+    expect(nodes.find((n) => n.id === "lfo1")!.state.params).toEqual({ rate_hz: 2 });
+  });
   it("refuses an unknown channel and an audio channel", () => {
     const s = song();
     expect(() => applyCommands(s, [{ op: "apply_sound", channel: "nope", sound: rolling() }])).toThrow(/No channel/);
