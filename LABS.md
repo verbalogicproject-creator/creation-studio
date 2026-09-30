@@ -294,3 +294,12 @@ The user's rule: the Psy Bass envelope is always one 1/16 note long, so no note 
 - **Pads:** a long press would clash with holding a pad to play, so a pad's menu opens from Edit mode, a right click or the context-menu key. A spring-back pad commits nothing (a 1 then a 0 would be two junk undo steps).
 - **Smoothing (`smoothMs`) is stored, shown for pad and meter sources, and applied only by the engine** (meters). Whether the page smooths pads is undecided.
 - **Rings** exist on instrument knobs only; insert and strip knobs still lack them.
+
+## 33. Modulators as cable sources (task A8-mod, 2026-09-30)
+
+- **`lfo`, `envfollow`, `random`** are native nodes in an instrument patch with no audio: they produce a unit value per block for the bay, readable as a meter (`watch(key, "value")`). Costs per instance: 0.005%, 0.007%, 0.011% of a core; 8 modulators with 16 cables on a busy bar about 2.5%, most of it the target parameter writes.
+- **Deterministic by construction:** the phase is a function of the song frame (free-running) or of the last note-on frame (retrigger), never of wall time; random is a hash of the seed, the node key and the block index. A fresh engine at beat 8 gives the same value as playing to beat 8 (to 9 decimals); chunk sizes 100–4096 give identical samples.
+- **Sync** uses the delay's note-value table; 1/8 at 145 BPM measures 206.9 ms from the output. A synced free-running LFO follows the loop; a free-Hz or retriggering one follows playback time, so it does not jump at the loop point.
+- **Speed edits keep the phase** (re-anchored at the next block edge), so a rate change while playing has no jump; `phase` jumps by design. LFO smoothing is a one-pole with state, so after a seek its first milliseconds differ from playing through.
+- **Not supported:** a modulator as a cable *target* (an LFO's rate driven by another modulator); modulators in insert, bus or master patches; a retriggering modulator does not know the last note before a seek (anchored at the song start until the next note).
+- **`renderIdentity` changes for every song** when modules are added to the installed set (the identity hashes all installed descriptors): expect re-renders after a module ships.
