@@ -206,7 +206,7 @@ export class EngineCore {
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
     }
-    if (program.bay && (program.bay.rows.length > 0 || (program.bay.modulators?.length ?? 0) > 0)) this.bay = new BayRuntime(program.bay, sampleRate);
+    if (program.bay && (program.bay.rows.length > 0 || (program.bay.modulators?.length ?? 0) > 0 || (program.bay.shapes?.length ?? 0) > 0)) this.bay = new BayRuntime(program.bay, sampleRate);
   }
 
   /** Patch-bay counters (evaluations, ticks) for tests and diagnostics; undefined without rows. */
@@ -229,7 +229,8 @@ export class EngineCore {
    */
   readParam(key: string, name: string, voice = 0): number | undefined {
     const u = this.faust.get(key);
-    // A modulator (LFO, envelope follower, random) of the patch bay has one meter, `value` (0..1), as of the last block edge.
+    // A modulator (LFO, envelope follower, random) of the patch bay has one meter, `value` (0..1), as of the last block edge; so has a
+    // painted shape's layer axis, under the key `shape:<shape id>/<layer id>/<axis>` (undefined on a note clock before its first note).
     if (!u) return name === "value" ? this.bay?.modulatorValue(key) : undefined;
     const i = u.idx[name], dsp = u.dsps[voice];
     return i === undefined || dsp === undefined ? undefined : this.fx[u.type]!.getParamValue(dsp, i);
@@ -426,6 +427,17 @@ export class EngineCore {
   private tickBay(frame: number) {
     this.bayStarted = true;
     for (const o of this.bay!.tick(this.baySink, frame)) this.applyBay(o, frame);
+    // Shapes on a note clock into the instrument's own parameters: every sounding voice runs its own clock since its note-on.
+    for (const vt of this.bay!.voiceTargets) {
+      const u = this.faust.get(vt.key), i = u?.idx[vt.param];
+      if (!u || u.kind !== "instrument" || i === undefined) continue;
+      const x = this.fx[u.type]!;
+      u.voices.forEach((s, v) => {
+        if (s.asleep) return;
+        const value = this.bay!.voiceOut(vt.id, s.on, frame);
+        if (value !== undefined) x.setParamValue(u.dsps[v]!, i, value);
+      });
+    }
     for (const s of this.strips.values()) s.blk = 0;
   }
 

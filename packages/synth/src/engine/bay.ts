@@ -12,6 +12,8 @@
 // The engine tells the runtime about every ordinary parameter event (`base`): a song edit or a knob move on a cabled
 // target is a new BASE, and what is applied is the modulated value, so a knob and a cable compose instead of fighting.
 import { beatAt, bpmAt, songPosition, type TempoMap } from "../time.ts";
+import type { Shape, ShapeLayer, ShapePoint } from "../schema/bay.ts";
+import { layerValue } from "../shape.ts";
 import { Modulator, type ModClock, type ModPlan } from "./modulators.ts";
 import { resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
 
@@ -30,7 +32,22 @@ export type BaySource =
   /** The song's motion. */
   | { kind: "song"; ref: "section" | "bar" | "beat"; every?: number }
   /** A modulator (LFO, envelope follower, random; modulators.ts) of the plan's `modulators`, by its unit key `${channel}/${node}`. */
-  | { kind: "modulator"; key: string };
+  | { kind: "modulator"; key: string }
+  /** A painted shape's layer on one axis, by its plan key (`shape:<id>/<layer>/<axis>`, a key of the plan's `shapes`). */
+  | { kind: "shape"; key: string };
+
+/**
+ * One axis of one layer of a painted shape (schema/bay.ts), as the runtime reads it. The points, length and clock are VALUES (a
+ * repaint or a new length, mode, start needs no rebuild); only `key`, `unit` and `voices` are structure. The plan lists every
+ * painted axis of every layer, cabled or not, so the page can always read its value (`modulatorValue`).
+ */
+export type ShapePlan = {
+  key: string; axis: "y" | "z"; points: ShapePoint[]; lengthBeats: number; clock: Shape["clock"];
+  /** Note clock: the instrument unit whose note-ons restart the shape. */
+  unit?: string;
+  /** The unit is a Faust instrument with voices: a cable into one of its own parameters runs per voice. */
+  voices?: boolean;
+};
 
 /** A target as the runtime needs it: a parameter of a unit (by its facts) or a strip's fader, pan or send. */
 export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; param: "volDb" | "pan" | "sendLevel" };
@@ -54,7 +71,9 @@ export type BaySong = { tempo: TempoMap; loop: { enabled: boolean; start: number
 
 export type BayPlan = { targets: BayTargetPlan[]; rows: BayRowPlan[]; song: BaySong;
   /** The modulator nodes of the song (they run whether or not a cable uses them, so the page can show their value). */
-  modulators?: ModPlan[] };
+  modulators?: ModPlan[];
+  /** The painted shapes' layer axes (shape.ts reads them): they run whether or not a cable uses them. */
+  shapes?: ShapePlan[] };
 
 /** What the runtime reads from the engine. */
 export interface BaySink {
@@ -67,7 +86,7 @@ export interface BaySink {
 export type BayOut = { key: string; param: string; value: number; ramp?: number };
 
 type TargetState = { plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean };
-type RowState = { plan: BayRowPlan; target: TargetState; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
+type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape into a parameter of its own voiced instrument: each voice runs its own clock. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -77,6 +96,8 @@ export function specOfTarget(s: BaySpec): ConnSpec {
     ? specFromParam(s.param === "pan" ? { min: -1, max: 1, kind: "pan" } : { min: -96, max: 12, taper: "db" })
     : specOf(s.facts);
 }
+
+type ShapeState = { plan: ShapePlan; shape: Shape; layer: ShapeLayer; /** Playback frame (engine frame + offset) of the last note-on that started the clock; NaN before the first. */ noteAbs: number; /** The value as of the last block edge; NaN while a note clock has not started. */ value: number; rows: RowState[] };
 
 export class BayRuntime {
   readonly stats = { ticks: 0, evals: 0 };
@@ -89,6 +110,11 @@ export class BayRuntime {
   /** Modulators by the instrument unit whose note-ons may restart them, and the rows that read a modulator by its key. */
   private byInstrument = new Map<string, Modulator[]>();
   private modRows = new Map<string, RowState[]>();
+  private shapes = new Map<string, ShapeState>();
+  /** Note-clock shapes by the instrument unit whose note-ons restart them. */
+  private shapesByUnit = new Map<string, ShapeState[]>();
+  /** Targets that have per-voice shape rows: the engine applies them voice by voice at each block edge. */
+  voiceTargets: { id: string; key: string; param: string }[] = [];
   private song!: BaySong;
   private dt: number;
 
@@ -123,23 +149,83 @@ export class BayRuntime {
       this.mods.set(m.key, mod);
       if (m.instrument) this.byInstrument.set(m.instrument, [...(this.byInstrument.get(m.instrument) ?? []), mod]);
     }
+    const oldShapes = this.shapes;
+    this.shapes = new Map();
+    this.shapesByUnit.clear();
+    for (const sp of plan.shapes ?? []) {
+      const before = oldShapes.get(sp.key);
+      const shape: Shape = { id: sp.key, name: "", lengthBeats: sp.lengthBeats, layers: [], clock: sp.clock, grid: 0.25 };
+      const layer: ShapeLayer = { id: "l", name: "", colour: "", points: sp.axis === "y" ? sp.points : [], ...(sp.axis === "z" ? { z: sp.points } : {}), muted: false };
+      const st: ShapeState = { plan: sp, shape, layer, noteAbs: before?.noteAbs ?? NaN, value: before?.value ?? NaN, rows: [] };
+      this.shapes.set(sp.key, st);
+      if (sp.unit && sp.clock.kind === "note") this.shapesByUnit.set(sp.unit, [...(this.shapesByUnit.get(sp.unit) ?? []), st]);
+    }
+    const voiceTargets = new Map<string, { id: string; key: string; param: string }>();
     for (const p of plan.rows) {
       const target = this.targets.get(p.target);
-      if (!target || (p.source.kind === "modulator" && !this.mods.has(p.source.key))) continue;
+      if (!target || (p.source.kind === "modulator" && !this.mods.has(p.source.key)) || (p.source.kind === "shape" && !this.shapes.has(p.source.key))) continue;
       const before = oldRows.get(p.id);
       const r: RowState = { plan: p, target, src: before?.src ?? NaN, last: before?.last ?? NaN, smooth: before?.smooth ?? NaN };
       this.rows.push(r);
       target.rows.push(r);
       if (p.source.kind === "note") this.byNote.set(p.source.unit, [...(this.byNote.get(p.source.unit) ?? []), r]);
       else if (p.source.kind === "modulator") this.modRows.set(p.source.key, [...(this.modRows.get(p.source.key) ?? []), r]);
+      else if (p.source.kind === "shape") {
+        const st = this.shapes.get(p.source.key)!;
+        st.rows.push(r);
+        if (st.plan.voices && st.plan.unit === target.plan.key && target.plan.spec.kind === "param") {
+          r.perVoice = true;
+          r.src = r.last = r.smooth = NaN;
+          voiceTargets.set(target.plan.id, { id: target.plan.id, key: target.plan.key, param: target.plan.param });
+        }
+      }
     }
+    this.voiceTargets = [...voiceTargets.values()];
   }
 
   /** True when any row needs the runtime. */
-  get active() { return this.rows.length > 0 || this.mods.size > 0; }
+  get active() { return this.rows.length > 0 || this.mods.size > 0 || this.shapes.size > 0; }
 
-  /** The current value (unit space) of modulator `key`, for the page's rings; undefined for an unknown key. */
-  modulatorValue(key: string): number | undefined { return this.mods.get(key)?.value; }
+  /**
+   * The current value (unit space) of modulator `key` (`${channel}/${node}`) or of a shape layer's axis (`shape:<id>/<layer>/<axis>`),
+   * as of the last block edge, for the page's rings and tiles; undefined for an unknown key, and for a note-clock shape before its first note.
+   */
+  modulatorValue(key: string): number | undefined {
+    const st = this.shapes.get(key);
+    if (st) return Number.isNaN(st.value) ? undefined : st.value;
+    return this.mods.get(key)?.value;
+  }
+
+  /** Beats of the tempo map between two playback frames (engine frame + offset). */
+  private beatsBetween(fromAbs: number, toAbs: number) {
+    const t = this.song.tempo;
+    return Math.max(0, beatAt(t, toAbs / this.sampleRate) - beatAt(t, fromAbs / this.sampleRate));
+  }
+
+  /** A shape axis's value for the block at `frame`: song clock from the (loop-folded) song position, note clock from the last note-on. */
+  private shapeAt(st: ShapeState, frame: number, pos: number): number {
+    const c = st.plan.clock;
+    if (c.kind === "song") return layerValue(st.shape, st.layer, st.plan.axis, pos - c.start) ?? NaN;
+    if (Number.isNaN(st.noteAbs)) return NaN;
+    return layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(st.noteAbs, frame + this.offsetFrames)) ?? NaN;
+  }
+
+  /** The per-voice value (plus the target's offset) of target `id` for a voice that started at engine frame `onFrame`, for the block at `frame`. */
+  voiceOut(id: string, onFrame: number, frame: number): number | undefined {
+    const t = this.targets.get(id);
+    return t ? this.valueVoice(t, onFrame + this.offsetFrames, frame + this.offsetFrames) : undefined;
+  }
+
+  private valueVoice(t: TargetState, onAbs: number, nowAbs: number): number | undefined {
+    const inputs: { c: Converter; source: number }[] = [];
+    for (const r of t.rows) {
+      if (!r.plan.on) continue;
+      let source = r.src;
+      if (r.perVoice) { const st = this.shapes.get((r.plan.source as Extract<BaySource, { kind: "shape" }>).key)!; source = layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(onAbs, nowAbs)) ?? NaN; }
+      if (!Number.isNaN(source)) inputs.push({ c: r.plan.c, source });
+    }
+    return inputs.length === 0 ? undefined : resolve(t.spec, t.base, inputs) + t.plan.offset;
+  }
 
   /** A parameter event for modulator `key`: true when `key` is one (the engine has nothing else to do with it). */
   modulatorParam(key: string, param: string, value: number): boolean {
@@ -211,9 +297,10 @@ export class BayRuntime {
     let motion: ReturnType<BayRuntime["motion"]> | undefined;
     const peaks = new Map<string, number>();
     const peak = (strip: string) => { let x = peaks.get(strip); if (x === undefined) peaks.set(strip, (x = sink.stripPeak(strip))); return x; };
-    if (this.mods.size > 0) {
+    if (this.mods.size > 0 || this.shapes.size > 0) {
       const clock = this.clock(frame);
       for (const m of this.mods.values()) m.tick(clock, m.strip ? peak(m.strip) : 0);
+      for (const st of this.shapes.values()) st.value = this.shapeAt(st, frame, clock.pos);
     }
     for (const r of this.rows) {
       const p = r.plan;
@@ -229,7 +316,11 @@ export class BayRuntime {
         else if (s.ref === "bar") { const n = s.every ?? 1; raw = clamp01((motion.bars % n) / n); }
         else { const n = s.every ?? motion.len; raw = clamp01((motion.beatInBar % n) / n); }
       } else if (s.kind === "modulator") raw = clamp01(this.mods.get(s.key)!.value);
-      else continue;
+      else if (s.kind === "shape") {
+        if (r.perVoice) continue;
+        raw = this.shapes.get(s.key)!.value;
+        if (Number.isNaN(raw)) continue; // a note clock that has not started: the target keeps its base
+      } else continue;
       // A one-pole at the block rate (a fixed step: the same at any chunk size).
       const v = p.smoothMs > 0 && !Number.isNaN(r.smooth) ? r.smooth + (1 - Math.exp(-(this.dt * 1000) / p.smoothMs)) * (raw - r.smooth) : raw;
       r.smooth = v;
@@ -262,13 +353,35 @@ export class BayRuntime {
         }
       }
     }
+    // Shapes on a note clock restart at the note's frame (a slid note does not restart them). The cables that read one see its
+    // first value now (unsmoothed ones; a per-voice one is applied to the voice that takes the note), the others at the next edge.
+    if (!legato) {
+      for (const st of this.shapesByUnit.get(unit) ?? []) {
+        st.noteAbs = frame + this.offsetFrames;
+        const v0 = layerValue(st.shape, st.layer, st.plan.axis, 0) ?? NaN;
+        for (const r of st.rows) {
+          if (!r.plan.on) continue;
+          if (r.perVoice) { hit.add(r.target); continue; }
+          if (r.plan.smoothMs > 0 || Number.isNaN(v0)) continue;
+          r.src = r.last = v0;
+          hit.add(r.target);
+        }
+      }
+    }
     for (const r of this.byNote.get(unit) ?? []) {
       if (!r.plan.on) continue;
       const s = r.plan.source as Extract<BaySource, { kind: "note" }>;
       r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : clamp01(note / 127);
       hit.add(r.target);
     }
-    for (const t of hit) this.evaluate(t, outs);
+    for (const t of hit) {
+      if (t.plan.key === unit && t.rows.some((r) => r.perVoice)) {
+        // A per-voice target: the new voice starts at its own clock zero; the other rows are as they are.
+        this.stats.evals++;
+        const v = this.valueVoice(t, frame + this.offsetFrames, frame + this.offsetFrames);
+        if (v !== undefined) { t.applied = true; outs.push({ key: t.plan.key, param: t.plan.param, value: v }); }
+      } else this.evaluate(t, outs);
+    }
     return outs;
   }
 
