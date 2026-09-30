@@ -29,6 +29,7 @@ import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
 import { QuickPlate } from "./InstrumentPanel.tsx";
 import { MacroRow } from "./MacroRow.tsx";
+import { SoundChip } from "./SoundSheet.tsx";
 import { MagicSheet } from "./MagicSheet.tsx";
 import { SamplePicker } from "./SamplePicker.tsx";
 import { WavePreview } from "./WavePreview.tsx";
@@ -160,6 +161,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
           {channel.name}
         </Tape>
         <span className="cs-panel__ch">Drum Kit · {PAD_COUNT} pads</span>
+        <SoundChip channelId={channelId} moduleId="drumkit" />
       </div>
       <div className="cs-panel__body" data-ctl="drums.body">
         {audio !== "ready" && (

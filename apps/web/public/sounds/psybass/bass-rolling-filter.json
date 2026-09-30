@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-rolling-filter",
+  "name": "Rolling (filter env)",
+  "module": {
+    "id": "psybass",
+    "version": "0.3.0"
+  },
+  "params": {
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.025,
+    "reso": 0.4,
+    "sync_decay": 0.5,
+    "sync_release": 0.25,
+    "sustain": 0.35,
+    "cutoff": 250,
+    "env_amount": 2200,
+    "env_link": 0,
+    "fenv_hold": 0.02,
+    "filter_decay": 0.09
+  },
+  "tags": [
+    "psy",
+    "bass",
+    "tempo-locked",
+    "filter env"
+  ],
+  "description": "The rolling psy bass: fills the 1/16 and lets go before the next. The filter has its own short envelope.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

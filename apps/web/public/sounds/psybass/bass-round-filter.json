@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-round-filter",
+  "name": "Round (filter env)",
+  "module": {
+    "id": "psybass",
+    "version": "0.3.0"
+  },
+  "params": {
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.025,
+    "reso": 0.4,
+    "sync_decay": 0.7,
+    "sync_release": 0.3,
+    "sustain": 0.65,
+    "cutoff": 300,
+    "env_amount": 1300,
+    "env_link": 0,
+    "fenv_hold": 0.02,
+    "filter_decay": 0.2
+  },
+  "tags": [
+    "psy",
+    "bass",
+    "tempo-locked",
+    "filter env"
+  ],
+  "description": "Fuller and rounder: the note rings almost to the next step. The filter has its own short envelope.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

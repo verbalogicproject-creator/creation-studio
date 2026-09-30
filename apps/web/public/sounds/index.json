@@ -1,0 +1,153 @@
+{
+  "sounds": [
+    {
+      "id": "bass-punchy-link",
+      "name": "Punchy (link)",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "link"
+      ],
+      "description": "Short and tight: the note is gone before the next 1/16. The filter follows the amp envelope.",
+      "file": "psybass/bass-punchy-link.json"
+    },
+    {
+      "id": "bass-punchy-filter",
+      "name": "Punchy (filter env)",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "filter env"
+      ],
+      "description": "Short and tight: the note is gone before the next 1/16. The filter has its own short envelope.",
+      "file": "psybass/bass-punchy-filter.json"
+    },
+    {
+      "id": "bass-rolling-link",
+      "name": "Rolling (link)",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "link"
+      ],
+      "description": "The rolling psy bass: fills the 1/16 and lets go before the next. The filter follows the amp envelope.",
+      "file": "psybass/bass-rolling-link.json"
+    },
+    {
+      "id": "bass-rolling-filter",
+      "name": "Rolling (filter env)",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "filter env"
+      ],
+      "description": "The rolling psy bass: fills the 1/16 and lets go before the next. The filter has its own short envelope.",
+      "file": "psybass/bass-rolling-filter.json"
+    },
+    {
+      "id": "bass-round-link",
+      "name": "Round (link)",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "link"
+      ],
+      "description": "Fuller and rounder: the note rings almost to the next step. The filter follows the amp envelope.",
+      "file": "psybass/bass-round-link.json"
+    },
+    {
+      "id": "bass-round-filter",
+      "name": "Round (filter env)",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "filter env"
+      ],
+      "description": "Fuller and rounder: the note rings almost to the next step. The filter has its own short envelope.",
+      "file": "psybass/bass-round-filter.json"
+    },
+    {
+      "id": "bass-v2-free",
+      "name": "v2 free",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "free"
+      ],
+      "description": "The module's own defaults with the envelope in seconds, not locked to the tempo.",
+      "file": "psybass/bass-v2-free.json"
+    },
+    {
+      "id": "kick-tight",
+      "name": "Tight",
+      "module": "kick",
+      "tags": [
+        "psy",
+        "kick"
+      ],
+      "description": "The kick's own defaults.",
+      "file": "kick/kick-tight.json"
+    },
+    {
+      "id": "kick-long",
+      "name": "Long",
+      "module": "kick",
+      "tags": [
+        "psy",
+        "kick",
+        "long"
+      ],
+      "description": "A longer body for a slower pulse.",
+      "file": "kick/kick-long.json"
+    },
+    {
+      "id": "drums-psy-starter",
+      "name": "Psy starter",
+      "module": "drumkit",
+      "tags": [
+        "psy",
+        "drums",
+        "kit"
+      ],
+      "description": "The starter kit on the eight pads, the two hats in one choke group.",
+      "file": "drumkit/drums-psy-starter.json"
+    },
+    {
+      "id": "keys-zap",
+      "name": "Zap keys",
+      "module": "samplesynth",
+      "tags": [
+        "psy",
+        "keys",
+        "zap"
+      ],
+      "description": "The kit's zap played across the keyboard, tempo-locked.",
+      "file": "samplesynth/keys-zap.json"
+    },
+    {
+      "id": "keys-rim",
+      "name": "Rim keys",
+      "module": "samplesynth",
+      "tags": [
+        "psy",
+        "keys",
+        "rim"
+      ],
+      "description": "The kit's rim played across the keyboard, tempo-locked.",
+      "file": "samplesynth/keys-rim.json"
+    }
+  ]
+}

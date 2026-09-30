@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { localErrors, snapshot, useAudio, type EngineSnapshot } from "../audio.ts";
 import { setAgentControl } from "../bridge-control.ts";
+import { setOpenOnPresets, usePresetPrefs } from "../sounds.ts";
 import { probeBridge, useBridge } from "../bridge-client.ts";
 import { formatClock, formatMs, formatPosition } from "../format.ts";
 import { Key } from "../controls/Key.tsx";
@@ -52,6 +53,18 @@ function AgentControl() {
       <p className="cs-dev__none" data-ctl="dev.agent.status" role="status">
         {agentStatus({ enabled, connected, available, handled, note })}
       </p>
+    </section>
+  );
+}
+
+/** "Open panels on presets": the first time a panel opens in a session on a track that is not any Sound yet, show the Sound sheet first. */
+function PresetsSetting() {
+  const on = usePresetPrefs((s) => s.openOnPresets);
+  return (
+    <section aria-label="Presets">
+      <h3 className="cs-h2">Presets</h3>
+      <Key ctl="dev.presets" toggle on={on} label="Open panels on presets" onClick={() => setOpenOnPresets(!on)} />
+      <p className="cs-dev__none">The first time an instrument panel opens in a session, and the track is not one of its Sounds yet, the Sound sheet comes first and the knobs second.</p>
     </section>
   );
 }
@@ -115,6 +128,7 @@ export function DevContent() {
       </dl>
 
       <AgentControl />
+      <PresetsSetting />
 
       <h3 className="cs-h2">Errors</h3>
       {errors.length === 0 && error === undefined ? (
