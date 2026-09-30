@@ -334,3 +334,7 @@ The a4 (tempo-locked bass), a5 (Sample Synth), kit (starter drums) and earlier k
 - **Length is aspirational:** the designer says per model what will really happen (Clip always makes 30 s, LABS §4).
 - **The Chrome check of the day:** the Sound sheet opens first on the bass (7 bass Sounds), Load "Rolling (link)" sets the cutoff to 250 Hz with the chip reading the name; the Macros tab adds a slider whose keyboard moves commit; the designer builds an abstract prompt with the price and no spend.
 
+## 38. The Macros canvas under a real finger (2026-10-01)
+
+The user tested the Macros tab and the macros on the phone (add a control, cable it, play it): **"the macro canvas and the macros are so cool."** The headless check had covered the flow by keyboard and through Edit mode only; the long-press, the drag of the control and the feel are now confirmed by hand. This is the user's own connection model (insight T14) working in the app.
+
