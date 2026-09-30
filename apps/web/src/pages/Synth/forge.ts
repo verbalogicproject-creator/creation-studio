@@ -73,7 +73,8 @@ export function backPick(picks: Picks): { start: number; picks: Picks } | undefi
 
 /**
  * Transients, in seconds, found cheaply: the energy (RMS of 5 ms frames) rises sharply against the frame before. A rise counts when it is at least a
- * tenth of the biggest rise and a local peak, and not within `minGapMs` of the last one. The time is the start of the rising frame.
+ * tenth of the biggest rise, at least 40 % louder than the frame before (a steady tone ripples by a few percent, a transient by far more) and a local peak,
+ * and not within `minGapMs` of the last one. The time is the start of the rising frame.
  */
 export function detectOnsets(pcm: Float32Array, rate: number, o: { frameMs?: number; minGapMs?: number } = {}): number[] {
   const frame = Math.max(8, Math.round(((o.frameMs ?? 5) / 1000) * rate));
@@ -98,7 +99,7 @@ export function detectOnsets(pcm: Float32Array, rate: number, o: { frameMs?: num
   let last = -Infinity;
   for (let i = 1; i < n; i++) {
     const r = rise[i]!;
-    if (r >= floor && r >= rise[i - 1]! && r >= (rise[i + 1] ?? 0) && i - last >= gap) {
+    if (r >= floor && rms[i]! > 1.4 * Math.max(rms[i - 1]!, 1e-4) && r >= rise[i - 1]! && r >= (rise[i + 1] ?? 0) && i - last >= gap) {
       out.push((i * frame) / rate);
       last = i;
     }
