@@ -58,7 +58,22 @@ export const PatchEdge = z.object({
 });
 export type PatchEdge = z.infer<typeof PatchEdge>;
 
-export const MacroTarget = z.object({ target: ParamAddress, min: z.number(), max: z.number(), curve: Curve.default("linear") });
+/**
+ * One cable of the patch bay (insight T14): a source (the macro) moves `target` between `min` and
+ * `max` (in the target's own units) along `curve`. `add` (the default) modulates around the knob's
+ * own value by `depth`; `set` replaces it. `invert` runs the source backwards. A target whose node is
+ * "macro" is another macro of the same patch (chaining; cycles are refused by the page).
+ */
+export const MacroTarget = z.object({
+  target: ParamAddress,
+  min: z.number(),
+  max: z.number(),
+  curve: Curve.default("linear"),
+  mode: z.enum(["add", "set"]).default("add"),
+  depth: z.number().min(0).max(1).default(1),
+  invert: z.boolean().default(false),
+});
+export type MacroTarget = z.infer<typeof MacroTarget>;
 
 /** One knob (or a note press) driving many parameters, each within its own range and curve. */
 export const Macro = z.object({

@@ -114,6 +114,8 @@ export const Channel = z.object({
   sends: z.array(Send).default([]),
   /** A group bus, or the master when omitted. */
   output: Id.optional(),
+  /** The track's colour, a name from the design's palette ("red", "amber", …). */
+  colour: z.string().max(24).optional(),
   /** Duck this channel from another channel's notes (the deterministic psy sidechain). */
   duckFrom: z.object({ channel: Id, depthDb: z.number().min(0).max(24).default(3), attackMs: z.number().min(0).default(1), releaseMs: z.number().min(1).default(60), /** `on: false` keeps the settings and ducks nothing. */ on: z.boolean().default(true) }).optional(),
   /** A real sidechain key input for a compressor on this channel. */
