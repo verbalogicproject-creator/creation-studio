@@ -51,6 +51,10 @@ uv venv ~/.venvs/basic-pitch --python 3.12 && \
 | `STUDIO_DAILY_USD` / `STUDIO_CONFIRM_USD` | `3` / `0.5` | Budget and "ask first" threshold |
 | `STUDIO_VOICE_ROOT` / `STUDIO_IMAGE_ROOT` | `~/projects/parents` | Default story project |
 | `STUDIO_PYMUSICLOOPER` / `STUDIO_BASIC_PITCH_VENV` | – | Python helper locations |
+| `STUDIO_DEV_BRIDGE` | – | `1` turns on the agent bridge (`/api/dev/bridge`, no spend verbs; the page must also switch on "Allow agent control") |
+| `STUDIO_ALLOWED_ORIGINS` | – | Extra origins the API accepts (a dev server that rewrites Host); empty by default |
+| `STUDIO_KITS_DIR` / `STUDIO_SOUNDS_DIR` | `apps/web/public/{kits,sounds}` | Built-in drum kits and factory Sounds |
+| `STUDIO_WAM_DIR` | `apps/web/public/wam` | Module descriptors and WASM |
 
 ## CLI
 
@@ -68,6 +72,10 @@ studio image scene-01 beat-3 --dry-run
 studio edit new "My mix" ; studio edit render <project-id>
 studio sfx search wind in trees
 studio cost
+studio licence-audit --profile sellable    # what each profile ships; fails on GPL/AGPL in the sellable profile
+npm run build -w packages/synth-dsp         # Faust → WASM with measured facts per module (imports, CPU, latency, licence)
+npm run bundle -w packages/synth            # the browser runtime bundles
+node apps/web/scripts/make-sounds.mjs       # regenerate the factory Sounds and their index
 ```
 
 ## MCP

@@ -105,7 +105,11 @@ All paths are relative to the repository root unless they start with `~`.
 ### Synth code (M1 spike, becomes M2–M3)
 | File | Role |
 |---|---|
-| `packages/synth-dsp/dsp/{kick,psybass,zita}.dsp` | Faust modules (first versions; sound design in M3) |
+| `packages/synth-dsp/dsp/{kick,psybass,psybass-moog,zita,space,eq3,delay,comp,limiter}.dsp` | Faust modules (kick v2, Psy Bass v2 with the tempo-locked AHDSR, effects); each with a `descriptor.json` of measured facts under `apps/web/public/wam/<id>/` |
+| `packages/synth/src/engine/{core,compile,events,sampler,samplesynth,modulators,bay,convert}.ts` | The engine: shared-memory core, graph compiler, note/duck events, the Drum Kit and Sample Synth native units, LFO/envelope-follower/random, the patch-bay runtime and the shared converter |
+| `packages/synth/src/schema/{song,patch,sound,bay}.ts` | The song format, patches, Sounds (presets), the patch bay (`connections`, `surface`) |
+| `apps/web/src/pages/Synth/` | The Synth tab: Rack, panels, Drum Kit, mixer, Track FX, Macros tab, Sound sheet, picker, magic recipe, bridge client |
+| `docs/synth/reviews/patch-bay-review-2026-09-30.md`, `skill-definition-2026-09-30.md` | The connection model against prior art (libmapper, Bitwig, CLAP/VST3…); the skill behind it, made repeatable |
 | `packages/synth-dsp/scripts/build.ts` | Compiles each module (hash-skipped) and copies the runtime to `apps/web/public/wam/` |
 | `packages/synth-dsp/runtime/engine-core.js` | **The engine:** shared memory, voice allocation, sleeping voices, sample-accurate events, effect chain |
 | `packages/synth-dsp/runtime/engine-processor.js` | Engine on the audio thread (live input) |
