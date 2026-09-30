@@ -146,6 +146,11 @@ if (!only.length || only.includes("drumkit")) {
   console.log(writeDrumkitDescriptor(outRoot, forceMeasure || (!noMeasure && only.includes("drumkit"))));
 }
 
+if (!only.length || only.includes("samplesynth")) {
+  const { writeSamplesynthDescriptor } = await import("./native.ts");
+  console.log(writeSamplesynthDescriptor(outRoot, forceMeasure || (!noMeasure && only.includes("samplesynth"))));
+}
+
 if (failures.length > 0) {
   console.error(`\nBUILD FAILED\n${failures.join("\n")}`);
   process.exit(1);

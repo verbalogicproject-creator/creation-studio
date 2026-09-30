@@ -200,7 +200,7 @@ export class RenderAhead {
    */
   addSamples(samples: Record<string, SampleData>, atBeat?: number): boolean {
     Object.assign(this.samples, samples);
-    const wanted = this.compiled.program.units.some((u) => u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples));
+    const wanted = this.compiled.program.units.some((u) => (u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples)) || (u.kind === "samplesynth" && u.sample !== null && u.sample in samples));
     if (!wanted) return false;
     if (!this.pendingSamples) this.pendingSamples = { atBeat };
     return true;

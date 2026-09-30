@@ -2,3 +2,4 @@ export * from "./core.ts";
 export * from "./compile.ts";
 export * from "./events.ts";
 export * from "./sampler.ts";
+export * from "./samplesynth.ts";
