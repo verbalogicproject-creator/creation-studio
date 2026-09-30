@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-long",
+  "name": "Long",
+  "module": {
+    "id": "kick",
+    "version": "0.2.0"
+  },
+  "params": {
+    "decay": 0.32,
+    "hold": 0.03
+  },
+  "tags": [
+    "psy",
+    "kick",
+    "long"
+  ],
+  "description": "A longer body for a slower pulse.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

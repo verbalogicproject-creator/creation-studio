@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-tight",
+  "name": "Tight",
+  "module": {
+    "id": "kick",
+    "version": "0.2.0"
+  },
+  "params": {},
+  "tags": [
+    "psy",
+    "kick"
+  ],
+  "description": "The kick's own defaults.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

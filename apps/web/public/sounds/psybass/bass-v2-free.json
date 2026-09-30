@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-v2-free",
+  "name": "v2 free",
+  "module": {
+    "id": "psybass",
+    "version": "0.3.0"
+  },
+  "params": {
+    "sync": 0
+  },
+  "tags": [
+    "psy",
+    "bass",
+    "free"
+  ],
+  "description": "The module's own defaults with the envelope in seconds, not locked to the tempo.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

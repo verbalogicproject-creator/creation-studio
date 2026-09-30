@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-punchy-filter",
+  "name": "Punchy (filter env)",
+  "module": {
+    "id": "psybass",
+    "version": "0.3.0"
+  },
+  "params": {
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.025,
+    "reso": 0.4,
+    "sync_decay": 0.25,
+    "sync_release": 0.1,
+    "sustain": 0.1,
+    "cutoff": 200,
+    "env_amount": 3200,
+    "env_link": 0,
+    "fenv_hold": 0.02,
+    "filter_decay": 0.04
+  },
+  "tags": [
+    "psy",
+    "bass",
+    "tempo-locked",
+    "filter env"
+  ],
+  "description": "Short and tight: the note is gone before the next 1/16. The filter has its own short envelope.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

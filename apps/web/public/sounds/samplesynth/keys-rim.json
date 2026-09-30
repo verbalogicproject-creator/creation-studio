@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "keys-rim",
+  "name": "Rim keys",
+  "module": {
+    "id": "samplesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 1,
+    "sustain": 0.3
+  },
+  "data": {
+    "sample": {
+      "id": "kit:psy-starter/rim",
+      "provider": "creation-studio",
+      "licence": "LicenseRef-Creation-Studio-Original"
+    },
+    "root": 60,
+    "loop": "off"
+  },
+  "tags": [
+    "psy",
+    "keys",
+    "rim"
+  ],
+  "licence": "LicenseRef-Creation-Studio-Original",
+  "description": "The kit's rim played across the keyboard, tempo-locked.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}
