@@ -1,7 +1,7 @@
 // A patch: module instances (nodes) and typed cables (edges), plus macros. The Rack, Mixer and
 // Patch views are all views of this one graph. validatePatch() enforces the graph rules.
 import { z } from "zod";
-import { Curve, Id, ParamAddress } from "./common.ts";
+import { AssetRef, Curve, Id, ParamAddress } from "./common.ts";
 import type { ModuleDescriptor } from "./module.ts";
 
 export const PatchNode = z.object({
@@ -14,6 +14,19 @@ export const PatchNode = z.object({
   bypass: z.boolean().default(false),
 });
 export type PatchNode = z.infer<typeof PatchNode>;
+
+/**
+ * One pad of a Drum Kit node, kept in `state.data.pads` (8 entries, index 0..7, null = empty). The
+ * compiler reads `asset.id`; `recipe` is the processing (in order) that made this sample from
+ * `asset.parentAsset`, kept so it can be edited and applied again. Extra keys are kept.
+ */
+export const DrumPad = z.object({
+  asset: AssetRef,
+  name: z.string().optional(),
+  recipe: z.array(z.object({ step: z.string() }).passthrough()).optional(),
+}).passthrough();
+export type DrumPad = z.infer<typeof DrumPad>;
+export const DrumPads = z.array(DrumPad.nullable()).max(8);
 
 export const PatchEdge = z.object({
   id: Id,

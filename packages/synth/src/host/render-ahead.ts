@@ -116,6 +116,15 @@ export class RenderAhead {
     this.watched.set(slot, { key, name });
   }
 
+  /**
+   * A live MIDI event (a pad tapped, a key pressed) for the instrument of unit `key`, at the render
+   * cursor: it is heard once the buffered audio has played (at most the ahead time). The immediate
+   * path for playing is task A3d; this is for auditioning and for the agent bridge.
+   */
+  note(key: string, midi: number[]) {
+    this.core.push([{ frame: this.songFrame, key, midi }]);
+  }
+
   /** One row of meter values for the chunk that starts at ring frame `at`, stamped last so a reader never pairs a stamp with old values. */
   private publishMeters(at: number) {
     const v = this.v, row = this.meterChunk++ & (METER.ROWS - 1), base = row * METER.COLS;

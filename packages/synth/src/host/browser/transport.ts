@@ -147,6 +147,24 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     },
     setParam: (slot: number, value: number) => writeParam(v, slot, value),
     /**
+     * Play a note on a channel's instrument now (a pad tapped, an on-screen key): a MIDI note-on at the
+     * render cursor, heard once the buffered audio has played (at most the ahead time, about 200 ms).
+     * Good enough to audition a sound; the immediate path for playing is task A3d. False when the
+     * channel has no instrument in the running engine.
+     */
+    noteOn(channelId: string, note: number, velocity = 100) {
+      const key = keys?.channels[channelId]?.instrument;
+      if (key === undefined) return false;
+      worker.postMessage({ type: "note", key, midi: [0x90, note & 127, Math.max(1, Math.min(127, Math.round(velocity)))] });
+      return true;
+    },
+    noteOff(channelId: string, note: number) {
+      const key = keys?.channels[channelId]?.instrument;
+      if (key === undefined) return false;
+      worker.postMessage({ type: "note", key, midi: [0x80, note & 127, 0] });
+      return true;
+    },
+    /**
      * Watch a module's parameter or meter (for example the limiter's or compressor's `reduction`, linear,
      * 0 = none; dB = 20 log10(1 - x)) of the unit `key` (the insert's key in `keys`, "master/lim"). Returns a meter id
      * for `meter`. Up to METER.WATCH watches; a watch stays until the page closes. Costs one read per rendered chunk.
