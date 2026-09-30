@@ -141,6 +141,25 @@ describe("process (the magic)", () => {
     const p = 20 * Math.log10(wavOf(asset).channels[0]!.reduce((m, v) => Math.max(m, Math.abs(v)), 0));
     expect(p).toBeCloseTo(-3, 1);
   });
+  it("grabs a chunk: a recipe ending in a trim and a short fade is cut to the window, titled and recorded with the window, parent = the take (the Forge)", async () => {
+    const take = await takeAsset(2, "wav", "Glassy take");
+    // A 1/16 at 145 BPM is 15000 / 145 = 103.4 ms; at 2.340 s of a 2 s take would be outside, so cut 1.0 s in.
+    const windowS = 15 / 145, startS = 1;
+    const recipe = [{ step: "reverse" }, { step: "trim", start: startS / 2, end: (startS + windowS) / 2 }, { step: "fade", inMs: 2, outMs: 2 }];
+    const title = "Glassy take · 1/16 @ 1.000 s";
+    const meta = { chunk: { start: startS, length: windowS, division: "1/16", bpm: 145 } };
+    const r = await post("/process", { source: take.id, recipe, save: true, title, meta });
+    expect(r.status).toBe(201);
+    const { asset, ref, seconds } = (await r.json()) as { asset: A; ref: { id: string; parentAsset: string }; seconds: number };
+    expect(asset).toMatchObject({ title, parentId: take.id, model: "magic" });
+    expect(asset.meta.chunk).toEqual(meta.chunk);
+    expect(asset.meta.recipe).toEqual(recipe);
+    expect(ref.parentAsset).toBe(take.id);
+    expect(seconds).toBeCloseTo(windowS, 2);
+    expect(wavOf(asset).channels[0]!.length / 48000).toBeCloseTo(windowS, 2);
+    // A title that is empty is refused; leaving it out keeps the old name.
+    expect((await post("/process", { source: take.id, recipe: [], save: true, title: "  " })).status).toBe(422);
+  });
   it("works from a built-in kit sound, and applying again starts from the original", async () => {
     const r = await post("/process", { source: "kit:psy-starter/snare", recipe: [{ step: "reverse" }], save: true });
     expect(r.status).toBe(201);
