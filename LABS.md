@@ -284,3 +284,13 @@ The user's rule: the Psy Bass envelope is always one 1/16 note long, so no note 
 - **Same output at any chunk size** (100 to 4096 frames); golden `bay-psy-2bars`.
 - **A meter-driven duck follows the kick's audio tail**, so it dips shallower and later than the note-scheduled duck; the two correlate above 0.6 but are not the same shape. Keep the note-scheduled duck for the tight psy pump; use meter cables for everything else.
 - **Open:** a modulated `volDb` does not carry into post-fader sends; a meter row and a note row on one target let the meter's block evaluation override older voices' per-voice values.
+
+## 32. The Macros tab and the table on the page (task B6-bay, 2026-09-30)
+
+- **One table, three views:** the song's `connections` are edited on the Macros tab (a grid canvas of sliders, knobs, XY pads, pads and toggles, added as needed), shown on every target knob (the ring, "What moves this?", "Connect from…"), and carried by the instrument's four macros, which now hold only a name and a value. Old macro targets migrate to rows once, with a notice and no undo step.
+- **The page applies only control and macro rows;** note, meter, song and modulator rows are the engine's and are drawn grey with the word "engine". Both compose on one target because the page's value is the engine's base.
+- **Caps:** a cable into the master or a return is limited to ±6 dB on levels and 20 % of the range otherwise, on edit and again in evaluation, with a warning chip.
+- **A crossfade in dB space cannot reach silence:** two "set" rows on the exponential curve give −3 dB at the middle but stop at −12 dB at the ends. A gain-domain curve (`"gain"`, linear in amplitude) is the missing converter option; queued for Worker A after the modulators.
+- **Pads:** a long press would clash with holding a pad to play, so a pad's menu opens from Edit mode, a right click or the context-menu key. A spring-back pad commits nothing (a 1 then a 0 would be two junk undo steps).
+- **Smoothing (`smoothMs`) is stored, shown for pad and meter sources, and applied only by the engine** (meters). Whether the page smooths pads is undecided.
+- **Rings** exist on instrument knobs only; insert and strip knobs still lack them.
