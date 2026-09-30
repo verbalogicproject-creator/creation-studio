@@ -70,6 +70,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   const end = frame(to) + Math.round((opts.tailSeconds ?? 2) * sampleRate);
   // Paths are delayed by the compiled latency; the file starts that many samples later, so it lands on the beat.
   const lat = compiled.latency;
+  core.setBayClock(start - lat);
   const frames = end - start;
 
   const bytes = format === "s16" ? 2 : format === "s24" ? 3 : 4;

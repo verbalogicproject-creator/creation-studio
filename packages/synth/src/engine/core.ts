@@ -11,6 +11,7 @@
 // - The same events rendered in any chunk sizes give identical samples.
 // No DOM, no globals: the same file runs in the AudioWorklet, render Workers, Node export and vitest.
 
+import { BayRuntime, type BayOut, type BayPlan, type BaySink } from "./bay.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { SampleSynth } from "./samplesynth.ts";
 
@@ -49,6 +50,8 @@ export type Program = {
   params?: Record<string, Record<string, number>>;
   /** Decoded sample data by asset id, for the sampler units. Read only; shared by any number of engines. */
   samples?: Record<string, SampleData>;
+  /** The patch-bay rows the engine applies itself (note, meter and song sources), from `compileSong`. */
+  bay?: BayPlan;
 };
 
 /**
@@ -61,7 +64,9 @@ export type Program = {
  * into the gap, is an ordinary note. The previous note's note-off must not be sent (or is ignored: it
  * names a pitch no voice holds any more), see `songEvents`.
  */
-export type EngineEvent = { frame: number; key: string; midi?: number[]; param?: string; value?: number; rampFrames?: number; slide?: boolean };
+export type EngineEvent = { frame: number; key: string; midi?: number[]; param?: string; value?: number; rampFrames?: number; slide?: boolean;
+  /** Set on the events the patch bay makes itself: they are not a new base for the parameter they move. */
+  bay?: boolean };
 
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
@@ -70,7 +75,7 @@ type Voice = { note: number; gate: boolean; on: number; gen: number; asleep: boo
 const RETRIG_WRAP = 1000000;
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
-type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number };
+type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
 type SynthState = { unit: Extract<Unit, { kind: "samplesynth" }>; synth: SampleSynth };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
@@ -124,6 +129,10 @@ export class EngineCore {
   private head = 0;
   private seq = 0;
   private output: number;
+  /** The patch bay's runtime, when the song has rows the engine owns. */
+  private bay?: BayRuntime;
+  private bayStarted = false;
+  private baySink: BaySink = { stripPeak: (key) => this.strips.get(key)?.blk ?? 0, readParam: (key, name) => this.readParam(key, name) };
 
   constructor(program: Program, sampleRate: number) {
     this.sampleRate = sampleRate;
@@ -166,7 +175,7 @@ export class EngineCore {
     }
     for (const u of program.units) {
       if (u.kind === "strip") {
-        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1), peakL: 0, peakR: 0 };
+        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1), peakL: 0, peakR: 0, blk: 0 };
         this.strips.set(u.key, s);
         this.order.push(s);
       } else if (u.kind === "delay") {
@@ -184,6 +193,20 @@ export class EngineCore {
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
     }
+    if (program.bay?.rows.length) this.bay = new BayRuntime(program.bay, sampleRate);
+  }
+
+  /** Patch-bay counters (evaluations, ticks) for tests and diagnostics; undefined without rows. */
+  get bayStats() { return this.bay?.stats; }
+
+  /** A new plan with the same structure (converters, `on`, sections...): taken at the next block edge, no rebuild. */
+  updateBay(plan: BayPlan | undefined) {
+    if (plan && this.bay) this.bay.update(plan);
+  }
+
+  /** Engine frame + `offset` = the playback frame, for the song sources (export starts at a beat, with latency). */
+  setBayClock(offsetFrames: number) {
+    if (this.bay) this.bay.offsetFrames = offsetFrames;
   }
 
   /**
@@ -224,8 +247,18 @@ export class EngineCore {
     for (const dsp of u.dsps) this.fx[u.type]!.setParamValue(dsp, i, value);
   }
 
+  /** A parameter the patch bay sets (at `frame`): not a new base for it. */
+  private applyBay(o: BayOut, frame: number) {
+    this.apply({ frame, key: o.key, param: o.param, value: o.value, ...(o.ramp === undefined ? {} : { rampFrames: o.ramp }), bay: true, seq: 0 }, frame);
+  }
+
   private apply(ev: Queued, frame: number) {
     this.stats.events++;
+    // A parameter the bay cables is a new BASE: what is applied is the modulated value.
+    if (this.bay && ev.param !== undefined && ev.value !== undefined && !ev.bay) {
+      const m = this.bay.base(ev.key, ev.param, ev.value);
+      if (m !== undefined) ev = { ...ev, value: m };
+    }
     const strip = this.strips.get(ev.key);
     if (strip && ev.param) {
       const r = ev.param === "gainDb" ? strip.gain : ev.param === "pan" ? strip.pan : ev.param === "mute" ? strip.mute : ev.param === "duck" ? strip.duck : null;
@@ -241,7 +274,7 @@ export class EngineCore {
       if (ev.param) return ev.value === undefined ? undefined : sm.sampler.setParam(ev.param, ev.value);
       if (!ev.midi) return;
       const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
-      if (type === 0x90 && b > 0) sm.sampler.noteOn(a, b);
+      if (type === 0x90 && b > 0) { sm.sampler.noteOn(a, b); this.bayNote(ev.key, a, b, frame); }
       else if (type === 0xb0 && (a === 120 || a === 123)) sm.sampler.panic(a === 120);
       return; // note-offs: a drum hit plays to its end
     }
@@ -250,7 +283,7 @@ export class EngineCore {
       if (ev.param) return ev.value === undefined ? undefined : sy.synth.setParam(ev.param, ev.value);
       if (!ev.midi) return;
       const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
-      if (type === 0x90 && b > 0) sy.synth.noteOn(a, b, !!ev.slide);
+      if (type === 0x90 && b > 0) { sy.synth.noteOn(a, b, !!ev.slide); this.bayNote(ev.key, a, b, frame); }
       else if (type === 0x80 || type === 0x90) sy.synth.noteOff(a);
       else if (type === 0xb0 && (a === 120 || a === 123)) sy.synth.panic(a === 120);
       return;
@@ -273,6 +306,19 @@ export class EngineCore {
     // Pitch bend, aftertouch, other controllers: not used by the current modules.
   }
 
+  /**
+   * The patch bay's note sources: the new note's velocity and pitch go into the targets they cable. A parameter of the
+   * unit itself goes to the voice that takes the note (`dsp`'s instance); anything else at the note's frame.
+   */
+  private bayNote(key: string, note: number, vel: number, frame: number, u?: FaustUnit, dsp?: number) {
+    if (!this.bay) return;
+    for (const o of this.bay.noteOn(key, note, vel)) {
+      const i = u && dsp !== undefined && o.key === u.key ? u.idx[o.param] : undefined;
+      if (i !== undefined) this.fx[u!.type]!.setParamValue(dsp!, i, o.value);
+      else this.applyBay(o, frame);
+    }
+  }
+
   private noteOn(u: FaustUnit, note: number, vel: number, frame: number, seq: number) {
     // A sleeping voice, else a released one, else the oldest. A gated voice is closed now and
     // reopened one frame later, so the DSP sees a rising edge.
@@ -283,6 +329,7 @@ export class EngineCore {
     const s = vs[v]!, dsp = u.dsps[v]!, x = this.fx[u.type]!;
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
+    this.bayNote(u.key, note, vel, frame, u, dsp);
     const wasGated = s.gate;
     Object.assign(s, { note, gate: true, on: frame, gen: s.gen + 1, asleep: false, quiet: 0 });
     if (wasGated) {
@@ -303,6 +350,7 @@ export class EngineCore {
     const x = this.fx[u.type]!, dsp = u.dsps[pick]!;
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
+    this.bayNote(u.key, note, vel, 0, u, dsp);
     // A module that has a `retrig` parameter (a counter) is told a slide landed: it can re-arm a
     // tempo-locked envelope timer without a gate edge. Modules without it are untouched.
     if (u.idx.retrig !== undefined) x.setParamValue(dsp, u.idx.retrig, (x.getParamValue(dsp, u.idx.retrig) + 1) % RETRIG_WRAP);
@@ -339,12 +387,20 @@ export class EngineCore {
       // Blocks end on absolute multiples of BLOCK, so any chunking splits the audio the same way.
       const frame = start + done;
       const len = Math.min(BLOCK - (frame % BLOCK), n - done);
+      if (this.bay && (frame % BLOCK === 0 || !this.bayStarted)) this.tickBay(frame);
       this.renderBlock(start + done, len);
       const o = this.output;
       out[0]!.set(this.f32.subarray(this.bufIndex(o, 0), this.bufIndex(o, 0) + len), at + done);
       out[1]?.set(this.f32.subarray(this.bufIndex(o, 1), this.bufIndex(o, 1) + len), at + done);
       done += len;
     }
+  }
+
+  /** The patch bay reads its sources and sets its targets, at the first frame of a block; then the block peaks start again. */
+  private tickBay(frame: number) {
+    this.bayStarted = true;
+    for (const o of this.bay!.tick(this.baySink, frame)) this.applyBay(o, frame);
+    for (const s of this.strips.values()) s.blk = 0;
   }
 
   private renderBlock(start: number, len: number) {
@@ -445,6 +501,7 @@ export class EngineCore {
     const iL = this.bufIndex(s.unit.in, 0), iR = this.bufIndex(s.unit.in, 1);
     const oL = this.bufIndex(s.unit.out, 0), oR = this.bufIndex(s.unit.out, 1);
     const tick = (r: Ramp) => { if (r.left > 0) { r.value += r.step; if (--r.left === 0) r.value = r.target; } return r.value; };
+    let pl = s.peakL, pr = s.peakR, pb = s.blk;
     for (let k = pos; k < next; k++) {
       const g = tick(s.gain) * tick(s.duck) * tick(s.mute);
       const p = tick(s.pan);
@@ -454,9 +511,12 @@ export class EngineCore {
       f32[oL + k] += a;
       f32[oR + k] += b;
       const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
-      if (aa > s.peakL) s.peakL = aa;
-      if (bb > s.peakR) s.peakR = bb;
+      if (aa > pl) pl = aa;
+      if (bb > pr) pr = bb;
+      if (aa > pb) pb = aa;
+      if (bb > pb) pb = bb;
     }
+    s.peakL = pl; s.peakR = pr; s.blk = pb;
   }
 
   /**
