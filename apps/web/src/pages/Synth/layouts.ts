@@ -161,7 +161,56 @@ export const PSYBASS_LAYOUT: LayoutMap = {
 };
 
 /**
- * The Drum Kit's layout for ONE pad: the map is made from the pad number, because the module's parameters are
+ * The Sample Synth: one sample played across the keyboard from its root note. The sample's name and root note (with "Detect root") sit above the
+ * plates (parts/SampleBlock.tsx); the plates are the playback (start, end, reverse, tune), the amp envelope (with the tempo-locked mode), the
+ * filter and the output. `bpm` is written by the host and is not shown.
+ */
+export const SAMPLESYNTH_LAYOUT: LayoutMap = {
+  module: "samplesynth",
+  quick: [
+    { param: "level", label: "Level" },
+    { param: "tune", label: "Tune" },
+    { param: "cutoff", label: "Cutoff", note: "accept" },
+    { param: "attack", label: "Attack", taper: "log" },
+    { param: "release", label: "Release", taper: "log" },
+    { param: "sync", label: "Tempo-locked", control: "switch" },
+  ],
+  plates: [
+    {
+      id: "sample",
+      title: "Sample",
+      items: [
+        { param: "start", label: "Start", percent: true },
+        { param: "end", label: "End", percent: true },
+        { param: "reverse", label: "Reverse", control: "switch" },
+        { param: "tune", label: "Tune" },
+      ],
+    },
+    { id: "amp", title: "Amp envelope", envelope: { attack: "attack", hold: "hold", decay: "decay", sustain: "sustain", release: "release", sync: "sync", syncDecay: "sync_decay", syncRelease: "sync_release" } },
+    {
+      id: "filter",
+      title: "Filter",
+      items: [
+        { param: "cutoff", label: "Cutoff", note: "accept" },
+        { param: "reso", label: "Resonance", percent: true },
+        { param: "env_amount", label: "Env amount" },
+        { param: "env_link", label: "Envelope → cutoff", control: "switch" },
+        { param: "filter_decay", label: "Filter decay", taper: "log" },
+      ],
+    },
+    {
+      id: "output",
+      title: "Output",
+      items: [
+        { param: "level", label: "Level" },
+        { param: "velocity", label: "Velocity", percent: true },
+        { param: "glide", label: "Glide", taper: "log" },
+      ],
+    },
+  ],
+};
+
+/** The Drum Kit's layout for ONE pad: the map is made from the pad number, because the module's parameters are
  * `pad1/tune` ... `pad8/choke`. Use it with `padFacts(facts, pad)`, which keeps only that pad's parameters, so a
  * parameter of the pad that the map does not place still lands on "More".
  */
@@ -185,6 +234,7 @@ export const padFacts = (facts: ModuleFacts, pad: number): ModuleFacts => ({ ...
 export const LAYOUTS: Record<string, LayoutMap> = {
   kick: KICK_LAYOUT,
   psybass: PSYBASS_LAYOUT,
+  samplesynth: SAMPLESYNTH_LAYOUT,
 };
 
 // ---------- the panel model ----------

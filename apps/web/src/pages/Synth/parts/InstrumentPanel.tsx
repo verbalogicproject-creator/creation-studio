@@ -19,6 +19,8 @@ import { channelCap } from "../tracks.ts";
 import { useSynth } from "../store.ts";
 import { EnvelopeEditor, useInstrumentParams } from "./EnvelopeEditor.tsx";
 import { MacroRow } from "./MacroRow.tsx";
+import { SampleBlock } from "./SampleBlock.tsx";
+import { SoundChip } from "./SoundSheet.tsx";
 import { ParamControl } from "./ParamControl.tsx";
 
 function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel; cap: ReturnType<typeof capOf> }) {
@@ -147,6 +149,7 @@ export function InstrumentPanelView({ channelId, index, onBack, facts, failed }:
             {facts === undefined ? "—" : `${facts.voices ?? "—"} voices · ${formatPercent(facts.cpuPerVoice)} of a core per voice`}
           </span>
         </div>
+        {moduleId !== undefined && <SoundChip channelId={channelId} moduleId={moduleId} />}
         {facts !== undefined && <AbKeys channelId={channelId} facts={facts} />}
       </div>
       <div className="cs-panel__body" data-ctl="panel.body">
@@ -158,6 +161,7 @@ export function InstrumentPanelView({ channelId, index, onBack, facts, failed }:
           <div className="cs-panel__plates">
             <QuickPlate channelId={channelId} controls={panel.quick} cap={cap} ctlPrefix={`panel.${channelId}.quick`} />
             <MacroRow channelId={channelId} />
+            {moduleId === "samplesynth" && <SampleBlock channelId={channelId} />}
             {panel.plates.map((p) => (
               <Plate key={p.id} channelId={channelId} plate={p} cap={cap} />
             ))}

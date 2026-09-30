@@ -465,12 +465,15 @@ export function sampleMeter(source: MeterSource): { left: number; right: number 
  * it from the tap itself, Chrome only starts sound inside one), then sends a note-on. Heard after the buffer,
  * about 200 ms. False when the audio could not start or the channel has no instrument in the running engine.
  */
-export async function auditionNote(channelId: string, note: number, velocity = 100): Promise<boolean> {
+export async function auditionNote(channelId: string, note: number, velocity = 100, holdMs?: number): Promise<boolean> {
   if (useAudio.getState().status !== "ready") {
     if (!(await startAudio())) return false;
   }
   void ctx?.resume().catch(() => undefined);
-  return transport?.noteOn(channelId, note, velocity) ?? false;
+  const ok = transport?.noteOn(channelId, note, velocity) ?? false;
+  // A note that is let go again after `holdMs` (the Sound sheet's "play a note").
+  if (ok && holdMs !== undefined) setTimeout(() => void transport?.noteOff(channelId, note), holdMs);
+  return ok;
 }
 
 /** A finger (or key) is on a control: render closer to the playhead until it lets go. */

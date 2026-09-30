@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "../public/sounds");
 const CREATED = "2026-09-30";
 const LICENCE = "LicenseRef-Creation-Studio-Original";
-const KIT = (file, name) => ({ id: `kit:psy-starter/${file}`, provider: "creation-studio", licence: LICENCE });
+const KIT = (file, name) => ({ id: `kit:psy-starter/${file}`, provider: "kit", licence: LICENCE });
 
 const BASS = { id: "psybass", version: "0.3.0" };
 const common = { sync: 1, attack: 0.001, hold: 0.025, reso: 0.4 };

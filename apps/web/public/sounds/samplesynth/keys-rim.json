@@ -13,7 +13,7 @@
   "data": {
     "sample": {
       "id": "kit:psy-starter/rim",
-      "provider": "creation-studio",
+      "provider": "kit",
       "licence": "LicenseRef-Creation-Studio-Original"
     },
     "root": 60,

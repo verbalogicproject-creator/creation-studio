@@ -15,7 +15,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/snare",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Snare"
@@ -23,7 +23,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/clap",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Clap"
@@ -31,7 +31,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/hat-closed",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Closed hat"
@@ -39,7 +39,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/hat-open",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Open hat"
@@ -47,7 +47,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/crash",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Crash"
@@ -55,7 +55,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/ride",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Ride"
@@ -63,7 +63,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/rim",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Rim"
@@ -71,7 +71,7 @@
       {
         "asset": {
           "id": "kit:psy-starter/zap",
-          "provider": "creation-studio",
+          "provider": "kit",
           "licence": "LicenseRef-Creation-Studio-Original"
         },
         "name": "Zap"
