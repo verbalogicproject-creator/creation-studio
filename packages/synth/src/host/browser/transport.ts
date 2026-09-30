@@ -37,7 +37,7 @@ export type TransportOptions = {
   resolveSample?: (id: string) => Promise<Uint8Array | undefined>;
 };
 
-export type Keys = { channels: Record<string, { instrument?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
+export type Keys = { channels: Record<string, { instrument?: string; audio?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
   /** Meter columns of the strips by strip key (left peak; the right peak is the next column), see `stripMeter`. */
   meters?: { strips: Record<string, number> } };
 
@@ -63,6 +63,9 @@ async function fetchSamples(base: string, ids: Iterable<string>, resolve?: Trans
   }));
   return out;
 }
+
+/** The buffers of decoded samples, for a transfer list: the Worker takes them instead of a copy (a 30 s stereo take is 11.5 MB), and the page lets go of its own. */
+const transferList = (samples: Record<string, SampleData>): ArrayBuffer[] => Object.values(samples).flatMap((d) => d.channels.map((c) => c.buffer as ArrayBuffer));
 
 /** Every module type a song uses. */
 const typesOf = (song: Song) => new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].map((n) => n.module.id));
@@ -92,7 +95,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     };
     worker.onerror = (e) => { errors.push(e.message); reject(new Error(e.message)); };
   });
-  worker.postMessage({ type: "init", shared, song, sampleRate: sr, floor: { minMs: minAheadMs, maxMs: maxAheadMs }, samples, modules: Object.fromEntries(loaded.flatMap((l) => (l.code ? [[l.info.type, l.code]] : []))), infos: loaded.map((l) => [l.info.type, l.info]) });
+  worker.postMessage({ type: "init", shared, song, sampleRate: sr, floor: { minMs: minAheadMs, maxMs: maxAheadMs }, samples, modules: Object.fromEntries(loaded.flatMap((l) => (l.code ? [[l.info.type, l.code]] : []))), infos: loaded.map((l) => [l.info.type, l.info]) }, transferList(samples));
   await ready;
   await ctx.audioWorklet.addModule(new URL("transport-player.js", opts.runtimeUrl));
   const node = new AudioWorkletNode(ctx, "studio-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared } });
@@ -106,7 +109,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     if (!missing.length) return;
     missing.forEach((id) => haveSamples.add(id)); // asked once; a failed download is not retried until the page reloads
     const more = await fetchSamples(opts.runtimeUrl, missing, opts.resolveSample);
-    if (Object.keys(more).length) worker.postMessage({ type: "samples", samples: more, atBeat: position() });
+    if (Object.keys(more).length) worker.postMessage({ type: "samples", samples: more, atBeat: position() }, transferList(more));
   };
   let slots = 0;
   let watches = 0;

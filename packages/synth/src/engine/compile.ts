@@ -46,6 +46,7 @@ export function padAssets(state: { data?: Record<string, unknown> } | undefined)
 /** Every sample asset id a song's Drum Kits refer to. */
 export function sampleAssets(song: Song): string[] {
   const ids = new Set<string>();
+  for (const p of song.patterns) if (p.kind === "audio") ids.add(p.asset.id);
   for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) {
     if (n.module.id === "drumkit") { for (const id of padAssets(n.state)) if (id) ids.add(id); }
     else if (n.module.id === "samplesynth") { const id = synthData(n.state).sample; if (id) ids.add(id); }
@@ -60,7 +61,7 @@ export type Compiled = {
   program: Omit<Program, "modules">;
   types: string[];
   /** Unit keys for the transport: where to send a channel's notes and its strip parameters. */
-  channels: Record<string, { instrument?: string; strip: string; latency: number }>;
+  channels: Record<string, { instrument?: string; /** The audio player of an audio channel: where the transport sends its `audio` events. */ audio?: string; strip: string; latency: number }>;
   buses: Record<string, { strip: string }>;
   master: string;
   /** Ducks the transport must drive from note times: strip key ← source channel. */
@@ -205,6 +206,7 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
     const src = buf();
     const units: Unit[] = [];
     let instrumentKey: string | undefined;
+    let audioKey: string | undefined;
     let latency = 0;
     let at = src;
     if (c.kind === "instrument" && c.instrument?.nodes.some((n) => !isModulator(modules, n.module.id))) {
@@ -220,11 +222,15 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
       units.push(...rest.units);
       latency += rest.latency;
       at = rest.out;
+    } else if (c.kind === "audio") {
+      // An audio channel runs the audio player (audioplayer.ts): it plays the `audio` events `songEvents` sends for its regions.
+      audioKey = `${c.id}/audio`;
+      units.push({ kind: "audio", key: audioKey, out: src, stretch: "rate" });
     } else {
-      // Audio channels (and empty instrument channels) start silent; the audio player fills them (M8).
+      // An empty instrument channel starts silent.
       units.push({ kind: "clear", buf: src });
     }
-    return { c, units, instrumentKey, latency, at, preFader: at };
+    return { c, units, instrumentKey, audioKey, latency, at, preFader: at };
   });
 
   // Sidechain inserts need their source's pre-fader output, so resolve inserts in order.
@@ -261,7 +267,7 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
       units.push({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: off ? -96 : s.levelDb + (s.pre ? 0 : c.volDb), mute: c.mute || (soloed && !c.solo) });
     }
     if (c.duckFrom && c.duckFrom.on !== false) ducks.push({ strip, from: c.duckFrom.channel, depthDb: c.duckFrom.depthDb, attackMs: c.duckFrom.attackMs, releaseMs: c.duckFrom.releaseMs });
-    channels[c.id] = { instrument: b.instrumentKey, strip, latency: b.latency };
+    channels[c.id] = { ...(b.instrumentKey ? { instrument: b.instrumentKey } : {}), ...(b.audioKey ? { audio: b.audioKey } : {}), strip, latency: b.latency };
   }
 
   // Buses: children before parents, so a group's sum is complete before it is passed on.
