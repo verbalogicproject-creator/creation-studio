@@ -246,3 +246,15 @@ Measured in Node on the phone (median of 5 runs of 20 s, about ±5%). Compare th
 - **Audio channels are still a silent source** in the compiler: ducking them from the kick is wired and tested as far as it can be; the audio player is task A5.
 - **The compressor's attack and release are time constants** of its level follower, not 10–90% times, so the numbers feel a little different from hardware.
 - **Audition files:** `packages/synth-dsp/auditions/a3b/` (not in git).
+
+## 28. The bass envelope locked to the tempo (task A4-sync, 2026-09-30)
+
+The user's rule: the Psy Bass envelope is always one 1/16 note long, so no note runs into the next one or into the kick. **One 1/16 = 15000 / bpm ms** (103.4 ms at 145 BPM).
+
+- **Parameters (psybass 0.3.0):** `sync` (0/1); with sync on, `attack` and `hold` stay in ms (clamped to the step), `sync_decay` and `sync_release` are **shares of the time left after attack and hold**, and release wins when the two shares exceed 1 (dragging release up shortens the decay first). `decay` and `release` in seconds are ignored in sync mode, so saved songs are unchanged. `env_link` (0/1) makes the filter envelope equal to the amp envelope times `env_amount`: the same click and slope on gain and cutoff.
+- **The tempo reaches the bass as `bpm`** the same way as the delay (sent at every window start and tempo point). `bpm` and `retrig` are host-written parameters with no "hidden" flag in the descriptor: the UI skips them by name.
+- **Forced release:** the gate is cut at `step − release` after the note-on, whatever the sequencer does, so a held note ends at the step.
+- **Slides re-arm:** the engine bumps a `retrig` counter on a slide (only for modules that have the parameter); the module restarts its step timer and its hold, keeps the attack, continues the decay from the current level. A slide on the step edge dips into the release and comes back over 4 ms (a 1 ms ramp counted as a click in the no-jump test).
+- **Sync off is bit-identical to v2** (goldens unchanged). Cost: +2 to +4% on the bass voice (0.96% of a core).
+- **The −60 dB check** in the tests is at the last frame before the next step: the linear release reaches zero exactly at the step. Read it as "cut at the step", not "quiet well before it".
+- **Audition files:** `packages/synth-dsp/auditions/a4/` (punchy, rolling, round; link on and off; with slides; sync off for comparison).
