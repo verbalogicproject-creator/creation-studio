@@ -157,20 +157,20 @@ describe("the grab request", () => {
   it("holds the window inside the take", () => {
     const b = grabBody({ source: "x", takeTitle: "T", recipe: [], start: 99, window: 0.1, total: 2, division: "1/16", bpm: 145 });
     expect(b.recipe[0]).toMatchObject({ step: "trim" });
-    expect((b.recipe[0] as { end: number }).end).toBe(1);
+    expect((b.recipe[0] as unknown as { end: number }).end).toBe(1);
     expect(b.meta.chunk.start).toBeCloseTo(1.9, 9);
   });
 });
 
 /** Fake server deps: the preview is a generated take, the chunk a generated tone. */
-function fake(take = sine(2, 440), chunk = sine(0.1034, 440)) {
+function fake(take: Float32Array = sine(2, 440), chunk: Float32Array = sine(0.1034, 440)) {
   const calls: { source: string; recipe: { step: string }[]; save: boolean; title?: string; meta?: Record<string, unknown> }[] = [];
   const deps: ForgeDeps = {
     process: async (body) => {
       calls.push(body as never);
       return body.save ? { asset: { id: `chunk${calls.filter((c) => c.save).length}`, title: body.title ?? "" }, ref: { licence: "yours" }, seconds: 0.1 } : { url: "/api/samples/preview/preview-abc.wav", seconds: 2 };
     },
-    bytes: async (what) => (what.url === undefined ? wav(chunk) : wav(take)) as Uint8Array,
+    bytes: async (what) => ("url" in what ? wav(take) : wav(chunk)),
     bpm: () => 145,
   };
   return { deps, calls };
