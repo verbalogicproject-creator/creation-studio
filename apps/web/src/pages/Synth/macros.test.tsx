@@ -42,7 +42,7 @@ describe("four macros per channel", () => {
     expect(r.changes).toHaveLength(1);
     const inst = r.song.channels.find((c) => c.id === "bass")!.instrument!;
     expect(inst.macros.map((m) => m.id)).toEqual(["m1", "m2", "m3", "m4"]);
-    expect(inst.macros[0]!.targets).toEqual([{ target: { node: "inst", param: "cutoff" }, min: 40, max: 8000, curve: "linear" }]);
+    expect(inst.macros[0]!.targets).toEqual([{ target: { node: "inst", param: "cutoff" }, min: 40, max: 8000, curve: "linear", mode: "add", depth: 1, invert: false }]);
     expect(inst.nodes[0]!.state.params.cutoff).toBe(300);
     expect(apply(r.song, ...r.inverse).song.channels.find((c) => c.id === "bass")!.instrument!.macros).toEqual([]);
   });
@@ -234,7 +234,7 @@ describe("the macro row and the panel", () => {
     let s = add(t, "m1", { node: MACRO_NODE, param: "m2", min: 0, max: 1 });
     // A cycle cannot be added through the commands; write one directly to see the panel cope with it.
     const inst = structuredClone(s.channels.find((c) => c.id === "bass")!.instrument!);
-    inst.macros[1]!.targets.push({ target: { node: MACRO_NODE, param: "m1" }, min: 0, max: 1, curve: "linear" });
+    inst.macros[1]!.targets.push({ target: { node: MACRO_NODE, param: "m1" }, min: 0, max: 1, curve: "linear", mode: "add", depth: 1, invert: false });
     s = apply(s, { op: "update", coll: "channels", id: "bass", patch: { instrument: inst } }).song;
     expect(evaluateChannel(s, "bass").cycle).toBeDefined();
     expect(html(<ConnectionsContent channelId="bass" n={1} choices={choices} given={s} />)).toContain("circle");

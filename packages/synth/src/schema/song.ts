@@ -3,6 +3,7 @@
 // writing this document directly, so undo, the CLI, MCP and AI features all agree.
 import { z } from "zod";
 import { AssetRef, Beats, Curve, Duration, Id, ParamAddress } from "./common.ts";
+import { Connection, Surface } from "./bay.ts";
 import { Macro, Patch } from "./patch.ts";
 
 export const SONG_SCHEMA_VERSION = 1;
@@ -198,6 +199,10 @@ export const Song = z.object({
   buses: z.array(Bus).default([]),
   master: z.object({ inserts: Patch.default({}), volDb: z.number().min(-96).max(12).default(0) }).default({}),
   macros: z.array(Macro).default([]),
+  /** The patch bay: every cable in the song (bay.ts). */
+  connections: z.array(Connection).default([]),
+  /** The Macros tab: the controls you play, cabled through `connections`. */
+  surface: Surface.default({}),
   automation: z.array(AutomationLane).default([]),
   takes: z.array(Take).default([]),
   analyses: z.array(AnalysisResult).default([]),

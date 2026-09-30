@@ -154,7 +154,7 @@ function writeMacros(song: Song, channelId: string, change: (macros: MacroModel[
   if (channel?.instrument === undefined || channel.instrument.nodes[0] === undefined) return undefined;
   const instrument = structuredClone(channel.instrument);
   const next = change(macrosOf(song, channelId));
-  instrument.macros = next.map((m) => ({ id: m.id, name: m.name, value: m.value, targets: m.targets.map((t) => ({ target: { ...t.target }, min: t.min, max: t.max, curve: t.curve })) }));
+  instrument.macros = next.map((m) => ({ id: m.id, name: m.name, value: m.value, targets: m.targets.map((t) => ({ target: { ...t.target }, min: t.min, max: t.max, curve: t.curve, mode: t.mode, depth: t.depth, invert: t.invert })) }));
   const extras: Extras = {};
   for (const m of next) for (const t of m.targets) if (t.mode !== DEFAULT_CONNECTION.mode || t.depth !== DEFAULT_CONNECTION.depth || t.invert !== DEFAULT_CONNECTION.invert) extras[extraKey(m.id, t.target.param)] = { mode: t.mode, depth: t.depth, invert: t.invert };
   const data = { ...instrument.nodes[0]!.state.data };

@@ -11,13 +11,13 @@ import { validateSong, type Problem } from "./validate.ts";
 // ---------- primitives ----------
 
 /** Song fields a `set` may replace. */
-const SETTABLE = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingSubdivision", "loop", "seed", "master"] as const;
+const SETTABLE = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingSubdivision", "loop", "seed", "master", "surface"] as const;
 
 /**
  * Collections: top level ("patterns"), inside an item ("lanes/L1/blocks"), or a pattern's notes
  * for one channel ("patterns/P1/notes/bass").
  */
-const COLLECTION = /^(sections|patterns|lanes|channels|buses|automation|takes|analyses|macros)(\/[A-Za-z0-9._:-]+\/(blocks))?$|^patterns\/[A-Za-z0-9._:-]+\/notes\/[A-Za-z0-9._:-]+$/;
+const COLLECTION = /^(sections|patterns|lanes|channels|buses|automation|takes|analyses|macros|connections|surface\/controls)(\/[A-Za-z0-9._:-]+\/(blocks))?$|^patterns\/[A-Za-z0-9._:-]+\/notes\/[A-Za-z0-9._:-]+$/;
 const Coll = z.string().regex(COLLECTION, "unknown collection path");
 const Item = z.record(z.unknown()).and(z.object({ id: Id }));
 

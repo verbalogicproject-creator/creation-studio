@@ -69,6 +69,44 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     if (a.scope === "clip" && !(a.pattern && patterns.has(a.pattern))) err(`automation.${a.id}`, `Clip automation ${a.id} needs an existing pattern.`);
   }
   for (const m of song.macros) for (const t of m.targets) if (!nodeIds.has(t.target.node)) err(`macros.${m.id}`, `Macro ${m.name} targets node ${t.target.node}, which isn't in the song.`);
+  // The patch bay (bay.ts): every cable names things that exist, never targets itself, and chains never loop.
+  const channelIds = new Set(song.channels.map((c) => c.id));
+  const ownerIds = new Set([...channelIds, ...song.buses.map((b) => b.id), "master"]);
+  const controlIds = new Set(song.surface.controls.map((c) => c.id));
+  const macroKey = (channel: string, ref: string) => `macro:${channel}/${ref}`;
+  const macroIds = new Set(song.channels.flatMap((c) => (c.instrument?.macros ?? []).map((m) => macroKey(c.id, m.id))));
+  const nodeOf = (owner: string) => (owner === "master" ? song.master.inserts.nodes : (song.channels.find((c) => c.id === owner)?.inserts.nodes ?? song.buses.find((b) => b.id === owner)?.inserts.nodes ?? []));
+  const sourceKey = (s: Song["connections"][number]["source"]) => (s.kind === "control" ? `control:${s.ref}` : s.kind === "macro" ? macroKey(s.channel, s.ref) : `${s.kind}:${"channel" in s ? s.channel : ""}/${s.ref}`);
+  const targetKey = (t: Song["connections"][number]["target"]) => (t.kind === "control" ? `control:${t.ref}` : t.kind === "macro" ? macroKey(t.channel, t.ref) : t.kind === "instrument" ? `instrument:${t.channel}/${t.param}` : t.kind === "insert" ? `insert:${t.owner}/${t.node}/${t.param}` : `strip:${t.owner}/${t.param}${t.bus ? "/" + t.bus : ""}`);
+  const edges = new Map<string, string[]>();
+  for (const c of song.connections) {
+    const at = `connections.${c.id}`;
+    const s = c.source, t = c.target;
+    if (s.kind === "control" && !controlIds.has(s.ref)) err(at, `Cable ${c.id} starts at control ${s.ref}, which isn't on the surface.`);
+    if (s.kind === "macro" && !macroIds.has(macroKey(s.channel, s.ref))) err(at, `Cable ${c.id} starts at macro ${s.ref} of ${s.channel}, which doesn't exist.`);
+    if ((s.kind === "note" || s.kind === "meter" || s.kind === "modulator") && !channelIds.has(s.channel)) err(at, `Cable ${c.id} starts at channel ${s.channel}, which isn't in the song.`);
+    if (t.kind === "control" && !controlIds.has(t.ref)) err(at, `Cable ${c.id} ends at control ${t.ref}, which isn't on the surface.`);
+    if (t.kind === "macro" && !macroIds.has(macroKey(t.channel, t.ref))) err(at, `Cable ${c.id} ends at macro ${t.ref} of ${t.channel}, which doesn't exist.`);
+    if (t.kind === "instrument" && !song.channels.find((x) => x.id === t.channel)?.instrument) err(at, `Cable ${c.id} ends at the instrument of ${t.channel}, which has none.`);
+    if (t.kind === "insert" && !nodeOf(t.owner).some((n) => n.id === t.node)) err(at, `Cable ${c.id} ends at insert ${t.node} of ${t.owner}, which doesn't exist.`);
+    if (t.kind === "strip" && !ownerIds.has(t.owner)) err(at, `Cable ${c.id} ends at strip ${t.owner}, which isn't in the song.`);
+    if (t.kind === "strip" && t.param === "sendLevel" && !t.bus) err(at, `Cable ${c.id} ends at a send but names no bus.`);
+    if (!(c.max !== c.min)) warn(at, `Cable ${c.id} has no reach (min equals max).`);
+    const sk = sourceKey(s), tk = targetKey(t);
+    if (sk === tk) err(at, `Cable ${c.id} targets its own source.`);
+    if (t.kind === "control" || t.kind === "macro") edges.set(sk, [...(edges.get(sk) ?? []), tk]);
+  }
+  // Cycles among controls and macros (a cable from a control to a macro that feeds the control).
+  const state = new Map<string, 1 | 2>();
+  const visit = (n: string, path: string[]): string[] | null => {
+    if (state.get(n) === 2) return null;
+    if (state.get(n) === 1) return [...path, n];
+    state.set(n, 1);
+    for (const m of edges.get(n) ?? []) { const cyc = visit(m, [...path, n]); if (cyc) return cyc; }
+    state.set(n, 2);
+    return null;
+  };
+  for (const n of edges.keys()) { const cyc = visit(n, []); if (cyc) { err("connections", `Cables loop: ${cyc.join(" → ")}. A source can't end up driving itself.`); break; } }
   if (song.loop.enabled && !(song.loop.end > song.loop.start)) err("loop", "The loop must end after it starts.");
   return { song: problems.some((p) => p.severity === "error") ? null : song, problems };
 }
