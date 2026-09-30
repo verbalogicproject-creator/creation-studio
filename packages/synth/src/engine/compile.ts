@@ -5,7 +5,7 @@
 // duck sources first.
 import { executionOrder } from "../schema/patch.ts";
 import type { Channel, Song } from "../schema/song.ts";
-import type { BayPlan, BayRowPlan, BaySource, BayTargetPlan } from "./bay.ts";
+import type { BayPlan, BayRowPlan, BaySource, BayTargetPlan, ShapePlan } from "./bay.ts";
 import type { Converter, ParamFacts } from "./convert.ts";
 import type { Program, Unit } from "./core.ts";
 import { isModType, seedOf, type ModPlan } from "./modulators.ts";
@@ -101,10 +101,25 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     }
   }
   const modKeys = new Set(modulators.map((m) => m.key));
+  // The painted shapes: every painted axis of every layer (cabled or not: the page reads its value). A note clock needs its channel's instrument.
+  const shapePlans = new Map<string, ShapePlan>();
+  for (const sh of song.shapes) {
+    const unit = sh.clock.kind === "note" ? channels[sh.clock.channel]?.instrument : undefined;
+    if (sh.clock.kind === "note" && !unit) continue;
+    for (const l of sh.layers) for (const axis of ["y", "z"] as const) {
+      const pts = axis === "y" ? l.points : l.z;
+      if (!pts || (axis === "z" && pts.length === 0)) continue;
+      const key = `shape:${sh.id}/${l.id}/${axis}`;
+      shapePlans.set(key, {
+        key, axis, points: pts.map((p) => ({ beat: p.beat, value: p.value, curve: p.curve, tension: p.tension })), lengthBeats: sh.lengthBeats, clock: { ...sh.clock },
+        ...(unit ? { unit, voices: unitByKey.get(unit)?.kind === "instrument" } : {}),
+      });
+    }
+  }
   for (const c of song.connections) {
     // Source.
     const s = c.source;
-    let source: BaySource | undefined;
+    let source: BaySource | undefined, muted = false;
     if (s.kind === "note") { const unit = channels[s.channel]?.instrument; if (unit) source = { kind: "note", unit, ref: s.ref }; }
     else if (s.kind === "meter") {
       if (s.ref === "level") { if (channels[s.channel]) source = { kind: "level", strip: channels[s.channel]!.strip }; }
@@ -114,6 +129,10 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       }
     } else if (s.kind === "song") source = { kind: "song", ref: s.ref, ...(s.every === undefined ? {} : { every: s.every }) };
     else if (s.kind === "modulator") { if (modKeys.has(`${s.channel}/${s.ref}`)) source = { kind: "modulator", key: `${s.channel}/${s.ref}` }; }
+    else if (s.kind === "shape") {
+      const key = `shape:${s.ref}/${s.layer}/${s.axis}`;
+      if (shapePlans.has(key)) { source = { kind: "shape", key }; muted = !!song.shapes.find((x) => x.id === s.ref)?.layers.find((l) => l.id === s.layer)?.muted; }
+    }
     if (!source) continue;
     // Target.
     const t = c.target;
@@ -137,10 +156,10 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     if (!target) continue;
     if (!targets.has(target.id)) targets.set(target.id, target);
     const conv: Converter = { min: c.min, max: c.max, curve: c.curve, mode: c.mode, depth: c.depth, invert: c.invert };
-    rows.push({ id: c.id, source, target: target.id, c: conv, smoothMs: c.smoothMs, on: c.on });
+    rows.push({ id: c.id, source, target: target.id, c: conv, smoothMs: c.smoothMs, on: c.on && !muted });
   }
-  if (rows.length === 0 && modulators.length === 0) return undefined;
-  return { targets: [...targets.values()], rows, ...(modulators.length ? { modulators } : {}), song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
+  if (rows.length === 0 && modulators.length === 0 && shapePlans.size === 0) return undefined;
+  return { targets: [...targets.values()], rows, ...(modulators.length ? { modulators } : {}), ...(shapePlans.size ? { shapes: [...shapePlans.values()] } : {}), song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
 }
 
 export class CompileError extends Error {}
@@ -323,6 +342,8 @@ export function structureKey(c: Compiled): string {
     bayTargets: c.program.bay?.targets.map((t) => [t.id, t.spec]),
     // The modulators: which nodes, of what type, wired to which instrument and strip, with which seed (their parameters are values).
     bayMods: c.program.bay?.modulators?.map((m) => [m.key, m.type, m.instrument, m.strip, m.seed]),
+    // The shapes: which layer axes exist, on which instrument (their points, length, mode and start are values).
+    bayShapes: c.program.bay?.shapes?.map((x) => [x.key, x.unit, x.voices]),
   });
 }
 
@@ -334,7 +355,7 @@ export function structureKey(c: Compiled): string {
 export function bayChanged(previous: Compiled, next: Compiled): boolean {
   const a = previous.program.bay, b = next.program.bay;
   if (!a || !b) return false;
-  return JSON.stringify([a.rows.map((r) => [r.c, r.smoothMs, r.on]), a.targets.map((t) => t.offset), a.song]) !== JSON.stringify([b.rows.map((r) => [r.c, r.smoothMs, r.on]), b.targets.map((t) => t.offset), b.song]);
+  return JSON.stringify([a.rows.map((r) => [r.c, r.smoothMs, r.on]), a.targets.map((t) => t.offset), a.song, a.shapes]) !== JSON.stringify([b.rows.map((r) => [r.c, r.smoothMs, r.on]), b.targets.map((t) => t.offset), b.song, b.shapes]);
 }
 
 /** One value the running engine must be told: a Faust parameter (unit key + name) or a strip's `gainDb`, `pan`, `mute` (1 = muted). */
