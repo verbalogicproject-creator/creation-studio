@@ -23,7 +23,7 @@
 // The note is released at step - release after its start whatever the gate does (a held or overlapping
 // note never crosses the step). The timer is `since`; it restarts on a slide (the engine bumps `retrig`).
 // A slide re-arms the timer without restarting the attack: the hold and decay restart from the current
-// level and, if the release had begun, the release ramps back up at the attack rate (no jump).
+// level and, if the release had begun, the release ramps back up over the attack time, at least 4 ms (no jump).
 // `env_link` makes the filter envelope the amplitude envelope (scaled by env_amount).
 // With sync off the module is bit-identical to v2 (the goldens do not change).
 //
@@ -110,14 +110,15 @@ with {
   adelta = 1 / an;
   ddelta = (1 - sl) * (1 / dn);
   rdelta = 1 / max(1, rt * ma.SR);
+  rrate = 1 / max(an, 0.004 * ma.SR); // the release falls back over the attack, but never faster than 4 ms (a steeper ramp is heard as a click)
   holding = since < an + hd * ma.SR;
   // The attack ramp and the decay line advance while the gate is high and stay frozen in the release.
   a = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y + adelta), adelta); };
   d = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y - ddelta * (1 - holding)), 1 + (an - 1) * ddelta); };
-  // Release ramp, capped at 1. While the gate is high it falls back to 0 at the attack rate (it is
+  // Release ramp, capped at 1. While the gate is high it falls back to 0 over the attack time (at least 4 ms) (it is
   // already 0 unless a slide re-armed a released envelope or sync was switched off mid-release, so with
   // sync off the shape is v2's); a new note (snap) starts it at 0.
-  r = loop ~ _ with { loop(y) = select2(snap, select2(gate, min(1, y + rdelta), max(0, y - adelta)), 0); };
+  r = loop ~ _ with { loop(y) = select2(snap, select2(gate, min(1, y + rdelta), max(0, y - rrate)), 0); };
 };
 
 wave = glide(hslider("wave", 0, 0, 1, 0.01));

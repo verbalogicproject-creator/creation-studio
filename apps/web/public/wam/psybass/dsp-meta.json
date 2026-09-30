@@ -18,7 +18,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 16788,
+    "size": 16792,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -122,7 +122,7 @@
                     "varname": "fHslider10",
                     "shortname": "cutoff",
                     "address": "/PsyBass/cutoff",
-                    "index": 128,
+                    "index": 132,
                     "meta": [
                         {
                             "scale": "log"
@@ -159,7 +159,7 @@
                     "varname": "fHslider21",
                     "shortname": "drive",
                     "address": "/PsyBass/drive",
-                    "index": 16728,
+                    "index": 16732,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -171,7 +171,7 @@
                     "varname": "fHslider11",
                     "shortname": "env_amount",
                     "address": "/PsyBass/env_amount",
-                    "index": 140,
+                    "index": 144,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -188,7 +188,7 @@
                     "varname": "fHslider15",
                     "shortname": "env_link",
                     "address": "/PsyBass/env_link",
-                    "index": 192,
+                    "index": 196,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -200,7 +200,7 @@
                     "varname": "fHslider12",
                     "shortname": "fenv_attack",
                     "address": "/PsyBass/fenv_attack",
-                    "index": 152,
+                    "index": 156,
                     "meta": [
                         {
                             "unit": "s"
@@ -217,7 +217,7 @@
                     "varname": "fHslider14",
                     "shortname": "fenv_hold",
                     "address": "/PsyBass/fenv_hold",
-                    "index": 168,
+                    "index": 172,
                     "meta": [
                         {
                             "unit": "s"
@@ -234,7 +234,7 @@
                     "varname": "fHslider13",
                     "shortname": "filter_decay",
                     "address": "/PsyBass/filter_decay",
-                    "index": 164,
+                    "index": 168,
                     "meta": [
                         {
                             "unit": "s"
@@ -251,7 +251,7 @@
                     "varname": "fHslider16",
                     "shortname": "freq",
                     "address": "/PsyBass/freq",
-                    "index": 216,
+                    "index": 220,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -263,7 +263,7 @@
                     "varname": "fHslider23",
                     "shortname": "gain",
                     "address": "/PsyBass/gain",
-                    "index": 16764,
+                    "index": 16768,
                     "init": 1,
                     "min": 0,
                     "max": 1,
@@ -300,7 +300,7 @@
                     "varname": "fHslider24",
                     "shortname": "level",
                     "address": "/PsyBass/level",
-                    "index": 16776,
+                    "index": 16780,
                     "meta": [
                         {
                             "unit": "dB"
@@ -317,7 +317,7 @@
                     "varname": "fHslider19",
                     "shortname": "pulse_width",
                     "address": "/PsyBass/pulse_width",
-                    "index": 16648,
+                    "index": 16652,
                     "init": 0.5,
                     "min": 0.1,
                     "max": 0.5,
@@ -346,7 +346,7 @@
                     "varname": "fHslider20",
                     "shortname": "reso",
                     "address": "/PsyBass/reso",
-                    "index": 16672,
+                    "index": 16676,
                     "init": 0.35,
                     "min": 0,
                     "max": 0.95,
@@ -370,7 +370,7 @@
                     "varname": "fHslider17",
                     "shortname": "slide_time",
                     "address": "/PsyBass/slide_time",
-                    "index": 220,
+                    "index": 224,
                     "meta": [
                         {
                             "unit": "s"
@@ -387,7 +387,7 @@
                     "varname": "fHslider22",
                     "shortname": "sub",
                     "address": "/PsyBass/sub",
-                    "index": 16752,
+                    "index": 16756,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -447,7 +447,7 @@
                     "varname": "fHslider18",
                     "shortname": "wave",
                     "address": "/PsyBass/wave",
-                    "index": 248,
+                    "index": 252,
                     "init": 0,
                     "min": 0,
                     "max": 1,
