@@ -10,6 +10,7 @@ import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
+import { ForgeSheet } from "./ForgeView.tsx";
 import { AUDIO_PLAYER_CHIP, MEASURED_NOTE, audioTrackCommands, contextOf, createDesigner, measuredLine, takeSoundDraft, viewOf, type DesignerApi, type DesignerStore } from "../designer.ts";
 import { SOUND_TYPES, visibleQuestions, type Question, type SoundTypeId } from "../designer-lib.ts";
 import { resolveSampleBytes } from "../samples.ts";
@@ -57,6 +58,7 @@ function QuestionRow({ store, q }: { store: DesignerStore; q: Question }) {
 function ResultCard({ asset, typeId, store }: { asset: Asset; typeId: SoundTypeId | undefined; store: DesignerStore }) {
   const [notice, setNotice] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [forging, setForging] = useState(false);
   const say = (s: string) => setNotice(s);
   const useAsTrack = () => {
     const ok = synthStore.getState().edit(`Add audio track ${asset.title}`, audioTrackCommands(synthStore.getState().song, asset));
@@ -113,11 +115,12 @@ function ResultCard({ asset, typeId, store }: { asset: Asset; typeId: SoundTypeI
         </span>
       </div>
       <div className="cs-conn__mode">
-        <Key ctl={`designer.result.${asset.id}.forge`} variant="ghost" label="Send to the Forge" onClick={() => say("The Forge is coming next. The take is in your library until then.")} />
+        <Key ctl={`designer.result.${asset.id}.forge`} variant="ghost" label="Send to the Forge" onClick={() => setForging(true)} />
         <Key ctl={`designer.result.${asset.id}.sound`} variant="ghost" label="Save as Sound" disabled={busy} onClick={() => void saveSound()} />
         <Key ctl={`designer.result.${asset.id}.export.mp3`} variant="ghost" label="Export mp3" disabled={busy} onClick={() => void exportAs("web", "mp3")} />
         <Key ctl={`designer.result.${asset.id}.export.wav`} variant="ghost" label="Export wav" disabled={busy} onClick={() => void exportAs("master", "wav")} />
       </div>
+      {forging && <ForgeSheet open onClose={() => setForging(false)} source={{ id: asset.id, title: asset.title, duration: asset.duration, bpm: asset.bpm, key: asset.key }} />}
       {notice !== undefined && (
         <p className="cs-conn__note" role="status" data-ctl={`designer.result.${asset.id}.notice`}>
           {notice}

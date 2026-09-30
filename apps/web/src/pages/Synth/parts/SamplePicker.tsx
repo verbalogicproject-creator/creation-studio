@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { setPadCommand } from "../drumkit.ts";
 import { Key } from "../controls/Key.tsx";
+import { ForgeSheet } from "./ForgeView.tsx";
 import { IconPlay, IconPause } from "../controls/icons.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
@@ -63,9 +64,11 @@ export type PickerViewProps = {
   onUse: () => void;
   onCancel: () => void;
   using: boolean;
+  /** "Forge this": open a library take or an upload in the Forge. */
+  onForge?: (row: Row) => void;
 };
 
-function RowItem({ row, n, selected, playing, peaks, onSelect, onPlay, onSlice, slicing, slice }: { row: Row; n: number; selected: boolean; playing: boolean; peaks: number[] | undefined; onSelect: () => void; onPlay: () => void; onSlice: () => void; slicing: boolean; slice: boolean }) {
+function RowItem({ row, n, selected, playing, peaks, onSelect, onPlay, onSlice, slicing, slice, onForge }: { row: Row; onForge?: () => void; n: number; selected: boolean; playing: boolean; peaks: number[] | undefined; onSelect: () => void; onPlay: () => void; onSlice: () => void; slicing: boolean; slice: boolean }) {
   return (
     <li className={`cs-srow${selected ? " is-selected" : ""}`} data-ctl={`picker.row.${n}`}>
       <Key ctl={`picker.play.${n}`} square variant="ghost" icon={playing ? <IconPause /> : <IconPlay />} ariaLabel={`${playing ? "Stop" : "Play"} ${row.name}`} onClick={onPlay} />
@@ -79,6 +82,7 @@ function RowItem({ row, n, selected, playing, peaks, onSelect, onPlay, onSlice, 
       <span className="cs-chip" data-ctl={`picker.chip.${n}`}>
         {row.chip}
       </span>
+      {onForge !== undefined && row.origin !== "kit" && <Key ctl={`picker.forge.${n}`} variant="ghost" label="Forge this" ariaLabel={`Forge ${row.name}`} onClick={onForge} />}
       {slice && <Key ctl={`picker.slice.${n}`} variant="ghost" label={slicing ? "Slicing…" : "Slice"} disabled={slicing} ariaLabel={`Slice ${row.name} on its beat grid`} onClick={onSlice} />}
     </li>
   );
@@ -140,7 +144,7 @@ export function PickerView(p: PickerViewProps) {
       {p.state === "ready" && (
         <ul className="cs-srows" aria-label="Sounds">
           {p.rows.map((r, i) => (
-            <RowItem key={r.key} row={r} n={i + 1} selected={p.selected === r.key} playing={p.playing === r.key} peaks={p.peaks[r.id]} onSelect={() => p.onSelect(r.key)} onPlay={() => p.onPlay(r)} onSlice={() => p.onSlice(r)} slicing={p.slicing === r.key} slice={p.tab === "library" && r.sliceable} />
+            <RowItem key={r.key} row={r} n={i + 1} selected={p.selected === r.key} playing={p.playing === r.key} peaks={p.peaks[r.id]} onSelect={() => p.onSelect(r.key)} onPlay={() => p.onPlay(r)} onSlice={() => p.onSlice(r)} slicing={p.slicing === r.key} slice={p.tab === "library" && r.sliceable} onForge={p.onForge === undefined ? undefined : () => p.onForge!(r)} />
           ))}
         </ul>
       )}
@@ -174,6 +178,7 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
   const [using, setUsing] = useState(false);
   const [peaks, setPeaks] = useState<Record<string, number[] | undefined>>({});
   const [attempt, setAttempt] = useState(0);
+  const [forging, setForging] = useState<Row | undefined>(undefined);
   const audio = useRef<HTMLAudioElement>(null);
   const kitInfo = useSamples((s) => s.info);
 
@@ -350,7 +355,9 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
         onUse={() => void use()}
         onCancel={onClose}
         using={using}
+        onForge={setForging}
       />
+      {forging !== undefined && <ForgeSheet open onClose={() => setForging(undefined)} source={{ id: forging.id, title: forging.name, duration: forging.seconds }} />}
     </Sheet>
   );
 }

@@ -36,14 +36,14 @@ export type MagicViewProps = {
   onClose: () => void;
 };
 
-function StepControls({ i, step, onControl }: { i: number; step: RecipeStepJson; onControl: MagicViewProps["onControl"] }) {
+export function StepControls({ i, step, onControl, ctl = "magic.step" }: { i: number; step: RecipeStepJson; onControl: MagicViewProps["onControl"]; ctl?: string }) {
   return (
     <div className="cs-fx__row cs-magic__controls">
       {stepControls(step).map((c) => {
         const v = valueOf(step, c);
-        const ctl = `magic.step.${i + 1}.${c.key}`;
-        if (c.kind === "switch") return <Key key={c.key} ctl={ctl} toggle on={v === true} label={c.label} onClick={() => onControl(i, c, v !== true)} />;
-        return <Knob key={c.key} ctl={ctl} label={c.label} size="sm" value={typeof v === "number" ? v : c.spec.default} spec={c.spec} taper={c.log === true ? logTaper(c.spec) : undefined} onCommit={(n) => onControl(i, c, n)} />;
+        const id = `${ctl}.${i + 1}.${c.key}`;
+        if (c.kind === "switch") return <Key key={c.key} ctl={id} toggle on={v === true} label={c.label} onClick={() => onControl(i, c, v !== true)} />;
+        return <Knob key={c.key} ctl={id} label={c.label} size="sm" value={typeof v === "number" ? v : c.spec.default} spec={c.spec} taper={c.log === true ? logTaper(c.spec) : undefined} onCommit={(n) => onControl(i, c, n)} />;
       })}
     </div>
   );
