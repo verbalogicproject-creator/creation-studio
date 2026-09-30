@@ -1,0 +1,103 @@
+{
+  "identifier": "studio.synth.envfollow",
+  "name": "Envelope Follower",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": false,
+  "hasAudioOutput": false,
+  "hasMidiInput": false,
+  "hasMidiOutput": false,
+  "native": "modulator",
+  "modulator": "envfollow",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "imports": [],
+  "importsAllowed": {},
+  "latency": 0,
+  "latencyMethod": "no audio: the modulator gives a value per 128-frame engine block, read at the block's first frame",
+  "onsetFrames": 0,
+  "output": {
+    "range": [
+      0,
+      1
+    ],
+    "rate": "per block",
+    "meter": "value (engine readParam, or watch on the unit key channel/node)",
+    "source": "connection source { kind: modulator, channel, ref: node id }"
+  },
+  "data": {
+    "source_channel": "state.data.source_channel: a channel id (default: the channel of the node)"
+  },
+  "description": "Follows the post-fader level of a channel strip (its own, or `state.data.source_channel`) and gives it as a unit value (0..1) over a dB window.",
+  "parameters": [
+    {
+      "address": "attack_ms",
+      "name": "attack_ms",
+      "type": "hslider",
+      "min": 1,
+      "max": 1000,
+      "default": 10,
+      "step": 0,
+      "unit": "ms",
+      "curve": "log",
+      "label": "Attack"
+    },
+    {
+      "address": "release_ms",
+      "name": "release_ms",
+      "type": "hslider",
+      "min": 1,
+      "max": 5000,
+      "default": 200,
+      "step": 0,
+      "unit": "ms",
+      "curve": "log",
+      "label": "Release"
+    },
+    {
+      "address": "floor_db",
+      "name": "floor_db",
+      "type": "hslider",
+      "min": -96,
+      "max": -6,
+      "default": -60,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Floor"
+    }
+  ],
+  "licence": "LicenseRef-Creation-Studio-Original",
+  "licenceDetail": {
+    "licence": "LicenseRef-Creation-Studio-Original",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Engine code written for this project (packages/synth/src/engine/modulators.ts); no library code."
+    },
+    "functions": [],
+    "derived": [],
+    "declarations": [],
+    "notes": []
+  },
+  "cpu": {
+    "percentOfCore": 0.0073,
+    "per": "instance",
+    "runs": [
+      0.0142,
+      0.0112,
+      0.0066,
+      0.0073,
+      0.0058
+    ],
+    "seconds": 10,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22",
+    "date": "2026-09-30",
+    "method": "EngineCore in Node, 64 envfollow modulators (every shape, smoothing on) ticking each 128-frame block with no cable, minus the same program without them, divided by 64; 5 alternating runs of 10 s after a 2 s warm-up, median. Cables cost extra, see the bay tests"
+  }
+}

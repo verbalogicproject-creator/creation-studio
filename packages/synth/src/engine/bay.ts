@@ -11,7 +11,8 @@
 //
 // The engine tells the runtime about every ordinary parameter event (`base`): a song edit or a knob move on a cabled
 // target is a new BASE, and what is applied is the modulated value, so a knob and a cable compose instead of fighting.
-import { beatAt, songPosition, type TempoMap } from "../time.ts";
+import { beatAt, bpmAt, songPosition, type TempoMap } from "../time.ts";
+import { Modulator, type ModClock, type ModPlan } from "./modulators.ts";
 import { resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
 
 /** Sources change by less than this between blocks: the target is not evaluated again. */
@@ -28,8 +29,8 @@ export type BaySource =
   | { kind: "reduction"; unit: string }
   /** The song's motion. */
   | { kind: "song"; ref: "section" | "bar" | "beat"; every?: number }
-  /** Reserved for the modulators (LFO, envelope, random): the runtime leaves these rows alone. */
-  | { kind: "modulator"; channel: string; ref: string };
+  /** A modulator (LFO, envelope follower, random; modulators.ts) of the plan's `modulators`, by its unit key `${channel}/${node}`. */
+  | { kind: "modulator"; key: string };
 
 /** A target as the runtime needs it: a parameter of a unit (by its facts) or a strip's fader, pan or send. */
 export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; param: "volDb" | "pan" | "sendLevel" };
@@ -51,7 +52,9 @@ export type BayRowPlan = { id: string; source: BaySource; target: string; c: Con
 
 export type BaySong = { tempo: TempoMap; loop: { enabled: boolean; start: number; end: number }; sections: { start: number; length: number }[]; meter: { beat: number; numerator: number; denominator: number }[] };
 
-export type BayPlan = { targets: BayTargetPlan[]; rows: BayRowPlan[]; song: BaySong };
+export type BayPlan = { targets: BayTargetPlan[]; rows: BayRowPlan[]; song: BaySong;
+  /** The modulator nodes of the song (they run whether or not a cable uses them, so the page can show their value). */
+  modulators?: ModPlan[] };
 
 /** What the runtime reads from the engine. */
 export interface BaySink {
@@ -82,6 +85,10 @@ export class BayRuntime {
   private targets = new Map<string, TargetState>();
   private rows: RowState[] = [];
   private byNote = new Map<string, RowState[]>();
+  private mods = new Map<string, Modulator>();
+  /** Modulators by the instrument unit whose note-ons may restart them, and the rows that read a modulator by its key. */
+  private byInstrument = new Map<string, Modulator[]>();
+  private modRows = new Map<string, RowState[]>();
   private song!: BaySong;
   private dt: number;
 
@@ -105,19 +112,48 @@ export class BayRuntime {
     }
     this.rows = [];
     this.byNote.clear();
+    this.byInstrument.clear();
+    this.modRows.clear();
+    const oldMods = this.mods;
+    this.mods = new Map();
+    for (const m of plan.modulators ?? []) {
+      const before = oldMods.get(m.key);
+      const mod = before && before.type === m.type ? before : new Modulator(m, this.dt * 1000);
+      mod.setPlan(m);
+      this.mods.set(m.key, mod);
+      if (m.instrument) this.byInstrument.set(m.instrument, [...(this.byInstrument.get(m.instrument) ?? []), mod]);
+    }
     for (const p of plan.rows) {
       const target = this.targets.get(p.target);
-      if (!target || p.source.kind === "modulator") continue;
+      if (!target || (p.source.kind === "modulator" && !this.mods.has(p.source.key))) continue;
       const before = oldRows.get(p.id);
       const r: RowState = { plan: p, target, src: before?.src ?? NaN, last: before?.last ?? NaN, smooth: before?.smooth ?? NaN };
       this.rows.push(r);
       target.rows.push(r);
       if (p.source.kind === "note") this.byNote.set(p.source.unit, [...(this.byNote.get(p.source.unit) ?? []), r]);
+      else if (p.source.kind === "modulator") this.modRows.set(p.source.key, [...(this.modRows.get(p.source.key) ?? []), r]);
     }
   }
 
   /** True when any row needs the runtime. */
-  get active() { return this.rows.length > 0; }
+  get active() { return this.rows.length > 0 || this.mods.size > 0; }
+
+  /** The current value (unit space) of modulator `key`, for the page's rings; undefined for an unknown key. */
+  modulatorValue(key: string): number | undefined { return this.mods.get(key)?.value; }
+
+  /** A parameter event for modulator `key`: true when `key` is one (the engine has nothing else to do with it). */
+  modulatorParam(key: string, param: string, value: number): boolean {
+    const m = this.mods.get(key);
+    if (!m) return false;
+    m.setParam(param, value);
+    return true;
+  }
+
+  /** The song's clock at `frame` (an engine frame) for the modulators. */
+  private clock(frame: number): ModClock {
+    const s = this.song, seconds = (frame + this.offsetFrames) / this.sampleRate, beat = beatAt(s.tempo, seconds), pos = songPosition(beat, s.loop);
+    return { seconds, beat, pos, bpm: bpmAt(s.tempo, pos) };
+  }
 
   private value(t: TargetState): number | undefined {
     const inputs: { c: Converter; source: number }[] = [];
@@ -174,22 +210,26 @@ export class BayRuntime {
     const outs: BayOut[] = [];
     let motion: ReturnType<BayRuntime["motion"]> | undefined;
     const peaks = new Map<string, number>();
+    const peak = (strip: string) => { let x = peaks.get(strip); if (x === undefined) peaks.set(strip, (x = sink.stripPeak(strip))); return x; };
+    if (this.mods.size > 0) {
+      const clock = this.clock(frame);
+      for (const m of this.mods.values()) m.tick(clock, m.strip ? peak(m.strip) : 0);
+    }
     for (const r of this.rows) {
       const p = r.plan;
       if (!p.on || p.source.kind === "note") continue;
       let raw: number;
       const s = p.source;
       if (s.kind === "level") {
-        let x = peaks.get(s.strip);
-        if (x === undefined) peaks.set(s.strip, (x = sink.stripPeak(s.strip)));
-        raw = clamp01(x);
+        raw = clamp01(peak(s.strip));
       } else if (s.kind === "reduction") raw = clamp01(sink.readParam(s.unit, "reduction") ?? 0);
       else if (s.kind === "song") {
         motion ??= this.motion(frame);
         if (s.ref === "section") raw = clamp01(motion.section);
         else if (s.ref === "bar") { const n = s.every ?? 1; raw = clamp01((motion.bars % n) / n); }
         else { const n = s.every ?? motion.len; raw = clamp01((motion.beatInBar % n) / n); }
-      } else continue;
+      } else if (s.kind === "modulator") raw = clamp01(this.mods.get(s.key)!.value);
+      else continue;
       // A one-pole at the block rate (a fixed step: the same at any chunk size).
       const v = p.smoothMs > 0 && !Number.isNaN(r.smooth) ? r.smooth + (1 - Math.exp(-(this.dt * 1000) / p.smoothMs)) * (raw - r.smooth) : raw;
       r.smooth = v;
@@ -203,12 +243,26 @@ export class BayRuntime {
    * A note-on of instrument unit `unit`: its note rows take the new value and the targets they drive are evaluated
    * now, for the engine to set at the note's frame (the core applies a parameter of the unit itself to the one voice).
    */
-  noteOn(unit: string, note: number, velocity: number): BayOut[] {
-    const rows = this.byNote.get(unit);
-    if (!rows) return [];
+  noteOn(unit: string, note: number, velocity: number, frame = 0, legato = false): BayOut[] {
     const outs: BayOut[] = [];
     const hit = new Set<TargetState>();
-    for (const r of rows) {
+    // Modulators that restart on a note: the new cycle starts at the note's frame, and the cables that read an
+    // unsmoothed one see its new value now (a smoothed one takes it at the next block edge).
+    const mods = legato ? undefined : this.byInstrument.get(unit);
+    if (mods) {
+      const clock = this.clock(frame);
+      for (const m of mods) {
+        if (!m.retriggers) continue;
+        m.retrig(clock, frame + this.offsetFrames);
+        const v = clamp01(m.tick(clock, 0, false));
+        for (const r of this.modRows.get(m.key) ?? []) {
+          if (!r.plan.on || r.plan.smoothMs > 0) continue;
+          r.src = r.last = v;
+          hit.add(r.target);
+        }
+      }
+    }
+    for (const r of this.byNote.get(unit) ?? []) {
       if (!r.plan.on) continue;
       const s = r.plan.source as Extract<BaySource, { kind: "note" }>;
       r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : clamp01(note / 127);

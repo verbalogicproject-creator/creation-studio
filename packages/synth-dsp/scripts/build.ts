@@ -151,6 +151,12 @@ if (!only.length || only.includes("samplesynth")) {
   console.log(writeSamplesynthDescriptor(outRoot, forceMeasure || (!noMeasure && only.includes("samplesynth"))));
 }
 
+const MODS = ["lfo", "envfollow", "random"];
+if (!only.length || only.some((x) => MODS.includes(x))) {
+  const { writeModulatorDescriptors } = await import("./native.ts");
+  for (const line of writeModulatorDescriptors(outRoot, forceMeasure || (!noMeasure && only.some((x) => MODS.includes(x))))) console.log(line);
+}
+
 if (failures.length > 0) {
   console.error(`\nBUILD FAILED\n${failures.join("\n")}`);
   process.exit(1);

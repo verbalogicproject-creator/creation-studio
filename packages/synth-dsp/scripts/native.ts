@@ -7,6 +7,7 @@ import { join } from "node:path";
 import type { EngineEvent, Program } from "../../synth/src/engine/core.ts";
 import { PAD_BASE_NOTE, PAD_COUNT, PAD_PARAMS } from "../../synth/src/engine/sampler.ts";
 import { SYNTH_PARAMS, SYNTH_VOICES } from "../../synth/src/engine/samplesynth.ts";
+import { MOD_PARAMS, MOD_TYPES, type ModPlan, type ModType } from "../../synth/src/engine/modulators.ts";
 import { deviceNote, median, runner, type Cpu } from "./measure.ts";
 import { OWN } from "./licence.ts";
 
@@ -125,4 +126,63 @@ export function writeSamplesynthDescriptor(outRoot: string, measure: boolean): s
   if (measure || !descriptor.cpu) descriptor.cpu = measureSynthCpu();
   writeFileSync(file, JSON.stringify(descriptor, null, 2) + "\n");
   return `samplesynth: ${parameters.length} parameters, cpu ${(descriptor.cpu as Cpu).percentOfCore}% of a core per voice`;
+}
+
+/** The cost of one modulator in the real engine core: N of one type ticking every block (no cable), minus the same program without them, divided by N. */
+export function measureModulatorCpu(type: ModType, opts: { seconds?: number; reps?: number; count?: number } = {}): Cpu {
+  const seconds = opts.seconds ?? 10, reps = Math.max(3, opts.reps ?? 5), n = opts.count ?? 64;
+  const base: Program = { modules: {}, buffers: 1, output: 0, units: [{ kind: "clear", buf: 0 }] };
+  const song = { tempo: [{ beat: 0, bpm: 145 }], loop: { enabled: false, start: 0, end: 0 }, sections: [], meter: [{ beat: 0, numerator: 4, denominator: 4 }] };
+  const modulators: ModPlan[] = Array.from({ length: n }, (_, i) => ({ key: `c/m${i}`, type, seed: i + 1, strip: "s", params: type === "envfollow" ? {} : { shape: i % 6, smooth_ms: 5, rate_hz: 3 + i * 0.1 } }));
+  const withMods: Program = { ...base, bay: { targets: [], rows: [], modulators, song } };
+  const a = runner(withMods, []), b = runner(base, []);
+  const runs: number[] = [];
+  for (let r = 0; r < reps; r++) {
+    const x = a(seconds), y = b(seconds);
+    runs.push(Math.round(((x - y) / (seconds * 1000)) * 100 / n * 10000) / 10000);
+  }
+  return {
+    percentOfCore: median(runs), per: "instance", runs, seconds, sampleRate: SR, blockFrames: 128, device: deviceNote(), date: new Date().toISOString().slice(0, 10),
+    method: `EngineCore in Node, ${n} ${type} modulators (every shape, smoothing on) ticking each 128-frame block with no cable, minus the same program without them, divided by ${n}; ${reps} alternating runs of ${seconds} s after a 2 s warm-up, median. Cables cost extra, see the bay tests`,
+  };
+}
+
+/** apps/web/public/wam/{lfo,envfollow,random}/descriptor.json: the modulators as modules the page lists and edits like any other (no audio, no WASM, `native: "modulator"`). */
+export function writeModulatorDescriptors(outRoot: string, measure: boolean): string[] {
+  const names: Record<ModType, { name: string; about: string }> = {
+    lfo: { name: "LFO", about: "A low-frequency oscillator: a unit value (0..1) per block for the patch bay. Free (Hz) or synced to the song's tempo; free-running from the song position or restarted on each note." },
+    envfollow: { name: "Envelope Follower", about: "Follows the post-fader level of a channel strip (its own, or `state.data.source_channel`) and gives it as a unit value (0..1) over a dB window." },
+    random: { name: "Random", about: "A seeded random value (0..1) each cycle, free or synced to the tempo, with an optional glide; the same values at every seek and chunk size." },
+  };
+  const out: string[] = [];
+  for (const type of MOD_TYPES) {
+    const dir = join(outRoot, type), file = join(dir, "descriptor.json");
+    mkdirSync(dir, { recursive: true });
+    const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
+    const parameters = Object.entries(MOD_PARAMS[type]).map(([name, s]) => ({
+      address: name, name, type: "hslider", min: s.min, max: s.max, default: s.def, step: s.step ?? 0,
+      ...(s.unit ? { unit: s.unit } : {}), curve: s.curve, label: s.label, ...(s.choices ? { choices: s.choices } : {}),
+    }));
+    const descriptor: Record<string, unknown> = {
+      identifier: `studio.synth.${type}`, name: names[type].name, vendor: "Creation Studio", version: "0.1.0", apiVersion: "2.0.0",
+      isInstrument: false, hasAudioInput: false, hasAudioOutput: false, hasMidiInput: false, hasMidiOutput: false,
+      native: "modulator", modulator: type,
+      faustMeta: { poly: false, voices: 0 },
+      imports: [], importsAllowed: {},
+      latency: 0,
+      latencyMethod: "no audio: the modulator gives a value per 128-frame engine block, read at the block's first frame",
+      onsetFrames: 0,
+      output: { range: [0, 1], rate: "per block", meter: "value (engine readParam, or watch on the unit key channel/node)", source: "connection source { kind: modulator, channel, ref: node id }" },
+      ...(type === "envfollow" ? { data: { source_channel: "state.data.source_channel: a channel id (default: the channel of the node)" } } : {}),
+      description: names[type].about,
+      parameters,
+      licence: OWN,
+      licenceDetail: { licence: OWN, own: { licence: OWN, note: "Engine code written for this project (packages/synth/src/engine/modulators.ts); no library code." }, functions: [], derived: [], declarations: [], notes: [] },
+    };
+    if (old?.cpu) descriptor.cpu = old.cpu;
+    if (measure || !descriptor.cpu) descriptor.cpu = measureModulatorCpu(type);
+    writeFileSync(file, JSON.stringify(descriptor, null, 2) + "\n");
+    out.push(`${type}: ${parameters.length} parameters, cpu ${(descriptor.cpu as Cpu).percentOfCore}% of a core per instance`);
+  }
+  return out;
 }
