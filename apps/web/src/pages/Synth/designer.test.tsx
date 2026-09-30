@@ -4,8 +4,9 @@ import { Sound, applyEnvelope, type Command } from "@creation-studio/synth";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Asset, Estimate, JobEvent, Model } from "../../api.ts";
-import { AUDIO_PLAYER_CHIP, MEASURED_NOTE, audioTrackCommands, contextOf, createDesigner, measuredLine, takeSoundDraft, viewOf, type DesignerApi } from "./designer.ts";
+import { MAX_AUDIO_TAKES, MEASURED_NOTE, STRETCH_NOTE, audioTrackCommands, audioTrackProblem, contextOf, createDesigner, measuredLine, takeSoundDraft, viewOf, type DesignerApi } from "./designer.ts";
 import { SOUND_TYPES, defaultAnswers, soundType } from "./designer-lib.ts";
+import { resolveSampleWav, useSamples } from "./samples.ts";
 import { DesignerContent } from "./parts/PromptDesigner.tsx";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
@@ -196,6 +197,29 @@ describe("the result's keys", () => {
     expect(JSON.stringify(s.getState().song.channels)).toBe(JSON.stringify(before.channels));
     expect(s.getState().song.patterns.some((p) => p.id === "take1")).toBe(false);
   });
+  it("the take plays at its own speed by default; with Fit to the song's tempo and a measured tempo the pattern stretches tape-style from the take's tempo", () => {
+    const s = createSynthStore(t);
+    const plain = audioTrackCommands(t, { ...asset, bpm: 101.3 });
+    const p0 = plain.find((c) => c.op === "add" && c.coll === "patterns") as unknown as { item: { stretch?: unknown; lengthBeats: number } };
+    expect(p0.item.stretch).toBeUndefined();
+    const conformed = audioTrackCommands(t, { ...asset, bpm: 101.3 }, undefined, { conform: true });
+    const p1 = conformed.find((c) => c.op === "add" && c.coll === "patterns") as unknown as { item: { stretch: { sourceBpm: number; semitones: number }; lengthBeats: number } };
+    expect(p1.item.stretch).toEqual({ sourceBpm: 101.3, semitones: 0 });
+    expect(p1.item.lengthBeats).toBeCloseTo((12.4 * 101.3) / 60, 2);
+    expect(s.getState().edit("conform", conformed)).toBe(true);
+    // No measured tempo, nothing to conform from.
+    const none = audioTrackCommands(t, { ...asset, bpm: null }, undefined, { conform: true }).find((c) => c.op === "add" && c.coll === "patterns") as unknown as { item: { stretch?: unknown } };
+    expect(none.item.stretch).toBeUndefined();
+    expect(STRETCH_NOTE).toMatch(/^Tape-style stretch/);
+  });
+  it("the song holds at most 16 audio takes; a take already in the song can be added again", () => {
+    let song = t;
+    for (let i = 0; i < MAX_AUDIO_TAKES; i++) song = applyEnvelope(song, { baseRevision: song.revision, idempotencyKey: `cap-key-${i}-${Math.random().toString(36).slice(2, 10)}`, commands: audioTrackCommands(song, { ...asset, id: `t${i}` }) }).song;
+    expect(audioTrackProblem(song, "another")).toMatch(/already holds 16 audio takes/);
+    expect(audioTrackProblem(song, "another")).toMatch(/11 MB/);
+    expect(audioTrackProblem(song, "t3")).toBeUndefined();
+    expect(audioTrackProblem(t, "x")).toBeUndefined();
+  });
   it("Save as Sound is a Sample Synth Sound with the take as its sample and the detected root (a guess is marked)", () => {
     const d = takeSoundDraft({ name: " Glassy ", sample: { id: "wav1", licence: "yours" }, root: { midi: 57, confidence: 0.4, pitched: false }, type: "abstract" });
     const s = Sound.parse({ ...d, id: "user-x", origin: "user", created: "now" });
@@ -267,10 +291,33 @@ describe("the designer as markup", () => {
     expect(m).toContain("not from the model");
     expect(m).toContain("Prompt used: Ambient psychedelic pad in A minor.");
     for (const k of ["track", "forge", "sound", "export.mp3", "export.wav"]) expect(tag(m, `designer.result.a1.${k}`)).toContain("<button");
-    expect(m).toMatch(/data-ctl="designer.result.a1.track.chip"[^>]*>plays when the audio player lands/);
-    expect(AUDIO_PLAYER_CHIP).toBe("plays when the audio player lands");
+    expect(m).not.toContain("audio player lands");
+    expect(tag(m, "designer.result.a1.conform")).toContain("aria-pressed");
   });
 });
 
 // Keep the imported command type in use: the envelope helper above builds plain commands.
 void (null as unknown as Command);
+
+describe("the engine decodes WAV only", () => {
+  const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+  const bytes = () => Promise.resolve(new Response(new Uint8Array([82, 73, 70, 70]), { status: 200 }));
+  it("a library take is converted on the server first, and the copy's audio is what the transport gets; a kit sound is fetched as it is", async () => {
+    const urls: string[] = [];
+    const fetcher = (url: string, init?: RequestInit) => {
+      urls.push(`${init?.method ?? "GET"} ${url}`);
+      return url.endsWith("/wav") ? reply({ asset: { id: "wavcopy" } }) : bytes();
+    };
+    expect(await resolveSampleWav("take7", fetcher)).toEqual(new Uint8Array([82, 73, 70, 70]));
+    expect(urls).toEqual(["POST /api/samples/take7/wav", "GET /api/assets/wavcopy/audio"]);
+    urls.length = 0;
+    expect(await resolveSampleWav("kit:psy-starter/zap", fetcher)).toBeDefined();
+    expect(urls).toEqual(["GET /kits/psy-starter/zap.wav"]);
+  });
+  it("a take that cannot be converted is marked missing, so its region says so instead of being silently silent", async () => {
+    expect(await resolveSampleWav("broken", () => reply({ error: "no" }, 415))).toBeUndefined();
+    expect(useSamples.getState().missing).toContain("broken");
+    expect(await resolveSampleWav("offline", () => Promise.reject(new Error("offline")))).toBeUndefined();
+    expect(useSamples.getState().missing).toContain("offline");
+  });
+});

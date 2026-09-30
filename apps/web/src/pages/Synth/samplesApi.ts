@@ -44,6 +44,10 @@ export const toWavAsset = (id: string, f: Fetcher = real) => json<Made>(f, `/api
 
 export type RecipeStepJson = { step: string; [k: string]: unknown };
 
+/** The process route with everything it takes (the Forge's grab names its chunk and records the window). */
+export const processRaw = (body: { source: string; recipe: RecipeStepJson[]; save: boolean; title?: string; meta?: Record<string, unknown> }, f: Fetcher = real) =>
+  json<{ url?: string; seconds: number; asset?: LibraryAsset; ref?: PadSample["asset"] }>(f, "/api/samples/process", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
 /** Preview a recipe (a temporary file) or apply it (a new library asset). */
 export const processSample = (source: string, recipe: RecipeStepJson[], save: boolean, f: Fetcher = real) =>
   json<{ url?: string; seconds: number; asset?: LibraryAsset; ref?: PadSample["asset"] }>(f, "/api/samples/process", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source, recipe, save }) });

@@ -117,7 +117,12 @@ sampleRoutes.post("/:id/wav", async (c) => {
 
 // ---------- magic ----------
 
-const ProcessBody = z.object({ source: z.string().min(1).max(160), recipe: Recipe, save: z.boolean().default(false) });
+/**
+ * `title` names the asset that `save: true` makes (the Forge names a chunk "Take · 1/16 @ 2.340 s"; the default is "<source> · magic"), and `meta`
+ * adds provenance to it (the Forge records the window it cut). A trim to an exact window is an ordinary `trim` step (fractions of the length the
+ * steps before it leave), so no second way to say seconds is needed: the page measures the processed preview and divides.
+ */
+const ProcessBody = z.object({ source: z.string().min(1).max(160), recipe: Recipe, save: z.boolean().default(false), title: z.string().trim().min(1).max(160).optional(), meta: z.record(z.unknown()).optional() });
 
 /** The file, title and licence of a processing source: a library asset, or a built-in kit sound. */
 function sourceOf(source: string): { file: string; title: string; licence: string | undefined; id: string } | undefined {
@@ -162,7 +167,7 @@ sampleRoutes.post("/process", async (c) => {
   try {
     const made = await processSample(src.file, body.recipe, out);
     const parentId = KIT.test(src.id) ? null : src.id;
-    const asset = await saveWav(out, { model: "magic", title: `${src.title} · magic`, prompt: `Processed ${src.id}: ${JSON.stringify(body.recipe)}`, parentId, meta: { recipe: body.recipe, parentAsset: src.id, licence: src.licence } });
+    const asset = await saveWav(out, { model: "magic", title: body.title ?? `${src.title} · magic`, prompt: `Processed ${src.id}: ${JSON.stringify(body.recipe)}`, parentId, meta: { ...(body.meta ?? {}), recipe: body.recipe, parentAsset: src.id, licence: src.licence } });
     return c.json({ asset, ref: { id: asset.id, provider: "magic", licence: src.licence, parentAsset: src.id }, seconds: made.seconds }, 201);
   } finally {
     fs.rmSync(out, { force: true });

@@ -114,6 +114,32 @@
       "file": "kick/kick-long.json"
     },
     {
+      "id": "lite-psy-stab",
+      "name": "Psy stab",
+      "module": "litesynth",
+      "tags": [
+        "psy",
+        "lead",
+        "stab",
+        "tempo-locked"
+      ],
+      "description": "A short saw and pulse stab through a band-pass, one 1/16 long: for chords and off-beat hits.",
+      "file": "litesynth/lite-psy-stab.json"
+    },
+    {
+      "id": "lite-soft-pad",
+      "name": "Soft pad",
+      "module": "litesynth",
+      "tags": [
+        "pad",
+        "soft",
+        "ambient",
+        "lfo"
+      ],
+      "description": "A triangle and sine pad with a slow envelope; a slow LFO breathes the cutoff.",
+      "file": "litesynth/lite-soft-pad.json"
+    },
+    {
       "id": "drums-psy-starter",
       "name": "Psy starter",
       "module": "drumkit",

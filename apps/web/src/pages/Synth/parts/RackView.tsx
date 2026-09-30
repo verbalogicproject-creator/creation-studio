@@ -32,6 +32,8 @@ import { DrumKitPanel } from "./DrumKitPanel.tsx";
 import { InstrumentPanel } from "./InstrumentPanel.tsx";
 import { TrackFxSheet } from "./TrackFxSheet.tsx";
 import { AddDrums } from "./DrumKitPanel.tsx";
+import { AddTrackSheet } from "./AddTrackSheet.tsx";
+import { ForgeSheet } from "./ForgeView.tsx";
 import { PromptDesigner } from "./PromptDesigner.tsx";
 
 /** The estimated CPU of the song: voices in use × each module's measured cost per voice (descriptor.json). */
@@ -113,6 +115,8 @@ export function RackView() {
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState<string | undefined>(undefined);
   const [designing, setDesigning] = useState(false);
+  const [forging, setForging] = useState(false);
+  const [adding, setAdding] = useState(false);
   // Read the descriptors of every module in the song once: the budget line and the panels use them.
   const modules = useSynth((s) => moduleIdsOf(s.song).join(","));
   useEffect(() => {
@@ -134,12 +138,16 @@ export function RackView() {
       </div>
       <AddDrums ctl="rack.drums" />
       <div className="cs-conn__mode">
+        <Key ctl="rack.add" label="+ Track" ariaLabel="Add a track" title="Add a track with an instrument" onClick={() => setAdding(true)} />
         <Key ctl="rack.lyria" label="+ Lyria" ariaLabel="Design a sound with Lyria" title="A guided prompt designer. Nothing is spent until you press Generate." onClick={() => setDesigning(true)} />
+        <Key ctl="rack.forge" label="Forge" ariaLabel="Open the Forge: grab a chunk of a take and play it" title="Grab a 1/16 chunk of a sound and play it from a Sample Synth track" onClick={() => setForging(true)} />
       </div>
       <BudgetLine />
       {channels.map((c, i) => (
         <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} onFx={() => setFxFor(c.id)} onMenu={() => setMenuFor(c.id)} />
       ))}
+      {adding && <AddTrackSheet open onClose={() => setAdding(false)} />}
+      {forging && <ForgeSheet open onClose={() => setForging(false)} />}
       {designing && <PromptDesigner open onClose={() => setDesigning(false)} />}
       <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />
       <ContextSheet

@@ -19,7 +19,7 @@ import { create } from "zustand";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
 import { useDrums } from "./drumkit.ts";
 import { bayParamTargets } from "./bay.ts";
-import { resolveSampleBytes } from "./samples.ts";
+import { resolveSampleWav } from "./samples.ts";
 import type { MeterSource } from "./meters.ts";
 import { monitorGain, useMonitor, type MonitorState } from "./monitor.ts";
 import { engineKeyOf, paramValue, rackTargets, targetExists, targetId, type ParamTarget } from "./params.ts";
@@ -227,7 +227,7 @@ export async function startAudio(): Promise<boolean> {
     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
     void c.resume().catch(() => undefined);
     const song = synthStore.getState().song;
-    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleBytes(id) }), START_TIMEOUT_MS, "starting the sound engine");
+    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id) }), START_TIMEOUT_MS, "starting the sound engine");
     if (mine !== generation) {
       // The tab was closed while the engine loaded.
       t.destroy();

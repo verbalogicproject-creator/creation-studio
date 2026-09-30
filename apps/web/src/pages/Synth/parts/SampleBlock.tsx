@@ -4,13 +4,14 @@
 import { decodeWav, rootOf } from "@creation-studio/synth";
 import { useState } from "react";
 import { Key } from "../controls/Key.tsx";
+import { ForgeSheet } from "./ForgeView.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { headNode } from "../params.ts";
 import { resolveSampleBytes } from "../samples.ts";
 import { rootCommand, midiName, type RootFound } from "../sounds.ts";
 import { synthStore, useSynth } from "../store.ts";
 
-type Data = { sample?: { id: string; licence?: string }; root?: number; rootConfidence?: number; pitched?: boolean };
+type Data = { sample?: { id: string; licence?: string }; root?: number; rootConfidence?: number; pitched?: boolean; source?: { asset?: { id: string } } };
 
 /** The words under the root: how sure the last detection was. */
 export function rootNote(d: Data): string {
@@ -24,6 +25,7 @@ export function SampleBlock({ channelId }: { channelId: string }) {
     return c === undefined ? undefined : (headNode(c)?.state.data as Data | undefined);
   });
   const [status, setStatus] = useState<string | undefined>(undefined);
+  const [forging, setForging] = useState(false);
   const sample = data?.sample;
   const detect = async () => {
     if (sample === undefined) return;
@@ -65,6 +67,7 @@ export function SampleBlock({ channelId }: { channelId: string }) {
             <Tape size="s" ctl={`panel.${channelId}.sample.root`}>
               {midiName(data?.root ?? 60)}
             </Tape>
+            <Key ctl={`panel.${channelId}.sample.forge`} variant="ghost" label="Forge…" ariaLabel="Open the Forge on this sample's take" onClick={() => setForging(true)} />
             <Key ctl={`panel.${channelId}.sample.detect`} label="Detect root" ariaLabel="Detect the root note of the sample" onClick={() => void detect()} />
           </div>
           <p className="cs-conn__note" data-ctl={`panel.${channelId}.sample.confidence`}>
@@ -77,6 +80,7 @@ export function SampleBlock({ channelId }: { channelId: string }) {
           )}
         </div>
       )}
+      {forging && sample !== undefined && <ForgeSheet open onClose={() => setForging(false)} channelId={channelId} source={{ id: data?.source?.asset?.id ?? sample.id, title: sample.id.replace(/^kit:[^/]+\//, "") }} />}
     </section>
   );
 }

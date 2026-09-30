@@ -18,6 +18,10 @@ export type ModuleParam = {
   step: number | undefined;
   unit: string | undefined;
   curve: "lin" | "log";
+  /** The descriptor's own tags (Faust metadata): the plate a parameter belongs on, its label, and `hidden` for a parameter the host writes. */
+  plate?: string;
+  label?: string;
+  hidden?: boolean;
 };
 
 export type ModuleFacts = {
@@ -49,7 +53,7 @@ export function parseDescriptor(id: string, json: unknown): ModuleFacts {
     if (address === undefined || min === undefined || max === undefined || def === undefined) continue;
     const name = str(raw.name) ?? address.replace(/^\/[^/]+\//, "");
     const type = raw.type === "button" ? "button" : raw.type === "hbargraph" || raw.type === "vbargraph" ? "meter" : raw.type === "hslider" || raw.type === "vslider" || raw.type === "nentry" ? "slider" : "other";
-    parameters.push({ name, address, type, min, max, default: def, step: num(raw.step), unit: str(raw.unit), curve: raw.curve === "log" ? "log" : "lin" });
+    parameters.push({ name, address, type, min, max, default: def, step: num(raw.step), unit: str(raw.unit), curve: raw.curve === "log" ? "log" : "lin", ...(str(raw.plate) === undefined ? {} : { plate: str(raw.plate) }), ...(str(raw.label) === undefined ? {} : { label: str(raw.label) }), ...(raw.hidden === true ? { hidden: true } : {}) });
   }
   const meta = isRecord(d.faustMeta) ? d.faustMeta : {};
   const cpu = isRecord(d.cpu) ? d.cpu : {};

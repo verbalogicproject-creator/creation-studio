@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-soft-pad",
+  "name": "Soft pad",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 2,
+    "osc2_wave": 3,
+    "osc_mix": 0.5,
+    "osc2_detune": 6,
+    "osc2_octave": 0,
+    "sub": 0.15,
+    "filter_type": 0,
+    "cutoff": 1400,
+    "reso": 0.15,
+    "key_track": 0.3,
+    "env_amount": 800,
+    "env_link": 0,
+    "fenv_attack": 0.6,
+    "fenv_decay": 1.2,
+    "fenv_sustain": 0.6,
+    "fenv_release": 1.2,
+    "sync": 0,
+    "attack": 0.6,
+    "decay": 1.2,
+    "sustain": 0.8,
+    "release": 1.4,
+    "lfo_shape": 0,
+    "lfo_target": 0,
+    "lfo_rate": 0.3,
+    "lfo_amount": 0.35,
+    "lfo_retrig": 0,
+    "pan_spread": 0.6,
+    "level": -10
+  },
+  "tags": [
+    "pad",
+    "soft",
+    "ambient",
+    "lfo"
+  ],
+  "description": "A triangle and sine pad with a slow envelope; a slow LFO breathes the cutoff.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}
