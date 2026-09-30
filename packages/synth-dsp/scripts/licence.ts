@@ -254,6 +254,12 @@ export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[
     derived: [{ fn: "os.pulsetrainN", file: "oscillators.lib", note: "pulse(freq, pw) in psybass.dsp is os.pulsetrainN(2, freq, pw) with sawN's x*x replaced by sq(x), divided by the pulse's peak so its level does not change with the width" }],
     notes: [],
   },
+  litesynth: {
+    derived: [
+      { fn: "os.pulsetrainN", file: "oscillators.lib", note: "the saw and pulse in litesynth.dsp are os.sawtooth / os.pulsetrainN(2, freq, pw) with sawN's x*x replaced by sq(x), copied from psybass.dsp; the pulse is divided by its peak (pnorm). The triangle and the sines are closed forms of our own." },
+    ],
+    notes: ["The copied blocks (glide, sq, the slide, ahdsrI, resoComp, the TPT stage) are our own code from psybass.dsp; the saw and pulse carry the licence of the library functions they were written out from (STK-4.3)."],
+  },
   zita: {
     derived: [],
     notes: [

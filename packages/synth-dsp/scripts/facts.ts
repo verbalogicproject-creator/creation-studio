@@ -31,6 +31,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: the one-pole glide coefficients exp(-1/(tau*SR)) (the 10 ms parameter glide, and the slide time), recomputed once per block",
     _powf: "control rate only: 10^(dB/20) for the level, once per block. The squares in the Pade tan, the pulse, the sub sine and the drive use sq(x), which does not call powf",
   },
+  litesynth: {
+    _expf: "control rate: the glide and slide coefficients exp(-1/(tau*SR)), the S&H smoother, and the key-tracking factor exp(key_track * ln(note/C4)), recomputed once per block",
+    _logf: "control rate: ln(note / C4) for key tracking and ln(note / A4) for the pan spread, from the note's frequency slider, once per block",
+    _powf: "control rate only: 10^(dB/20) for the level and 2^(semitones/12) for the oscillator 2 ratio, once per block. The squares (pulse, tan, LFO depth) use sq(x), which does not call powf",
+  },
   eq3: {
     _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
@@ -107,6 +112,12 @@ export type ParameterInfo = {
   step: number;
   unit?: string;
   curve: "lin" | "log";
+  /** From the .dsp's `[label:..]`, `[plate:..]` and `[hidden:1]` tags (underscores in a label are spaces). Only modules that tag their sliders have them. */
+  label?: string;
+  plate?: string;
+  hidden?: true;
+  /** `log` for a log scale, `db` for a level in dB, else `lin`. Only on tagged modules. */
+  taper?: "lin" | "log" | "db";
   /** Offset of the value inside the instance, as the wasm module's setParamValue and getParamValue take it. */
   index: number;
 };
@@ -124,6 +135,8 @@ export function parameterList(meta: FaustMetaJson): ParameterInfo[] {
           address: it.address, name: it.address.replace(/^\/[^/]+\//, ""), type: it.type ?? "unknown",
           min: isButton ? 0 : it.min ?? 0, max: isButton ? 1 : it.max ?? 1, default: it.init ?? 0, step: isButton ? 1 : it.step ?? 0,
           ...(m.unit ? { unit: m.unit } : {}), curve: m.scale === "log" ? "log" : "lin", index: it.index,
+          ...(m.label ? { label: m.label.replace(/_/g, " ") } : {}), ...(m.plate ? { plate: m.plate, taper: m.scale === "log" ? "log" as const : m.unit === "dB" ? "db" as const : "lin" as const } : {}),
+          ...(m.hidden === "1" ? { hidden: true as const } : {}),
         });
       }
     }

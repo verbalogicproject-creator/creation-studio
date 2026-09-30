@@ -1,0 +1,931 @@
+{
+    "name": "LiteSynth",
+    "filename": "litesynth",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/oscillators.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 33312,
+    "inputs": 0,
+    "outputs": 2,
+    "meta": [
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "filename": "litesynth"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "LiteSynth"
+        },
+        {
+            "options": "[midi:on][nvoices:6]"
+        },
+        {
+            "oscillators.lib/lf_sawpos:author": "Bart Brouns, revised by Stéphane Letz"
+        },
+        {
+            "oscillators.lib/lf_sawpos:licence": "LicenseRef-STK-4.3"
+        },
+        {
+            "oscillators.lib/name": "Faust Oscillator Library"
+        },
+        {
+            "oscillators.lib/version": "1.8.0"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "version": "0.1.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "LiteSynth",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "attack",
+                    "varname": "fHslider4",
+                    "shortname": "attack",
+                    "address": "/LiteSynth/attack",
+                    "index": 60,
+                    "meta": [
+                        {
+                            "label": "Attack"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.005,
+                    "min": 0.0005,
+                    "max": 2,
+                    "step": 0.0005
+                },
+                {
+                    "type": "hslider",
+                    "label": "bpm",
+                    "varname": "fHslider2",
+                    "shortname": "bpm",
+                    "address": "/LiteSynth/bpm",
+                    "index": 52,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "BPM"
+                        }
+                    ],
+                    "init": 145,
+                    "min": 20,
+                    "max": 400,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "cutoff",
+                    "varname": "fHslider11",
+                    "shortname": "cutoff",
+                    "address": "/LiteSynth/cutoff",
+                    "index": 136,
+                    "meta": [
+                        {
+                            "label": "Cutoff"
+                        },
+                        {
+                            "plate": "Filter"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 2500,
+                    "min": 40,
+                    "max": 18000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay",
+                    "varname": "fHslider6",
+                    "shortname": "decay",
+                    "address": "/LiteSynth/decay",
+                    "index": 76,
+                    "meta": [
+                        {
+                            "label": "Decay"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.3,
+                    "min": 0.005,
+                    "max": 4,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "env_amount",
+                    "varname": "fHslider14",
+                    "shortname": "env_amount",
+                    "address": "/LiteSynth/env_amount",
+                    "index": 156,
+                    "meta": [
+                        {
+                            "label": "Env_amount"
+                        },
+                        {
+                            "plate": "Filter"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 2000,
+                    "min": -8000,
+                    "max": 8000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "env_link",
+                    "varname": "fHslider19",
+                    "shortname": "env_link",
+                    "address": "/LiteSynth/env_link",
+                    "index": 216,
+                    "meta": [
+                        {
+                            "label": "Env_link"
+                        },
+                        {
+                            "plate": "Filter"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_attack",
+                    "varname": "fHslider15",
+                    "shortname": "fenv_attack",
+                    "address": "/LiteSynth/fenv_attack",
+                    "index": 168,
+                    "meta": [
+                        {
+                            "label": "Filter_attack"
+                        },
+                        {
+                            "plate": "Filter"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.003,
+                    "min": 0.0005,
+                    "max": 2,
+                    "step": 0.0005
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_decay",
+                    "varname": "fHslider16",
+                    "shortname": "fenv_decay",
+                    "address": "/LiteSynth/fenv_decay",
+                    "index": 180,
+                    "meta": [
+                        {
+                            "label": "Filter_decay"
+                        },
+                        {
+                            "plate": "Filter"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.25,
+                    "min": 0.005,
+                    "max": 4,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_release",
+                    "varname": "fHslider18",
+                    "shortname": "fenv_release",
+                    "address": "/LiteSynth/fenv_release",
+                    "index": 204,
+                    "meta": [
+                        {
+                            "label": "Filter_release"
+                        },
+                        {
+                            "plate": "Filter"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.25,
+                    "min": 0.002,
+                    "max": 4,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_sustain",
+                    "varname": "fHslider17",
+                    "shortname": "fenv_sustain",
+                    "address": "/LiteSynth/fenv_sustain",
+                    "index": 184,
+                    "meta": [
+                        {
+                            "label": "Filter_sustain"
+                        },
+                        {
+                            "plate": "Filter"
+                        }
+                    ],
+                    "init": 0.3,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "filter_type",
+                    "varname": "fHslider10",
+                    "shortname": "filter_type",
+                    "address": "/LiteSynth/filter_type",
+                    "index": 124,
+                    "meta": [
+                        {
+                            "label": "Type"
+                        },
+                        {
+                            "plate": "Filter"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "freq",
+                    "varname": "fHslider13",
+                    "shortname": "freq",
+                    "address": "/LiteSynth/freq",
+                    "index": 144,
+                    "init": 220,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "gain",
+                    "varname": "fHslider37",
+                    "shortname": "gain",
+                    "address": "/LiteSynth/gain",
+                    "index": 33268,
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "gate",
+                    "varname": "fButton0",
+                    "shortname": "gate",
+                    "address": "/LiteSynth/gate",
+                    "index": 0
+                },
+                {
+                    "type": "hslider",
+                    "label": "glide",
+                    "varname": "fHslider28",
+                    "shortname": "glide",
+                    "address": "/LiteSynth/glide",
+                    "index": 312,
+                    "meta": [
+                        {
+                            "label": "Glide"
+                        },
+                        {
+                            "plate": "Output"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.06,
+                    "min": 0.005,
+                    "max": 0.5,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "hold",
+                    "varname": "fHslider5",
+                    "shortname": "hold",
+                    "address": "/LiteSynth/hold",
+                    "index": 64,
+                    "meta": [
+                        {
+                            "label": "Hold"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "key_track",
+                    "varname": "fHslider12",
+                    "shortname": "key_track",
+                    "address": "/LiteSynth/key_track",
+                    "index": 140,
+                    "meta": [
+                        {
+                            "label": "Key_track"
+                        },
+                        {
+                            "plate": "Filter"
+                        }
+                    ],
+                    "init": 0.3,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider38",
+                    "shortname": "level",
+                    "address": "/LiteSynth/level",
+                    "index": 33280,
+                    "meta": [
+                        {
+                            "label": "Level"
+                        },
+                        {
+                            "plate": "Output"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -8,
+                    "min": -40,
+                    "max": 6,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "lfo_amount",
+                    "varname": "fHslider26",
+                    "shortname": "lfo_amount",
+                    "address": "/LiteSynth/lfo_amount",
+                    "index": 288,
+                    "meta": [
+                        {
+                            "label": "Amount"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "lfo_rate",
+                    "varname": "fHslider23",
+                    "shortname": "lfo_rate",
+                    "address": "/LiteSynth/lfo_rate",
+                    "index": 244,
+                    "meta": [
+                        {
+                            "label": "Rate"
+                        },
+                        {
+                            "plate": "LFO"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 4,
+                    "min": 0.05,
+                    "max": 30,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "lfo_retrig",
+                    "varname": "fHslider24",
+                    "shortname": "lfo_retrig",
+                    "address": "/LiteSynth/lfo_retrig",
+                    "index": 248,
+                    "meta": [
+                        {
+                            "label": "Retrigger"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "lfo_shape",
+                    "varname": "fHslider21",
+                    "shortname": "lfo_shape",
+                    "address": "/LiteSynth/lfo_shape",
+                    "index": 232,
+                    "meta": [
+                        {
+                            "label": "Shape"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "lfo_sync",
+                    "varname": "fHslider22",
+                    "shortname": "lfo_sync",
+                    "address": "/LiteSynth/lfo_sync",
+                    "index": 240,
+                    "meta": [
+                        {
+                            "label": "Sync"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "lfo_target",
+                    "varname": "fHslider20",
+                    "shortname": "lfo_target",
+                    "address": "/LiteSynth/lfo_target",
+                    "index": 228,
+                    "meta": [
+                        {
+                            "label": "Target"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "osc1_wave",
+                    "varname": "fHslider27",
+                    "shortname": "osc1_wave",
+                    "address": "/LiteSynth/osc1_wave",
+                    "index": 308,
+                    "meta": [
+                        {
+                            "label": "Osc_1_wave"
+                        },
+                        {
+                            "plate": "Osc"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 3,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "osc2_detune",
+                    "varname": "fHslider32",
+                    "shortname": "osc2_detune",
+                    "address": "/LiteSynth/osc2_detune",
+                    "index": 16764,
+                    "meta": [
+                        {
+                            "label": "Osc_2_detune"
+                        },
+                        {
+                            "plate": "Osc"
+                        },
+                        {
+                            "unit": "cents"
+                        }
+                    ],
+                    "init": 8,
+                    "min": -50,
+                    "max": 50,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "osc2_octave",
+                    "varname": "fHslider33",
+                    "shortname": "osc2_octave",
+                    "address": "/LiteSynth/osc2_octave",
+                    "index": 16768,
+                    "meta": [
+                        {
+                            "label": "Osc_2_octave"
+                        },
+                        {
+                            "plate": "Osc"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -2,
+                    "max": 2,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "osc2_wave",
+                    "varname": "fHslider31",
+                    "shortname": "osc2_wave",
+                    "address": "/LiteSynth/osc2_wave",
+                    "index": 16760,
+                    "meta": [
+                        {
+                            "label": "Osc_2_wave"
+                        },
+                        {
+                            "plate": "Osc"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 3,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "osc_mix",
+                    "varname": "fHslider30",
+                    "shortname": "osc_mix",
+                    "address": "/LiteSynth/osc_mix",
+                    "index": 16748,
+                    "meta": [
+                        {
+                            "label": "Osc_mix"
+                        },
+                        {
+                            "plate": "Osc"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "pan_spread",
+                    "varname": "fHslider39",
+                    "shortname": "pan_spread",
+                    "address": "/LiteSynth/pan_spread",
+                    "index": 33292,
+                    "meta": [
+                        {
+                            "label": "Pan_spread"
+                        },
+                        {
+                            "plate": "Output"
+                        }
+                    ],
+                    "init": 0.3,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "pulse_width",
+                    "varname": "fHslider29",
+                    "shortname": "pulse_width",
+                    "address": "/LiteSynth/pulse_width",
+                    "index": 16728,
+                    "meta": [
+                        {
+                            "label": "Pulse_width"
+                        },
+                        {
+                            "plate": "Osc"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0.1,
+                    "max": 0.5,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "release",
+                    "varname": "fHslider9",
+                    "shortname": "release",
+                    "address": "/LiteSynth/release",
+                    "index": 108,
+                    "meta": [
+                        {
+                            "label": "Release"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.25,
+                    "min": 0.002,
+                    "max": 4,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "reso",
+                    "varname": "fHslider34",
+                    "shortname": "reso",
+                    "address": "/LiteSynth/reso",
+                    "index": 33184,
+                    "meta": [
+                        {
+                            "label": "Resonance"
+                        },
+                        {
+                            "plate": "Filter"
+                        }
+                    ],
+                    "init": 0.2,
+                    "min": 0,
+                    "max": 0.95,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "retrig",
+                    "varname": "fHslider1",
+                    "shortname": "retrig",
+                    "address": "/LiteSynth/retrig",
+                    "index": 24,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1000000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "song_time",
+                    "varname": "fHslider25",
+                    "shortname": "song_time",
+                    "address": "/LiteSynth/song_time",
+                    "index": 252,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        },
+                        {
+                            "plate": "LFO"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1000000,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "sub",
+                    "varname": "fHslider35",
+                    "shortname": "sub",
+                    "address": "/LiteSynth/sub",
+                    "index": 33252,
+                    "meta": [
+                        {
+                            "label": "Sub"
+                        },
+                        {
+                            "plate": "Osc"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sustain",
+                    "varname": "fHslider8",
+                    "shortname": "sustain",
+                    "address": "/LiteSynth/sustain",
+                    "index": 84,
+                    "meta": [
+                        {
+                            "label": "Sustain"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0.6,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync",
+                    "varname": "fHslider0",
+                    "shortname": "sync",
+                    "address": "/LiteSynth/sync",
+                    "index": 20,
+                    "meta": [
+                        {
+                            "label": "Sync"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync_decay",
+                    "varname": "fHslider7",
+                    "shortname": "sync_decay",
+                    "address": "/LiteSynth/sync_decay",
+                    "index": 80,
+                    "meta": [
+                        {
+                            "label": "Sync_decay"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync_release",
+                    "varname": "fHslider3",
+                    "shortname": "sync_release",
+                    "address": "/LiteSynth/sync_release",
+                    "index": 56,
+                    "meta": [
+                        {
+                            "label": "Sync_release"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0.2,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "velocity",
+                    "varname": "fHslider36",
+                    "shortname": "velocity",
+                    "address": "/LiteSynth/velocity",
+                    "index": 33264,
+                    "meta": [
+                        {
+                            "label": "Velocity"
+                        },
+                        {
+                            "plate": "Output"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                }
+            ]
+        }
+    ]
+}
