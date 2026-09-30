@@ -46,6 +46,7 @@ export class RenderAhead {
   private meterChunk = 0;
   private stripCols: Record<string, number> = {};
   private samples: Record<string, SampleData> = {};
+  private pendingSamples: { atBeat?: number } | undefined;
   private seenSeq: Int32Array;
   private floor: AheadFloor;
   private clock: () => number;
@@ -182,21 +183,39 @@ export class RenderAhead {
       this.seek(retimed ? restartBeat(before, song, heard) : heard);
       return { rebuild, restarted: true };
     }
+    this.pendingSamples = undefined;
     this.core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
     return { rebuild: !first, restarted: false };
   }
 
   /**
-   * Samples that arrived after the engine was built (a pad was given a sample, or a slow download finished).
-   * A Drum Kit that refers to one gets it by a rebuild at the audible position (`atBeat`, playback beats as
-   * for `setSong`), like a change of structure; nothing else is touched. Returns whether a rebuild happened.
+   * Samples that arrived after the engine was built (a pad or a Sample Synth was given a sample, or a
+   * slow download finished). An instrument that refers to one gets it by a rebuild at the audible
+   * position (`atBeat`, playback beats as for `setSong`), like a change of structure; nothing else is
+   * touched. The rebuild is deferred to the start of the next `step`, so several batches that arrive
+   * within one step cost one rebuild. While the player has not started consuming the ring (idle or
+   * priming) the rebuild is in place (the unplayed audio is rewound and re-rendered, no new epoch, so
+   * Play is not delayed or made to drop out); while it plays, it is a seek with a new epoch.
+   * Returns whether a rebuild is now pending.
    */
   addSamples(samples: Record<string, SampleData>, atBeat?: number): boolean {
     Object.assign(this.samples, samples);
-    const wanted = this.compiled.program.units.some((u) => u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples));
+    const wanted = this.compiled.program.units.some((u) => (u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples)) || (u.kind === "samplesynth" && u.sample !== null && u.sample in samples));
     if (!wanted) return false;
-    this.seek(atBeat ?? beatAt(this.song.tempo, audibleFrame(this.v) / this.init.sampleRate));
+    if (!this.pendingSamples) this.pendingSamples = { atBeat };
     return true;
+  }
+
+  /** The deferred rebuild of `addSamples`: once, before the next chunk is rendered. */
+  private flushSamples() {
+    const p = this.pendingSamples;
+    if (!p) return;
+    this.pendingSamples = undefined;
+    const v = this.v, state = Atomics.load(v.flags, FLAG.STATE);
+    if (state >= 2) { this.seek(p.atBeat ?? beatAt(this.song.tempo, audibleFrame(v) / this.init.sampleRate)); return; }
+    // Not consuming yet: rewind the unplayed audio and render it again with the samples, same epoch.
+    store(v, RING.WRITTEN, Math.max(load(v, RING.READ), load(v, RING.EPOCH_START)));
+    this.startEngine(beatAt(this.song.tempo, audibleFrame(v) / this.init.sampleRate));
   }
 
   /** Forget remembered values whose unit no longer exists. */
@@ -218,21 +237,28 @@ export class RenderAhead {
 
   /** Start a new epoch at `beat`: fresh engine state with the live values restored; the player drops what it had buffered. */
   seek(beat: number) {
-    this.core = new EngineCore({ ...this.compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
-    this.sentTo = beat;
-    this.songFrame = this.frame(beat);
-    // Values moved live (or edited in the song since) hold from the first rendered frame, without a glide.
-    if (this.live.size) this.core.push([...this.live.values()].map((l) => ({ frame: this.songFrame, key: l.key, param: l.param, value: l.value, rampFrames: 0 })));
+    this.startEngine(beat);
     const written = load(this.v, RING.WRITTEN);
     store(this.v, RING.EPOCH_START, written);
     store(this.v, RING.SONG_FRAME, this.songFrame);
     Atomics.add(this.v.flags, FLAG.EPOCH, 1);
   }
 
+  /** A fresh engine at `beat` with the live values restored; the ring and the epoch are the caller's business. */
+  private startEngine(beat: number) {
+    this.pendingSamples = undefined;
+    this.core = new EngineCore({ ...this.compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
+    this.sentTo = beat;
+    this.songFrame = this.frame(beat);
+    // Values moved live (or edited in the song since) hold from the first rendered frame, without a glide.
+    if (this.live.size) this.core.push([...this.live.values()].map((l) => ({ frame: this.songFrame, key: l.key, param: l.param, value: l.value, rampFrames: 0 })));
+  }
+
   /** Render until the ring holds the ahead target past the player (or is full). Returns frames rendered. */
   step(): number {
     const v = this.v, cap = v.cap;
     let rendered = 0;
+    this.flushSamples();
     this.tuneAhead();
     for (;;) {
       const written = load(v, RING.WRITTEN), read = Math.max(load(v, RING.READ), load(v, RING.EPOCH_START));

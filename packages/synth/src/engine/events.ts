@@ -13,7 +13,7 @@ import type { Compiled } from "./compile.ts";
 const SWING_MARGIN_BEATS = 0.5;
 
 /** Module types (effects and instruments) that take the song's tempo in a `bpm` parameter: the delay's note values, the Psy Bass envelope's 1/16 step. */
-export const TEMPO_SYNCED = new Set(["delay", "psybass"]);
+export const TEMPO_SYNCED = new Set(["delay", "psybass", "samplesynth"]);
 
 /** A slid note glides from the previous one only if that one ended no more than this long before it began (a 16th). */
 export const SLIDE_MAX_GAP_BEATS = 0.25;
@@ -94,7 +94,7 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
   // Tempo for the modules that sync to it: every effect or instrument unit whose type is in TEMPO_SYNCED gets its `bpm` parameter at the
   // start of the window and at each tempo point inside it (so a window is self-contained: a fresh
   // engine after a seek or a rebuild learns the tempo from its first window).
-  const synced = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument") && TEMPO_SYNCED.has(u.type) ? [u] : []));
+  const synced = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth") && TEMPO_SYNCED.has(u.type) ? [u] : []));
   if (synced.length > 0) {
     const points = [from, ...song.tempo.map((t) => t.beat).filter((b) => b > from && b < to)];
     for (const beat of points) for (const u of synced) out.push({ frame: frame(beat), key: u.key, param: "bpm", value: bpmAt(song.tempo, beat), rampFrames: 0 });

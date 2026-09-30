@@ -12,6 +12,7 @@
 // No DOM, no globals: the same file runs in the AudioWorklet, render Workers, Node export and vitest.
 
 import { Sampler, type SampleData } from "./sampler.ts";
+import { SampleSynth } from "./samplesynth.ts";
 
 export const BLOCK = 128;
 const CH = 2;
@@ -29,6 +30,8 @@ export type Unit =
   | { kind: "instrument"; key: string; type: string; voices: number; out: number }
   /** A native sample player (the Drum Kit, sampler.ts): `pads` are the asset ids of the 8 pads (null = empty), looked up in `Program.samples`. */
   | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[] }
+  /** A native chromatic sampler (the Sample Synth, samplesynth.ts): one sample (asset id, null = empty) across the keyboard; `root` is its MIDI note, `loop` the forward loop. */
+  | { kind: "samplesynth"; key: string; type: string; out: number; sample: string | null; root: number; loop: boolean }
   /** A Faust effect: reads the listed buffers (stereo each: main, then sidechain key), writes `out`. */
   | { kind: "effect"; key: string; type: string; in: number[]; out: number }
   /** A mixer strip or send: out += in × gain × duck × balance(pan), unless muted. */
@@ -69,6 +72,7 @@ type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsp
 type Ramp = { value: number; target: number; step: number; left: number };
 type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
+type SynthState = { unit: Extract<Unit, { kind: "samplesynth" }>; synth: SampleSynth };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
 
 const f = Math;
@@ -111,7 +115,8 @@ export class EngineCore {
   private strips = new Map<string, StripState>();
   private delays = new Map<string, DelayState>();
   private samplers = new Map<string, SamplerState>();
-  private order: (FaustUnit | StripState | DelayState | SamplerState | { clear: number })[] = [];
+  private synths = new Map<string, SynthState>();
+  private order: (FaustUnit | StripState | DelayState | SamplerState | SynthState | { clear: number })[] = [];
   private bufBase: number;
   private tBase: number; // voice scratch buffer
   private zBase: number; // silence
@@ -171,6 +176,10 @@ export class EngineCore {
       } else if (u.kind === "sampler") {
         const st: SamplerState = { unit: u, sampler: new Sampler(Array.from({ length: 8 }, (_, i) => (u.pads[i] ? program.samples?.[u.pads[i]!] : undefined)), sampleRate, program.params?.[u.key]) };
         this.samplers.set(u.key, st);
+        this.order.push(st);
+      } else if (u.kind === "samplesynth") {
+        const st: SynthState = { unit: u, synth: new SampleSynth(u.sample ? program.samples?.[u.sample] : undefined, sampleRate, u.root, u.loop, program.params?.[u.key]) };
+        this.synths.set(u.key, st);
         this.order.push(st);
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
@@ -235,6 +244,16 @@ export class EngineCore {
       if (type === 0x90 && b > 0) sm.sampler.noteOn(a, b);
       else if (type === 0xb0 && (a === 120 || a === 123)) sm.sampler.panic(a === 120);
       return; // note-offs: a drum hit plays to its end
+    }
+    const sy = this.synths.get(ev.key);
+    if (sy) {
+      if (ev.param) return ev.value === undefined ? undefined : sy.synth.setParam(ev.param, ev.value);
+      if (!ev.midi) return;
+      const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
+      if (type === 0x90 && b > 0) sy.synth.noteOn(a, b, !!ev.slide);
+      else if (type === 0x80 || type === 0x90) sy.synth.noteOff(a);
+      else if (type === 0xb0 && (a === 120 || a === 123)) sy.synth.panic(a === 120);
+      return;
     }
     const u = this.faust.get(ev.key);
     if (!u) return;
@@ -341,6 +360,7 @@ export class EngineCore {
     let active = 0;
     for (const u of this.faust.values()) if (u.kind === "instrument") for (const s of u.voices) if (!s.asleep) active++;
     for (const sm of this.samplers.values()) active += sm.sampler.activeVoices;
+    for (const sy of this.synths.values()) active += sy.synth.activeVoices;
     this.stats.activeVoices = active;
     this.stats.maxActiveVoices = Math.max(this.stats.maxActiveVoices, active);
     this.stats.blocks++;
@@ -357,6 +377,11 @@ export class EngineCore {
         f32.fill(0, oL + pos, oL + next);
         f32.fill(0, oR + pos, oR + next);
         step.sampler.render(f32, oL, oR, pos, next);
+      } else if ("synth" in step) {
+        const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
+        f32.fill(0, oL + pos, oL + next);
+        f32.fill(0, oR + pos, oR + next);
+        step.synth.render(f32, oL, oR, pos, next);
       } else if ("voices" in step) {
         if (step.kind === "instrument") this.runInstrument(step, pos, next, blockEnd);
         else this.runEffect(step, pos, n);

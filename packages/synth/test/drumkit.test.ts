@@ -342,7 +342,7 @@ describe("the Drum Kit in a song", () => {
     const first = Array.from({ length: 8000 }, (_, k) => at(k));
     expect(ra.addSamples(loadSamples(sampleAssets(song)), 0)).toBe(true);
     ra.step();
-    expect(load(v, RING.WRITTEN)).toBeGreaterThan(32768);
+    expect(load(v, RING.WRITTEN)).toBeGreaterThanOrEqual(32768);
     const e0 = load(v, RING.EPOCH_START);
     let diff = 0;
     for (let k = 512; k < 8000; k++) diff += (at(e0 + k) - first[k]!) ** 2; // the same kick and bass, so the difference is the drums: the crash at beat 0
@@ -357,5 +357,47 @@ describe("the Drum Kit in a song", () => {
     let heard = 0;
     for (let i = 0; i < 300; i++) { if (i % 4 === 0) ra.step(); playerQuantum(v, q, 128, st); heard = Math.max(heard, peak(q[0]!)); }
     expect(heard).toBeGreaterThan(0.05);
+  });
+});
+
+describe("A-startup: sample batches before the player has primed", () => {
+  const mk = () => {
+    const infos = installedModules(), modules = loadModules(infos.keys());
+    const song = drumSong();
+    const v = views(createShared(65536));
+    const ra = new RenderAhead(v, { song, modules, infos, sampleRate: SR, chunk: 512 });
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, 32768);
+    ra.step();
+    return { song, v, ra };
+  };
+  it("rebuilds in place, without a new epoch, while the player is idle or priming", () => {
+    const { song, v, ra } = mk();
+    for (const state of [0, 1]) {
+      Atomics.store(v.flags, FLAG.STATE, state);
+      const epoch = Atomics.load(v.flags, FLAG.EPOCH), e0 = load(v, RING.EPOCH_START);
+      expect(ra.addSamples(loadSamples(sampleAssets(song)), 0)).toBe(true);
+      ra.step();
+      expect(Atomics.load(v.flags, FLAG.EPOCH)).toBe(epoch);
+      expect(load(v, RING.EPOCH_START)).toBe(e0);
+      expect(load(v, RING.WRITTEN)).toBeGreaterThanOrEqual(e0 + 32768);
+    }
+  });
+  it("bumps the epoch once the player is playing", () => {
+    const { song, v, ra } = mk();
+    Atomics.store(v.flags, FLAG.STATE, 2);
+    const epoch = Atomics.load(v.flags, FLAG.EPOCH);
+    ra.addSamples(loadSamples(sampleAssets(song)), 0);
+    ra.step();
+    expect(Atomics.load(v.flags, FLAG.EPOCH)).toBe(epoch + 1);
+  });
+  it("three batches within one step are one rebuild", () => {
+    const { song, v, ra } = mk();
+    Atomics.store(v.flags, FLAG.STATE, 2);
+    const epoch = Atomics.load(v.flags, FLAG.EPOCH), all = loadSamples(sampleAssets(song)), ids = Object.keys(all);
+    for (const id of ids.slice(0, 3)) expect(ra.addSamples({ [id]: all[id]! }, 0)).toBe(true);
+    ra.step();
+    expect(Atomics.load(v.flags, FLAG.EPOCH)).toBe(epoch + 1);
+    ra.step();
+    expect(Atomics.load(v.flags, FLAG.EPOCH)).toBe(epoch + 1);
   });
 });

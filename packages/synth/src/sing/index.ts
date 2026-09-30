@@ -7,3 +7,4 @@ export * from "./key.ts";
 export * from "./quantize.ts";
 export * from "./transcribe.ts";
 export * from "./fixture.ts";
+export * from "./root.ts";

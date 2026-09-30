@@ -6,6 +6,7 @@ import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { EngineEvent, Program } from "../../synth/src/engine/core.ts";
 import { PAD_BASE_NOTE, PAD_COUNT, PAD_PARAMS } from "../../synth/src/engine/sampler.ts";
+import { SYNTH_PARAMS, SYNTH_VOICES } from "../../synth/src/engine/samplesynth.ts";
 import { deviceNote, median, runner, type Cpu } from "./measure.ts";
 import { OWN } from "./licence.ts";
 
@@ -68,3 +69,60 @@ export function writeDrumkitDescriptor(outRoot: string, measure: boolean): strin
   return `drumkit: ${parameters.length} parameters, cpu ${(descriptor.cpu as Cpu).percentOfCore}% of a core per voice`;
 }
 
+
+/** Sounding voices of the Sample Synth in the real engine core (worst case: a stereo sample, resampled and pitched, filter on, looping so no voice ends). */
+export function measureSynthCpu(opts: { seconds?: number; reps?: number; voices?: number } = {}): Cpu {
+  const seconds = opts.seconds ?? 10, reps = Math.max(3, opts.reps ?? 5), n = Math.min(opts.voices ?? SYNTH_VOICES, SYNTH_VOICES);
+  let seed = 1;
+  const noise = () => Float32Array.from({ length: SR }, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed / 4294967296) * 0.5 - 0.25; });
+  const program: Program = {
+    modules: {}, buffers: 1, output: 0,
+    units: [{ kind: "samplesynth", key: "i", type: "samplesynth", out: 0, sample: "noise", root: 60, loop: true }],
+    samples: { noise: { rate: 44100, channels: [noise(), noise()] } },
+    params: { i: { cutoff: 8000, env_amount: 1000, tune: 3, sustain: 1 } },
+  };
+  const events: EngineEvent[] = Array.from({ length: n }, (_, v) => ({ frame: 0, key: "i", midi: [0x90, 60 + v, 110] }));
+  const heldRun = runner(program, events), idleRun = runner(program, []);
+  const runs: number[] = [];
+  for (let r = 0; r < reps; r++) {
+    const a = heldRun(seconds), b = idleRun(seconds);
+    runs.push(Math.round(((a - b) / (seconds * 1000)) * 100 / n * 1000) / 1000);
+  }
+  return {
+    percentOfCore: median(runs), per: "voice", runs, seconds, sampleRate: SR, blockFrames: 128, device: deviceNote(), date: new Date().toISOString().slice(0, 10),
+    method: `EngineCore in Node, ${n} voices sounding (a looping stereo 44.1 kHz noise sample, pitched so every frame is interpolated, filter on at 8 kHz with an envelope of 1 kHz, sustain 1 so no voice ends) minus the same program with no note, divided by ${n}; ${reps} alternating runs of ${seconds} s after a 2 s warm-up, median`,
+  };
+}
+
+/** apps/web/public/wam/samplesynth/descriptor.json. `measure` runs the CPU measurement; otherwise the last measured value is kept. */
+export function writeSamplesynthDescriptor(outRoot: string, measure: boolean): string {
+  const dir = join(outRoot, "samplesynth"), file = join(dir, "descriptor.json");
+  mkdirSync(dir, { recursive: true });
+  const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
+  const parameters = Object.entries(SYNTH_PARAMS).map(([name, s]) => ({
+    address: name, name, type: "hslider", min: s.min, max: s.max, default: s.def,
+    step: "step" in s ? s.step : 0, ...(s.unit ? { unit: s.unit } : {}), curve: s.curve, label: s.label, plate: s.plate, ...("hidden" in s ? { hidden: true } : {}),
+  }));
+  const descriptor: Record<string, unknown> = {
+    identifier: "studio.synth.samplesynth", name: "Sample Synth", vendor: "Creation Studio", version: "0.1.0", apiVersion: "2.0.0",
+    isInstrument: true, hasAudioInput: false, hasAudioOutput: true, hasMidiInput: true, hasMidiOutput: false,
+    native: "samplesynth",
+    faustMeta: { poly: false, voices: SYNTH_VOICES },
+    imports: [], importsAllowed: {},
+    latency: 0,
+    latencyMethod: "instrument: no audio input, so 0. A note sounds on the frame of its note-on (the first sample is read at the event frame, the envelope attack starts there)",
+    onsetFrames: 0,
+    midiMap: { note: "chromatic", root: "state.data.root (MIDI note at which the sample sounds at its own pitch, default 60)", note_offs: "release: a note-off starts the envelope's release" },
+    samples: {
+      reference: "state.data = { sample: AssetRef (only `id` is read), root?: MIDI note (default 60), pitched?: boolean (a hint for the page: the engine transposes either way), loop?: \"off\" | \"forward\" }",
+      interpolation: "4-point Hermite", voices: SYNTH_VOICES, fadeMs: 5, loopCrossfadeMs: 5,
+    },
+    parameters,
+    licence: OWN,
+    licenceDetail: { licence: OWN, own: { licence: OWN, note: "Engine code written for this project (packages/synth/src/engine/samplesynth.ts); the envelope maths follows psybass.dsp, which is also our own code; no library code." }, functions: [], derived: [], declarations: [], notes: ["The sample it plays carries its own licence (AssetRef.licence)."] },
+  };
+  if (old?.cpu) descriptor.cpu = old.cpu;
+  if (measure || !descriptor.cpu) descriptor.cpu = measureSynthCpu();
+  writeFileSync(file, JSON.stringify(descriptor, null, 2) + "\n");
+  return `samplesynth: ${parameters.length} parameters, cpu ${(descriptor.cpu as Cpu).percentOfCore}% of a core per voice`;
+}

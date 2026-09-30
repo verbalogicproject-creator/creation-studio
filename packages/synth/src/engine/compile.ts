@@ -6,12 +6,13 @@
 import { executionOrder } from "../schema/patch.ts";
 import type { Channel, Song } from "../schema/song.ts";
 import type { Program, Unit } from "./core.ts";
+import { synthData } from "./samplesynth.ts";
 
 /** What the compiler needs to know about a module type (from its descriptor and Faust metadata). */
 export type ModuleInfo = {
   type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number;
-  /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts). */
-  native?: "sampler";
+  /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts), "samplesynth" the Sample Synth (samplesynth.ts). */
+  native?: "sampler" | "samplesynth";
 };
 
 /**
@@ -29,7 +30,10 @@ export function padAssets(state: { data?: Record<string, unknown> } | undefined)
 /** Every sample asset id a song's Drum Kits refer to. */
 export function sampleAssets(song: Song): string[] {
   const ids = new Set<string>();
-  for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) if (n.module.id === "drumkit") for (const id of padAssets(n.state)) if (id) ids.add(id);
+  for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) {
+    if (n.module.id === "drumkit") { for (const id of padAssets(n.state)) if (id) ids.add(id); }
+    else if (n.module.id === "samplesynth") { const id = synthData(n.state).sample; if (id) ids.add(id); }
+  }
   return [...ids];
 }
 
@@ -116,6 +120,7 @@ export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: 
       if (!m.instrument) throw new CompileError(`Channel ${c.id}: ${head.module.id} is not an instrument.`);
       instrumentKey = `${c.id}/${head.id}`;
       if (m.native === "sampler") units.push({ kind: "sampler", key: instrumentKey, type: m.type, out: src, pads: padAssets(head.state) });
+      else if (m.native === "samplesynth") { const d = synthData(head.state); units.push({ kind: "samplesynth", key: instrumentKey, type: m.type, out: src, sample: d.sample, root: d.root, loop: d.loop }); }
       else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src });
       params[instrumentKey] = { ...head.state.params };
       const rest = chain(c.id, { ...c.instrument, nodes: nodes.slice(1) }, src);

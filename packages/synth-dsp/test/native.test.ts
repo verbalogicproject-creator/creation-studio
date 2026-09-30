@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PAD_COUNT, PAD_PARAMS } from "../../synth/src/engine/sampler.ts";
+import { SYNTH_PARAMS } from "../../synth/src/engine/samplesynth.ts";
 import { wamDir } from "../../synth/src/node/faust.ts";
 import { classify } from "../../cli/src/licence-audit.ts";
 
@@ -35,5 +36,31 @@ describe("drumkit descriptor.json", () => {
     expect(d.cpu.percentOfCore).toBeLessThan(5);
     expect(d.cpu.runs.length).toBeGreaterThanOrEqual(3);
     expect(d.cpu.method.length).toBeGreaterThan(30);
+  });
+});
+
+const s = JSON.parse(fs.readFileSync(path.join(wamDir, "samplesynth", "descriptor.json"), "utf8"));
+describe("samplesynth descriptor.json", () => {
+  it("says it is native, lists every parameter within its range, hides the tempo, and has a chromatic MIDI map", () => {
+    expect(s.native).toBe("samplesynth");
+    expect(s.imports).toEqual([]);
+    expect(fs.readdirSync(path.join(wamDir, "samplesynth"))).toEqual(["descriptor.json"]);
+    expect(s.midiMap.note).toBe("chromatic");
+    expect(s.faustMeta.voices).toBe(6);
+    expect(s.parameters.length).toBe(Object.keys(SYNTH_PARAMS).length);
+    for (const p of s.parameters) {
+      expect(p.min, p.address).toBeLessThanOrEqual(p.default);
+      expect(p.default, p.address).toBeLessThanOrEqual(p.max);
+      expect(["Quick", "Sample", "Envelope", "Filter", "Output"]).toContain(p.plate);
+    }
+    expect(s.parameters.filter((p: { hidden?: boolean }) => p.hidden).map((p: { address: string }) => p.address)).toEqual(["bpm"]);
+  });
+  it("has a licence and a measured cost per sounding voice", () => {
+    expect(s.latency).toBe(0);
+    expect(s.licence).toBe("LicenseRef-Creation-Studio-Original");
+    expect(s.cpu.per).toBe("voice");
+    expect(s.cpu.percentOfCore).toBeGreaterThan(0.01);
+    expect(s.cpu.percentOfCore).toBeLessThan(5);
+    expect(s.cpu.runs.length).toBeGreaterThanOrEqual(3);
   });
 });
