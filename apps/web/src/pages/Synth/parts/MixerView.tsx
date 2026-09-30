@@ -68,7 +68,7 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
             <Key ctl="mixer.solo" toggle tone="white" square on={channel.solo} label="S" ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(channelId, !channel.solo)} />
             <Key ctl="mixer.fx" label="FX" ariaLabel={`Open the track effects of ${channel.name}`} onClick={onFx} />
           </div>
-          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" />
+          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" source={{ kind: "strip", target: { kind: "strip", channel: channelId, param: "gainDb" } }} />
         </div>
       </div>
     </div>
@@ -150,7 +150,7 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
               }}
             />
           </div>
-          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" />
+          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" source={{ kind: "strip", target: { kind: "bus", bus: busId, param: "gainDb" } }} />
         </div>
       </div>
       {zita !== undefined && (
@@ -220,7 +220,7 @@ function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
             <Key ctl="mixer.mono" toggle on={mono} label="Mono" ariaLabel={`Mono monitoring ${mono ? "on" : "off"}`} onClick={() => setMono(!mono)} />
             <Key ctl="mixer.dim" toggle on={dim} label="Dim" ariaLabel={`Dim ${dim ? "on" : "off"}`} onClick={() => setDim(!dim)} />
           </div>
-          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" />
+          <MeterPlace ctl="mixer.meter" label="Level" unit="dB" source={{ kind: "strip", target: { kind: "master", param: "gainDb" } }} />
         </div>
       </div>
       <p className="cs-fx__none" data-ctl="mixer.monitor.note">Mono and Dim ({DIM_DB} dB) are for listening only. They do not change the song or the export.</p>
@@ -231,7 +231,7 @@ function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
             {limiter.map((m) => (
               <FxKnob key={m.param} owner={owner} node={LIMITER_NODE} model={m} ctl={`mixer.limiter.${m.param}`} />
             ))}
-            <MeterPlace ctl="mixer.limiter.reduction" label="Gain reduction" unit="dB" />
+            <MeterPlace ctl="mixer.limiter.reduction" label="Gain reduction" unit="dB" source={{ kind: "reduction", owner: "master", node: LIMITER_NODE }} />
           </div>
         </section>
       )}

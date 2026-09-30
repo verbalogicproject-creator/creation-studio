@@ -19,6 +19,7 @@ import { create } from "zustand";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
 import { useDrums } from "./drumkit.ts";
 import { resolveSampleBytes } from "./samples.ts";
+import type { MeterSource } from "./meters.ts";
 import { monitorGain, useMonitor, type MonitorState } from "./monitor.ts";
 import { engineKeyOf, paramValue, rackTargets, targetExists, targetId, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthState } from "./store.ts";
@@ -68,6 +69,8 @@ let unsubscribe: (() => void) | undefined;
 let unsubscribeMonitor: (() => void) | undefined;
 let unsubscribeDrums: (() => void) | undefined;
 let monoNode: GainNode | undefined;
+/** Meter ids the transport gave for watched units (`transport.watch`), by unit key: one watch per unit, kept until the session ends. */
+const watched = new Map<string, number>();
 let statusTimer = 0;
 let sentinel: WakeLockSentinel | undefined;
 const problems: string[] = [];
@@ -264,6 +267,7 @@ export function disposeAudio() {
   unsubscribeMonitor = undefined;
   unsubscribeDrums?.();
   unsubscribeDrums = undefined;
+  watched.clear();
   monoNode = undefined;
   releaseWakeLock();
   try {
@@ -413,6 +417,33 @@ function bindOnTouch(target: ParamTarget): Slot | undefined {
   const slot: Slot = { id: transport.bind(engineKey, target.param), target, last: paramValue(song, target) };
   slots.set(targetId(target), slot);
   return slot;
+}
+
+/**
+ * What the engine measures for a meter, as the listener hears it: a strip's peaks { left, right } (linear) or an
+ * insert's `reduction` { value } (linear, 0 = none). undefined when the audio is off, the song has no such unit
+ * (a bypassed insert is compiled away), or the engine has not measured it yet (NaN).
+ */
+export function sampleMeter(source: MeterSource): { left: number; right: number } | { value: number } | undefined {
+  if (transport === undefined) return undefined;
+  const song = synthStore.getState().song;
+  if (source.kind === "strip") {
+    if (!targetExists(song, source.target)) return undefined;
+    const key = engineKeyOf(source.target, transport.keys);
+    return key === undefined ? undefined : transport.stripMeter(key);
+  }
+  if (!targetExists(song, { kind: "insert", owner: source.owner, node: source.node, param: "reduction" })) return undefined;
+  const unit = `${source.owner}/${source.node}`;
+  let id = watched.get(unit);
+  if (id === undefined) {
+    try {
+      id = transport.watch(unit, "reduction");
+    } catch {
+      return undefined; // the transport has no watch left
+    }
+    watched.set(unit, id);
+  }
+  return { value: transport.meter(id) };
 }
 
 /**
