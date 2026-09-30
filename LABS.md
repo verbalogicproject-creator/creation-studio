@@ -338,3 +338,4 @@ The a4 (tempo-locked bass), a5 (Sample Synth), kit (starter drums) and earlier k
 
 The user tested the Macros tab and the macros on the phone (add a control, cable it, play it): **"the macro canvas and the macros are so cool."** The headless check had covered the flow by keyboard and through Edit mode only; the long-press, the drag of the control and the feel are now confirmed by hand. This is the user's own connection model (insight T14) working in the app.
 
+The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (an insert parameter) and the filter cutoff (an instrument parameter), and a slider cabled to the kick's click (another track). Two axes, three target kinds, cross-track reach, all through `song.connections`.
