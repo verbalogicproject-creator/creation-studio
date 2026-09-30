@@ -14,7 +14,8 @@
 import { clamp01, logTaper, type ParamSpec, type Taper } from "./controls/logic.ts";
 import type { ModuleFacts, ModuleParam } from "./modules.ts";
 
-export type ControlKind = "knob" | "fader" | "switch" | "entry";
+/** `steps`: a stepped parameter shown as segmented keys, one per value from the minimum up, with the words in `choices`. */
+export type ControlKind = "knob" | "fader" | "switch" | "entry" | "steps";
 export type TaperKind = "lin" | "log";
 
 export type Item = {
@@ -30,6 +31,8 @@ export type Item = {
   unit?: string;
   /** A pitch in Hz: "show" prints the nearest note and cents beside the value (and accepts a note name); "accept" only accepts the name. */
   note?: "show" | "accept";
+  /** For `steps`: the words of each value, from the parameter's minimum up ("Saw", "Pulse", ...). */
+  choices?: string[];
 };
 
 /** The parameter names of the amp envelope. `hold` is optional: when the module has none, the hold point is absent. */
@@ -70,7 +73,7 @@ export type LayoutMap = { module: string; plates: PlateDef[]; quick?: Item[] };
 /** Parameters the notes drive (pitch, velocity, gate): not something to turn, so they get no control at all. */
 export const NOTE_DRIVEN: readonly string[] = ["gate", "gain", "freq"];
 /** Parameters the host writes (`bpm` from the tempo, `retrig` on a slide): not knobs and not "More". The descriptor has no hidden flag, so they are skipped by name. */
-export const HOST_WRITTEN: readonly string[] = ["bpm", "retrig"];
+export const HOST_WRITTEN: readonly string[] = ["bpm", "retrig", "song_time"];
 
 export const KICK_LAYOUT: LayoutMap = {
   module: "kick",
@@ -210,6 +213,86 @@ export const SAMPLESYNTH_LAYOUT: LayoutMap = {
   ],
 };
 
+/** The Lite Synth's stepped parameters, in words (the descriptor carries no choice text, the DSP source documents the values). */
+export const LITE_WAVES = ["Saw", "Pulse", "Triangle", "Sine"];
+export const LITE_FILTERS = ["Low", "High", "Band"];
+export const LITE_LFO_SHAPES = ["Sine", "Triangle", "Saw", "Square", "S&H"];
+export const LITE_LFO_TARGETS = ["Cutoff", "Pitch", "Volume"];
+export const LITE_LFO_SYNC = ["Free", "1/4", "1/4 dotted", "1/8", "1/8 dotted", "1/16", "1/16 dotted", "1/8 triplet", "1/4 triplet", "1/2", "1/16 triplet"];
+export const LITE_OCTAVES = ["-2", "-1", "0", "+1", "+2"];
+
+/**
+ * The Lite Synth: two oscillators with a sub, a filter with its own envelope (or following the amp envelope: the Link key), the tempo-locked AHDSR,
+ * one LFO and the output. The plates and labels are the descriptor's own tags (`plate`, `label`); a test holds the layout to them. `bpm`, `retrig`
+ * and `song_time` are written by the host and skipped by name. Every stepped parameter is a row of segmented keys.
+ */
+export const LITESYNTH_LAYOUT: LayoutMap = {
+  module: "litesynth",
+  quick: [
+    { param: "cutoff", label: "Cutoff", note: "accept" },
+    { param: "reso", label: "Resonance", percent: true },
+    { param: "env_amount", label: "Env amount" },
+    { param: "osc_mix", label: "Osc mix", percent: true },
+    { param: "lfo_amount", label: "LFO amount", percent: true },
+    { param: "level", label: "Level" },
+  ],
+  plates: [
+    {
+      id: "osc",
+      title: "Osc",
+      items: [
+        { param: "osc1_wave", label: "Osc 1 wave", control: "steps", choices: LITE_WAVES },
+        { param: "osc2_wave", label: "Osc 2 wave", control: "steps", choices: LITE_WAVES },
+        { param: "osc2_octave", label: "Osc 2 octave", control: "steps", choices: LITE_OCTAVES },
+        { param: "osc_mix", label: "Osc mix", percent: true },
+        { param: "osc2_detune", label: "Osc 2 detune" },
+        { param: "pulse_width", label: "Pulse width", percent: true },
+        { param: "sub", label: "Sub", percent: true },
+      ],
+    },
+    {
+      id: "filter",
+      title: "Filter",
+      link: { param: "env_link", hides: ["fenv_attack", "fenv_decay", "fenv_sustain", "fenv_release"], text: "follows the amp envelope" },
+      items: [
+        { param: "filter_type", label: "Type", control: "steps", choices: LITE_FILTERS },
+        { param: "cutoff", label: "Cutoff", note: "accept" },
+        { param: "reso", label: "Resonance", percent: true },
+        { param: "key_track", label: "Key track", percent: true },
+        { param: "env_amount", label: "Env amount" },
+        { param: "env_link", label: "Env link", control: "switch" },
+        { param: "fenv_attack", label: "Filter attack", taper: "log" },
+        { param: "fenv_decay", label: "Filter decay", taper: "log" },
+        { param: "fenv_sustain", label: "Filter sustain", percent: true },
+        { param: "fenv_release", label: "Filter release", taper: "log" },
+      ],
+    },
+    { id: "env", title: "Envelope", envelope: { attack: "attack", hold: "hold", decay: "decay", sustain: "sustain", release: "release", sync: "sync", syncDecay: "sync_decay", syncRelease: "sync_release" } },
+    {
+      id: "lfo",
+      title: "LFO",
+      items: [
+        { param: "lfo_shape", label: "Shape", control: "steps", choices: LITE_LFO_SHAPES },
+        { param: "lfo_target", label: "Target", control: "steps", choices: LITE_LFO_TARGETS },
+        { param: "lfo_sync", label: "Sync", control: "steps", choices: LITE_LFO_SYNC },
+        { param: "lfo_rate", label: "Rate" },
+        { param: "lfo_amount", label: "Amount", percent: true },
+        { param: "lfo_retrig", label: "Retrigger", control: "switch" },
+      ],
+    },
+    {
+      id: "output",
+      title: "Output",
+      items: [
+        { param: "level", label: "Level" },
+        { param: "velocity", label: "Velocity", percent: true },
+        { param: "glide", label: "Glide", taper: "log" },
+        { param: "pan_spread", label: "Pan spread", percent: true },
+      ],
+    },
+  ],
+};
+
 /** The Drum Kit's layout for ONE pad: the map is made from the pad number, because the module's parameters are
  * `pad1/tune` ... `pad8/choke`. Use it with `padFacts(facts, pad)`, which keeps only that pad's parameters, so a
  * parameter of the pad that the map does not place still lands on "More".
@@ -235,6 +318,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   kick: KICK_LAYOUT,
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,
+  litesynth: LITESYNTH_LAYOUT,
 };
 
 // ---------- the panel model ----------
@@ -251,6 +335,8 @@ export type ControlModel = {
   scale: number;
   /** The descriptor's own values, untouched, in the parameter's units. */
   native: ModuleParam;
+  /** For `steps`: the words of each value, from the parameter's minimum up. */
+  choices?: string[];
 };
 
 export type EnvelopeModel = {
@@ -309,7 +395,7 @@ export function controlFor(p: ModuleParam, item?: Item): ControlModel {
     ...(item?.note === undefined ? {} : { note: item.note }),
   };
   const control = item?.control ?? "knob";
-  return { param: p.name, label: item?.label ?? humanize(p.name), control, spec, taper: item?.taper ?? defaultTaper(p), scale, native: p };
+  return { param: p.name, label: item?.label ?? humanize(p.name), control, spec, taper: item?.taper ?? defaultTaper(p), scale, native: p, ...(item?.choices === undefined ? {} : { choices: item.choices }) };
 }
 
 /** A plain linear track: unlike `linearTaper` (which is log for Hz), this is straight for any unit. */
@@ -322,7 +408,7 @@ export function straightTaper(spec: { min: number; max: number }): Taper {
 export const taperOf = (c: Pick<ControlModel, "taper" | "spec">): Taper => (c.taper === "log" ? logTaper(c.spec) : straightTaper(c.spec));
 
 /** The parameters the panel can offer at all: everything but the note-driven ones and buttons. */
-export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && p.type !== "meter" && !NOTE_DRIVEN.includes(p.name) && !HOST_WRITTEN.includes(p.name));
+export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && p.type !== "meter" && p.hidden !== true && !NOTE_DRIVEN.includes(p.name) && !HOST_WRITTEN.includes(p.name));
 
 /**
  * Join a layout map to a module's parameter list. Items naming a parameter the module doesn't have are

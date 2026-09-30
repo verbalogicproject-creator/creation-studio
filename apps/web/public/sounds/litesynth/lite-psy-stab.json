@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-psy-stab",
+  "name": "Psy stab",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 1,
+    "osc_mix": 0.5,
+    "osc2_detune": 9,
+    "pulse_width": 0.35,
+    "sub": 0,
+    "filter_type": 2,
+    "cutoff": 1800,
+    "reso": 0.45,
+    "key_track": 0.5,
+    "env_amount": 3500,
+    "env_link": 1,
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.02,
+    "sync_decay": 0.3,
+    "sync_release": 0.15,
+    "sustain": 0.05,
+    "lfo_amount": 0,
+    "level": -8
+  },
+  "tags": [
+    "psy",
+    "lead",
+    "stab",
+    "tempo-locked"
+  ],
+  "description": "A short saw and pulse stab through a band-pass, one 1/16 long: for chords and off-beat hits.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

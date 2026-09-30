@@ -70,6 +70,30 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
     };
     return <Key ctl={ctl} toggle on={on} label={model.label} onClick={flip} />;
   }
+  if (model.control === "steps" && model.choices !== undefined) {
+    const at = Math.round(shown), base = model.native.min;
+    return (
+      <div className="cs-field cs-steps" data-ctl={ctl} role="group" aria-label={model.label}>
+        <span className="cs-knob__name">{model.label}</span>
+        <div className="cs-seg cs-seg--wrap">
+          {model.choices.map((text, i) => (
+            <Key
+              key={text}
+              ctl={`${ctl}.${i}`}
+              toggle
+              on={at === base + i}
+              label={text}
+              ariaLabel={`${model.label}: ${text}`}
+              onClick={() => {
+                onChange(base + i);
+                onCommit(base + i);
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (model.control === "entry") return <EntryField ctl={ctl} model={model} shown={shown} taper={taper} onChange={onChange} onCommit={onCommit} />;
   return <Knob ctl={ctl} label={model.label} size="md" value={shown} spec={model.spec} taper={taper} onChange={onChange} onCommit={onCommit} onTouch={setTouched} entryPresets={snapPreset(model, shown)} menu={menu} modulation={modulation} />;
 }
