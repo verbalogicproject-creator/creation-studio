@@ -12,6 +12,7 @@
 // No DOM, no globals: the same file runs in the AudioWorklet, render Workers, Node export and vitest.
 
 import { BayRuntime, type BayOut, type BayPlan, type BaySink } from "./bay.ts";
+import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { SampleSynth } from "./samplesynth.ts";
 
@@ -33,6 +34,8 @@ export type Unit =
   | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[] }
   /** A native chromatic sampler (the Sample Synth, samplesynth.ts): one sample (asset id, null = empty) across the keyboard; `root` is its MIDI note, `loop` the forward loop. */
   | { kind: "samplesynth"; key: string; type: string; out: number; sample: string | null; root: number; loop: boolean }
+  /** The audio player of an audio channel (audioplayer.ts): plays the `audio` events of its key from `Program.samples`. `stretch: "rate"`: a pattern conformed to the song tempo plays faster or slower, pitch and all (time-stretch that keeps the pitch is later). */
+  | { kind: "audio"; key: string; out: number; stretch: "rate" }
   /** A Faust effect: reads the listed buffers (stereo each: main, then sidechain key), writes `out`. */
   | { kind: "effect"; key: string; type: string; in: number[]; out: number }
   /** A mixer strip or send: out += in × gain × duck × balance(pan), unless muted. */
@@ -66,7 +69,9 @@ export type Program = {
  */
 export type EngineEvent = { frame: number; key: string; midi?: number[]; param?: string; value?: number; rampFrames?: number; slide?: boolean;
   /** Set on the events the patch bay makes itself: they are not a new base for the parameter they move. */
-  bay?: boolean };
+  bay?: boolean;
+  /** Play an audio region on an `audio` unit (see `AudioPlay`). */
+  audio?: AudioPlay };
 
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
@@ -78,6 +83,7 @@ type Ramp = { value: number; target: number; step: number; left: number };
 type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
 type SynthState = { unit: Extract<Unit, { kind: "samplesynth" }>; synth: SampleSynth };
+type AudioState = { unit: Extract<Unit, { kind: "audio" }>; player: AudioPlayer };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
 
 const f = Math;
@@ -121,7 +127,10 @@ export class EngineCore {
   private delays = new Map<string, DelayState>();
   private samplers = new Map<string, SamplerState>();
   private synths = new Map<string, SynthState>();
-  private order: (FaustUnit | StripState | DelayState | SamplerState | SynthState | { clear: number })[] = [];
+  private audios = new Map<string, AudioState>();
+  /** The engine frame of the first frame of the block being rendered (audio regions are positioned by absolute frame). */
+  private blockStart = 0;
+  private order: (FaustUnit | StripState | DelayState | SamplerState | SynthState | AudioState | { clear: number })[] = [];
   private bufBase: number;
   private tBase: number; // voice scratch buffer
   private zBase: number; // silence
@@ -189,6 +198,10 @@ export class EngineCore {
       } else if (u.kind === "samplesynth") {
         const st: SynthState = { unit: u, synth: new SampleSynth(u.sample ? program.samples?.[u.sample] : undefined, sampleRate, u.root, u.loop, program.params?.[u.key]) };
         this.synths.set(u.key, st);
+        this.order.push(st);
+      } else if (u.kind === "audio") {
+        const st: AudioState = { unit: u, player: new AudioPlayer(program.samples, sampleRate) };
+        this.audios.set(u.key, st);
         this.order.push(st);
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
@@ -272,6 +285,12 @@ export class EngineCore {
       const frames = ev.rampFrames ?? (ev.param === "duck" ? 0 : SMOOTH_FRAMES);
       if (frames <= 0) Object.assign(r, { value: target, target, step: 0, left: 0 });
       else Object.assign(r, { target, step: (target - r.value) / frames, left: frames });
+      return;
+    }
+    const au = this.audios.get(ev.key);
+    if (au) {
+      if (ev.audio) au.player.play(ev.audio, frame);
+      else if (ev.midi && (ev.midi[0]! & 0xf0) === 0xb0 && (ev.midi[1] === 120 || ev.midi[1] === 123)) au.player.panic();
       return;
     }
     const sm = this.samplers.get(ev.key);
@@ -412,6 +431,7 @@ export class EngineCore {
 
   private renderBlock(start: number, len: number) {
     let pos = 0;
+    this.blockStart = start;
     while (pos < len) {
       while (this.head < this.queue.length && this.queue[this.head]!.frame <= start + pos) this.apply(this.queue[this.head++]!, start + pos);
       const nextFrame = this.head < this.queue.length ? this.queue[this.head]!.frame - start : len;
@@ -424,6 +444,7 @@ export class EngineCore {
     for (const u of this.faust.values()) if (u.kind === "instrument") for (const s of u.voices) if (!s.asleep) active++;
     for (const sm of this.samplers.values()) active += sm.sampler.activeVoices;
     for (const sy of this.synths.values()) active += sy.synth.activeVoices;
+    for (const a of this.audios.values()) active += a.player.activeVoices;
     this.stats.activeVoices = active;
     this.stats.maxActiveVoices = Math.max(this.stats.maxActiveVoices, active);
     this.stats.blocks++;
@@ -440,6 +461,11 @@ export class EngineCore {
         f32.fill(0, oL + pos, oL + next);
         f32.fill(0, oR + pos, oR + next);
         step.sampler.render(f32, oL, oR, pos, next);
+      } else if ("player" in step) {
+        const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
+        f32.fill(0, oL + pos, oL + next);
+        f32.fill(0, oR + pos, oR + next);
+        step.player.render(f32, oL, oR, pos, next, this.blockStart + pos);
       } else if ("synth" in step) {
         const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
         f32.fill(0, oL + pos, oL + next);

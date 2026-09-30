@@ -202,7 +202,9 @@ export class RenderAhead {
    */
   addSamples(samples: Record<string, SampleData>, atBeat?: number): boolean {
     Object.assign(this.samples, samples);
-    const wanted = this.compiled.program.units.some((u) => (u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples)) || (u.kind === "samplesynth" && u.sample !== null && u.sample in samples));
+    // An audio channel reads its assets when an event plays, so a take that arrives late is wanted by any audio pattern that names it.
+    const audioWanted = this.compiled.program.units.some((u) => u.kind === "audio") && this.song.patterns.some((p) => p.kind === "audio" && p.asset.id in samples);
+    const wanted = audioWanted || this.compiled.program.units.some((u) => (u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples)) || (u.kind === "samplesynth" && u.sample !== null && u.sample in samples));
     if (!wanted) return false;
     if (!this.pendingSamples) this.pendingSamples = { atBeat };
     return true;

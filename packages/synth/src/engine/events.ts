@@ -6,6 +6,7 @@ import { beatAt, bpmAt, secondsAt } from "../time.ts";
 import type { Song } from "../schema/song.ts";
 import type { ScheduledEvent } from "../core/schedule.ts";
 import { eventsBetween, unroll, type Unrolled } from "../unroll.ts";
+import { loopSegments } from "./audioplayer.ts";
 import type { EngineEvent } from "./core.ts";
 import type { Compiled } from "./compile.ts";
 
@@ -73,6 +74,70 @@ export function slideInfo(song: Song, unrolled: Unrolled): SlideInfo {
   return info;
 }
 
+const abutCache = new WeakMap<Unrolled, { prev: Set<string>; next: Set<string> }>();
+const regionKey = (r: { block: string; start: number }) => `${r.block}@${r.start}`;
+/** Regions of a looping pattern that start exactly where another of the same pattern and channel ends: the seam between repeats, left unfaded. */
+function abutting(song: Song, unrolled: Unrolled) {
+  let hit = abutCache.get(unrolled);
+  if (hit) return hit;
+  hit = { prev: new Set(), next: new Set() };
+  abutCache.set(unrolled, hit);
+  const looping = new Set(song.patterns.filter((p) => p.kind === "audio" && p.loop).map((p) => p.id));
+  const byEnd = new Map<string, string>();
+  for (const r of unrolled.audio) if (looping.has(r.pattern)) byEnd.set(`${r.channel}|${r.pattern}|${Math.round((r.start + r.length) * 960)}`, regionKey(r));
+  for (const r of unrolled.audio) {
+    const before = looping.has(r.pattern) ? byEnd.get(`${r.channel}|${r.pattern}|${Math.round(r.start * 960)}`) : undefined;
+    if (before) { hit.prev.add(regionKey(r)); hit.next.add(before); }
+  }
+  return hit;
+}
+
+/** The event moved by `by` frames (export starts the file at a beat: every frame shifts, the audio placements' start and end with it). */
+export function shiftEvent(e: EngineEvent, by: number): EngineEvent {
+  return { ...e, frame: e.frame + by, ...(e.audio ? { audio: { ...e.audio, startFrame: e.audio.startFrame + by, endFrame: e.audio.endFrame + by } } : {}) };
+}
+
+/**
+ * `audio` events for the regions of the song's audio channels that cover playback beats [from, to): one per placement
+ * (a region, and each loop cycle it is played in), at the later of its start and the window's start, so a region that is
+ * already under way when the window begins (a seek, a loop wrap, a rebuilt engine) starts in the middle. A later window
+ * repeats the event and the player ignores it while the placement plays. See audioplayer.ts.
+ */
+function audioEvents(song: Song, compiled: Compiled, from: number, to: number, sampleRate: number, unrolled: Unrolled): EngineEvent[] {
+  const regions = unrolled.audio.filter((r) => compiled.channels[r.channel]?.audio);
+  if (regions.length === 0) return [];
+  const frame = (beat: number) => Math.round(secondsAt(song.tempo, beat) * sampleRate);
+  const patterns = new Map(song.patterns.map((p) => [p.id, p]));
+  const { loop } = song, looping = loop.enabled && loop.end > loop.start, seams = abutting(song, unrolled);
+  const out: EngineEvent[] = [];
+  for (const seg of loopSegments(loop, from, to)) {
+    for (const r of regions) {
+      const rs = r.start, re0 = r.start + r.length;
+      if (looping && rs >= loop.end) continue;
+      const re = looping ? Math.min(re0, loop.end) : re0;
+      if (re <= seg.from || rs >= seg.to) continue;
+      const pat = patterns.get(r.pattern) as Extract<Song["patterns"][number], { kind: "audio" }> | undefined;
+      if (!pat) continue;
+      const pStart = seg.play + (rs - seg.from), pEnd = pStart + (re - rs);
+      const bpm = bpmAt(song.tempo, pStart);
+      // "rate" stretch (the tape mode): the asset's own tempo against the song's, and the semitones as a further rate.
+      const rate = pat.stretch ? (bpm / pat.stretch.sourceBpm) * 2 ** (pat.stretch.semitones / 12) : 1;
+      const at = Math.max(frame(pStart), frame(seg.play)), endFrame = frame(pEnd);
+      if (endFrame <= at) continue;
+      const k = regionKey(r);
+      out.push({
+        frame: at, key: compiled.channels[r.channel]!.audio!,
+        audio: {
+          id: `${k}:${frame(pStart)}`, asset: r.asset.id, startFrame: frame(pStart), endFrame, src0: r.srcIn + (r.patternOffset * 60 * rate) / bpm,
+          rate, srcIn: r.srcIn, ...(r.srcOut === undefined ? {} : { srcOut: r.srcOut }), loop: pat.loop,
+          fadeIn: !seams.prev.has(k) || (looping && rs <= loop.start), fadeOut: !seams.next.has(k) || re < re0 || (looping && re0 >= loop.end),
+        },
+      });
+    }
+  }
+  return out;
+}
+
 /**
  * Engine events for playback beats [from, to). Muted channels still send their notes (a muted
  * kick keeps ducking the bass, like a pre-fader sidechain); the strip's mute silences them.
@@ -83,6 +148,7 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
   const frame = (beat: number) => Math.round(secondsAt(song.tempo, beat) * sampleRate);
   const out: EngineEvent[] = [];
   const slides = slideInfo(song, unrolled);
+  out.push(...audioEvents(song, compiled, from, to, sampleRate, unrolled));
   for (const e of eventsBetween(song, from, to, unrolled)) {
     const key = compiled.channels[e.trackId]?.instrument;
     if (!key) continue;
