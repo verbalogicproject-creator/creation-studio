@@ -36,7 +36,7 @@ for (const [path, raw] of Object.entries(files)) {
 // The panels load these when they open; the tests want the defaults known.
 for (const [id, m] of byModule) setModuleFacts(parseDescriptor(id, m.descriptor));
 const modules = new Map<string, ModuleInfo>(
-  [...byModule].map(([id, m]) => [id, { type: id, instrument: !!m.descriptor.isInstrument, voices: (m.descriptor.faustMeta as { voices?: number } | undefined)?.voices ?? 0, inputs: m.meta?.inputs ?? 0, outputs: m.meta?.outputs ?? 2, native: m.descriptor.native as string | undefined, latencySamples: (m.descriptor.latency as number | undefined) ?? 0 }]),
+  [...byModule].map(([id, m]) => [id, { type: id, instrument: !!m.descriptor.isInstrument, voices: (m.descriptor.faustMeta as { voices?: number } | undefined)?.voices ?? 0, inputs: m.meta?.inputs ?? 0, outputs: m.meta?.outputs ?? 2, native: m.descriptor.native as "sampler" | undefined, latencySamples: (m.descriptor.latency as number | undefined) ?? 0 }]),
 );
 
 /** The song as it was made before the Lite effects: no buses, no sends, no inserts, the old Zita on the master. */
