@@ -2,7 +2,7 @@
 // a switch (threshold), a stepped parameter (snaps), pan (centre-based). Then modes, depth, invert, summing,
 // reach, chaining and cycles, and the tempo presets.
 import { describe, expect, it } from "vitest";
-import { CURVES, DEFAULT_CONNECTION, MACRO_SPEC, cycleMessage, fromUnit, reach, resolve, shapeCurve, sortConnections, specOf, tempoPresets, toUnit, wouldCycle, type Converter } from "../src/engine/convert.ts";
+import { ALL_CURVES, CURVES, STRIP_SPECS, DEFAULT_CONNECTION, MACRO_SPEC, cycleMessage, fromUnit, reach, resolve, shapeCurve, sortConnections, specOf, tempoPresets, toUnit, wouldCycle, type Converter } from "../src/engine/convert.ts";
 
 const conn = (over: Partial<Converter> = {}): Converter => ({ min: 0, max: 1, curve: "linear", ...DEFAULT_CONNECTION, ...over });
 const HZ = specOf({ min: 40, max: 8000, unit: "Hz", curve: "log", step: 1 });
@@ -109,6 +109,30 @@ describe("modes, depth, invert, curves", () => {
     expect(shapeCurve("exponential", 0.5)).toBe(0.25);
     expect(shapeCurve("logarithmic", 0.25)).toBe(0.5);
     expect(shapeCurve("linear", 5)).toBe(1);
+  });
+  it("gain and equal-power curves (A8-gain): silence is reachable on a dB target", () => {
+    expect(ALL_CURVES).toEqual(["linear", "exponential", "logarithmic", "gain", "equal-power"]);
+    const vol = STRIP_SPECS.volDb, cab = (over: Partial<Converter>) => conn({ mode: "set", min: -96, max: 0, ...over });
+    expect(resolve(vol, 0, [{ c: cab({ curve: "gain" }), source: 0 }])).toBe(-96); // the floor: true silence
+    expect(resolve(vol, -20, [{ c: cab({ curve: "gain" }), source: 1 }])).toBeCloseTo(0, 6);
+    expect(resolve(vol, 0, [{ c: cab({ curve: "gain" }), source: 0.5 }])).toBeCloseTo(-6.02, 2); // half the amplitude
+    // a finite minimum: amplitude between the two gains
+    expect(resolve(vol, 0, [{ c: conn({ mode: "set", min: -12, max: 0, curve: "gain" }), source: 0 }])).toBeCloseTo(-12, 6);
+    // not in dB: gain is linear, equal-power is sin
+    expect(resolve(PERCENT, 0, [{ c: conn({ mode: "set", curve: "gain" }), source: 0.3 }])).toBeCloseTo(0.3, 9);
+    expect(shapeCurve("gain", 0.25)).toBe(0.25);
+    expect(shapeCurve("equal-power", 0.5)).toBeCloseTo(Math.SQRT1_2, 9);
+  });
+  it("equal-power: two cables, one inverted, the powers sum to 1 (within 0.1 dB) at every point", () => {
+    const vol = STRIP_SPECS.volDb, a = conn({ mode: "set", min: -96, max: 0, curve: "equal-power" }), b = { ...a, invert: true };
+    for (let i = 0; i <= 100; i++) {
+      const u = i / 100, da = resolve(vol, 0, [{ c: a, source: u }]), db = resolve(vol, 0, [{ c: b, source: u }]);
+      const power = 10 ** (da / 10) + 10 ** (db / 10);
+      expect(Math.abs(10 * Math.log10(power))).toBeLessThan(0.1);
+    }
+    expect(resolve(vol, 0, [{ c: a, source: 0 }])).toBe(-96);
+    expect(resolve(vol, 0, [{ c: b, source: 1 }])).toBe(-96);
+    expect(resolve(vol, 0, [{ c: a, source: 0.5 }])).toBeCloseTo(-3.01, 2);
   });
   it("no connections: the knob, untouched (even off its grid)", () => {
     expect(resolve(HZ, 301.7, [])).toBe(301.7);
