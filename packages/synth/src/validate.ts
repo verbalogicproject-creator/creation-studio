@@ -83,6 +83,12 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     const at = `connections.${c.id}`;
     const s = c.source, t = c.target;
     if (s.kind === "control" && !controlIds.has(s.ref)) err(at, `Cable ${c.id} starts at control ${s.ref}, which isn't on the surface.`);
+    if (s.kind === "shape") {
+      const shape = song.shapes.find((x) => x.id === s.ref), layer = shape?.layers.find((l) => l.id === s.layer);
+      if (!shape) err(at, `Cable ${c.id} starts at shape ${s.ref}, which doesn't exist.`);
+      else if (!layer) err(at, `Cable ${c.id} starts at layer ${s.layer} of shape ${shape.name || shape.id}, which doesn't exist.`);
+      else if (s.axis === "z" && !layer.z) err(at, `Cable ${c.id} reads the second value (z) of layer ${layer.name || layer.id}, which has none painted.`);
+    }
     if (s.kind === "macro" && !macroIds.has(macroKey(s.channel, s.ref))) err(at, `Cable ${c.id} starts at macro ${s.ref} of ${s.channel}, which doesn't exist.`);
     if ((s.kind === "note" || s.kind === "meter" || s.kind === "modulator") && !channelIds.has(s.channel)) err(at, `Cable ${c.id} starts at channel ${s.channel}, which isn't in the song.`);
     if (t.kind === "control" && !controlIds.has(t.ref)) err(at, `Cable ${c.id} ends at control ${t.ref}, which isn't on the surface.`);
@@ -96,6 +102,16 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     if (sk === tk) err(at, `Cable ${c.id} targets its own source.`);
     if (t.kind === "control" || t.kind === "macro") edges.set(sk, [...(edges.get(sk) ?? []), tk]);
   }
+  for (const sh of song.shapes) {
+    if (sh.clock.kind === "note" && !channelIds.has(sh.clock.channel)) err(`shapes.${sh.id}`, `Shape ${sh.name || sh.id} restarts on the notes of ${sh.clock.channel}, which isn't in the song.`);
+    const ids = new Set<string>();
+    for (const l of sh.layers) {
+      if (ids.has(l.id)) err(`shapes.${sh.id}`, `Shape ${sh.name || sh.id} has two layers called ${l.id}.`);
+      ids.add(l.id);
+      for (const pts of [l.points, l.z ?? []]) for (const pt of pts) if (pt.beat > sh.lengthBeats + 1e-9) err(`shapes.${sh.id}.layers.${l.id}`, `A point of layer ${l.name || l.id} lies past the shape's end.`);
+    }
+  }
+  for (const ctl of song.surface.controls) if (ctl.type === "shape" && !(ctl.shape && song.shapes.some((x) => x.id === ctl.shape))) err(`surface.${ctl.id}`, `Surface tile ${ctl.id} shows a shape that doesn't exist.`);
   // Cycles among controls and macros (a cable from a control to a macro that feeds the control).
   const state = new Map<string, 1 | 2>();
   const visit = (n: string, path: string[]): string[] | null => {

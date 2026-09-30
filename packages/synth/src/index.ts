@@ -10,6 +10,7 @@ export * from "./core/wav.ts";
 export * from "./rng.ts";
 export * from "./schema/index.ts";
 export * from "./time.ts";
+export * from "./shape.ts";
 export * from "./validate.ts";
 export * from "./migrate.ts";
 export * from "./commands.ts";

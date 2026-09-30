@@ -20,6 +20,8 @@ export const ConnectionSource = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("meter"), channel: Id, ref: z.enum(["level", "reduction"]) }),
   /** A modulator (LFO, envelope, random) of a channel's instrument, by its node id (arrives with the modulators). */
   z.object({ kind: z.literal("modulator"), channel: Id, ref: Id }),
+  /** A painted shape: one layer's height (`y`) or its optional second value (`z`, drawn as shade and thickness). */
+  z.object({ kind: z.literal("shape"), ref: Id, layer: Id, axis: z.enum(["y", "z"]).default("y") }),
   /** The song's own motion: progress through the current section, the bar within a count, the beat within a bar. */
   z.object({ kind: z.literal("song"), ref: z.enum(["section", "bar", "beat"]), every: z.number().int().min(1).max(64).optional() }),
 ]);
@@ -57,7 +59,9 @@ export type Connection = z.infer<typeof Connection>;
 /** A control on the Macros tab: a source you play. Placed on a grid of cells (4 columns in portrait). */
 export const SurfaceControl = z.object({
   id: Id,
-  type: z.enum(["slider", "knob", "xy", "pad", "toggle"]),
+  type: z.enum(["slider", "knob", "xy", "pad", "toggle", "shape"]),
+  /** For a `shape` tile: the shape it shows and opens. */
+  shape: Id.optional(),
   name: z.string().max(40).default(""),
   /** Grid cell and size in cells. */
   x: z.number().int().min(0).max(15),
@@ -72,6 +76,51 @@ export const SurfaceControl = z.object({
   colour: z.string().max(24).optional(),
 });
 export type SurfaceControl = z.infer<typeof SurfaceControl>;
+
+/** One point of a painted curve: where (beats from the shape's start), how high (unit space), and how the line leaves it. */
+export const ShapePoint = z.object({
+  beat: z.number().min(0),
+  value: z.number().min(0).max(1),
+  curve: Curve.default("linear"),
+  /** Bend of the segment that starts here: -1 bows down, 0 straight, 1 bows up. */
+  tension: z.number().min(-1).max(1).default(0),
+});
+export type ShapePoint = z.infer<typeof ShapePoint>;
+
+/**
+ * One layer of a shape: a line in its own hue. `points` is its height over time (y); `z`, when present, is
+ * a second value on the same line, drawn as shade and thickness (light and thick = high). A step lane is a
+ * layer whose points use the `hold` curve. Each layer gives the patch bay up to two sources: y and z.
+ */
+export const ShapeLayer = z.object({
+  id: Id,
+  name: z.string().max(40).default(""),
+  colour: z.string().max(24).default("amber"),
+  points: z.array(ShapePoint).default([]),
+  z: z.array(ShapePoint).optional(),
+  muted: z.boolean().default(false),
+});
+export type ShapeLayer = z.infer<typeof ShapeLayer>;
+
+/**
+ * A painted shape: layers of curves over a length in beats, and the clock that says where in the drawing
+ * we are. `song`: the playhead; `loop` repeats it from `start` (a custom LFO, tempo-synced by construction),
+ * `once` runs it one time from `start` and holds its last value (automation). `note`: every note of
+ * `channel` starts it from the beginning (an envelope you drew), held at its end.
+ */
+export const Shape = z.object({
+  id: Id,
+  name: z.string().max(60).default(""),
+  lengthBeats: z.number().positive().max(1024).default(4),
+  layers: z.array(ShapeLayer).default([]),
+  clock: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("song"), mode: z.enum(["loop", "once"]).default("loop"), start: z.number().min(0).default(0) }),
+    z.object({ kind: z.literal("note"), channel: Id }),
+  ]).default({ kind: "song", mode: "loop", start: 0 }),
+  /** Snap for the editor, in beats (0.25 = a 1/16). */
+  grid: z.number().positive().default(0.25),
+});
+export type Shape = z.infer<typeof Shape>;
 
 export const Surface = z.object({
   controls: z.array(SurfaceControl).default([]),

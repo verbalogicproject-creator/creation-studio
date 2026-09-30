@@ -64,6 +64,42 @@ describe("the patch bay", () => {
     s.connections = [{ id: "x", source: { kind: "control", ref: "s1" }, target: { kind: "tempo" }, min: 100, max: 160 }];
     expect(validateSong(s).song).toBeNull();
   });
+  it("a painted shape is a source: layers by id, y always, z only when painted; its clock names a real channel", () => {
+    const s = base() as ReturnType<typeof base> & { shapes: unknown[] };
+    s.shapes = [{ id: "sh1", name: "Wobble", lengthBeats: 4, layers: [
+      { id: "red", colour: "red", points: [{ beat: 0, value: 0 }, { beat: 2, value: 1, tension: 0.5 }, { beat: 4, value: 0 }], z: [{ beat: 0, value: 0.2 }, { beat: 4, value: 0.9 }] },
+      { id: "blue", colour: "blue", points: [{ beat: 0, value: 0.5, curve: "hold" }, { beat: 1, value: 1, curve: "hold" }] },
+    ] }];
+    s.connections = [
+      { id: "c1", source: { kind: "shape", ref: "sh1", layer: "red" }, target: { kind: "instrument", channel: "bass", param: "cutoff" }, min: 200, max: 4000 },
+      { id: "c2", source: { kind: "shape", ref: "sh1", layer: "red", axis: "z" }, target: { kind: "instrument", channel: "bass", param: "reso" }, min: 0, max: 0.8 },
+    ];
+    const ok = validateSong(s);
+    expect(errors(s)).toEqual([]);
+    expect(ok.song!.shapes[0]!.clock).toEqual({ kind: "song", mode: "loop", start: 0 });
+    expect(ok.song!.connections[0]!.source).toMatchObject({ kind: "shape", axis: "y" });
+    s.connections = [{ id: "c3", source: { kind: "shape", ref: "sh1", layer: "blue", axis: "z" }, target: { kind: "instrument", channel: "bass", param: "reso" }, min: 0, max: 0.8 }];
+    expect(errors(s).some((m) => /has none painted/.test(m))).toBe(true);
+    s.connections = [{ id: "c4", source: { kind: "shape", ref: "sh1", layer: "green" }, target: { kind: "instrument", channel: "bass", param: "reso" }, min: 0, max: 0.8 }];
+    expect(errors(s).some((m) => /layer green/.test(m))).toBe(true);
+    s.connections = [];
+    (s.shapes[0] as { clock: unknown }).clock = { kind: "note", channel: "nope" };
+    expect(errors(s).some((m) => /restarts on the notes of nope/.test(m))).toBe(true);
+    (s.shapes[0] as { clock: unknown }).clock = { kind: "note", channel: "bass" };
+    (s.shapes[0] as { layers: { points: unknown[] }[] }).layers[0]!.points.push({ beat: 9, value: 1 });
+    expect(errors(s).some((m) => /past the shape's end/.test(m))).toBe(true);
+  });
+  it("shapes are a collection: added, repainted and removed through commands", () => {
+    const song = Song.parse(base());
+    const r = applyCommands(song, [
+      { op: "add", coll: "shapes", item: { id: "sh1", name: "Ramp", lengthBeats: 2, layers: [{ id: "a", points: [{ beat: 0, value: 0 }, { beat: 2, value: 1 }] }] } },
+      { op: "add", coll: "surface/controls", item: { id: "t1", type: "shape", shape: "sh1", x: 0, y: 2, w: 2 } },
+    ]);
+    expect(r.song.shapes[0]!.layers[0]!.colour).toBe("amber");
+    const repaint = applyCommands(r.song, [{ op: "update", coll: "shapes", id: "sh1", patch: { layers: [{ id: "a", points: [{ beat: 0, value: 1 }, { beat: 2, value: 0 }] }] } }]);
+    expect(repaint.song.shapes[0]!.layers[0]!.points[0]!.value).toBe(1);
+    expect(applyCommands(repaint.song, repaint.inverse).song.shapes[0]!.layers[0]!.points[0]!.value).toBe(0);
+  });
   it("cables and surface controls are edited through commands like everything else", () => {
     const song = Song.parse(base());
     const r = applyCommands(song, [
