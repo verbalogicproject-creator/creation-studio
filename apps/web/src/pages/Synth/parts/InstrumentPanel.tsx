@@ -15,11 +15,17 @@ import { buildPanel, type PlateModel } from "../layouts.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
 import { capOf, headNode, instrumentLabel } from "../params.ts";
 import { useSynth } from "../store.ts";
-import { EnvelopeEditor } from "./EnvelopeEditor.tsx";
+import { EnvelopeEditor, useInstrumentParams } from "./EnvelopeEditor.tsx";
 import { ParamControl } from "./ParamControl.tsx";
 
 function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel; cap: ReturnType<typeof capOf> }) {
-  const count = plate.envelope === undefined ? plate.controls.length : 0;
+  const params = useInstrumentParams(channelId);
+  // A linked plate (the bass's filter envelope) collapses to one line while its switch is on: the parameters it hides follow something else.
+  const link = plate.link;
+  const linkControl = link === undefined ? undefined : plate.controls.find((c) => c.param === link.param);
+  const linked = link !== undefined && linkControl !== undefined && (params[link.param] ?? linkControl.native.default) >= 0.5;
+  const controls = linked ? plate.controls.filter((c) => !link!.hides.includes(c.param)) : plate.controls;
+  const count = plate.envelope === undefined ? controls.length : 0;
   return (
     <section className={`cs-plate cs-pl${plate.envelope !== undefined || count >= 4 ? " cs-pl--wide" : ""}`} style={{ ["--n" as string]: count }} data-ctl={`panel.${channelId}.plate.${plate.id}`} aria-label={plate.title}>
       <header className="cs-pl__head">
@@ -29,10 +35,15 @@ function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel
         <EnvelopeEditor channelId={channelId} model={plate.envelope} />
       ) : (
         <div className="cs-pl__row">
-          {plate.controls.map((c) => (
+          {controls.map((c) => (
             <ParamControl key={c.param} channelId={channelId} model={c} cap={cap} />
           ))}
         </div>
+      )}
+      {linked && (
+        <p className="cs-fx__none" data-ctl={`panel.${channelId}.plate.${plate.id}.linked`}>
+          {link!.text}
+        </p>
       )}
     </section>
   );

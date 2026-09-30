@@ -14,7 +14,7 @@ import { clampValue, formatParam, TAP_SLOP } from "../controls/logic.ts";
 import { Key } from "../controls/Key.tsx";
 import { NumberEntry } from "../controls/NumberEntry.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { changedStages, clampValues, curvePath, dragBy, displayPoint, fillPath, fitWindow, gridLines, handlesOf, hitTest, HANDLE_RADIUS, HOLD_TAB, layout, nudgeHandle, toCanvas, type EnvKey, type EnvRanges, type EnvValues, type Handle, type Size, type Stage } from "../envelope.ts";
+import { changedStages, clampValues, curvePath, displayPoint, dragAxis, fillPath, fitWindow, gridLines, handlesOf, hitTest, HANDLE_RADIUS, HOLD_TAB, layoutAxis, nudgeHandle, nudgeHandleSync, stepLabel, stepSeconds, toCanvas, type Axis, type EnvKey, type EnvRanges, type EnvValues, type Handle, type Size, type Stage } from "../envelope.ts";
 import { taperOf, type ControlModel, type EnvelopeModel } from "../layouts.ts";
 import { headNode } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
@@ -50,10 +50,16 @@ export function envelopeRanges(m: EnvelopeModel): EnvRanges {
   return { attack: r(m.params.attack), ...(m.params.hold === undefined ? {} : { hold: r(m.params.hold) }), decay: r(m.params.decay), release: r(m.params.release) };
 }
 
-type Session = { id: number; handle: Handle; start: EnvValues; last: EnvValues; moved: boolean; x: number; y: number; window: number; at: { x: number; y: number }; extras: Set<number> };
+type Session = { id: number; handle: Handle; start: EnvValues; last: EnvValues; moved: boolean; x: number; y: number; axis: Axis; at: { x: number; y: number }; extras: Set<number> };
 
-export function EnvelopeEditor({ channelId, model }: { channelId: string; model: EnvelopeModel }) {
+export function EnvelopeEditor({ channelId, model: given }: { channelId: string; model: EnvelopeModel }) {
   const params = useInstrumentParams(channelId);
+  const bpm = useSynth((s) => s.song.tempo[0]?.bpm ?? 145);
+  // Tempo sync: the graph spans one 1/16 step, and decay and release are shares of it (envelope.ts). The controls of those two stages are
+  // the share parameters then, so the tapes, the entry and the commit all follow from the model.
+  const syncOn = given.sync !== undefined && (params[given.sync.on.param] ?? given.sync.on.native.default) >= 0.5;
+  const model = useMemo<EnvelopeModel>(() => (syncOn && given.sync !== undefined ? { ...given, params: { ...given.params, decay: given.sync.decay, release: given.sync.release } } : given), [given, syncOn]);
+  const step = stepSeconds(bpm);
   const values = useMemo(() => envelopeValues(model, params), [model, params]);
   const ranges = useMemo(() => envelopeRanges(model), [model]);
   const [live, setLive] = useState<EnvValues | null>(null);
@@ -63,17 +69,18 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
   const [fingers, setFingers] = useState(0);
   const shown = live ?? values;
   // The time axis fits the envelope at rest and stays put while a gesture is on, so the curve never moves under the finger.
-  const gestureWindow = useRef(fitWindow(values));
-  const window_ = live === null ? fitWindow(values) : gestureWindow.current;
-  const points = layout(shown, ranges, SIZE, window_);
+  const axisOf = (v: EnvValues): Axis => (syncOn ? { mode: "sync", step } : { mode: "free", window: fitWindow(v) });
+  const gestureAxis = useRef<Axis>(axisOf(values));
+  const axis = live === null ? axisOf(values) : gestureAxis.current;
+  const points = layoutAxis(shown, ranges, SIZE, axis);
   const grid = useMemo(() => gridLines(SIZE), []);
   const svg = useRef<SVGSVGElement>(null);
   const session = useRef<Session | null>(null);
   const keys = useRef<{ timer: number; start: EnvValues; last: EnvValues } | null>(null);
   const fineRef = useRef(false);
   fineRef.current = fine;
-  const latest = useRef({ values, model, ranges });
-  latest.current = { values, model, ranges };
+  const latest = useRef({ values, model, ranges, syncOn, step });
+  latest.current = { values, model, ranges, syncOn, step };
 
   const stages = (["attack", "hold", "decay", "sustain", "release"] as const).filter((s) => model.params[s] !== undefined);
 
@@ -139,12 +146,13 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
     if (e.pointerType === "mouse" && e.button !== 0) return;
     flushKeys();
     const p = canvasPoint(e);
-    const win = fitWindow(latest.current.values);
-    const handle = hitTest(layout(latest.current.values, latest.current.ranges, SIZE, win), p.x, p.y);
+    const now = latest.current;
+    const fixed: Axis = now.syncOn ? { mode: "sync", step: now.step } : { mode: "free", window: fitWindow(now.values) };
+    const handle = hitTest(layoutAxis(now.values, now.ranges, SIZE, fixed), p.x, p.y);
     if (handle === undefined) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    gestureWindow.current = win;
-    session.current = { id: e.pointerId, handle, start: latest.current.values, last: latest.current.values, moved: false, x: e.clientX, y: e.clientY, window: win, at: p, extras: new Set() };
+    gestureAxis.current = fixed;
+    session.current = { id: e.pointerId, handle, start: latest.current.values, last: latest.current.values, moved: false, x: e.clientX, y: e.clientY, axis: fixed, at: p, extras: new Set() };
     setSelected(handle);
     setTouched(true);
   };
@@ -155,7 +163,7 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
     s.moved = true;
     const p = canvasPoint(e);
     const isFine = fineRef.current || e.shiftKey || s.extras.size > 0;
-    const next = snap(dragBy(s.handle, p.x - s.at.x, p.y - s.at.y, s.last, latest.current.ranges, SIZE, s.window, isFine));
+    const next = snap(dragAxis(s.handle, p.x - s.at.x, p.y - s.at.y, s.last, latest.current.ranges, SIZE, s.axis, isFine));
     s.at = p;
     emit(s.last, next);
     s.last = next;
@@ -193,10 +201,10 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
     const base = keys.current?.last ?? latest.current.values;
-    const next = snap(nudgeHandle(handle, e.key as EnvKey, e.shiftKey, base, latest.current.ranges));
+    const next = snap((latest.current.syncOn ? nudgeHandleSync : nudgeHandle)(handle, e.key as EnvKey, e.shiftKey, base, latest.current.ranges));
     if (changedStages(base, next).length === 0) return;
     if (keys.current === null) {
-      gestureWindow.current = fitWindow(base);
+      gestureAxis.current = latest.current.syncOn ? { mode: "sync", step: latest.current.step } : { mode: "free", window: fitWindow(base) };
       setTouched(true);
       keys.current = { timer: 0, start: base, last: next };
     } else window.clearTimeout(keys.current.timer);
@@ -211,6 +219,27 @@ export function EnvelopeEditor({ channelId, model }: { channelId: string; model:
 
   return (
     <div className="cs-env" data-ctl={`panel.${channelId}.envelope`}>
+      {given.sync !== undefined && (
+        <div className="cs-env__mode">
+          <Key
+            ctl={`panel.${channelId}.${given.sync.on.param}`}
+            toggle
+            on={syncOn}
+            label="Sync"
+            ariaLabel={`Tempo sync ${syncOn ? "on" : "off"}: the envelope is one 1/16 step`}
+            onClick={() => {
+              // One command that only flips `sync`.
+              liveParam({ kind: "instrument", channel: channelId, param: given.sync!.on.param }, syncOn ? 0 : 1);
+              synthStore.getState().setInstrumentParam(channelId, given.sync!.on.param, syncOn ? 0 : 1);
+            }}
+          />
+          {syncOn && (
+            <span className="cs-env__step" data-ctl={`panel.${channelId}.env.step`}>
+              {stepLabel(bpm)}
+            </span>
+          )}
+        </div>
+      )}
       <svg
         ref={svg}
         className="cs-env__svg"

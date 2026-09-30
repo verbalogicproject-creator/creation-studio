@@ -8,11 +8,12 @@ import { copyAToB, currentParams, diffParams, initialAb, resolveActive, runSwitc
 import { budgetText, estimateBudget, peakVoices } from "./budget.ts";
 import { formatParam, parseEntry, type ParamSpec } from "./controls/logic.ts";
 import { nearestNote, noteText, parseNoteName } from "./controls/note.ts";
-import { changedStages, clampValues, displayPoint, dragBy, fitWindow, FINE_FACTOR, handlesOf, hitTest, HOLD_TAB, layout, MIN_STAGE, nudgeHandle, positionOf, valueAtPosition, type EnvRanges, type EnvValues, type Size } from "./envelope.ts";
+import { dragAxis, dragBySync, effectiveDecayShare, layoutAxis, layoutSync, nudgeHandleSync, stepLabel, stepSeconds, changedStages, clampValues, displayPoint, dragBy, fitWindow, FINE_FACTOR, handlesOf, hitTest, HOLD_TAB, layout, MIN_STAGE, nudgeHandle, positionOf, valueAtPosition, type EnvRanges, type EnvValues, type Size } from "./envelope.ts";
 import { KICK_LAYOUT, PSYBASS_LAYOUT, buildPanel, panelParams, visibleParams } from "./layouts.ts";
+import { paramValue } from "./params.ts";
 import { parseDescriptor, type ModuleFacts } from "./modules.ts";
 import { createSynthStore } from "./store.ts";
-import { psyTemplate } from "./template.ts";
+import { PSY_BASS_PARAMS, psyTemplate } from "./template.ts";
 
 const read = (id: string) => parseDescriptor(id, JSON.parse(id === "kick" ? kickRaw : bassRaw));
 const kick = read("kick");
@@ -337,5 +338,123 @@ describe("the CPU budget", () => {
     expect(budgetText(b)).toContain("cost not measured for Bass");
     const noCost = estimateBudget(song(), { kick: kickFx, psybass: { ...bassFx, cpuPerVoice: undefined } });
     expect(noCost.total).toBeUndefined();
+  });
+});
+
+describe("tempo sync: the graph is one step", () => {
+  const size: Size = { width: 360, height: 136, pad: 20 };
+  const ranges: EnvRanges = { attack: { min: 0.0005, max: 0.5 }, hold: { min: 0, max: 0.5 }, decay: { min: 0, max: 1 }, release: { min: 0, max: 1 } };
+  const step = stepSeconds(145);
+  // attack 1 ms, hold 25 ms, decay 50 % and release 20 % of what is left, sustain 20 %.
+  const v: EnvValues = { attack: 0.001, hold: 0.025, decay: 0.5, sustain: 0.2, release: 0.2 };
+  const w = 360 - 40;
+
+  it("a step is 15000 / bpm ms and is labelled from the tempo", () => {
+    expect(step).toBeCloseTo(0.1034483, 6);
+    expect(stepLabel(145)).toBe("1/16 · 103 ms @ 145");
+    expect(stepLabel(150)).toBe("1/16 · 100 ms @ 150");
+    expect(stepLabel(145.5)).toBe("1/16 · 103 ms @ 145.5");
+    expect(stepLabel(120)).toBe("1/16 · 125 ms @ 120");
+    expect(stepSeconds(0)).toBe(15);
+  });
+  it("the canvas spans exactly one step: the release ramp ends at the right edge", () => {
+    const p = layoutSync(v, ranges, size, step);
+    expect(p.start.x).toBe(20);
+    expect(p.release.x).toBe(340);
+    expect(p.release.y).toBe(116);
+    expect(p.attack.x).toBeCloseTo(20 + (0.001 / step) * w, 6);
+    expect(p.hold!.x).toBeCloseTo(20 + (0.026 / step) * w, 6);
+  });
+  it("D and R are shares of the time left after attack and hold", () => {
+    const p = layoutSync(v, ranges, size, step);
+    const remW = w - (0.026 / step) * w;
+    expect(p.decay.x - p.hold!.x).toBeCloseTo(0.5 * remW, 6);
+    expect(p.release.x - p.plateauEnd.x).toBeCloseTo(0.2 * remW, 6);
+    // The plateau is what is left between them (30 %), and the release handle sits at the start of the release ramp.
+    expect(p.plateauEnd.x - p.decay.x).toBeCloseTo(0.3 * remW, 6);
+    expect(displayPoint(p, "release")).toEqual(p.plateauEnd);
+    expect(displayPoint(p, "decay")).toEqual(p.decay);
+  });
+  it("the release wins when the shares add up to more than 1: the decay is shortened", () => {
+    expect(effectiveDecayShare(0.5, 0.2)).toBeCloseTo(0.5, 9);
+    expect(effectiveDecayShare(0.7, 0.6)).toBeCloseTo(0.4, 9);
+    const p = layoutSync({ ...v, decay: 0.7, release: 0.6 }, ranges, size, step);
+    expect(p.plateauEnd.x).toBeCloseTo(p.decay.x, 6);
+    // Dragging release to the left takes the room from the decay, which keeps its stored value.
+    const more = dragBySync("release", -40, 0, { ...v, decay: 0.5, release: 0.5 }, ranges, size, step);
+    expect(more.release).toBeGreaterThan(0.5);
+    expect(more.decay).toBe(0.5);
+    expect(layoutSync(more, ranges, size, step).decay.x).toBeLessThan(layoutSync({ ...v, release: 0.5 }, ranges, size, step).decay.x + 1e-9);
+  });
+  it("dragging a share moves it in proportion to the room left, and stays between 0 and 1", () => {
+    const remW = w - (0.026 / step) * w;
+    expect(dragBySync("decay", 30, 0, v, ranges, size, step).decay).toBeCloseTo(0.5 + 30 / remW, 6);
+    expect(dragBySync("decay", 999, 0, v, ranges, size, step).decay).toBeCloseTo(0.8, 9); // up to where the release starts
+    expect(dragBySync("decay", -999, 0, v, ranges, size, step).decay).toBe(0);
+    expect(dragBySync("release", -30, 0, v, ranges, size, step).release).toBeCloseTo(0.2 + 30 / remW, 6);
+    expect(dragBySync("release", 999, 0, v, ranges, size, step).release).toBe(0);
+    expect(dragBySync("release", -999, 0, v, ranges, size, step).release).toBe(1);
+    // The decay handle also sets the sustain level; fine mode moves a tenth as far.
+    expect(dragBySync("decay", 0, -20, v, ranges, size, step).sustain).toBeGreaterThan(0.2);
+    const fine = dragBySync("release", -30, 0, v, ranges, size, step, true);
+    expect((fine.release - 0.2) / (dragBySync("release", -30, 0, v, ranges, size, step).release - 0.2)).toBeCloseTo(FINE_FACTOR, 6);
+  });
+  it("attack and hold are times in ms, clamped so that they fit the step", () => {
+    const a = dragBySync("attack", 20, 0, v, ranges, size, step);
+    expect(a.attack).toBeCloseTo(0.001 + (20 / w) * step, 9);
+    expect(dragBySync("attack", 9999, 0, v, ranges, size, step).attack).toBeCloseTo(step - 0.025, 9);
+    expect(dragBySync("hold", 9999, 0, v, ranges, size, step).hold).toBeCloseTo(step - 0.001, 9);
+    expect(dragBySync("hold", -9999, 0, v, ranges, size, step).hold).toBe(0);
+    expect(changedStages(v, a)).toEqual(["attack"]);
+  });
+  it("the axis facade picks the geometry, and keys move shares", () => {
+    const free = layoutAxis(v, ranges, size, { mode: "free", window: 0.3 });
+    const sync = layoutAxis(v, ranges, size, { mode: "sync", step });
+    expect(free.release.x).not.toBe(340);
+    expect(sync.release.x).toBe(340);
+    expect(dragAxis("release", -30, 0, v, ranges, size, { mode: "sync", step }).release).toBeGreaterThan(0.2);
+    expect(nudgeHandleSync("decay", "ArrowRight", false, v, ranges).decay).toBeCloseTo(0.52, 9);
+    expect(nudgeHandleSync("release", "ArrowLeft", false, v, ranges).release).toBeCloseTo(0.22, 9);
+    expect(nudgeHandleSync("decay", "ArrowUp", false, v, ranges).sustain).toBeCloseTo(0.22, 9);
+    expect(nudgeHandleSync("attack", "ArrowRight", false, v, ranges).attack).toBeGreaterThan(v.attack);
+  });
+});
+
+describe("the bass layout for tempo sync", () => {
+  it("hides bpm and retrig by name, places sync, its shares and env_link, and leaves no More plate", () => {
+    const panel = buildPanel(bass);
+    expect(panel.hasMore).toBe(false);
+    const all = panelParams(panel);
+    for (const name of ["bpm", "retrig"]) {
+      expect(bass.parameters.map((p) => p.name)).toContain(name);
+      expect(all).not.toContain(name);
+      expect(visibleParams(bass).map((p) => p.name)).not.toContain(name);
+    }
+    for (const name of ["sync", "sync_decay", "sync_release", "env_link"]) expect(all).toContain(name);
+    const amp = panel.plates.find((p) => p.id === "amp")!.envelope!;
+    expect(amp.sync!.on.param).toBe("sync");
+    expect(amp.sync!.decay.spec).toMatchObject({ min: 0, max: 100, unit: "%" });
+    expect(amp.params.decay.param).toBe("decay"); // the free-mode stage is still the seconds parameter
+    const filter = panel.plates.find((p) => p.id === "filter-env")!;
+    expect(filter.link).toEqual({ param: "env_link", hides: ["fenv_attack", "fenv_hold", "filter_decay"], text: "follows the amp envelope" });
+    expect(filter.controls.map((c) => c.param)).toEqual(["env_amount", "env_link", "fenv_attack", "fenv_hold", "filter_decay"]);
+    expect(filter.controls.find((c) => c.param === "env_link")).toMatchObject({ control: "switch", label: "Envelope → cutoff" });
+  });
+  it("without the sync parameters the envelope has no sync mode and they would land on More", () => {
+    const old = { ...bass, parameters: bass.parameters.filter((p) => !["sync", "sync_decay", "sync_release"].includes(p.name)) };
+    expect(buildPanel(old).plates.find((p) => p.id === "amp")!.envelope!.sync).toBeUndefined();
+    const half = { ...bass, parameters: bass.parameters.filter((p) => p.name !== "sync_release") };
+    const panel = buildPanel(half);
+    expect(panel.plates.find((p) => p.id === "amp")!.envelope!.sync).toBeUndefined();
+    expect(panel.plates.at(-1)!.controls.map((c) => c.param).sort()).toEqual(["sync", "sync_decay"]);
+  });
+  it("the template's bass is tempo-locked with the filter linked, and old songs are left alone", () => {
+    expect(PSY_BASS_PARAMS).toEqual({ cutoff: 300, sync: 1, hold: 0.025, sync_decay: 0.5, sync_release: 0.2, env_link: 1 });
+    const t = psyTemplate();
+    expect(t.channels.find((c) => c.id === "bass")!.instrument!.nodes[0]!.state.params).toEqual(PSY_BASS_PARAMS);
+    expect(t.channels.find((c) => c.id === "kick")!.instrument!.nodes[0]!.state.params).toEqual({ decay: 0.12 });
+    // A song whose bass has no sync value reads the module's default, which is off.
+    const old = { ...t, channels: t.channels.map((c) => (c.id === "bass" ? { ...c, instrument: { nodes: [{ ...c.instrument!.nodes[0]!, state: { params: { cutoff: 300 }, data: {} } }] } } : c)) };
+    expect(paramValue(old as never, { kind: "instrument", channel: "bass", param: "sync" }) ?? 0).toBe(0);
   });
 });

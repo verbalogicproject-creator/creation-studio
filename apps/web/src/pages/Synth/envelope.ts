@@ -36,6 +36,8 @@ export type EnvPoints = {
   /** The end of the flat sustain plateau (the note-off). */
   plateauEnd: Pt;
   release: Pt;
+  /** Tempo sync only: where the release HANDLE sits (the start of the release ramp), because the ramp's end is fixed at the step's end. */
+  releaseGrip?: Pt;
 };
 
 export const DEFAULT_PAD = 16;
@@ -114,6 +116,7 @@ export const handlesOf = (points: EnvPoints): Handle[] => (["attack", "hold", "d
 
 /** Where a handle is DRAWN (and grabbed): the hold handle is a tab above the curve, the others sit on it. */
 export function displayPoint(points: EnvPoints, handle: Handle): Pt {
+  if (handle === "release" && points.releaseGrip !== undefined) return points.releaseGrip;
   const p = points[handle]!;
   return handle === "hold" ? { x: p.x, y: p.y - HOLD_TAB } : p;
 }
@@ -226,3 +229,83 @@ export function toCanvas(clientX: number, clientY: number, rect: { left: number;
     y: rect.height > 0 ? ((clientY - rect.top) / rect.height) * size.height : 0,
   };
 }
+
+// ---------- tempo sync ----------
+//
+// With `sync` on (psybass 0.3.0) the whole envelope is ONE STEP, a 1/16 note = 15000 / bpm ms, and the canvas
+// spans exactly that step. Attack and hold are times (ms, clamped so they fit the step). Decay and release are
+// SHARES (0..1) of the time left after attack and hold: decay is sync_decay * rem and release is sync_release * rem,
+// the sustain level holds between them, and when the two shares add up to more than 1 the release wins and the
+// decay is shortened (as the module does). The release ramp always ends at the step's end, so its handle sits at the
+// START of the ramp and dragging it left lengthens the release. `EnvValues.decay` and `.release` hold the shares here.
+
+/** One step in seconds: a 1/16 note at `bpm`. */
+export const stepSeconds = (bpm: number): number => 15 / Math.max(1, bpm);
+
+/** "1/16 · 103 ms @ 145": the label under the graph. */
+export function stepLabel(bpm: number): string {
+  const ms = Math.round(stepSeconds(bpm) * 1000);
+  const b = Number.isInteger(bpm) ? String(bpm) : bpm.toFixed(1);
+  return `1/16 · ${ms} ms @ ${b}`;
+}
+
+/** The decay share that counts: the release wins when the shares add up to more than 1. */
+export const effectiveDecayShare = (decay: number, release: number): number => Math.min(clamp(decay, 0, 1), 1 - clamp(release, 0, 1));
+
+/** The time left after attack and hold, in seconds (never negative). */
+const remaining = (step: number, v: EnvValues) => Math.max(0, step - v.attack - (v.hold ?? 0));
+
+/** The points of the curve in sync mode: the whole canvas width is `step` seconds. */
+export function layoutSync(values: EnvValues, ranges: EnvRanges, size: Size, step: number): EnvPoints {
+  const { pad, w } = inner(size);
+  const hasHold = ranges.hold !== undefined && values.hold !== undefined;
+  const perSecond = w / step;
+  const base = levelToY(0, size), top = levelToY(1, size), sus = levelToY(values.sustain, size);
+  const start = { x: pad, y: base };
+  const attack = { x: pad + clamp(values.attack, 0, step) * perSecond, y: top };
+  const hold = hasHold ? { x: attack.x + clamp(values.hold!, 0, step - values.attack) * perSecond, y: top } : undefined;
+  const rem = remaining(step, values) * perSecond;
+  const from = (hold ?? attack).x;
+  const decay = { x: from + effectiveDecayShare(values.decay, values.release) * rem, y: sus };
+  const plateauEnd = { x: pad + w - clamp(values.release, 0, 1) * rem, y: sus };
+  const release = { x: pad + w, y: base };
+  return { start, attack, ...(hold === undefined ? {} : { hold }), decay, plateauEnd, release, releaseGrip: plateauEnd };
+}
+
+/**
+ * Move a handle by (dx, dy) canvas units in sync mode. Attack and hold move in seconds (hold and attack may not pass
+ * the step); the decay handle moves the decay share (and the sustain level with dy), the release handle the release
+ * share (left = longer). Fine mode moves a tenth as far. Relative, like dragBy.
+ */
+export function dragBySync(handle: Handle, dx: number, dy: number, values: EnvValues, ranges: EnvRanges, size: Size, step: number, fine = false): EnvValues {
+  const { w, h } = inner(size);
+  const f = fine ? FINE_FACTOR : 1;
+  const perSecond = w / step;
+  const remW = Math.max(1, remaining(step, values) * perSecond);
+  switch (handle) {
+    case "attack":
+      return { ...values, attack: clamp(values.attack + (dx * f) / perSecond, ranges.attack.min, Math.max(ranges.attack.min, Math.min(ranges.attack.max, step - (values.hold ?? 0)))) };
+    case "hold":
+      return ranges.hold === undefined || values.hold === undefined ? values : { ...values, hold: clamp(values.hold + (dx * f) / perSecond, ranges.hold.min, Math.max(ranges.hold.min, Math.min(ranges.hold.max, step - values.attack))) };
+    case "decay":
+      return { ...values, decay: clamp(values.decay + (dx * f) / remW, 0, 1 - clamp(values.release, 0, 1)), sustain: clamp(values.sustain - (dy * f) / h, 0, 1) };
+    case "release":
+      return { ...values, release: clamp(values.release - (dx * f) / remW, 0, 1) };
+  }
+}
+
+/** A key on a focused handle in sync mode: decay and release move a fiftieth of the step's remainder; attack and hold as in free mode. */
+export function nudgeHandleSync(handle: Handle, key: EnvKey, fine: boolean, values: EnvValues, ranges: EnvRanges): EnvValues {
+  if (handle === "attack" || handle === "hold") return nudgeHandle(handle, key, fine, values, ranges);
+  const step = fine ? 0.004 : 0.02;
+  if (handle === "decay" && (key === "ArrowUp" || key === "ArrowDown")) return { ...values, sustain: clamp(values.sustain + (key === "ArrowUp" ? step : -step), 0, 1) };
+  if (key === "ArrowUp" || key === "ArrowDown") return values;
+  const dir = key === "ArrowRight" ? 1 : -1;
+  return handle === "decay" ? { ...values, decay: clamp(values.decay + dir * step, 0, 1 - clamp(values.release, 0, 1)) } : { ...values, release: clamp(values.release - dir * step, 0, 1) };
+}
+
+/** The time axis of a graph: free (a window that fits the envelope) or one tempo step. */
+export type Axis = { mode: "free"; window: number } | { mode: "sync"; step: number };
+export const layoutAxis = (values: EnvValues, ranges: EnvRanges, size: Size, axis: Axis): EnvPoints => (axis.mode === "sync" ? layoutSync(values, ranges, size, axis.step) : layout(values, ranges, size, axis.window));
+export const dragAxis = (handle: Handle, dx: number, dy: number, values: EnvValues, ranges: EnvRanges, size: Size, axis: Axis, fine = false): EnvValues =>
+  axis.mode === "sync" ? dragBySync(handle, dx, dy, values, ranges, size, axis.step, fine) : dragBy(handle, dx, dy, values, ranges, size, axis.window, fine);

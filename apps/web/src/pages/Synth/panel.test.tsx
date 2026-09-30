@@ -54,14 +54,28 @@ describe("the Psy Bass panel", () => {
     expect(tagOf(out, "panel.bass.cutoff")).toMatch(/aria-valuetext="\d+(\.\d+)? (k)?Hz"/);
     expect(out).toContain("cs-cap-yellow");
   });
-  it("draws the envelope with handles A, H, D and R, the sustain tape, and value tapes", () => {
+  it("draws the envelope in tempo sync (the template's bass): A and H in ms, D and R as shares, the step labelled", () => {
     const out = m();
     expect(out).toContain('data-ctl="panel.bass.envelope"');
-    for (const p of ["attack", "decay", "release"]) expect(tagOf(out, `panel.bass.${p}`)).toContain('role="slider"');
-    expect(tagOf(out, "panel.bass.hold")).toContain('role="slider"');
+    expect(tagOf(out, "panel.bass.sync")).toContain('aria-pressed="true"');
+    expect(out).toMatch(/data-ctl="panel.bass.env.step">1\/16 · 103 ms @ 145</);
+    for (const p of ["attack", "hold", "sync_decay", "sync_release"]) expect(tagOf(out, `panel.bass.${p}`)).toContain('role="slider"');
+    expect(out).not.toContain('data-ctl="panel.bass.decay"');
     expect(tagOf(out, "panel.bass.attack")).toMatch(/aria-valuetext="[\d.]+ ms"/);
-    for (const p of ["attack", "decay", "sustain", "release"]) expect(tagOf(out, `panel.bass.${p}.value`)).toContain("<button");
+    expect(tagOf(out, "panel.bass.hold")).toContain('aria-valuetext="25 ms"');
+    expect(tagOf(out, "panel.bass.sync_decay")).toContain('aria-valuetext="50 %');
+    expect(tagOf(out, "panel.bass.sync_release")).toContain('aria-valuetext="20 %"');
+    for (const p of ["attack", "hold", "sync_decay", "sustain", "sync_release"]) expect(tagOf(out, `panel.bass.${p}.value`)).toContain("<button");
+    expect(out).toMatch(/data-ctl="panel.bass.sync_decay.value"[^>]*>[^<]*D 50 %/);
+    expect(out).toMatch(/data-ctl="panel.bass.sync_release.value"[^>]*>[^<]*R 20 %/);
     expect(tagOf(out, "panel.bass.sustain.value")).toContain("Tap to type a value");
+  });
+  it("the filter envelope follows the amp envelope in the template: one line, no A, H or D knobs, but the Link key and Amount", () => {
+    const out = m();
+    expect(tagOf(out, "panel.bass.env_link")).toContain('aria-pressed="true"');
+    expect(out).toContain("follows the amp envelope");
+    expect(out).toContain('data-ctl="panel.bass.env_amount"');
+    for (const p of ["fenv_attack", "fenv_hold", "filter_decay"]) expect(out).not.toContain(`data-ctl="panel.bass.${p}"`);
   });
   it("has no More plate, and the Osc plate is full width with its name tape whole", () => {
     const out = m();
