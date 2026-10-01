@@ -7,3 +7,4 @@ export * from "./convert.ts";
 export * from "./bay.ts";
 export * from "./modulators.ts";
 export * from "./audioplayer.ts";
+export * from "./live.ts";
