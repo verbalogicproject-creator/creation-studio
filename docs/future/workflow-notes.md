@@ -42,3 +42,15 @@ Not a design and not a DSL. A record of the primitives this project's human + co
 - Which of these are rules, which are templates, and which (if any) need a language?
 - What is the smallest set that would have made this project work from day one?
 - What does the second project (the PC) show to be circumstance?
+
+## A hypothesis (the user's hint, the coordinator's guess; unproven, 2026-10-01)
+
+The user said a workflow DSL would "probably help with a constraint I haven't reached yet" and that the context already holds the missing piece. The coordinator's reading:
+
+- The same move has appeared three times: the memory log put **state** outside the model (2025-06); the middleware put **connections** outside the components (2025-11); "the song is the bus" put both outside the instruments (2026-09).
+- The one thing still inside a single participant's head is **the workflow itself**: roles, ownership, what a brief contains, what may merge, what waits on what. It lives in the coordinator's context and in prose.
+- **The constraint not yet reached** would then be coordination capacity: more workers or projects than one coordinator can hold, a different coordinator picking the work up cold, or losing the coordinator (not only a worker) to a crash.
+- **The guess:** the DSL is the universal I/O one level up. Agents are components with typed ports (in: a brief, the files allowed; out: a report, commits, "not verified", requests); the coordinator is the Node Director; the connection table says who feeds whom and which gates sit between. A workflow written that way is a document like a song: loadable by any coordinator, resumable after a crash, with rules ("nothing merges unverified") enforced by the table.
+
+**How to test it:** the second project. If the PC migration needs the workflow's state rebuilt by hand, or a second coordinator has to be briefed in prose, the constraint is real. If two workers and one coordinator stay comfortable, it is not yet.
+
