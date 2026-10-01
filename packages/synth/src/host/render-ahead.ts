@@ -210,6 +210,16 @@ export class RenderAhead {
   }
 
   /**
+   * Module code for types the song has gained since the start (Add track: Acid, a new effect). Call it BEFORE the `setSong` that uses
+   * them: a song naming a type nobody gave this class is refused by `setSong` with the compiler's plain error ("Module x isn't
+   * installed.") and the engine keeps playing the song it had, untouched.
+   */
+  addModules(modules: Record<string, ModuleCode>, infos: Map<string, ModuleInfo>) {
+    Object.assign(this.init.modules, modules);
+    for (const [type, info] of infos) this.init.infos.set(type, info);
+  }
+
+  /**
    * Samples that arrived after the engine was built (a pad or a Sample Synth was given a sample, or a
    * slow download finished). An instrument that refers to one gets it by a rebuild at the audible
    * position (`atBeat`, playback beats as for `setSong`), like a change of structure; nothing else is
