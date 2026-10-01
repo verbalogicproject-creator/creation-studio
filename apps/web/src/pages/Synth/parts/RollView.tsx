@@ -203,7 +203,7 @@ export function RollView({ onLeave }: RollViewProps) {
     const rate = gridBeats(mem.arpRate);
     return (start, pitch) => arpNotes(chordPitches(pitch, mem.chord, mem.inversion), mem.arp, rate, mem.arpCells * rate, start);
   };
-  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8 };
+  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8, feel303: channelId !== undefined && mem.feel.includes(channelId) };
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
   const latest = useRef({ commitNotes, hear });
@@ -629,6 +629,8 @@ export function RollView({ onLeave }: RollViewProps) {
         }}
         onKey={(tonic, mode) => edit("Song key", [{ op: "set", field: "key", value: tonic === undefined || mode === undefined ? undefined : { tonic, mode, origin: "user", uncertainty: 0 } }])}
         onQuantise={() => edit("Quantise", [quantizeCommand(ref, grid, mem.strength, selection)])}
+        feel={channelId !== undefined && mem.feel.includes(channelId)}
+        onFeel={(on) => channelId !== undefined && setRoll({ feel: on ? [...mem.feel.filter((c) => c !== channelId), channelId] : mem.feel.filter((c) => c !== channelId) })}
         onTranspose={(s) => {
           const c = transposeCommand(notes, ref, s, selection);
           if (c !== undefined) edit(`Transpose ${s > 0 ? "+" : ""}${s}`, [c]);
@@ -736,6 +738,9 @@ type PatternProps = {
   onKey: (tonic: string | undefined, mode: "major" | "minor" | undefined) => void;
   onQuantise: () => void;
   onTranspose: (semitones: number) => void;
+  /** The 303 feel for this track, and the switch for it. */
+  feel: boolean;
+  onFeel: (on: boolean) => void;
 };
 
 export function PatternSheet(p: PatternProps) {
@@ -747,7 +752,7 @@ export function PatternSheet(p: PatternProps) {
 }
 
 /** The Pattern sheet's content (a plain function of its props, so it renders in a test). */
-export function PatternContent({ song, patternId, notes, selection, grid, strength, onStrength, onLength, onKey, onQuantise, onTranspose }: PatternProps) {
+export function PatternContent({ song, patternId, notes, selection, grid, strength, onStrength, onLength, onKey, onQuantise, onTranspose, feel, onFeel }: PatternProps) {
   const bars = barsOf(song, patternId);
   const tonic = song.key === undefined ? undefined : TONICS[tonicClass(song.key.tonic) ?? -1];
   const mode = song.key?.mode;
@@ -786,6 +791,12 @@ export function PatternContent({ song, patternId, notes, selection, grid, streng
           ))}
         </div>
         <Key ctl="roll.quantise" label={selection.length > 0 ? `Quantise ${selection.length} ${selection.length === 1 ? "note" : "notes"}` : "Quantise all notes"} disabled={notes.length === 0} ariaLabel={`Move ${selection.length > 0 ? "the selected" : "all"} notes toward the ${grid} beat grid by ${Math.round(strength * 100)} percent`} onClick={onQuantise} />
+
+        <h3 className="cs-fx__h">303 feel</h3>
+        <Key ctl="roll.feel303" toggle on={feel} label="303 feel" ariaLabel="303 feel for this track: drawn notes get a short fixed gate" onClick={() => onFeel(!feel)} />
+        <p className="cs-fx__none" data-ctl="roll.feel303.help">
+          A drawn note is half a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied). Notes already in the pattern are not changed. For this track only, and not saved with the song.
+        </p>
 
         <h3 className="cs-fx__h">Transpose</h3>
         <div className="cs-roll__transpose">

@@ -2,7 +2,7 @@
 // and the commits go through the real store so undo is checked too.
 import type { Note } from "@creation-studio/synth";
 import { describe, expect, it } from "vitest";
-import { chordNotes, chordPitches, diffCommands, gridBeats, notesOf, rowMap, scaleClasses, xOfBeat, yOfRow, type NoteRef, type View } from "./roll.ts";
+import { chordNotes, chordPitches, diffCommands, feelDuration, gridBeats, notesOf, rowMap, scaleClasses, xOfBeat, yOfRow, type NoteRef, type View } from "./roll.ts";
 import { createGesture, type GestureContext, type Tool } from "./rollgesture.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
@@ -97,6 +97,46 @@ describe("Draw", () => {
     const r = rig([note("a")], { tool: "draw" });
     run(r, px(1.5, 60), px(2.5, 60));
     expect(last(r.log.commits).label).toBe("Move notes");
+  });
+});
+
+describe("the 303 feel", () => {
+  it("a drawn note gets a gate of half a step, whatever length is set, when nothing follows it closely", () => {
+    const r = rig([], { tool: "draw", feel303: true, newLength: 2 });
+    run(r, px(2, 64));
+    expect(last(r.log.commits).after[0]!.duration).toBeCloseTo(0.125, 6); // half of a 1/16 step
+    const bigger = rig([], { tool: "draw", feel303: true, grid: gridBeats("1/8") });
+    run(bigger, px(2, 64));
+    expect(last(bigger.log.commits).after[0]!.duration).toBeCloseTo(0.25, 6);
+  });
+  it("a drag keeps the half-step gate too, unless it reaches into the next note: then the note is tied and keeps the length drawn", () => {
+    const solo = rig([], { tool: "draw", feel303: true });
+    run(solo, px(2, 64), px(3, 64));
+    expect(last(solo.log.commits).after[0]!.duration).toBeCloseTo(0.125, 6);
+    const tied = rig([note("n", { start: 3, pitch: 60 })], { tool: "draw", feel303: true });
+    run(tied, px(2, 64), px(3.3, 64));
+    expect(last(tied.log.commits).after.find((n) => n.id !== "n")!.duration).toBeCloseTo(1.25, 6); // 2 to 3.25: past the next note's start
+  });
+  it("existing notes are not changed, and a stamp is placed as it is", () => {
+    const existing = note("a", { start: 1, duration: 1 });
+    const r = rig([existing], { tool: "draw", feel303: true });
+    run(r, px(4, 64));
+    expect(last(r.log.commits).after.find((n) => n.id === "a")).toEqual(existing);
+    const stamp = rig([], { tool: "draw", feel303: true, stamp: (start, pitch) => chordNotes(chordPitches(pitch, "maj", 0), start, 1) });
+    run(stamp, px(2, 60));
+    expect(last(stamp.log.commits).after.every((n) => n.duration === 1)).toBe(true);
+  });
+  it("is off by default: a drawn note keeps the length set", () => {
+    const r = rig([], { tool: "draw", newLength: 0.5 });
+    run(r, px(2, 64));
+    expect(last(r.log.commits).after[0]!.duration).toBe(0.5);
+  });
+  it("feelDuration: half a step, the drawn length when tied, the drawn length for a slide, and a note behind it does not tie", () => {
+    expect(feelDuration([], 1, 1, 0.25)).toBeCloseTo(0.125, 6);
+    expect(feelDuration([{ start: 1.5 }], 1, 1, 0.25)).toBe(1);
+    expect(feelDuration([{ start: 2.5 }], 1, 1, 0.25)).toBeCloseTo(0.125, 6);
+    expect(feelDuration([{ start: 0.5 }], 1, 1, 0.25)).toBeCloseTo(0.125, 6);
+    expect(feelDuration([], 1, 1, 0.25, true)).toBe(1);
   });
 });
 

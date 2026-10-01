@@ -8,7 +8,7 @@
 // A drag begins only after `slop` pixels, so a tap is never a tiny drag. Every number comes from roll.ts.
 import type { Note } from "@creation-studio/synth";
 import {
-  addNotes, deleteNotes, hitNote, moveNotes, nearestInScale, notesInBox, pitchByRows, resizeNotes, rowAtY, snapTo, floorTo, beatAtX, stepOf, toggleId, trimStarts,
+  addNotes, deleteNotes, feelDuration, hitNote, moveNotes, nearestInScale, notesInBox, pitchByRows, resizeNotes, rowAtY, snapTo, floorTo, beatAtX, stepOf, toggleId, trimStarts,
   type NewNote, type Pt, type RowMap, type SnapMode, type View,
 } from "./roll.ts";
 
@@ -26,6 +26,8 @@ export type GestureContext = {
   snap: SnapMode;
   /** How long a note a tap places, in beats. */
   newLength: number;
+  /** The 303 feel: a drawn note gets a gate of half a grid step unless it is tied (see `feelDuration`). */
+  feel303?: boolean;
   /** Pitch classes of the scale when the lock is on, else undefined. */
   lock: readonly number[] | undefined;
   /** A chord or arp stamp: the notes a tap at (start, pitch) places, or undefined when no stamp is on. */
@@ -77,6 +79,8 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
     return pitch === undefined ? undefined : c.lock === undefined ? pitch : nearestInScale(pitch, c.lock);
   };
   const minLength = (c: GestureContext) => Math.max(stepOf(c.grid, c.snap), 1 / 64);
+  /** The length a drawn note ends up with: as drawn, or (with the 303 feel) a half-step gate unless it is tied into the next note. */
+  const fit = (c: GestureContext, start: number, length: number) => (c.feel303 === true && c.stamp === undefined ? feelDuration(c.notes, start, length, c.grid) : length);
 
   /** The notes a moving, resizing or trimming gesture means with the pointer at `p`, and how far the grabbed note moved in pitch. */
   const compute = (c: GestureContext, s: Extract<State, { kind: "moving" | "resizing" | "trimming" }>, p: Pt): { notes: Note[]; dPitch: number } => {
@@ -97,9 +101,10 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
     if (pitch === undefined) return;
     const start = floorTo(beatAtX(c.view, p.x), c.grid, c.snap);
     if (start >= c.lengthBeats) return;
-    const specs: NewNote[] = c.stamp?.(start, pitch) ?? [{ pitch, start, duration: c.newLength, velocity: c.velocity }];
+    const first = fit(c, start, c.newLength);
+    const specs: NewNote[] = c.stamp?.(start, pitch) ?? [{ pitch, start, duration: first, velocity: c.velocity }];
     const made = addNotes(c.notes, specs, c.lengthBeats);
-    state = { kind: "draw", start, pitch, length: c.newLength, at: p, id: made.ids[0] ?? "", before: c.notes, stamped: c.stamp !== undefined };
+    state = { kind: "draw", start, pitch, length: first, at: p, id: made.ids[0] ?? "", before: c.notes, stamped: c.stamp !== undefined };
     out.draft(made.notes);
     out.select(made.ids);
     for (const s of specs.slice(0, 1)) out.sound(s.pitch, s.velocity ?? c.velocity ?? 0.8, Math.min(s.duration, 1), s.accent === true);
@@ -154,7 +159,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
       if (s.kind === "draw") {
         if (s.stamped) return;
         const end = snapTo(beatAtX(c.view, p.x), c.grid, c.snap);
-        const length = far(s.at, p) ? Math.max(minLength(c), end - s.start) : c.newLength;
+        const length = fit(c, s.start, far(s.at, p) ? Math.max(minLength(c), end - s.start) : c.newLength);
         if (length === s.length) return;
         state = { ...s, length };
         const made = addNotes(s.before, [{ pitch: s.pitch, start: s.start, duration: length, velocity: c.velocity }], c.lengthBeats);
