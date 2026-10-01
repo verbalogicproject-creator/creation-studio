@@ -62,29 +62,13 @@ export function slideInfo(_song: Song, unrolled: Unrolled): SlideInfo {
 }
 
 const accentCache = new WeakMap<Unrolled, Set<string>>();
-/**
- * The notes of an unrolled song that are accented, as "trackId\0noteId" (the unrolled id), decided once per unrolled song. The song
- * note's `accent` flag is read from the pattern behind the unrolled id `${block}:${repeat}:${note}` (ids may contain colons, so each
- * block id that prefixes it is tried).
- */
-export function accentedNotes(song: Song, unrolled: Unrolled): Set<string> {
+/** The notes of an unrolled song that are accented, as "trackId\0noteId" (the unrolled id), read from `TimelineNote.accent`; decided once per unrolled song. */
+export function accentedNotes(_song: Song, unrolled: Unrolled): Set<string> {
   const hit = accentCache.get(unrolled);
   if (hit) return hit;
   const set = new Set<string>();
+  for (const tr of unrolled.timeline.tracks) for (const n of tr.notes) if (n.accent) set.add(`${tr.id}\0${n.id}`);
   accentCache.set(unrolled, set);
-  const patterns = new Map(song.patterns.map((p) => [p.id, p]));
-  const blocks = song.lanes.flatMap((l) => l.blocks).filter((b) => { const p = patterns.get(b.pattern); return p?.kind === "midi" && Object.values(p.notes).some((ns) => ns.some((n) => n.accent)); });
-  if (blocks.length === 0) return set;
-  for (const tr of unrolled.timeline.tracks) {
-    for (const n of tr.notes) {
-      for (const b of blocks) {
-        if (!n.id.startsWith(`${b.id}:`)) continue;
-        const m = /^(\d+):(.*)$/.exec(n.id.slice(b.id.length + 1));
-        const p = m && patterns.get(b.pattern);
-        if (p && p.kind === "midi" && p.notes[tr.id]?.find((x) => x.id === m![2])?.accent) { set.add(`${tr.id}\0${n.id}`); break; }
-      }
-    }
-  }
   return set;
 }
 

@@ -8,18 +8,17 @@ import { installedModules, loadModules } from "../src/node/index.ts";
 const SR = 48000, BPM = 145, BEAT = 60 / BPM;
 type N = { start: number; duration?: number; velocity?: number; accent?: boolean; pitch?: number };
 const cable = (id: string, ref: string, param: string, min: number, max: number, over: Record<string, unknown> = {}) => ({
-  id, source: { kind: "note", channel: "bass", ref: "velocity" }, target: { kind: "instrument", channel: "bass", param }, min, max, ...over, __ref: ref,
+  id, source: { kind: "note", channel: "bass", ref }, target: { kind: "instrument", channel: "bass", param }, min, max, ...over,
 });
-/** A bass channel with `notes`, and cables whose note source is set to `accent` or `accent_build` after parsing (the schema's enum does not list them yet). */
+/** A bass channel with `notes`, and cables whose note source is `accent`, `accent_build` or velocity. */
 function bassSong(notes: N[], cables: ReturnType<typeof cable>[], params: Record<string, number> = {}, bpm = BPM) {
   const song = Song.parse({
     schemaVersion: 1, id: "ac", title: "Accent", created: "x", updated: "x", tempo: [{ beat: 0, bpm }],
     channels: [{ id: "bass", name: "Bass", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "psybass", version: "0.1.0" }, state: { params: { cutoff: 100, sustain: 1, env_amount: 0, ...params } } }] } }],
     patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 16, notes: { bass: notes.map((n, i) => ({ id: `n${i}`, pitch: n.pitch ?? 45, start: n.start, duration: n.duration ?? 1, velocity: n.velocity ?? 0.8, accent: n.accent ?? false })) } }],
     lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 16 }] }],
-    connections: cables.map(({ __ref, ...c }) => c),
+    connections: cables,
   });
-  cables.forEach((c, i) => { (song.connections[i]!.source as { ref: string }).ref = c.__ref; });
   return song;
 }
 
