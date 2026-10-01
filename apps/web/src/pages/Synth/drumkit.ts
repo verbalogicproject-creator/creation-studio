@@ -92,6 +92,16 @@ export const selectPad = (pad: number) => useDrums.setState({ selected: pad });
 /** A muted pad plays at the sampler's floor, where its level is silence. */
 export const MUTE_LEVEL_DB = -40;
 
+/**
+ * The value that goes to the engine live for a parameter being edited: the edit itself, except a muted pad's LEVEL, which stays at the sampler's floor until the
+ * pad is un-muted (editing the level of a pad muted for listening must not un-mute it). The edit is still committed to the song; only what is heard is held.
+ * Mute is page-only for now (the sampler has no `padN/mute` parameter), so it is not saved with the song.
+ */
+export function liveValueFor(param: string, value: number): number {
+  const pad = splitPadParam(param);
+  return pad !== undefined && pad[1] === "level" && isPadMuted(pad[0]) ? MUTE_LEVEL_DB : value;
+}
+
 /** Peaks of decoded audio for the pad's waveform: `n` buckets of the largest absolute value across channels, 0..1. */
 export function peaksOf(channels: Float32Array[], n = 160): number[] {
   const len = channels[0]?.length ?? 0;

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import kitRaw from "../../../public/kits/psy-starter/kit.json?raw";
 import drumkitRaw from "../../../public/wam/drumkit/descriptor.json?raw";
-import { PAD_COUNT, PSY_STARTER, isPadMuted, kitAssetId, padNote, padOfNote, padStatus, padsOf, peaksOf, psyDrumNotes, setPadCommand, togglePadMute, useDrums } from "./drumkit.ts";
+import { MUTE_LEVEL_DB, PAD_COUNT, PSY_STARTER, isPadMuted, liveValueFor, kitAssetId, padNote, padOfNote, padStatus, padsOf, peaksOf, psyDrumNotes, setPadCommand, togglePadMute, useDrums } from "./drumkit.ts";
 import { addDrumsCommands, drumsChannelOf, lacksDrums, withDrums } from "./fx.ts";
 import { buildPanel, humanize, padFacts, padLayout, panelParams } from "./layouts.ts";
 import { parseDescriptor } from "./modules.ts";
@@ -178,6 +178,19 @@ describe("pad commands and states", () => {
     expect(t.channels.find((c) => c.id === "drums")!.instrument!.nodes[0]!.state.params["pad3/level"]).toBeUndefined();
     togglePadMute(3);
     expect(paramValue(t, target)).toBe(own);
+    expect(useDrums.getState().muted).toEqual([]);
+  });
+  it("editing the level of a muted pad keeps it muted: what is heard stays at the floor while the edit is kept, and other pads and other parameters are heard as edited", () => {
+    expect(liveValueFor("pad3/level", -6)).toBe(-6);
+    togglePadMute(3);
+    expect(liveValueFor("pad3/level", -6)).toBe(MUTE_LEVEL_DB);
+    expect(liveValueFor("pad3/level", 0)).toBe(MUTE_LEVEL_DB);
+    expect(liveValueFor("pad4/level", -6)).toBe(-6);
+    expect(liveValueFor("pad3/tune", 5)).toBe(5);
+    expect(liveValueFor("cutoff", 900)).toBe(900);
+    // Un-muting hears the level that was edited.
+    togglePadMute(3);
+    expect(liveValueFor("pad3/level", -6)).toBe(-6);
     expect(useDrums.getState().muted).toEqual([]);
   });
   it("finds peaks and moves the region's handles without letting them cross", () => {

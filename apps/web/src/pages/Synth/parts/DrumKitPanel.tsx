@@ -191,6 +191,11 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
               liveParam({ kind: "instrument", channel: channelId, param }, paramValue(synthStore.getState().song, { kind: "instrument", channel: channelId, param }) ?? 0);
             }} />
           </header>
+          {isMuted && (
+            <p className="cs-conn__note" role="status" data-ctl="drums.mutenote">
+              Pad {selected} is muted for listening. This is not saved with the song, and editing its level keeps it muted until you un-mute it.
+            </p>
+          )}
           {model === undefined ? (
             <p className="cs-panel__msg" role="status" data-ctl="drums.status">
               Reading the module&apos;s parameters…

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { liveParam, setTouched } from "../audio.ts";
 import { Fader } from "../controls/Fader.tsx";
 import { Key } from "../controls/Key.tsx";
+import { liveValueFor } from "../drumkit.ts";
 import { Stepper } from "../controls/Stepper.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import { formatParam } from "../controls/logic.ts";
@@ -54,7 +55,7 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
   const target = { kind: "instrument", channel: channelId, param: model.param } as const;
   const ctl = given ?? `panel.${channelId}.${model.param}`;
   const toSong = (v: number) => Number((v / model.scale).toFixed(6));
-  const onChange = (v: number) => liveParam(target, toSong(v));
+  const onChange = (v: number) => liveParam(target, liveValueFor(model.param, toSong(v)));
   const onCommit = (v: number) => synthStore.getState().setInstrumentParam(channelId, model.param, toSong(v));
 
   const menu = ({ openEntry }: { openEntry: () => void }) => knobMenu({ channelId, model, shown, onChange, onCommit, openEntry });
