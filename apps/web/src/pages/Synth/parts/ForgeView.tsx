@@ -11,7 +11,7 @@ import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { PAD_COUNT } from "../drumkit.ts";
-import { DIVISIONS, chunkSoundDraft, newTrackCommands, padCommand, replaceSampleCommand, rootLine, windowLabel, type Chunk } from "../forge.ts";
+import { DIVISIONS, chunkSoundDraft, displayPeaks, wavePath, newTrackCommands, padCommand, replaceSampleCommand, rootLine, windowLabel, type Chunk } from "../forge.ts";
 import { loopWindow, playUrl, stopLoop } from "../forgeAudio.ts";
 import { createForge, type ForgeDeps, type ForgeStore } from "../forgeStore.ts";
 import { describeStep, FX_LABELS, FX_NAMES, STEP_LABELS, STEP_NAMES } from "../magic.ts";
@@ -51,9 +51,9 @@ function WaveWindow({ store }: { store: ForgeStore }) {
   const hear = () => d !== undefined && loopWindow(d.channels, d.rate, store.getState().start, win);
   useEffect(() => () => stopLoop(), []);
   if (d === undefined) return null;
-  const peaks = d.peaks;
+  const shownPeaks = displayPeaks(d.peaks);
   const w = 240;
-  const path = peaks.map((p, i) => `M${i},${(1 - p) * 30} V${30 + p * 30}`).join(" ");
+  const path = wavePath(shownPeaks.peaks);
   const left = total === 0 ? 0 : (s.start / total) * 100;
   const width = total === 0 ? 100 : Math.min(100, (win / total) * 100);
   return (
@@ -96,9 +96,10 @@ function WaveWindow({ store }: { store: ForgeStore }) {
         }
       }}
     >
-      <svg viewBox={`0 0 ${w} 60`} preserveAspectRatio="none" aria-hidden="true" className="cs-forge__svg">
-        <path d={path} />
+      <svg viewBox={`0 0 ${w} 60`} preserveAspectRatio="none" aria-hidden="true" className="cs-forge__svg" data-ctl="forge.waveform">
+        <path d={path} stroke="var(--cs-alu)" strokeWidth="1" fill="none" vectorEffect="non-scaling-stroke" />
       </svg>
+      {shownPeaks.silent && <span className="cs-forge__silent" data-ctl="forge.silent">This take is silent.</span>}
       <i className="cs-forge__win" data-ctl="forge.window" style={{ left: `${left}%`, width: `${width}%` }} />
     </div>
   );
@@ -178,7 +179,7 @@ export function ForgeContent({ store, channelId }: { store: ForgeStore; channelI
         <p className="cs-conn__note" data-ctl="forge.source.measured">
           {`Measured: ${src.bpm == null ? "tempo not measured" : `${src.bpm.toFixed(1)} BPM`} · ${src.key ?? "key not measured"}. The window follows the SONG's tempo, ${bpm} BPM.`}
         </p>
-        <audio controls preload="none" src={serverApi.audioUrl(src.id)} data-ctl="forge.source.audio" aria-label={`Play ${src.title}`} style={{ width: "100%" }} />
+        <audio controls preload="metadata" src={serverApi.audioUrl(src.id)} data-ctl="forge.source.audio" aria-label={`Play ${src.title}`} style={{ width: "100%" }} />
       </div>
 
       <div className="cs-fx__sec" data-ctl="forge.recipe">
@@ -219,6 +220,12 @@ export function ForgeContent({ store, channelId }: { store: ForgeStore; channelI
         <Key ctl="forge.preview" label={working ? "Working…" : s.decoded === undefined ? "Preview the take" : "Preview again"} disabled={working} onClick={() => void store.preview()} />
       </div>
 
+      {s.status === "working" && s.decoded === undefined && s.progress !== undefined && (
+        <div className="cs-forge__preparing" data-ctl="forge.preparing" role="status">
+          <p className="cs-conn__note">{`Preparing the take… (step ${s.progress.step} of ${s.progress.of}) ${s.progress.text}.`}</p>
+          <progress max={s.progress.of} value={s.progress.step} aria-label="Preparing the take" data-ctl="forge.progress" />
+        </div>
+      )}
       {s.status === "error" && (
         <div className="cs-banner cs-banner--error" role="alert" data-ctl="forge.error">
           {s.message}

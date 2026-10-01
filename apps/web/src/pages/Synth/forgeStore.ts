@@ -33,9 +33,11 @@ export type ForgeState = {
   picks: Picks;
   chunks: Chunk[];
   notice: string | undefined;
+  /** While the take is being made ready: which of the three steps (the server bends it, the page fetches it, the page reads it), in words. */
+  progress: { step: number; of: number; text: string } | undefined;
 };
 
-const initial = (): ForgeState => ({ source: undefined, recipe: [], status: "idle", message: undefined, previewUrl: undefined, decoded: undefined, division: "1/16", start: 0, picks: freshPicks(), chunks: [], notice: undefined });
+const initial = (): ForgeState => ({ source: undefined, recipe: [], status: "idle", message: undefined, previewUrl: undefined, decoded: undefined, division: "1/16", start: 0, picks: freshPicks(), chunks: [], notice: undefined, progress: undefined });
 
 /** Decode a WAV into what the Forge needs: samples (kept as they are), a waveform, the transients. */
 export function decode(bytes: Uint8Array): Decoded {
@@ -85,15 +87,20 @@ export function createForge(deps: ForgeDeps, seed: Partial<ForgeState> = {}): Fo
     preview: async () => {
       const s = get();
       if (s.source === undefined) return;
-      set({ status: "working", message: undefined });
+      set({ status: "working", message: undefined, progress: { step: 1, of: 3, text: s.recipe.length === 0 ? "The server is converting the take" : "The server is bending the take" } });
       try {
         const r = await deps.process({ source: s.source.id, recipe: s.recipe, save: false });
         if (r.url === undefined) throw new Error("The server did not return a preview.");
+        set({ progress: { step: 2, of: 3, text: "Fetching the processed take" } });
         const bytes = await deps.bytes({ url: r.url });
         if (bytes === undefined) throw new Error("The preview could not be read. Preview again.");
+        set({ progress: { step: 3, of: 3, text: "Reading it to draw the waveform" } });
+        // Let the page paint that line before the (synchronous) decode of a long take.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
         const decoded = decode(bytes);
-        set({ status: "idle", previewUrl: r.url, decoded, start: clampStart(get().start, win(), decoded.seconds), picks: freshPicks() });
+        set({ status: "idle", progress: undefined, previewUrl: r.url, decoded, start: clampStart(get().start, win(), decoded.seconds), picks: freshPicks() });
       } catch (e) {
+        set({ progress: undefined });
         fail(e);
       }
     },

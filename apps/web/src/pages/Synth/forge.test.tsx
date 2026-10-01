@@ -1,11 +1,15 @@
+/// <reference types="node" />
 // The Forge: the window maths (ms from the tempo, fractions, nudges, seeded random with Back), the onset detector on a synthetic click train, the window's
 // fades, the grab request, the chunk strip, what a chunk becomes (a new track in one envelope, a track's sample, a Sound, a pad), and the view as markup.
 // Nothing spends and no real take is needed: a generated WAV stands in for the processed take.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Sound, applyEnvelope, type Command } from "@creation-studio/synth";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
-  DIVISIONS, backPick, chunkData, chunkSoundDraft, chunkTitle, clampStart, detectOnsets, fractions, freshPicks, grabBody, newTrackCommands, nearestOnset, nudgeKey, padCommand, randomPick, replaceSampleCommand, rootLine, seededUnit, startFromMs, windowLabel, windowMs, windowSeconds, windowSlice, type Chunk,
+  DIVISIONS, backPick, displayPeaks, wavePath, chunkData, chunkSoundDraft, chunkTitle, clampStart, detectOnsets, fractions, freshPicks, grabBody, newTrackCommands, nearestOnset, nudgeKey, padCommand, randomPick, replaceSampleCommand, rootLine, seededUnit, startFromMs, windowLabel, windowMs, windowSeconds, windowSlice, type Chunk,
 } from "./forge.ts";
 import { createForge, decode, type ForgeDeps } from "./forgeStore.ts";
 import { ForgeContent } from "./parts/ForgeView.tsx";
@@ -400,5 +404,69 @@ describe("the Forge as markup", () => {
     const m = html({ source, status: "error", message: "The preview could not be read. Preview again." });
     expect(tag(m, "forge.error")).toContain('role="alert"');
     expect(m).toContain("Preview again.");
+  });
+});
+
+describe("the waveform draws once the peaks exist, and says what it is doing until then", () => {
+  const tag = (m: string, ctl: string) => {
+    const at = m.indexOf(`data-ctl="${ctl}"`);
+    if (at < 0) throw new Error(`no element with data-ctl="${ctl}"`);
+    return m.slice(m.lastIndexOf("<", at), m.indexOf(">", at) + 1);
+  };
+  const html2 = (seed: Parameters<typeof createForge>[1]) => renderToStaticMarkup(<ForgeContent store={createForge(fake().deps, seed)} />);
+  const dec = { channels: [sine(1)], rate: 48000, seconds: 1, peaks: Array.from({ length: 240 }, (_, i) => 0.1 + (i % 7) / 100), onsets: [] };
+  const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "synth.css"), "utf8");
+  it("scales a quiet take so its shape shows, keeps a hairline for a flat one, and calls a silent take silent", () => {
+    const quiet = displayPeaks([0.01, 0.02, 0.005]);
+    expect(Math.max(...quiet.peaks)).toBe(1);
+    expect(quiet.silent).toBe(false);
+    const flat = displayPeaks([0, 0, 0]);
+    expect(flat.silent).toBe(true);
+    expect(flat.peaks.every((p) => p === 0.02)).toBe(true);
+    expect(displayPeaks([]).silent).toBe(true);
+    expect(wavePath([0, 1])).toBe("M0,30.00 V30.00 M1,0.00 V60.00");
+  });
+  it("draws a stroked path of one stroke per peak inside a box that has a size (the box was empty when nothing styled it)", () => {
+    const m = html2({ source, decoded: dec });
+    const d = /data-ctl="forge.waveform"[^>]*>\s*<path d="([^"]+)" stroke="var\(--cs-alu\)"/.exec(m);
+    expect(d).not.toBeNull();
+    expect(d![1]!.match(/M/g)).toHaveLength(240);
+    expect(m).not.toContain("forge.silent");
+    const flat = (s: string) => s.replace(/\s+/g, " ").replace(/\s*([{}:;,])\s*/g, "$1");
+    const sheet = flat(css);
+    expect(sheet).toMatch(/\.cs-forge__wave\{[^}]*height:\d+px/);
+    expect(sheet).toMatch(/\.cs-forge__svg\{[^}]*width:100%;height:100%/);
+    expect(sheet).toMatch(/\.cs-forge__win\{[^}]*position:absolute/);
+  });
+  it("says a silent take is silent", () => {
+    expect(html2({ source, decoded: { ...dec, peaks: Array(240).fill(0) } })).toContain("This take is silent.");
+  });
+  it("shows 'Preparing the take' with the step and a progress bar while it is made, and nothing of the sort once there is a waveform", () => {
+    const m = html2({ source, status: "working", progress: { step: 2, of: 3, text: "Fetching the processed take" } });
+    expect(m).toMatch(/data-ctl="forge.preparing"[^>]*role="status"/);
+    expect(m).toContain("Preparing the take… (step 2 of 3) Fetching the processed take.");
+    expect(tag(m, "forge.progress")).toContain('value="2"');
+    expect(tag(m, "forge.progress")).toContain('max="3"');
+    expect(m).not.toContain("forge.wave");
+    expect(html2({ source, status: "working", decoded: dec, progress: { step: 3, of: 3, text: "x" } })).not.toContain("forge.preparing");
+  });
+  it("walks the three steps in order while the preview is made, then clears them", async () => {
+    const seen: string[] = [];
+    const f = fake();
+    const s = createForge(f.deps);
+    s.subscribe((st) => st.progress !== undefined && seen.push(`${st.progress.step}/${st.progress.of}`));
+    s.open(source);
+    await s.preview();
+    expect([...new Set(seen)]).toEqual(["1/3", "2/3", "3/3"]);
+    expect(s.getState().progress).toBeUndefined();
+    expect(s.getState().decoded).toBeDefined();
+    const failing = createForge({ ...f.deps, bytes: async () => undefined });
+    failing.open(source);
+    await failing.preview();
+    expect(failing.getState().progress).toBeUndefined();
+    expect(failing.getState().status).toBe("error");
+  });
+  it("the source player reads the length from the file (metadata), so it does not sit at 0:00", () => {
+    expect(tag(html2({ source }), "forge.source.audio")).toContain('preload="metadata"');
   });
 });
