@@ -28,7 +28,8 @@ const RESCAN_AFTER_MS = 60_000;
 
 export type PackFile = { path: string; name: string; dir: string; bytes: number; ext: string; type: PackType | null; tag: string; claims: NameClaims; claim: string | null; seconds: number | null };
 type Stored = { id: string; name: string; root: string; added: string };
-type Index = { at: number; files: PackFile[]; midi: number };
+export type MidiFile = { path: string; name: string; bytes: number };
+type Index = { at: number; files: PackFile[]; midi: number; midiFiles: MidiFile[] };
 
 export const packRoutes = new Hono();
 
@@ -61,7 +62,7 @@ export function cleanRelative(rel: string): string[] | undefined {
 }
 
 /** The real path of a file in a pack, or an error sentence. The real path must be inside the pack's real folder (a symlink out is refused) and a file with an audio extension. */
-export function resolveInPack(root: string, rel: string): { file: string } | { error: string; status: 400 | 403 | 404 } {
+export function resolveInPack(root: string, rel: string, kind: "audio" | "midi" = "audio"): { file: string } | { error: string; status: 400 | 403 | 404 } {
   const parts = cleanRelative(rel);
   if (parts === undefined) return { error: "That path is not allowed.", status: 400 };
   const joined = path.join(root, ...parts);
@@ -73,7 +74,7 @@ export function resolveInPack(root: string, rel: string): { file: string } | { e
   }
   if (!isInside(real, root)) return { error: "That file is outside the pack.", status: 403 };
   const ext = path.extname(real).toLowerCase();
-  if (!(AUDIO_EXTENSIONS as readonly string[]).includes(ext)) return { error: "That is not an audio file.", status: 400 };
+  if (kind === "midi" ? ext !== ".mid" && ext !== ".midi" : !(AUDIO_EXTENSIONS as readonly string[]).includes(ext)) return { error: kind === "midi" ? "That is not a MIDI file." : "That is not an audio file.", status: 400 };
   try {
     if (!fs.statSync(real).isFile()) return { error: "That is not a file.", status: 400 };
   } catch {
@@ -107,9 +108,10 @@ const packId = (name: string, root: string) => `${slug(name)}-${crypto.createHas
 const indexes = new Map<string, Index>();
 
 /** Walk a pack's folder: every audio file (by relative path), and a count of MIDI files. Symlinks are not followed. Dot files and folders are skipped. */
-export function scanPack(root: string): { files: PackFile[]; midi: number } {
+export function scanPack(root: string): { files: PackFile[]; midi: number; midiFiles: MidiFile[] } {
   const files: PackFile[] = [];
   let midi = 0;
+  const midiFiles: MidiFile[] = [];
   const walk = (dir: string, rel: string[], depth: number) => {
     if (depth > MAX_DEPTH || files.length >= MAX_FILES) return;
     let entries: fs.Dirent[];
@@ -129,6 +131,11 @@ export function scanPack(root: string): { files: PackFile[]; midi: number } {
       const ext = path.extname(e.name).toLowerCase();
       if (ext === ".mid" || ext === ".midi") {
         midi += 1;
+        try {
+          midiFiles.push({ path: next.join("/"), name: e.name, bytes: fs.statSync(path.join(dir, e.name)).size });
+        } catch {
+          /* gone while scanning */
+        }
         continue;
       }
       if (!(AUDIO_EXTENSIONS as readonly string[]).includes(ext)) continue;
@@ -146,14 +153,15 @@ export function scanPack(root: string): { files: PackFile[]; midi: number } {
   };
   walk(root, [], 0);
   files.sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true, sensitivity: "base" }));
-  return { files, midi };
+  midiFiles.sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true, sensitivity: "base" }));
+  return { files, midi, midiFiles };
 }
 
 function indexOf(p: Stored): Index {
   const hit = indexes.get(p.id);
   if (hit !== undefined && Date.now() - hit.at < RESCAN_AFTER_MS) return hit;
-  const { files, midi } = scanPack(p.root);
-  const fresh = { at: Date.now(), files, midi };
+  const { files, midi, midiFiles } = scanPack(p.root);
+  const fresh = { at: Date.now(), files, midi, midiFiles };
   indexes.set(p.id, fresh);
   return fresh;
 }
@@ -163,14 +171,18 @@ export function wavSeconds(file: string): number | null {
   try {
     const fd = fs.openSync(file, "r");
     try {
-      const buf = Buffer.alloc(4096);
-      const n = fs.readSync(fd, buf, 0, buf.length, 0);
-      if (n < 44 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") return null;
+      // The chunks are WALKED by their sizes with small reads, so a big metadata chunk (LIST, bext, iXML, a picture) before the audio does not hide the length;
+      // a data size that runs past the end of the file is cut to the file.
+      const total = fs.fstatSync(fd).size;
+      const head = Buffer.alloc(12);
+      if (fs.readSync(fd, head, 0, 12, 0) < 12 || head.toString("ascii", 0, 4) !== "RIFF" || head.toString("ascii", 8, 12) !== "WAVE") return null;
       let byteRate = 0;
-      for (let at = 12; at + 8 <= n; ) {
-        const id = buf.toString("ascii", at, at + 4), size = buf.readUInt32LE(at + 4);
-        if (id === "fmt " && at + 20 <= n) byteRate = buf.readUInt32LE(at + 16);
-        if (id === "data") return byteRate > 0 ? Math.round((Math.min(size, fs.fstatSync(fd).size - at - 8) / byteRate) * 1000) / 1000 : null;
+      const h = Buffer.alloc(8), fmt = Buffer.alloc(16);
+      for (let at = 12, guard = 0; at + 8 <= total && guard < 256; guard++) {
+        if (fs.readSync(fd, h, 0, 8, at) < 8) return null;
+        const id = h.toString("ascii", 0, 4), size = h.readUInt32LE(4);
+        if (id === "fmt " && size >= 16 && fs.readSync(fd, fmt, 0, 16, at + 8) === 16) byteRate = fmt.readUInt32LE(8);
+        if (id === "data") return byteRate > 0 ? Math.round((Math.min(size, total - at - 8) / byteRate) * 1000) / 1000 : null;
         at += 8 + size + (size % 2);
       }
       return null;
@@ -248,16 +260,16 @@ packRoutes.delete("/:id", (c) => {
   return c.json({ ok: true });
 });
 
-const Page = z.object({ dir: z.string().max(512).optional(), type: z.string().max(20).optional(), q: z.string().max(80).optional(), offset: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(200).default(50) });
+const Page = z.object({ dir: z.string().max(512).optional(), under: z.string().max(512).optional(), type: z.string().max(20).optional(), q: z.string().max(80).optional(), offset: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(200).default(50) });
 
-/** A page of a pack's files, filtered by folder (`dir`, exact), type, and words of the name. */
+/** A page of a pack's files, filtered by folder (`dir` exactly, or `under`: that folder and everything below it), type, and words of the name. */
 packRoutes.get("/:id/files", (c) => {
   const p = find(c.req.param("id"));
   if (p === undefined) return c.json({ error: "There is no such pack." }, 404);
   const q = Page.parse(c.req.query());
   const words = (q.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   const idx = indexOf(p);
-  const all = idx.files.filter((f) => (q.dir === undefined || f.dir === q.dir) && (q.type === undefined || f.type === q.type) && words.every((w) => f.name.toLowerCase().includes(w)));
+  const all = idx.files.filter((f) => (q.dir === undefined || f.dir === q.dir) && (q.under === undefined || f.dir === q.under || f.dir.startsWith(`${q.under}/`)) && (q.type === undefined || f.type === q.type) && words.every((w) => f.name.toLowerCase().includes(w)));
   const files = all.slice(q.offset, q.offset + q.limit).map((f) => {
     if (f.seconds === null && f.ext === ".wav") {
       const real = resolveInPack(p.root, f.path);
@@ -291,6 +303,27 @@ packRoutes.get("/:id/file", (c) => {
   const headers: Record<string, string> = { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": String(end - start + 1), "Cache-Control": "private, max-age=60" };
   if (status === 206) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
   return new Response(fs.createReadStream(r.file, { start, end }) as never, { status, headers });
+});
+
+/** The size a MIDI pattern may be (a drum pattern is a few hundred bytes): the page parses it, so a big file is refused rather than sent. */
+export const MAX_MIDI_BYTES = 1024 * 1024;
+
+/** The MIDI files in a pack (the hat patterns of a drum pack), for the drum roll's "Load a pattern from a pack". */
+packRoutes.get("/:id/midi", (c) => {
+  const p = find(c.req.param("id"));
+  if (p === undefined) return c.json({ error: "There is no such pack." }, 404);
+  return c.json({ files: indexOf(p).midiFiles });
+});
+
+/** One MIDI file's bytes (`.mid` only, up to 1 MB, the same path guard as the audio): a read, nothing is changed. */
+packRoutes.get("/:id/midi/file", (c) => {
+  const p = find(c.req.param("id"));
+  if (p === undefined) return c.json({ error: "There is no such pack." }, 404);
+  const r = resolveInPack(p.root, c.req.query("path") ?? "", "midi");
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  const size = fs.statSync(r.file).size;
+  if (size > MAX_MIDI_BYTES) return c.json({ error: `That MIDI file is ${Math.round(size / 1024)} KB, over the ${MAX_MIDI_BYTES / 1024} KB a pattern may be.` }, 413);
+  return new Response(fs.readFileSync(r.file), { headers: { "Content-Type": "audio/midi", "Content-Length": String(size), "Cache-Control": "private, max-age=60" } });
 });
 
 const UseBody = z.object({ path: z.string().min(1).max(1024) });

@@ -6,7 +6,7 @@ import { padsOf, padParam, starterPads } from "./drumkit.ts";
 import { PackPanelView, type PackPanelProps } from "./parts/PackPanel.tsx";
 import { PickerView, type PickerViewProps } from "./parts/SamplePicker.tsx";
 import {
-  DEFAULT_PACK_PATH, addPack, dirLabel, displayName, fetchPackFiles, fetchPacks, fillFromPackCommand, forgetPack, packFileUrl, packFillPlan, padSampleOfPack, rowFacts, sizeText, takePackFile,
+  DEFAULT_PACK_PATH, addPack, dirLabel, groupFolders, displayName, fetchPackFiles, fetchPackMidi, packMidiUrl, fetchPacks, fillFromPackCommand, forgetPack, packFileUrl, packFillPlan, padSampleOfPack, rowFacts, sizeText, takePackFile,
   type PackFile, type PackSummary,
 } from "./packs.ts";
 import { TABS, libraryRows, padSampleFor, type LibraryAsset } from "./picker.ts";
@@ -54,12 +54,18 @@ describe("the calls to /api/packs", () => {
   });
   it("asks for a page with the folder, type, words and paging in the query, and leaves empty ones out", async () => {
     const a = fake({ total: 0, offset: 0, limit: 50, files: [] });
-    await fetchPackFiles("p1", { dir: "808/MONO 808", q: "a#", offset: 50, limit: 50 }, a.f);
-    expect(a.calls[0]!.url).toBe("/api/packs/p1/files?dir=808%2FMONO+808&q=a%23&offset=50&limit=50");
+    await fetchPackFiles("p1", { under: "808/MONO 808", q: "a#", offset: 50, limit: 50 }, a.f);
+    expect(a.calls[0]!.url).toBe("/api/packs/p1/files?under=808%2FMONO+808&q=a%23&offset=50&limit=50");
     await fetchPackFiles("p1", {}, a.f);
     expect(a.calls[1]!.url).toBe("/api/packs/p1/files");
     await fetchPackFiles("p1", { type: "kick", q: "" }, a.f);
     expect(a.calls[2]!.url).toBe("/api/packs/p1/files?type=kick");
+  });
+  it("lists a pack's MIDI files, and says where one's bytes come from (a read)", async () => {
+    const a = fake({ files: [{ path: "HAT PATTERNS/pattern 1.mid", name: "pattern 1.mid", bytes: 300 }] });
+    expect((await fetchPackMidi("p1", a.f)).files).toHaveLength(1);
+    expect(a.calls[0]!.url).toBe("/api/packs/p1/midi");
+    expect(packMidiUrl("p1", "HAT PATTERNS/pattern 1.mid")).toBe("/api/packs/p1/midi/file?path=HAT%20PATTERNS%2Fpattern%201.mid");
   });
   it("a preview URL is a GET that only reads, with the path encoded", () => {
     expect(packFileUrl("p1", "808/MONO 808/a b.wav")).toBe("/api/packs/p1/file?path=808%2FMONO%20808%2Fa%20b.wav");
@@ -146,10 +152,10 @@ describe("Fill the kit from a pack", () => {
 describe("the Packs tab", () => {
   const pack: PackSummary = {
     id: "ali3n-kit-1234abcd", name: "ALI3N KIT", path: "/storage/emulated/0/Download/ALI3N KIT", added: "2026-10-01", files: 928, bytes: 737 * 1048576, midi: 29,
-    folders: [{ dir: "808/MONO 808", files: 40, type: null, tag: "808" }, { dir: "FOLEY", files: 365, type: null, tag: "foley" }, { dir: "KICKS", files: 60, type: "kick", tag: "kicks" }],
+    folders: [{ dir: "808/MONO 808", files: 20, type: null, tag: "808" }, { dir: "808/STEREO 808", files: 20, type: null, tag: "808" }, { dir: "FOLEY/Doors", files: 100, type: null, tag: "foley" }, { dir: "FOLEY/Steps", files: 265, type: null, tag: "foley" }, { dir: "KICKS", files: 60, type: "kick", tag: "kicks" }],
   };
   const base: PackPanelProps = {
-    pad: 3, state: "ready", packs: [pack], roots: ["/root"], packId: pack.id, onPack: () => undefined, dir: undefined, onDir: () => undefined, query: "", onQuery: () => undefined,
+    pad: 3, state: "ready", packs: [pack], roots: ["/root"], packId: pack.id, onPack: () => undefined, top: undefined, onTop: () => undefined, sub: undefined, onSub: () => undefined, query: "", onQuery: () => undefined,
     page: undefined, loadingPage: false, onMore: () => undefined, playing: undefined, onPlay: () => undefined, onUse: () => undefined, onForge: () => undefined, busyPath: undefined,
     addPath: DEFAULT_PACK_PATH, onAddPath: () => undefined, onAdd: () => undefined, adding: false, onForget: () => undefined, confirmForget: false,
     plan: packFillPlan(POOLS, 0), onShuffle: () => undefined, onFill: () => undefined, filling: false, onSave: () => undefined,
@@ -178,13 +184,43 @@ describe("the Packs tab", () => {
     expect(tagOf(m, `picker.pack.pick.${pack.id}`)).toContain('aria-pressed="true"');
     expect(m).toContain("928 samples");
     expect(m).toContain("29 MIDI patterns (for the drum roll, later)");
-    expect(m).toContain("808 / MONO 808 (40)");
+    expect(m).toContain("808 (40)");
     expect(m).toContain("FOLEY (365)");
     expect(m).toContain("KICKS (60)");
+    expect(has(m, "picker.pack.top.3")).toBe(true);
+    expect(has(m, "picker.pack.top.4")).toBe(false); // five folders, three keys: grouped by top folder
+    expect(has(m, "picker.pack.subs")).toBe(false); // the second row waits for a top folder
+  });
+  it("a top folder with sub-folders shows them as a second row with 'All of ...'; one without shows its files directly", () => {
+    const m = html(<PackPanelView {...base} top="FOLEY" page={page(3, 365)} />);
+    expect(tagOf(m, "picker.pack.sub.all")).toContain('aria-pressed="true"');
+    expect(m).toContain("All of FOLEY (365)");
+    expect(m).toContain("Doors (100)");
+    expect(m).toContain("Steps (265)");
+    const picked = html(<PackPanelView {...base} top="FOLEY" sub="FOLEY/Steps" page={page(3, 265)} />);
+    expect(tagOf(picked, "picker.pack.sub.2")).toContain('aria-pressed="true"');
+    expect(tagOf(picked, "picker.pack.sub.all")).toContain('aria-pressed="false"');
+    const kicks = html(<PackPanelView {...base} top="KICKS" page={page(3, 60)} />);
+    expect(has(kicks, "picker.pack.subs")).toBe(false);
+    expect(has(kicks, "picker.pack.files")).toBe(true);
+  });
+  it("73 folders of a 17-folder pack are 17 keys, with their totals, and the sub-folder labels drop their top", () => {
+    const tops = Array.from({ length: 17 }, (_, i) => `TOP${String(i + 1).padStart(2, "0")}`);
+    const folders = tops.flatMap((t, i) => (i === 3 ? Array.from({ length: 50 }, (_, k) => ({ dir: `${t}/sub ${k + 1}`, files: 7, type: null, tag: "top" })) : i === 4 ? Array.from({ length: 13 }, (_, k) => ({ dir: `${t}/m ${k + 1}`, files: 3, type: null, tag: "top" })) : [{ dir: t, files: 10, type: null, tag: "top" }]));
+    expect(folders.length).toBe(15 + 50 + 13);
+    const g = groupFolders(folders);
+    expect(g).toHaveLength(17);
+    expect(g[3]).toMatchObject({ top: "TOP04", files: 350 });
+    expect(g[3]!.subs).toHaveLength(50);
+    expect(g[3]!.subs[0]!.label).toBe("sub 1");
+    expect(g[3]!.subs[9]!.label).toBe("sub 10"); // natural order
+    expect(g[0]!.subs).toEqual([]);
+    expect(groupFolders([{ dir: "A/B/C", files: 2, type: null, tag: "a" }])[0]!.subs[0]!.label).toBe("B / C");
+    expect(groupFolders([{ dir: "A", files: 1, type: null, tag: "a" }, { dir: "A/x", files: 2, type: null, tag: "a" }])[0]).toMatchObject({ files: 3 }); // files directly in A count in its total
   });
   it("a folder opened lists its files: name, length, size, the claim as a claim, a Use key for the pad and a Forge key", () => {
-    const m = html(<PackPanelView {...base} dir="FOLEY" page={page(3, 365)} />);
-    expect(tagOf(m, "picker.pack.dir.2")).toContain('aria-pressed="true"');
+    const m = html(<PackPanelView {...base} top="FOLEY" page={page(3, 365)} />);
+    expect(tagOf(m, "picker.pack.top.2")).toContain('aria-pressed="true"');
     expect(m).toMatch(/data-ctl="picker.pack.name.1"[^>]*>FOLEY 1</);
     expect(m).toMatch(/data-ctl="picker.pack.facts.1"[^>]*>1.50 s · 4 KB · name says: 140 BPM, A# Phrygian</);
     expect(m).not.toMatch(/measured|detected/i);
@@ -194,18 +230,18 @@ describe("the Packs tab", () => {
     expect(tagOf(m, "picker.pack.play.1")).toContain('aria-label="Play FOLEY 1"');
   });
   it("a long folder is paged: Show more with how many are left, gone when all are shown", () => {
-    expect(html(<PackPanelView {...base} dir="FOLEY" page={page(50, 365)} />)).toContain("Show more (315 left)");
-    expect(has(html(<PackPanelView {...base} dir="FOLEY" page={page(3, 3)} />), "picker.pack.more")).toBe(false);
+    expect(html(<PackPanelView {...base} top="FOLEY" page={page(50, 365)} />)).toContain("Show more (315 left)");
+    expect(has(html(<PackPanelView {...base} top="FOLEY" page={page(3, 3)} />), "picker.pack.more")).toBe(false);
   });
   it("the file being copied shows Working and its keys are off; the playing one shows Stop", () => {
-    const m = html(<PackPanelView {...base} dir="FOLEY" page={page(2)} busyPath={page(2).files[0]!.path} playing={`pack:${page(2).files[1]!.path}`} />);
+    const m = html(<PackPanelView {...base} top="FOLEY" page={page(2)} busyPath={page(2).files[0]!.path} playing={`pack:${page(2).files[1]!.path}`} />);
     expect(m).toContain("Working…");
     expect(tagOf(m, "picker.pack.use.1")).toContain("disabled");
     expect(tagOf(m, "picker.pack.play.2")).toContain('aria-label="Stop FOLEY 2"');
   });
   it("an empty folder or search says so, in words", () => {
-    expect(html(<PackPanelView {...base} dir="FOLEY" page={{ total: 0, offset: 0, limit: 50, files: [] }} />)).toContain("Nothing in this folder.");
-    expect(html(<PackPanelView {...base} dir="FOLEY" query="zzz" page={{ total: 0, offset: 0, limit: 50, files: [] }} />)).toContain('No samples match &quot;zzz&quot;.');
+    expect(html(<PackPanelView {...base} top="FOLEY" page={{ total: 0, offset: 0, limit: 50, files: [] }} />)).toContain("Nothing in this folder.");
+    expect(html(<PackPanelView {...base} top="FOLEY" query="zzz" page={{ total: 0, offset: 0, limit: 50, files: [] }} />)).toContain('No samples match &quot;zzz&quot;.');
   });
   it("Fill the kit previews each pad before the press, says which types have no folder, and counts the pads", () => {
     const m = html(<PackPanelView {...base} plan={packFillPlan({ snare: POOLS.snare, "hat-closed": POOLS["hat-closed"] }, 0)} />);

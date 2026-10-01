@@ -11,7 +11,7 @@ import { forgetSample, ensureSample } from "../samples.ts";
 import { OfflineError, saveKit } from "../samplesApi.ts";
 import { synthStore } from "../store.ts";
 import {
-  DEFAULT_PACK_PATH, addPack, dirLabel, displayName, fetchPackFiles, fetchPacks, fillFromPackCommand, forgetPack, packFileUrl, packFillPlan, padSampleOfPack, rowFacts, sizeText, takePackFile,
+  DEFAULT_PACK_PATH, addPack, dirLabel, displayName, fetchPackFiles, fetchPacks, groupFolders, fillFromPackCommand, forgetPack, packFileUrl, packFillPlan, padSampleOfPack, rowFacts, sizeText, takePackFile,
   type PackFile, type PackFillItem, type PackPage, type PackSummary,
 } from "../packs.ts";
 import { setPadsCommand } from "../chopkit.ts";
@@ -27,8 +27,11 @@ export type PackPanelProps = {
   roots: string[];
   packId: string | undefined;
   onPack: (id: string) => void;
-  dir: string | undefined;
-  onDir: (dir: string) => void;
+  /** The top folder opened, and a sub-folder of it (undefined: all of the top). */
+  top: string | undefined;
+  onTop: (top: string) => void;
+  sub: string | undefined;
+  onSub: (sub: string | undefined) => void;
   query: string;
   onQuery: (q: string) => void;
   page: PackPage | undefined;
@@ -63,7 +66,7 @@ function FileRow({ f, n, pad, playing, busy, onPlay, onUse, onForge }: { f: Pack
           {displayName(f.name)}
         </span>
         <span className="cs-srow__meta" data-ctl={`picker.pack.facts.${n}`}>
-          {rowFacts(f).join(" · ")}
+          {[f.dir.includes("/") ? f.dir.split("/").slice(1).join(" / ") : "", ...rowFacts(f)].filter((x) => x !== "").join(" · ")}
         </span>
       </div>
       <span className="cs-chip" data-ctl={`picker.pack.tag.${n}`}>
@@ -80,6 +83,8 @@ function FileRow({ f, n, pad, playing, busy, onPlay, onUse, onForge }: { f: Pack
 export function PackPanelView(p: PackPanelProps) {
   const pack = p.packs.find((x) => x.id === p.packId);
   const filled = (p.plan ?? []).filter((i) => i.file !== undefined).length;
+  const tops = useMemo(() => (pack === undefined ? [] : groupFolders(pack.folders)), [pack]);
+  const openTop = tops.find((t) => t.top === p.top);
   return (
     <div className="cs-picker cs-packs" data-ctl="picker.packs">
       {p.state === "loading" && (
@@ -164,12 +169,20 @@ export function PackPanelView(p: PackPanelProps) {
           </section>
 
           <div className="cs-seg cs-seg--wrap" role="group" aria-label="Folders in the pack" data-ctl="picker.pack.dirs">
-            {pack.folders.map((d, i) => (
-              <Key key={d.dir} ctl={`picker.pack.dir.${i + 1}`} toggle on={d.dir === p.dir} label={`${dirLabel(d.dir)} (${d.files})`} ariaLabel={`Open the folder ${dirLabel(d.dir)}, ${d.files} samples`} onClick={() => p.onDir(d.dir)} />
+            {tops.map((d, i) => (
+              <Key key={d.top} ctl={`picker.pack.top.${i + 1}`} toggle on={d.top === p.top} label={`${dirLabel(d.top)} (${d.files})`} ariaLabel={`Open the folder ${dirLabel(d.top)}, ${d.files} samples${d.subs.length > 0 ? `, ${d.subs.length} folders inside` : ""}`} onClick={() => p.onTop(d.top)} />
             ))}
           </div>
+          {openTop !== undefined && openTop.subs.length > 0 && (
+            <div className="cs-seg cs-seg--wrap" role="group" aria-label={`Folders in ${openTop.top}`} data-ctl="picker.pack.subs">
+              <Key ctl="picker.pack.sub.all" toggle on={p.sub === undefined} label={`All of ${openTop.top} (${openTop.files})`} ariaLabel={`All ${openTop.files} samples of ${openTop.top}`} onClick={() => p.onSub(undefined)} />
+              {openTop.subs.map((s, i) => (
+                <Key key={s.dir} ctl={`picker.pack.sub.${i + 1}`} toggle on={s.dir === p.sub} label={`${s.label} (${s.files})`} ariaLabel={`Open ${s.label}, ${s.files} samples`} onClick={() => p.onSub(s.dir)} />
+              ))}
+            </div>
+          )}
 
-          {p.dir !== undefined && (
+          {p.top !== undefined && (
             <>
               <input className="cs-entry__input cs-picker__search" data-ctl="picker.pack.q" type="search" value={p.query} placeholder="Search this folder" aria-label="Search this folder" onChange={(e) => p.onQuery(e.target.value)} />
               {p.page === undefined || p.loadingPage ? (
@@ -209,7 +222,10 @@ export function PackTab({ open, channelId, pad, onClose, play, playing, onForge 
   const [packs, setPacks] = useState<PackSummary[]>([]);
   const [roots, setRoots] = useState<string[]>([]);
   const [packId, setPackId] = useState<string | undefined>(undefined);
-  const [dir, setDir] = useState<string | undefined>(undefined);
+  const [top, setTop] = useState<string | undefined>(undefined);
+  const [sub, setSub] = useState<string | undefined>(undefined);
+  /** The folder the files and the search cover: the sub-folder, else the whole top folder. */
+  const under = sub ?? top;
   const [query, setQuery] = useState("");
   const [page, setPage] = useState<PackPage | undefined>(undefined);
   const [loadingPage, setLoadingPage] = useState(false);
@@ -249,7 +265,8 @@ export function PackTab({ open, channelId, pad, onClose, play, playing, onForge 
 
   // A pack picked: its folders are shown, and the fill plan's pools are read (the files of each type, up to 200).
   useEffect(() => {
-    setDir(undefined);
+    setTop(undefined);
+    setSub(undefined);
     setPage(undefined);
     setQuery("");
     setPools(undefined);
@@ -268,22 +285,22 @@ export function PackTab({ open, channelId, pad, onClose, play, playing, onForge 
 
   // A folder picked, or searched: its first page.
   useEffect(() => {
-    if (packId === undefined || dir === undefined) return;
+    if (packId === undefined || under === undefined) return;
     const mine = ++seq.current;
     setLoadingPage(true);
     const t = window.setTimeout(() => {
-      fetchPackFiles(packId, { dir, q: query, limit: PAGE })
+      fetchPackFiles(packId, { under, q: query, limit: PAGE })
         .then((r) => mine === seq.current && setPage(r))
         .catch((e: unknown) => mine === seq.current && fail(e))
         .finally(() => mine === seq.current && setLoadingPage(false));
     }, query === "" ? 0 : 250);
     return () => window.clearTimeout(t);
-  }, [packId, dir, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [packId, under, query]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const more = () => {
-    if (packId === undefined || dir === undefined || page === undefined) return;
+    if (packId === undefined || under === undefined || page === undefined) return;
     setLoadingPage(true);
-    fetchPackFiles(packId, { dir, q: query, offset: page.files.length, limit: PAGE })
+    fetchPackFiles(packId, { under, q: query, offset: page.files.length, limit: PAGE })
       .then((r) => setPage((cur) => (cur === undefined ? r : { ...r, files: [...cur.files, ...r.files] })))
       .catch(fail)
       .finally(() => setLoadingPage(false));
@@ -400,8 +417,13 @@ export function PackTab({ open, channelId, pad, onClose, play, playing, onForge 
       roots={roots}
       packId={packId}
       onPack={setPackId}
-      dir={dir}
-      onDir={setDir}
+      top={top}
+      sub={sub}
+      onTop={(t) => {
+        setTop(t);
+        setSub(undefined);
+      }}
+      onSub={setSub}
       query={query}
       onQuery={setQuery}
       page={page}

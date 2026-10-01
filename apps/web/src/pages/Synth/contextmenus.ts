@@ -228,6 +228,22 @@ export function rowMenu(o: { channelId: string; onRename: () => void; onDelete: 
 }
 
 /**
+ * A drum roll step's sheet (a long press on a step): Accent on or off, Velocity (a sub-list), Fill every 2, 4 or 8 steps from this one (a sub-list), and Delete. An
+ * off step has nothing to accent or soften, so those two say so instead of doing nothing. Each runs through a callback that makes ONE change.
+ */
+export function stepMenu(o: { state: "off" | "on" | "accent"; velocity: number | undefined; onAccent: (on: boolean) => void; onVelocity: (v: number) => void; onFill: (every: number) => void; onDelete: () => void }): CtxItem[] {
+  const off = o.state === "off";
+  const why = off ? "Switch the step on first" : undefined;
+  const levels: [string, number][] = [["Soft, 30 %", 0.3], ["Medium, 55 %", 0.55], ["Normal, 80 %", 0.8], ["Hard, 100 %", 1]];
+  return [
+    { id: "accent", label: "Accent", hint: "Plays harder", pressed: o.state === "accent", disabled: off, reason: why, onSelect: () => o.onAccent(o.state !== "accent") },
+    { id: "velocity", label: "Velocity", hint: o.velocity === undefined ? undefined : `now ${Math.round(o.velocity * 100)} %`, disabled: off, reason: why, children: levels.map(([label, v]) => ({ id: `vel${Math.round(v * 100)}`, label, pressed: o.velocity !== undefined && Math.abs(o.velocity - v) < 0.02, onSelect: () => o.onVelocity(v) })) },
+    { id: "fill", label: "Fill every…", hint: "From this step to the end of the pattern", children: [2, 4, 8].map((n) => ({ id: `fill${n}`, label: `Every ${n} steps`, onSelect: () => o.onFill(n) })) },
+    { id: "delete", label: "Delete step", danger: true, disabled: off, reason: why, hint: "Undo brings it back", onSelect: o.onDelete },
+  ];
+}
+
+/**
  * A note's menu (a long press on it in the Roll): Slide and Accent switch on or off for the note, or for every selected note when it is one of them, and Delete
  * removes it (or them). Each runs through `onFlag` and `onDelete`, which make ONE change. "Add to the selection" is the tap alternative to Shift.
  */

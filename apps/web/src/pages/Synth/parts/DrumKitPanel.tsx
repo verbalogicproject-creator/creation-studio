@@ -12,6 +12,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { liveParam, pressNote, releaseNote, retryMissingSamples, setTouched, useAudio } from "../audio.ts";
 import { useArm } from "./LiveLamp.tsx";
+import { DrumRoll } from "./DrumRoll.tsx";
+import { setDroll, useDroll } from "../drollui.ts";
 import { IconBack } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
@@ -106,6 +108,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
   const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
   const song = useSynth((s) => s.song);
   const selected = useDrums((s) => s.selected);
+  const view = useDroll((s) => s.view);
   const missing = useMissingSamples();
   const info = useSamples((s) => s.info);
   const [lit, setLit] = useState<number | undefined>(undefined);
@@ -172,6 +175,15 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
         <span className="cs-panel__ch">Drum Kit · {PAD_COUNT} pads</span>
         <SoundChip channelId={channelId} moduleId="drumkit" />
       </div>
+      <div className="cs-seg cs-drums__views" role="group" aria-label="Drums view" data-ctl="drums.view">
+        <Key ctl="drums.view.pads" toggle on={view === "pads"} label="Pads" ariaLabel="Pads: play and set up the eight pads" onClick={() => setDroll({ view: "pads" })} />
+        <Key ctl="drums.view.roll" toggle on={view === "roll"} label="Roll" ariaLabel="Roll: write the drums as steps on a grid" onClick={() => setDroll({ view: "roll" })} />
+      </div>
+      {view === "roll" ? (
+        <div className="cs-panel__body" data-ctl="drums.rollbody">
+          <DrumRoll onSelectPad={selectPad} onPadMenu={(n) => { selectPad(n); setMenuPad(n); }} />
+        </div>
+      ) : (
       <div className="cs-panel__body" data-ctl="drums.body">
         {audio !== "ready" && (
           <p className="cs-fx__none" data-ctl="drums.audio">
@@ -243,6 +255,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
           )}
         </section>
       </div>
+      )}
       <ContextSheet
         open={menuPad !== undefined}
         onClose={() => setMenuPad(undefined)}

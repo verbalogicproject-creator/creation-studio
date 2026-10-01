@@ -562,6 +562,40 @@
 .cs-kits { display: grid; gap: 8px; }
 .cs-packs { gap: 10px; }
 .cs-pfile .cs-chip { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+
+/* The piano roll's always-visible row: the Tools key and the tool keys (the rest folds). */
+.cs-roll__bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+
+/* ---------- the drum roll ---------- */
+
+.cs-drums__views { margin: 0 8px 8px; }
+.cs-droll { display: grid; gap: 8px; min-width: 0; max-width: 100%; }
+.cs-droll--empty { justify-items: start; }
+.cs-droll__bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.cs-droll__sum { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--cs-text-dim); }
+.cs-droll__pager { display: flex; align-items: center; gap: 4px; }
+.cs-droll__pagelabel { min-width: 74px; text-align: center; font-size: 12px; font-weight: 800; }
+.cs-droll__tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; padding: 8px; background: var(--cs-slate-lift); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-plate); }
+.cs-droll__acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.cs-droll__rowname { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cs-text-dim); }
+.cs-droll__stage { display: flex; align-items: flex-start; min-width: 0; overflow: hidden; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-plate); }
+.cs-droll__names { flex: none; border-right: 1px solid var(--cs-seam); }
+.cs-droll__row { display: flex; align-items: stretch; border-bottom: 1px solid var(--cs-seam); }
+.cs-droll__row.is-selected { box-shadow: inset 3px 0 0 var(--cs-amber); }
+.cs-droll__name { flex: 1 1 auto; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; background: transparent; color: var(--cs-text); border: 0; font-size: 12px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.cs-droll__row.is-muted .cs-droll__name { color: var(--cs-text-dim); text-decoration: line-through; }
+.cs-droll__mute { flex: none; width: 32px; background: var(--cs-slate-lift); color: var(--cs-text-dim); border: 0; border-left: 1px solid var(--cs-seam); font-size: 12px; font-weight: 900; cursor: pointer; }
+.cs-droll__mute.is-on { background: var(--cs-cap-yellow); color: var(--cs-ink); }
+.cs-droll__grid { flex: none; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.cs-droll__bg { fill: var(--cs-slate); stroke: var(--cs-seam); stroke-width: 1; }
+.cs-droll__cell.is-shade .cs-droll__bg { fill: var(--cs-slate-lift); }
+.cs-droll__cell.is-beat .cs-droll__bg { stroke: var(--cs-alu-dim); stroke-opacity: 0.55; }
+.cs-droll__hit { fill: var(--cs-amber); stroke: var(--cs-ink); stroke-width: 1.5; }
+.cs-droll__cell.is-accent .cs-droll__hit { fill: var(--cs-cap-red); stroke-width: 2.5; }
+.cs-droll__cell.is-muted .cs-droll__hit { fill-opacity: 0.35; }
+.cs-droll__acc { fill: var(--cs-ink); }
+.cs-droll__selrow { fill: none; stroke: var(--cs-amber); stroke-opacity: 0.5; stroke-width: 1.5; pointer-events: none; }
+.cs-droll__playhead { stroke: var(--cs-amber); stroke-width: 2; pointer-events: none; }
 .cs-mini-wave { background: var(--cs-well); border-radius: 3px; stroke: var(--cs-amber); stroke-width: 1.4; }
 
 /* ---------- magic sheet ---------- */
