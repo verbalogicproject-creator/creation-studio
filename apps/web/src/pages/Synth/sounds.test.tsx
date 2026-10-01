@@ -20,7 +20,7 @@ import { parseDescriptor, setModuleFacts } from "./modules.ts";
 import { SoundContent, SoundChip } from "./parts/SoundSheet.tsx";
 import { createSynthStore } from "./store.ts";
 import {
-  chipLabel, deleteUserSound, editUserSound, filterSounds, isSound, loadSoundCommands, loadSounds, matchSound, midiName, previewNote, rootCommand, saveUserSound, setOpenOnPresets, shouldOpenOnPresets, soundFromChannel, tagsOf, trackCables, useSounds, usePresetPrefs,
+  cablesOfSound, chipLabel, deleteUserSound, editUserSound, filterSounds, isSound, loadSoundCommands, loadSounds, matchSound, midiName, previewNote, rootCommand, saveUserSound, setOpenOnPresets, shouldOpenOnPresets, soundFromChannel, tagsOf, trackCables, useSounds, usePresetPrefs,
 } from "./sounds.ts";
 import { duplicateTrackCommand } from "./tracks.ts";
 import { psyTemplate } from "./template.ts";
@@ -183,13 +183,16 @@ describe("Sounds carry cables", () => {
     expect(trackCables(s, "bass", true).map((c) => c.target.kind)).toEqual(["instrument", "insert", "macro"]);
     expect(trackCables(s, "bass", false).map((c) => c.target.kind)).toEqual(["instrument", "macro"]);
   });
-  it("Save puts them in the Sound's macros in the schema's own form", () => {
+  it("Save puts them in Sound.connections as whole rows (the macros keep their names and values, with no targets); without effects the insert cable stays out", () => {
     const d = soundFromChannel(cabled(), "bass", { name: "Cabled", withEffects: true })!;
     expect(d.macros).toHaveLength(4);
-    expect(d.macros![0]!.targets).toEqual([{ target: { node: "inst", param: "cutoff" }, min: 200, max: 3000, curve: "linear", mode: "set", depth: 1, invert: true }]);
-    expect(d.macros![1]!.targets.map((x) => x.target)).toEqual([{ node: "eq", param: "high_gain" }, { node: "macro", param: "m3" }]);
+    expect(d.macros!.every((m) => m.targets.length === 0)).toBe(true);
+    expect(d.connections!.map((c) => [c.source.kind === "macro" ? c.source.ref : "", c.target.kind])).toEqual([["m1", "instrument"], ["m2", "insert"], ["m2", "macro"]]);
+    expect(d.connections![0]).toMatchObject({ target: { kind: "instrument", param: "cutoff" }, min: 200, max: 3000, mode: "set", invert: true, on: true });
     const plain = soundFromChannel(cabled(), "bass", { name: "Cabled", withEffects: false })!;
-    expect(plain.macros![1]!.targets.map((x) => x.target)).toEqual([{ node: "macro", param: "m3" }]);
+    expect(plain.connections!.map((c) => c.target.kind)).toEqual(["instrument", "macro"]);
+    expect(soundFromChannel(t, "bass", { name: "None", withEffects: true })!.connections).toBeUndefined();
+    expect(Sound.safeParse({ ...d, id: "x", created: "now" }).success).toBe(true);
   });
   it("Load adds them as fresh rows on the new track in the SAME envelope as apply_sound, and undo takes both back", () => {
     const base = cabled();
@@ -213,6 +216,30 @@ describe("Sounds carry cables", () => {
     expect(now.song.connections.filter((c) => c.source.kind === "macro" && c.source.channel === "bass")).toHaveLength(base.connections.filter((c) => c.source.kind === "macro" && c.source.channel === "bass").length);
     now.undo();
     expect(s.getState().song.connections).toEqual(two.connections);
+  });
+  it("a Sound saved in the old form (the cables as macro targets) still loads: the same rows, on whichever track it is loaded", () => {
+    const old = Sound.parse({
+      id: "user-old-000001", name: "Old", module: { id: "psybass", version: "0.3.0" }, params: { cutoff: 300 }, origin: "user", created: "x",
+      macros: [1, 2, 3, 4].map((i) => ({ id: `m${i}`, name: `Macro ${i}`, value: 0, targets: i === 1 ? [{ target: { node: "inst", param: "cutoff" }, min: 200, max: 3000, curve: "linear", mode: "set", depth: 1, invert: true }] : i === 2 ? [{ target: { node: "macro", param: "m3" }, min: 0, max: 1, curve: "linear", mode: "add", depth: 1, invert: false }] : [] })),
+    });
+    expect(cablesOfSound(old, "bass-copy").map((c) => [c.source, c.target])).toEqual([[{ kind: "macro", channel: "bass-copy", ref: "m1" }, { kind: "instrument", channel: "bass-copy", param: "cutoff" }], [{ kind: "macro", channel: "bass-copy", ref: "m2" }, { kind: "macro", channel: "bass-copy", ref: "m3" }]]);
+    const two = apply(t, duplicateTrackCommand(t, "bass")!).song;
+    const s = createSynthStore(two);
+    expect(s.getState().edit("Load", loadSoundCommands(two, "bass-copy", old)!)).toBe(true);
+    expect(s.getState().song.connections.map((c) => c.target.kind)).toEqual(["instrument", "macro"]);
+    expect(s.getState().song.connections[0]).toMatchObject({ min: 200, max: 3000, mode: "set", invert: true });
+    expect(s.getState().undoStack).toHaveLength(1);
+  });
+  it("a Sound with both forms uses connections only (the targets are not added twice), and its cables are pointed at the track it is loaded on, not the one it was saved from", () => {
+    const base = cabled();
+    const d = soundFromChannel(base, "bass", { name: "Both", withEffects: false })!;
+    const both = Sound.parse({ ...d, macros: d.macros!.map((m, i) => ({ ...m, targets: i === 0 ? [{ target: { node: "inst", param: "reso" }, min: 0, max: 1, curve: "linear", mode: "add", depth: 1, invert: false }] : [] })), id: "user-both-000001", origin: "user", created: "x" });
+    expect(cablesOfSound(both, "kick").map((c) => (c.target.kind === "instrument" ? c.target.param : c.target.kind))).toEqual(["cutoff", "macro"]);
+    expect(cablesOfSound(both, "kick").every((c) => c.source.kind === "macro" && c.source.channel === "kick")).toBe(true);
+    const s = createSynthStore(t);
+    s.getState().edit("Load", loadSoundCommands(t, "kick", both)!);
+    expect(s.getState().song.connections.every((c) => c.source.kind === "macro" && c.source.channel === "kick")).toBe(true);
+    expect(s.getState().song.connections).toHaveLength(2);
   });
   it("loading a Sound with macros replaces the cables the old sound had on that track; one without leaves them", () => {
     const base = cabled();
