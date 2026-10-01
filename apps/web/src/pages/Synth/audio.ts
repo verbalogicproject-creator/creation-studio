@@ -518,6 +518,25 @@ export function sampleMeter(source: MeterSource): { left: number; right: number 
   return { value: transport.meter(id) };
 }
 
+let armWanted: string | undefined;
+let armSent: { transport: Transport; channel: string } | undefined;
+
+/**
+ * Tell the engine a track is about to be played by hand (the piano roll opened on it), so notes sound with less delay. The engine's live path
+ * (`transport.arm(channel)`) is Worker A's; where the transport has no such method this does nothing, and the note still sounds, about 200 ms late.
+ * The wish is remembered, so a roll opened before the audio started arms its track once the engine is there.
+ */
+export function armChannel(channelId: string): void {
+  armWanted = channelId;
+  if (transport === undefined || (armSent?.transport === transport && armSent.channel === channelId)) return;
+  try {
+    (transport as unknown as { arm?: (channel: string) => void }).arm?.(channelId);
+    armSent = { transport, channel: channelId };
+  } catch {
+    /* an engine without the live path */
+  }
+}
+
 /**
  * Play a note on a channel's instrument now (a pad tapped): starts the audio first if it has not started (call
  * it from the tap itself, Chrome only starts sound inside one), then sends a note-on. Heard after the buffer,
@@ -528,6 +547,7 @@ export async function auditionNote(channelId: string, note: number, velocity = 1
     if (!(await startAudio())) return false;
   }
   void ctx?.resume().catch(() => undefined);
+  if (armWanted !== undefined) armChannel(armWanted);
   const ok = transport?.noteOn(channelId, note, velocity) ?? false;
   // A note that is let go again after `holdMs` (the Sound sheet's "play a note").
   if (ok && holdMs !== undefined) setTimeout(() => void transport?.noteOff(channelId, note), holdMs);
