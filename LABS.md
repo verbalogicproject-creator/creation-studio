@@ -373,3 +373,14 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **Per-voice and unit-wide cables compose:** velocity and pitch rows on a voiced Faust instrument's own parameter are per voice, like note-clock shapes; a meter or shape row on the same target adds to every voice; a knob move keeps the per-voice offsets. Native instruments stay unit-wide.
 - Each fix has a test that fails without it.
 
+## 43. The polish list (task B10, 2026-10-01)
+
+- **The nav at 360 px:** the seven views scroll sideways inside the nav with edge shadows and Sing is pinned outside the scroller; every key stays at 44 px. (The design assumed 412 px; the user's phone is 360.)
+- **Modulators have a screen:** Macros → Add → LFO, Follower or Random asks for a track and adds the node; a strip above the grid shows a tile per modulator with a live trace; its panel is built from the descriptor; "Cables…" opens the cable sheet with the modulator as the source. A `modulator` tile type on the grid is still wanted in the schema.
+- **The Forge's empty waveform was missing CSS** (classes written, no styles, so the path had no stroke and the box no size), and its player read 0:00 because it did not preload metadata. Both fixed, with a "Preparing the take…" state. The headless check had flagged it; no test had.
+- **"Play a note" auditions the row's Sound** by sending its values as live parameters and restoring the track's own after 200 ms; a Sound with its own sample says "Load to hear".
+- **Rings and "What moves this?"** now cover effect parameters, sends, volume, pan, returns and the master.
+- **Sounds save cables in `Sound.connections`**; the old form still loads.
+- **Missing samples** come from the engine's list, with Retry (which restarts the engine today: a re-request call on the transport is wanted).
+- Also: display names instead of module ids, a note-value stepper in place of eleven wrapping keys, the duck reading "3.0 dB down", pad mute robust but still page-side (a `padN/mute` parameter is wanted).
+
