@@ -75,7 +75,7 @@ export type EngineEvent = { frame: number; key: string; midi?: number[]; param?:
 
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
-type Voice = { note: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
+type Voice = { note: number; /** MIDI velocity (1..127) of the note the voice plays, for the patch bay's per-voice rows. */ vel: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
 /** `retrig` counts slides and wraps here (a module's slider range is 0 to RETRIG_WRAP - 1; f32 counts exactly far beyond it). */
 const RETRIG_WRAP = 1000000;
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
@@ -173,7 +173,7 @@ export class EngineCore {
     for (const { u, code, dsps, ptr } of layout) {
       const fu: FaustUnit = {
         kind: u.kind, key: u.key, type: u.type, dsps, idx: paramIndex(code.meta), meta: code.meta, unit: u,
-        voices: dsps.map(() => ({ note: -1, gate: false, on: 0, gen: 0, asleep: true, quiet: 0 })),
+        voices: dsps.map(() => ({ note: -1, vel: 0, gate: false, on: 0, gen: 0, asleep: true, quiet: 0 })),
         ins: ptr, outs: ptr + 8 * 4,
       };
       for (const dsp of dsps) this.fx[u.type]!.init(dsp, sampleRate);
@@ -242,6 +242,25 @@ export class EngineCore {
     for (const e of events) this.insert({ ...e, seq: this.seq++ });
   }
 
+  /**
+   * The song's audio placements changed while playing (an audio block moved, resized, muted or deleted), no rebuild. `events` are the
+   * `audio` events of the NEW song from the render cursor `frame` on (`audioEvents`): those that already cover `frame` reconcile the
+   * sounding voices (the old ones fade out over 5 ms, a new one starts mid-way); the later ones replace the audio events the old song
+   * queued. Notes and parameters in the queue are untouched.
+   */
+  replaceAudio(events: EngineEvent[], frame: number) {
+    if (this.audios.size === 0) return;
+    this.queue = this.queue.slice(this.head).filter((q) => !(q.audio && this.audios.has(q.key)));
+    this.head = 0;
+    const future: EngineEvent[] = [];
+    for (const [key, st] of this.audios) {
+      const mine = events.filter((e) => e.key === key && e.audio);
+      st.player.reconcile(mine.filter((e) => e.audio!.startFrame <= frame && e.audio!.endFrame > frame).map((e) => e.audio!), frame);
+      for (const e of mine) if (e.audio!.startFrame > frame) future.push(e);
+    }
+    this.push(future);
+  }
+
   /** Events still waiting, in the order they will apply (for tests and diagnostics). */
   pending(): { frame: number; key: string; retrigger: boolean }[] {
     return this.queue.slice(this.head).map((q) => ({ frame: q.frame, key: q.key, retrigger: !!q.retrigger }));
@@ -286,6 +305,8 @@ export class EngineCore {
       const frames = ev.rampFrames ?? (ev.param === "duck" ? 0 : SMOOTH_FRAMES);
       if (frames <= 0) Object.assign(r, { value: target, target, step: 0, left: 0 });
       else Object.assign(r, { target, step: (target - r.value) / frames, left: frames });
+      // A fader moved by an ordinary event: the sends that follow it (post-fader) are set again with its new base.
+      if (this.bay && !ev.bay && ev.param === "gainDb") for (const o of this.bay.dependents(ev.key, ev.param)) this.applyBay(o, frame);
       return;
     }
     const au = this.audios.get(ev.key);
@@ -315,7 +336,13 @@ export class EngineCore {
     }
     const u = this.faust.get(ev.key);
     if (!u) return;
-    if (ev.param) return ev.value === undefined ? undefined : this.setFaustParam(u, ev.param, ev.value);
+    if (ev.param) {
+      if (ev.value === undefined) return;
+      this.setFaustParam(u, ev.param, ev.value);
+      // A knob or a song edit on a parameter that has per-voice rows: the awake voices keep their own offsets.
+      if (this.bay && !ev.bay) { const vt = this.bay.voiceTargets.find((x) => x.key === u.key && x.param === ev.param); if (vt) this.setVoiceTarget(vt, frame); }
+      return;
+    }
     const x = this.fx[u.type]!;
     if (ev.retrigger) {
       const s = u.voices[ev.retrigger.voice]!;
@@ -358,7 +385,7 @@ export class EngineCore {
     if (u.idx.song_time !== undefined) x.setParamValue(dsp, u.idx.song_time, frame / this.sampleRate);
     this.bayNote(u.key, note, vel, frame, u, dsp);
     const wasGated = s.gate;
-    Object.assign(s, { note, gate: true, on: frame, gen: s.gen + 1, asleep: false, quiet: 0 });
+    Object.assign(s, { note, vel, gate: true, on: frame, gen: s.gen + 1, asleep: false, quiet: 0 });
     if (wasGated) {
       x.setParamValue(dsp, u.idx.gate!, 0);
       this.insert({ frame: frame + 1, key: u.key, seq, retrigger: { voice: v, gen: s.gen } });
@@ -382,6 +409,7 @@ export class EngineCore {
     // tempo-locked envelope timer without a gate edge. Modules without it are untouched.
     if (u.idx.retrig !== undefined) x.setParamValue(dsp, u.idx.retrig, (x.getParamValue(dsp, u.idx.retrig) + 1) % RETRIG_WRAP);
     u.voices[pick]!.note = note;
+    u.voices[pick]!.vel = vel;
     return true;
   }
 
@@ -427,18 +455,22 @@ export class EngineCore {
   private tickBay(frame: number) {
     this.bayStarted = true;
     for (const o of this.bay!.tick(this.baySink, frame)) this.applyBay(o, frame);
-    // Shapes on a note clock into the instrument's own parameters: every sounding voice runs its own clock since its note-on.
-    for (const vt of this.bay!.voiceTargets) {
-      const u = this.faust.get(vt.key), i = u?.idx[vt.param];
-      if (!u || u.kind !== "instrument" || i === undefined) continue;
-      const x = this.fx[u.type]!;
-      u.voices.forEach((s, v) => {
-        if (s.asleep) return;
-        const value = this.bay!.voiceOut(vt.id, s.on, frame);
-        if (value !== undefined) x.setParamValue(u.dsps[v]!, i, value);
-      });
-    }
+    // Rows that run per voice (a shape on a note clock, the instrument's own note velocity or pitch) into its own parameters:
+    // every awake voice gets base + the unit-wide rows + its own rows.
+    for (const vt of this.bay!.voiceTargets) this.setVoiceTarget(vt, frame);
     for (const s of this.strips.values()) s.blk = 0;
+  }
+
+  /** Give every awake voice of the instrument its own value of a parameter that has per-voice rows. */
+  private setVoiceTarget(vt: { id: string; key: string; param: string }, frame: number) {
+    const u = this.faust.get(vt.key), i = u?.idx[vt.param];
+    if (!u || u.kind !== "instrument" || i === undefined) return;
+    const x = this.fx[u.type]!;
+    u.voices.forEach((s, v) => {
+      if (s.asleep) return;
+      const value = this.bay!.voiceOut(vt.id, { on: s.on, note: s.note, vel: s.vel }, frame);
+      if (value !== undefined) x.setParamValue(u.dsps[v]!, i, value);
+    });
   }
 
   private renderBlock(start: number, len: number) {

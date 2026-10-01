@@ -40,7 +40,12 @@ export type AudioPlay = {
   fadeOut: boolean;
 };
 
-type Voice = { p: AudioPlay; data: SampleData; from: number; fadeIn: boolean; lo: number; hi: number; ratio: number; done: boolean };
+/** `cut`: the engine frame from which the voice fades out over FADE_MS (its placement was moved, resized, muted or deleted). */
+type Voice = { p: AudioPlay; data: SampleData; from: number; fadeIn: boolean; lo: number; hi: number; ratio: number; done: boolean; cut?: number };
+
+const samePlay = (a: AudioPlay, b: AudioPlay) =>
+  a.id === b.id && a.asset === b.asset && a.startFrame === b.startFrame && a.endFrame === b.endFrame && a.src0 === b.src0 && a.rate === b.rate &&
+  a.srcIn === b.srcIn && a.srcOut === b.srcOut && a.loop === b.loop && a.fadeIn === b.fadeIn && a.fadeOut === b.fadeOut;
 
 export class AudioPlayer {
   private voices: Voice[] = [];
@@ -54,7 +59,7 @@ export class AudioPlayer {
 
   /** Start a placement at engine frame `frame`. Ignored when it is already playing, is over, or its asset is not loaded. */
   play(p: AudioPlay, frame: number): void {
-    if (frame >= p.endFrame || this.voices.some((v) => v.p.id === p.id)) return;
+    if (frame >= p.endFrame || this.voices.some((v) => v.cut === undefined && v.p.id === p.id)) return;
     const data = this.samples?.[p.asset];
     if (!data || data.channels.length === 0) return;
     const len = data.channels[0]!.length, dr = data.rate;
@@ -64,6 +69,21 @@ export class AudioPlayer {
   }
 
   panic(): void { this.voices.length = 0; }
+
+  /**
+   * The song changed under the playing voices: `keep` is what the new song places over engine frame `frame` (every placement that
+   * covers it). A sounding voice that is not among them, or whose placement differs (moved, resized, other rate or fades), fades
+   * out over 5 ms from `frame`; a placement of `keep` without a voice starts now, mid-way, with its fade-in. A voice that matches
+   * is left alone, so an edit that does not touch audio changes nothing.
+   */
+  reconcile(keep: AudioPlay[], frame: number): void {
+    for (const v of this.voices) {
+      if (v.cut !== undefined) continue;
+      const k = keep.find((p) => p.id === v.p.id);
+      if (!k || !samePlay(k, v.p)) v.cut = frame;
+    }
+    for (const p of keep) this.play(p, frame);
+  }
 
   /** Add engine frames [first, first + (next - pos)) of every voice into the buffers at `oL + k`, `oR + k`, k in [pos, next). */
   render(f32: Float32Array, oL: number, oR: number, pos: number, next: number, first: number): void {
@@ -87,11 +107,12 @@ export class AudioPlayer {
         let g = 1;
         if (v.fadeIn) { const d = fr - v.from; if (d < F) g *= (d + 1) / (F + 1); }
         if (p.fadeOut) { const d = p.endFrame - 1 - fr; if (d < F) g *= (d + 1) / (F + 1); }
+        if (v.cut !== undefined && fr >= v.cut) { const d = v.cut + F - fr; if (d <= 0) { v.done = true; break; } g *= d / (F + 1); }
         const yl = hermite(ch0[i0]!, ch0[i1]!, ch0[i2]!, ch0[i3]!, f);
         f32[oL + k] += yl * g;
         f32[oR + k] += (stereo ? hermite(ch1[i0]!, ch1[i1]!, ch1[i2]!, ch1[i3]!, f) : yl) * g;
       }
-      if (end >= p.endFrame) v.done = true;
+      if (end >= p.endFrame || (v.cut !== undefined && end >= v.cut + F)) v.done = true;
     }
     this.voices = this.voices.filter((v) => !v.done);
   }

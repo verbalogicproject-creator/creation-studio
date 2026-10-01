@@ -81,6 +81,8 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
   const rows: BayRowPlan[] = [];
   const modulators: ModPlan[] = [];
   const targets = new Map<string, BayTargetPlan>();
+  /** Channel faders that a cable moves (target id → channel): their post-fader sends follow. */
+  const faders = new Map<string, Channel>();
   const unitByKey = new Map<string, Unit>();
   for (const u of units) if ("key" in u) unitByKey.set(u.key, u);
   const typeOf = (u: Unit | undefined) => (u && "type" in u ? u.type : undefined);
@@ -141,7 +143,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       const key = t.kind === "instrument" ? channels[t.channel]?.instrument : `${t.owner}/${t.node}`;
       const u = key ? unitByKey.get(key) : undefined;
       const fact = typeOf(u) ? modules.get(typeOf(u)!)?.params?.find((p) => p.name === t.param) : undefined;
-      if (key && u && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min };
+      if (key && u && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min, ...(u.kind === "instrument" ? { voices: true } : {}) };
     } else if (t.kind === "strip") {
       const chan = channelOf(t.owner);
       if (t.param === "sendLevel") {
@@ -150,6 +152,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
         if (chan && send && send.on !== false && unitByKey.has(key)) { const offset = send.pre ? 0 : chan.volDb; target = { id: `${key}\0gainDb`, key, param: "gainDb", spec: { kind: "strip", param: "sendLevel" }, offset, initial: send.levelDb }; }
       } else {
         const key = `${t.owner}/strip`, u = unitByKey.get(key);
+        if (u && u.kind === "strip" && t.param === "volDb" && chan) faders.set(`${key}\0gainDb`, chan);
         if (u && u.kind === "strip") target = { id: `${key}\0${t.param === "volDb" ? "gainDb" : "pan"}`, key, param: t.param === "volDb" ? "gainDb" : "pan", spec: { kind: "strip", param: t.param }, offset: 0, initial: (t.param === "volDb" ? u.gainDb : u.pan) ?? 0 };
       }
     }
@@ -157,6 +160,16 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     if (!targets.has(target.id)) targets.set(target.id, target);
     const conv: Converter = { min: c.min, max: c.max, curve: c.curve, mode: c.mode, depth: c.depth, invert: c.invert };
     rows.push({ id: c.id, source, target: target.id, c: conv, smoothMs: c.smoothMs, on: c.on && !muted });
+  }
+  // A cable on a channel's fader carries into its post-fader sends (their gain is `level + fader`): each such send, unless it is
+  // off, follows the fader's modulation. Pre-fader sends ignore the fader and are left alone.
+  for (const [fader, chan] of faders) {
+    for (const send of chan.sends) {
+      const key = `${chan.id}/send/${send.bus}`, id = `${key}\0gainDb`;
+      if (send.pre || send.on === false || !unitByKey.has(key)) continue;
+      const own = targets.get(id) ?? { id, key, param: "gainDb", spec: { kind: "strip" as const, param: "sendLevel" as const }, offset: chan.volDb, initial: send.levelDb };
+      targets.set(id, { ...own, follow: fader });
+    }
   }
   if (rows.length === 0 && modulators.length === 0 && shapePlans.size === 0) return undefined;
   return { targets: [...targets.values()], rows, ...(modulators.length ? { modulators } : {}), ...(shapePlans.size ? { shapes: [...shapePlans.values()] } : {}), song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
@@ -339,7 +352,7 @@ export function structureKey(c: Compiled): string {
     latency: c.latency,
     // The patch bay's wiring: which rows exist, from where to where. Their converters are values (`bayChanged`).
     bay: c.program.bay?.rows.map((r) => [r.id, r.source, r.target]),
-    bayTargets: c.program.bay?.targets.map((t) => [t.id, t.spec]),
+    bayTargets: c.program.bay?.targets.map((t) => [t.id, t.spec, t.follow, t.voices]),
     // The modulators: which nodes, of what type, wired to which instrument and strip, with which seed (their parameters are values).
     bayMods: c.program.bay?.modulators?.map((m) => [m.key, m.type, m.instrument, m.strip, m.seed]),
     // The shapes: which layer axes exist, on which instrument (their points, length, mode and start are values).

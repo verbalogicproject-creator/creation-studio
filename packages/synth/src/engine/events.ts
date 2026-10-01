@@ -103,7 +103,7 @@ export function shiftEvent(e: EngineEvent, by: number): EngineEvent {
  * already under way when the window begins (a seek, a loop wrap, a rebuilt engine) starts in the middle. A later window
  * repeats the event and the player ignores it while the placement plays. See audioplayer.ts.
  */
-function audioEvents(song: Song, compiled: Compiled, from: number, to: number, sampleRate: number, unrolled: Unrolled): EngineEvent[] {
+export function audioEvents(song: Song, compiled: Compiled, from: number, to: number, sampleRate: number, unrolled: Unrolled): EngineEvent[] {
   const regions = unrolled.audio.filter((r) => compiled.channels[r.channel]?.audio);
   if (regions.length === 0) return [];
   const frame = (beat: number) => Math.round(secondsAt(song.tempo, beat) * sampleRate);

@@ -401,3 +401,46 @@ describe("A-startup: sample batches before the player has primed", () => {
     expect(Atomics.load(v.flags, FLAG.EPOCH)).toBe(epoch + 1);
   });
 });
+
+describe("keys.missingSamples: what the engine could not get (A10)", () => {
+  const make = (song: Song, samples?: Record<string, SampleData>) => {
+    const infos = installedModules(), v = views(createShared(65536));
+    return new RenderAhead(v, { song, modules: loadModules(infos.keys()), infos, sampleRate: SR, chunk: 512, ...(samples ? { samples } : {}) });
+  };
+  it("the pads of a Drum Kit with no samples are listed (sorted), and gone once the samples are added", () => {
+    const song = drumSong(), ra = make(song);
+    expect(ra.keys.missingSamples).toEqual([...starterPads].sort());
+    expect(ra.addSamples(loadSamples(starterPads.slice(0, 3)), 0)).toBe(true);
+    expect(ra.keys.missingSamples).toEqual(starterPads.slice(3).sort());
+    ra.addSamples(loadSamples(starterPads.slice(3)), 0);
+    expect(ra.keys.missingSamples).toEqual([]);
+  });
+  it("a sample that arrived but is empty counts as missing; so does an id that was never delivered after another one came", () => {
+    const ra = make(drumSong(), loadSamples(starterPads));
+    expect(ra.keys.missingSamples).toEqual([]);
+    const ra2 = make(drumSong(), { ...loadSamples(starterPads), [starterPads[2]!]: { rate: SR, channels: [] }, [starterPads[5]!]: { rate: SR, channels: [new Float32Array(0)] } });
+    expect(ra2.keys.missingSamples).toEqual([starterPads[2]!, starterPads[5]!].sort());
+    ra2.addSamples({ [starterPads[2]!]: sineSample(200, 0.2), [starterPads[5]!]: sineSample(300, 0.2) }, 0);
+    expect(ra2.keys.missingSamples).toEqual([]);
+  });
+  it("a song edit that names another pad sample updates the list; a pad the song no longer uses is not listed", () => {
+    const ra = make(drumSong(), loadSamples(starterPads));
+    const other = drumSong({ channels: drumSong().channels.map((c) => (c.id === "drums" ? { ...c, instrument: { nodes: [{ ...drumNode(), state: { params: {}, data: { pads: [pad("rim"), { asset: { id: "lib:new-take", provider: "library" } }] } } }] } } : c)) });
+    ra.setSong(other, false, 0);
+    expect(ra.keys.missingSamples).toEqual(["lib:new-take"]);
+    expect(ra.addSamples({ "lib:new-take": sineSample(150, 0.2) }, 0)).toBe(true);
+    expect(ra.keys.missingSamples).toEqual([]);
+  });
+  it("an audio pattern on an audio channel is listed until its take arrives; a pattern on a missing channel is not", () => {
+    const song = Song.parse({
+      schemaVersion: 1, id: "ap", title: "A", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 120 }],
+      channels: [{ id: "take", name: "Take", kind: "audio" }],
+      patterns: [{ id: "a0", kind: "audio", name: "take", lengthBeats: 8, asset: { id: "lyria:take-1", provider: "lyria" }, srcIn: 0, loop: false, channel: "take" }],
+      lanes: [{ id: "L0", blocks: [{ id: "b0", pattern: "a0", start: 0, length: 8 }] }],
+    });
+    const ra = make(song);
+    expect(ra.keys.missingSamples).toEqual(["lyria:take-1"]);
+    expect(ra.addSamples({ "lyria:take-1": sineSample(220, 0.5) }, 0)).toBe(true);
+    expect(ra.keys.missingSamples).toEqual([]);
+  });
+});
