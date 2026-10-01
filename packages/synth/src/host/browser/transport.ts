@@ -39,7 +39,9 @@ export type TransportOptions = {
 
 export type Keys = { channels: Record<string, { instrument?: string; audio?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
   /** Meter columns of the strips by strip key (left peak; the right peak is the next column), see `stripMeter`. */
-  meters?: { strips: Record<string, number> } };
+  meters?: { strips: Record<string, number> };
+  /** Sample asset ids the song needs and the engine does not have (not delivered, not decoded, or empty), sorted; updated with every `keys` message (after a song edit and after samples arrive). */
+  missingSamples?: string[] };
 
 async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo }> {
   const dir = new URL(`../${type}/`, base);
@@ -119,6 +121,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   return {
     node,
     get keys() { return keys!; },
+    /** The sample asset ids the engine could not get (see `Keys.missingSamples`); empty when all are loaded. */
+    get missingSamples(): string[] { return keys?.missingSamples ?? []; },
     errors,
     play: () => Atomics.store(v.flags, FLAG.PLAYING, 1),
     stop: () => Atomics.store(v.flags, FLAG.PLAYING, 0),

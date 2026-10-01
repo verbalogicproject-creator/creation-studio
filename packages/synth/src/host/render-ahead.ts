@@ -89,9 +89,23 @@ export class RenderAhead {
     return Math.round(secondsAt(this.song.tempo, beat) * this.init.sampleRate);
   }
 
-  /** Compiled channel keys, so the UI knows where to send notes and strip parameters. */
+  /**
+   * Compiled channel keys, so the UI knows where to send notes and strip parameters, and `missingSamples`: the sample asset ids the
+   * compiled program needs (a Drum Kit pad, a Sample Synth's sample, an audio pattern on an audio channel) that the engine does not
+   * have (never delivered, not decoded, or empty), sorted. It changes with `setSong` and `addSamples`; the Worker posts `keys` after both.
+   */
   get keys() {
-    return { channels: this.compiled.channels, buses: this.compiled.buses, master: this.compiled.master, meters: { strips: this.stripCols } };
+    return { channels: this.compiled.channels, buses: this.compiled.buses, master: this.compiled.master, meters: { strips: this.stripCols }, missingSamples: this.missingSamples() };
+  }
+
+  private missingSamples(): string[] {
+    const need = new Set<string>();
+    for (const u of this.compiled.program.units) {
+      if (u.kind === "sampler") for (const id of u.pads) { if (id) need.add(id); }
+      else if (u.kind === "samplesynth" && u.sample) need.add(u.sample);
+    }
+    for (const p of this.song.patterns) if (p.kind === "audio" && this.compiled.channels[p.channel]?.audio) need.add(p.asset.id);
+    return [...need].filter((id) => { const d = this.samples[id]; return !d || d.channels.length === 0 || d.channels[0]!.length === 0; }).sort();
   }
 
   /**
