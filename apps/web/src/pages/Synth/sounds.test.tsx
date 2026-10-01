@@ -353,7 +353,7 @@ describe("the chip and the sheet as markup", () => {
     const none = html(<SoundContent channelId="kick" moduleId="kick" given={{ song: t, list: [rolling] }} />);
     expect(none).toContain("No Sounds for this instrument yet");
     const form = html(<SoundContent channelId="drums" moduleId="drumkit" given={{ song: t, list: [] }} view="save" />);
-    expect(tagOf(form, "sound.save.name")).toContain('value="My drumkit"');
+    expect(tagOf(form, "sound.save.name")).toContain('value="My Drum Kit"');
     expect(form).toContain('data-ctl="sound.save.tags"');
     expect(tagOf(form, "sound.save.include.effects")).toContain('aria-pressed="true"');
     expect(tagOf(form, "sound.save.include.instrument")).toContain('aria-pressed="false"');

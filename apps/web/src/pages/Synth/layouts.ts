@@ -14,8 +14,8 @@
 import { clamp01, logTaper, type ParamSpec, type Taper } from "./controls/logic.ts";
 import type { ModuleFacts, ModuleParam } from "./modules.ts";
 
-/** `steps`: a stepped parameter shown as segmented keys, one per value from the minimum up, with the words in `choices`. */
-export type ControlKind = "knob" | "fader" | "switch" | "entry" | "steps";
+/** `steps`: a stepped parameter shown as segmented keys, one per value from the minimum up, with the words in `choices`. `stepper`: the same for many values (a note value): a minus key, the name, a plus key. */
+export type ControlKind = "knob" | "fader" | "switch" | "entry" | "steps" | "stepper";
 export type TaperKind = "lin" | "log";
 
 export type Item = {
@@ -274,7 +274,7 @@ export const LITESYNTH_LAYOUT: LayoutMap = {
       items: [
         { param: "lfo_shape", label: "Shape", control: "steps", choices: LITE_LFO_SHAPES },
         { param: "lfo_target", label: "Target", control: "steps", choices: LITE_LFO_TARGETS },
-        { param: "lfo_sync", label: "Sync", control: "steps", choices: LITE_LFO_SYNC },
+        { param: "lfo_sync", label: "Sync", control: "stepper", choices: LITE_LFO_SYNC },
         { param: "lfo_rate", label: "Rate" },
         { param: "lfo_amount", label: "Amount", percent: true },
         { param: "lfo_retrig", label: "Retrigger", control: "switch" },

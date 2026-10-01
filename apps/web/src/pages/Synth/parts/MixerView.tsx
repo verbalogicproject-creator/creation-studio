@@ -12,6 +12,7 @@ import { faderMenu } from "../contextmenus.ts";
 import { Fader } from "../controls/Fader.tsx";
 import { formatParam } from "../controls/logic.ts";
 import { Key } from "../controls/Key.tsx";
+import { Stepper } from "../controls/Stepper.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 import { Tape } from "../controls/Tape.tsx";
@@ -79,26 +80,21 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
   );
 }
 
-/** The delay's note value as a row of keys (a stepped selector), one of them on. */
+/** The delay's note value as a stepper (eleven keys wrapped over several lines on a 360 px phone): a minus key, the note value's name, a plus key. */
 function DelaySync({ owner, node }: { owner: string; node: string }) {
   const value = useSynth((s) => paramValue(s.song, { kind: "insert", owner, node, param: "sync" })) ?? 4;
   return (
-    <div className="cs-sync-sel" role="group" aria-label="Delay note value" data-ctl="mixer.delay.sync">
-      {DELAY_SYNC_NAMES.map((name, n) => (
-        <Key
-          key={name}
-          ctl={`mixer.delay.sync.${n}`}
-          toggle
-          on={Math.round(value) === n}
-          label={name}
-          onClick={() => {
-            liveParam({ kind: "insert", owner, node, param: "sync" }, n);
-            const cmd = insertParamsCommand(synthStore.getState().song, { kind: "bus", id: owner }, node, { sync: n });
-            if (cmd !== undefined) synthStore.getState().edit(`Delay ${name}`, [cmd]);
-          }}
-        />
-      ))}
-    </div>
+    <Stepper
+      ctl="mixer.delay.sync"
+      label="Delay note value"
+      names={DELAY_SYNC_NAMES}
+      value={value}
+      onChange={(n) => {
+        liveParam({ kind: "insert", owner, node, param: "sync" }, n);
+        const cmd = insertParamsCommand(synthStore.getState().song, { kind: "bus", id: owner }, node, { sync: n });
+        if (cmd !== undefined) synthStore.getState().edit(`Delay ${DELAY_SYNC_NAMES[n]}`, [cmd]);
+      }}
+    />
   );
 }
 

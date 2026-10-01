@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { liveParam, setTouched } from "../audio.ts";
 import { Fader } from "../controls/Fader.tsx";
 import { Key } from "../controls/Key.tsx";
+import { Stepper } from "../controls/Stepper.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import { formatParam } from "../controls/logic.ts";
 import { NumberEntry, type EntryPreset } from "../controls/NumberEntry.tsx";
@@ -69,6 +70,9 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
       onCommit(next);
     };
     return <Key ctl={ctl} toggle on={on} label={model.label} onClick={flip} />;
+  }
+  if (model.control === "stepper" && model.choices !== undefined) {
+    return <Stepper ctl={ctl} label={model.label} names={model.choices} value={shown} min={model.native.min} onChange={(v) => { onChange(v); onCommit(v); }} />;
   }
   if (model.control === "steps" && model.choices !== undefined) {
     const at = Math.round(shown), base = model.native.min;

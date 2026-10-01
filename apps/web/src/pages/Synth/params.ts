@@ -5,7 +5,7 @@ import type { Channel, Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
 import { MUTE_LEVEL_DB, isPadMuted, splitPadParam } from "./drumkit.ts";
 import { bayApplied, bayOf, type BayEval } from "./bay.ts";
-import { paramDefault } from "./modules.ts";
+import { moduleFacts, paramDefault } from "./modules.ts";
 
 /** Channel volume in dB. The fader ends at +6; the song allows +12 for other tools. */
 export const VOLUME_DB: ParamSpec = { min: -96, max: 6, unit: "dB", default: 0, step: 0.5, fineStep: 0.1, pageStep: 3 };
@@ -18,7 +18,12 @@ export const RACK_PARAMS: Record<string, Record<string, ParamSpec & { label: str
   psybass: { cutoff: { label: "Cutoff", min: 40, max: 8000, unit: "Hz", default: 300 } },
 };
 
-export const INSTRUMENT_LABELS: Record<string, string> = { kick: "Kick", psybass: "Psy Bass" };
+export const INSTRUMENT_LABELS: Record<string, string> = { kick: "Kick", psybass: "Psy Bass", litesynth: "Lite Synth", samplesynth: "Sample Synth", drumkit: "Drum Kit", lfo: "LFO", envfollow: "Envelope Follower", random: "Random" };
+
+/** What a person is shown for a module id: our own name for it, else the descriptor's display name once loaded, else the id with its words apart. Never the bare id where a name exists. */
+export function moduleLabel(id: string): string {
+  return INSTRUMENT_LABELS[id] ?? moduleFacts(id)?.name ?? (id.replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase()) || id);
+}
 
 /** Fader caps, in the order channels take them. */
 export const CAPS = ["red", "yellow", "blue", "white", "green"] as const;
@@ -29,7 +34,7 @@ export const capOf = (index: number): Cap => CAPS[((index % CAPS.length) + CAPS.
 export const headNode = (channel: Channel) => channel.instrument?.nodes[0];
 export const instrumentLabel = (channel: Channel): string => {
   const id = headNode(channel)?.module.id;
-  return id === undefined ? (channel.kind === "audio" ? "Audio" : "Empty") : (INSTRUMENT_LABELS[id] ?? id);
+  return id === undefined ? (channel.kind === "audio" ? "Audio" : "Empty") : moduleLabel(id);
 };
 
 /**

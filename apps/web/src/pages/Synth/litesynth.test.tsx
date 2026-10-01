@@ -60,7 +60,10 @@ describe("the Lite Synth's layout, held to its descriptor", () => {
   });
   it("shows every stepped parameter as segmented keys, with one word for each value", () => {
     const steps = panel.plates.flatMap((p) => p.controls).filter((c) => c.control === "steps");
-    expect(steps.map((c) => c.param).sort()).toEqual(["filter_type", "lfo_shape", "lfo_sync", "lfo_target", "osc1_wave", "osc2_octave", "osc2_wave"]);
+    expect(steps.map((c) => c.param).sort()).toEqual(["filter_type", "lfo_shape", "lfo_target", "osc1_wave", "osc2_octave", "osc2_wave"]);
+    const stepper = panel.plates.flatMap((p) => p.controls).find((c) => c.control === "stepper")!;
+    expect(stepper.param).toBe("lfo_sync");
+    expect(stepper.choices).toHaveLength(11);
     for (const c of steps) expect(c.choices!.length, c.param).toBe(c.native.max - c.native.min + 1);
     expect(LITE_WAVES).toEqual(["Saw", "Pulse", "Triangle", "Sine"]);
     expect(LITE_OCTAVES).toHaveLength(5);
@@ -68,7 +71,16 @@ describe("the Lite Synth's layout, held to its descriptor", () => {
     // Every other stepped parameter of the descriptor is a switch (env_link, sync, lfo_retrig).
     const stepped = facts.parameters.filter((p) => p.step === 1 && p.type === "slider" && !p.hidden && p.max <= 10);
     const switches = panel.plates.flatMap((p) => p.controls).filter((c) => c.control === "switch").map((c) => c.param);
-    for (const p of stepped) if (!steps.some((c) => c.param === p.name)) expect([...switches, "sync"], p.name).toContain(p.name);
+    for (const p of stepped) if (!steps.some((c) => c.param === p.name)) expect([...switches, "sync", "lfo_sync"], p.name).toContain(p.name);
+  });
+  it("shows the LFO's note value as a stepper: one line with the name and a minus and a plus key, not eleven keys", () => {
+    const sync = panel.plates.flatMap((p) => p.controls).find((c) => c.param === "lfo_sync")!;
+    const m = html(<ParamControl channelId="bass" model={sync} cap="red" />);
+    expect(m).toMatch(/data-ctl="panel.bass.lfo_sync.value"[^>]*>Free</);
+    expect(tag(m, "panel.bass.lfo_sync.minus")).toContain("disabled"); // at Free there is nothing before
+    expect(tag(m, "panel.bass.lfo_sync.plus")).not.toContain("disabled");
+    expect(m.match(/<button/g)).toHaveLength(2);
+    expect(m).toContain("−");
   });
   it("collapses the filter envelope while Env link follows the amp envelope", () => {
     const filter = panel.plates.find((p) => p.id === "filter")!;

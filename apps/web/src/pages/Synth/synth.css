@@ -489,8 +489,9 @@
 .cs-strip__body { display: flex; gap: 16px; align-items: flex-start; }
 .cs-strip__side { display: grid; gap: 10px; justify-items: start; min-width: 0; }
 .cs-strip__keys { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-sync-sel { display: flex; flex-wrap: wrap; gap: 6px; }
-.cs-sync-sel .cs-key { flex: 1 1 auto; padding: 8px 8px 0; }
+.cs-stepper { display: grid; gap: 4px; min-width: 0; }
+.cs-stepper__row { display: flex; align-items: center; gap: 8px; }
+.cs-stepper__value { flex: 1 1 0; min-width: 0; min-height: var(--cs-touch); display: flex; align-items: center; justify-content: center; padding: 0 8px; background: var(--cs-well); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); color: var(--cs-text); font-size: 15px; font-weight: 800; text-align: center; }
 
 /* ---------- drum kit ---------- */
 

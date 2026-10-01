@@ -11,6 +11,7 @@ import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { useModules } from "../modules.ts";
+import { moduleLabel } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { deleteUserSound, filterSounds, isSound, loadSoundCommands, loadSounds, markOpened, matchSound, previewNote, saveUserSound, shouldOpenOnPresets, soundFromChannel, tagsOf, chipLabel, usePresetPrefs, useSounds } from "../sounds.ts";
 
@@ -47,7 +48,7 @@ export function SoundChip({ channelId, moduleId }: { channelId: string; moduleId
 
 export function SoundSheet({ open, onClose, channelId, moduleId }: { open: boolean; onClose: () => void; channelId: string; moduleId: string }) {
   return (
-    <Sheet open={open} onClose={onClose} label="Sounds" ctl="sound.sheet" tall title={<><Tape size="m">Sounds</Tape><span className="cs-entry__sub">{moduleId}</span></>}>
+    <Sheet open={open} onClose={onClose} label="Sounds" ctl="sound.sheet" tall title={<><Tape size="m">Sounds</Tape><span className="cs-entry__sub">{moduleLabel(moduleId)}</span></>}>
       <SoundContent channelId={channelId} moduleId={moduleId} onDone={onClose} />
     </Sheet>
   );
@@ -160,7 +161,7 @@ export function SoundContent({ channelId, moduleId, onDone, given, view: startVi
 }
 
 function SaveForm({ channelId, moduleId, song, hasData, onBack, onSaved }: { channelId: string; moduleId: string; song: import("@creation-studio/synth").Song; hasData: boolean; onBack: () => void; onSaved: () => void }) {
-  const [name, setName] = useState(`My ${moduleId === "psybass" ? "bass" : moduleId}`);
+  const [name, setName] = useState(`My ${moduleLabel(moduleId)}`);
   const [tagText, setTagText] = useState("");
   const [effects, setEffects] = useState(true);
   const [problem, setProblem] = useState<string | undefined>(undefined);
