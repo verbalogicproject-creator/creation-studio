@@ -13,6 +13,8 @@ import { Song as SongSchema } from "../../schema/song.ts";
 import { beatAt, songPosition as loopedPosition } from "../../time.ts";
 import { primeFramesFor } from "../ahead.ts";
 import { buildLiveProgram, LIVE_NOTE, pushLiveNote, type LiveAudition, type LiveModule, type LiveProgram } from "../live.ts";
+import { Recorder, type RecordOptions, type RecordResult } from "../record.ts";
+import { repeatTicks, type RepeatRate } from "../repeat.ts";
 import { audibleFrame } from "../player.ts";
 import { createShared, FLAG, load, METER, readMeter, RING, views, writeParam } from "../ring.ts";
 
@@ -197,6 +199,9 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   };
   const bpmNow = (s: Song) => { const t = s.tempo; let bpm = t[0]!.bpm; const b = position(); for (const p of t) if (p.beat <= b) bpm = p.bpm; return bpm; };
   let songChain: Promise<void> = Promise.resolve();
+  // ---------- recording and note repeat ----------
+  let rec: { channel: string; recorder: Recorder; opts: RecordOptions } | null = null;
+  let repeatNow = 0;
   let slots = 0;
   let watches = 0;
   let lastBeat = { hb: 0, at: performance.now() };
@@ -228,6 +233,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       songChain = songChain.then(async () => {
         if (!(await prepareModules(next))) return;
         worker.postMessage({ type: "song", song: next, atBeat: heard });
+        node.port.postMessage({ type: "tempo", tempo: next.tempo }); // note repeat's grid follows the song
         void ensureSamples(next);
         // The live engine follows the song: values go to it as parameter events; a change of the channel's structure rebuilds it.
         if (armed !== null) {
@@ -262,6 +268,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * channel has no instrument in the running engine.
      */
     noteOn(channelId: string, note: number, velocity = 100, accent = false) {
+      // Recording takes the same calls the page already makes, stamped with the beat the listener hears at the call.
+      if (rec?.channel === channelId) rec.recorder.noteOn(note & 127, Math.max(1, Math.min(127, velocity)) / 127, position(), accent);
       if (armed === channelId) return pushLiveNote(v, LIVE_NOTE.ON, note & 127, Math.max(1, Math.min(127, Math.round(velocity))), accent ? 1 : 0);
       const key = keys?.channels[channelId]?.instrument;
       if (key === undefined) return false;
@@ -269,6 +277,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       return true;
     },
     noteOff(channelId: string, note: number) {
+      if (rec?.channel === channelId) rec.recorder.noteOff(note & 127, position());
       if (armed === channelId) return pushLiveNote(v, LIVE_NOTE.OFF, note & 127);
       const key = keys?.channels[channelId]?.instrument;
       if (key === undefined) return false;
@@ -311,6 +320,46 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     async arm(channelId: string | null): Promise<boolean> {
       if (channelId === null) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return true; }
       return armChannel(channelId);
+    },
+    /**
+     * Note repeat on the live engine: while a note is held on the armed channel it is re-triggered on the song's grid ("1/8", "1/16",
+     * "1/32" and the triplets "1/8t", "1/16t", "1/32t"), to the frame on the audio thread; "off" stops. The grid is the song's own
+     * (multiples of the step from beat 0 in playback time), so repeats land on the 1/16 lines, not relative to the press. Only notes
+     * played through `noteOn` of the armed channel repeat. A recording in progress writes the repeats as notes.
+     */
+    repeat(rate: RepeatRate | "off") {
+      const ticks = repeatTicks(rate);
+      if (ticks === undefined) return false;
+      repeatNow = ticks;
+      rec?.recorder.setRepeat(ticks);
+      return pushLiveNote(v, LIVE_NOTE.REPEAT, 0, 0, ticks);
+    },
+    /** The pressure of a held pad changed (velocity 1..127): the repeats of that note use it from now on, live and in a recording. */
+    pressure(channelId: string, note: number, velocity: number) {
+      const vel = Math.max(1, Math.min(127, Math.round(velocity)));
+      if (rec?.channel === channelId) rec.recorder.pressure(note & 127, vel / 127, position());
+      return armed === channelId ? pushLiveNote(v, LIVE_NOTE.PRESSURE, note & 127, vel) : false;
+    },
+    /**
+     * Recording played notes into a pattern. `start(channel, opts)` begins a take on a channel: from then on the `noteOn` / `noteOff`
+     * calls for that channel are stamped with the audible beat (`position()`, in playback time, through the loop). `opts` are the
+     * Recorder's (grid, strength, minLength, fixedLength, latencyMs, loop, origin, lengthBeats, existing notes for overdub). `stop()` ends
+     * the take and returns what to write: `{ add: notes, remove: ids }`, for ONE command envelope. Nothing is written by the transport.
+     * A note written at the audible position is behind the render cursor (about 200 ms ahead), so it is not heard twice in the same pass.
+     */
+    record: {
+      start(channelId: string, opts: RecordOptions = {}) {
+        rec = { channel: channelId, opts, recorder: new Recorder({ bpm: bpmNow(current), loop: current.loop, ...opts }) };
+        rec.recorder.setRepeat(repeatNow);
+      },
+      stop(): RecordResult {
+        const r = rec?.recorder.stop(position()) ?? { add: [], remove: [] };
+        rec = null;
+        return r;
+      },
+      /** What would be written now, without ending the take. */
+      peek(): RecordResult { return rec?.recorder.result(position()) ?? { add: [], remove: [] }; },
+      get active(): string | null { return rec?.channel ?? null; },
     },
     /** The armed channel, or null. */
     get armed(): string | null { return armed; },
