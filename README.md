@@ -52,6 +52,7 @@ uv venv ~/.venvs/basic-pitch --python 3.12 && \
 | `STUDIO_VOICE_ROOT` / `STUDIO_IMAGE_ROOT` | `~/projects/parents` | Default story project |
 | `STUDIO_PYMUSICLOOPER` / `STUDIO_BASIC_PITCH_VENV` | – | Python helper locations |
 | `STUDIO_DEV_BRIDGE` | – | `1` turns on the agent bridge (`/api/dev/bridge`, no spend verbs; the page must also switch on "Allow agent control") |
+| `STUDIO_PACK_ROOTS` | home and `/storage/emulated/0` | Colon-separated folders a sample pack may be registered from (replaces the defaults). Packs are indexed in place; a sample is copied into the library only when used |
 | `STUDIO_ALLOWED_ORIGINS` | – | Extra origins the API accepts (a dev server that rewrites Host); empty by default |
 | `STUDIO_KITS_DIR` / `STUDIO_SOUNDS_DIR` | `apps/web/public/{kits,sounds}` | Built-in drum kits and factory Sounds |
 | `STUDIO_WAM_DIR` | `apps/web/public/wam` | Module descriptors and WASM |

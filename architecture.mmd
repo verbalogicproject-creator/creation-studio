@@ -42,7 +42,8 @@ flowchart LR
 
   subgraph data["~/creation-studio-data (not in git)"]
     db[("library.sqlite<br/>assets + ledger")]
-    files["assets/ · edits/ · renders/<br/>songs/ · sounds/ (user) · tmp/"]
+    files["assets/ · edits/ · renders/<br/>songs/ · sounds/ (user) · kits/ (user) · packs.json · tmp/"]
+    packs["sample pack folders<br/>(indexed in place, e.g. Download/)"]
     static["apps/web/public<br/>wam/&lt;id&gt;/ modules · kits/ · sounds/ (factory)"]
   end
 
