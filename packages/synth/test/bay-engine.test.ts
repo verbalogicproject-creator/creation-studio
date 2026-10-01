@@ -266,3 +266,79 @@ describe("BayRuntime", () => {
     expect(rt.base("u", "cutoff", 500)).toBeUndefined();
   });
 });
+
+describe("a cable on a fader carries into the post-fader sends (A10)", () => {
+  const SENDS = [{ bus: "verb", levelDb: -6 }, { bus: "early", levelDb: -9, pre: true }, { bus: "off", levelDb: -3, on: false }];
+  const RETURNS = [{ id: "verb", name: "Verb", kind: "return" }, { id: "early", name: "Early", kind: "return" }, { id: "off", name: "Off", kind: "return" }];
+  const FADER = (src: unknown) => cable("f1", src, { kind: "strip", owner: "bass", param: "volDb" }, { min: -30, max: 0, mode: "set" });
+  const BEAT = { kind: "song", ref: "beat", every: 1 };
+  const KICK_LEVEL = { kind: "meter", channel: "kick", ref: "level" };
+  const held = (connections: unknown[]) => bassSong([[0, 1]], { connections, buses: RETURNS, channels: [
+    { id: "bass", name: "Bass", kind: "instrument", sends: SENDS, instrument: { nodes: [node("inst", "psybass", { cutoff: 800, sustain: 1, env_amount: 0 })] } },
+  ] });
+  const psy = (connections: unknown[]) => psySong({ connections, buses: [{ id: "kb", name: "Kick bus", kind: "group", mute: true }, ...RETURNS] }, { sends: SENDS });
+  const db = (x: number) => 20 * Math.log10(Math.max(x, 1e-9));
+
+  /** Peaks of the strip and the three sends per 25 ms window. */
+  function peaks(song: Song, seconds: number) {
+    const infos = installedModules(), compiled = compileSong(song, infos);
+    const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types) }, SR);
+    core.push(songEvents(song, compiled, 0, 8, SR));
+    const out = [new Float32Array(1200), new Float32Array(1200)], rows: Record<string, number>[] = [];
+    for (let at = 0; at < seconds * SR; at += 1200) {
+      core.render(at, 1200, out);
+      const p = (k: string) => Math.max(...core.takePeaks(k));
+      rows.push({ strip: p("bass/strip"), verb: p("bass/send/verb"), early: p("bass/send/early"), off: p("bass/send/off") });
+    }
+    return rows;
+  }
+
+  const variants: [string, (c: unknown[]) => Song, unknown][] = [["a song cable (beat)", held, BEAT], ["a meter cable (the kick's level)", psy, KICK_LEVEL]];
+  for (const [name, make, source] of variants) {
+    it(`${name} on volDb moves the post-fader send by the fader's dB, the pre-fader send not at all; an off send stays silent`, () => {
+      const cabled = peaks(make([FADER(source)]), 1.4), plain = peaks(make([]), 1.4);
+      let tested = 0, deep = 0, lowered = 0;
+      cabled.forEach((r, i) => {
+        const ref = plain[i]!;
+        if (ref.strip < 1e-3 || r.strip < 1e-6) return;
+        const fader = db(r.strip) - db(ref.strip);
+        expect(Math.abs(db(r.verb) - db(r.strip) - -6)).toBeLessThan(0.6); // post-fader: level + fader, so strip and send move together
+        expect(Math.abs(db(r.early) - db(ref.early))).toBeLessThan(0.3); // pre-fader: the cable does not reach it
+        expect(r.off).toBe(0);
+        tested++;
+        if (fader < -8) { deep++; if (db(r.verb) - db(ref.verb) < -8) lowered++; }
+      });
+      expect(tested).toBeGreaterThan(8);
+      expect(deep).toBeGreaterThan(3); // the fader really was pulled down in several windows
+      expect(lowered).toBe(deep); // and there the reverb send is lower by the same amount (to within the check above)
+    });
+  }
+
+  it("the plan: only a post-fader send that is on follows the fader; the send keeps its own row and base", () => {
+    const own = cable("s1", BEAT, { kind: "strip", owner: "bass", param: "sendLevel", bus: "verb" }, { min: -12, max: -3 });
+    const t = compileSong(held([FADER(BEAT), own]), installedModules()).program.bay!.targets;
+    expect(t.find((x) => x.key === "bass/send/verb")).toMatchObject({ follow: "bass/strip\0gainDb", offset: 0, initial: -6 });
+    expect(t.find((x) => x.key === "bass/send/early")).toBeUndefined();
+    expect(t.find((x) => x.key === "bass/send/off")).toBeUndefined();
+    expect(structureKey(compileSong(held([FADER(BEAT)]), installedModules()))).not.toBe(structureKey(compileSong(held([]), installedModules())));
+  });
+
+  it("BayRuntime: the follower is set with the leader's delta, on a tick and after a base event", () => {
+    const plan: BayPlan = {
+      targets: [
+        { id: "a\0gainDb", key: "a", param: "gainDb", spec: { kind: "strip", param: "volDb" }, offset: 0, initial: -6 },
+        { id: "s\0gainDb", key: "s", param: "gainDb", spec: { kind: "strip", param: "sendLevel" }, offset: -6, initial: -10, follow: "a\0gainDb" },
+      ],
+      rows: [{ id: "r", source: { kind: "song", ref: "section" }, target: "a\0gainDb", c: { min: -30, max: 0, curve: "linear", mode: "set", depth: 1, invert: false }, smoothMs: 0, on: true }],
+      song: { tempo: [{ beat: 0, bpm: 120 }], loop: { enabled: false, start: 0, end: 0 }, sections: [{ start: 0, length: 4 }], meter: [{ beat: 0, numerator: 4, denominator: 4 }] },
+    };
+    const rt = new BayRuntime(plan, SR);
+    const outs = rt.tick({ stripPeak: () => 0, readParam: () => 0 }, 48000); // beat 2 of 4: section 0.5, fader at -15 (base -6: delta -9)
+    const fader = outs.find((o) => o.key === "a")!, send = outs.filter((o) => o.key === "s").pop()!;
+    expect(fader.value).toBeCloseTo(-15, 3);
+    expect(send.value).toBeCloseTo(-10 - 6 - 9, 3); // base -10, the fader's -6 in the offset, and the fader's -9 of modulation
+    // a knob: the fader's base is now -3; a set row still gives -15, so the delta is -12 and the send follows
+    expect(rt.base("a", "gainDb", -3)).toBeCloseTo(-15, 3);
+    expect(rt.dependents("a", "gainDb")[0]!.value).toBeCloseTo(-10 - 6 - 12, 3);
+  });
+});

@@ -305,6 +305,8 @@ export class EngineCore {
       const frames = ev.rampFrames ?? (ev.param === "duck" ? 0 : SMOOTH_FRAMES);
       if (frames <= 0) Object.assign(r, { value: target, target, step: 0, left: 0 });
       else Object.assign(r, { target, step: (target - r.value) / frames, left: frames });
+      // A fader moved by an ordinary event: the sends that follow it (post-fader) are set again with its new base.
+      if (this.bay && !ev.bay && ev.param === "gainDb") for (const o of this.bay.dependents(ev.key, ev.param)) this.applyBay(o, frame);
       return;
     }
     const au = this.audios.get(ev.key);

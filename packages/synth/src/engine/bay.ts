@@ -63,6 +63,11 @@ export type BayTargetPlan = {
   offset: number;
   /** The value the target has when the engine starts (its base). */
   initial: number;
+  /**
+   * The id of a target whose modulation this one carries: a post-fader send follows its channel's fader, so when a cable moves the
+   * fader by x dB the send's gain moves by x dB too (as it does through a song edit). The send's own rows and base still apply.
+   */
+  follow?: string;
 };
 
 export type BayRowPlan = { id: string; source: BaySource; target: string; c: Converter; smoothMs: number; on: boolean };
@@ -85,7 +90,7 @@ export interface BaySink {
 /** A parameter for the engine to set. `ramp` is in frames (strips); a Faust parameter has its own smoothing. */
 export type BayOut = { key: string; param: string; value: number; ramp?: number };
 
-type TargetState = { plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean };
+type TargetState = { plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean; /** The target this one carries (`follow`), and the targets that carry this one. */ leader?: TargetState; followers: TargetState[] };
 type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape into a parameter of its own voiced instrument: each voice runs its own clock. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -134,7 +139,11 @@ export class BayRuntime {
     this.targets = new Map();
     for (const t of plan.targets) {
       const before = oldTargets.get(t.id);
-      this.targets.set(t.id, { plan: t, spec: specOfTarget(t.spec), base: before?.base ?? t.initial, rows: [], dirty: true, applied: before?.applied ?? false });
+      this.targets.set(t.id, { plan: t, spec: specOfTarget(t.spec), base: before?.base ?? t.initial, rows: [], dirty: true, applied: before?.applied ?? false, followers: [] });
+    }
+    for (const t of this.targets.values()) {
+      const leader = t.plan.follow === undefined ? undefined : this.targets.get(t.plan.follow);
+      if (leader) { t.leader = leader; leader.followers.push(t); }
     }
     this.rows = [];
     this.byNote.clear();
@@ -247,8 +256,16 @@ export class BayRuntime {
     return inputs.length === 0 ? undefined : resolve(t.spec, t.base, inputs);
   }
 
+  /** How far the target this one follows is moved off its base by its cables now (dB for a fader); 0 when nothing moves it. */
+  private delta(t: TargetState): number {
+    const l = t.leader;
+    if (!l) return 0;
+    const v = this.value(l);
+    return v === undefined ? 0 : v - l.base;
+  }
+
   private out(t: TargetState, value: number): BayOut {
-    return { key: t.plan.key, param: t.plan.param, value: value + t.plan.offset, ...(t.plan.spec.kind === "strip" ? { ramp: BLOCK } : {}) };
+    return { key: t.plan.key, param: t.plan.param, value: value + t.plan.offset + this.delta(t), ...(t.plan.spec.kind === "strip" ? { ramp: BLOCK } : {}) };
   }
 
   /** What to apply for a target now: the modulated value, or its base when it has just lost its last active row. */
@@ -256,11 +273,14 @@ export class BayRuntime {
     this.stats.evals++;
     const v = this.value(t);
     if (v === undefined) {
-      if (t.applied) { t.applied = false; into.push(this.out(t, t.base)); }
-      return;
+      // A follower whose leader is moved is applied even without rows of its own.
+      const moved = this.delta(t) !== 0;
+      if (t.applied || moved) { t.applied = moved; into.push(this.out(t, t.base)); }
+    } else {
+      t.applied = true;
+      into.push(this.out(t, v));
     }
-    t.applied = true;
-    into.push(this.out(t, v));
+    for (const f of t.followers) into.push(this.out(f, this.value(f) ?? f.base));
   }
 
   /** The playback position's song motion, for the block that starts at `frame`. */
@@ -393,7 +413,14 @@ export class BayRuntime {
     const t = this.targets.get(`${key}\0${param}`);
     if (!t) return undefined;
     t.base = value - t.plan.offset;
-    const v = this.value(t);
-    return v === undefined ? undefined : v + t.plan.offset;
+    const v = this.value(t), d = this.delta(t);
+    if (v === undefined) return d === 0 ? undefined : t.base + t.plan.offset + d;
+    return v + t.plan.offset + d;
+  }
+
+  /** What the targets that carry `key`/`param` (a post-fader send carries its fader) must be set to after an ordinary event moved it. */
+  dependents(key: string, param: string): BayOut[] {
+    const t = this.targets.get(`${key}\0${param}`);
+    return t ? t.followers.map((f) => this.out(f, this.value(f) ?? f.base)) : [];
   }
 }
