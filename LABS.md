@@ -434,3 +434,35 @@ Headless Chrome at 412 × 900 on the phone, both workers idle, 1776 tests passin
 - **Phone layout, seen in the screenshots:** the Roll's tool rows take the top half of the screen, leaving about 380 px of grid; the shape plot is about 150 px tall under its tool rows. Both work; both are candidates for a collapsible tool row.
 - **B11b limits (not bugs):** the Live lamp is hidden in landscape; auditioning the Acid Sound from the list plays without its accent cables; a muted track still sounds when played by hand.
 
+## 49. Five prompt approaches for psychedelic forge material (2026-10-01, $0.20, user's request)
+
+One take each on `lyria-3-clip-preview` ($0.04, 30.8 s), titled "Psy test 1–5" in the library (project `synth-forge`), next to the designer's baseline. One take per prompt is **one sample, not a trend**: Lyria varies between takes of the same prompt (§5).
+
+| # | Approach | Prompt (short) | Take |
+|---|---|---|---|
+| 0 | Baseline: the designer's abstract type | glassy bell harmonics, one sustained note, no pulse | `20261001-e842ddc0` |
+| 1 | Sequenced: many different notes in a row | dense FM sixteenths at 145 BPM, every note a different timbre, dry | `20261001-9a6acd45` |
+| 2 | One instrument, one movement | a squelchy resonant acid line, 145 BPM, A minor, filter sweeping, mono, dry | `20261001-af54699b` |
+| 3 | Formants | a "talking" synth morphing between vowels, no words | `20261001-792a09e3` |
+| 4 | Glitch and grains | stutters, reversed fragments, crushed bursts, silence between events | `20261001-f97a3ef9` |
+| 5 | Short genre prompt | "Psytrance lead and effects, 145 BPM, twisted alien zaps and liquid squelches, no drums, no bass" | `20261001-8aae217e` |
+
+**Measured by DSP** (whole take: `studio analyze`; chunks: each take cut into 297 windows of 103 ms, a 1/16 at 145 BPM, not aligned to the take's own grid):
+
+| # | Tempo found | Key found | Pitched chunks | Brightness, 10 % / 50 % / 90 % (zero-crossing Hz) | Level range | Jumps up > 6 dB |
+|---|---|---|---|---|---|---|
+| 0 | 56.9 (none real) | G# major | 1 % | 884 / 1170 / 2141 | 4 dB | 1 |
+| 1 | **145** | D# major | 0 % | 454 / 1798 / 3315 | 13 dB | 5 |
+| 2 | **145** | D major (A minor asked) | **29 %** | 53 / 174 / 372 | 9 dB | **71** |
+| 3 | 51.6 (none real) | E major | 2 % | 575 / 899 / 1431 | 4 dB | 1 |
+| 4 | 60 (none real) | F# minor | 3 % | 358 / 1242 / 2992 | **23 dB** | 26 |
+| 5 | 96.7 (2:3 of 145) | C# minor | 0 % | 237 / 662 / 1609 | 5 dB | 1 |
+
+What these numbers say, and no more:
+
+- **A tempo in a descriptive prompt was followed** (1 and 2 measure 145). In the short genre prompt (5) the same "145 BPM" was not (96.7). The asked key was not followed (2), as §5 found before.
+- **Asking for separate events gives separate events:** the acid line (2) and the glitch prompt (4) have many level jumps, so a chunk grabbed from them has an attack. The sustained prompts (0, 3, 5) and, unexpectedly, the FM blips (1: only 5 jumps) are dense, continuous sound: a chunk from them is a slice of texture, and the Sample Synth's envelope makes the attack.
+- **Only the single-instrument, mono, dry prompt (2) gives chunks the tracker calls pitched** (29 %). Everything else is "unpitched" at 103 ms. The window is short for a pitch tracker, so this understates pitch for low notes.
+- **Widest variety of chunks** by brightness spread and level range: the FM blips (1) and the glitch prompt (4). Narrowest: the formants (3).
+- Not measured: whether any of it sounds good. That is the user's ears; the files are in the phone's Download folder `creation-studio-psy-tests`.
+
