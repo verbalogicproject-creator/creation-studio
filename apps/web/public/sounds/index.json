@@ -91,6 +91,20 @@
       "file": "psybass/bass-v2-free.json"
     },
     {
+      "id": "bass-acid",
+      "name": "Acid",
+      "module": "psybass",
+      "tags": [
+        "acid",
+        "bass",
+        "303",
+        "slide",
+        "accent"
+      ],
+      "description": "A resonant saw bass with its own filter envelope and 60 ms slides. Accented notes open the filter further, decay faster and play louder, and a run of accents lifts the cutoff, as on a TB-303.",
+      "file": "psybass/bass-acid.json"
+    },
+    {
       "id": "kick-tight",
       "name": "Tight",
       "module": "kick",

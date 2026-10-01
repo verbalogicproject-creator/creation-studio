@@ -2,7 +2,7 @@
 // where it carries them, the track's effects, sends, duck and CABLES (packages/synth schema/sound.ts). Factory Sounds ship with the app; the
 // user's live in the data folder and show in every song (apps/server/src/sounds.ts). Pure here, except the small store that fetches them.
 //
-// CABLES. The macro cables of the track (rows of `song.connections` from one of its macros to something on the same track: its instrument, its other
+// CABLES. The macro and note cables of the track (a note cable reads the notes played on the track: accent, accent build) (rows of `song.connections` from one of its macros to something on the same track: its instrument, its other
 // macros, its inserts) travel in `Sound.connections` as whole rows. Load adds them back with fresh ids, pointed at the track the Sound is loaded on, IN THE
 // SAME ENVELOPE as `apply_sound`, and removes the cables the old sound had, so one undo restores both. A cable to a strip (volume, pan, a send) or from a
 // control belongs to the song, not the Sound. Sounds saved before the field existed carry the same cables in `Sound.macros[].targets` (node "inst",
@@ -153,7 +153,7 @@ const MACRO = "macro";
 export function trackCables(song: Song, channelId: string, withEffects: boolean): Connection[] {
   const insertIds = new Set((insertsOf(song, channelId)?.nodes ?? []).map((n) => n.id));
   return song.connections.filter((c) => {
-    if (!c.on || c.source.kind !== "macro" || c.source.channel !== channelId) return false;
+    if (!c.on || (c.source.kind !== "macro" && c.source.kind !== "note") || c.source.channel !== channelId) return false;
     const t = c.target;
     return (t.kind === "instrument" && t.channel === channelId) || (t.kind === "macro" && t.channel === channelId) || (withEffects && t.kind === "insert" && t.owner === channelId && insertIds.has(t.node));
   });
@@ -172,7 +172,7 @@ export function soundFromChannel(song: Song, channelId: string, o: { name: strin
   if (channel === undefined || node === undefined) return undefined;
   const { colour: _c, connectionExtras: _e, ...data } = structuredClone(node.state.data) as Record<string, unknown>;
   const cables = trackCables(song, channelId, o.withEffects);
-  const macros: Macro[] | undefined = cables.length > 0 || (channel.instrument?.macros.length ?? 0) > 0 ? macrosOf(song, channelId).map((m) => ({ id: m.id, name: m.name, value: m.value, targets: [] })) : undefined;
+  const macros: Macro[] | undefined = cables.some((c) => c.source.kind === "macro") || (channel.instrument?.macros.length ?? 0) > 0 ? macrosOf(song, channelId).map((m) => ({ id: m.id, name: m.name, value: m.value, targets: [] })) : undefined;
   const licence = ((data.sample as { licence?: string } | undefined)?.licence ?? (data.pads as { asset?: { licence?: string } }[] | undefined)?.find((p) => p?.asset?.licence !== undefined)?.asset?.licence);
   return {
     name: o.name.trim().slice(0, 80),
@@ -208,7 +208,7 @@ export function loadSoundCommands(song: Song, channelId: string, sound: Sound): 
   const drop = new Set<string>();
   for (const c of song.connections) {
     const s = c.source, t = c.target;
-    const inOld = s.kind === "macro" && s.channel === channelId && ((t.kind === "instrument" && t.channel === channelId) || (t.kind === "macro" && t.channel === channelId) || (t.kind === "insert" && t.owner === channelId));
+    const inOld = (s.kind === "macro" || s.kind === "note") && s.channel === channelId && ((t.kind === "instrument" && t.channel === channelId) || (t.kind === "macro" && t.channel === channelId) || (t.kind === "insert" && t.owner === channelId));
     if (speaks && inOld) drop.add(c.id);
     if (t.kind === "insert" && t.owner === channelId && !insertIds.has(t.node)) drop.add(c.id);
     if (s.kind === "macro" && s.channel === channelId && !macroIds.has(s.ref)) drop.add(c.id);
@@ -240,12 +240,12 @@ export function loadSoundCommands(song: Song, channelId: string, sound: Sound): 
  */
 export function cablesOfSound(sound: Sound, channelId: string): Connection[] {
   const here = (c: Connection): Connection => {
-    const source = c.source.kind === "macro" ? { ...c.source, channel: channelId } : c.source;
+    const source = c.source.kind === "macro" || c.source.kind === "note" ? { ...c.source, channel: channelId } : c.source;
     const t = c.target;
     const target: ConnectionTarget = t.kind === "instrument" ? { ...t, channel: channelId } : t.kind === "macro" ? { ...t, channel: channelId } : t.kind === "insert" ? { ...t, owner: channelId } : t;
     return { ...c, source, target };
   };
-  if (sound.connections !== undefined) return sound.connections.filter((c) => c.source.kind === "macro").map(here);
+  if (sound.connections !== undefined) return sound.connections.filter((c) => c.source.kind === "macro" || c.source.kind === "note").map(here);
   const out: Connection[] = [];
   for (const m of sound.macros ?? []) {
     for (const t of m.targets) {
