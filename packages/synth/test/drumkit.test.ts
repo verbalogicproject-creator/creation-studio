@@ -249,7 +249,7 @@ describe("region, reverse, decay, filter, level, pan", () => {
   it("the parameter list: 10 per pad, ranges as the descriptor says", () => {
     expect(Object.keys(PAD_PARAMS)).toEqual(["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke", "mute"]);
     const desc = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../apps/web/public/wam/drumkit/descriptor.json"), "utf8"));
-    expect(desc.parameters).toHaveLength(80);
+    expect(desc.parameters).toHaveLength(81); // 10 per pad and the kit's accent_gain
     expect(desc.parameters.find((p: { address: string }) => p.address === "pad8/choke")).toMatchObject({ min: 0, max: 4, default: 0 });
     expect(desc.native).toBe("sampler");
     expect(desc.latency).toBe(0);

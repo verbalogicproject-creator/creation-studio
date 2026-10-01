@@ -155,7 +155,10 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
     if (e.kind === "off" && slides.held.has(id)) continue;
     const accent = e.kind === "on" && accents.has(`${e.trackId}\0${e.noteId}`);
     // An accented note plays at full velocity whatever its velocity field says.
-    const vel = accent ? 127 : Math.max(1, Math.min(127, Math.round(e.velocity * 127)));
+    const unit = compiled.program.units.find((u) => "key" in u && u.key === key);
+    // The drums keep the velocity they were given (the accent is a flag they read: a louder hit, `accent_gain`); other instruments get 127.
+    const flagOnly = unit?.kind === "sampler" || (unit?.kind === "instrument" && unit.type === "kick");
+    const vel = accent && !flagOnly ? 127 : Math.max(1, Math.min(127, Math.round(e.velocity * 127)));
     out.push({ frame: frame(from + e.offset), key, midi: e.kind === "on" ? [0x90, e.pitch, vel] : [0x80, e.pitch, 0], ...(e.kind === "on" && slides.slid.has(id) ? { slide: true } : {}), ...(accent ? { accent: true } : {}) });
   }
   // The accent circuit of an instrument that a cable reads (`accent_build`): its value at the start of this window, from the accented

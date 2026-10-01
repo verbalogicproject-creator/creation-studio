@@ -22,6 +22,12 @@
 /** A decoded sample: 1 or 2 channels of the same length, at `rate` Hz. */
 export type SampleData = { rate: number; channels: Float32Array[] };
 
+/**
+ * The accent of a hit (the note's `accent` flag, not its velocity): a per-kit `accent_gain` in dB (0 to 8, default 4) is added to the hit.
+ * Kit-level, so not one of the `padN/...` parameters. A louder, not otherwise changed, hit: brighter or longer would need a second
+ * set of pad settings for no gain in the sound.
+ */
+export const ACCENT_GAIN = { min: 0, max: 8, def: 4 } as const;
 export const PAD_COUNT = 8;
 /** MIDI note of pad 1; pad n plays note 35 + n. */
 export const PAD_BASE_NOTE = 36;
@@ -71,6 +77,7 @@ export class Sampler {
   private fadeFrames: number;
   private rampFrames: number;
   private ramping = 0; // ramps (level, pan) that are still moving
+  private accentGain = dbToGain(ACCENT_GAIN.def);
 
   constructor(samples: (SampleData | undefined)[], readonly sampleRate: number, params: Record<string, number> = {}) {
     this.fadeFrames = Math.max(1, Math.round((FADE_MS / 1000) * sampleRate));
@@ -88,6 +95,7 @@ export class Sampler {
 
   /** `pad3/tune`, `pad8/choke` ...; unknown names are ignored. `now` sets a level or pan without a ramp (initial values). */
   setParam(name: string, value: number, now = false): void {
+    if (name === "accent_gain") { if (Number.isFinite(value)) this.accentGain = dbToGain(Math.max(ACCENT_GAIN.min, Math.min(ACCENT_GAIN.max, value))); return; }
     const m = /^pad([1-8])\/(\w+)$/.exec(name);
     if (!m) return;
     const p = this.pads[Number(m[1]) - 1]!, key = m[2] as PadParam;
@@ -128,7 +136,7 @@ export class Sampler {
   }
 
   /** A MIDI note-on. Notes outside 36..43 and pads with no sample do nothing. */
-  noteOn(note: number, velocity: number): void {
+  noteOn(note: number, velocity: number, accent = false): void {
     const index = note - PAD_BASE_NOTE;
     if (index < 0 || index >= PAD_COUNT) return;
     const pad = this.pads[index]!, s = pad.sample;
@@ -145,7 +153,7 @@ export class Sampler {
     const rate = (2 ** (pad.tune / 12) * s.rate) / this.sampleRate;
     Object.assign(slot, {
       active: true, pad: index, dir: pad.reverse ? -1 : 1, pos: pad.reverse ? hi - 1e-6 : lo, rate, age: 0, seq: ++this.seq,
-      vel: Math.max(0, Math.min(1, velocity / 127)), fade: 1, fadeStep: 0, inLeft: IN_FRAMES, lo, hi,
+      vel: Math.max(0, Math.min(1, velocity / 127)) * (accent ? this.accentGain : 1), fade: 1, fadeStep: 0, inLeft: IN_FRAMES, lo, hi,
     });
     slot.lp[0] = slot.lp[1] = 0;
   }

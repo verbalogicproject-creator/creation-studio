@@ -94,4 +94,9 @@ clipAmt = glide(clipRaw);
 clipGain = 1 + 3 * clipAmt;
 clipper(x) = x + clipAmt * (1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * clipGain)); };
 
-process = (body + click) : shape : clipper : *(level * gain) <: _, _;
+// Accent (task A13): the engine sets `accent_on` to 1 on the voice of an accented note (and 0 on any other) before its gate; the note is
+// louder by `accent_gain` dB. A note's velocity stays free: it is the accent flag that does this, not velocity 127.
+accentOn = hslider("accent_on[hidden:1]", 0, 0, 1, 1); // not "accent": the Acid module has a knob of that name
+accentGain = hslider("accent_gain[unit:dB]", 4, 0, 8, 0.1);
+accentMul = 1 + accentOn * (ba.db2linear(accentGain) - 1);
+process = (body + click) : shape : clipper : *(level * gain * accentMul) <: _, _;
