@@ -77,3 +77,10 @@ Three things a language would give that prose cannot:
 
 **The test:** a second project running beside this one. If the user's attention becomes the bottleneck, the constraint is real.
 
+## Observations from 2026-10-01 (evidence, not conclusions)
+
+- **A step that repeated three times in one day:** compare honestly with a reference (FL Studio Mobile, Pro-Q, the user's own bass method), say plainly what is missing and what is hard, and the gap list is the task list. The user: "by saying what we don't have and what's hard to do, we again know exactly what needs to be done". It worked only because the comparison was not softened. Candidate primitive: *reference → honest gaps → tasks*.
+- **Loss of the coordinator, again:** the session ended with both workers mid-task. Recovery came from what was outside any head: the worktrees' uncommitted files, the commit-per-step rule, and the briefs still in the workers' transcripts. What had to be rebuilt by hand: which agent was on which step, and whether the server was up.
+- **The user's attention as a routed part:** testing windows opened and closed by announcement; the user tested the roll by finger while tests ran, and left to clean the house while the workers finished, with the outward steps (push, backup) approved in advance.
+- **Where this leaves the hypothesis:** less disconnected than in the morning (the user's words, and the coordinator agrees) in the sense that the three things the DSL would carry each showed up as a real event today. Still one project, one coordinator, two workers: the constraint itself has not been hit.
+
