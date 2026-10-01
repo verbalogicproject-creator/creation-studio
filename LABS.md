@@ -403,3 +403,14 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **Fill the kit** puts the surest hit of each type on its pad in one command (hats in choke group 1); kicks are offered separately because the kick is its own synth track. **Save pads as kit** stores a user kit (`<data>/kits/<slug>/kit.json`) listed beside the starter kit.
 - **Licence:** hits of an upload carry `unknown`. A long ringing cymbal can be cut short at −40 dB: the picker has threshold and gap steppers to chop again.
 
+## 46. The live input path and the piano roll (tasks A3d and B11, 2026-10-01)
+
+- **Live input:** the armed channel's instrument (with its inserts, strip and the cables that target it) runs as a second small engine on the audio thread, mixed in after the ring copy. Notes reach it through a lock-free queue in shared memory; a played note starts within one quantum (128 frames, 2.7 ms) plus the output latency, instead of about 200 ms. The ring's output is bit-identical with and without it. **Live notes are dry** (no sends, no master limiter); they come back wet on the next pass once written to the pattern.
+- **Cost on the audio thread** (Node, per quantum of 2.67 ms): Psy Bass with two voices 2.7 %, Lite Synth chord 4.7 %, Drum Kit taps 2.2 %. Arming builds the engine on the audio thread (2–5 ms): expect at most one glitch when arming.
+- **The guard:** 8 overruns in 100 quanta (a quantum over 60 % of its budget, or a late thread) disarm the live engine with a 5 ms fade and tell the page.
+- **No double sound when recording:** the Worker's render cursor is at least about 200 ms ahead of what is heard, so a note written at the audible position is behind it; `transport.renderedBeat()` is the check.
+- **Not yet run in a browser:** cloning a `WebAssembly.Module` into the worklet, whether the worklet has a clock for the guard, and the extra WASM memories (up to three in the page).
+- **Accent sources:** an accented note is sent at velocity 127; `accent` (per voice) and `accent_build` (per instrument: each accent adds half the remaining distance to 1 and it decays with a 200 ms time constant, seek-exact) are cable sources, the TB-303's accent as wiring.
+- **The piano roll:** tool keys Draw / Select / Erase with two-finger scroll and zoom; velocity, slide and accent lanes; scale light, lock and fold; ghost notes and kick marks; chord and arp stamps; an inspector with number fields as the tap alternative; one envelope per gesture. Its pointer wiring is untested outside the pure gesture machine.
+- **Room is the default reverb**, with a type selector that swaps Room, Zita and Space in one undoable step.
+
