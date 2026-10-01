@@ -395,3 +395,11 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **The old Moog bass is deleted;** a saved song naming `psybass-moog` plays as `psybass` through an alias (same parameter names; the filter sounds different).
 - **Audition files:** `packages/synth-dsp/auditions/a11/` (a stab and the drum groove through Zita, Space and Room).
 
+## 45. Chop a kit file into hits (task B5-chop, 2026-10-01)
+
+- **The user's challenge works on the real file:** "Boom Bap Drum Kit 14" (one 54 s mp3 of one-shots) → **44 hits** through `POST /api/samples/:id/chop` (ffmpeg `silencedetect` at −40 dB / 80 ms, each hit trimmed to its onset with 2 ms fades, saved as a derived WAV asset with its parent and a guess). Guessed types: 15 kick, 12 snare, 4 clap, 3 open hat, 1 cymbal, 7 perc, 2 other; no closed hats in this pack by the guess.
+- **The type guess** (length, spectral centroid, low and high energy shares, decay, bursts in the first 60 ms) is right on 7 of the 8 starter-kit sounds (the synthetic zap reads as a snare). It never claims certainty (confidence capped at 0.9) and every hit keeps a "?" until the user picks its type. Snare versus clap is the weakest call.
+- **Chopping again with the same settings returns the same hits**, not duplicates; other settings add new hits beside the old ones. Hits are hidden from the library list unless searched.
+- **Fill the kit** puts the surest hit of each type on its pad in one command (hats in choke group 1); kicks are offered separately because the kick is its own synth track. **Save pads as kit** stores a user kit (`<data>/kits/<slug>/kit.json`) listed beside the starter kit.
+- **Licence:** hits of an upload carry `unknown`. A long ringing cymbal can be cut short at −40 dB: the picker has threshold and gap steppers to chop again.
+
