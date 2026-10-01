@@ -50,6 +50,23 @@ Starting formant values (adult male averages, Peterson & Barney 1952; to be tune
 | Extra mouth sounds | "Extra flavour", later: **R** (the growl roll: "rawr", "wrr"), **noise bursts** ("ch", "sh", "ts"), **M / N** (the closed mouth). |
 | Big knobs | **Growl** (distortion and FM amount), **Mouth size** (all formants shifted together: small robot ↔ big monster), **Bite** (how sharp the vowel peaks are), **Width** (mid layer only), **Sub** (level), and the **rate switcher**. |
 
+## Two layers of movement: how it is said, and what is speaking (the user, 2026-10-01)
+
+A wob is not a static sound that only changes its vowel. In the music the user means, the source itself is heavily modulated, and that is what makes one wob unlike another. So the instrument has two independent layers:
+
+1. **Articulation: how the wob is pronounced.** The syllable lane and the per-note syllable: a path through the two formants (the shapes engine, insight T16).
+2. **Timbre: what is speaking.** The synthesis of the bass and mid channels: FM amount and ratio, wavetable position, pulse width, detune and unison, drive and fold, the growl's own filter. This layer is moved by the **patch bay**: macros, the XY pad, painted shapes, LFOs, note velocity and accent.
+
+How it fits the plan, with nothing new in the architecture:
+
+- **Every timbre parameter of the module is a port** (the rule: every parameter with a spec is a port), smoothed click-free like the others. An XY pad cabled to a set of them (X to FM amount and wavetable position, Y to drive and formant sharpness, each cable with its own range and curve) is the "one gesture, many changes" control. The user already did this by hand with the XY pad on EQ mid and cutoff.
+- **The module is designed for it:** the timbre parameters are chosen so that each one is audible and safe over its whole range (no dead zones, no jumps in loudness), because they will be swept, not set once.
+- **The low-end contract holds:** the sub channel exposes no timbre ports. Cables can reach the bass and mid channels only; the sub stays clean and mono whatever the pad does.
+- **A Wob Sound ships its movement:** the Sound carries its macros and cables (Growl, Bite, Mouth size, Width), so loading it gives the moves, not only the tone. Open: a Sound cannot yet carry a surface control such as an XY pad; decide in planning whether a Sound may suggest one ("add this Sound's pad to the Macros tab").
+- **A performance becomes a shape:** an XY move recorded with the shape editor's Record tool is a painted shape that repeats with the song or with each note. Play the pad once, keep the motion.
+
+What this adds to the open questions: which timbre parameters (it depends on the source: saw/pulse, FM, wavetable), and whether the two layers need a shared clock (a timbre shape that restarts with each syllable).
+
 ## The low-end contract (not switchable)
 
 | Rule | Why |
