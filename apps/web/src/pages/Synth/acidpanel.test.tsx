@@ -49,7 +49,7 @@ describe("the Acid's layout, held to its descriptor", () => {
   });
   it("the wave is a two-key row (saw, square), the level is in dB, and the accent plate says where slide is", () => {
     const wave = panel.plates[0]!.controls[0]!;
-    expect(wave.kind ?? wave.control).toBeDefined();
+    expect([wave.control, wave.choices]).toEqual(["steps", ["Saw", "Square"]]);
     const m = renderToStaticMarkup(<InstrumentPanelView channelId="bass" index={1} onBack={() => undefined} facts={facts} failed={undefined} />);
     expect(m).toContain("slide is a flag on the note, set in the Roll");
     expect(m).toContain("saw to square");
