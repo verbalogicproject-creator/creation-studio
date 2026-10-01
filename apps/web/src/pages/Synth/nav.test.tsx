@@ -1,15 +1,18 @@
+/// <reference types="node" />
 // The view navigation at 360 and 412 px: the seven views scroll inside the nav when they do not fit, Sing stays outside the scroller, every key keeps 44 px.
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
 import { VIEWS, ViewNav } from "./parts/ViewNav.tsx";
 
 const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "synth.css"), "utf8");
+// The stylesheet with its whitespace squeezed (however the bundler wrote it): "selector{a:b;c:d}".
+const flat = css.replace(/\/\*[^]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{}:;,])\s*/g, "$1");
 const rule = (selector: string) => {
-  const at = css.indexOf(`${selector} {`);
-  return at < 0 ? "" : css.slice(at, css.indexOf("}", at));
+  const at = flat.indexOf(`${selector}{`);
+  return at < 0 ? "" : flat.slice(at, flat.indexOf("}", at));
 };
 const TOUCH = 44, SING = 62, SING_GAP = 4, NAV_PAD = 8;
 /** Does the row of views fit beside Sing in a viewport this wide, without scrolling? */
@@ -30,14 +33,14 @@ describe("the view navigation", () => {
     expect(fits(360)).toBe(false);
     expect(fits(412)).toBe(true);
     const scroller = rule(".cs-nav__views");
-    expect(scroller).toMatch(/overflow-x: auto/);
-    expect(scroller).toMatch(/min-width: 0/); // so the nav cannot widen the page
+    expect(scroller).toMatch(/overflow-x:auto/);
+    expect(scroller).toMatch(/min-width:0/); // so the nav cannot widen the page
     expect(scroller).toMatch(/local/); // the edge shadows that say there is more
-    expect(scroller).toMatch(/scrollbar-width: none/);
+    expect(scroller).toMatch(/scrollbar-width:none/);
   });
   it("keeps every key at 44 px or more, and the scrolling is for the portrait bar only (the rail and the desktop lay the views out as before)", () => {
-    expect(rule(".cs-nav__views > .cs-nv")).toMatch(/flex: 1 0 var\(--cs-touch\)/);
-    expect(rule(".cs-nv")).toMatch(/min-width: var\(--cs-touch\)/);
-    expect(css.match(/\.cs-nav__views \{ display: contents; \}/g)).toHaveLength(2);
+    expect(rule(".cs-nav__views > .cs-nv")).toMatch(/flex:1 0 var\(--cs-touch\)/);
+    expect(rule(".cs-nv")).toMatch(/min-width:var\(--cs-touch\)/);
+    expect(flat.match(/\.cs-nav__views\{display:contents;?\}/g)).toHaveLength(2);
   });
 });
