@@ -317,11 +317,11 @@ describe("the CPU budget", () => {
   });
   it("adds one instance for each effect in use, not for a bypassed one", () => {
     const fxFx = (id: string, cost: number | undefined) => parseDescriptor(id, { name: id, cpu: cost === undefined ? {} : { per: "instance", percentOfCore: cost }, parameters: [] });
-    const facts2 = { ...facts, drumkit: parseDescriptor("drumkit", { name: "drumkit", faustMeta: { voices: 8 }, cpu: { per: "voice", percentOfCore: 0.25 }, parameters: [] }), eq3: fxFx("eq3", 0.5), comp: fxFx("comp", 1), limiter: fxFx("limiter", 0.25), zita: fxFx("zita", 2), delay: fxFx("delay", 0.25) };
+    const facts2 = { ...facts, drumkit: parseDescriptor("drumkit", { name: "drumkit", faustMeta: { voices: 8 }, cpu: { per: "voice", percentOfCore: 0.25 }, parameters: [] }), eq3: fxFx("eq3", 0.5), comp: fxFx("comp", 1), limiter: fxFx("limiter", 0.25), room: fxFx("room", 2), delay: fxFx("delay", 0.25) };
     const s = psyTemplate();
     const b = estimateBudget(s, facts2);
-    // Template: eq on kick, bass and drums, comp (bypassed, not counted), zita and delay returns, limiter on the master.
-    expect(b.inserts.map((i) => i.moduleId).sort()).toEqual(["delay", "eq3", "eq3", "eq3", "limiter", "zita"]);
+    // Template: eq on kick, bass and drums, comp (bypassed, not counted), room and delay returns, limiter on the master.
+    expect(b.inserts.map((i) => i.moduleId).sort()).toEqual(["delay", "eq3", "eq3", "eq3", "limiter", "room"]);
     expect(b.inserts.every((i) => i.moduleId !== "comp")).toBe(true);
     expect(b.total).toBeCloseTo(0.5 * 3 + 0.25 + 2 + 0.25 + (b.channels.reduce((sum, c) => sum + (c.percent ?? 0), 0)), 9);
     expect(budgetText(b)).toContain("6 effects");

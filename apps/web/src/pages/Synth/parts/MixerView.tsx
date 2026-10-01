@@ -19,8 +19,8 @@ import { Stepper } from "../controls/Stepper.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 import { Tape } from "../controls/Tape.tsx";
-import { DELAY_SYNC_NAMES, LIMITER_NODE, busCommand, insertParamsCommand, masterVolumeCommand } from "../fx.ts";
-import { DELAY_ITEMS, DELAY_TIME_ITEM, LIMITER_ITEMS, REVERB_ITEMS, REVERB_MORE_ITEMS, controlsFor } from "../fxlayouts.ts";
+import { DELAY_SYNC_NAMES, LIMITER_NODE, busCommand, insertParamsCommand, masterVolumeCommand, swapReverbCommands } from "../fx.ts";
+import { DELAY_ITEMS, DELAY_TIME_ITEM, LIMITER_ITEMS, REVERB_LAYOUTS, REVERB_MODULES, REVERB_NAMES, controlsFor, isReverbModule, type ReverbModule } from "../fxlayouts.ts";
 import { DIM_DB, setDim, setMono, useMonitor } from "../monitor.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
 import { VOLUME_DB, effectiveMute, instrumentLabel, paramValue } from "../params.ts";
@@ -111,15 +111,16 @@ function DelaySync({ owner, node }: { owner: string; node: string }) {
 
 function BusStrip({ busId, given }: { busId: string; given?: Record<string, ModuleFacts> }) {
   const bus = useSynth((s) => s.song.buses.find((b) => b.id === busId));
-  const storedReverb = useModules((s) => s.facts.zita);
+  const reverbNode = bus?.inserts.nodes.find((n) => isReverbModule(n.module.id));
+  const reverbId: ReverbModule = reverbNode !== undefined && isReverbModule(reverbNode.module.id) ? reverbNode.module.id : "room";
+  const storedReverb = useModules((s) => s.facts[reverbId]);
   const storedDelay = useModules((s) => s.facts.delay);
-  const reverbFacts = given?.zita ?? storedReverb;
+  const reverbFacts = given?.[reverbId] ?? storedReverb;
   const delayFacts = given?.delay ?? storedDelay;
-  const zita = bus?.inserts.nodes.find((n) => n.module.id === "zita");
   const delay = bus?.inserts.nodes.find((n) => n.module.id === "delay");
   const syncValue = useSynth((s) => (delay === undefined ? 4 : (paramValue(s.song, { kind: "insert", owner: busId, node: delay.id, param: "sync" }) ?? 4)));
-  const reverb = useMemo(() => controlsFor(reverbFacts, REVERB_ITEMS), [reverbFacts]);
-  const reverbMore = useMemo(() => controlsFor(reverbFacts, REVERB_MORE_ITEMS), [reverbFacts]);
+  const reverb = useMemo(() => controlsFor(reverbFacts, REVERB_LAYOUTS[reverbId].main), [reverbFacts, reverbId]);
+  const reverbMore = useMemo(() => controlsFor(reverbFacts, REVERB_LAYOUTS[reverbId].more), [reverbFacts, reverbId]);
   const delayControls = useMemo(() => controlsFor(delayFacts, DELAY_ITEMS), [delayFacts]);
   const delayTime = useMemo(() => controlsFor(delayFacts, [DELAY_TIME_ITEM]), [delayFacts]);
   const busVolTarget = { kind: "strip", owner: busId, param: "volDb" } as const;
@@ -181,19 +182,35 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
           <MeterPlace ctl="mixer.meter" label="Level" unit="dB" source={{ kind: "strip", target: { kind: "bus", bus: busId, param: "gainDb" } }} />
         </div>
       </div>
-      {zita !== undefined && (
-        <section className="cs-fx__sec" data-ctl="mixer.reverb" aria-label="Reverb">
+      {reverbNode !== undefined && (
+        <section className="cs-fx__sec" data-ctl="mixer.reverb" aria-label="Reverb" data-module={reverbId}>
           <h3 className="cs-fx__h"><Tape size="s">Reverb</Tape></h3>
+          <div className="cs-seg" role="group" aria-label="Reverb type" data-ctl="mixer.reverb.type">
+            {REVERB_MODULES.map((m) => (
+              <Key
+                key={m}
+                ctl={`mixer.reverb.type.${m}`}
+                toggle
+                on={m === reverbId}
+                label={REVERB_NAMES[m]}
+                ariaLabel={`Reverb type ${REVERB_NAMES[m]}`}
+                onClick={() => {
+                  const cmds = swapReverbCommands(synthStore.getState().song, busId, m);
+                  if (cmds !== undefined) synthStore.getState().edit(`Reverb ${REVERB_NAMES[m]}`, cmds);
+                }}
+              />
+            ))}
+          </div>
           <div className="cs-fx__row">
             {reverb.map((m) => (
-              <FxKnob key={m.param} owner={owner} node={zita.id} model={m} ctl={`mixer.reverb.${m.param}`} />
+              <FxKnob key={m.param} owner={owner} node={reverbNode.id} model={m} ctl={`mixer.reverb.${m.param}`} />
             ))}
           </div>
           {reverbMore.length > 0 && (
             <Disclosure ctl="mixer.reverb.more" label="More">
               <div className="cs-fx__row">
                 {reverbMore.map((m) => (
-                  <FxKnob key={m.param} owner={owner} node={zita.id} model={m} ctl={`mixer.reverb.${m.param}`} size="sm" />
+                  <FxKnob key={m.param} owner={owner} node={reverbNode.id} model={m} ctl={`mixer.reverb.${m.param}`} size="sm" />
                 ))}
               </div>
             </Disclosure>
@@ -287,7 +304,7 @@ export function MixerView({ initial, facts }: { initial?: string; facts?: Record
   const buses = useSynth((s) => s.song.buses);
   const [picked, setPicked] = useState<string | undefined>(initial);
   const [fxFor, setFxFor] = useState<string | undefined>(undefined);
-  useEffect(() => void loadModuleFacts(["zita", "delay", "limiter", "eq3", "comp"]), []);
+  useEffect(() => void loadModuleFacts(["room", "zita", "space", "delay", "limiter", "eq3", "comp"]), []);
   const returns = buses.filter((b) => b.kind === "return");
   const ids = [...channels.map((c) => c.id), ...returns.map((b) => b.id), MASTER_ID];
   const selected = picked !== undefined && ids.includes(picked) ? picked : ids[0]!;

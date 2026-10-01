@@ -4,6 +4,7 @@
 import { applyEnvelope, compileSong, Song, type ModuleInfo } from "@creation-studio/synth";
 import { describe, expect, it } from "vitest";
 import { eqCurve, eqPath, eqResponseDb, EQ_DEFAULTS } from "./eqcurve.ts";
+import { REVERB_DECAY, REVERB_MODULES, REVERB_PARAMS } from "./fxlayouts.ts";
 import {
   DELAY_BUS,
   REVERB_BUS,
@@ -14,6 +15,8 @@ import {
   insertParamsCommand,
   lacksLiteEffects,
   liteEffectsCommands,
+  reverbNodeOf,
+  swapReverbCommands,
   sendCommand,
   withLiteEffects,
 } from "./fx.ts";
@@ -55,7 +58,7 @@ const apply = (song: Song, ...commands: Parameters<typeof applyEnvelope>[1]["com
 describe("the template", () => {
   const t = psyTemplate();
   it("has a reverb return and a delay return with their effects", () => {
-    expect(t.buses.map((b) => [b.id, b.kind, b.inserts.nodes[0]!.module.id])).toEqual([[REVERB_BUS, "return", "zita"], [DELAY_BUS, "return", "delay"]]);
+    expect(t.buses.map((b) => [b.id, b.kind, b.inserts.nodes[0]!.module.id])).toEqual([[REVERB_BUS, "return", "room"], [DELAY_BUS, "return", "delay"]]);
     expect(t.buses[0]!.inserts.nodes[0]!.state.params.wet).toBe(1);
   });
   it("gives every channel a send to each return, off, at -12 dB, and an EQ", () => {
@@ -139,8 +142,8 @@ describe("sends, duck, bypass, buses", () => {
     expect(insertBypassCommand(t, { kind: "channel", id: "kick" }, "comp", true)).toBeUndefined();
   });
   it("an insert on a bus and on the master is edited through the same helper", () => {
-    const bus = apply(t, insertParamsCommand(t, { kind: "bus", id: REVERB_BUS }, "zita", { rt60_mid: 4 })!).song;
-    expect(paramValue(bus, { kind: "insert", owner: REVERB_BUS, node: "zita", param: "rt60_mid" })).toBe(4);
+    const bus = apply(t, insertParamsCommand(t, { kind: "bus", id: REVERB_BUS }, "room", { decay: 4 })!).song;
+    expect(paramValue(bus, { kind: "insert", owner: REVERB_BUS, node: "room", param: "decay" })).toBe(4);
     const master = apply(t, insertParamsCommand(t, { kind: "master", id: "master" }, "limiter", { ceiling: -3 })!).song;
     expect(paramValue(master, { kind: "insert", owner: "master", node: "limiter", param: "ceiling" })).toBe(-3);
     expect(busCommand(t, "nope", { volDb: 0 })).toBeUndefined();
@@ -246,5 +249,63 @@ describe("the EQ curve", () => {
     const d = eqPath(EQ_DEFAULTS, 100, 40, 5);
     expect(d.startsWith("M0.0 20.0")).toBe(true);
     expect(d.split("L")).toHaveLength(5);
+  });
+});
+
+describe("swapping a return's reverb", () => {
+  const room = () => psyTemplate();
+  const run = (song: Song, commands: Parameters<typeof applyEnvelope>[1]["commands"], key = "swap-key-0001") => applyEnvelope(song, { baseRevision: song.revision, idempotencyKey: key, commands });
+  const cable = (id: string, param: string) => ({ id, source: { kind: "song" as const, ref: "bar" as const }, target: { kind: "insert" as const, owner: REVERB_BUS, node: "room", param }, min: 0.2, max: 25, curve: "linear" as const, mode: "add" as const, depth: 1, invert: false, smoothMs: 0, on: true });
+  it("the template's return is Room, node id room, wet 1", () => {
+    const n = reverbNodeOf(room())!;
+    expect([n.id, n.module.id, n.state.params.wet]).toEqual(["room", "room", 1]);
+  });
+  it("is ONE envelope: the node keeps its id and place, wet stays 1, decay and level carry over, decay clamped into the new range, and it undoes exactly", () => {
+    const t = room();
+    const tuned = run(t, [insertParamsCommand(t, { kind: "bus", id: REVERB_BUS }, "room", { decay: 25, level: -3, predelay: 40, damping: 0.6 })!]).song;
+    const r = run(tuned, swapReverbCommands(tuned, REVERB_BUS, "zita")!, "swap-key-0002");
+    const n = reverbNodeOf(r.song)!;
+    expect([n.id, n.module.id]).toEqual(["room", "zita"]);
+    expect(n.state.params.wet).toBe(1);
+    expect(n.state.params.level).toBe(-3);
+    expect(n.state.params.predelay).toBe(40);
+    expect(n.state.params.rt60_mid).toBe(REVERB_DECAY.zita.max); // 25 s does not fit Zita: clamped to its longest
+    expect("decay" in n.state.params).toBe(false);
+    expect("damping" in n.state.params).toBe(false); // Zita has its own damping
+    const undone = run(r.song, r.inverse, "swap-key-0003").song;
+    expect({ ...undone, revision: 0, updated: "" }).toEqual({ ...tuned, revision: 0, updated: "" });
+  });
+  it("Zita's mid decay becomes Room's decay on the way back, and damping and size carry between Room and Space", () => {
+    const t = room();
+    const z = run(t, swapReverbCommands(t, REVERB_BUS, "zita")!).song;
+    const z2 = run(z, [insertParamsCommand(z, { kind: "bus", id: REVERB_BUS }, "room", { rt60_mid: 6 })!], "swap-key-0004").song;
+    const back = reverbNodeOf(run(z2, swapReverbCommands(z2, REVERB_BUS, "room")!, "swap-key-0005").song)!;
+    expect(back.state.params.decay).toBe(6);
+    const tuned = run(t, [insertParamsCommand(t, { kind: "bus", id: REVERB_BUS }, "room", { damping: 0.7, size: 1.4 })!], "swap-key-0006").song;
+    const space = reverbNodeOf(run(tuned, swapReverbCommands(tuned, REVERB_BUS, "space")!, "swap-key-0007").song)!;
+    expect(space.state.params).toMatchObject({ damping: 0.7, size: 1.4, wet: 1 });
+  });
+  it("cables to the decay follow it (and stay in range); cables to something the new reverb lacks are removed", () => {
+    const t = room();
+    const withCables = run(t, [{ op: "add", coll: "connections", item: cable("c1", "decay") }, { op: "add", coll: "connections", item: cable("c2", "size") }], "swap-key-0008").song;
+    const z = run(withCables, swapReverbCommands(withCables, REVERB_BUS, "zita")!, "swap-key-0009").song;
+    const c1 = z.connections.find((c) => c.id === "c1")!;
+    expect(c1.target).toMatchObject({ param: "rt60_mid" });
+    expect(c1.max).toBeLessThanOrEqual(REVERB_DECAY.zita.max);
+    expect(z.connections.some((c) => c.id === "c2")).toBe(false);
+  });
+  it("is nothing for the module that is already there, a bus without a reverb, or the delay's return", () => {
+    const t = room();
+    expect(swapReverbCommands(t, REVERB_BUS, "room")).toBeUndefined();
+    expect(swapReverbCommands(t, DELAY_BUS, "zita")).toBeUndefined();
+    expect(swapReverbCommands(t, "nope", "zita")).toBeUndefined();
+  });
+  it("the parameter tables match the real descriptors (names), and each decay parameter's range is the descriptor's", () => {
+    for (const id of REVERB_MODULES) {
+      const d = byModule.get(id)!.descriptor as { parameters: { name: string; min: number; max: number }[] };
+      expect([...REVERB_PARAMS[id]].sort()).toEqual(d.parameters.map((p) => p.name).sort());
+      const decay = d.parameters.find((p) => p.name === REVERB_DECAY[id].param)!;
+      expect([REVERB_DECAY[id].min, REVERB_DECAY[id].max]).toEqual([decay.min, decay.max]);
+    }
   });
 });

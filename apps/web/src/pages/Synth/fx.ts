@@ -1,7 +1,7 @@
 // The Lite effects in the song, as plain functions over a Song and the commands that edit them. No
 // DOM, no React.
 //
-// The set (task B4): a return bus "verb" (Zita, wet 1) and a return bus "delay" (the delay); on every
+// The set (task B4): a return bus "verb" (Room, wet 1; Zita and Space still work where a song has them) and a return bus "delay" (the delay); on every
 // instrument channel an EQ3 insert ("eq") and a send to each return (off, -12 dB); a compressor
 // ("comp", bypassed) on the bass; a limiter on the master. The same function builds the template and
 // upgrades an open song ("Add the Lite effects"), so the two cannot drift apart.
@@ -14,9 +14,12 @@
 import { Song, type Command, type Patch } from "@creation-studio/synth";
 import { create } from "zustand";
 import { drumsChannel, psyDrumNotes } from "./drumkit.ts";
+import { REVERB_DECAY, REVERB_PARAMS, isReverbModule, type ReverbModule } from "./fxlayouts.ts";
 import { headNode, insertsOf } from "./params.ts";
 
 export const REVERB_BUS = "verb";
+/** The id of the reverb node a new return gets (its module is Room). */
+export const REVERB_NODE = "room";
 export const DELAY_BUS = "delay";
 export const EQ_NODE = "eq";
 export const COMP_NODE = "comp";
@@ -41,7 +44,7 @@ const isBass = (song: Song, channelId: string) => {
 export function withLiteEffects(song: Song): Song {
   const next = structuredClone(song);
   const has = (id: string) => next.buses.some((b) => b.id === id);
-  if (!has(REVERB_BUS)) next.buses.push({ id: REVERB_BUS, name: "Reverb", kind: "return", inserts: { nodes: [node("zita", "zita", { wet: 1 })], edges: [], macros: [] }, volDb: 0, pan: 0, mute: false });
+  if (!has(REVERB_BUS)) next.buses.push({ id: REVERB_BUS, name: "Reverb", kind: "return", inserts: { nodes: [node(REVERB_NODE, "room", { wet: 1 })], edges: [], macros: [] }, volDb: 0, pan: 0, mute: false });
   if (!has(DELAY_BUS)) next.buses.push({ id: DELAY_BUS, name: "Delay", kind: "return", inserts: { nodes: [node("delay", "delay")], edges: [], macros: [] }, volDb: 0, pan: 0, mute: false });
   for (const c of next.channels) {
     if (c.kind !== "instrument") continue;
@@ -147,6 +150,47 @@ export function insertBypassCommand(song: Song, owner: Owner, nodeId: string, by
   const inserts = structuredClone(patch);
   inserts.nodes.find((x) => x.id === nodeId)!.bypass = bypass;
   return writeInserts(song, owner, inserts);
+}
+
+// ---------- the reverb of a return ----------
+
+/** The reverb node of a bus: the first insert whose module is one of the reverbs (Room, Zita, Space), or undefined. */
+export const reverbNodeOf = (song: Song, busId: string = REVERB_BUS) => song.buses.find((b) => b.id === busId)?.inserts.nodes.find((n) => isReverbModule(n.module.id));
+
+/**
+ * Change a return's reverb to another module in ONE envelope: the node keeps its id and its place; its values carry over where the new reverb has the
+ * same thing (decay: Zita's mid decay is Room's and Space's decay, clamped to the new range; level, pre-delay, low cut and, where both have them, damping and
+ * size), `wet` is 1 as on every return, the rest start at the new module's defaults. Cables that aimed at a value the new reverb lacks are removed; the decay's
+ * cables follow it. undefined when the bus has no reverb or already holds that module.
+ */
+export function swapReverbCommands(song: Song, busId: string, to: ReverbModule): Command[] | undefined {
+  const bus = song.buses.find((b) => b.id === busId);
+  const old = bus === undefined ? undefined : reverbNodeOf(song, busId);
+  if (bus === undefined || old === undefined || old.module.id === to || !isReverbModule(old.module.id)) return undefined;
+  const from = old.module.id;
+  const has = REVERB_PARAMS[to];
+  const values: Record<string, number> = {};
+  for (const [name, v] of Object.entries(old.state.params)) if (name !== "wet" && has.includes(name)) values[name] = v;
+  const decay = old.state.params[REVERB_DECAY[from].param];
+  if (decay !== undefined) values[REVERB_DECAY[to].param] = Math.min(REVERB_DECAY[to].max, Math.max(REVERB_DECAY[to].min, decay));
+  values.wet = 1;
+  const inserts = structuredClone(bus.inserts);
+  const at = inserts.nodes.findIndex((n) => n.id === old.id);
+  inserts.nodes[at] = { id: old.id, module: { id: to, version: old.module.version }, state: { params: values, data: {} }, bypass: old.bypass };
+  const commands: Command[] = [{ op: "update", coll: "buses", id: busId, patch: { inserts } }];
+  for (const c of song.connections) {
+    if (c.target.kind !== "insert" || c.target.owner !== busId || c.target.node !== old.id) continue;
+    const param = c.target.param === REVERB_DECAY[from].param ? REVERB_DECAY[to].param : c.target.param;
+    if (!has.includes(param)) {
+      commands.push({ op: "remove", coll: "connections", id: c.id });
+      continue;
+    }
+    if (param === c.target.param && param !== REVERB_DECAY[to].param) continue;
+    const range = REVERB_DECAY[to];
+    const decayCable = param === range.param;
+    commands.push({ op: "update", coll: "connections", id: c.id, patch: { target: { ...c.target, param }, ...(decayCable ? { min: Math.min(range.max, Math.max(range.min, c.min)), max: Math.min(range.max, Math.max(range.min, c.max)) } : {}) } });
+  }
+  return commands;
 }
 
 // ---------- sends, duck, buses ----------

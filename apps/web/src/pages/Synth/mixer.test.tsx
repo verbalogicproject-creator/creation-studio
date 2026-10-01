@@ -4,13 +4,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import delayRaw from "../../../public/wam/delay/descriptor.json?raw";
 import limiterRaw from "../../../public/wam/limiter/descriptor.json?raw";
+import roomRaw from "../../../public/wam/room/descriptor.json?raw";
+import spaceRaw from "../../../public/wam/space/descriptor.json?raw";
 import zitaRaw from "../../../public/wam/zita/descriptor.json?raw";
+import { REVERB_LAYOUTS, controlsFor } from "./fxlayouts.ts";
 import { monitorGain, DIM_DB, setDim, setMono, useMonitor } from "./monitor.ts";
 import { parseDescriptor } from "./modules.ts";
 import { MixerView } from "./parts/MixerView.tsx";
 import { synthStore } from "./store.ts";
 
-const facts = { zita: parseDescriptor("zita", JSON.parse(zitaRaw)), delay: parseDescriptor("delay", JSON.parse(delayRaw)), limiter: parseDescriptor("limiter", JSON.parse(limiterRaw)) };
+const facts = { room: parseDescriptor("room", JSON.parse(roomRaw)), space: parseDescriptor("space", JSON.parse(spaceRaw)), zita: parseDescriptor("zita", JSON.parse(zitaRaw)), delay: parseDescriptor("delay", JSON.parse(delayRaw)), limiter: parseDescriptor("limiter", JSON.parse(limiterRaw)) };
 const html = (id?: string) => renderToStaticMarkup(<MixerView initial={id} facts={facts} />);
 function tagOf(markup: string, ctl: string): string {
   const at = markup.indexOf(`data-ctl="${ctl}"`);
@@ -46,12 +49,27 @@ describe("a channel strip", () => {
 });
 
 describe("the return strips", () => {
-  it("reverb shows Decay, Damping, Pre-delay, Low cut and Level, and hides wet", () => {
+  it("the reverb is Room: Decay, Size, Damping, Pre-delay, Low cut and Level, and hides wet", () => {
     const m = html("verb");
-    for (const p of ["rt60_mid", "hf_damping", "predelay", "low_cut", "level"]) expect(tagOf(m, `mixer.reverb.${p}`)).toContain('role="slider"');
+    for (const p of ["decay", "size", "damping", "predelay", "low_cut", "level"]) expect(tagOf(m, `mixer.reverb.${p}`)).toContain('role="slider"');
     expect(m).not.toContain("mixer.reverb.wet");
-    expect(tagOf(m, "mixer.reverb.rt60_mid")).toContain('aria-label="Decay"');
+    expect(tagOf(m, "mixer.reverb.decay")).toContain('aria-label="Decay"');
     expect(tagOf(m, "mixer.mute")).toContain("<button");
+  });
+  it("a reverb type selector with Room, Zita and Space, the module that is there pressed", () => {
+    const m = html("verb");
+    expect(tagOf(m, "mixer.reverb.type.room")).toContain('aria-pressed="true"');
+    expect(tagOf(m, "mixer.reverb.type.zita")).toContain('aria-pressed="false"');
+    expect(tagOf(m, "mixer.reverb.type.space")).toContain('aria-pressed="false"');
+  });
+  it("the strip shows the knobs of the module that is there: Zita keeps its own (the page cannot swap the store under a static render, so the layout is checked)", () => {
+    const names = (id: "room" | "zita" | "space", which: "main" | "more") => controlsFor(facts[id], REVERB_LAYOUTS[id][which]).map((c) => c.param);
+    expect(names("zita", "main")).toEqual(["rt60_mid", "hf_damping", "predelay", "low_cut", "level"]);
+    expect(names("zita", "more")).toEqual(["rt60_low", "crossover"]);
+    expect(controlsFor(facts.zita, REVERB_LAYOUTS.zita.main)[0]!.label).toBe("Decay");
+    expect(names("room", "main")).toEqual(["decay", "size", "damping", "predelay", "low_cut", "level"]);
+    expect(names("space", "more")).toEqual(["diffusion", "hf_decay", "mod_depth"]);
+    for (const id of ["room", "zita", "space"] as const) expect([...names(id, "main"), ...names(id, "more")]).not.toContain("wet");
   });
   it("delay shows the note value selector with names, Feedback, Ping-pong, both filters and Level; time only in free mode", () => {
     const m = html("delay");
