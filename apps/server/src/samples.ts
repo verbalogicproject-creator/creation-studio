@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { addAsset, assetPath, dataDir, getAsset, listAssets, probe, repoRoot, type Asset } from "@creation-studio/core";
-import { cutToWav, processSample, Recipe, slices, toWav } from "../../../packages/edit/src/index.ts"; // relative: in a worktree the package name resolves to the main checkout
+import { chopHits, cutHitToWav, cutToWav, DEFAULTS, guessType, processSample, Recipe, slices, toWav } from "../../../packages/edit/src/index.ts"; // relative: in a worktree the package name resolves to the main checkout
 import { Hono } from "hono";
 import { z, ZodError } from "zod";
 
@@ -92,6 +92,60 @@ sampleRoutes.post("/:id/slices", async (c) => {
     }
   }
   return c.json({ bpm: cut.bpm, assets: made, refs: made.map((a) => refOf(a, "slice", { parentAsset: id })) }, 201);
+});
+
+// ---------- chop a file of one-shots into hits ----------
+
+/** Decoding a file for the chop holds it in memory as floats (4 bytes a sample at 48 kHz); a file over this is refused with a hint. */
+export const MAX_CHOP_SECONDS = 300;
+const ChopBody = z.object({ thresholdDb: z.number().min(-90).max(-10).optional(), minGapMs: z.number().min(10).max(2000).optional(), max: z.number().int().min(1).max(128).optional() });
+
+/** The options as stored on a hit, with the defaults filled in, so "the same options" is a comparison and not a guess. */
+const chopOptions = (b: z.infer<typeof ChopBody>) => ({ thresholdDb: b.thresholdDb ?? DEFAULTS.thresholdDb, minGapMs: b.minGapMs ?? DEFAULTS.minGapMs, max: b.max ?? DEFAULTS.max });
+type Chopped = { index: number; start: number; end: number; guess: string; confidence: number; options: ReturnType<typeof chopOptions> };
+const chopOf = (a: Asset): Chopped | undefined => (a.meta.chop as Chopped | undefined) ?? undefined;
+
+/**
+ * Chop a long file of one-shots (a free drum kit as one mp3) into hits: each is a library asset (a 48 kHz WAV with 2 ms fades; model "chop", parent the
+ * file, `meta.chop` = its index, window, type guess and the options). The same asset chopped again with the same options returns the hits it already
+ * has, never duplicates. The type is a guess; the page lets the user correct it (`PATCH /api/assets/:id`). Nothing spends.
+ */
+sampleRoutes.post("/:id/chop", async (c) => {
+  const id = AssetId.parse(c.req.param("id"));
+  const take = getAsset(id);
+  if (take === null) return c.json({ error: `There is no sound ${id}.` }, 404);
+  if (!take.mime.startsWith("audio/")) return c.json({ error: "That asset is not audio." }, 415);
+  if ((take.duration ?? 0) > MAX_CHOP_SECONDS) return c.json({ error: `That file is ${Math.round(take.duration ?? 0)} seconds long. Chop works on files up to ${MAX_CHOP_SECONDS} seconds: cut it first.` }, 413);
+  const options = chopOptions(ChopBody.parse(await c.req.json().catch(() => ({}))));
+  const same = (a: Asset) => {
+    const ch = chopOf(a);
+    return a.parentId === id && ch !== undefined && ch.options?.thresholdDb === options.thresholdDb && ch.options.minGapMs === options.minGapMs && ch.options.max === options.max;
+  };
+  const answer = (assets: Asset[], reused: boolean) => ({ assets, refs: assets.map((a) => refOf(a, "chop", { parentAsset: id })), guesses: assets.map((a) => ({ type: chopOf(a)?.guess ?? "other", confidence: chopOf(a)?.confidence ?? 0, ...(typeof a.meta.hitType === "string" ? { chosen: a.meta.hitType } : {}) })), reused });
+  const existing = listAssets({ model: "chop", limit: 2000 }).filter(same).sort((a, b) => chopOf(a)!.index - chopOf(b)!.index);
+  if (existing.length > 0) return c.json(answer(existing, true));
+  let hits;
+  try {
+    hits = await chopHits(assetPath(take), options);
+  } catch (e) {
+    return c.json({ error: `That file could not be chopped: ${(e as Error).message.slice(0, 200)}` }, 415);
+  }
+  if (hits.length === 0) return c.json({ error: "No hits found. Try a quieter threshold (for example -50 dB) or a shorter gap." }, 422);
+  const made: Asset[] = [];
+  const licence = (take.meta.licence as string | undefined) ?? "unknown";
+  const base = take.title.replace(/\.[A-Za-z0-9]{1,5}$/, "");
+  for (const h of hits) {
+    const g = guessType(h.features);
+    const out = scratch("wav");
+    try {
+      await cutHitToWav(assetPath(take), h.start, h.end, out);
+      const chop: Chopped & { peakDb: number; parentAsset: string } = { index: h.index, start: h.start, end: h.end, guess: g.type, confidence: g.confidence, options, peakDb: h.peakDb, parentAsset: id };
+      made.push(await saveWav(out, { model: "chop", title: `${base} · hit ${h.index + 1} (${g.type}?)`, prompt: `Hit ${h.index + 1} of ${take.title} (${h.start.toFixed(3)} to ${h.end.toFixed(3)} s), guessed ${g.type}`, parentId: id, meta: { chop, licence } }));
+    } finally {
+      fs.rmSync(out, { force: true });
+    }
+  }
+  return c.json(answer(made, false), 201);
 });
 
 // ---------- convert a take to WAV ----------

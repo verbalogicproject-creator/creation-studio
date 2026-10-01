@@ -107,7 +107,7 @@ export function recipeChain(recipe: Recipe, seconds: number, opts: { gainDb?: nu
   return chain;
 }
 
-const OUT_ARGS = ["-ar", String(RATE), "-c:a", "pcm_s24le", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact"];
+export const OUT_ARGS = ["-ar", String(RATE), "-c:a", "pcm_s24le", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact"];
 
 async function peakDb(input: string, chain: string[]): Promise<number | undefined> {
   const { stderr } = await run("ffmpeg", ["-hide_banner", "-nostats", "-i", input, "-af", [...chain, "volumedetect"].join(","), "-f", "null", "-"], { maxBuffer: 1 << 26 });
