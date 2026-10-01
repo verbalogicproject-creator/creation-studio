@@ -19,6 +19,8 @@ export interface TimelineNote {
   velocity: number;
   /** The song note's slide flag (glide in from the previous note), carried so nobody has to parse the id for it. */
   slide?: boolean;
+  /** The song note's accent mark, carried for the same reason. */
+  accent?: boolean;
 }
 
 export interface TimelineTrack {

@@ -14,8 +14,8 @@ export const ConnectionSource = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("control"), ref: Id, axis: z.enum(["x", "y"]).optional() }),
   /** One of a channel's instrument macros. */
   z.object({ kind: z.literal("macro"), channel: Id, ref: Id }),
-  /** A note's velocity or pitch, on the channel that plays it (applied inside the instrument's voice). */
-  z.object({ kind: z.literal("note"), channel: Id, ref: z.enum(["velocity", "pitch"]) }),
+  /** A note's velocity, pitch or accent mark, on the channel that plays it (per voice), or `accent_build`: the build-up of consecutive accents (the TB-303's accent circuit, per instrument). */
+  z.object({ kind: z.literal("note"), channel: Id, ref: z.enum(["velocity", "pitch", "accent", "accent_build"]) }),
   /** A strip's meter: its post-fader level, or the gain reduction of a compressor or limiter on it. */
   z.object({ kind: z.literal("meter"), channel: Id, ref: z.enum(["level", "reduction"]) }),
   /** A modulator (LFO, envelope, random) of a channel's instrument, by its node id (arrives with the modulators). */
