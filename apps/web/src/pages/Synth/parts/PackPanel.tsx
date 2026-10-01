@@ -1,0 +1,429 @@
+// The Packs tab of the sample picker: a folder of one-shots (a sample pack) indexed where it is. Pick a pack, then a folder, then a file: tap to hear it (it streams from
+// the pack, nothing is copied), Use puts it on the pad the sheet was opened for (only then is it copied into the library, with the pack's name as provenance), and
+// "Send to the Forge" uses it and opens the Forge on it. "Fill the kit" takes one sample per pad by folder type, with a shuffle for others; "Save as kit" keeps the
+// pads as a user kit. What a file NAME says (a tempo, a key) is shown as a claim ("name says: 140 BPM, A# Phrygian"), never as measured.
+// PackPanelView is a plain function of its props, so it renders in a test; PackTab holds the state and the calls.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { kitBodyFor, type HitType } from "../chopkit.ts";
+import { IconPause, IconPlay } from "../controls/icons.tsx";
+import { Key } from "../controls/Key.tsx";
+import { forgetSample, ensureSample } from "../samples.ts";
+import { OfflineError, saveKit } from "../samplesApi.ts";
+import { synthStore } from "../store.ts";
+import {
+  DEFAULT_PACK_PATH, addPack, dirLabel, displayName, fetchPackFiles, fetchPacks, fillFromPackCommand, forgetPack, packFileUrl, packFillPlan, padSampleOfPack, rowFacts, sizeText, takePackFile,
+  type PackFile, type PackFillItem, type PackPage, type PackSummary,
+} from "../packs.ts";
+import { setPadsCommand } from "../chopkit.ts";
+
+const PAGE = 50;
+const FILL_TYPES: HitType[] = ["snare", "clap", "hat-closed", "hat-open", "cymbal", "perc", "other"];
+
+export type PackPanelProps = {
+  pad: number;
+  state: "loading" | "ready" | "offline";
+  error?: string;
+  packs: PackSummary[];
+  roots: string[];
+  packId: string | undefined;
+  onPack: (id: string) => void;
+  dir: string | undefined;
+  onDir: (dir: string) => void;
+  query: string;
+  onQuery: (q: string) => void;
+  page: PackPage | undefined;
+  loadingPage: boolean;
+  onMore: () => void;
+  playing: string | undefined;
+  onPlay: (f: PackFile) => void;
+  onUse: (f: PackFile) => void;
+  onForge: (f: PackFile) => void;
+  /** The file being copied into the library right now. */
+  busyPath: string | undefined;
+  addPath: string;
+  onAddPath: (p: string) => void;
+  onAdd: () => void;
+  adding: boolean;
+  onForget: () => void;
+  confirmForget: boolean;
+  plan: PackFillItem[] | undefined;
+  onShuffle: () => void;
+  onFill: () => void;
+  filling: boolean;
+  onSave: () => void;
+  message?: string;
+};
+
+function FileRow({ f, n, pad, playing, busy, onPlay, onUse, onForge }: { f: PackFile; n: number; pad: number; playing: boolean; busy: boolean; onPlay: () => void; onUse: () => void; onForge: () => void }) {
+  return (
+    <li className="cs-srow cs-pfile" data-ctl={`picker.pack.file.${n}`}>
+      <Key ctl={`picker.pack.play.${n}`} square variant="ghost" icon={playing ? <IconPause /> : <IconPlay />} ariaLabel={`${playing ? "Stop" : "Play"} ${displayName(f.name)}`} onClick={onPlay} />
+      <div className="cs-srow__pick">
+        <span className="cs-srow__name" data-ctl={`picker.pack.name.${n}`}>
+          {displayName(f.name)}
+        </span>
+        <span className="cs-srow__meta" data-ctl={`picker.pack.facts.${n}`}>
+          {rowFacts(f).join(" · ")}
+        </span>
+      </div>
+      <span className="cs-chip" data-ctl={`picker.pack.tag.${n}`}>
+        {f.tag === "" ? "pack" : f.tag}
+      </span>
+      <div className="cs-srow__acts">
+        <Key ctl={`picker.pack.use.${n}`} variant="ghost" label={busy ? "Working…" : `Use for pad ${pad}`} disabled={busy} ariaLabel={`Use ${displayName(f.name)} for pad ${pad}`} onClick={onUse} />
+        <Key ctl={`picker.pack.forge.${n}`} variant="ghost" label="Forge" disabled={busy} ariaLabel={`Send ${displayName(f.name)} to the Forge`} onClick={onForge} />
+      </div>
+    </li>
+  );
+}
+
+export function PackPanelView(p: PackPanelProps) {
+  const pack = p.packs.find((x) => x.id === p.packId);
+  const filled = (p.plan ?? []).filter((i) => i.file !== undefined).length;
+  return (
+    <div className="cs-picker cs-packs" data-ctl="picker.packs">
+      {p.state === "loading" && (
+        <p className="cs-panel__msg" role="status" data-ctl="picker.pack.loading">
+          Loading…
+        </p>
+      )}
+      {p.state === "offline" && (
+        <div className="cs-banner cs-banner--error" role="alert" data-ctl="picker.pack.offline">
+          {p.error ?? "The studio server did not answer."}
+        </div>
+      )}
+      {p.error !== undefined && p.state !== "offline" && (
+        <div className="cs-banner cs-banner--error" role="alert" data-ctl="picker.pack.error">
+          {p.error}
+        </div>
+      )}
+
+      <div className="cs-picker__tools" data-ctl="picker.pack.add.row">
+        <input
+          className="cs-entry__input cs-picker__search"
+          data-ctl="picker.pack.path"
+          type="text"
+          value={p.addPath}
+          placeholder={DEFAULT_PACK_PATH}
+          aria-label="Path of a pack folder"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={(e) => p.onAddPath(e.target.value)}
+        />
+        <Key ctl="picker.pack.add" label={p.adding ? "Adding…" : "Add a pack folder"} disabled={p.adding || p.addPath.trim() === ""} onClick={p.onAdd} />
+      </div>
+      <p className="cs-fx__none" data-ctl="picker.pack.help">
+        A pack folder is read where it is and not copied: a sample is copied into your library only when you use it. The folder has to be under your home or /storage/emulated/0 (the server&apos;s STUDIO_PACK_ROOTS changes that).
+      </p>
+
+      {p.state === "ready" && p.packs.length === 0 && (
+        <p className="cs-panel__msg" data-ctl="picker.pack.none">
+          No pack yet. Paste the path of a folder of samples above.
+        </p>
+      )}
+      {p.packs.length > 0 && (
+        <div className="cs-seg cs-seg--wrap" role="group" aria-label="Packs">
+          {p.packs.map((x) => (
+            <Key key={x.id} ctl={`picker.pack.pick.${x.id}`} toggle on={x.id === p.packId} label={x.name} ariaLabel={`Open the pack ${x.name}`} onClick={() => p.onPack(x.id)} />
+          ))}
+        </div>
+      )}
+
+      {pack !== undefined && (
+        <>
+          <p className="cs-fx__none" data-ctl="picker.pack.summary">
+            {pack.files} samples · {sizeText(pack.bytes)}
+            {pack.midi > 0 ? ` · ${pack.midi} MIDI patterns (for the drum roll, later)` : ""}
+          </p>
+
+          <section className="cs-hits__fill" aria-label="Fill the kit from this pack" data-ctl="picker.pack.fill">
+            <h3 className="cs-hits__head">Fill the kit from this pack</h3>
+            {p.plan === undefined ? (
+              <p className="cs-fx__none">Looking at the folders…</p>
+            ) : (
+              <ul className="cs-hits__plan" data-ctl="picker.pack.fill.plan">
+                {p.plan.map((i) => (
+                  <li key={i.pad} data-ctl={`picker.pack.fill.item.${i.pad}`} className={i.file === undefined ? "is-none" : undefined}>
+                    <b>Pad {i.pad}</b> {i.slot}: {i.file === undefined ? `no ${i.slot.toLowerCase()} folder found, the pad stays as it is` : displayName(i.file.name)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="cs-fx__none">One sample per pad by its folder (kicks are left alone: the kick has its own track). The two hats go in choke group 1.</p>
+            <div className="cs-picker__tools">
+              <Key ctl="picker.pack.shuffle" label="Shuffle" ariaLabel="Pick other samples for the pads" disabled={p.plan === undefined || p.filling} onClick={p.onShuffle} />
+              <Key ctl="picker.pack.fill.go" label={p.filling ? "Working…" : `Fill the kit (${filled} ${filled === 1 ? "pad" : "pads"})`} disabled={filled === 0 || p.filling} onClick={p.onFill} />
+              <Key ctl="picker.pack.save" label="Save as kit" ariaLabel={`Save the pads now on the Drum Kit as a kit named ${pack.name}`} disabled={p.filling} onClick={p.onSave} />
+            </div>
+            {p.message !== undefined && (
+              <p className="cs-fx__none" role="status" data-ctl="picker.pack.message">
+                {p.message}
+              </p>
+            )}
+          </section>
+
+          <div className="cs-seg cs-seg--wrap" role="group" aria-label="Folders in the pack" data-ctl="picker.pack.dirs">
+            {pack.folders.map((d, i) => (
+              <Key key={d.dir} ctl={`picker.pack.dir.${i + 1}`} toggle on={d.dir === p.dir} label={`${dirLabel(d.dir)} (${d.files})`} ariaLabel={`Open the folder ${dirLabel(d.dir)}, ${d.files} samples`} onClick={() => p.onDir(d.dir)} />
+            ))}
+          </div>
+
+          {p.dir !== undefined && (
+            <>
+              <input className="cs-entry__input cs-picker__search" data-ctl="picker.pack.q" type="search" value={p.query} placeholder="Search this folder" aria-label="Search this folder" onChange={(e) => p.onQuery(e.target.value)} />
+              {p.page === undefined || p.loadingPage ? (
+                <p className="cs-panel__msg" role="status" data-ctl="picker.pack.files.loading">
+                  Loading…
+                </p>
+              ) : p.page.files.length === 0 ? (
+                <p className="cs-panel__msg" data-ctl="picker.pack.files.none">
+                  {p.query === "" ? "Nothing in this folder." : `No samples match "${p.query}".`}
+                </p>
+              ) : (
+                <ul className="cs-srows" aria-label="Samples" data-ctl="picker.pack.files">
+                  {p.page.files.map((f, i) => (
+                    <FileRow key={f.path} f={f} n={i + 1} pad={p.pad} playing={p.playing === `pack:${f.path}`} busy={p.busyPath === f.path} onPlay={() => p.onPlay(f)} onUse={() => p.onUse(f)} onForge={() => p.onForge(f)} />
+                  ))}
+                </ul>
+              )}
+              {p.page !== undefined && p.page.files.length < p.page.total && (
+                <Key ctl="picker.pack.more" label={`Show more (${p.page.total - p.page.files.length} left)`} disabled={p.loadingPage} onClick={p.onMore} />
+              )}
+            </>
+          )}
+
+          <div className="cs-entry__actions">
+            <Key ctl="picker.pack.forget" variant={p.confirmForget ? "danger" : "ghost"} label={p.confirmForget ? "Press again to forget" : "Forget this pack"} ariaLabel={`Forget the pack ${pack.name}: only the list goes; the folder and the samples you used stay`} onClick={p.onForget} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The Packs tab with its state and calls. `play` hears a file through the picker's one audio element; `onForge` opens the Forge on a used file. */
+export function PackTab({ open, channelId, pad, onClose, play, playing, onForge }: { open: boolean; channelId: string; pad: number; onClose: () => void; play: (row: { key: string; url: string }) => void; playing: string | undefined; onForge: (asset: { id: string; title: string; duration: number | null }) => void }) {
+  const [state, setState] = useState<"loading" | "ready" | "offline">("loading");
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [packs, setPacks] = useState<PackSummary[]>([]);
+  const [roots, setRoots] = useState<string[]>([]);
+  const [packId, setPackId] = useState<string | undefined>(undefined);
+  const [dir, setDir] = useState<string | undefined>(undefined);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState<PackPage | undefined>(undefined);
+  const [loadingPage, setLoadingPage] = useState(false);
+  const [busyPath, setBusyPath] = useState<string | undefined>(undefined);
+  const [addPath, setAddPath] = useState(DEFAULT_PACK_PATH);
+  const [adding, setAdding] = useState(false);
+  const [confirmForget, setConfirmForget] = useState(false);
+  const [pools, setPools] = useState<Partial<Record<HitType, PackFile[]>> | undefined>(undefined);
+  const [shuffle, setShuffle] = useState(0);
+  const [filling, setFilling] = useState(false);
+  const [message, setMessage] = useState<string | undefined>(undefined);
+  const seq = useRef(0);
+
+  const fail = (e: unknown) => {
+    setError(e instanceof Error ? e.message : String(e));
+    if (e instanceof OfflineError) setState("offline");
+  };
+  const refresh = (select?: string) =>
+    fetchPacks()
+      .then((r) => {
+        setPacks(r.packs);
+        setRoots(r.roots);
+        setState("ready");
+        setPackId((cur) => select ?? (cur !== undefined && r.packs.some((x) => x.id === cur) ? cur : r.packs[0]?.id));
+      })
+      .catch((e: unknown) => {
+        setState(e instanceof OfflineError ? "offline" : "ready");
+        fail(e);
+      });
+  useEffect(() => {
+    if (open) {
+      setError(undefined);
+      setMessage(undefined);
+      void refresh();
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A pack picked: its folders are shown, and the fill plan's pools are read (the files of each type, up to 200).
+  useEffect(() => {
+    setDir(undefined);
+    setPage(undefined);
+    setQuery("");
+    setPools(undefined);
+    setShuffle(0);
+    setConfirmForget(false);
+    if (packId === undefined) return;
+    let live = true;
+    void Promise.all(FILL_TYPES.map((t) => fetchPackFiles(packId, { type: t, limit: 200 }).then((r) => [t, r.files] as const))).then(
+      (all) => live && setPools(Object.fromEntries(all) as Partial<Record<HitType, PackFile[]>>),
+      (e: unknown) => live && fail(e),
+    );
+    return () => {
+      live = false;
+    };
+  }, [packId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A folder picked, or searched: its first page.
+  useEffect(() => {
+    if (packId === undefined || dir === undefined) return;
+    const mine = ++seq.current;
+    setLoadingPage(true);
+    const t = window.setTimeout(() => {
+      fetchPackFiles(packId, { dir, q: query, limit: PAGE })
+        .then((r) => mine === seq.current && setPage(r))
+        .catch((e: unknown) => mine === seq.current && fail(e))
+        .finally(() => mine === seq.current && setLoadingPage(false));
+    }, query === "" ? 0 : 250);
+    return () => window.clearTimeout(t);
+  }, [packId, dir, query]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const more = () => {
+    if (packId === undefined || dir === undefined || page === undefined) return;
+    setLoadingPage(true);
+    fetchPackFiles(packId, { dir, q: query, offset: page.files.length, limit: PAGE })
+      .then((r) => setPage((cur) => (cur === undefined ? r : { ...r, files: [...cur.files, ...r.files] })))
+      .catch(fail)
+      .finally(() => setLoadingPage(false));
+  };
+  const plan = useMemo(() => (pools === undefined ? undefined : packFillPlan(pools, shuffle)), [pools, shuffle]);
+
+  const afterPads = (ids: string[]) => {
+    for (const id of ids) {
+      forgetSample(id);
+      void ensureSample(id);
+    }
+  };
+  const use = async (f: PackFile) => {
+    if (packId === undefined) return;
+    setBusyPath(f.path);
+    setError(undefined);
+    try {
+      const used = await takePackFile(packId, f.path);
+      const sample = padSampleOfPack(f, used.ref);
+      const cmd = setPadsCommand(synthStore.getState().song, channelId, [{ pad, sample }]);
+      if (cmd !== undefined && synthStore.getState().edit(`Pad ${pad} sample`, [cmd])) {
+        afterPads([sample.asset.id]);
+        onClose();
+      }
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusyPath(undefined);
+    }
+  };
+  const forge = async (f: PackFile) => {
+    if (packId === undefined) return;
+    setBusyPath(f.path);
+    setError(undefined);
+    try {
+      const used = await takePackFile(packId, f.path);
+      onForge({ id: used.asset.id, title: displayName(f.name), duration: used.asset.duration });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusyPath(undefined);
+    }
+  };
+  const fill = async () => {
+    if (packId === undefined || plan === undefined) return;
+    setFilling(true);
+    setError(undefined);
+    try {
+      const picked = plan.filter((i): i is PackFillItem & { file: PackFile } => i.file !== undefined);
+      const used = [];
+      for (const i of picked) {
+        const u = await takePackFile(packId, i.file.path);
+        used.push({ pad: i.pad, sample: padSampleOfPack(i.file, u.ref) });
+      }
+      const cmd = fillFromPackCommand(synthStore.getState().song, channelId, used);
+      if (cmd !== undefined && synthStore.getState().edit("Fill the kit from a pack", [cmd])) {
+        afterPads(used.map((u) => u.sample.asset.id));
+        onClose();
+      }
+    } catch (e) {
+      fail(e);
+    } finally {
+      setFilling(false);
+    }
+  };
+  const save = async () => {
+    const pack = packs.find((x) => x.id === packId);
+    const body = pack === undefined ? undefined : kitBodyFor(synthStore.getState().song, channelId, pack.name);
+    if (body === undefined) {
+      setMessage("There are no sounds on the pads to save.");
+      return;
+    }
+    try {
+      const made = await saveKit(body);
+      setMessage(`Saved ${made.kit.name}: ${made.kit.pads.length} pads. Find it in the Kit tab.`);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const add = async () => {
+    setAdding(true);
+    setError(undefined);
+    try {
+      const r = await addPack(addPath.trim());
+      await refresh(r.pack.id);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setAdding(false);
+    }
+  };
+  const forget = async () => {
+    if (packId === undefined) return;
+    if (!confirmForget) {
+      setConfirmForget(true);
+      return;
+    }
+    setConfirmForget(false);
+    try {
+      await forgetPack(packId);
+      setPackId(undefined);
+      await refresh();
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  return (
+    <PackPanelView
+      pad={pad}
+      state={state}
+      error={error}
+      packs={packs}
+      roots={roots}
+      packId={packId}
+      onPack={setPackId}
+      dir={dir}
+      onDir={setDir}
+      query={query}
+      onQuery={setQuery}
+      page={page}
+      loadingPage={loadingPage}
+      onMore={more}
+      playing={playing}
+      onPlay={(f) => packId !== undefined && play({ key: `pack:${f.path}`, url: packFileUrl(packId, f.path) })}
+      onUse={(f) => void use(f)}
+      onForge={(f) => void forge(f)}
+      busyPath={busyPath}
+      addPath={addPath}
+      onAddPath={setAddPath}
+      onAdd={() => void add()}
+      adding={adding}
+      onForget={() => void forget()}
+      confirmForget={confirmForget}
+      plan={plan}
+      onShuffle={() => setShuffle((n) => n + 1)}
+      onFill={() => void fill()}
+      filling={filling}
+      onSave={() => void save()}
+      message={message}
+    />
+  );
+}

@@ -43,6 +43,22 @@ sounds.push({
   description: "A resonant saw bass with its own filter envelope and 60 ms slides. Accented notes open the filter further, decay faster and play louder, and a run of accents lifts the cutoff, as on a TB-303.",
 });
 
+// The Acid module takes accent and slide from the notes themselves (the engine hands it each note's accent flag and the slide), so these Sounds carry no cables.
+// Built from the audition base (packages/synth-dsp/auditions/a12): saw, cutoff 350, reso 0.7, env_mod 0.55, decay 0.4, accent 0.7, drive 0.15. NOT TUNED BY EAR YET.
+const ACID = { id: "acid", version: "0.1.0" };
+const acidBase = { wave: 0, cutoff: 350, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15 };
+const UNTUNED = " Not tuned by ear yet.";
+for (const a of [
+  { id: "acid-classic", name: "Classic saw", p: {}, tags: ["classic"], text: "The audition base: a saw, a resonant filter, a medium decay and a light drive." },
+  { id: "acid-hollow", name: "Hollow square", p: { wave: 1, cutoff: 500, reso: 0.55, env_mod: 0.45, decay: 0.5, accent: 0.6, drive: 0.1 }, tags: ["square", "hollow"], text: "The square wave through a gentler filter: hollow and woody." },
+  { id: "acid-screamer", name: "Screamer", p: { cutoff: 600, reso: 0.92, env_mod: 0.8, decay: 0.3, accent: 0.9, drive: 0.3 }, tags: ["screaming", "high reso"], text: "A high resonance, a wide sweep and a hard accent: it screams on the accents." },
+  { id: "acid-soft", name: "Soft and round", p: { cutoff: 220, reso: 0.3, env_mod: 0.25, decay: 0.9, accent: 0.3, drive: 0 }, tags: ["soft", "round"], text: "Low resonance, a small sweep and a longer decay: a round bass that sits under things." },
+  { id: "acid-driven", name: "Driven", p: { wave: 1, cutoff: 400, reso: 0.65, env_mod: 0.6, decay: 0.35, accent: 0.8, drive: 0.8 }, tags: ["driven", "dirty"], text: "The square pushed into drive after the filter: thick and dirty." },
+  { id: "acid-sweep", name: "Long sweep", p: { cutoff: 150, reso: 0.8, env_mod: 0.9, decay: 1.6, accent: 0.5, drive: 0.2 }, tags: ["sweep", "long"], text: "A closed filter that a long decay opens slowly after each note: for slow, wide lines." },
+]) {
+  sounds.push({ id: a.id, name: a.name, module: ACID, params: { ...acidBase, ...a.p }, tags: ["acid", "bass", "303", ...a.tags, "untuned"], description: `${a.text}${UNTUNED}` });
+}
+
 const KICK = { id: "kick", version: "0.2.0" };
 sounds.push({ id: "kick-tight", name: "Tight", module: KICK, params: {}, tags: ["psy", "kick"], description: "The kick's own defaults." });
 sounds.push({ id: "kick-long", name: "Long", module: KICK, params: { decay: 0.32, hold: 0.03 }, tags: ["psy", "kick", "long"], description: "A longer body for a slower pulse." });

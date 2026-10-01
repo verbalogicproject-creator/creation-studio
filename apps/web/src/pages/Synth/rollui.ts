@@ -14,8 +14,11 @@ export type RollMemory = {
   channel: string | undefined;
   tool: Tool;
   grid: GridId;
-  /** The length a tap places, in cells of the grid. */
-  lengthCells: number;
+  /**
+   * The length a tap places, in cells of the grid, per track (a count may be a fraction: a half, or Short). A track not listed has `defaultDrawCells`. The last note
+   * touched sets it (as in FL Studio). Page-side roll memory.
+   */
+  lengthBy: Record<string, number>;
   snap: boolean;
   fine: boolean;
   /** Taps land only on scale notes. */
@@ -37,8 +40,8 @@ export type RollMemory = {
   view: View | undefined;
   /** Quantise strength, 0..1. */
   strength: number;
-  /** The tracks that have the 303 feel on (page-side for now): a drawn note gets a half-step gate unless it is tied. */
-  feel: string[];
+  /** The 303 feel the user set per track (page-side for now); a track not listed here has `feelDefault` (on for the Acid). */
+  feel: Record<string, boolean>;
 };
 
 export const ROLL_DEFAULTS: RollMemory = {
@@ -46,7 +49,7 @@ export const ROLL_DEFAULTS: RollMemory = {
   channel: undefined,
   tool: "draw",
   grid: "1/16",
-  lengthCells: 2,
+  lengthBy: {},
   snap: true,
   fine: false,
   lock: false,
@@ -63,7 +66,7 @@ export const ROLL_DEFAULTS: RollMemory = {
   clip: undefined,
   view: undefined,
   strength: 1,
-  feel: [],
+  feel: {},
 };
 
 export const useRoll = create<RollMemory>()(() => ({ ...ROLL_DEFAULTS }));

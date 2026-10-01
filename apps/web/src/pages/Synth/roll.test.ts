@@ -3,7 +3,7 @@
 import type { Note, Song } from "@creation-studio/synth";
 import { describe, expect, it } from "vitest";
 import {
-  GRIDS, LENGTH_PRESETS_BARS, MIDI_MAX, TICK, addNotes, arpNotes, arpOrder, barsOf, beatsPerBar, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes, gridBeats,
+  GRIDS, LENGTH_CELLS, LENGTH_PRESETS_BARS, SHORT_SHARE, defaultDrawCells, lengthLabel, stepLength, MIDI_MAX, TICK, addNotes, arpNotes, arpOrder, barsOf, beatsPerBar, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes, gridBeats,
   hitNote, initialView, inScale, isBlackKey, isC, kickMarks, lengthCommands, makeUniqueCommand, mergeCommand, midiPattern, moveNotes, newPatternCommands, nearestInScale, notesInBox, notesOf, nudgePitch, panView, pasteClip, patternBeatAt,
   pinchView, pitchByRows, pitchName, pruneSelection, quantizeCommand, resizeNotes, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setFlag, setVelocity, snapTo, splitCommands, stepOf, tonicClass, toggleFlag, toggleId, transposeCommand,
   trimStarts, usesOf, velocityAt, midiVelocity, xOfBeat, beatAtX, rowAtY, yOfRow, zoomView, chordNotes, collOf, type NoteRef, type View,
@@ -309,6 +309,54 @@ describe("scales, the lock and folding", () => {
     expect(pitchByRows(folded, 53, 1)).toBe(folded.pitches[folded.indexOf(53) + 1]);
     expect(pitchByRows(all, 53, -1)).toBe(54);
     expect(pitchByRows(all, 0, 5)).toBe(0);
+  });
+});
+
+describe("the draw length: short notes like the starter's", () => {
+  it("Short is read from the starter pattern's own gate, as a share of a grid step", () => {
+    const bassNote = notesOf(psyTemplate(), { pattern: "roll", channel: "bass" })[0]!;
+    expect(SHORT_SHARE * 0.25).toBeCloseTo(bassNote.duration, 6); // the first bass note's real length over a 1/16
+    expect(SHORT_SHARE).toBeLessThan(1);
+    expect(SHORT_SHARE).toBeGreaterThan(0.5);
+  });
+  it("the list has a half cell and Short below one cell, then whole cells, smallest first", () => {
+    expect(LENGTH_CELLS[0]).toBe(0.5);
+    expect(LENGTH_CELLS[1]).toBe(SHORT_SHARE);
+    expect(LENGTH_CELLS[2]).toBe(1);
+    expect([...LENGTH_CELLS]).toEqual([...LENGTH_CELLS].sort((a, b) => a - b));
+  });
+  it("stepping goes through the list, and from a length that is not on it to the nearest listed one beyond it", () => {
+    expect(stepLength(1, -1)).toBe(SHORT_SHARE);
+    expect(stepLength(SHORT_SHARE, -1)).toBe(0.5);
+    expect(stepLength(0.5, -1)).toBe(0.5); // the bottom
+    expect(stepLength(2, 1)).toBe(3);
+    expect(stepLength(16, 1)).toBe(16); // the top
+    expect(stepLength(1.4, 1)).toBe(2);
+    expect(stepLength(1.4, -1)).toBe(1);
+  });
+  it("the read-out says Short, a half, whole cells, or beats for a touched note's own length", () => {
+    expect(lengthLabel(SHORT_SHARE, "1/16", 0.25)).toBe("Short");
+    expect(lengthLabel(0.5, "1/16", 0.25)).toBe("½ × 1/16");
+    expect(lengthLabel(1, "1/16", 0.25)).toBe("1 × 1/16");
+    expect(lengthLabel(2, "1/8", 0.5)).toBe("2 × 1/8");
+    expect(lengthLabel(0.15 / 0.5, "1/8", 0.5)).toBe("0.15 beats");
+  });
+  it("a note touched at one grid becomes cells of that grid: 0.15 beat is Short on a 1/16", () => {
+    expect(lengthLabel(0.15 / 0.25, "1/16", 0.25)).toBe("Short");
+  });
+  it("a track opens on Short when its pattern holds notes of that length, else on two cells", () => {
+    const s = psyTemplate();
+    expect(defaultDrawCells(notesOf(s, { pattern: "roll", channel: "bass" }), 0.25)).toBe(SHORT_SHARE);
+    expect(defaultDrawCells([], 0.25)).toBe(2);
+    expect(defaultDrawCells([{ duration: 0.5 }], 0.25)).toBe(2);
+    expect(defaultDrawCells([{ duration: SHORT_SHARE * 0.5 }], 0.5)).toBe(SHORT_SHARE); // it follows the grid
+  });
+  it("a note under 44 px wide has no grips, one over keeps them", () => {
+    const map = rowMap(undefined, false);
+    const v: View = { x: 0, y: map.indexOf(50), ppb: 100, rowPx: 40 };
+    const at = (beat: number) => ({ x: xOfBeat(v, beat), y: yOfRow(v, map.indexOf(48)) + 20 });
+    expect(hitNote([note("n", { pitch: 48, start: 1, duration: 0.43 })], v, map, at(1.42))!.part).toBe("body");
+    expect(hitNote([note("w", { pitch: 48, start: 1, duration: 0.45 })], v, map, at(1.44))!.part).toBe("end");
   });
 });
 

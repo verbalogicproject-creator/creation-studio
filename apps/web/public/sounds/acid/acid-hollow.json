@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-hollow",
+  "name": "Hollow square",
+  "module": {
+    "id": "acid",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wave": 1,
+    "cutoff": 500,
+    "reso": 0.55,
+    "env_mod": 0.45,
+    "decay": 0.5,
+    "accent": 0.6,
+    "drive": 0.1
+  },
+  "tags": [
+    "acid",
+    "bass",
+    "303",
+    "square",
+    "hollow",
+    "untuned"
+  ],
+  "description": "The square wave through a gentler filter: hollow and woody. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

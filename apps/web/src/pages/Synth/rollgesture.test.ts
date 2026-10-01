@@ -15,7 +15,8 @@ const note = (id: string, over: Partial<Note> = {}): Note => ({ id, pitch: 60, s
 type Rig = ReturnType<typeof rig>;
 function rig(notes: Note[], over: Partial<GestureContext> = {}) {
   const ctx: GestureContext = { tool: "select", notes, selection: [], view, map, lengthBeats: 8, grid: gridBeats("1/16"), snap: { snap: true, fine: false }, newLength: 0.5, lock: undefined, ...over };
-  const log = { drafts: [] as (Note[] | undefined)[], selections: [] as string[][], boxes: [] as unknown[], commits: [] as { label: string; before: Note[]; after: Note[] }[], sounds: [] as number[][] };
+  const log = { drafts: [] as (Note[] | undefined)[], selections: [] as string[][], boxes: [] as unknown[], commits: [] as { label: string; before: Note[]; after: Note[] }[], sounds: [] as number[][], menus: [] as { id: string; ids: string[]; selection: string[] }[], touched: [] as Note[] };
+  const clock = { t: 0 };
   const g = createGesture(
     () => ctx,
     {
@@ -25,14 +26,23 @@ function rig(notes: Note[], over: Partial<GestureContext> = {}) {
         ctx.selection = ids;
       },
       box: (b) => void log.boxes.push(b),
-      commit: (label, before, after) => void log.commits.push({ label, before, after }),
+      commit: (label, before, after) => {
+        log.commits.push({ label, before, after });
+        ctx.notes = after; // the store takes the change: the next tap sees the new notes
+      },
       sound: (pitch, velocity, beats) => void log.sounds.push([pitch, velocity, beats]),
+      menu: (t) => void log.menus.push(t),
+      touched: (n) => void log.touched.push(n),
     },
+    6,
+    () => clock.t,
   );
-  return { ctx, log, g, tool: (t: Tool) => void (ctx.tool = t) };
+  return { ctx, log, g, clock, tool: (t: Tool) => void (ctx.tool = t) };
 }
 const last = <T,>(a: T[]): T => a[a.length - 1]!;
+/** A whole gesture. Each one starts a second after the one before, so separate taps in a test are not a double tap (those set the clock themselves). */
 const run = (r: Rig, from: { x: number; y: number }, ...to: { x: number; y: number }[]) => {
+  r.clock.t += 1000;
   r.g.down(from);
   for (const p of to) r.g.move(p);
   r.g.up(to.length > 0 ? to[to.length - 1]! : from);
@@ -205,15 +215,21 @@ describe("Select", () => {
     r.g.up(px(1.5, 60));
     expect(r.ctx.selection).toEqual(["b"]);
   });
-  it("a long press on a note is the tap alternative: it adds the note to the selection, and the finger lifting then does nothing", () => {
+  it("a long press on a note opens its menu on that note, and the finger lifting then does nothing", () => {
     const r = rig([note("a"), note("b", { start: 3 })], { selection: ["a"] });
     r.g.down(px(3.5, 60));
     expect(r.g.pendingOnNote).toBe(true);
     expect(r.g.longPress()).toBe(true);
     r.g.up(px(3.5, 60));
-    expect(r.ctx.selection).toEqual(["a", "b"]);
+    expect(r.log.menus).toEqual([{ id: "b", ids: ["b"], selection: ["a"] }]);
     expect(r.log.commits).toEqual([]);
     expect(r.g.longPress()).toBe(false); // nothing pending any more
+  });
+  it("on a note that is in the selection, the menu acts on the whole selection", () => {
+    const r = rig([note("a"), note("b", { start: 3 })], { selection: ["a", "b"] });
+    r.g.down(px(3.5, 60));
+    r.g.longPress();
+    expect(r.log.menus).toEqual([{ id: "b", ids: ["a", "b"], selection: ["a", "b"] }]);
   });
   it("a long press that became a drag does not fire", () => {
     const r = rig([note("a")]);
@@ -221,6 +237,151 @@ describe("Select", () => {
     r.g.move(px(2.5, 60));
     expect(r.g.longPress()).toBe(false);
     r.g.up(px(2.5, 60));
+  });
+});
+
+describe("easy dragging for pitch", () => {
+  it("a note narrower than 44 px has no grips: a drag from its right edge or its left edge moves it and never resizes it", () => {
+    const narrow = note("a", { start: 1, duration: 0.2 }); // 20 px at 100 px a beat
+    for (const edge of [1.19, 1.01]) {
+      const r = rig([narrow]);
+      run(r, px(edge, 60), px(edge + 0.5, 61));
+      const c = last(r.log.commits);
+      expect(c.label).toBe("Move notes");
+      expect(c.after[0]!.duration).toBeCloseTo(0.2, 6);
+      expect(c.after[0]!.pitch).toBe(61);
+    }
+  });
+  it("a wide note keeps its grips: a sideways drag from the end resizes", () => {
+    const r = rig([note("a", { start: 1, duration: 1 })]);
+    run(r, px(1.97, 60), px(2.47, 60));
+    expect(last(r.log.commits).label).toBe("Resize notes");
+  });
+  it("a clearly vertical drag from a grip of a wide note moves pitch instead of resizing, in Draw and Select alike", () => {
+    for (const tool of ["select", "draw"] as const) {
+      const r = rig([note("a", { start: 1, duration: 1 })], { tool });
+      run(r, px(1.97, 60), px(1.99, 62), px(2.0, 63));
+      const c = last(r.log.commits);
+      expect(c.label, tool).toBe("Move notes");
+      expect(c.after[0]!.pitch).toBe(63);
+      expect(c.after[0]!.duration).toBe(1);
+    }
+    const start = rig([note("a", { start: 1, duration: 1 })]);
+    run(start, px(1.03, 60), px(1.02, 58));
+    expect(last(start.log.commits).label).toBe("Move notes"); // from the start grip too
+  });
+  it("a drag that only changes pitch keeps the start: time is locked until the finger has gone more than half a grid step sideways", () => {
+    const r = rig([note("a", { start: 1, duration: 0.2 })]);
+    run(r, px(1.1, 60), { x: px(1.1, 60).x + 8, y: px(1.1, 61).y }, { x: px(1.1, 60).x + 11, y: px(1.1, 62).y });
+    const a = last(r.log.commits).after[0]!;
+    expect(a.start).toBe(1); // 11 px is under half of a 1/16 step (12.5 px): the start did not move a grid step
+    expect(a.pitch).toBe(62);
+  });
+  it("once the finger has gone further sideways the time moves, and stays free for the rest of the drag", () => {
+    const r = rig([note("a", { start: 1, duration: 0.2 })]);
+    r.clock.t += 1000;
+    r.g.down(px(1.1, 60));
+    r.g.move(px(1.4, 61)); // 30 px: free
+    r.g.move({ x: px(1.1, 60).x + 8, y: px(1.1, 61).y }); // back near the start: it is free now, so the start follows the finger (snapped)
+    r.g.up({ x: px(1.1, 60).x + 8, y: px(1.1, 61).y });
+    expect(last(r.log.commits).after[0]!.start).toBeCloseTo(1.0, 6);
+    const far = rig([note("a", { start: 1, duration: 0.2 })]);
+    run(far, px(1.1, 60), px(1.6, 61));
+    expect(last(far.log.commits).after[0]!.start).toBeCloseTo(1.5, 6);
+  });
+  it("the note sounds at each new pitch of such a drag", () => {
+    const r = rig([note("a", { start: 1, duration: 0.2 })]);
+    run(r, px(1.1, 60), px(1.1, 61), px(1.1, 62));
+    expect(r.log.sounds.map((s) => s[0])).toEqual([60, 61, 62]);
+  });
+});
+
+describe("double tap deletes", () => {
+  const tap = (r: Rig, at: number, p: { x: number; y: number }) => {
+    r.clock.t = at;
+    r.g.down(p);
+    r.g.up(p);
+  };
+  for (const tool of ["select", "draw"] as const) {
+    it(`${tool}: a second tap on the same note within 300 ms deletes it, as one undoable change, and clears it from the selection`, () => {
+      const r = rig([note("a"), note("b", { start: 3 })], { tool });
+      tap(r, 1000, px(1.5, 60));
+      expect(r.ctx.selection).toEqual(["a"]);
+      expect(r.log.commits).toEqual([]);
+      tap(r, 1200, px(1.5, 60));
+      expect(r.log.commits).toHaveLength(1);
+      const c = last(r.log.commits);
+      expect(c.label).toBe("Delete note");
+      expect(c.after.map((n) => n.id)).toEqual(["b"]);
+      expect(r.ctx.selection).toEqual([]);
+    });
+  }
+  it("a second tap after 300 ms is just another tap, a tap on another note is not the second tap, and one far away is not either", () => {
+    const slow = rig([note("a")]);
+    tap(slow, 1000, px(1.5, 60));
+    tap(slow, 1400, px(1.5, 60));
+    expect(slow.log.commits).toEqual([]);
+    const other = rig([note("a"), note("b", { start: 3 })]);
+    tap(other, 1000, px(1.5, 60));
+    tap(other, 1100, px(3.5, 60));
+    expect(other.log.commits).toEqual([]);
+    const wide = rig([note("a", { duration: 1 })]);
+    tap(wide, 1000, px(1.2, 60));
+    tap(wide, 1100, px(1.8, 60)); // 60 px away: a different press
+    expect(wide.log.commits).toEqual([]);
+  });
+  it("a drag in between is not a tap: the first tap's time does not count after a move", () => {
+    const r = rig([note("a")]);
+    tap(r, 1000, px(1.5, 60));
+    r.clock.t = 1100;
+    r.g.down(px(1.5, 60));
+    r.g.move(px(2.5, 60));
+    r.g.up(px(2.5, 60));
+    expect(last(r.log.commits).label).toBe("Move notes");
+  });
+  it("a double tap on EMPTY space in Draw leaves exactly one note: the second tap meets the note the first placed and is ignored", () => {
+    const r = rig([], { tool: "draw" });
+    tap(r, 1000, px(2.3, 64));
+    expect(r.log.commits.map((c) => c.label)).toEqual(["Add a note"]);
+    tap(r, 1150, px(2.3, 64));
+    expect(r.log.commits).toHaveLength(1);
+    expect(r.ctx.notes).toHaveLength(1);
+    expect(r.ctx.selection).toHaveLength(1); // still selected, not deselected by the ignored tap
+  });
+  it("after 300 ms the note placed is an ordinary note: a tap selects it, and the double tap after that deletes it", () => {
+    const r = rig([], { tool: "draw" });
+    tap(r, 1000, px(2.3, 64));
+    tap(r, 1500, px(2.3, 64)); // an ordinary first tap (the note was selected: it lets go)
+    tap(r, 1600, px(2.3, 64)); // the second: delete
+    expect(r.log.commits.map((c) => c.label)).toEqual(["Add a note", "Delete note"]);
+    expect(r.ctx.notes).toEqual([]);
+  });
+  it("Erase is unchanged: a tap removes the note at once, as before", () => {
+    const r = rig([note("a")], { tool: "erase" });
+    tap(r, 1000, px(1.5, 60));
+    expect(last(r.log.commits).label).toBe("Erase a note");
+  });
+});
+
+describe("touching a note", () => {
+  it("pressing a note reports it, so its length can become the length of the next drawn notes", () => {
+    const r = rig([note("a", { duration: 0.15 })]);
+    run(r, px(1.05, 60));
+    expect(r.log.touched.map((n) => n.duration)).toEqual([0.15]);
+  });
+  it("tapping a short note and then tapping empty space places another one just like it", () => {
+    const grid = gridBeats("1/16");
+    const r = rig([note("a", { start: 1, duration: 0.15 })], { tool: "draw", newLength: 2 * grid });
+    run(r, px(1.05, 60)); // touch the short note: the page turns its length into cells of the grid...
+    r.ctx.newLength = (last(r.log.touched).duration / grid) * grid; // ...and the next drawn note is that long
+    run(r, px(3.0, 64));
+    const added = last(r.log.commits).after.find((n) => n.id !== "a")!;
+    expect(added.duration).toBeCloseTo(0.15, 6);
+  });
+  it("a resize reports the NEW length", () => {
+    const r = rig([note("a", { duration: 1 })]);
+    run(r, px(1.97, 60), px(2.47, 60));
+    expect(last(r.log.touched).duration).toBeCloseTo(1.5, 6);
   });
 });
 

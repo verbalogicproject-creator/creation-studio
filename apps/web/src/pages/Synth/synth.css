@@ -428,6 +428,7 @@
 .cs-pl--wide { flex: 1 1 100%; }
 .cs-pl__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; min-height: 22px; }
 .cs-pl__head .cs-tape { flex: none; max-width: none; overflow: visible; text-overflow: clip; }
+.cs-pl__hint { min-width: 0; font-size: 12px; font-weight: 700; color: var(--cs-text-dim); text-align: right; }
 .cs-pl__hint { min-width: 0; color: var(--cs-text-dim); font-size: 12px; font-weight: 700; text-align: right; }
 .cs-pl__row { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: 12px 6px; }
 .cs-pl__row .cs-knob { flex: 1 1 0; min-width: 72px; }
@@ -559,6 +560,8 @@
 .cs-hits__plan .is-none { color: var(--cs-text-dim); }
 .cs-hits__again summary { min-height: var(--cs-touch); display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .cs-kits { display: grid; gap: 8px; }
+.cs-packs { gap: 10px; }
+.cs-pfile .cs-chip { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
 .cs-mini-wave { background: var(--cs-well); border-radius: 3px; stroke: var(--cs-amber); stroke-width: 1.4; }
 
 /* ---------- magic sheet ---------- */

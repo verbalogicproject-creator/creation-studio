@@ -18,7 +18,7 @@ export const RACK_PARAMS: Record<string, Record<string, ParamSpec & { label: str
   psybass: { cutoff: { label: "Cutoff", min: 40, max: 8000, unit: "Hz", default: 300 } },
 };
 
-export const INSTRUMENT_LABELS: Record<string, string> = { kick: "Kick", psybass: "Psy Bass", litesynth: "Lite Synth", samplesynth: "Sample Synth", drumkit: "Drum Kit", lfo: "LFO", envfollow: "Envelope Follower", random: "Random" };
+export const INSTRUMENT_LABELS: Record<string, string> = { kick: "Kick", psybass: "Psy Bass", litesynth: "Lite Synth", samplesynth: "Sample Synth", drumkit: "Drum Kit", acid: "Acid", lfo: "LFO", envfollow: "Envelope Follower", random: "Random" };
 
 /** What a person is shown for a module id: our own name for it, else the descriptor's display name once loaded, else the id with its words apart. Never the bare id where a name exists. */
 export function moduleLabel(id: string): string {

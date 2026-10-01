@@ -102,8 +102,8 @@ describe("the Lite Synth's layout, held to its descriptor", () => {
 });
 
 describe("Add track", () => {
-  it("lists the five instrument modules, with the descriptors' names where loaded", () => {
-    expect(TRACK_MODULES.map((m) => m.id)).toEqual(["litesynth", "samplesynth", "psybass", "kick", "drumkit"]);
+  it("lists the instrument modules, with the descriptors' names where loaded", () => {
+    expect(TRACK_MODULES.map((m) => m.id)).toEqual(["litesynth", "samplesynth", "psybass", "acid", "kick", "drumkit"]);
     const m = html(<AddTrackList names={{ litesynth: "Lite Synth" }} onPick={() => undefined} />);
     for (const id of TRACK_MODULES.map((x) => x.id)) expect(tag(m, `addtrack.${id}`)).toContain("<button");
     expect(m).toContain("Sample Synth");

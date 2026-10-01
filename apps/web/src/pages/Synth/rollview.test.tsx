@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 import type { Note } from "@creation-studio/synth";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { rowMap, type View } from "./roll.ts";
+import { noteMenu } from "./contextmenus.ts";
+import { notesOf, rowMap, type View } from "./roll.ts";
+import { createSynthStore } from "./store.ts";
 import { Grid, KEY_COL, Keys, LANE_H, Lanes, RULER_H, Ruler, laneX, nearestMark } from "./parts/RollGrid.tsx";
 import { Inspector, PatternContent, RollView, StampContent } from "./parts/RollView.tsx";
 import { psyTemplate } from "./template.ts";
@@ -62,8 +64,35 @@ describe("the tools", () => {
     expect(tagOf(m, "roll.snap")).toContain('aria-pressed="true"');
     expect(tagOf(m, "roll.fine")).toContain('aria-pressed="false"');
   });
+  it("the starter bass roll opens on Short (its notes are that short), with a note length key, and the hint says double tap deletes", () => {
+    expect(m).toMatch(/data-ctl="roll.length.value"[^>]*>Short</);
+    expect(m).toContain("double tap a note to delete it");
+    expect(tagOf(m, "roll.tool.draw")).toContain("double tap a note to delete it");
+    expect(has(m, "roll.brush.slide")).toBe(false); // the brushes were dropped: the toolbar is crowded enough
+    expect(has(m, "roll.brush.accent")).toBe(false);
+  });
+  it("the note menu offers Slide, Accent and Delete (and the tap alternative to Shift), each through one change", () => {
+    const store = createSynthStore(psyTemplate(() => "2026-09-29T12:00:00.000Z"));
+    const notes = notesOf(store.getState().song, { pattern: "roll", channel: "bass" });
+    const calls: string[] = [];
+    const items = noteMenu({ notes, ids: [notes[0]!.id], id: notes[0]!.id, selection: [], onFlag: (f) => calls.push(f), onDelete: () => calls.push("delete"), onToggleSelect: () => calls.push("select") });
+    expect(items.map((i) => i.id)).toEqual(["slide", "accent", "select", "delete"]);
+    expect(items[0]!.pressed).toBe(false);
+    expect(items[2]!.label).toBe("Add to the selection");
+    expect(items[3]).toMatchObject({ label: "Delete note", danger: true });
+    for (const i of items) i.onSelect?.();
+    expect(calls).toEqual(["slide", "accent", "select", "delete"]);
+  });
+  it("the menu on a selection says how many, shows a flag as on only when every note has it, and a selected note can be taken out", () => {
+    const mk = (id: string, slide: boolean) => ({ id, slide, accent: false });
+    const items = noteMenu({ notes: [mk("a", true), mk("b", false), mk("c", true)], ids: ["a", "b", "c"], id: "b", selection: ["a", "b", "c"], onFlag: () => undefined, onDelete: () => undefined, onToggleSelect: () => undefined });
+    expect(items[0]!.pressed).toBe(false); // b has no slide
+    expect(items[3]!.label).toBe("Delete 3 notes");
+    expect(items[2]!.label).toBe("Take out of the selection");
+    expect(noteMenu({ notes: [mk("a", true), mk("c", true)], ids: ["a", "c"], id: "a", selection: [], onFlag: () => undefined, onDelete: () => undefined, onToggleSelect: () => undefined })[0]!.pressed).toBe(true);
+  });
   it("note length is a stepper that reads in grid cells", () => {
-    expect(m).toMatch(/data-ctl="roll.length.value"[^>]*>2 × 1\/16</);
+    expect(m).toMatch(/data-ctl="roll.length.value"[^>]*>Short</);
     expect(has(m, "roll.length.minus")).toBe(true);
     expect(has(m, "roll.length.plus")).toBe(true);
   });

@@ -226,3 +226,20 @@ export function rowMenu(o: { channelId: string; onRename: () => void; onDelete: 
     { id: "freeze", label: "Freeze", disabled: true, reason: "Turning a track into audio is in the Full version", chip: "On PC" },
   ];
 }
+
+/**
+ * A note's menu (a long press on it in the Roll): Slide and Accent switch on or off for the note, or for every selected note when it is one of them, and Delete
+ * removes it (or them). Each runs through `onFlag` and `onDelete`, which make ONE change. "Add to the selection" is the tap alternative to Shift.
+ */
+export function noteMenu(o: { notes: readonly { id: string; slide: boolean; accent: boolean }[]; ids: readonly string[]; id: string; selection: readonly string[]; onFlag: (flag: "slide" | "accent") => void; onDelete: () => void; onToggleSelect: () => void }): CtxItem[] {
+  const mine = o.notes.filter((n) => o.ids.includes(n.id));
+  const all = (f: "slide" | "accent") => mine.length > 0 && mine.every((n) => n[f]);
+  const many = mine.length > 1;
+  const who = many ? `${mine.length} notes` : "this note";
+  return [
+    { id: "slide", label: "Slide", hint: `Glide into ${who} from the previous one`, pressed: all("slide"), onSelect: () => o.onFlag("slide") },
+    { id: "accent", label: "Accent", hint: `${many ? "They play" : "It plays"} harder and brighter`, pressed: all("accent"), onSelect: () => o.onFlag("accent") },
+    { id: "select", label: o.selection.includes(o.id) ? "Take out of the selection" : "Add to the selection", hint: "The tap alternative to Shift", onSelect: o.onToggleSelect },
+    { id: "delete", label: many ? `Delete ${mine.length} notes` : "Delete note", danger: true, hint: "Undo brings it back", onSelect: o.onDelete },
+  ];
+}

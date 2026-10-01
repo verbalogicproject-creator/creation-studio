@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-screamer",
+  "name": "Screamer",
+  "module": {
+    "id": "acid",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 600,
+    "reso": 0.92,
+    "env_mod": 0.8,
+    "decay": 0.3,
+    "accent": 0.9,
+    "drive": 0.3
+  },
+  "tags": [
+    "acid",
+    "bass",
+    "303",
+    "screaming",
+    "high reso",
+    "untuned"
+  ],
+  "description": "A high resonance, a wide sweep and a hard accent: it screams on the accents. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}
