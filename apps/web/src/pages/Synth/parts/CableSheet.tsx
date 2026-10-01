@@ -220,7 +220,7 @@ export function CableContent({ sources, home, given, startPicking = false }: { s
       {sources.length > 1 && (
         <div className="cs-seg" role="group" aria-label="Axis">
           {sources.map((s, i) => (
-            <Key key={sourceKey(s)} ctl={`cable.axis.${s.kind === "control" && s.axis === "y" ? "y" : "x"}`} toggle on={i === axis} label={s.kind === "control" && s.axis === "y" ? "Y axis" : "X axis"} onClick={() => setAxis(i)} />
+            <Key key={sourceKey(s)} ctl={`cable.axis.${s.kind === "shape" ? s.axis : s.kind === "control" && s.axis === "y" ? "y" : "x"}`} toggle on={i === axis} label={s.kind === "shape" ? (s.axis === "z" ? "Z (shade)" : "Y (height)") : s.kind === "control" && s.axis === "y" ? "Y axis" : "X axis"} onClick={() => setAxis(i)} />
           ))}
         </div>
       )}

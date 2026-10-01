@@ -18,6 +18,7 @@ import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
 import { driveLive } from "../live.ts";
 import { synthStore, useSynth } from "../store.ts";
+import { addShapeTile } from "../shapes.ts";
 import {
   COLS_LANDSCAPE, COLS_PORTRAIT, CONTROL_TYPES, GAP, CELL, MAX_PAGES, PAGE_ROWS, addControl, addPageCommand, controlValueCommand, deleteControlCommands, layoutFor, nameOf, pageCount, pageOf, pitchOf, placeControl, renameControlCommand, snapDelta, stepRect,
   type ControlType, type Dir, type Rect,
@@ -26,6 +27,7 @@ import { TYPE_LABEL, connectionsFrom } from "../bay.ts";
 import { surfaceMenu } from "../surfacemenu.ts";
 import { fromPercent } from "../xy.ts";
 import { CableSheet } from "./CableSheet.tsx";
+import { ShapeEditor } from "./ShapeEditor.tsx";
 import { SurfaceControlView, capOfColour } from "./SurfaceControls.tsx";
 
 const HELP: Record<ControlType, string> = {
@@ -76,6 +78,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
   const [cabling, setCabling] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState<string | undefined>(undefined);
   const [values, setValues] = useState<string | undefined>(undefined);
+  const [editingShape, setEditingShape] = useState<string | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | undefined>(undefined);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -111,10 +114,20 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
     resize: () => setResizing(id),
     cables: () => setCabling(id),
     remove: () => setDeleting(id),
+    edit: () => setEditingShape(control(id)?.shape),
   });
   const menuItems = (id: string) => () => surfaceMenu({ controlId: id, ask: ask(id) });
 
   const add = (type: ControlType) => {
+    if (type === "shape") {
+      const made = addShapeTile(synthStore.getState().song, cols, shownPage);
+      if (made.commands === undefined) return setProblem(made.problem);
+      run("Add shape", made.commands);
+      const tile = synthStore.getState().song.surface.controls.find((c) => c.id === made.control);
+      if (tile !== undefined) setPage(pageOf(tile.y));
+      setAdding(false);
+      return;
+    }
     const r = addControl(synthStore.getState().song, type, cols, shownPage);
     if (r.commands === undefined) return setProblem(r.problem);
     run(`Add ${TYPE_LABEL[type].toLowerCase()}`, r.commands);
@@ -186,7 +199,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
                 zIndex: isMoving ? 3 : undefined,
               }}
             >
-              <SurfaceControlView control={c} name={name} menu={menuItems(c.id)} openMenu={() => setMenuFor(c.id)} openValues={() => setValues(c.id)} />
+              <SurfaceControlView control={c} name={name} menu={menuItems(c.id)} openMenu={() => setMenuFor(c.id)} openValues={() => setValues(c.id)} openShape={setEditingShape} shape={c.shape === undefined ? undefined : song.shapes.find((x) => x.id === c.shape)} />
               {edit && !isMoving && <button type="button" className="cs-sfc__overlay" data-ctl={`surface.${c.id}.edit`} aria-label={`${name}: open its menu`} onClick={() => setMenuFor(c.id)} />}
               {isMoving && (
                 <button
@@ -272,6 +285,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
       />
       {resized !== undefined && <ResizeSheet control={resized} layout={layout.get(resized.id)!} cols={cols} name={nameFor(resized)} onClose={() => setResizing(undefined)} />}
       {control(values) !== undefined && <XYValuesSheet control={control(values)!} name={nameFor(control(values)!)} onClose={() => setValues(undefined)} />}
+      {editingShape !== undefined && <ShapeEditor open onClose={() => setEditingShape(undefined)} shapeId={editingShape} />}
       <CableSheet open={cabled !== undefined} onClose={() => setCabling(undefined)} sources={cableSources} />
     </section>
   );

@@ -438,6 +438,27 @@ function bindOnTouch(target: ParamTarget): Slot | undefined {
  * insert's `reduction` { value } (linear, 0 = none). undefined when the audio is off, the song has no such unit
  * (a bypassed insert is compiled away), or the engine has not measured it yet (NaN).
  */
+/**
+ * The live value (0..1) of one painted axis, as the engine computes it (`shape:<shape>/<layer>/<axis>`, stamped to the audible frame): every painted axis has
+ * one, cabled or not, muted layers too. undefined when the audio is off, the transport has no watch left, or a note-clock shape has not had its first note.
+ * The page falls back to `layerValue` from the song position then.
+ */
+export function shapeValue(shapeId: string, layerId: string, axis: "y" | "z"): number | undefined {
+  if (transport === undefined) return undefined;
+  const key = `shape:${shapeId}/${layerId}/${axis}`;
+  let id = watched.get(key);
+  if (id === undefined) {
+    try {
+      id = transport.watch(key, "value");
+    } catch {
+      return undefined;
+    }
+    watched.set(key, id);
+  }
+  const v = transport.meter(id);
+  return Number.isNaN(v) ? undefined : v;
+}
+
 export function sampleMeter(source: MeterSource): { left: number; right: number } | { value: number } | undefined {
   if (transport === undefined) return undefined;
   const song = synthStore.getState().song;

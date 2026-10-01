@@ -16,7 +16,7 @@ export const COLS_PORTRAIT = 4;
 export const COLS_LANDSCAPE = 8;
 
 export type ControlType = SurfaceControl["type"];
-export const CONTROL_TYPES: readonly ControlType[] = ["slider", "knob", "xy", "pad", "toggle"];
+export const CONTROL_TYPES: readonly ControlType[] = ["slider", "knob", "xy", "pad", "toggle", "shape"];
 export type Rect = { x: number; y: number; w: number; h: number };
 
 export const DEFAULT_SIZE: Record<ControlType, { w: number; h: number }> = { slider: { w: 1, h: 2 }, knob: { w: 1, h: 1 }, xy: { w: 2, h: 2 }, pad: { w: 1, h: 1 }, toggle: { w: 1, h: 1 }, shape: { w: 2, h: 1 } };

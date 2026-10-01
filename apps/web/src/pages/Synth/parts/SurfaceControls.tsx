@@ -2,7 +2,7 @@
 // patch bay: while it moves, the values its cables make go straight to the engine (live.ts); when it is let go, ONE command commits its `value`
 // (an XY pad its `value2` too), so a saved song reopens with the controls where you left them. A latched pad and a toggle commit on each change. A
 // pad that springs back commits nothing (it is 0 when let go, which is what the song already holds) and keeps the height of the hit as a velocity.
-import type { ConnectionSource, SurfaceControl } from "@creation-studio/synth";
+import type { ConnectionSource, Shape, SurfaceControl } from "@creation-studio/synth";
 import { useRef, useState } from "react";
 import { setTouched } from "../audio.ts";
 import type { CtxItem } from "../controls/ContextSheet.tsx";
@@ -17,6 +17,10 @@ import { driveLive } from "../live.ts";
 import { synthStore } from "../store.ts";
 import { CELL, GAP, controlValueCommand } from "../surface.ts";
 import { padVelocity } from "../xy.ts";
+import { clockBeat, colourVar, layerSegments, layerName, readAt, shapeName, shapeOf, xOf, yOf, zLightness, zThickness } from "../shapes.ts";
+import { shapeValue, useAudio } from "../audio.ts";
+import { useSongBeat } from "./ShapeEditor.tsx";
+import { useSynth } from "../store.ts";
 
 const SPEC: ParamSpec = { min: 0, max: 100, unit: "%", default: 0, decimals: 0 };
 const CAPS = ["red", "yellow", "blue", "white", "green"] as const;
@@ -32,6 +36,10 @@ export type CellProps = {
   openMenu: () => void;
   /** Open the two number fields of an XY pad. */
   openValues: () => void;
+  /** Open the editor of a shape tile. */
+  openShape?: (shapeId: string) => void;
+  /** The shape a tile shows (the page passes it from the song it is showing); a tile looks it up itself when not given. */
+  shape?: Shape;
 };
 
 const sourceOf = (c: SurfaceControl, axis?: "y"): ConnectionSource => ({ kind: "control", ref: c.id, ...(axis === undefined ? {} : { axis }) });
@@ -180,6 +188,45 @@ export function ToggleCell({ control: c, name, openMenu }: CellProps) {
   );
 }
 
+const TILE_W = 176, TILE_H = 64;
+
+/** A shape tile: a small live preview of every layer (muted ones dimmed, z as thickness and shade) with a dot on each layer at the shape's clock position. Tap opens the editor. */
+export function ShapeCell({ control: c, name, openMenu, openShape, shape: given }: CellProps) {
+  const found = useSynth((s) => (c.shape === undefined ? undefined : shapeOf(s.song, c.shape)));
+  const shape = given ?? found;
+  const playing = useAudio((s) => s.playing);
+  const songBeat = useSongBeat(playing);
+  const lp = useLongPress(openMenu);
+  if (shape === undefined) return <div className="cs-sfc__body">This tile shows a shape that is not in the song.</div>;
+  const plot = { width: TILE_W, height: TILE_H, length: shape.lengthBeats };
+  const beat = shape.clock.kind === "note" ? 0 : clockBeat(shape, playing ? songBeat : shape.clock.start);
+  return (
+    <button
+      type="button"
+      className="cs-shapetile"
+      data-ctl={`surface.${c.id}.shape`}
+      aria-label={`${name || shapeName(shape)}: a shape of ${shape.layers.length} ${shape.layers.length === 1 ? "layer" : "layers"}. Tap to edit.`}
+      style={{ width: "100%", height: "100%", padding: 0, background: "var(--cs-well)", border: 0, borderRadius: "var(--cs-radius-key)", minHeight: 44 }}
+      {...lp.handlers}
+      onClick={() => {
+        if (lp.suppressClick()) return;
+        openShape?.(shape.id);
+      }}
+    >
+      <svg viewBox={`0 0 ${TILE_W} ${TILE_H}`} width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
+        {shape.layers.map((l, i) => (
+          <g key={l.id} opacity={l.muted ? 0.3 : 1} strokeDasharray={l.muted ? "4 3" : undefined}>
+            {layerSegments(shape, l, plot, 48).map((g, k) => (
+              <line key={k} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={colourVar(l.colour)} strokeLinecap="round" strokeWidth={g.z === undefined ? 1.6 : Math.max(1, zThickness(g.z) * 0.6)} strokeOpacity={g.z === undefined ? 1 : zLightness(g.z)} vectorEffect="non-scaling-stroke" />
+            ))}
+            {!l.muted && <circle data-ctl={`surface.${c.id}.dot.${i + 1}`} cx={xOf(plot, beat)} cy={yOf(plot, (playing ? shapeValue(shape.id, l.id, "y") : undefined) ?? readAt(shape, l.points, beat))} r={3.2} fill={colourVar(l.colour)} stroke="var(--cs-text)" strokeWidth={1} />}
+          </g>
+        ))}
+      </svg>
+    </button>
+  );
+}
+
 export function SurfaceControlView(props: CellProps) {
   switch (props.control.type) {
     case "slider":
@@ -192,5 +239,14 @@ export function SurfaceControlView(props: CellProps) {
       return <PadCell {...props} />;
     case "toggle":
       return <ToggleCell {...props} />;
+    case "shape":
+      return (
+        <>
+          <span className="cs-sfc__name">{props.name}</span>
+          <div className="cs-sfc__body">
+            <ShapeCell {...props} />
+          </div>
+        </>
+      );
   }
 }
