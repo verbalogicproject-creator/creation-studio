@@ -1,0 +1,301 @@
+{
+  "identifier": "studio.synth.room",
+  "name": "Room",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "ac47f954450c28d0",
+  "imports": [
+    "_expf",
+    "_powf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: the damping filter's coefficient exp(-2 pi f/fs), the line gains' decay, and the glide coefficients, recomputed once per block from the sliders",
+    "_powf": "control rate: the damping cutoff 20000 * (1000/20000)^damping, the line gains 10^(-3 L/(fs T60)) and 10^(dB/20) for the output level, once per block",
+    "_tanf": "control rate: the filter design of the input low cut, once per block"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "parameters": [
+    {
+      "address": "/Room/damping",
+      "name": "damping",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 68732
+    },
+    {
+      "address": "/Room/decay",
+      "name": "decay",
+      "type": "hslider",
+      "min": 0.2,
+      "max": 30,
+      "default": 2.5,
+      "step": 0.1,
+      "unit": "s",
+      "curve": "log",
+      "index": 68744
+    },
+    {
+      "address": "/Room/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 334312
+    },
+    {
+      "address": "/Room/low_cut",
+      "name": "low_cut",
+      "type": "hslider",
+      "min": 20,
+      "max": 500,
+      "default": 20,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 36
+    },
+    {
+      "address": "/Room/predelay",
+      "name": "predelay",
+      "type": "hslider",
+      "min": 0,
+      "max": 200,
+      "default": 20,
+      "step": 1,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 32824
+    },
+    {
+      "address": "/Room/size",
+      "name": "size",
+      "type": "hslider",
+      "min": 0.5,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 68700
+    },
+    {
+      "address": "/Room/wet",
+      "name": "wet",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.25,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 0
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.take",
+        "file": "basics.lib",
+        "line": 1057,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "de.delay",
+        "file": "delays.lib",
+        "line": 89,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "fi.allpass_comb",
+        "file": "filters.lib",
+        "line": 633,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:632"
+      },
+      {
+        "fn": "fi.tf1",
+        "file": "filters.lib",
+        "line": 907,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:906"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      },
+      {
+        "fn": "ro.hadamard",
+        "file": "routes.lib",
+        "line": 281,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "routes::butterfly",
+        "file": "routes.lib",
+        "line": 256,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "routes::interleave",
+        "file": "routes.lib",
+        "line": 233,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "si.bus",
+        "file": "signals.lib",
+        "line": 94,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "signals.lib:20-53 (GRAME)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "delays.lib:19-49 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 39: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "filters.lib:632",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare allpass_comb license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:906",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf1 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "routes.lib:17-47 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 37: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "signals.lib:20-53 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 43: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if, ba.take. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 1.416,
+    "per": "instance",
+    "runs": [
+      1.553,
+      1.403,
+      1.413,
+      1.435,
+      1.416
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22",
+    "date": "2026-10-01",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}

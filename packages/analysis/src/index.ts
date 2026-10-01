@@ -1,5 +1,6 @@
-// Deterministic measurements of a take: key and tempo (essentia.js, WASM), beats, loudness,
-// true peak, clipping and tail silence (ffmpeg). Gemini is only asked for qualities; numbers
+// Deterministic measurements of a take: key, tempo and beats (our own DSP, dsp.ts), loudness,
+// true peak, clipping and tail silence (ffmpeg). `STUDIO_ANALYSIS=essentia` uses essentia.js instead, for cross-checks only: it
+// is AGPL, so it is a dev dependency and is not shipped. Gemini is only asked for qualities; numbers
 // come from here (Gemini gave two different keys and tempos for the same file; see LABS.md).
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
@@ -8,6 +9,8 @@ import { assetPath, getAsset, listAssets, updateAsset, type Asset } from "@creat
 
 const run = promisify(execFile);
 const require = createRequire(import.meta.url);
+
+import { analyseKey, analyseTempo } from "./dsp.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let essentia: any;
@@ -23,7 +26,7 @@ export type Analysis = {
   key: string;            // e.g. "D major"
   keyStrength: number;    // 0..1
   bpm: number;
-  bpmConfidence: number;  // essentia's confidence (0..5+)
+  bpmConfidence: number;  // 0..1: how much stronger the beat grid is than the rest of the onset envelope
   beats: number[];        // seconds
   lufs: number | null;
   truePeakDb: number | null;
@@ -62,6 +65,10 @@ async function ffmpegQa(file: string) {
 
 export async function analyze(file: string): Promise<Analysis> {
   const [signal, qa] = await Promise.all([decodeMono(file), ffmpegQa(file)]);
+  if (process.env.STUDIO_ANALYSIS !== "essentia") {
+    const k = analyseKey(signal), t = analyseTempo(signal);
+    return { key: `${k.key} ${k.scale}`, keyStrength: k.strength, bpm: t.bpm, bpmConfidence: t.confidence, beats: t.beats, ...qa, analyzedAt: new Date().toISOString() };
+  }
   const e = ess();
   const v = e.arrayToVector(signal);
   const k = e.KeyExtractor(v);
@@ -72,7 +79,7 @@ export async function analyze(file: string): Promise<Analysis> {
     key: `${k.key} ${k.scale}`,
     keyStrength: Number(k.strength.toFixed(2)),
     bpm: Number(r.bpm.toFixed(1)),
-    bpmConfidence: Number(r.confidence.toFixed(2)),
+    bpmConfidence: Number(Math.min(1, r.confidence / 5).toFixed(2)),
     beats,
     ...qa,
     analyzedAt: new Date().toISOString(),

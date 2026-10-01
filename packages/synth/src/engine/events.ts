@@ -36,31 +36,17 @@ const slideKey = (track: string, note: string) => `${track}\0${note}`;
  * new gate. With a loop on, a slide into a note past the loop end is ignored (it never plays, so the
  * held note would hang).
  */
-export function slideInfo(song: Song, unrolled: Unrolled): SlideInfo {
+export function slideInfo(_song: Song, unrolled: Unrolled): SlideInfo {
   const hit = slideCache.get(unrolled);
   if (hit) return hit;
   const info: SlideInfo = { slid: new Set(), held: new Set() };
   slideCache.set(unrolled, info);
-  const blocks = new Map(song.lanes.flatMap((l) => l.blocks).map((b) => [b.id, b]));
-  const patterns = new Map(song.patterns.map((p) => [p.id, p]));
-  /** The song note behind an unrolled id `${block}:${repeat}:${note}` (ids may contain colons, so try each block id that prefixes it). */
-  const flagged = (track: string, id: string): boolean => {
-    for (const [bid, b] of blocks) {
-      const m = id.startsWith(`${bid}:`) ? /^(\d+):(.*)$/.exec(id.slice(bid.length + 1)) : null;
-      const p = m && patterns.get(b.pattern);
-      if (p && p.kind === "midi") {
-        const n = p.notes[track]?.find((x) => x.id === m![2]);
-        if (n) return n.slide;
-      }
-    }
-    return false;
-  };
   const { loop } = unrolled.timeline;
   for (const tr of unrolled.timeline.tracks) {
     const notes = tr.notes;
     for (let i = 1; i < notes.length; i++) {
       const n = notes[i]!;
-      if (!flagged(tr.id, n.id)) continue;
+      if (!n.slide) continue;
       let j = i - 1;
       while (j >= 0 && notes[j]!.time >= n.time) j--;
       const prev = notes[j];
