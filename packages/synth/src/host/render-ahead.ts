@@ -4,7 +4,7 @@
 import { bayChanged, compileSong, paramsDropped, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
-import { songEvents } from "../engine/events.ts";
+import { audioEvents, songEvents } from "../engine/events.ts";
 import type { Song } from "../schema/song.ts";
 import { beatAt, secondsAt } from "../time.ts";
 import { unroll, type Unrolled } from "../unroll.ts";
@@ -176,6 +176,11 @@ export class RenderAhead {
     if (!rebuild && !retimed) {
       // Patch-bay values (converters, on, sections) first, so the new bases below meet the new rows.
       if (bayChanged(previous!, compiled)) this.core.updateBay(compiled.program.bay);
+      // Audio blocks edited while their region plays: the sounding voices follow the new song at the render cursor.
+      if (compiled.program.units.some((u) => u.kind === "audio")) {
+        const cursor = beatAt(song.tempo, this.songFrame / this.init.sampleRate);
+        this.core.replaceAudio(audioEvents(song, compiled, cursor, Math.max(this.sentTo, cursor), this.init.sampleRate, this.unrolled), this.songFrame);
+      }
       if (changes.length) this.core.push(changes.map((c) => ({ frame: this.songFrame, key: c.key, param: c.param, value: c.value })));
       return { rebuild: false, restarted: false };
     }

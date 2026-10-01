@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { compileSong, decodeWav, encodeWav, EngineCore, FLAG, createShared, load, psyPattern, RenderAhead, RING, sampleAssets, Song, songEvents, structureKey, views, type EngineEvent, type Program, type SampleData } from "../src/index.ts";
+import { compileSong, decodeWav, encodeWav, EngineCore, FLAG, createShared, load, store, psyPattern, RenderAhead, RING, sampleAssets, Song, songEvents, structureKey, views, type EngineEvent, type Program, type SampleData } from "../src/index.ts";
 import { installedModules, loadModules, renderSongToFile } from "../src/node/index.ts";
 
 const SR = 48000;
@@ -325,5 +325,76 @@ describe("the cost of a playing region", () => {
     console.log(`audio player: ${(ms / 8 / 10).toFixed(2)} ms per region per second of audio (8 regions, 10 s)`);
     expect(ms).toBeLessThan(10000);
     expect(peak(out[0]!)).toBeGreaterThan(0);
+  });
+});
+
+describe("an audio block edited while its region plays (A10)", () => {
+  const F = Math.round(0.005 * SR), STEP = 4096;
+  const ramp = (seconds = 6): SampleData => ({ rate: SR, channels: [Float32Array.from({ length: Math.round(seconds * SR) }, (_, k) => k / (8 * SR))] });
+  /** Play `before` to the render cursor (one step of 4096 frames), switch to `after`, and return the left channel from the cursor on. */
+  function edit(before: Song, after: Song, samples: Record<string, SampleData>, frames = 200000) {
+    const infos = installedModules(), v = views(createShared(65536));
+    const ra = new RenderAhead(v, { song: before, modules: loadModules(infos.keys()), infos, sampleRate: SR, chunk: 512, samples, floor: { minMs: 20 } });
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, STEP);
+    const left: number[] = [];
+    const run = (n: number) => {
+      for (let done = 0; done < n; done += STEP) {
+        store(v, RING.READ, load(v, RING.WRITTEN));
+        const from = load(v, RING.WRITTEN);
+        ra.step();
+        for (let i = from; i < load(v, RING.WRITTEN); i++) left.push(v.data[i & (v.cap - 1)]!);
+      }
+    };
+    run(STEP);
+    const cursor = left.length;
+    expect(ra.setSong(after)).toEqual({ rebuild: false, restarted: false });
+    run(frames);
+    return { out: Float32Array.from(left.slice(cursor)), cursor, ra };
+  }
+  const withBlock = (b: Partial<{ start: number; length: number; offset: number; muted: boolean }> | null, pat: PatternSpec = { lengthBeats: 8 }, title = "Audio") => {
+    const song = audioSong({ patterns: [pat], blocks: b ? [{ id: "blk", start: 0, length: 8, ...b }] : [] });
+    if (b?.muted) song.lanes[0]!.blocks[0]!.muted = true;
+    return Song.parse({ ...song, title });
+  };
+
+  it("a block moved later: the old region is gone within 5 ms, the new one starts at its own offset", () => {
+    const { out, cursor } = edit(withBlock({ start: 0 }), withBlock({ start: 2 }), { t: ramp() });
+    expect(cursor).toBe(STEP);
+    expect(peak(out, F + 1, SR - 1000 - cursor)).toBe(0); // beat 2 = frame 48000; the old region stopped
+    const start = SR - cursor; // engine frame 48000 in `out`
+    for (const j of [F + 5, 4000, 20000]) expect(out[start + j]).toBeCloseTo(j / (8 * SR), 5);
+  });
+  it("a block moved so that it still covers the cursor: the new one starts mid-way, the old one fades (no doubling)", () => {
+    const { out } = edit(withBlock({ start: 0 }), withBlock({ start: 0.1 }), { t: ramp() }); // beat 0.1 = frame 2400
+    for (const j of [F + 5, 3000, 20000]) expect(out[j]).toBeCloseTo((STEP + j - 2400) / (8 * SR), 5); // the ramp of the NEW placement alone
+    expect(out[0]).toBeGreaterThan(0); // crossfading, not silent
+  });
+  it("a muted block stops sounding within 5 ms", () => {
+    const { out } = edit(withBlock({ start: 0 }), withBlock({ start: 0, muted: true }), { t: constant(6, 0.5) });
+    expect(peak(out, F + 1)).toBe(0);
+    expect(out[F / 2]).toBeGreaterThan(0);
+    expect(out[F / 2]).toBeLessThan(0.5);
+  });
+  it("a deleted block stops sounding within 5 ms", () => {
+    const { out } = edit(withBlock({ start: 0 }), withBlock(null), { t: constant(6, 0.5) });
+    expect(peak(out, F + 1)).toBe(0);
+  });
+  it("a block made shorter ends at its new end, with no hole before it", () => {
+    const { out } = edit(withBlock({ length: 8 }), withBlock({ length: 0.3 }), { t: constant(6, 0.5) }); // ends at frame 7200
+    const end = 7200 - STEP;
+    for (let k = 10; k < end - F - 2; k += 13) expect(out[k]).toBeCloseTo(0.5, 4);
+    expect(peak(out, end + 1)).toBe(0);
+    expect(out[end - 1]).toBeLessThan(0.05);
+  });
+  it("a block made longer keeps sounding past its old end, continuously", () => {
+    const { out } = edit(withBlock({ length: 0.3 }), withBlock({ length: 8 }), { t: constant(6, 0.5) });
+    for (let k = 10; k < 3 * SR; k += 13) expect(out[k]).toBeCloseTo(0.5, 4); // through the old end (frame 7200) and on
+    expect(peak(out, 4 * SR - STEP + 1)).toBe(0);
+  });
+  it("a song edit that does not touch audio changes nothing (same samples as no edit)", () => {
+    const a = edit(withBlock({ start: 1 }), withBlock({ start: 1 }, { lengthBeats: 8 }, "Another title"), { t: ramp() });
+    const b = edit(withBlock({ start: 1 }), withBlock({ start: 1 }), { t: ramp() });
+    expect(hash(a.out)).toBe(hash(b.out));
+    expect(peak(a.out)).toBeGreaterThan(0.01);
   });
 });

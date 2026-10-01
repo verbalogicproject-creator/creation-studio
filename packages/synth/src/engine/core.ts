@@ -242,6 +242,25 @@ export class EngineCore {
     for (const e of events) this.insert({ ...e, seq: this.seq++ });
   }
 
+  /**
+   * The song's audio placements changed while playing (an audio block moved, resized, muted or deleted), no rebuild. `events` are the
+   * `audio` events of the NEW song from the render cursor `frame` on (`audioEvents`): those that already cover `frame` reconcile the
+   * sounding voices (the old ones fade out over 5 ms, a new one starts mid-way); the later ones replace the audio events the old song
+   * queued. Notes and parameters in the queue are untouched.
+   */
+  replaceAudio(events: EngineEvent[], frame: number) {
+    if (this.audios.size === 0) return;
+    this.queue = this.queue.slice(this.head).filter((q) => !(q.audio && this.audios.has(q.key)));
+    this.head = 0;
+    const future: EngineEvent[] = [];
+    for (const [key, st] of this.audios) {
+      const mine = events.filter((e) => e.key === key && e.audio);
+      st.player.reconcile(mine.filter((e) => e.audio!.startFrame <= frame && e.audio!.endFrame > frame).map((e) => e.audio!), frame);
+      for (const e of mine) if (e.audio!.startFrame > frame) future.push(e);
+    }
+    this.push(future);
+  }
+
   /** Events still waiting, in the order they will apply (for tests and diagnostics). */
   pending(): { frame: number; key: string; retrigger: boolean }[] {
     return this.queue.slice(this.head).map((q) => ({ frame: q.frame, key: q.key, retrigger: !!q.retrigger }));
