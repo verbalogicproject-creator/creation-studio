@@ -11,12 +11,13 @@
 //
 // PickerView is the sheet's content as a plain function of its props, so it renders in a test; SamplePicker
 // holds the state and the calls.
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { fillKitCommand, fillPlan, hitRows, kitBodyFor, loadKitCommand, padSampleOfHit, retitle, setPadsCommand, type HitRow, type HitType, type KitFile } from "../chopkit.ts";
 import { kitPad, setPadCommand, STARTER_PARAMS } from "../drumkit.ts";
 import { Key } from "../controls/Key.tsx";
 import { ForgeSheet } from "./ForgeView.tsx";
 import { DEFAULT_CHOP, HitsPanel, type ChopSettings } from "./HitsPanel.tsx";
+import { PackTab } from "./PackPanel.tsx";
 import { IconPlay, IconPause } from "../controls/icons.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
@@ -74,6 +75,8 @@ export type PickerViewProps = {
   chopping?: string;
   /** The Kit tab's kits and what can be done with them. */
   kits?: KitsProps;
+  /** The Packs tab (a pack folder indexed in place), shown instead of the list when that tab is open. */
+  packs?: ReactNode;
 };
 
 /** The Kit tab: which kit is showing, loading a whole kit, saving the pads as a kit. */
@@ -193,18 +196,19 @@ export function PickerView(p: PickerViewProps) {
       )}
 
       {p.tab === "kit" && p.kits !== undefined && <KitTools k={p.kits} />}
+      {p.tab === "packs" && p.packs}
 
-      {p.error !== undefined && p.state !== "offline" && (
+      {p.tab !== "packs" && p.error !== undefined && p.state !== "offline" && (
         <div className="cs-banner cs-banner--error" role="alert" data-ctl="picker.error">
           {p.error}
         </div>
       )}
-      {p.state === "loading" && (
+      {p.tab !== "packs" && p.state === "loading" && (
         <p className="cs-panel__msg" role="status" data-ctl="picker.loading">
           Loading…
         </p>
       )}
-      {p.state === "offline" && (
+      {p.tab !== "packs" && p.state === "offline" && (
         <div className="cs-banner cs-banner--error" role="alert" data-ctl="picker.offline">
           {p.error ?? "The studio server did not answer."} The Kit tab works without the server.
           <div className="cs-banner__actions">
@@ -212,12 +216,12 @@ export function PickerView(p: PickerViewProps) {
           </div>
         </div>
       )}
-      {p.state === "empty" && (
+      {p.tab !== "packs" && p.state === "empty" && (
         <p className="cs-panel__msg" data-ctl="picker.empty">
           {p.tab === "upload" ? "Nothing uploaded yet." : p.query !== "" ? `No sounds match "${p.query}".` : "Nothing here yet."}
         </p>
       )}
-      {p.state === "ready" && (
+      {p.tab !== "packs" && p.state === "ready" && (
         <ul className="cs-srows" aria-label="Sounds">
           {p.rows.map((r, i) => (
             <RowItem key={r.key} row={r} n={i + 1} selected={p.selected === r.key} playing={p.playing === r.key} peaks={p.peaks[r.id]} onSelect={() => p.onSelect(r.key)} onPlay={() => p.onPlay(r)} onSlice={() => p.onSlice(r)} slicing={p.slicing === r.key} slice={p.tab === "library" && r.sliceable} onForge={p.onForge === undefined ? undefined : () => p.onForge!(r)} onChop={p.onChop === undefined || p.tab === "kit" ? undefined : () => p.onChop!(r)} chopping={p.chopping === r.key} />
@@ -227,9 +231,9 @@ export function PickerView(p: PickerViewProps) {
 
       <div className="cs-entry__actions cs-picker__foot">
         <Key ctl="picker.cancel" variant="ghost" label="Cancel" onClick={p.onCancel} />
-        <Key ctl="picker.use" label={p.using ? "Working…" : `Use for pad ${p.pad}`} disabled={chosen === undefined || p.using} title={chosen === undefined ? "Choose a sound first" : undefined} onClick={p.onUse} />
+        {p.tab !== "packs" && <Key ctl="picker.use" label={p.using ? "Working…" : `Use for pad ${p.pad}`} disabled={chosen === undefined || p.using} title={chosen === undefined ? "Choose a sound first" : undefined} onClick={p.onUse} />}
       </div>
-      {chosen === undefined && (
+      {p.tab !== "packs" && chosen === undefined && (
         <p className="cs-fx__none" data-ctl="picker.hint">
           Choose a sound first. Nothing changes on the pad until you press Use.
         </p>
@@ -254,7 +258,7 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
   const [using, setUsing] = useState(false);
   const [peaks, setPeaks] = useState<Record<string, number[] | undefined>>({});
   const [attempt, setAttempt] = useState(0);
-  const [forging, setForging] = useState<Row | undefined>(undefined);
+  const [forging, setForging] = useState<{ id: string; name: string; seconds: number | undefined } | undefined>(undefined);
   const [chopping, setChopping] = useState<string | undefined>(undefined);
   const [hits, setHits] = useState<{ source: Row; rows: HitRow[]; reused: boolean } | undefined>(undefined);
   const [chopSettings, setChopSettings] = useState<ChopSettings>(DEFAULT_CHOP);
@@ -335,6 +339,7 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
 
   const userKit = kitId === KIT_ID ? undefined : kits.find((k) => k.id === kitId);
   const rows = useMemo<Row[]>(() => {
+    if (tab === "packs") return [];
     if (tab === "kit") return userKit === undefined ? kit : userKitRows(userKit);
     if (tab === "upload") return libraryRows(uploads);
     // The hits of a chopped file are reached through the file's Chop key; they would bury everything else here (up to 128 a file) unless searched for.
@@ -618,7 +623,8 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
         onUse={() => void use()}
         onCancel={onClose}
         using={using}
-        onForge={setForging}
+        onForge={(r) => setForging({ id: r.id, name: r.name, seconds: r.seconds })}
+        packs={<PackTab open={open && tab === "packs"} channelId={channelId} pad={pad} onClose={onClose} play={play} playing={playing} onForge={(a) => setForging({ id: a.id, name: a.title, seconds: a.duration ?? undefined })} />}
         onChop={(r) => void chop(r)}
         chopping={chopping}
         kits={{

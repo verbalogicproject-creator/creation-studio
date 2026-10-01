@@ -560,6 +560,8 @@
 .cs-hits__plan .is-none { color: var(--cs-text-dim); }
 .cs-hits__again summary { min-height: var(--cs-touch); display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .cs-kits { display: grid; gap: 8px; }
+.cs-packs { gap: 10px; }
+.cs-pfile .cs-chip { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
 .cs-mini-wave { background: var(--cs-well); border-radius: 3px; stroke: var(--cs-amber); stroke-width: 1.4; }
 
 /* ---------- magic sheet ---------- */

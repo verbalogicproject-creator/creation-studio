@@ -43,6 +43,7 @@ const isWav = (mime: string) => mime === "audio/wav" || mime === "audio/x-wav";
 /** The chip for a library row: the recorded licence, else who made it (the model or provider). */
 export function libraryChip(a: Pick<LibraryAsset, "model" | "meta">): string {
   const licence = a.meta.licence;
+  if (a.model === "pack") return "Pack"; // the licence text ("pack: NAME, terms unknown") is long: the row's reference carries it whole
   if (typeof licence === "string" && licence !== "") return licence;
   return a.model === "upload" ? "Yours" : a.model;
 }
@@ -53,7 +54,7 @@ export function libraryRows(assets: readonly LibraryAsset[]): Row[] {
     .filter((a) => a.mime.startsWith("audio/"))
     .sort((a, b) => b.created.localeCompare(a.created))
     .map((a): Row => {
-      const short = a.model === "slice" || a.model === "chop" || a.model === "upload" || a.model === "magic" || a.model === "wav";
+      const short = a.model === "slice" || a.model === "chop" || a.model === "pack" || a.model === "upload" || a.model === "magic" || a.model === "wav";
       return {
         key: `lib:${a.id}`,
         origin: a.model === "upload" ? "upload" : "library",
@@ -65,7 +66,9 @@ export function libraryRows(assets: readonly LibraryAsset[]): Row[] {
         sliceable: !short && a.kind !== "sfx" && a.kind !== "voice",
         choppable: a.model !== "slice" && a.model !== "chop" && a.kind !== "voice" && (a.duration ?? 0) >= 2,
         ...(a.parentId === null ? {} : { parent: a.parentId }),
-        meta: a.model === "slice" ? "slice of a take" : a.model === "chop" ? "hit of a file" : a.model === "upload" ? "uploaded" : a.model === "magic" ? "processed" : a.kind,
+        // a pack sample keeps its provider and its whole licence on a pad
+        ...(a.model === "pack" ? { ref: { id: a.id, provider: "pack", ...(typeof a.meta.licence === "string" ? { licence: a.meta.licence } : {}) } } : {}),
+        meta: a.model === "slice" ? "slice of a take" : a.model === "chop" ? "hit of a file" : a.model === "pack" ? "from a pack" : a.model === "upload" ? "uploaded" : a.model === "magic" ? "processed" : a.kind,
         url: sampleUrl(a.id),
       };
     });
@@ -106,8 +109,8 @@ export function lengthText(seconds: number | undefined): string {
   return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 }
 
-export type Tab = "kit" | "library" | "upload";
-export const TABS: readonly { id: Tab; label: string }[] = [{ id: "kit", label: "Kit" }, { id: "library", label: "My library" }, { id: "upload", label: "Upload" }];
+export type Tab = "kit" | "library" | "upload" | "packs";
+export const TABS: readonly { id: Tab; label: string }[] = [{ id: "kit", label: "Kit" }, { id: "library", label: "My library" }, { id: "upload", label: "Upload" }, { id: "packs", label: "Packs" }];
 
 /** A user kit's pads as rows: each keeps the reference the kit saved (its provider and licence), so choosing one puts the same sample on the pad. */
 export const userKitRows = (kit: KitJson & { id: string }): Row[] =>
