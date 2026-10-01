@@ -28,6 +28,8 @@ import { surfaceMenu } from "../surfacemenu.ts";
 import { fromPercent } from "../xy.ts";
 import { CableSheet } from "./CableSheet.tsx";
 import { ShapeEditor } from "./ShapeEditor.tsx";
+import { ModulatorStrip } from "./ModulatorPanel.tsx";
+import { MOD_KINDS, addModulatorCommands, type ModKind } from "../mods.ts";
 import { SurfaceControlView, capOfColour } from "./SurfaceControls.tsx";
 
 const HELP: Record<ControlType, string> = {
@@ -79,6 +81,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
   const [deleting, setDeleting] = useState<string | undefined>(undefined);
   const [values, setValues] = useState<string | undefined>(undefined);
   const [editingShape, setEditingShape] = useState<string | undefined>(undefined);
+  const [addingMod, setAddingMod] = useState<ModKind | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | undefined>(undefined);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -171,6 +174,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
           <Key ctl="macros.move.done" label="Done" onClick={() => setMoving(undefined)} />
         </div>
       )}
+      <ModulatorStrip given={given} />
       {controls.length === 0 && (
         <p className="cs-panel__msg" data-ctl="macros.empty">
           No controls yet. Add a slider, a knob, an XY pad, a pad or a toggle, then connect it to anything in the song.
@@ -239,7 +243,30 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
       </div>
       <p className="cs-mt__hint">{controls.length > 0 ? "Long press a control for its menu, or turn on Edit and tap it." : ""}</p>
 
-      <Sheet open={adding} onClose={() => setAdding(false)} label="Add a control" ctl="macros.add.sheet" title={<Tape size="m">Add a control</Tape>}>
+      <Sheet open={adding} onClose={() => { setAdding(false); setAddingMod(undefined); }} label="Add a control" ctl="macros.add.sheet" title={<Tape size="m">{addingMod === undefined ? "Add a control" : `Add ${MOD_KINDS.find((k) => k.id === addingMod)!.label}`}</Tape>}>
+        {addingMod !== undefined ? (
+          <ul className="cs-ctx" aria-label="Tracks" data-ctl="macros.add.mod.tracks">
+            <li>
+              <Key ctl="macros.add.mod.back" variant="ghost" label="Back" onClick={() => setAddingMod(undefined)} />
+            </li>
+            <li className="cs-conn__note">Which track does it live on? The modulator becomes part of that track&apos;s instrument.</li>
+            {song.channels.filter((c) => c.instrument !== undefined).map((c) => (
+              <li key={c.id}>
+                <Key
+                  ctl={`macros.add.mod.${addingMod}.${c.id}`}
+                  className="cs-ctx__key"
+                  label={c.name}
+                  onClick={() => {
+                    const cmds = addModulatorCommands(synthStore.getState().song, c.id, addingMod);
+                    if (cmds !== undefined) run(`Add ${MOD_KINDS.find((k) => k.id === addingMod)!.label} to ${c.name}`, cmds);
+                    setAddingMod(undefined);
+                    setAdding(false);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
         <ul className="cs-ctx" aria-label="Controls">
           {CONTROL_TYPES.map((t) => (
             <li key={t}>
@@ -256,7 +283,13 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
               />
             </li>
           ))}
+          {MOD_KINDS.map((k) => (
+            <li key={k.id}>
+              <Key ctl={`macros.add.mod.${k.id}`} className="cs-ctx__key" onClick={() => setAddingMod(k.id)} label={<span className="cs-ctx__text"><span className="cs-ctx__label">{k.label}</span><span className="cs-ctx__hint">{k.blurb}</span></span>} />
+            </li>
+          ))}
         </ul>
+        )}
       </Sheet>
       <ContextSheet open={menuControl !== undefined} onClose={() => setMenuFor(undefined)} ctl="surface.menu" title={menuControl === undefined ? "" : nameFor(menuControl)} subtitle={menuControl === undefined ? undefined : TYPE_LABEL[menuControl.type]} items={menuControl === undefined ? [] : surfaceMenu({ controlId: menuControl.id, ask: ask(menuControl.id) })} />
       <TextEntry

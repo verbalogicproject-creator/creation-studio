@@ -69,6 +69,8 @@ export function defaultControlName(c: SurfaceControl, controls?: readonly Surfac
   return `${TYPE_LABEL[c.type]} ${controls === undefined ? "" : (controls.filter((x) => x.type === c.type).findIndex((x) => x.id === c.id) + 1 || "")}`.trim();
 }
 
+const MOD_NAMES: Record<string, string> = { lfo: "LFO", envfollow: "Follower", random: "Random" };
+
 /** What a source is called to a person. */
 export function sourceName(song: Song, s: ConnectionSource): string {
   switch (s.kind) {
@@ -87,8 +89,13 @@ export function sourceName(song: Song, s: ConnectionSource): string {
       return `${nameOfOwner(song, s.channel)} note ${s.ref}`;
     case "meter":
       return `${nameOfOwner(song, s.channel)} ${s.ref === "level" ? "level" : "gain reduction"}`;
-    case "modulator":
-      return `${nameOfOwner(song, s.channel)} modulator ${s.ref}`;
+    case "modulator": {
+      const mine = (song.channels.find((c) => c.id === s.channel)?.instrument?.nodes ?? []).filter((n) => MOD_NAMES[n.module.id] !== undefined);
+      const node = mine.find((n) => n.id === s.ref);
+      if (node === undefined) return `${nameOfOwner(song, s.channel)} modulator ${s.ref}`;
+      const same = mine.filter((n) => n.module.id === node.module.id);
+      return `${nameOfOwner(song, s.channel)} ${MOD_NAMES[node.module.id]}${same.length > 1 ? ` ${same.indexOf(node) + 1}` : ""}`;
+    }
     case "song":
       return `Song ${s.ref}`;
   }

@@ -6,6 +6,8 @@ import { useMemo, useState } from "react";
 import { liveParam, setTouched } from "../audio.ts";
 import { Fader } from "../controls/Fader.tsx";
 import { Key } from "../controls/Key.tsx";
+import { liveValueFor } from "../drumkit.ts";
+import { Stepper } from "../controls/Stepper.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import { formatParam } from "../controls/logic.ts";
 import { NumberEntry, type EntryPreset } from "../controls/NumberEntry.tsx";
@@ -13,7 +15,7 @@ import { nearestNote } from "../controls/note.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { taperOf, type ControlModel } from "../layouts.ts";
 import { knobMenu } from "../contextmenus.ts";
-import { connectionsOn } from "../bay.ts";
+import { useRing, type Ring } from "../bayui.ts";
 import { paramValue, type Cap } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 
@@ -38,13 +40,9 @@ export function useShown(channelId: string, model: ControlModel): number {
   return (raw ?? model.native.default) * model.scale;
 }
 
-/** The reach of the cables on a parameter (every source: the song's table), in the control's display units, for the knob's ring; undefined when it has none. */
-export function useModulation(channelId: string, model: ControlModel, shown: number): { min: number; max: number; live: number; engine: boolean } | undefined {
-  const song = useSynth((s) => s.song);
-  if (song.connections.length === 0) return undefined;
-  const conns = connectionsOn(song, channelId, model.param);
-  if (conns.length === 0) return undefined;
-  return { min: Math.min(...conns.map((c) => c.reach[0])) * model.scale, max: Math.max(...conns.map((c) => c.reach[1])) * model.scale, live: shown, engine: conns.every((c) => c.engine) };
+/** The reach of the cables on an instrument parameter (every source: the song's table), in the control's display units, for the knob's ring; undefined when it has none. */
+export function useModulation(channelId: string, model: ControlModel, shown: number): Ring | undefined {
+  return useRing({ kind: "instrument", channel: channelId, param: model.param }, model.scale, shown);
 }
 
 export function ParamControl({ channelId, model, cap, ctl: given }: ParamControlProps) {
@@ -53,7 +51,7 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
   const target = { kind: "instrument", channel: channelId, param: model.param } as const;
   const ctl = given ?? `panel.${channelId}.${model.param}`;
   const toSong = (v: number) => Number((v / model.scale).toFixed(6));
-  const onChange = (v: number) => liveParam(target, toSong(v));
+  const onChange = (v: number) => liveParam(target, liveValueFor(model.param, toSong(v)));
   const onCommit = (v: number) => synthStore.getState().setInstrumentParam(channelId, model.param, toSong(v));
 
   const menu = ({ openEntry }: { openEntry: () => void }) => knobMenu({ channelId, model, shown, onChange, onCommit, openEntry });
@@ -69,6 +67,9 @@ export function ParamControl({ channelId, model, cap, ctl: given }: ParamControl
       onCommit(next);
     };
     return <Key ctl={ctl} toggle on={on} label={model.label} onClick={flip} />;
+  }
+  if (model.control === "stepper" && model.choices !== undefined) {
+    return <Stepper ctl={ctl} label={model.label} names={model.choices} value={shown} min={model.native.min} onChange={(v) => { onChange(v); onCommit(v); }} />;
   }
   if (model.control === "steps" && model.choices !== undefined) {
     const at = Math.round(shown), base = model.native.min;

@@ -24,7 +24,7 @@ import { channelCap } from "../tracks.ts";
 import { ContextSheet } from "../controls/ContextSheet.tsx";
 import { isContextKey, useLongPress } from "../controls/longpress.ts";
 import { padMenu } from "../contextmenus.ts";
-import { ensureSample, useSamples } from "../samples.ts";
+import { ensureSample, useMissingSamples, useSamples } from "../samples.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
 import { QuickPlate } from "./InstrumentPanel.tsx";
@@ -101,7 +101,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
   const song = useSynth((s) => s.song);
   const selected = useDrums((s) => s.selected);
   const muted = useDrums((s) => s.muted);
-  const missing = useSamples((s) => s.missing);
+  const missing = useMissingSamples();
   const info = useSamples((s) => s.info);
   const [lit, setLit] = useState<number | undefined>(undefined);
   const [picking, setPicking] = useState(false);
@@ -191,6 +191,11 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
               liveParam({ kind: "instrument", channel: channelId, param }, paramValue(synthStore.getState().song, { kind: "instrument", channel: channelId, param }) ?? 0);
             }} />
           </header>
+          {isMuted && (
+            <p className="cs-conn__note" role="status" data-ctl="drums.mutenote">
+              Pad {selected} is muted for listening. This is not saved with the song, and editing its level keeps it muted until you un-mute it.
+            </p>
+          )}
           {model === undefined ? (
             <p className="cs-panel__msg" role="status" data-ctl="drums.status">
               Reading the module&apos;s parameters…

@@ -23,7 +23,7 @@ import { Disclosure, FxKnob, InsertToggle, MeterPlace, SendControl } from "./FxC
 import type { ParamSpec } from "../controls/logic.ts";
 
 const FX_MODULES = ["eq3", "comp", "zita", "delay", "limiter"];
-const DUCK_SPEC: ParamSpec = { min: 0, max: 24, unit: "dB", default: 3, step: 0.5, fineStep: 0.1, pageStep: 3 };
+const DUCK_SPEC: ParamSpec = { min: 0, max: 24, unit: "dB", default: 3, step: 0.5, fineStep: 0.1, pageStep: 3, depth: true };
 
 /** The "add the Lite effects" offer, shown when the song lacks them. Also used by the mixer. */
 export function AddLiteEffects({ ctl, missing: given }: { ctl: string; missing?: boolean }) {

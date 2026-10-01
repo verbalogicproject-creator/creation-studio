@@ -7,8 +7,9 @@ import { toggleFineMode, useFineMode } from "./controls/fine.ts";
 import type { ControlModel } from "./layouts.ts";
 import { PAD_COUNT, copyPadCommand, padParam, padsOf, setPadCommand } from "./drumkit.ts";
 import { PALETTE, channelCap, colourProblem, deleteTrackProblem, duplicateTrackCommand, setColourCommand } from "./tracks.ts";
-import type { ConnectionSource } from "@creation-studio/synth";
-import { addCable, connectionsFrom, connectionsOn, sameTarget, sourceName } from "./bay.ts";
+import type { ConnectionSource, ConnectionTarget } from "@creation-studio/synth";
+import { addCable, cablesOn, connectionsFrom, sameTarget, sourceName } from "./bay.ts";
+import type { ModuleParam } from "./modules.ts";
 import { macroSource, macrosOf } from "./macros.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
@@ -19,9 +20,71 @@ export const automationItem = (): CtxItem => ({ id: "automation", label: "Create
 
 export const fineItem = (): CtxItem => ({ id: "fine", label: "Fine mode", hint: "Drags move a tenth as far, until you switch it off", pressed: useFineMode.getState().on, onSelect: toggleFineMode });
 
+/**
+ * "Connect from…" and "What moves this?" for ANY target of the patch bay (an instrument parameter, an insert's, a strip's volume, pan or send): the cables of
+ * the song's table seen from the target's side. `home` is the track whose macros are offered (a target on a bus or the master has none).
+ */
+export function bayItems(o: { target: ConnectionTarget; param: ModuleParam; label: string; home?: string; scale?: number; format: (v: number) => string; store?: SynthStore }): CtxItem[] {
+  const store = o.store ?? synthStore;
+  const song = store.getState().song;
+  const scale = o.scale ?? 1;
+  const items: CtxItem[] = [];
+  const macros = o.home === undefined || song.channels.find((c) => c.id === o.home)?.instrument === undefined ? [] : macrosOf(song, o.home);
+  // Connect from…: a control on the Macros tab, or one of this track's macros.
+  const sources = [
+    ...song.surface.controls.flatMap((c): ConnectionSource[] => (c.type === "shape" ? [] : c.type === "xy" ? [{ kind: "control", ref: c.id }, { kind: "control", ref: c.id, axis: "y" }] : [{ kind: "control", ref: c.id }])),
+    ...macros.map((m) => macroSource(o.home!, m.id)),
+  ];
+  const targetOk = o.target.kind !== "instrument" || song.channels.find((c) => c.id === (o.target as { channel: string }).channel)?.instrument !== undefined;
+  if (targetOk) {
+    items.push({
+      id: "macro",
+      label: "Connect from…",
+      hint: "A control or a macro will drive this parameter over its full range",
+      children: sources.map((source): CtxItem => {
+        const name = sourceName(song, source);
+        const already = connectionsFrom(song, source).some((c) => sameTarget(c.target, o.target));
+        return {
+          id: source.kind === "macro" ? `macro${macros.findIndex((m) => m.id === source.ref) + 1}` : `control-${source.kind === "control" ? source.ref : ""}${source.kind === "control" && source.axis === "y" ? "-y" : ""}`,
+          label: name,
+          hint: source.kind === "macro" ? `${connectionsFrom(song, source).length} ${connectionsFrom(song, source).length === 1 ? "cable" : "cables"}` : "On the Macros tab",
+          disabled: already,
+          reason: already ? `Already driven by ${name}` : undefined,
+          onSelect: () => {
+            const r = addCable(store.getState().song, source, { target: o.target, param: o.param });
+            if (r.commands !== undefined) store.getState().edit(`${o.label} from ${name}`, r.commands);
+            else store.setState({ error: r.problem });
+          },
+        };
+      }),
+    });
+  }
+  // "What moves this?": the cables on the parameter, from every kind of source, as information (keepOpen: nothing runs).
+  const conns = cablesOn(song, o.target);
+  if (conns.length > 0) {
+    items.push({
+      id: "moves",
+      label: "What moves this?",
+      hint: `${conns.length} ${conns.length === 1 ? "cable" : "cables"}`,
+      children: conns.map((c, i): CtxItem => ({
+        id: `moves${i + 1}`,
+        label: c.name,
+        hint: `${c.engine ? "engine · " : ""}${c.conn.on ? "" : "off · "}${c.conn.mode === "add" ? `adds, depth ${Math.round(c.conn.depth * 100)} %` : "sets"}${c.conn.invert ? ", inverted" : ""} · ${o.format(c.reach[0] * scale)} to ${o.format(c.reach[1] * scale)}`,
+        keepOpen: true,
+        onSelect: () => undefined,
+      })),
+    });
+  }
+  return items;
+}
+
 type KnobMenu = {
-  /** The channel whose instrument the parameter belongs to (macros can only drive an instrument's parameters). */
+  /** The channel whose instrument the parameter belongs to (an instrument target, when `target` is not given). */
   channelId?: string;
+  /** Any other target of the bay: an insert's parameter, a strip's volume, pan or send level. */
+  target?: ConnectionTarget;
+  /** The track whose macros "Connect from…" offers (defaults to `channelId`). */
+  home?: string;
   model: ControlModel;
   /** The value shown, in the control's display units. */
   shown: number;
@@ -33,7 +96,6 @@ type KnobMenu = {
 
 /** Reset to default, Fine mode, Type a value, Connect from… (a control or a macro, full range), What moves this?, Create automation clip (disabled). */
 export function knobMenu(o: KnobMenu): CtxItem[] {
-  const store = o.store ?? synthStore;
   const def = o.model.spec.default;
   const items: CtxItem[] = [
     {
@@ -49,64 +111,14 @@ export function knobMenu(o: KnobMenu): CtxItem[] {
     fineItem(),
     { id: "type", label: "Type a value", hint: "Open the number entry", onSelect: o.openEntry },
   ];
-  if (o.channelId !== undefined) {
-    const song = store.getState().song;
-    const channel = o.channelId;
-    if (song.channels.find((c) => c.id === channel)?.instrument !== undefined) {
-      const target = { kind: "instrument", channel, param: o.model.param } as const;
-      // Connect from…: a control on the Macros tab, or one of this track's macros (the table's rows, seen from the target's side).
-      const sources = [
-        ...song.surface.controls.flatMap((c): ConnectionSource[] => (c.type === "xy" ? [{ kind: "control", ref: c.id }, { kind: "control", ref: c.id, axis: "y" }] : [{ kind: "control", ref: c.id }])),
-        ...macrosOf(song, channel).map((m) => macroSource(channel, m.id)),
-      ];
-      items.push({
-        id: "macro",
-        label: "Connect from…",
-        hint: "A control or a macro will drive this parameter over its full range",
-        children: sources.map((source): CtxItem => {
-          const name = sourceName(song, source);
-          const already = connectionsFrom(song, source).some((c) => sameTarget(c.target, target));
-          return {
-            id: source.kind === "macro" ? `macro${macrosOf(song, channel).findIndex((m) => m.id === source.ref) + 1}` : `control-${source.kind === "control" ? source.ref : ""}${source.kind === "control" && source.axis === "y" ? "-y" : ""}`,
-            label: name,
-            hint: source.kind === "macro" ? `${connectionsFrom(song, source).length} ${connectionsFrom(song, source).length === 1 ? "cable" : "cables"}` : "On the Macros tab",
-            disabled: already,
-            reason: already ? `Already driven by ${name}` : undefined,
-            onSelect: () => {
-              const r = addCable(store.getState().song, source, { target, param: o.model.native });
-              if (r.commands !== undefined) store.getState().edit(`${o.model.label} from ${name}`, r.commands);
-              else store.setState({ error: r.problem });
-            },
-          };
-        }),
-      });
-    }
-  }
-  // "What moves this?": the cables on the parameter, from every kind of source, as information (keepOpen: nothing runs).
-  if (o.channelId !== undefined) {
-    const song = store.getState().song;
-    const conns = connectionsOn(song, o.channelId, o.model.param);
-    if (conns.length > 0) {
-      items.push({
-        id: "moves",
-        label: "What moves this?",
-        hint: `${conns.length} ${conns.length === 1 ? "cable" : "cables"}`,
-        children: conns.map((c, i): CtxItem => ({
-          id: `moves${i + 1}`,
-          label: c.name,
-          hint: `${c.engine ? "engine · " : ""}${c.conn.on ? "" : "off · "}${c.conn.mode === "add" ? `adds, depth ${Math.round(c.conn.depth * 100)} %` : "sets"}${c.conn.invert ? ", inverted" : ""} · ${formatParam(c.reach[0] * o.model.scale, o.model.spec)} to ${formatParam(c.reach[1] * o.model.scale, o.model.spec)}`,
-          keepOpen: true,
-          onSelect: () => undefined,
-        })),
-      });
-    }
-  }
+  const target: ConnectionTarget | undefined = o.target ?? (o.channelId === undefined ? undefined : { kind: "instrument", channel: o.channelId, param: o.model.param });
+  if (target !== undefined) items.push(...bayItems({ target, param: o.model.native, label: o.model.label, home: o.home ?? o.channelId, scale: o.model.scale, format: (v) => formatParam(v, o.model.spec), store: o.store }));
   items.push(automationItem());
   return items;
 }
 
-/** A fader's menu (a channel or bus volume): Reset, Fine mode, Type a value, Create automation clip (disabled). */
-export function faderMenu(o: { spec: { default: number }; shown: number; format: (v: number) => string; onChange: (v: number) => void; onCommit: (v: number) => void; openEntry: () => void }): CtxItem[] {
+/** A fader's menu (a channel or bus volume): Reset, Fine mode, Type a value, Connect from…, What moves this?, Create automation clip (disabled). */
+export function faderMenu(o: { spec: { default: number }; shown: number; format: (v: number) => string; onChange: (v: number) => void; onCommit: (v: number) => void; openEntry: () => void; /** The cables of this fader's target, when it is a target of the bay. */ bay?: { target: ConnectionTarget; param: ModuleParam; label: string; home?: string; store?: SynthStore } }): CtxItem[] {
   return [
     {
       id: "reset",
@@ -120,6 +132,7 @@ export function faderMenu(o: { spec: { default: number }; shown: number; format:
     },
     fineItem(),
     { id: "type", label: "Type a value", hint: "Open the number entry", onSelect: o.openEntry },
+    ...(o.bay === undefined ? [] : bayItems({ ...o.bay, format: o.format })),
     automationItem(),
   ];
 }

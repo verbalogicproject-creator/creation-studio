@@ -285,12 +285,25 @@
 .cs-nv.is-on { background: var(--cs-slate-lift); color: var(--cs-text); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35); }
 .cs-nv.is-on::before { content: ""; position: absolute; top: 3px; left: 50%; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: var(--cs-amber); }
 .cs-nv--sing { flex: 0 0 62px; margin-left: 4px; }
+/* The views scroll sideways inside the nav when they do not fit (360 px); a shadow marks the edge that has more. */
+.cs-nav__views {
+  display: flex; flex: 1 1 0; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  background:
+    linear-gradient(to right, var(--cs-slate-deep), var(--cs-slate-deep)) left center / 16px 100% no-repeat local,
+    linear-gradient(to left, var(--cs-slate-deep), var(--cs-slate-deep)) right center / 16px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.55), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.55), transparent) right center / 12px 100% no-repeat scroll,
+    var(--cs-slate-deep);
+}
+.cs-nav__views::-webkit-scrollbar { display: none; }
+.cs-nav__views > .cs-nv { flex: 1 0 var(--cs-touch); scroll-snap-align: center; }
 @media (hover: hover) { .cs-nv:not(.is-on):hover { color: var(--cs-text); } }
 
 /* Phone landscape: a rail on the left. */
 @media (orientation: landscape) and (max-height: 500px) {
   .cs-app { grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "hdr hdr" "nav tp" "nav view"; }
   .cs-nav { flex-direction: column; width: 60px; height: auto; padding: 4px; border-top: 0; border-right: 1px solid var(--cs-seam); }
+  .cs-nav__views { display: contents; }
   .cs-nv { min-height: var(--cs-touch); }
   .cs-nv--sing { flex: 1 1 0; margin: 0; }
   .cs-nv.is-on::before { top: 50%; left: 2px; width: 3px; height: 18px; margin: -9px 0 0; }
@@ -301,6 +314,7 @@
 @media (min-width: 900px) and (min-height: 501px) {
   .cs-app { grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: "hdr" "nav" "tp" "view"; }
   .cs-nav { height: 48px; padding: 2px 6px; gap: 4px; align-items: center; border-top: 0; border-bottom: 1px solid var(--cs-seam); }
+  .cs-nav__views { display: contents; }
   .cs-nv { flex: 0 0 auto; flex-direction: row; min-height: var(--cs-touch); padding: 0 14px; gap: 8px; font-size: 12px; }
   .cs-nv--sing { margin-left: auto; flex: 0 0 auto; }
   .cs-nv.is-on::before { top: auto; bottom: 2px; }
@@ -444,6 +458,8 @@
 .cs-fx__none { margin: 0; color: var(--cs-text-dim); font-size: 13px; }
 .cs-fx__row { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: 10px 6px; }
 .cs-fx__row .cs-knob { flex: 1 1 0; min-width: 72px; }
+/* A long name ("Feedback low-pass") wraps to two lines inside its knob instead of running under the next one at 360 px. */
+.cs-fx__row .cs-knob__name { white-space: normal; text-align: center; line-height: 1.15; overflow-wrap: anywhere; max-width: 100%; }
 .cs-fx__row--sends { justify-content: space-between; align-items: flex-end; }
 .cs-fx__row--duck, .cs-fx__row--comp { justify-content: flex-start; gap: 12px; }
 .cs-fx__ducked { display: grid; gap: 4px; min-width: 0; flex: 1 1 120px; font-size: 13px; font-weight: 700; }
@@ -475,8 +491,9 @@
 .cs-strip__body { display: flex; gap: 16px; align-items: flex-start; }
 .cs-strip__side { display: grid; gap: 10px; justify-items: start; min-width: 0; }
 .cs-strip__keys { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-sync-sel { display: flex; flex-wrap: wrap; gap: 6px; }
-.cs-sync-sel .cs-key { flex: 1 1 auto; padding: 8px 8px 0; }
+.cs-stepper { display: grid; gap: 4px; min-width: 0; }
+.cs-stepper__row { display: flex; align-items: center; gap: 8px; }
+.cs-stepper__value { flex: 1 1 0; min-width: 0; min-height: var(--cs-touch); display: flex; align-items: center; justify-content: center; padding: 0 8px; background: var(--cs-well); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); color: var(--cs-text); font-size: 15px; font-weight: 800; text-align: center; }
 
 /* ---------- drum kit ---------- */
 
@@ -615,3 +632,24 @@
 .cs-xyvals input { width: 100%; min-height: var(--cs-touch); padding: 0 10px; background: var(--cs-well); color: var(--cs-text); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); font-size: 16px; }
 .cs-size { display: flex; align-items: center; gap: 8px; }
 .cs-size__val { min-width: 2ch; text-align: center; font-weight: 800; }
+
+/* ---------- modulators ---------- */
+
+.cs-modstrip { display: grid; gap: 6px; }
+.cs-modstrip__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-modtile { display: grid; gap: 2px; flex: 1 1 150px; max-width: 220px; min-height: var(--cs-touch); padding: 6px 8px; text-align: left; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-left: 4px solid var(--mod, var(--cs-alu-dim)); border-radius: var(--cs-radius-plate); color: var(--cs-text); font: inherit; cursor: pointer; }
+.cs-modtile__name { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cs-modtile__trace { display: block; width: 100%; height: 28px; }
+.cs-modtile__meta { color: var(--cs-text-dim); font-size: 11px; }
+.cs-mod__dim { opacity: 0.55; }
+
+/* ---------- the Forge ---------- */
+
+.cs-forge__wave { position: relative; width: 100%; height: 132px; background: var(--cs-well); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); overflow: hidden; cursor: ew-resize; touch-action: none; }
+.cs-forge__wave:focus-visible { outline: 3px solid var(--cs-focus); outline-offset: 1px; }
+.cs-forge__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cs-forge__win { position: absolute; top: 0; bottom: 0; min-width: 6px; background: rgba(242, 179, 61, 0.28); border-left: 2px solid var(--cs-amber); border-right: 2px solid var(--cs-amber); pointer-events: none; }
+.cs-forge__wave.is-held .cs-forge__win { background: rgba(242, 179, 61, 0.5); }
+.cs-forge__silent { position: absolute; left: 8px; top: 6px; color: var(--cs-text-dim); font-size: 12px; font-weight: 700; }
+.cs-forge__preparing { display: grid; gap: 6px; }
+.cs-forge__preparing progress { width: 100%; height: 10px; }

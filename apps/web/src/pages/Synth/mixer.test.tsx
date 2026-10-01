@@ -55,10 +55,11 @@ describe("the return strips", () => {
   });
   it("delay shows the note value selector with names, Feedback, Ping-pong, both filters and Level; time only in free mode", () => {
     const m = html("delay");
-    expect(m).toContain("1/8 dotted");
-    expect(m).toContain("1/16 triplet");
-    expect(tagOf(m, "mixer.delay.sync.4")).toContain('aria-pressed="true"');
-    expect(tagOf(m, "mixer.delay.sync.0")).toContain('aria-pressed="false"');
+    // The note value is a stepper (eleven keys wrapped over several lines at 360 px): a minus key, the name, a plus key.
+    expect(m).toMatch(/data-ctl="mixer.delay.sync.value"[^>]*>1\/8 dotted</);
+    expect(tagOf(m, "mixer.delay.sync.minus")).toContain("<button");
+    expect(tagOf(m, "mixer.delay.sync.plus")).toContain("<button");
+    expect(m).not.toContain("mixer.delay.sync.4");
     for (const p of ["feedback", "fb_lowpass", "fb_highpass", "level"]) expect(tagOf(m, `mixer.delay.${p}`)).toContain('role="slider"');
     expect(tagOf(m, "mixer.delay.pingpong")).toContain("aria-pressed");
     expect(m).not.toContain("mixer.delay.time_ms");

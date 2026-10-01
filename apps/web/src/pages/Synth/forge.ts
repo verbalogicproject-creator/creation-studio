@@ -114,6 +114,23 @@ export function nearestOnset(onsets: readonly number[], t: number): number | und
   return best;
 }
 
+// ---------- drawing the take ----------
+
+/**
+ * The peaks as they are drawn: scaled so the loudest reaches the top (a quiet take is still a visible shape), never below a hairline so a flat take still shows a line.
+ * `silent` says the take has nothing in it (its loudest peak is under -60 dB), which the view tells the user instead of drawing a flat line as if it were a sound.
+ */
+export function displayPeaks(peaks: readonly number[]): { peaks: number[]; silent: boolean } {
+  const top = peaks.reduce((m, p) => Math.max(m, p), 0);
+  if (top < 0.001) return { peaks: peaks.map(() => 0.02), silent: true };
+  return { peaks: peaks.map((p) => Math.max(0.02, Math.min(1, p / top))), silent: false };
+}
+
+/** The waveform as an SVG path in a 240 x 60 box: one vertical stroke per peak, mirrored around the middle. */
+export function wavePath(peaks: readonly number[]): string {
+  return peaks.map((p, i) => `M${i},${(30 - p * 30).toFixed(2)} V${(30 + p * 30).toFixed(2)}`).join(" ");
+}
+
 // ---------- hearing the window ----------
 
 /** The window's samples with a short fade at both ends (2 ms), so a loop of it does not click. */

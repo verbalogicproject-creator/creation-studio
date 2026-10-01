@@ -459,6 +459,43 @@ export function shapeValue(shapeId: string, layerId: string, axis: "y" | "z"): n
   return Number.isNaN(v) ? undefined : v;
 }
 
+/**
+ * A modulator's live value (0..1), as the engine computes it: `transport.watch("<channel>/<node>", "value")`. undefined when the audio is off or the
+ * transport has no watch left.
+ */
+export function modulatorValue(channelId: string, nodeId: string): number | undefined {
+  if (transport === undefined) return undefined;
+  const key = `${channelId}/${nodeId}`;
+  let id = watched.get(`mod:${key}`);
+  if (id === undefined) {
+    try {
+      id = transport.watch(key, "value");
+    } catch {
+      return undefined;
+    }
+    watched.set(`mod:${key}`, id);
+  }
+  const v = transport.meter(id);
+  return Number.isNaN(v) ? undefined : v;
+}
+
+/**
+ * The sample asset ids the song needs and the engine does not have (never delivered, failed to decode, or empty), as the engine reports them
+ * (`transport.missingSamples`, updated after every song and samples message). Empty when the audio is off.
+ */
+export function engineMissing(): string[] {
+  return transport?.missingSamples ?? [];
+}
+
+/**
+ * "Retry" for a sample the engine could not load. The transport asks for a sample once and does not ask again until it is made anew (it has no re-request call yet),
+ * so a retry restarts the engine: the song's samples are all asked for afresh. Playing stops; it starts again from a tap.
+ */
+export async function retryMissingSamples(): Promise<void> {
+  disposeAudio();
+  await startAudio();
+}
+
 export function sampleMeter(source: MeterSource): { left: number; right: number } | { value: number } | undefined {
   if (transport === undefined) return undefined;
   const song = synthStore.getState().song;

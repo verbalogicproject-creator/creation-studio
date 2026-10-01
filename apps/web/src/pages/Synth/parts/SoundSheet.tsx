@@ -5,14 +5,35 @@
 // any Sound yet, the sheet is shown before the knobs (a setting in the Dev panel, on by default).
 import type { Sound } from "@creation-studio/synth";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { auditionNote } from "../audio.ts";
+import { auditionNote, liveParam } from "../audio.ts";
+import { auditionLabel, auditionPlan, type AuditionPlan } from "../audition.ts";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { useModules } from "../modules.ts";
+import { moduleLabel, paramValue } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { deleteUserSound, filterSounds, isSound, loadSoundCommands, loadSounds, markOpened, matchSound, previewNote, saveUserSound, shouldOpenOnPresets, soundFromChannel, tagsOf, chipLabel, usePresetPrefs, useSounds } from "../sounds.ts";
+
+let restoreTimer: number | undefined;
+/**
+ * Hear a Sound's row without loading it: its parameters go to the engine live, the note plays, and the track's own values go back after the tail. Nothing is
+ * committed. A second row pressed meanwhile starts from the track's real values again (the restore reads the song, not the last audition).
+ */
+function playSound(channelId: string, moduleId: string, plan: Extract<AuditionPlan, { mode: "live" }>) {
+  window.clearTimeout(restoreTimer);
+  const target = (param: string) => ({ kind: "instrument", channel: channelId, param }) as const;
+  for (const [param, v] of Object.entries(plan.values)) liveParam(target(param), v);
+  void auditionNote(channelId, previewNote(moduleId), 100, plan.holdMs);
+  restoreTimer = window.setTimeout(() => {
+    const song = synthStore.getState().song;
+    for (const param of Object.keys(plan.values)) {
+      const v = paramValue(song, target(param));
+      if (v !== undefined) liveParam(target(param), v);
+    }
+  }, plan.restoreMs);
+}
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
@@ -47,7 +68,7 @@ export function SoundChip({ channelId, moduleId }: { channelId: string; moduleId
 
 export function SoundSheet({ open, onClose, channelId, moduleId }: { open: boolean; onClose: () => void; channelId: string; moduleId: string }) {
   return (
-    <Sheet open={open} onClose={onClose} label="Sounds" ctl="sound.sheet" tall title={<><Tape size="m">Sounds</Tape><span className="cs-entry__sub">{moduleId}</span></>}>
+    <Sheet open={open} onClose={onClose} label="Sounds" ctl="sound.sheet" tall title={<><Tape size="m">Sounds</Tape><span className="cs-entry__sub">{moduleLabel(moduleId)}</span></>}>
       <SoundContent channelId={channelId} moduleId={moduleId} onDone={onClose} />
     </Sheet>
   );
@@ -72,12 +93,19 @@ export function SoundContent({ channelId, moduleId, onDone, given, view: startVi
   const allTags = useMemo(() => tagsOf(list, moduleId), [list, moduleId]);
   const hasData = Object.keys(channel?.instrument?.nodes[0]?.state.data ?? {}).some((k) => k === "pads" || k === "sample");
 
-  const load = (s: Sound) => {
+  const load = (s: Sound, o: { stay?: boolean } = {}) => {
     const commands = loadSoundCommands(synthStore.getState().song, channelId, s);
     if (commands === undefined) return setProblem("That track has no instrument to load a Sound on.");
     setProblem(undefined);
-    if (synthStore.getState().edit(`Load Sound ${s.name}`, commands)) onDone?.();
-    else setProblem(synthStore.getState().error ?? "That Sound could not be loaded.");
+    if (!synthStore.getState().edit(`Load Sound ${s.name}`, commands)) return setProblem(synthStore.getState().error ?? "That Sound could not be loaded.");
+    if (o.stay !== true) return onDone?.();
+    // "Load to hear": the engine rebuilds with the new sample (a short fade), then the note plays.
+    window.setTimeout(() => void auditionNote(channelId, previewNote(moduleId), 100, 200), 700);
+  };
+  const hear = (s: Sound) => {
+    const plan = auditionPlan(synthStore.getState().song, channelId, s, facts);
+    if (plan.mode === "live") playSound(channelId, moduleId, plan);
+    else load(s, { stay: true });
   };
 
   if (view === "save") return <SaveForm channelId={channelId} moduleId={moduleId} song={song} hasData={hasData} onBack={() => setView("list")} onSaved={() => setView("list")} />;
@@ -130,7 +158,19 @@ export function SoundContent({ channelId, moduleId, onDone, given, view: startVi
                 {s.description !== undefined && <p className="cs-conn__note">{s.description}</p>}
                 {s.tags.length > 0 && <p className="cs-conn__note" data-ctl={`sound.row.${s.id}.tags`}>{s.tags.join(" · ")}</p>}
                 <div className="cs-conn__mode">
-                  <Key ctl={`sound.row.${s.id}.play`} variant="ghost" label="Play a note" ariaLabel={`Play a note on ${channel?.name ?? "the track"} (the sound it has now)`} onClick={() => void auditionNote(channelId, previewNote(moduleId), 100, 200)} />
+                  {(() => {
+                    const plan = auditionPlan(song, channelId, s, facts);
+                    return (
+                      <Key
+                        ctl={`sound.row.${s.id}.play`}
+                        variant="ghost"
+                        label={auditionLabel(plan)}
+                        ariaLabel={plan.mode === "live" ? `Hear ${s.name} on ${channel?.name ?? "the track"}: plays a note with this Sound's values, then puts the track's own back` : `Load ${s.name} to hear it: ${plan.reason}`}
+                        title={plan.mode === "load" ? plan.reason : undefined}
+                        onClick={() => hear(s)}
+                      />
+                    );
+                  })()}
                   <Key ctl={`sound.row.${s.id}.load`} label="Load" ariaLabel={`Load ${s.name}`} onClick={() => load(s)} />
                   {s.origin === "user" && <Key ctl={`sound.row.${s.id}.delete`} variant="danger" label="Delete" ariaLabel={`Delete ${s.name}`} onClick={() => setDeleting(s)} />}
                 </div>
@@ -160,7 +200,7 @@ export function SoundContent({ channelId, moduleId, onDone, given, view: startVi
 }
 
 function SaveForm({ channelId, moduleId, song, hasData, onBack, onSaved }: { channelId: string; moduleId: string; song: import("@creation-studio/synth").Song; hasData: boolean; onBack: () => void; onSaved: () => void }) {
-  const [name, setName] = useState(`My ${moduleId === "psybass" ? "bass" : moduleId}`);
+  const [name, setName] = useState(`My ${moduleLabel(moduleId)}`);
   const [tagText, setTagText] = useState("");
   const [effects, setEffects] = useState(true);
   const [problem, setProblem] = useState<string | undefined>(undefined);
