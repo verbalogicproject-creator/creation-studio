@@ -100,3 +100,23 @@ Write entry 1 first, from memory and the notes, in the field's vocabulary (use t
 - You can explain the patch bay to a stranger in the field's words in two minutes, and they nod.
 - A new design doc takes an evening, not a week, and its "what would break it" section is right more often than wrong.
 - The three entries exist, with evidence, and you would send them to an employer without a covering apology.
+
+## A second skill: specifying in the domain's own units (added 2026-10-01)
+
+Separate from abstraction design, and visible all through the studio's build: the user states what a sound must do **as quantities the domain already uses**, learned by hand on hardware synths and plugins before any AI.
+
+| Said as taste (cannot be built or checked) | Said in the domain's units (can be both) |
+|---|---|
+| "a punchy bass" | "hold 20–30 ms fully open, then a slope; the whole envelope ends before the next 1/16" |
+| "locked to the tempo" | "one 1/16 in ms is 15000 / BPM" |
+| "a clean low end" | "the sub is mono and untouched; bass and mids wobble, the sub does not, so nothing cancels" |
+| "a talking wobble" | "wow, yoyo, yaw: start, vowel, ending; six 1/8 then four 1/16…" |
+
+**Why it works:** each sentence is a requirement a test can be written from, so a builder (a person or a model) can measure its own work before the author hears it. In this project the workers' tests were written almost word for word from such sentences, and the results matched the author's ear on the first listen (LABS §35).
+
+**The order that makes a brief efficient:** quantities first, the reason second, taste last. Most briefs run the other way.
+
+**How to practise it:** before describing a sound or a behaviour, ask "what would I measure to know it is right?" and say that. Where no measurement exists (the character of a filter, whether a preset is good), say so plainly and plan listening rounds instead of a spec.
+
+**For the portfolio:** each design doc gains a short "acceptance, in the domain's units" section: the three to five quantities that define done. It is the part employers rarely see and immediately recognise.
+
