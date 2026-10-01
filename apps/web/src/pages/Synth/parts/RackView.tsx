@@ -14,6 +14,8 @@ import type { Channel } from "@creation-studio/synth";
 import { liveParam, setTouched } from "../audio.ts";
 import { budgetDetail, budgetFill, budgetText, estimateBudget, formatPercent, moduleIdsOf } from "../budget.ts";
 import { faderMenu } from "../contextmenus.ts";
+import { STRIP_FACTS } from "../bay.ts";
+import { useRing } from "../bayui.ts";
 import { Fader } from "../controls/Fader.tsx";
 import { formatParam } from "../controls/logic.ts";
 import { IconKnob } from "../controls/icons.tsx";
@@ -65,6 +67,8 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel
   const silenced = useSynth((s) => effectiveMute(s.song, channel.id));
   const id = channel.id;
   const hasInstrument = headNode(channel) !== undefined;
+  const volTarget = { kind: "strip", owner: id, param: "volDb" } as const;
+  const volRing = useRing(volTarget, 1, channel.volDb);
   return (
     // The context-menu key (or Shift+F10) on anything in the row opens the row's menu, unless a control inside already took it (a fader's own menu).
     <div className={`cs-row${silenced ? " is-dim" : ""}`} data-ctl={`channel.${id}`} onKeyDown={(e) => !e.defaultPrevented && isContextKey(e) && (e.preventDefault(), onMenu())}>
@@ -93,7 +97,8 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel
           onChange={(v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v)}
           onCommit={(v) => synthStore.getState().setChannelVolume(id, v)}
           onTouch={setTouched}
-          menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(id, v), openEntry })}
+          modulation={volRing === undefined ? undefined : { min: volRing.min, max: volRing.max }}
+          menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(id, v), openEntry, bay: { target: volTarget, param: STRIP_FACTS.volDb, label: `${channel.name} volume`, home: id } })}
         />
         {silenced && !channel.mute && (
           <span className="cs-row__tag" data-ctl={`channel.${id}.silent`}>

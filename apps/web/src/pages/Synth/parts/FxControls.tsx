@@ -9,7 +9,10 @@ import { Knob } from "../controls/Knob.tsx";
 import { formatParam, type ParamSpec } from "../controls/logic.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { insertBypassCommand, insertParamsCommand, ownerKey, sendCommand, type Owner } from "../fx.ts";
-import { taperOf, type ControlModel } from "../layouts.ts";
+import { useRing } from "../bayui.ts";
+import { knobMenu } from "../contextmenus.ts";
+import { STRIP_FACTS } from "../bay.ts";
+import { controlFor, taperOf, type ControlModel } from "../layouts.ts";
 import { paramValue, sendGainDb, type ParamTarget } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 
@@ -50,6 +53,8 @@ export function FxKnob({ owner, node, model, ctl, size = "md" }: { owner: Owner;
     if (cmd !== undefined) synthStore.getState().edit(`${nameOfOwner(owner, owner.id)} ${model.label}`, [cmd]);
   };
   const live = (v: number) => liveParam(target, toSong(v));
+  const cableTarget = { kind: "insert", owner: ownerKey(owner), node, param: model.param } as const;
+  const ring = useRing(cableTarget, model.scale, shown);
   if (model.control === "switch") {
     const on = shown >= (model.spec.min + model.spec.max) / 2;
     return (
@@ -66,7 +71,21 @@ export function FxKnob({ owner, node, model, ctl, size = "md" }: { owner: Owner;
       />
     );
   }
-  return <Knob ctl={ctl} label={model.label} size={size} value={shown} spec={model.spec} taper={taper} onChange={live} onCommit={commit} onTouch={setTouched} />;
+  return (
+    <Knob
+      ctl={ctl}
+      label={model.label}
+      size={size}
+      value={shown}
+      spec={model.spec}
+      taper={taper}
+      onChange={live}
+      onCommit={commit}
+      onTouch={setTouched}
+      modulation={ring}
+      menu={({ openEntry }) => knobMenu({ target: cableTarget, home: owner.kind === "channel" ? owner.id : undefined, model, shown, onChange: live, onCommit: commit, openEntry })}
+    />
+  );
 }
 
 /** An on/off key for an insert: on = not bypassed. The node and its values stay in the song; switching rebuilds the engine graph. */
@@ -98,8 +117,18 @@ export function SendControl({ channelId, bus, label, ctl }: { channelId: string;
   const send = useSynth((s) => s.song.channels.find((c) => c.id === channelId)?.sends.find((x) => x.bus === bus));
   const vol = useSynth((s) => s.song.channels.find((c) => c.id === channelId)?.volDb ?? 0);
   const name = useSynth((s) => s.song.channels.find((c) => c.id === channelId)?.name ?? channelId);
+  const cableTarget = { kind: "strip", owner: channelId, param: "sendLevel", bus } as const;
+  const ring = useRing(cableTarget, 1, send?.levelDb ?? 0);
   if (send === undefined) return null;
   const target: ParamTarget = { kind: "send", channel: channelId, bus, param: "gainDb" };
+  const levelModel = controlFor(STRIP_FACTS.sendLevel, { param: "sendLevel", label: `${label} level` });
+  const liveLevel = (v: number) => {
+    if (send.on) liveParam(target, sendGainDb(vol, { levelDb: v, pre: send.pre, on: true }));
+  };
+  const commitLevel = (v: number) => {
+    const cmd = sendCommand(synthStore.getState().song, channelId, bus, { levelDb: v });
+    if (cmd !== undefined) synthStore.getState().edit(`${name} ${label} level`, [cmd]);
+  };
   return (
     <div className={`cs-send${send.on ? "" : " is-off"}`} data-ctl={ctl}>
       <Key
@@ -120,14 +149,11 @@ export function SendControl({ channelId, bus, label, ctl }: { channelId: string;
         value={send.levelDb}
         spec={SEND_SPEC}
         // A send that is off stays silent while its level is turned: only the song changes.
-        onChange={(v) => {
-          if (send.on) liveParam(target, sendGainDb(vol, { levelDb: v, pre: send.pre, on: true }));
-        }}
-        onCommit={(v) => {
-          const cmd = sendCommand(synthStore.getState().song, channelId, bus, { levelDb: v });
-          if (cmd !== undefined) synthStore.getState().edit(`${name} ${label} level`, [cmd]);
-        }}
+        onChange={liveLevel}
+        onCommit={commitLevel}
         onTouch={setTouched}
+        modulation={ring}
+        menu={({ openEntry }) => knobMenu({ target: cableTarget, home: channelId, model: levelModel, shown: send.levelDb, onChange: liveLevel, onCommit: commitLevel, openEntry })}
       />
     </div>
   );

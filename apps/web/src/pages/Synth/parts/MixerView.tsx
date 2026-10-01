@@ -8,7 +8,10 @@
 // Level meters and gain reduction wait for the engine to report meters; their places show "—".
 import { useEffect, useMemo, useState } from "react";
 import { liveParam, setTouched } from "../audio.ts";
-import { faderMenu } from "../contextmenus.ts";
+import { faderMenu, knobMenu } from "../contextmenus.ts";
+import { useRing } from "../bayui.ts";
+import { STRIP_FACTS } from "../bay.ts";
+import { controlFor } from "../layouts.ts";
 import { Fader } from "../controls/Fader.tsx";
 import { formatParam } from "../controls/logic.ts";
 import { Key } from "../controls/Key.tsx";
@@ -36,8 +39,13 @@ const panText = (pan: number) => (Math.round(pan * 100) === 0 ? "C" : `${pan < 0
 function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: number; onFx: () => void }) {
   const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
   const silenced = useSynth((s) => effectiveMute(s.song, channelId));
+  const volTarget = { kind: "strip", owner: channelId, param: "volDb" } as const;
+  const panTarget = { kind: "strip", owner: channelId, param: "pan" } as const;
+  const volRing = useRing(volTarget, 1, channel?.volDb ?? 0);
+  const panRing = useRing(panTarget, 100, (channel?.pan ?? 0) * 100);
   if (channel === undefined) return null;
   const cap = channelCap(channel, index);
+  const panModel = controlFor(STRIP_FACTS.pan, { param: "pan", label: "Pan", percent: true });
   return (
     <div className={`cs-strip${silenced ? " is-dim" : ""}`} data-ctl="mixer.strip" data-strip={channelId}>
       <div className="cs-strip__head">
@@ -55,7 +63,8 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
           onChange={(v) => liveParam({ kind: "strip", channel: channelId, param: "gainDb" }, v)}
           onCommit={(v) => synthStore.getState().setChannelVolume(channelId, v)}
           onTouch={setTouched}
-          menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: channelId, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(channelId, v), openEntry })}
+          modulation={volRing === undefined ? undefined : { min: volRing.min, max: volRing.max }}
+          menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: channelId, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(channelId, v), openEntry, bay: { target: volTarget, param: STRIP_FACTS.volDb, label: `${channel.name} volume`, home: channelId } })}
         />
         <div className="cs-strip__side">
           <Knob
@@ -67,6 +76,8 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
             onChange={(v) => liveParam({ kind: "strip", channel: channelId, param: "pan" }, v / 100)}
             onCommit={(v) => synthStore.getState().setChannelPan(channelId, v / 100)}
             onTouch={setTouched}
+            modulation={panRing}
+            menu={({ openEntry }) => knobMenu({ target: panTarget, home: channelId, model: panModel, shown: channel.pan * 100, onChange: (v) => liveParam({ kind: "strip", channel: channelId, param: "pan" }, v / 100), onCommit: (v) => synthStore.getState().setChannelPan(channelId, v / 100), openEntry })}
           />
           <div className="cs-strip__keys">
             <Key ctl="mixer.mute" toggle tone="yellow" square on={channel.mute} label="M" ariaLabel={`Mute ${channel.name}`} onClick={() => synthStore.getState().setChannelMute(channelId, !channel.mute)} />
@@ -111,6 +122,8 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
   const reverbMore = useMemo(() => controlsFor(reverbFacts, REVERB_MORE_ITEMS), [reverbFacts]);
   const delayControls = useMemo(() => controlsFor(delayFacts, DELAY_ITEMS), [delayFacts]);
   const delayTime = useMemo(() => controlsFor(delayFacts, [DELAY_TIME_ITEM]), [delayFacts]);
+  const busVolTarget = { kind: "strip", owner: busId, param: "volDb" } as const;
+  const busRing = useRing(busVolTarget, 1, bus?.volDb ?? 0);
   if (bus === undefined) return null;
   const owner = { kind: "bus", id: busId } as const;
   return (
@@ -133,8 +146,10 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
             if (cmd !== undefined) synthStore.getState().edit(`${bus.name} volume`, [cmd]);
           }}
           onTouch={setTouched}
+          modulation={busRing === undefined ? undefined : { min: busRing.min, max: busRing.max }}
           menu={({ openEntry }) =>
             faderMenu({
+              bay: { target: busVolTarget, param: STRIP_FACTS.volDb, label: `${bus.name} level` },
               spec: VOLUME_DB,
               shown: bus.volDb,
               format: (v) => formatParam(v, VOLUME_DB),
@@ -203,6 +218,8 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
 
 function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
   const vol = useSynth((s) => s.song.master.volDb);
+  const masterTarget = { kind: "strip", owner: "master", param: "volDb" } as const;
+  const masterRing = useRing(masterTarget, 1, vol);
   const hasLimiter = useSynth((s) => s.song.master.inserts.nodes.some((n) => n.id === LIMITER_NODE));
   const storedLim = useModules((s) => s.facts.limiter);
   const limFacts = given?.limiter ?? storedLim;
@@ -227,8 +244,10 @@ function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
           onChange={(v) => liveParam({ kind: "master", param: "gainDb" }, v)}
           onCommit={(v) => synthStore.getState().edit("Master volume", [masterVolumeCommand(synthStore.getState().song, v)])}
           onTouch={setTouched}
+          modulation={masterRing === undefined ? undefined : { min: masterRing.min, max: masterRing.max }}
           menu={({ openEntry }) =>
             faderMenu({
+              bay: { target: masterTarget, param: STRIP_FACTS.volDb, label: "Master level" },
               spec: VOLUME_DB,
               shown: vol,
               format: (v) => formatParam(v, VOLUME_DB),
