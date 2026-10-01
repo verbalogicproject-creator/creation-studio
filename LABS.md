@@ -423,3 +423,14 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **Not tuned by ear yet.** The values are from the circuit descriptions and arithmetic; the audition files (`packages/synth-dsp/auditions/a12`, script `audition-a12.ts`, 130 BPM, one change per file plus an 8-bar knob ride) are for the user's listening rounds.
 - **Not yet in the app:** the panel, the factory Sounds and the "303 feel" switch in the roll are Worker B's next tasks.
 
+## 48. First browser run of the live path, the roll, the shapes editor and a paid Generate (B11b merged, 2026-10-01)
+
+Headless Chrome at 412 × 900 on the phone, both workers idle, 1776 tests passing. Scripts: `~/pw/synth-roll-live.mjs`, `synth-shapes.mjs`, `synth-generate-once.mjs`.
+
+- **The live path runs in Chrome.** Opening the Roll arms the bass ("Live · Bass"); the Drums tab arms the drums; the Mixer disarms. After 5 s of playing with the roll armed: 0 overruns, 0 disarms, 0 underruns. So the `WebAssembly.Module` clone into the worklet and the guard's clock work there. Not measured: the real latency by ear, and the arming glitch.
+- **The piano roll's pointers work:** a Draw tap adds a note and saves, an Erase tap removes it, the keyboard column takes taps. Not exercised: drag, two-finger scroll and zoom, the slide and accent lanes (only the velocity lane was on screen).
+- **The shapes editor works:** Draw makes a line (16 points from one stroke), Points adds one, a stamp places a sine, Steps shows 16 bars, a second layer is added. A modulator tile (LFO on the kick) appears on the canvas. Not exercised: Record, Paint z, the live read-out.
+- **One paid Generate, end to end** ($0.04, the user's approved test): designer (abstract) → one `generate` call → a 30.8 s take at −11.1 LUFS → the Forge → Random → Grab → a 103 ms chunk (1/16 at 145 BPM), reported "unpitched" → a new Sample Synth track. No errors. The take is kept in the library (`20261001-e842ddc0`); the test chunk was deleted. Tempo and key of the take read "not measured" (an abstract take has none; the label could say so more plainly).
+- **Phone layout, seen in the screenshots:** the Roll's tool rows take the top half of the screen, leaving about 380 px of grid; the shape plot is about 150 px tall under its tool rows. Both work; both are candidates for a collapsible tool row.
+- **B11b limits (not bugs):** the Live lamp is hidden in landscape; auditioning the Acid Sound from the list plays without its accent cables; a muted track still sounds when played by hand.
+
