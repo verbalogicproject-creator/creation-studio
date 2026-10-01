@@ -49,6 +49,9 @@ export type ShapePlan = {
   voices?: boolean;
 };
 
+/** What a sounding voice is playing, for the per-voice rows: the engine frame its note began (a note clock's zero), the note and its velocity (MIDI units). */
+export type VoiceInfo = { on: number; note: number; vel: number };
+
 /** A target as the runtime needs it: a parameter of a unit (by its facts) or a strip's fader, pan or send. */
 export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; param: "volDb" | "pan" | "sendLevel" };
 
@@ -63,6 +66,13 @@ export type BayTargetPlan = {
   offset: number;
   /** The value the target has when the engine starts (its base). */
   initial: number;
+  /**
+   * The id of a target whose modulation this one carries: a post-fader send follows its channel's fader, so when a cable moves the
+   * fader by x dB the send's gain moves by x dB too (as it does through a song edit). The send's own rows and base still apply.
+   */
+  follow?: string;
+  /** The target is a parameter of a Faust instrument with voices: a cable from that instrument's own notes runs per voice (each voice has its own velocity and pitch). */
+  voices?: boolean;
 };
 
 export type BayRowPlan = { id: string; source: BaySource; target: string; c: Converter; smoothMs: number; on: boolean };
@@ -85,8 +95,8 @@ export interface BaySink {
 /** A parameter for the engine to set. `ramp` is in frames (strips); a Faust parameter has its own smoothing. */
 export type BayOut = { key: string; param: string; value: number; ramp?: number };
 
-type TargetState = { plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean };
-type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape into a parameter of its own voiced instrument: each voice runs its own clock. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
+type TargetState = { plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean; /** The target this one carries (`follow`), and the targets that carry this one. */ leader?: TargetState; followers: TargetState[] };
+type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape, or the instrument's own note velocity and pitch, into a parameter of that voiced instrument: each voice has its own value. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -134,7 +144,11 @@ export class BayRuntime {
     this.targets = new Map();
     for (const t of plan.targets) {
       const before = oldTargets.get(t.id);
-      this.targets.set(t.id, { plan: t, spec: specOfTarget(t.spec), base: before?.base ?? t.initial, rows: [], dirty: true, applied: before?.applied ?? false });
+      this.targets.set(t.id, { plan: t, spec: specOfTarget(t.spec), base: before?.base ?? t.initial, rows: [], dirty: true, applied: before?.applied ?? false, followers: [] });
+    }
+    for (const t of this.targets.values()) {
+      const leader = t.plan.follow === undefined ? undefined : this.targets.get(t.plan.follow);
+      if (leader) { t.leader = leader; leader.followers.push(t); }
     }
     this.rows = [];
     this.byNote.clear();
@@ -168,7 +182,14 @@ export class BayRuntime {
       const r: RowState = { plan: p, target, src: before?.src ?? NaN, last: before?.last ?? NaN, smooth: before?.smooth ?? NaN };
       this.rows.push(r);
       target.rows.push(r);
-      if (p.source.kind === "note") this.byNote.set(p.source.unit, [...(this.byNote.get(p.source.unit) ?? []), r]);
+      if (p.source.kind === "note") {
+        this.byNote.set(p.source.unit, [...(this.byNote.get(p.source.unit) ?? []), r]);
+        if (target.plan.voices && target.plan.key === p.source.unit && target.plan.spec.kind === "param") {
+          r.perVoice = true;
+          r.src = r.last = r.smooth = NaN;
+          voiceTargets.set(target.plan.id, { id: target.plan.id, key: target.plan.key, param: target.plan.param });
+        }
+      }
       else if (p.source.kind === "modulator") this.modRows.set(p.source.key, [...(this.modRows.get(p.source.key) ?? []), r]);
       else if (p.source.kind === "shape") {
         const st = this.shapes.get(p.source.key)!;
@@ -210,18 +231,26 @@ export class BayRuntime {
     return layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(st.noteAbs, frame + this.offsetFrames)) ?? NaN;
   }
 
-  /** The per-voice value (plus the target's offset) of target `id` for a voice that started at engine frame `onFrame`, for the block at `frame`. */
-  voiceOut(id: string, onFrame: number, frame: number): number | undefined {
+  /**
+   * The value (plus the target's offset) of target `id` for one sounding voice, for the block at `frame`: the target's base, the rows
+   * that are unit-wide (as of the last block edge) and the voice's own rows (its note clock, its velocity, its pitch). undefined
+   * when no row is active.
+   */
+  voiceOut(id: string, voice: VoiceInfo, frame: number): number | undefined {
     const t = this.targets.get(id);
-    return t ? this.valueVoice(t, onFrame + this.offsetFrames, frame + this.offsetFrames) : undefined;
+    return t ? this.valueVoice(t, voice.on + this.offsetFrames, frame + this.offsetFrames, voice) : undefined;
   }
 
-  private valueVoice(t: TargetState, onAbs: number, nowAbs: number): number | undefined {
+  private valueVoice(t: TargetState, onAbs: number, nowAbs: number, note?: { note: number; vel: number }): number | undefined {
     const inputs: { c: Converter; source: number }[] = [];
     for (const r of t.rows) {
       if (!r.plan.on) continue;
       let source = r.src;
-      if (r.perVoice) { const st = this.shapes.get((r.plan.source as Extract<BaySource, { kind: "shape" }>).key)!; source = layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(onAbs, nowAbs)) ?? NaN; }
+      if (r.perVoice) {
+        const s = r.plan.source;
+        if (s.kind === "shape") { const st = this.shapes.get(s.key)!; source = layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(onAbs, nowAbs)) ?? NaN; }
+        else if (s.kind === "note") source = !note ? NaN : s.ref === "velocity" ? clamp01(note.vel / 127) : clamp01(note.note / 127);
+      }
       if (!Number.isNaN(source)) inputs.push({ c: r.plan.c, source });
     }
     return inputs.length === 0 ? undefined : resolve(t.spec, t.base, inputs) + t.plan.offset;
@@ -247,8 +276,16 @@ export class BayRuntime {
     return inputs.length === 0 ? undefined : resolve(t.spec, t.base, inputs);
   }
 
+  /** How far the target this one follows is moved off its base by its cables now (dB for a fader); 0 when nothing moves it. */
+  private delta(t: TargetState): number {
+    const l = t.leader;
+    if (!l) return 0;
+    const v = this.value(l);
+    return v === undefined ? 0 : v - l.base;
+  }
+
   private out(t: TargetState, value: number): BayOut {
-    return { key: t.plan.key, param: t.plan.param, value: value + t.plan.offset, ...(t.plan.spec.kind === "strip" ? { ramp: BLOCK } : {}) };
+    return { key: t.plan.key, param: t.plan.param, value: value + t.plan.offset + this.delta(t), ...(t.plan.spec.kind === "strip" ? { ramp: BLOCK } : {}) };
   }
 
   /** What to apply for a target now: the modulated value, or its base when it has just lost its last active row. */
@@ -256,11 +293,14 @@ export class BayRuntime {
     this.stats.evals++;
     const v = this.value(t);
     if (v === undefined) {
-      if (t.applied) { t.applied = false; into.push(this.out(t, t.base)); }
-      return;
+      // A follower whose leader is moved is applied even without rows of its own.
+      const moved = this.delta(t) !== 0;
+      if (t.applied || moved) { t.applied = moved; into.push(this.out(t, t.base)); }
+    } else {
+      t.applied = true;
+      into.push(this.out(t, v));
     }
-    t.applied = true;
-    into.push(this.out(t, v));
+    for (const f of t.followers) into.push(this.out(f, this.value(f) ?? f.base));
   }
 
   /** The playback position's song motion, for the block that starts at `frame`. */
@@ -371,14 +411,14 @@ export class BayRuntime {
     for (const r of this.byNote.get(unit) ?? []) {
       if (!r.plan.on) continue;
       const s = r.plan.source as Extract<BaySource, { kind: "note" }>;
-      r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : clamp01(note / 127);
+      if (!r.perVoice) r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : clamp01(note / 127);
       hit.add(r.target);
     }
     for (const t of hit) {
       if (t.plan.key === unit && t.rows.some((r) => r.perVoice)) {
         // A per-voice target: the new voice starts at its own clock zero; the other rows are as they are.
         this.stats.evals++;
-        const v = this.valueVoice(t, frame + this.offsetFrames, frame + this.offsetFrames);
+        const v = this.valueVoice(t, frame + this.offsetFrames, frame + this.offsetFrames, { note, vel: velocity });
         if (v !== undefined) { t.applied = true; outs.push({ key: t.plan.key, param: t.plan.param, value: v }); }
       } else this.evaluate(t, outs);
     }
@@ -393,7 +433,14 @@ export class BayRuntime {
     const t = this.targets.get(`${key}\0${param}`);
     if (!t) return undefined;
     t.base = value - t.plan.offset;
-    const v = this.value(t);
-    return v === undefined ? undefined : v + t.plan.offset;
+    const v = this.value(t), d = this.delta(t);
+    if (v === undefined) return d === 0 ? undefined : t.base + t.plan.offset + d;
+    return v + t.plan.offset + d;
+  }
+
+  /** What the targets that carry `key`/`param` (a post-fader send carries its fader) must be set to after an ordinary event moved it. */
+  dependents(key: string, param: string): BayOut[] {
+    const t = this.targets.get(`${key}\0${param}`);
+    return t ? t.followers.map((f) => this.out(f, this.value(f) ?? f.base)) : [];
   }
 }

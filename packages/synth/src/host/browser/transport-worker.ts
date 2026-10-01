@@ -30,7 +30,7 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
       postMessage({ type: "keys", keys: ra.keys });
     } else if (data.type === "seek") ra.seek(data.beat);
     else if (data.type === "bind") ra.bind(data.slot, data.key, data.param, data.seq);
-    else if (data.type === "samples") ra.addSamples(data.samples, data.atBeat);
+    else if (data.type === "samples") { ra.addSamples(data.samples, data.atBeat); postMessage({ type: "keys", keys: ra.keys }); } // the missing-samples list changed
     else if (data.type === "watch") ra.watch(data.slot, data.key, data.name);
     else if (data.type === "note") ra.note(data.key, data.midi);
     else if (data.type === "close") running = false;
