@@ -7,6 +7,7 @@ import type { Song } from "../schema/song.ts";
 import type { ScheduledEvent } from "../core/schedule.ts";
 import { eventsBetween, unroll, type Unrolled } from "../unroll.ts";
 import { loopSegments } from "./audioplayer.ts";
+import { accentDecay, accentHit, ACCENT_BUILD } from "./bay.ts";
 import type { EngineEvent } from "./core.ts";
 import type { Compiled } from "./compile.ts";
 
@@ -58,6 +59,33 @@ export function slideInfo(_song: Song, unrolled: Unrolled): SlideInfo {
     }
   }
   return info;
+}
+
+const accentCache = new WeakMap<Unrolled, Set<string>>();
+/**
+ * The notes of an unrolled song that are accented, as "trackId\0noteId" (the unrolled id), decided once per unrolled song. The song
+ * note's `accent` flag is read from the pattern behind the unrolled id `${block}:${repeat}:${note}` (ids may contain colons, so each
+ * block id that prefixes it is tried).
+ */
+export function accentedNotes(song: Song, unrolled: Unrolled): Set<string> {
+  const hit = accentCache.get(unrolled);
+  if (hit) return hit;
+  const set = new Set<string>();
+  accentCache.set(unrolled, set);
+  const patterns = new Map(song.patterns.map((p) => [p.id, p]));
+  const blocks = song.lanes.flatMap((l) => l.blocks).filter((b) => { const p = patterns.get(b.pattern); return p?.kind === "midi" && Object.values(p.notes).some((ns) => ns.some((n) => n.accent)); });
+  if (blocks.length === 0) return set;
+  for (const tr of unrolled.timeline.tracks) {
+    for (const n of tr.notes) {
+      for (const b of blocks) {
+        if (!n.id.startsWith(`${b.id}:`)) continue;
+        const m = /^(\d+):(.*)$/.exec(n.id.slice(b.id.length + 1));
+        const p = m && patterns.get(b.pattern);
+        if (p && p.kind === "midi" && p.notes[tr.id]?.find((x) => x.id === m![2])?.accent) { set.add(`${tr.id}\0${n.id}`); break; }
+      }
+    }
+  }
+  return set;
 }
 
 const abutCache = new WeakMap<Unrolled, { prev: Set<string>; next: Set<string> }>();
@@ -134,15 +162,39 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
   const frame = (beat: number) => Math.round(secondsAt(song.tempo, beat) * sampleRate);
   const out: EngineEvent[] = [];
   const slides = slideInfo(song, unrolled);
+  const accents = accentedNotes(song, unrolled);
   out.push(...audioEvents(song, compiled, from, to, sampleRate, unrolled));
   for (const e of eventsBetween(song, from, to, unrolled)) {
     const key = compiled.channels[e.trackId]?.instrument;
     if (!key) continue;
     const id = slideKey(e.trackId, e.noteId);
     if (e.kind === "off" && slides.held.has(id)) continue;
-    const vel = Math.max(1, Math.min(127, Math.round(e.velocity * 127)));
-    out.push({ frame: frame(from + e.offset), key, midi: e.kind === "on" ? [0x90, e.pitch, vel] : [0x80, e.pitch, 0], ...(e.kind === "on" && slides.slid.has(id) ? { slide: true } : {}) });
+    const accent = e.kind === "on" && accents.has(`${e.trackId}\0${e.noteId}`);
+    // An accented note plays at full velocity whatever its velocity field says.
+    const vel = accent ? 127 : Math.max(1, Math.min(127, Math.round(e.velocity * 127)));
+    out.push({ frame: frame(from + e.offset), key, midi: e.kind === "on" ? [0x90, e.pitch, vel] : [0x80, e.pitch, 0], ...(e.kind === "on" && slides.slid.has(id) ? { slide: true } : {}), ...(accent ? { accent: true } : {}) });
   }
+  // The accent circuit of an instrument that a cable reads (`accent_build`): its value at the start of this window, from the accented
+  // notes just before it, so a fresh engine after a seek, a loop wrap or a rebuild starts at the right level (the notes inside the
+  // window then move it as they play).
+  const anchors: EngineEvent[] = [];
+  if (accents.size > 0) {
+    for (const key of new Set(compiled.program.bay?.rows.flatMap((r) => (r.source.kind === "note" && r.source.ref === "accent_build" ? [r.source.unit] : [])) ?? [])) {
+      const channel = Object.entries(compiled.channels).find(([, c]) => c.instrument === key)?.[0];
+      if (channel === undefined) continue;
+      const startSec = secondsAt(song.tempo, from), threshold = startSec - ACCENT_BUILD.lookbackSeconds;
+      const scanFrom = threshold <= 0 ? 0 : Math.max(0, beatAt(song.tempo, threshold) - SWING_MARGIN_BEATS);
+      const hits = eventsBetween(song, scanFrom, from, unrolled)
+        .filter((e) => e.kind === "on" && e.trackId === channel && accents.has(`${e.trackId}\0${e.noteId}`))
+        .map((e) => frame(scanFrom + e.offset))
+        .filter((f) => f >= Math.round(threshold * sampleRate) && f < frame(from))
+        .sort((a, b) => a - b);
+      let x = 0, at = 0;
+      for (const f of hits) { x = accentHit(accentDecay(x, at ? (f - at) / sampleRate : 0)); at = f; }
+      anchors.push({ frame: frame(from), key, accentAnchor: at ? accentDecay(x, (frame(from) - at) / sampleRate) : 0 });
+    }
+  }
+  out.unshift(...anchors); // before the window's own notes: a note at the window's first frame then moves the anchored value
   // Tempo for the modules that sync to it: every effect or instrument unit whose type is in TEMPO_SYNCED gets its `bpm` parameter at the
   // start of the window and at each tempo point inside it (so a window is self-contained: a fresh
   // engine after a seek or a rebuild learns the tempo from its first window).
