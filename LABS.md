@@ -414,3 +414,12 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **The piano roll:** tool keys Draw / Select / Erase with two-finger scroll and zoom; velocity, slide and accent lanes; scale light, lock and fold; ghost notes and kick marks; chord and arp stamps; an inspector with number fields as the tap alternative; one envelope per gesture. Its pointer wiring is untested outside the pure gesture machine.
 - **Room is the default reverb**, with a type selector that swaps Room, Zita and Space in one undoable step.
 
+## 47. Acid, the acid bass module (task A12-acid, 2026-10-01)
+
+- **What it is:** `acid`, one voice, inspired by the Roland TB-303 (the name is a trademark and stays out of the app). Saw or square (the square is shaped from the saw and narrows with pitch), one decay envelope on the filter, a gate-shaped amp with a soft tail, drive after the filter.
+- **The filter is our own**: a coupled ladder solved without a one-sample delay (ZDF) with a saturating feedback path, so the resonance squelches without full self-oscillation. No library model is used, so nothing new enters the licence audit.
+- **Accent** makes the note louder, widens the sweep and shortens the decay; consecutive accents push the cutoff higher (the build-up). **Slide** glides the pitch and does not restart the filter sweep.
+- **Cost:** about 1.4–1.6 % of one core in the Node measurement (the descriptor holds the current figure).
+- **Not tuned by ear yet.** The values are from the circuit descriptions and arithmetic; the audition files (`packages/synth-dsp/auditions/a12`, script `audition-a12.ts`, 130 BPM, one change per file plus an 8-bar knob ride) are for the user's listening rounds.
+- **Not yet in the app:** the panel, the factory Sounds and the "303 feel" switch in the roll are Worker B's next tasks.
+
