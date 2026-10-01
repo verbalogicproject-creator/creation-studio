@@ -432,6 +432,9 @@ export function feelDuration(notes: readonly Pick<Note, "start">[], start: numbe
   return tied ? drawn : snapBeat(grid / 2);
 }
 
+/** The 303 feel starts ON for a track whose instrument is the Acid (still switchable), off for every other. */
+export const feelDefault = (song: Song, channelId: string): boolean => song.channels.find((c) => c.id === channelId)?.instrument?.nodes[0]?.module.id === "acid";
+
 // ---------- chords and arps ----------
 
 export type ChordQuality = { id: string; label: string; intervals: readonly number[] };

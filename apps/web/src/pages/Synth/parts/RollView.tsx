@@ -20,7 +20,7 @@ import { capOf } from "../params.ts";
 import {
   ARP_PATTERNS, CHORDS, GRIDS, LENGTH_PRESETS_BARS, LENGTH_CELLS, MAX_INVERSION, TICK, arpNotes, barsOf, beatsPerBar, chordNotes, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes,
   gridBeats, initialView, kickMarks, lengthCommands, makeUniqueCommand, mergeCommand, midiPattern, midiPatterns, midiVelocity, moveNotes, newPatternCommands, notesOf, nudgePitch, panView, pasteClip, patternBeatAt, pinchView, pitchName, pruneSelection,
-  quantizeCommand, resizeNotes, rollChannels, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setVelocity, splitCommands, stepOf, tonicClass, toggleFlag, transposeCommand, usesOf, velocityAt, zoomView,
+  feelDefault, quantizeCommand, resizeNotes, rollChannels, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setVelocity, splitCommands, stepOf, tonicClass, toggleFlag, transposeCommand, usesOf, velocityAt, zoomView,
   type GridId, type NoteRef, type Pt, type View,
 } from "../roll.ts";
 import { createGesture, type GestureContext, type Tool } from "../rollgesture.ts";
@@ -203,7 +203,8 @@ export function RollView({ onLeave }: RollViewProps) {
     const rate = gridBeats(mem.arpRate);
     return (start, pitch) => arpNotes(chordPitches(pitch, mem.chord, mem.inversion), mem.arp, rate, mem.arpCells * rate, start);
   };
-  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8, feel303: channelId !== undefined && mem.feel.includes(channelId) };
+  const feelOn = channelId !== undefined && (mem.feel[channelId] ?? feelDefault(song, channelId));
+  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8, feel303: feelOn };
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
   const latest = useRef({ commitNotes, hear });
@@ -629,8 +630,8 @@ export function RollView({ onLeave }: RollViewProps) {
         }}
         onKey={(tonic, mode) => edit("Song key", [{ op: "set", field: "key", value: tonic === undefined || mode === undefined ? undefined : { tonic, mode, origin: "user", uncertainty: 0 } }])}
         onQuantise={() => edit("Quantise", [quantizeCommand(ref, grid, mem.strength, selection)])}
-        feel={channelId !== undefined && mem.feel.includes(channelId)}
-        onFeel={(on) => channelId !== undefined && setRoll({ feel: on ? [...mem.feel.filter((c) => c !== channelId), channelId] : mem.feel.filter((c) => c !== channelId) })}
+        feel={feelOn}
+        onFeel={(on) => channelId !== undefined && setRoll({ feel: { ...mem.feel, [channelId]: on } })}
         onTranspose={(s) => {
           const c = transposeCommand(notes, ref, s, selection);
           if (c !== undefined) edit(`Transpose ${s > 0 ? "+" : ""}${s}`, [c]);
@@ -795,7 +796,7 @@ export function PatternContent({ song, patternId, notes, selection, grid, streng
         <h3 className="cs-fx__h">303 feel</h3>
         <Key ctl="roll.feel303" toggle on={feel} label="303 feel" ariaLabel="303 feel for this track: drawn notes get a short fixed gate" onClick={() => onFeel(!feel)} />
         <p className="cs-fx__none" data-ctl="roll.feel303.help">
-          A drawn note is half a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied). Notes already in the pattern are not changed. For this track only, and not saved with the song.
+          A drawn note is half a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied). It starts on for an Acid track. Notes already in the pattern are not changed. For this track only, and not saved with the song.
         </p>
 
         <h3 className="cs-fx__h">Transpose</h3>

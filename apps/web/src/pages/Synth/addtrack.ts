@@ -5,19 +5,29 @@ import type { Command, Song } from "@creation-studio/synth";
 import { STARTER_PARAMS, starterPads } from "./drumkit.ts";
 import { CAPS } from "./params.ts";
 
-export type TrackModule = { id: "litesynth" | "samplesynth" | "psybass" | "kick" | "drumkit"; label: string; blurb: string; version: string };
+export type TrackModule = { id: "litesynth" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
 
 /** The instrument modules a track can start from (names shown from the descriptors once they are loaded). */
 export const TRACK_MODULES: readonly TrackModule[] = [
   { id: "litesynth", label: "Lite Synth", blurb: "Two oscillators, a filter, an LFO and the tempo-locked envelope. Plays a sixteenth-note line at once.", version: "0.1.0" },
   { id: "samplesynth", label: "Sample Synth", blurb: "One sample played across the keyboard. You choose the sample first.", version: "0.1.0" },
   { id: "psybass", label: "Psy Bass", blurb: "The rolling psy bass.", version: "0.3.0" },
+  { id: "acid", label: "Acid", blurb: "A resonant acid bass with accent and slide. Plays a 16-step riff at once.", version: "0.1.0" },
   { id: "kick", label: "Kick", blurb: "A synthesised kick.", version: "0.2.0" },
   { id: "drumkit", label: "Drum Kit", blurb: "Eight pads with the starter sounds.", version: "0.1.0" },
 ];
 
 /** C3, where C4 is 60 (the note names the panels show). */
 export const LITE_NOTE = 48;
+
+/**
+ * A new Acid track's one-bar riff: sixteen steps on A1 with octave jumps to A2, accents on steps 1, 7, 13 and 16, and slides into steps 5, 10 and 14. A note
+ * that the next one slides into is held long enough to reach it (tied); the others have the short gate of the 303 feel. Page-made, so the track is heard at once.
+ */
+export function acidRiff(): { id: string; pitch: number; start: number; duration: number; velocity: number; slide: boolean; accent: boolean }[] {
+  const steps: [number, boolean, boolean][] = [[33, true, false], [33, false, false], [45, false, false], [33, false, false], [33, false, true], [36, false, false], [33, true, false], [45, false, false], [33, false, false], [33, false, true], [38, false, false], [33, false, false], [45, true, false], [33, false, true], [36, false, false], [33, true, false]];
+  return steps.map(([pitch, accent, slide], i) => ({ id: `n${i + 1}`, pitch, start: i * 0.25, duration: steps[i + 1]?.[2] === true ? 0.3 : 0.125, velocity: 0.8, slide, accent }));
+}
 
 /** The AssetRef a Sample Synth keeps (the row's name is for the list, not the song). */
 const sampleRef = (s: TrackSample) => {
@@ -63,11 +73,11 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
       },
     },
   ];
-  if (moduleId === "litesynth") {
-    const patternId = free("lite", song.patterns.map((p) => p.id));
+  if (moduleId === "litesynth" || moduleId === "acid") {
+    const patternId = free(moduleId === "acid" ? "acid" : "lite", song.patterns.map((p) => p.id));
     const laneId = free("L", song.lanes.map((l) => l.id));
     const blockId = free("lb", song.lanes.flatMap((l) => l.blocks.map((b) => b.id)));
-    const notes = Array.from({ length: 16 }, (_, i) => ({ id: `n${i + 1}`, pitch: LITE_NOTE, start: i * 0.25, duration: 0.25, velocity: 0.8, slide: false }));
+    const notes = moduleId === "acid" ? acidRiff() : Array.from({ length: 16 }, (_, i) => ({ id: `n${i + 1}`, pitch: LITE_NOTE, start: i * 0.25, duration: 0.25, velocity: 0.8, slide: false }));
     commands.push(
       { op: "add", coll: "patterns", item: { id: patternId, kind: "midi", name: name, lengthBeats: 4, notes: { [channelId]: notes } } },
       { op: "add", coll: "lanes", item: { id: laneId, name, blocks: [] } },

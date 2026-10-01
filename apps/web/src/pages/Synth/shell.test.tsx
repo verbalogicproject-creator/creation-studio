@@ -36,7 +36,7 @@ function tagOf(markup: string, ctl: string): string {
 let Synth: (props: { onBack: () => void }) => React.ReactElement;
 beforeAll(async () => {
   Synth = (await import("./index.tsx")).default as typeof Synth;
-});
+}, 60_000); // the whole Synth page is transformed on first import: slow on a busy phone
 afterEach(() => pretendBrowser(false));
 
 describe("a browser that can't run the engine", () => {

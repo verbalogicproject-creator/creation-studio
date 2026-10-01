@@ -105,6 +105,95 @@
       "file": "psybass/bass-acid.json"
     },
     {
+      "id": "acid-classic",
+      "name": "Classic saw",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "bass",
+        "303",
+        "classic",
+        "untuned"
+      ],
+      "description": "The audition base: a saw, a resonant filter, a medium decay and a light drive. Not tuned by ear yet.",
+      "file": "acid/acid-classic.json"
+    },
+    {
+      "id": "acid-hollow",
+      "name": "Hollow square",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "bass",
+        "303",
+        "square",
+        "hollow",
+        "untuned"
+      ],
+      "description": "The square wave through a gentler filter: hollow and woody. Not tuned by ear yet.",
+      "file": "acid/acid-hollow.json"
+    },
+    {
+      "id": "acid-screamer",
+      "name": "Screamer",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "bass",
+        "303",
+        "screaming",
+        "high reso",
+        "untuned"
+      ],
+      "description": "A high resonance, a wide sweep and a hard accent: it screams on the accents. Not tuned by ear yet.",
+      "file": "acid/acid-screamer.json"
+    },
+    {
+      "id": "acid-soft",
+      "name": "Soft and round",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "bass",
+        "303",
+        "soft",
+        "round",
+        "untuned"
+      ],
+      "description": "Low resonance, a small sweep and a longer decay: a round bass that sits under things. Not tuned by ear yet.",
+      "file": "acid/acid-soft.json"
+    },
+    {
+      "id": "acid-driven",
+      "name": "Driven",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "bass",
+        "303",
+        "driven",
+        "dirty",
+        "untuned"
+      ],
+      "description": "The square pushed into drive after the filter: thick and dirty. Not tuned by ear yet.",
+      "file": "acid/acid-driven.json"
+    },
+    {
+      "id": "acid-sweep",
+      "name": "Long sweep",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "bass",
+        "303",
+        "sweep",
+        "long",
+        "untuned"
+      ],
+      "description": "A closed filter that a long decay opens slowly after each note: for slow, wide lines. Not tuned by ear yet.",
+      "file": "acid/acid-sweep.json"
+    },
+    {
       "id": "kick-tight",
       "name": "Tight",
       "module": "kick",

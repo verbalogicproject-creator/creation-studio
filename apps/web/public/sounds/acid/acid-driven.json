@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-driven",
+  "name": "Driven",
+  "module": {
+    "id": "acid",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wave": 1,
+    "cutoff": 400,
+    "reso": 0.65,
+    "env_mod": 0.6,
+    "decay": 0.35,
+    "accent": 0.8,
+    "drive": 0.8
+  },
+  "tags": [
+    "acid",
+    "bass",
+    "303",
+    "driven",
+    "dirty",
+    "untuned"
+  ],
+  "description": "The square pushed into drive after the filter: thick and dirty. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

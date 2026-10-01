@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-soft",
+  "name": "Soft and round",
+  "module": {
+    "id": "acid",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 220,
+    "reso": 0.3,
+    "env_mod": 0.25,
+    "decay": 0.9,
+    "accent": 0.3,
+    "drive": 0
+  },
+  "tags": [
+    "acid",
+    "bass",
+    "303",
+    "soft",
+    "round",
+    "untuned"
+  ],
+  "description": "Low resonance, a small sweep and a longer decay: a round bass that sits under things. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

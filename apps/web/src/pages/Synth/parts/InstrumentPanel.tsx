@@ -36,6 +36,11 @@ function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel
     <section className={`cs-plate cs-pl${plate.envelope !== undefined || count >= 4 ? " cs-pl--wide" : ""}`} style={{ ["--n" as string]: count }} data-ctl={`panel.${channelId}.plate.${plate.id}`} aria-label={plate.title}>
       <header className="cs-pl__head">
         <Tape size="s">{plate.title}</Tape>
+        {plate.hint !== undefined && (
+          <span className="cs-pl__hint" data-ctl={`panel.${channelId}.plate.${plate.id}.hint`}>
+            {plate.hint}
+          </span>
+        )}
       </header>
       {plate.envelope !== undefined ? (
         <EnvelopeEditor channelId={channelId} model={plate.envelope} />

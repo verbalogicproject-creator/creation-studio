@@ -163,6 +163,34 @@ export const PSYBASS_LAYOUT: LayoutMap = {
   ],
 };
 
+/** The Acid's two waves: the descriptor's `wave` is a 0 or 1 step (the square is shaped from the saw). */
+export const ACID_WAVES = ["Saw", "Square"];
+
+/**
+ * Acid, the acid bass: a saw or square, a resonant filter whose one envelope opens it by `env_mod`, an accent that makes a note louder, wider and shorter, and
+ * drive after the filter. Accent and slide are PER NOTE (the flags on a note in the Roll, which the engine hands to the module), so the only knob on the Accent
+ * plate is how hard an accent hits; the hint says where slide is. The plates and labels are the descriptor's own tags (a test holds the layout to them).
+ */
+export const ACID_LAYOUT: LayoutMap = {
+  module: "acid",
+  quick: [
+    { param: "cutoff", label: "Cutoff", note: "accept" },
+    { param: "reso", label: "Resonance", percent: true },
+    { param: "env_mod", label: "Env mod", percent: true },
+    { param: "decay", label: "Decay", taper: "log" },
+    { param: "accent", label: "Accent", percent: true },
+    { param: "drive", label: "Drive", percent: true },
+  ],
+  plates: [
+    { id: "osc", title: "Osc", hint: "saw to square", items: [{ param: "wave", label: "Saw Square", control: "steps", choices: ACID_WAVES }] },
+    { id: "filter", title: "Filter", items: [{ param: "cutoff", label: "Cutoff", note: "accept" }, { param: "reso", label: "Resonance", percent: true }] },
+    { id: "envelope", title: "Envelope", items: [{ param: "env_mod", label: "Env mod", percent: true }, { param: "decay", label: "Decay", taper: "log" }] },
+    { id: "accent", title: "Accent and Slide", hint: "slide is a flag on the note, set in the Roll", items: [{ param: "accent", label: "Accent", percent: true }] },
+    { id: "drive", title: "Drive", items: [{ param: "drive", label: "Drive", percent: true }] },
+    { id: "output", title: "Output", items: [{ param: "level", label: "Level" }, { param: "tune", label: "Tune" }] },
+  ],
+};
+
 /**
  * The Sample Synth: one sample played across the keyboard from its root note. The sample's name and root note (with "Detect root") sit above the
  * plates (parts/SampleBlock.tsx); the plates are the playback (start, end, reverse, tune), the amp envelope (with the tempo-locked mode), the
@@ -320,6 +348,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,
   litesynth: LITESYNTH_LAYOUT,
+  acid: ACID_LAYOUT,
 };
 
 // ---------- the panel model ----------

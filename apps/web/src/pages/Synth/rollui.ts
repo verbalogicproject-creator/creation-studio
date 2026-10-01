@@ -37,8 +37,8 @@ export type RollMemory = {
   view: View | undefined;
   /** Quantise strength, 0..1. */
   strength: number;
-  /** The tracks that have the 303 feel on (page-side for now): a drawn note gets a half-step gate unless it is tied. */
-  feel: string[];
+  /** The 303 feel the user set per track (page-side for now); a track not listed here has `feelDefault` (on for the Acid). */
+  feel: Record<string, boolean>;
 };
 
 export const ROLL_DEFAULTS: RollMemory = {
@@ -63,7 +63,7 @@ export const ROLL_DEFAULTS: RollMemory = {
   clip: undefined,
   view: undefined,
   strength: 1,
-  feel: [],
+  feel: {},
 };
 
 export const useRoll = create<RollMemory>()(() => ({ ...ROLL_DEFAULTS }));
