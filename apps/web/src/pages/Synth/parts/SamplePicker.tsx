@@ -12,15 +12,17 @@
 // PickerView is the sheet's content as a plain function of its props, so it renders in a test; SamplePicker
 // holds the state and the calls.
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { setPadCommand } from "../drumkit.ts";
+import { fillKitCommand, fillPlan, hitRows, kitBodyFor, loadKitCommand, padSampleOfHit, retitle, setPadsCommand, type HitRow, type HitType, type KitFile } from "../chopkit.ts";
+import { kitPad, setPadCommand, STARTER_PARAMS } from "../drumkit.ts";
 import { Key } from "../controls/Key.tsx";
 import { ForgeSheet } from "./ForgeView.tsx";
+import { DEFAULT_CHOP, HitsPanel, type ChopSettings } from "./HitsPanel.tsx";
 import { IconPlay, IconPause } from "../controls/icons.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { filterRows, kitRows, lengthText, libraryRows, needsWav, padSampleFor, TABS, type LibraryAsset, type Row, type Tab } from "../picker.ts";
+import { filterRows, kitRows, lengthText, libraryRows, needsWav, padSampleFor, TABS, userKitRows, type LibraryAsset, type Row, type Tab } from "../picker.ts";
 import { ensureSample, forgetSample, useSamples } from "../samples.ts";
-import { fetchKit, fetchLibrary, fetchPeaks, OfflineError, sliceTake, toWavAsset, uploadSample } from "../samplesApi.ts";
+import { chopTake, deleteKit, fetchKit, fetchKits, fetchLibrary, fetchPeaks, OfflineError, saveKit, setHitType, sliceTake, toWavAsset, uploadSample } from "../samplesApi.ts";
 import { synthStore } from "../store.ts";
 import { PSY_STARTER, KIT_ID } from "../drumkit.ts";
 
@@ -66,9 +68,33 @@ export type PickerViewProps = {
   using: boolean;
   /** "Forge this": open a library take or an upload in the Forge. */
   onForge?: (row: Row) => void;
+  /** "Chop into hits": a long file of one-shots cut at its silences. */
+  onChop?: (row: Row) => void;
+  /** The key of the row being chopped. */
+  chopping?: string;
+  /** The Kit tab's kits and what can be done with them. */
+  kits?: KitsProps;
 };
 
-function RowItem({ row, n, selected, playing, peaks, onSelect, onPlay, onSlice, slicing, slice, onForge }: { row: Row; onForge?: () => void; n: number; selected: boolean; playing: boolean; peaks: number[] | undefined; onSelect: () => void; onPlay: () => void; onSlice: () => void; slicing: boolean; slice: boolean }) {
+/** The Kit tab: which kit is showing, loading a whole kit, saving the pads as a kit. */
+export type KitsProps = {
+  kits: { id: string; name: string; builtIn: boolean }[];
+  kitId: string;
+  onKit: (id: string) => void;
+  onLoad: () => void;
+  name: string;
+  onName: (n: string) => void;
+  onSave: () => void;
+  saving: boolean;
+  /** A kit of that name exists: the next Save replaces it. */
+  confirmReplace: boolean;
+  onDelete: () => void;
+  confirmDelete: boolean;
+  message?: string;
+  busy: boolean;
+};
+
+function RowItem({ row, n, selected, playing, peaks, onSelect, onPlay, onSlice, slicing, slice, onForge, onChop, chopping }: { row: Row; onForge?: () => void; onChop?: () => void; chopping: boolean; n: number; selected: boolean; playing: boolean; peaks: number[] | undefined; onSelect: () => void; onPlay: () => void; onSlice: () => void; slicing: boolean; slice: boolean }) {
   return (
     <li className={`cs-srow${selected ? " is-selected" : ""}`} data-ctl={`picker.row.${n}`}>
       <Key ctl={`picker.play.${n}`} square variant="ghost" icon={playing ? <IconPause /> : <IconPlay />} ariaLabel={`${playing ? "Stop" : "Play"} ${row.name}`} onClick={onPlay} />
@@ -82,9 +108,50 @@ function RowItem({ row, n, selected, playing, peaks, onSelect, onPlay, onSlice, 
       <span className="cs-chip" data-ctl={`picker.chip.${n}`}>
         {row.chip}
       </span>
-      {onForge !== undefined && row.origin !== "kit" && <Key ctl={`picker.forge.${n}`} variant="ghost" label="Forge this" ariaLabel={`Forge ${row.name}`} onClick={onForge} />}
-      {slice && <Key ctl={`picker.slice.${n}`} variant="ghost" label={slicing ? "Slicing…" : "Slice"} disabled={slicing} ariaLabel={`Slice ${row.name} on its beat grid`} onClick={onSlice} />}
+      {(onForge !== undefined && row.origin !== "kit") || slice || (onChop !== undefined && row.choppable) ? (
+        <div className="cs-srow__acts">
+          {onForge !== undefined && row.origin !== "kit" && <Key ctl={`picker.forge.${n}`} variant="ghost" label="Forge this" ariaLabel={`Forge ${row.name}`} onClick={onForge} />}
+          {slice && <Key ctl={`picker.slice.${n}`} variant="ghost" label={slicing ? "Slicing…" : "Slice"} disabled={slicing} ariaLabel={`Slice ${row.name} on its beat grid`} onClick={onSlice} />}
+          {onChop !== undefined && row.choppable && <Key ctl={`picker.chop.${n}`} variant="ghost" label={chopping ? "Chopping…" : "Chop into hits"} disabled={chopping} ariaLabel={`Chop ${row.name} into hits at its silences`} onClick={onChop} />}
+        </div>
+      ) : null}
     </li>
+  );
+}
+
+/** One line that says which key is for what. */
+function ChopHelp() {
+  return (
+    <p className="cs-fx__none" data-ctl="picker.chop.help">
+      Slice is for a loop on a beat grid. Chop into hits is for a file of one-shots (a drum kit as one long file) that are separated by silence.
+    </p>
+  );
+}
+
+/** The Kit tab: the kits to pick from, loading one onto all the pads, and saving the pads as a kit. */
+function KitTools({ k }: { k: KitsProps }) {
+  const current = k.kits.find((x) => x.id === k.kitId);
+  return (
+    <div className="cs-kits" data-ctl="picker.kits">
+      <div className="cs-seg cs-seg--wrap" role="group" aria-label="Kits">
+        {k.kits.map((x) => (
+          <Key key={x.id} ctl={`picker.kit.${x.id}`} toggle on={x.id === k.kitId} label={x.name} ariaLabel={`Show the kit ${x.name}`} onClick={() => k.onKit(x.id)} />
+        ))}
+      </div>
+      <div className="cs-picker__tools">
+        <Key ctl="picker.kit.load" label="Load whole kit" disabled={k.busy || current === undefined} ariaLabel={`Put every pad of ${current?.name ?? "the kit"} on the Drum Kit`} onClick={k.onLoad} />
+        {current !== undefined && !current.builtIn && <Key ctl="picker.kit.delete" variant={k.confirmDelete ? "danger" : "ghost"} label={k.confirmDelete ? "Press again to delete" : "Delete this kit"} ariaLabel={`Delete the kit ${current.name} (its sounds stay in the library)`} onClick={k.onDelete} />}
+      </div>
+      <div className="cs-picker__tools">
+        <input className="cs-entry__input cs-picker__search" data-ctl="picker.kit.name" type="text" value={k.name} maxLength={80} placeholder="Name for a kit of the pads you have now" aria-label="Kit name" onChange={(e) => k.onName(e.target.value)} />
+        <Key ctl="picker.kit.save" label={k.saving ? "Saving…" : k.confirmReplace ? "Press again to replace" : "Save pads as kit"} disabled={k.saving || k.name.trim() === ""} onClick={k.onSave} />
+      </div>
+      {k.message !== undefined && (
+        <p className="cs-fx__none" role="status" data-ctl="picker.kit.message">
+          {k.message}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -112,6 +179,7 @@ export function PickerView(p: PickerViewProps) {
           </div>
         </div>
       )}
+      {p.tab === "library" && p.onChop !== undefined && <ChopHelp />}
 
       {p.tab === "upload" && (
         <div className="cs-picker__upload">
@@ -120,9 +188,17 @@ export function PickerView(p: PickerViewProps) {
             <input type="file" accept="audio/*" data-ctl="picker.file" aria-label="Choose an audio file to upload" disabled={p.uploading} onChange={p.onFile} />
           </label>
           <p className="cs-fx__none">WAV, MP3, FLAC or OGG up to 20 MB. It is converted to a 48 kHz WAV and kept in your library.</p>
+          {p.onChop !== undefined && <ChopHelp />}
         </div>
       )}
 
+      {p.tab === "kit" && p.kits !== undefined && <KitTools k={p.kits} />}
+
+      {p.error !== undefined && p.state !== "offline" && (
+        <div className="cs-banner cs-banner--error" role="alert" data-ctl="picker.error">
+          {p.error}
+        </div>
+      )}
       {p.state === "loading" && (
         <p className="cs-panel__msg" role="status" data-ctl="picker.loading">
           Loading…
@@ -144,7 +220,7 @@ export function PickerView(p: PickerViewProps) {
       {p.state === "ready" && (
         <ul className="cs-srows" aria-label="Sounds">
           {p.rows.map((r, i) => (
-            <RowItem key={r.key} row={r} n={i + 1} selected={p.selected === r.key} playing={p.playing === r.key} peaks={p.peaks[r.id]} onSelect={() => p.onSelect(r.key)} onPlay={() => p.onPlay(r)} onSlice={() => p.onSlice(r)} slicing={p.slicing === r.key} slice={p.tab === "library" && r.sliceable} onForge={p.onForge === undefined ? undefined : () => p.onForge!(r)} />
+            <RowItem key={r.key} row={r} n={i + 1} selected={p.selected === r.key} playing={p.playing === r.key} peaks={p.peaks[r.id]} onSelect={() => p.onSelect(r.key)} onPlay={() => p.onPlay(r)} onSlice={() => p.onSlice(r)} slicing={p.slicing === r.key} slice={p.tab === "library" && r.sliceable} onForge={p.onForge === undefined ? undefined : () => p.onForge!(r)} onChop={p.onChop === undefined || p.tab === "kit" ? undefined : () => p.onChop!(r)} chopping={p.chopping === r.key} />
           ))}
         </ul>
       )}
@@ -179,6 +255,16 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
   const [peaks, setPeaks] = useState<Record<string, number[] | undefined>>({});
   const [attempt, setAttempt] = useState(0);
   const [forging, setForging] = useState<Row | undefined>(undefined);
+  const [chopping, setChopping] = useState<string | undefined>(undefined);
+  const [hits, setHits] = useState<{ source: Row; rows: HitRow[]; reused: boolean } | undefined>(undefined);
+  const [chopSettings, setChopSettings] = useState<ChopSettings>(DEFAULT_CHOP);
+  const [kits, setKits] = useState<KitFile[]>([]);
+  const [kitId, setKitId] = useState<string>(KIT_ID);
+  const [kitName, setKitName] = useState("");
+  const [kitMessage, setKitMessage] = useState<string | undefined>(undefined);
+  const [kitSaving, setKitSaving] = useState(false);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const kitInfo = useSamples((s) => s.info);
 
@@ -190,7 +276,21 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
       setSelected(undefined);
       setPlaying(undefined);
       setError(undefined);
+      setHits(undefined);
+      setKitId(KIT_ID);
+      setKitMessage(undefined);
+      setConfirmReplace(false);
+      setConfirmDelete(false);
     } else audio.current?.pause();
+  }, [open]);
+
+  // The kits: the built-in one and the user's saved ones (the picker still works with the built-in list when the server does not answer).
+  const refreshKits = () =>
+    fetchKits()
+      .then((k) => setKits(k.kits))
+      .catch(() => undefined);
+  useEffect(() => {
+    if (open) void refreshKits();
   }, [open]);
 
   // The kit's rows: the real kit.json when the server has it (it lists real lengths), else the built-in list.
@@ -233,20 +333,22 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
     };
   }, [open, tab, query, attempt]);
 
+  const userKit = kitId === KIT_ID ? undefined : kits.find((k) => k.id === kitId);
   const rows = useMemo<Row[]>(() => {
-    if (tab === "kit") return kit;
+    if (tab === "kit") return userKit === undefined ? kit : userKitRows(userKit);
     if (tab === "upload") return libraryRows(uploads);
-    return filterRows(libraryRows(library), "");
-  }, [tab, kit, library, uploads]);
+    // The hits of a chopped file are reached through the file's Chop key; they would bury everything else here (up to 128 a file) unless searched for.
+    return filterRows(libraryRows(query === "" ? library.filter((a) => a.model !== "chop") : library), "");
+  }, [tab, kit, userKit, library, uploads, query]);
   const shown = tab === "library" && state === "loading" ? [] : rows;
   const viewState: PickerState = tab === "library" && (state === "loading" || state === "offline") ? state : shown.length === 0 ? "empty" : "ready";
 
   // Waveforms: the kit's come from the decoded files, the library's from the server (the first rows only).
   useEffect(() => {
-    if (!open || tab === "kit") return;
+    if (!open) return;
     let live = true;
     for (const r of rows.slice(0, 30)) {
-      if (peaks[r.id] !== undefined) continue;
+      if (peaks[r.id] !== undefined || r.id.startsWith("kit:")) continue;
       fetchPeaks(r.id)
         .then((p) => live && setPeaks((old) => ({ ...old, [r.id]: p })))
         .catch(() => undefined);
@@ -255,9 +357,30 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
       live = false;
     };
   }, [open, tab, rows]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The hits' waveforms, a few at a time (a file can hold over a hundred).
+  useEffect(() => {
+    if (hits === undefined) return;
+    let live = true;
+    const todo = hits.rows.filter((h) => peaks[h.id] === undefined);
+    void (async () => {
+      for (let i = 0; i < todo.length && live; i += 4) {
+        await Promise.all(
+          todo.slice(i, i + 4).map((h) =>
+            fetchPeaks(h.id)
+              .then((p) => live && setPeaks((old) => ({ ...old, [h.id]: p })))
+              .catch(() => undefined),
+          ),
+        );
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [hits]); // eslint-disable-line react-hooks/exhaustive-deps
   const allPeaks = useMemo(() => ({ ...peaks, ...Object.fromEntries(Object.entries(kitInfo).map(([id, i]) => [id, i.peaks])) }), [peaks, kitInfo]);
 
-  const play = (row: Row) => {
+  const play = (row: { key: string; url: string }) => {
     const el = audio.current;
     if (el === null) return;
     if (playing === row.key) {
@@ -323,9 +446,149 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
     }
   };
 
+  const fail = (err: unknown) => {
+    setError(err instanceof Error ? err.message : String(err));
+    setState(err instanceof OfflineError ? "offline" : "ready");
+  };
+
+  // ---------- chop ----------
+
+  const showHits = (source: Row, made: Awaited<ReturnType<typeof chopTake>>) => setHits({ source, rows: hitRows(made.assets), reused: made.reused });
+  const chop = async (row: Row) => {
+    setChopping(row.key);
+    setError(undefined);
+    try {
+      showHits(row, await chopTake(row.id, chopSettings));
+    } catch (err) {
+      fail(err);
+    } finally {
+      setChopping(undefined);
+    }
+  };
+  const rechop = async () => {
+    if (hits === undefined) return;
+    setChopping(hits.source.key);
+    try {
+      showHits(hits.source, await chopTake(hits.source.id, chopSettings));
+      setError(undefined);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setChopping(undefined);
+    }
+  };
+  const retype = (h: HitRow, type: HitType) => {
+    if (hits === undefined) return;
+    const before = hits;
+    setHits({ ...hits, rows: hits.rows.map((r) => (r.id === h.id ? { ...r, type, corrected: true, confidence: 1, title: retitle(r.title, type) } : r)) });
+    setHitType(h.id, retitle(h.title, type), type).catch((err: unknown) => {
+      setHits(before);
+      setError(err instanceof Error ? err.message : String(err));
+    });
+  };
+  const planned = useMemo(() => (hits === undefined ? [] : fillPlan(hits.rows)), [hits]);
+  const afterPads = (ids: string[]) => {
+    for (const id of ids) {
+      forgetSample(id);
+      void ensureSample(id);
+    }
+    onClose();
+  };
+  const fill = () => {
+    if (hits === undefined) return;
+    const cmd = fillKitCommand(synthStore.getState().song, channelId, planned);
+    if (cmd === undefined || !synthStore.getState().edit("Fill the kit from hits", [cmd])) return;
+    afterPads(planned.flatMap((i) => (i.hit === undefined ? [] : [i.hit.id])));
+  };
+  const useHit = (h: HitRow) => {
+    const sample = padSampleOfHit(h);
+    const cmd = setPadsCommand(synthStore.getState().song, channelId, [{ pad, sample }]);
+    if (cmd !== undefined && synthStore.getState().edit(`Pad ${pad} sample`, [cmd])) afterPads([h.id]);
+  };
+
+  // ---------- kits ----------
+
+  const builtIn = { id: KIT_ID, name: "Psy Starter", builtIn: true };
+  const kitList = kits.length > 0 ? kits : [builtIn];
+  const kitFile = (): Pick<KitFile, "pads"> | undefined => {
+    const found = kits.find((k) => k.id === kitId);
+    if (found !== undefined) return found;
+    if (kitId !== KIT_ID) return undefined;
+    return { pads: PSY_STARTER.map((p, i) => ({ pad: i + 1, name: p.name, asset: kitPad(i).asset, ...(STARTER_PARAMS[`pad${i + 1}/choke`] === undefined ? {} : { params: { choke: STARTER_PARAMS[`pad${i + 1}/choke`]! } }) })) };
+  };
+  const loadKit = () => {
+    const file = kitFile();
+    if (file === undefined) return;
+    const cmd = loadKitCommand(synthStore.getState().song, channelId, file);
+    if (cmd === undefined || !synthStore.getState().edit(`Load kit ${kitList.find((k) => k.id === kitId)?.name ?? ""}`.trim(), [cmd])) return;
+    afterPads(file.pads.map((p) => p.asset.id));
+  };
+  const saveKitNow = async () => {
+    const body = kitBodyFor(synthStore.getState().song, channelId, kitName);
+    if (body === undefined) {
+      setKitMessage("There are no sounds on the pads to save.");
+      return;
+    }
+    setKitSaving(true);
+    try {
+      const made = await saveKit({ ...body, replace: confirmReplace });
+      setConfirmReplace(false);
+      setKitMessage(`Saved ${made.kit.name}: ${made.kit.pads.length} pads. The sounds stay in your library.`);
+      await refreshKits();
+      setKitId(made.kit.id);
+      setSelected(undefined);
+    } catch (err) {
+      const text = err instanceof Error ? err.message : String(err);
+      setConfirmReplace(text.includes("already exists"));
+      setKitMessage(text);
+    } finally {
+      setKitSaving(false);
+    }
+  };
+  const removeKit = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setConfirmDelete(false);
+    try {
+      await deleteKit(kitId);
+      setKitMessage("Kit deleted. Its sounds stay in your library.");
+      setKitId(KIT_ID);
+      await refreshKits();
+    } catch (err) {
+      setKitMessage(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   return (
     <Sheet open={open} onClose={onClose} label={`Choose a sound for pad ${pad}`} ctl="picker.sheet" tall title={<><Tape size="m">Pad {pad}</Tape><span className="cs-entry__sub">Choose a sound</span></>}>
       <audio ref={audio} onEnded={() => setPlaying(undefined)} preload="none" />
+      {hits !== undefined ? (
+        <HitsPanel
+          pad={pad}
+          source={hits.source.name}
+          rows={hits.rows}
+          reused={hits.reused}
+          peaks={allPeaks}
+          playing={playing}
+          onPlay={(h) => play({ key: h.id, url: h.url })}
+          onType={retype}
+          onUse={useHit}
+          plan={planned}
+          onFill={fill}
+          onBack={() => {
+            setHits(undefined);
+            setError(undefined);
+          }}
+          busy={false}
+          error={error}
+          settings={chopSettings}
+          onSettings={setChopSettings}
+          onRechop={() => void rechop()}
+          rechopping={chopping !== undefined}
+        />
+      ) : (
       <PickerView
         pad={pad}
         tab={tab}
@@ -356,7 +619,33 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
         onCancel={onClose}
         using={using}
         onForge={setForging}
+        onChop={(r) => void chop(r)}
+        chopping={chopping}
+        kits={{
+          kits: kitList,
+          kitId,
+          onKit: (id) => {
+            setKitId(id);
+            setSelected(undefined);
+            setConfirmDelete(false);
+            setKitMessage(undefined);
+          },
+          onLoad: loadKit,
+          name: kitName,
+          onName: (n) => {
+            setKitName(n);
+            setConfirmReplace(false);
+          },
+          onSave: () => void saveKitNow(),
+          saving: kitSaving,
+          confirmReplace,
+          onDelete: () => void removeKit(),
+          confirmDelete,
+          message: kitMessage,
+          busy: using,
+        }}
       />
+      )}
       {forging !== undefined && <ForgeSheet open onClose={() => setForging(undefined)} source={{ id: forging.id, title: forging.name, duration: forging.seconds }} />}
     </Sheet>
   );

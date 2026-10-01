@@ -14,6 +14,10 @@ export type Row = {
   /** The chip text: Mine (kit), the provider (library), Yours (upload). */
   chip: string;
   mime: string;
+  /** A long file that can be chopped at its silences into hits (a drum kit as one mp3). */
+  choppable: boolean;
+  /** The reference this row puts on a pad when it is not made from the row itself (a user kit's pad keeps its own provider and licence). */
+  ref?: PadSample["asset"];
   /** A take (music) that can be cut into slices, as opposed to a sound that is already short. */
   sliceable: boolean;
   /** The library asset this came from (a slice's take), for the reference. */
@@ -26,12 +30,12 @@ export type Row = {
 /** What the server sends for an asset (only the fields the picker reads). */
 export type LibraryAsset = { id: string; title: string; mime: string; kind: string; model: string; duration: number | null; created: string; parentId: string | null; meta: Record<string, unknown> };
 
-export type KitJson = { id?: string; name?: string; licence?: string; pads: { name: string; file: string; seconds?: number; asset?: { id: string; licence?: string } }[] };
+export type KitJson = { id?: string; name?: string; licence?: string; pads: { name: string; file?: string; seconds?: number; asset?: PadSample["asset"] }[] };
 
 export const kitRows = (kit: KitJson): Row[] =>
   kit.pads.map((p) => {
-    const id = p.asset?.id ?? `kit:${kit.id ?? KIT_ID}/${p.file.replace(/\.wav$/, "")}`;
-    return { key: `kit:${id}`, origin: "kit", id, name: p.name, seconds: p.seconds, chip: "Mine", mime: "audio/wav", sliceable: false, meta: `${kit.name ?? "Kit"} · built in`, url: sampleUrl(id) };
+    const id = p.asset?.id ?? `kit:${kit.id ?? KIT_ID}/${(p.file ?? "").replace(/\.wav$/, "")}`;
+    return { key: `kit:${id}`, origin: "kit", id, name: p.name, seconds: p.seconds, chip: "Mine", mime: "audio/wav", sliceable: false, choppable: false, meta: `${kit.name ?? "Kit"} · built in`, url: sampleUrl(id) };
   });
 
 const isWav = (mime: string) => mime === "audio/wav" || mime === "audio/x-wav";
@@ -49,7 +53,7 @@ export function libraryRows(assets: readonly LibraryAsset[]): Row[] {
     .filter((a) => a.mime.startsWith("audio/"))
     .sort((a, b) => b.created.localeCompare(a.created))
     .map((a): Row => {
-      const short = a.model === "slice" || a.model === "upload" || a.model === "magic" || a.model === "wav";
+      const short = a.model === "slice" || a.model === "chop" || a.model === "upload" || a.model === "magic" || a.model === "wav";
       return {
         key: `lib:${a.id}`,
         origin: a.model === "upload" ? "upload" : "library",
@@ -59,8 +63,9 @@ export function libraryRows(assets: readonly LibraryAsset[]): Row[] {
         chip: libraryChip(a),
         mime: a.mime,
         sliceable: !short && a.kind !== "sfx" && a.kind !== "voice",
+        choppable: a.model !== "slice" && a.model !== "chop" && a.kind !== "voice" && (a.duration ?? 0) >= 2,
         ...(a.parentId === null ? {} : { parent: a.parentId }),
-        meta: a.model === "slice" ? "slice of a take" : a.model === "upload" ? "uploaded" : a.model === "magic" ? "processed" : a.kind,
+        meta: a.model === "slice" ? "slice of a take" : a.model === "chop" ? "hit of a file" : a.model === "upload" ? "uploaded" : a.model === "magic" ? "processed" : a.kind,
         url: sampleUrl(a.id),
       };
     });
@@ -81,6 +86,7 @@ export const needsWav = (row: Row): boolean => row.origin !== "kit" && !isWav(ro
 
 /** The pad reference for a row: the asset, who made it, the licence, and where it came from. `id` overrides the asset (a converted copy). */
 export function padSampleFor(row: Row, opts: { id?: string } = {}): PadSample {
+  if (row.ref !== undefined && opts.id === undefined) return { asset: { ...row.ref }, name: row.name };
   const id = opts.id ?? row.id;
   if (row.origin === "kit") return { asset: { id, provider: "kit", licence: KIT_LICENCE }, name: row.name };
   const provider = row.origin === "upload" ? "upload" : row.meta === "slice of a take" ? "slice" : "library";
@@ -102,6 +108,14 @@ export function lengthText(seconds: number | undefined): string {
 
 export type Tab = "kit" | "library" | "upload";
 export const TABS: readonly { id: Tab; label: string }[] = [{ id: "kit", label: "Kit" }, { id: "library", label: "My library" }, { id: "upload", label: "Upload" }];
+
+/** A user kit's pads as rows: each keeps the reference the kit saved (its provider and licence), so choosing one puts the same sample on the pad. */
+export const userKitRows = (kit: KitJson & { id: string }): Row[] =>
+  kit.pads.flatMap((p, i): Row[] => {
+    if (p.asset === undefined) return [];
+    const builtIn = p.asset.id.startsWith("kit:");
+    return [{ key: `ukit:${kit.id}:${i}`, origin: builtIn ? "kit" : "library", id: p.asset.id, name: p.name, seconds: p.seconds, chip: builtIn ? "Mine" : p.asset.licence ?? p.asset.provider ?? "", mime: "audio/wav", sliceable: false, choppable: false, ref: p.asset, meta: `${kit.name ?? "Kit"} · my kit`, url: sampleUrl(p.asset.id) }];
+  });
 
 /** The kit built into the app; `kitAssetId` makes the ids so the picker and the template agree. */
 export const starterRowId = (file: string) => kitAssetId(file);
