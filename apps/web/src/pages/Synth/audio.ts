@@ -493,13 +493,26 @@ export function engineMissing(): string[] {
   return transport?.missingSamples ?? [];
 }
 
+/** What a retry needs from the transport (so a test can pass a fake). */
+export type SampleRetrier = { retrySamples: (ids?: string[]) => Promise<string[]> };
+
+/** Ask the engine for its missing samples again (all of them, or `ids`). Resolves with the ids still missing; a refusal is "still missing". */
+export async function retrySamplesVia(t: SampleRetrier | undefined, ids?: string[]): Promise<string[]> {
+  if (t === undefined) return ids ?? [];
+  try {
+    return await t.retrySamples(ids);
+  } catch {
+    return ids ?? [];
+  }
+}
+
 /**
- * "Retry" for a sample the engine could not load. The transport asks for a sample once and does not ask again until it is made anew (it has no re-request call yet),
- * so a retry restarts the engine: the song's samples are all asked for afresh. Playing stops; it starts again from a tap.
+ * "Retry" for a sample the engine could not load: the transport fetches it again WITHOUT stopping playback (`transport.retrySamples`). Starts the audio first
+ * when it is not running (a tap on Retry is a tap). Resolves with the ids still missing.
  */
-export async function retryMissingSamples(): Promise<void> {
-  disposeAudio();
-  await startAudio();
+export async function retryMissingSamples(ids?: string[]): Promise<string[]> {
+  if (transport === undefined && !(await startAudio())) return ids ?? [];
+  return retrySamplesVia(transport, ids);
 }
 
 export function sampleMeter(source: MeterSource): { left: number; right: number } | { value: number } | undefined {

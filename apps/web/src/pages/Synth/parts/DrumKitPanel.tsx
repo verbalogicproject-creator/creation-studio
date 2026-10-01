@@ -11,7 +11,7 @@
 // Pad mute is page-side: it is not in the song (not saved, not undoable). It holds the pad's level slot at
 // the sampler's floor (-40 dB, silence) by way of `paramValue`, so a later song change does not undo it.
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { liveParam, pressNote, releaseNote, setTouched, useAudio } from "../audio.ts";
+import { liveParam, pressNote, releaseNote, retryMissingSamples, setTouched, useAudio } from "../audio.ts";
 import { useArm } from "./LiveLamp.tsx";
 import { IconBack } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
@@ -182,6 +182,14 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
             <Pad key={i} n={i + 1} sample={p} status={padStatus(p, missing, muted.includes(i + 1))} selected={selected === i + 1} lit={lit === i + 1} cap={cap} onPlay={play} onRelease={(k) => releaseNote(channelId, padNote(k))} onMenu={(n) => { selectPad(n); setMenuPad(n); }} />
           ))}
         </div>
+        {pads.some((p) => p !== null && missing.includes(p.asset.id)) && (
+          <div className="cs-banner cs-banner--error" role="alert" data-ctl="drums.lost">
+            Some pad samples could not be loaded, so those pads are silent.
+            <div className="cs-banner__actions">
+              <Key ctl="drums.retry" label="Retry" ariaLabel="Ask for the missing pad samples again (playing carries on)" onClick={() => void retryMissingSamples()} />
+            </div>
+          </div>
+        )}
 
         {model !== undefined && <QuickPlate channelId={channelId} controls={model.quick} cap={cap} ctlPrefix="drums.quick" />}
         {model !== undefined && <MacroRow channelId={channelId} />}

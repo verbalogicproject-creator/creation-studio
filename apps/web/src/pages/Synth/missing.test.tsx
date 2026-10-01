@@ -1,7 +1,9 @@
+/// <reference types="node" />
 // Samples the engine could not load: its own report replaces the page's probe while the audio runs; the Drum Kit's pad and the Sample Synth's sample block say so.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { engineMissing } from "./audio.ts";
+import { readFileSync } from "node:fs";
+import { engineMissing, retrySamplesVia } from "./audio.ts";
 import { padStatus, kitPad } from "./drumkit.ts";
 import { SampleLost } from "./parts/SampleBlock.tsx";
 import { markMissing, pickMissing, useSamples } from "./samples.ts";
@@ -28,12 +30,34 @@ describe("which samples are missing", () => {
   });
 });
 
+describe("Retry asks the engine again without restarting it", () => {
+  it("calls transport.retrySamples with the ids (or none, for all) and resolves with what is still missing", async () => {
+    const calls: (string[] | undefined)[] = [];
+    const t = { retrySamples: async (ids?: string[]) => (calls.push(ids), ids === undefined ? ["b"] : []) };
+    expect(await retrySamplesVia(t)).toEqual(["b"]);
+    expect(await retrySamplesVia(t, ["a"])).toEqual([]);
+    expect(calls).toEqual([undefined, ["a"]]);
+  });
+  it("a refusal, or no engine, leaves the ids missing instead of throwing", async () => {
+    expect(await retrySamplesVia({ retrySamples: async () => Promise.reject(new Error("no")) }, ["a"])).toEqual(["a"]);
+    expect(await retrySamplesVia(undefined, ["a"])).toEqual(["a"]);
+  });
+  it("the Drum Kit's panel says so and offers Retry when a pad's sample is gone", () => {
+    expect(readFileSync(new URL("./parts/DrumKitPanel.tsx", import.meta.url), "utf8")).toMatch(/data-ctl="drums.lost"[^]*data-ctl="drums.retry"|ctl="drums.retry"/);
+  });
+  it("does not dispose the audio (no engine restart in the retry path)", () => {
+    const src = readFileSync(new URL("./audio.ts", import.meta.url), "utf8");
+    const body = src.slice(src.indexOf("export async function retryMissingSamples"), src.indexOf("export function sampleMeter"));
+    expect(body).not.toContain("disposeAudio");
+  });
+});
+
 describe("the Sample Synth's sample block", () => {
   it("says in plain words that the sample could not be loaded, with a Retry key", () => {
     const m = renderToStaticMarkup(<SampleLost channelId="keys" onRetry={() => undefined} />);
     expect(m).toContain('role="alert"');
     expect(m).toContain("This sample could not be loaded, so the track is silent.");
-    expect(m).toMatch(/data-ctl="panel.keys.sample.retry"[^>]*aria-label="Ask for the sample again \(restarts the sound engine\)"/);
+    expect(m).toMatch(/data-ctl="panel.keys.sample.retry"[^>]*aria-label="Ask for the sample again \(playing carries on\)"/);
     expect(m).toContain('data-ctl="panel.keys.sample.lost"');
   });
 });
