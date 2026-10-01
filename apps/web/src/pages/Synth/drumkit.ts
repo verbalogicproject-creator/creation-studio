@@ -55,7 +55,7 @@ export const drumsChannel = () => ({
   volDb: -3,
 });
 
-export type DrumNote = { id: string; pitch: number; start: number; duration: number; velocity: number; slide: boolean };
+export type DrumNote = { id: string; pitch: number; start: number; duration: number; velocity: number; slide: boolean; accent: boolean };
 
 /**
  * The template's drum pattern for `beats` beats (whole beats): closed hat (pad 3, note 38) on every 16th
@@ -65,7 +65,7 @@ export type DrumNote = { id: string; pitch: number; start: number; duration: num
  */
 export function psyDrumNotes(beats: number): DrumNote[] {
   const out: DrumNote[] = [];
-  const add = (pad: number, start: number, velocity: number) => out.push({ id: `d${out.length + 1}`, pitch: padNote(pad), start, duration: 0.25, velocity, slide: false });
+  const add = (pad: number, start: number, velocity: number) => out.push({ id: `d${out.length + 1}`, pitch: padNote(pad), start, duration: 0.25, velocity, slide: false, accent: velocity >= 1 });
   for (let b = 0; b < Math.floor(beats); b++) {
     add(3, b, 0.8);
     add(3, b + 0.25, 0.8);

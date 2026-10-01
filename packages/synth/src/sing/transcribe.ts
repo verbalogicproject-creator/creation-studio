@@ -99,6 +99,7 @@ export function transcribeSinging(pcm: Float32Array, sampleRate: number, options
       duration: placed[i].duration,
       velocity: typeof velocity === "number" ? clamp(velocity, 0, 1) : Math.round((0.35 + 0.6 * level ** 0.6) * 100) / 100,
       slide: false,
+      accent: false,
     };
     if (takeId) note.sourceSpan = { take: takeId, from: Math.max(0, c.start), to: Math.max(0, c.end) };
     notes.push(note);
