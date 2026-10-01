@@ -112,7 +112,7 @@ export const KICK_LAYOUT: LayoutMap = {
         { param: "clip", label: "Clip", percent: true },
       ],
     },
-    { id: "output", title: "Output", items: [{ param: "level", label: "Level" }] },
+    { id: "output", title: "Output", items: [{ param: "level", label: "Level" }, { param: "accent_gain", label: "Accent" }] },
   ],
 };
 
