@@ -54,3 +54,26 @@ The user said a workflow DSL would "probably help with a constraint I haven't re
 
 **How to test it:** the second project. If the PC migration needs the workflow's state rebuilt by hand, or a second coordinator has to be briefed in prose, the constraint is real. If two workers and one coordinator stay comfortable, it is not yet.
 
+## Working backwards: what would have made the DSL necessary? (2026-10-01)
+
+The user's question: in a future where the DSL exists and had to be built, because the goal was impossible or very expensive without it, what was the goal? The coordinator's answer, a guess from the pattern and not a finding:
+
+**One person running a studio's worth of work that nobody is watching, with the rules guaranteed to hold instead of remembered.**
+
+Today everything passes through two attentions (the coordinator's and the user's). That caps the work at about one project and two workers. Prose cannot lift the cap, because prose only works while someone reads it and remembers it.
+
+Three things a language would give that prose cannot:
+
+1. **Checking a workflow before it runs.** What `validate.ts` does for a song (a cycle is refused before any sound plays), done for work: "two workers own the same file", "this merges with no check in between", "this path spends with no click from the user" are refused before a token is spent.
+2. **Surviving the loss of anyone, including the coordinator.** A workflow that runs for weeks across crashes, model changes and a machine move resumes from the document, not from someone's memory. State was rebuilt by hand several times this week; at ten workers that stops being possible.
+3. **Routing the human's attention as a scarce part.** In this project the user is a component with typed ports: ears, taste, the spend click; everything else is closed to them on purpose. A language that knows which decisions need a human, which human, and when it is safe to ask could let one person hold several projects, because it brings them only what needs them.
+
+**A side effect (third knowledge):** a workflow that is a document is a preset. A proven way of working could be applied to a new project in one step, changed by one connection and measured, shared or sold.
+
+**Cautions:**
+
+- Points 1 and 2 partly exist already (workflow engines and agent frameworks do resumable, checkable pipelines). A DSL that is only that would be a rebuild.
+- Point 3 is the one the coordinator has not seen done well. That is weak evidence: no research was done. It is unproven.
+
+**The test:** a second project running beside this one. If the user's attention becomes the bottleneck, the constraint is real.
+
