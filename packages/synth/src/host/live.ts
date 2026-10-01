@@ -193,6 +193,16 @@ export class LivePlayer {
     if (s && changes.length) s.core.push(changes.map((e) => ({ frame: s.frame, key: e.key, param: e.param, value: e.value })));
   }
 
+  /** A knob slot that belongs to the armed channel, bound after arming. */
+  bind(b: { slot: number; key: string; param: string }): void {
+    const s = this.main;
+    if (!s || s.binds.some((x) => x.slot === b.slot)) return;
+    s.binds.push(b);
+    const seq = Atomics.load(this.v.paramSeq, b.slot);
+    s.seen[b.slot] = seq;
+    if (seq !== 0) s.core.push([{ frame: s.frame, key: b.key, param: b.param, value: this.v.params[b.slot]!, rampFrames: 0 }]);
+  }
+
   /** Preview one note of a temporary instrument (a Sound being auditioned), without touching the armed channel. Replaces a running audition. */
   startAudition(p: LiveAudition): void {
     const slot = this.build(p), sr = this.sampleRate;
@@ -209,6 +219,7 @@ export class LivePlayer {
     else if (msg.type === "disarm") this.disarm();
     else if (msg.type === "values") this.values(msg.changes as { key: string; param: string; value: number }[]);
     else if (msg.type === "audition") this.startAudition(msg.audition as LiveAudition);
+    else if (msg.type === "bind") this.bind(msg.bind as { slot: number; key: string; param: string });
   }
 
   private apply(s: Slot, e: Entry) {
