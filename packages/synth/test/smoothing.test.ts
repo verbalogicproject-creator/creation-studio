@@ -63,12 +63,10 @@ type Case = {
 };
 
 const CASES: Case[] = [
-  { name: "PsyBass Moog level", type: "psybass-moog", note: 31, target: "i", param: "level", base: { cutoff: 40, env_amount: 0, reso: 0, sustain: 1, level: -6 }, to: -30, low: -30, high: -6, at: 3000, peakSearch: 1200 },
-  { name: "PsyBass Moog cutoff", type: "psybass-moog", note: 31, target: "i", param: "cutoff", base: { cutoff: 300, env_amount: 0, reso: 0.35, sustain: 1 }, to: 3000, low: 300, high: 1500, at: 3000, scan: true },
   { name: "PsyBass v2 level", type: "psybass", note: 31, target: "i", param: "level", base: { cutoff: 40, env_amount: 0, reso: 0, sustain: 1, level: -6 }, to: -30, low: -30, high: -6, at: 3000, peakSearch: 1200 },
   { name: "PsyBass v2 cutoff", type: "psybass", note: 31, target: "i", param: "cutoff", base: { cutoff: 300, env_amount: 0, reso: 0.35, sustain: 1 }, to: 3000, low: 300, high: 1500, at: 3000, scan: true },
   { name: "Kick level", type: "kick", note: 36, target: "i", param: "level", base: { decay: 2, level: -3 }, to: -30, low: -30, high: -3, at: 6000, peakSearch: 900 },
-  { name: "Zita wet", type: "psybass-moog", note: 31, target: "fx", param: "wet", base: { cutoff: 40, env_amount: 0, reso: 0, sustain: 1 }, effect: { type: "zita", params: { wet: 0.25 } }, to: 1, low: 0, high: 1, at: 12000, peakSearch: 1200 },
+  { name: "Zita wet", type: "psybass", note: 31, target: "fx", param: "wet", base: { cutoff: 40, env_amount: 0, reso: 0, sustain: 1 }, effect: { type: "zita", params: { wet: 0.25 } }, to: 1, low: 0, high: 1, at: 12000, peakSearch: 1200 },
 ];
 
 /** The frame of the loudest sample of `x` in [from, from + span): the step lands on a peak, where an unsmoothed change jumps the most. */
@@ -121,10 +119,6 @@ describe("envelope settings can move while a note sounds", () => {
   // The envelopes integrate, so a changed decay, sustain or release changes the slope, never the level.
   const bass = { cutoff: 40, env_amount: 0, reso: 0 };
   const cases: { name: string; type: string; note: number; base: Record<string, number>; param: string; to: number; at: number; off: number }[] = [
-    { name: "PsyBass Moog sustain, during the sustain", type: "psybass-moog", note: 31, base: { ...bass, decay: 0.05, sustain: 0.2 }, param: "sustain", to: 0.9, at: 6000, off: 40000 },
-    { name: "PsyBass Moog decay, during the decay", type: "psybass-moog", note: 31, base: { ...bass, decay: 1, sustain: 0.1 }, param: "decay", to: 0.05, at: 3000, off: 40000 },
-    { name: "PsyBass Moog attack, after the attack", type: "psybass-moog", note: 31, base: { ...bass, sustain: 1 }, param: "attack", to: 0.5, at: 3000, off: 40000 },
-    { name: "PsyBass Moog release, during the release", type: "psybass-moog", note: 31, base: { ...bass, sustain: 1, release: 0.05 }, param: "release", to: 2, at: 3300, off: 3000 },
     { name: "PsyBass v2 sustain, during the sustain", type: "psybass", note: 31, base: { ...bass, decay: 0.05, sustain: 0.2 }, param: "sustain", to: 0.9, at: 6000, off: 40000 },
     { name: "Kick decay (the user's slider)", type: "kick", note: 36, base: { decay: 0.3 }, param: "decay", to: 2, at: 4000, off: 40000 },
     { name: "Kick pitch_decay", type: "kick", note: 36, base: { decay: 2, pitch_decay: 0.04 }, param: "pitch_decay", to: 0.3, at: 3000, off: 40000 },
@@ -143,7 +137,7 @@ describe("envelope settings can move while a note sounds", () => {
 });
 
 describe("notes start on their exact frame, with the parameters they should have", () => {
-  for (const [type, note] of [["psybass-moog", 31], ["psybass", 31], ["kick", 36]] as const) {
+  for (const [type, note] of [["psybass", 31], ["kick", 36]] as const) {
     it(`${type}: silent before the note-on, sounding at it (frame 1000 is not on a block boundary)`, () => {
       const out = run({ type, params: { sustain: 1 } }, [{ frame: 1000, key: "i", midi: [0x90, note, 100] }], 4000);
       for (let k = 0; k < 1000; k++) expect(out[k]).toBe(0);
@@ -179,8 +173,8 @@ describe("the reverb does not fade in when a render starts", () => {
   it("Zita: the first samples of a loud input come out at their full level", () => {
     // A bass note straight into the reverb with wet 0: the output must be the dry note at the level
     // knob's value from the very first frames, not ramping up from zero.
-    const dry = run({ type: "psybass-moog", params: { cutoff: 40, env_amount: 0, sustain: 1 } }, [{ frame: 0, key: "i", midi: [0x90, 31, 100] }], 3000);
-    const wet = run({ type: "psybass-moog", params: { cutoff: 40, env_amount: 0, sustain: 1 }, effect: { type: "zita", params: { wet: 0, level: 0 } } }, [{ frame: 0, key: "i", midi: [0x90, 31, 100] }], 3000);
+    const dry = run({ type: "psybass", params: { cutoff: 40, env_amount: 0, sustain: 1 } }, [{ frame: 0, key: "i", midi: [0x90, 31, 100] }], 3000);
+    const wet = run({ type: "psybass", params: { cutoff: 40, env_amount: 0, sustain: 1 }, effect: { type: "zita", params: { wet: 0, level: 0 } } }, [{ frame: 0, key: "i", midi: [0x90, 31, 100] }], 3000);
     for (let k = 0; k < 3000; k++) expect(wet[k]).toBeCloseTo(dry[k]!, 6);
   });
 });

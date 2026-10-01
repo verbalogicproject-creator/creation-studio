@@ -177,10 +177,29 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
 
 export class CompileError extends Error {}
 
+/**
+ * Module ids that were removed and are played by another module, so a saved song that names them still loads. `psybass-moog` (the
+ * Moog-ladder bass, removed for its filter's licence) plays as `psybass`: same parameter names and addresses; the filter sounds
+ * different (the TPT cascade, not the ladder), so a song's levels and resonance may want a touch-up.
+ */
+export const MODULE_ALIASES: Record<string, string> = { "psybass-moog": "psybass" };
+export const canonicalModuleId = (id: string): string => MODULE_ALIASES[id] ?? id;
+
+type PatchOf = { nodes: { module: { id: string } }[] };
+const withModules = <P extends PatchOf | undefined>(p: P): P => (p && p.nodes.some((n) => n.module.id in MODULE_ALIASES) ? ({ ...p, nodes: p.nodes.map((n) => (n.module.id in MODULE_ALIASES ? { ...n, module: { ...n.module, id: canonicalModuleId(n.module.id) } } : n)) } as P) : p);
+
+/** The song with every removed module id replaced by its stand-in (the same object when none is named). */
+export function canonicalModules(song: Song): Song {
+  const used = [...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes];
+  if (!used.some((n) => n.module.id in MODULE_ALIASES)) return song;
+  return { ...song, channels: song.channels.map((c) => ({ ...c, instrument: withModules(c.instrument), inserts: withModules(c.inserts) })), buses: song.buses.map((b) => ({ ...b, inserts: withModules(b.inserts) })), master: { ...song.master, inserts: withModules(song.master.inserts) } };
+}
+
 type Chain = { units: Unit[]; latency: number; out: number };
 
-export function compileSong(song: Song, modules: Map<string, ModuleInfo>, opts: { quality?: "eco" | "hq" } = {}): Compiled {
+export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts: { quality?: "eco" | "hq" } = {}): Compiled {
   void opts;
+  const song = canonicalModules(input);
   let buffers = 0;
   const buf = () => buffers++;
   const types = new Set<string>();

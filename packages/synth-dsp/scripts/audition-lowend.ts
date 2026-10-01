@@ -158,7 +158,7 @@ const tail = defaultTail!;
 const L: string[] = [];
 L.push(`# Kick/bass low-end fixture, ${date}`, "");
 L.push(`Files (mono, 24-bit, 48 kHz, ${BARS} bars at 145 BPM): \`${outDir}/\` : kick.wav, bass.wav, sum.wav, bass-ducked.wav, sum-ducked.wav, and PNGs of bar 2 of the sum (${pics.join(", ")}).`);
-L.push("", `Kick module defaults (decay 0.32 s), PsyBass (Moog) defaults on G1 (49 Hz), roll pattern (bass on 16ths 2-4 of each beat). Duck: ${DUCK.depthDb} dB, ${DUCK.attackMs} ms attack, ${DUCK.releaseMs} ms release, from the kick note times, applied to the bass. Notes are placed on 128-frame blocks (at most 2.7 ms early); the duck uses the same times.`, "");
+L.push("", `Kick module defaults (decay 0.32 s), PsyBass defaults on G1 (49 Hz), roll pattern (bass on 16ths 2-4 of each beat). Duck: ${DUCK.depthDb} dB, ${DUCK.attackMs} ms attack, ${DUCK.releaseMs} ms release, from the kick note times, applied to the bass. Notes are placed on 128-frame blocks (at most 2.7 ms early); the duck uses the same times.`, "");
 L.push("## Peaks (mono sum)", "", "| file | peak | dBFS |", "|---|---|---|", ...peaks, "");
 L.push("## 30-120 Hz energy over time", "", "RMS in dBFS per 16th slot of the beat, averaged over 16 beats.", "", "| 16th | kick | bass | sum | sum ducked |", "|---|---|---|---|---|", ...slotRows, "");
 L.push(`Highest 10 ms peak of 30-120 Hz energy over the whole render: sum ${fmt(shortMax(bands.sum))} dB, ducked sum ${fmt(shortMax(bands.ducked))} dB.`, "");

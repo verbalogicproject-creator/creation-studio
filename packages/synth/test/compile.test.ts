@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { compileSong, CompileError, EngineCore, paramsDropped, psyPattern, Song, songEvents, structureKey, valueChanges, type ModuleInfo, type SongInput } from "../src/index.ts";
+import { canonicalModuleId, canonicalModules, compileSong, CompileError, EngineCore, paramsDropped, psyPattern, Song, songEvents, structureKey, valueChanges, type ModuleInfo, type SongInput } from "../src/index.ts";
 import { installedModules, loadModules } from "../src/node/index.ts";
 
 const SR = 48000;
@@ -161,5 +161,25 @@ describe("structure key and value changes", () => {
     expect(changes).toContainEqual({ key: "kick/send/verb", param: "gainDb", value: -12 });
     expect(changes).toContainEqual({ key: "kick/strip", param: "mute", value: 1 });
     expect(structureKey(send(0))).toBe(structureKey(send(-6, true)));
+  });
+});
+
+describe("a removed module id (psybass-moog) still loads, as psybass (A11)", () => {
+  it("compiles to the psybass module with the parameters it had; a song without removed ids is returned as it is", () => {
+    const old = Song.parse({
+      schemaVersion: 1, id: "old", title: "Old", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 145 }],
+      channels: [{ id: "bass", name: "Bass", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "psybass-moog", version: "0.1.0" }, state: { params: { cutoff: 220, reso: 0.4 } } }] } }],
+      patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: { bass: [{ id: "n", pitch: 31, start: 0, duration: 1, velocity: 1 }] } }],
+      lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 4 }] }],
+    });
+    const c = compileSong(old, installedModules());
+    expect(c.types).toEqual(["psybass"]);
+    expect(c.program.units.find((u) => u.kind === "instrument")).toMatchObject({ key: "bass/inst", type: "psybass" });
+    expect(c.program.params!["bass/inst"]).toMatchObject({ cutoff: 220, reso: 0.4 });
+    expect(canonicalModuleId("psybass-moog")).toBe("psybass");
+    expect(canonicalModules(old)).not.toBe(old);
+    expect(canonicalModules(song())).toEqual(song());
+    const s = song();
+    expect(canonicalModules(s)).toBe(s);
   });
 });

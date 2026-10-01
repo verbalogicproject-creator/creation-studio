@@ -1,6 +1,6 @@
 // Shared audio helpers for the narration tools: WAV header checks, PCM wrapping and
-// MP3 encoding (pure JS, since native encoders don't run from the SD card).
-import { Mp3Encoder } from "@breezystack/lamejs";
+// MP3 encoding (the ffmpeg binary in a separate process: libmp3lame is LGPL, so it stays out of our code and our dependencies).
+import { execFileSync } from "node:child_process";
 
 // Format of a WAV buffer, or null if it isn't one.
 export function wavInfo(buf) {
@@ -32,15 +32,16 @@ export function wrapPcm(pcm, rate) {
   return Buffer.concat([h, pcm]);
 }
 
-// 16-bit mono PCM WAV to MP3 at the WAV's own sample rate. Throws on any other format.
+// 16-bit mono PCM WAV to MP3 at the WAV's own sample rate, constant `kbps`, mono, no ID3 or Xing header (bare frames, as before).
+// Throws on any other format, or if ffmpeg fails.
 export function wavToMp3(buf, name = "clip", kbps = 96) {
   const w = wavInfo(buf);
   if (!w || w.format !== 1 || w.channels !== 1 || w.bits !== 16) throw new Error(`${name}: want 16-bit mono PCM WAV, got ${JSON.stringify(w)}`);
-  const pcm = new Int16Array(w.dataBytes / 2);
-  for (let i = 0; i < pcm.length; i++) pcm[i] = buf.readInt16LE(w.dataOffset + i * 2);
-  const enc = new Mp3Encoder(1, w.rate, kbps);
-  const parts = [];
-  for (let i = 0; i < pcm.length; i += 1152) parts.push(enc.encodeBuffer(pcm.subarray(i, i + 1152)));
-  parts.push(enc.flush());
-  return { mp3: Buffer.concat(parts.map((p) => Buffer.from(p.buffer, p.byteOffset, p.length))), rate: w.rate, seconds: w.seconds };
+  let mp3;
+  try {
+    mp3 = execFileSync("ffmpeg", ["-v", "error", "-f", "wav", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", `${kbps}k`, "-ac", "1", "-ar", String(w.rate), "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "pipe:1"], { input: buf, maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] });
+  } catch (e) {
+    throw new Error(`${name}: ffmpeg could not encode the MP3: ${String(e.stderr || e.message).trim().slice(0, 200)}`);
+  }
+  return { mp3: Buffer.from(mp3), rate: w.rate, seconds: w.seconds };
 }

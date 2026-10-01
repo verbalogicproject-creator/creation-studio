@@ -240,16 +240,6 @@ export function moduleLicence(dsp: string, libs: Map<string, string>, derived: D
  */
 export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[] }> = {
   kick: { derived: [], notes: [] },
-  "psybass-moog": {
-    derived: [
-      { fn: "os.pulsetrainN", file: "oscillators.lib", note: "square(freq) in psybass-moog.dsp is os.square = pulsetrainN(2, freq, 0.5) with sawN's x*x replaced by sq(x)" },
-      { fn: "fi.tf2snp", file: "filters.lib", note: "tf2snp in psybass-moog.dsp is written out with csq = sq(c)" },
-      { fn: "ve.moog_vcf_2bn", file: "vaeffects.lib", note: "moogVcf in psybass-moog.dsp is ve.moog_vcf_2bn with sq(k) for k^2" },
-    ],
-    notes: [
-      "fi.tf2snp has no licence declaration. filters.lib says \"Each function in this library has its own license. Licenses are declared before each function\", and tf2snp (line 1960) has none, though its neighbours tf2s and tf2np are declared STK-4.3. It is recorded unknown, which makes this module unknown, until the Moog ladder is dropped (the shipped psybass, v2 from task A3a, is on the TPT filter and does not use it) or the licence is confirmed upstream.",
-    ],
-  },
   psybass: {
     derived: [{ fn: "os.pulsetrainN", file: "oscillators.lib", note: "pulse(freq, pw) in psybass.dsp is os.pulsetrainN(2, freq, pw) with sawN's x*x replaced by sq(x), divided by the pulse's peak so its level does not change with the width" }],
     notes: [],
@@ -259,6 +249,10 @@ export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[
       { fn: "os.pulsetrainN", file: "oscillators.lib", note: "the saw and pulse in litesynth.dsp are os.sawtooth / os.pulsetrainN(2, freq, pw) with sawN's x*x replaced by sq(x), copied from psybass.dsp; the pulse is divided by its peak (pnorm). The triangle and the sines are closed forms of our own." },
     ],
     notes: ["The copied blocks (glide, sq, the slide, ahdsrI, resoComp, the TPT stage) are our own code from psybass.dsp; the saw and pulse carry the licence of the library functions they were written out from (STK-4.3)."],
+  },
+  room: {
+    derived: [],
+    notes: ["Room is our own feedback delay network: no re.* function. It uses only primitives and library helpers (fi.allpass_comb, fi.tf1, ba.take, ba.tau2pole, ba.db2linear, ro.hadamard, si.bus, ma.*), each reported under its declared licence by the scan."],
   },
   zita: {
     derived: [],
