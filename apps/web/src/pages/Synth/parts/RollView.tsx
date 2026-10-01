@@ -11,6 +11,8 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { auditionNote, positionBeat, useAudio } from "../audio.ts";
 import { useArm } from "./LiveLamp.tsx";
 import { createCommitDelay } from "../commitdelay.ts";
+import { ContextSheet } from "../controls/ContextSheet.tsx";
+import { noteMenu } from "../contextmenus.ts";
 import { createLongPress, type LongPress } from "../controls/longpress.ts";
 import { IconBack } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
@@ -18,9 +20,9 @@ import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { capOf } from "../params.ts";
 import {
-  ARP_PATTERNS, CHORDS, GRIDS, LENGTH_PRESETS_BARS, LENGTH_CELLS, MAX_INVERSION, TICK, arpNotes, barsOf, beatsPerBar, chordNotes, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes,
+  ARP_PATTERNS, CHORDS, GRIDS, LENGTH_PRESETS_BARS, MAX_INVERSION, TICK, arpNotes, barsOf, beatsPerBar, chordNotes, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes,
   gridBeats, initialView, kickMarks, lengthCommands, makeUniqueCommand, mergeCommand, midiPattern, midiPatterns, midiVelocity, moveNotes, newPatternCommands, notesOf, nudgePitch, panView, pasteClip, patternBeatAt, pinchView, pitchName, pruneSelection,
-  feelDefault, quantizeCommand, resizeNotes, rollChannels, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setVelocity, splitCommands, stepOf, tonicClass, toggleFlag, transposeCommand, usesOf, velocityAt, zoomView,
+  defaultDrawCells, feelDefault, lengthLabel, quantizeCommand, resizeNotes, rollChannels, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setVelocity, splitCommands, stepLength, stepOf, tonicClass, toggleFlag, toggleId, transposeCommand, usesOf, velocityAt, zoomView,
   type GridId, type NoteRef, type Pt, type View,
 } from "../roll.ts";
 import { createGesture, type GestureContext, type Tool } from "../rollgesture.ts";
@@ -192,23 +194,27 @@ export function RollView({ onLeave }: RollViewProps) {
   const commitNotes = (label: string, before: Note[], after: Note[]) => {
     if (ref !== undefined) edit(label, diffCommands(ref, before, after));
   };
+  /** How long a note a tap places: the last note touched on this track sets it, else Short when the pattern holds notes that short, else two cells. */
+  const drawCells = (channelId === undefined ? undefined : mem.lengthBy[channelId]) ?? defaultDrawCells(notes, grid);
+  const setDrawCells = (cells: number) => channelId !== undefined && setRoll({ lengthBy: { ...mem.lengthBy, [channelId]: cells } });
   const hear = (pitch: number, velocity: number, beats: number, accent = false) => {
     if (channelId !== undefined) void auditionNote(channelId, pitch, midiVelocity(velocity), holdMs(beats, bpm), accent);
   };
 
   const stampFn = (): GestureContext["stamp"] => {
     if (mem.tool !== "draw" || mem.stamp === "off") return undefined;
-    const length = mem.lengthCells * grid;
+    const length = drawCells * grid;
     if (mem.stamp === "chord") return (start, pitch) => chordNotes(chordPitches(pitch, mem.chord, mem.inversion), start, length);
     const rate = gridBeats(mem.arpRate);
     return (start, pitch) => arpNotes(chordPitches(pitch, mem.chord, mem.inversion), mem.arp, rate, mem.arpCells * rate, start);
   };
   const feelOn = channelId !== undefined && (mem.feel[channelId] ?? feelDefault(song, channelId));
-  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8, feel303: feelOn };
+  const [noteTarget, setNoteTarget] = useState<{ id: string; ids: string[]; selection: string[] } | undefined>(undefined);
+  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: drawCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8, feel303: feelOn };
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
-  const latest = useRef({ commitNotes, hear });
-  latest.current = { commitNotes, hear };
+  const latest = useRef({ commitNotes, hear, setDrawCells, grid });
+  latest.current = { commitNotes, hear, setDrawCells, grid };
 
   const gesture = useMemo(
     () =>
@@ -218,6 +224,8 @@ export function RollView({ onLeave }: RollViewProps) {
           draft: setDraft,
           select: (ids) => setRoll({ selected: ids }),
           box: setBox,
+          menu: (t) => setNoteTarget(t),
+          touched: (n) => latest.current.setDrawCells(n.duration / latest.current.grid),
           commit: (label, before, after) => latest.current.commitNotes(label, before, after),
           sound: (pitch, velocity, beats, accent) => latest.current.hear(pitch, velocity, beats, accent),
         },
@@ -504,7 +512,7 @@ export function RollView({ onLeave }: RollViewProps) {
       <div className="cs-roll__tools" role="toolbar" aria-label="Tools">
         <div className="cs-seg" role="group" aria-label="Tool">
           {TOOLS.map((t) => (
-            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={`${t.label} tool`} onClick={() => setRoll({ tool: t.id })} />
+            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={t.id === "erase" ? "Erase tool: tap or swipe over notes to remove them" : `${t.label} tool (double tap a note to delete it)`} onClick={() => setRoll({ tool: t.id })} />
           ))}
         </div>
         <label className="cs-roll__pick cs-roll__pick--grid">
@@ -522,9 +530,9 @@ export function RollView({ onLeave }: RollViewProps) {
       </div>
 
       <div className="cs-roll__opts" role="toolbar" aria-label="Options">
-        <Nudge ctl="roll.length" label="Note length" disabled={false} onMinus={() => setRoll({ lengthCells: LENGTH_CELLS[Math.max(0, LENGTH_CELLS.indexOf(mem.lengthCells) - 1)] ?? 1 })} onPlus={() => setRoll({ lengthCells: LENGTH_CELLS[Math.min(LENGTH_CELLS.length - 1, LENGTH_CELLS.indexOf(mem.lengthCells) + 1)] ?? 2 })}>
-          <span className="cs-roll__readout" data-ctl="roll.length.value" role="status">
-            {mem.lengthCells} × {gridLabel}
+        <Nudge ctl="roll.length" label="Note length" disabled={false} onMinus={() => setDrawCells(stepLength(drawCells, -1))} onPlus={() => setDrawCells(stepLength(drawCells, 1))}>
+          <span className="cs-roll__readout" data-ctl="roll.length.value" role="status" title={feelOn ? "The 303 feel is on: drawn notes get its short gate (unless tied) whatever this says" : "The last note you touch sets this"}>
+            {lengthLabel(drawCells, gridLabel, grid)}
           </span>
         </Nudge>
         <Key ctl="roll.lock" toggle on={mem.lock} label="Lock" ariaLabel="Lock taps to the scale" disabled={classes === undefined} title={classes === undefined ? "Set the song's key in Pattern first" : undefined} onClick={() => setRoll({ lock: !mem.lock })} />
@@ -638,6 +646,29 @@ export function RollView({ onLeave }: RollViewProps) {
         }}
       />
       <StampSheet open={sheet === "stamp"} onClose={() => setSheet(undefined)} />
+      <ContextSheet
+        open={noteTarget !== undefined}
+        onClose={() => setNoteTarget(undefined)}
+        ctl="roll.note.menu"
+        title={<Tape size="m">{noteTarget !== undefined && noteTarget.ids.length > 1 ? `${noteTarget.ids.length} notes` : "Note"}</Tape>}
+        subtitle={noteTarget === undefined ? undefined : notes.find((n) => n.id === noteTarget.id) === undefined ? undefined : pitchName(notes.find((n) => n.id === noteTarget.id)!.pitch)}
+        items={
+          noteTarget === undefined
+            ? []
+            : noteMenu({
+                notes,
+                ids: noteTarget.ids,
+                id: noteTarget.id,
+                selection: noteTarget.selection,
+                onFlag: (f) => commitNotes(f === "slide" ? "Slide" : "Accent", notes, toggleFlag(notes, noteTarget.ids, f)),
+                onDelete: () => {
+                  commitNotes(noteTarget.ids.length > 1 ? "Delete notes" : "Delete note", notes, deleteNotes(notes, noteTarget.ids));
+                  setRoll({ selected: noteTarget.selection.filter((id) => !noteTarget.ids.includes(id)) });
+                },
+                onToggleSelect: () => setRoll({ selected: toggleId(noteTarget.selection, noteTarget.id) }),
+              })
+        }
+      />
     </section>
   );
 }
@@ -687,7 +718,7 @@ export function Inspector(p: InspectorProps) {
     <section className="cs-roll__insp" aria-label="Selected notes" data-ctl="roll.inspector">
       {summary === undefined ? (
         <p className="cs-fx__none" data-ctl="roll.hint">
-          Tap the grid to place a note, drag to set its length. Two fingers scroll and zoom. Select picks notes to move, resize or change below.
+          Tap the grid to place a note, drag to set its length; double tap a note to delete it. Drag a note to move it, up or down for pitch. Two fingers scroll and zoom. Hold a note for its menu.
         </p>
       ) : (
         <p className="cs-roll__summary" role="status" data-ctl="roll.summary">
@@ -796,7 +827,7 @@ export function PatternContent({ song, patternId, notes, selection, grid, streng
         <h3 className="cs-fx__h">303 feel</h3>
         <Key ctl="roll.feel303" toggle on={feel} label="303 feel" ariaLabel="303 feel for this track: drawn notes get a short fixed gate" onClick={() => onFeel(!feel)} />
         <p className="cs-fx__none" data-ctl="roll.feel303.help">
-          A drawn note is half a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied). It starts on for an Acid track. Notes already in the pattern are not changed. For this track only, and not saved with the song.
+          A drawn note is half a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied): it overrides the note length key. With it off, a drawn note has the length the key shows (or that of the last note you touched). It starts on for an Acid track. Notes already in the pattern are not changed. For this track only, and not saved with the song.
         </p>
 
         <h3 className="cs-fx__h">Transpose</h3>

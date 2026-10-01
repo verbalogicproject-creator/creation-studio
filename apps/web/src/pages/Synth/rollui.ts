@@ -14,8 +14,11 @@ export type RollMemory = {
   channel: string | undefined;
   tool: Tool;
   grid: GridId;
-  /** The length a tap places, in cells of the grid. */
-  lengthCells: number;
+  /**
+   * The length a tap places, in cells of the grid, per track (a count may be a fraction: a half, or Short). A track not listed has `defaultDrawCells`. The last note
+   * touched sets it (as in FL Studio). Page-side roll memory.
+   */
+  lengthBy: Record<string, number>;
   snap: boolean;
   fine: boolean;
   /** Taps land only on scale notes. */
@@ -46,7 +49,7 @@ export const ROLL_DEFAULTS: RollMemory = {
   channel: undefined,
   tool: "draw",
   grid: "1/16",
-  lengthCells: 2,
+  lengthBy: {},
   snap: true,
   fine: false,
   lock: false,

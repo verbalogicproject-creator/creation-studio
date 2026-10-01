@@ -6,7 +6,7 @@
 //   - letting go turns the difference into commands (`diffCommands`): ONE envelope per gesture, `update_notes` for what changed, `add` and `remove` for the rest;
 //   - the domain commands that already exist (`quantize_notes`, `transpose_pattern`, `split_note`, `merge_notes`, `make_unique`) are used as they are.
 // Time is in beats (a quarter note), on the song's 1/960 grid; every grid here is an exact number of ticks.
-import { noteName, snapBeat, type Command, type Note, type Song } from "@creation-studio/synth";
+import { noteName, psyPattern, snapBeat, type Command, type Note, type Song } from "@creation-studio/synth";
 
 export type NoteRef = { pattern: string; channel: string };
 export const collOf = (r: NoteRef): string => `patterns/${r.pattern}/notes/${r.channel}`;
@@ -90,8 +90,35 @@ export const floorTo = (beat: number, grid: number, mode: SnapMode): number => {
   return Math.max(0, snapBeat(Math.floor(beat / step + 1e-9) * step));
 };
 
-/** The lengths a new note can have, in grid cells (1, 2, 4... of the current grid) and a bar. */
-export const LENGTH_CELLS: readonly number[] = [1, 2, 3, 4, 6, 8, 12, 16];
+/**
+ * "Short": the gate of the starter pattern's notes, as a share of a grid step. It is READ from the generator that makes the starter bass (the first note's length
+ * over a 1/16), not typed in here, and it is a share, so a Short note follows the grid: 0.6 of a 1/16 is 0.15 beat, 0.6 of a 1/8 is 0.3.
+ */
+export const SHORT_SHARE: number = Math.round((psyPattern({ idPrefix: "p", bars: 1 }).bass[0]!.duration / 0.25) * 1000) / 1000;
+
+/** The lengths a drawn note can have, in grid cells, smallest first: a half cell, Short (the starter's gate), then whole cells up to a bar's worth. */
+export const LENGTH_CELLS: readonly number[] = [0.5, SHORT_SHARE, 1, 2, 3, 4, 6, 8, 12, 16];
+
+/** The next length up (1) or down (-1) from a length that may not be on the list (a touched note's): the nearest listed value beyond it, or the end of the list. */
+export function stepLength(cells: number, dir: 1 | -1): number {
+  const eps = 1e-6;
+  if (dir > 0) return LENGTH_CELLS.find((c) => c > cells + eps) ?? LENGTH_CELLS[LENGTH_CELLS.length - 1]!;
+  return [...LENGTH_CELLS].reverse().find((c) => c < cells - eps) ?? LENGTH_CELLS[0]!;
+}
+
+/** The read-out of a draw length: "Short", "½ × 1/16", "2 × 1/16", or beats when it is none of those (a touched note's own length). */
+export function lengthLabel(cells: number, gridLabel: string, gridBeats: number): string {
+  const eps = 1e-6;
+  if (Math.abs(cells - SHORT_SHARE) < eps) return "Short";
+  if (Math.abs(cells - 0.5) < eps) return `½ × ${gridLabel}`;
+  if (LENGTH_CELLS.some((c) => Math.abs(c - cells) < eps)) return `${cells} × ${gridLabel}`;
+  return `${Math.round(cells * gridBeats * 1000) / 1000} beats`;
+}
+
+/** The length a track's roll starts with: Short when its pattern already holds notes of that length (the starter bass does), else two cells as before. */
+export function defaultDrawCells(notes: readonly Pick<Note, "duration">[], gridBeats: number): number {
+  return notes.some((n) => Math.abs(n.duration - SHORT_SHARE * gridBeats) < 2 * TICK) ? SHORT_SHARE : 2;
+}
 
 // ---------- scales ----------
 
@@ -220,15 +247,19 @@ export function noteRect(n: Pick<Note, "pitch" | "start" | "duration">, v: View,
 
 export type NoteHit = { id: string; part: "body" | "end" | "start" };
 
+/** A note narrower than this has no grips: any drag on it moves it (resize it with the length keys, the inspector, or after zooming in). */
+export const GRIP_MIN_WIDTH = 44;
+
 /**
- * The note under a point, the last-drawn one first. A grip is the end (or start) of a note: `grip` px wide, but never more than a third of the note, so a
- * short note can still be grabbed by its body.
+ * The note under a point, the last-drawn one first. The grips are the end (and, on a wide note, the start) of a note: `grip` px wide, but never more than a third
+ * of the note. A note narrower than GRIP_MIN_WIDTH (a 1/16 note at the default zoom is about 22 px) has no grips at all: its whole body moves it.
  */
 export function hitNote(notes: readonly Note[], v: View, map: RowMap, p: Pt, grip = 22): NoteHit | undefined {
   for (let i = notes.length - 1; i >= 0; i--) {
     const n = notes[i]!;
     const r = noteRect(n, v, map);
     if (r === undefined || p.x < r.x || p.x > r.x + r.w || p.y < r.y - NOTE_INSET || p.y > r.y + r.h + NOTE_INSET) continue;
+    if (r.w < GRIP_MIN_WIDTH) return { id: n.id, part: "body" };
     const g = Math.min(grip, r.w / 3);
     return { id: n.id, part: p.x >= r.x + r.w - g ? "end" : p.x <= r.x + g && r.w >= grip * 2 ? "start" : "body" };
   }
