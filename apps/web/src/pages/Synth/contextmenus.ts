@@ -151,7 +151,7 @@ export function padMenu(o: { channelId: string; pad: number; muted: boolean; cho
     { id: "choke0", label: "Choke: none", pressed: o.chokeValue === 0, onSelect: setChoke(0) },
     { id: "choke1", label: "Choke: group A", hint: "Pads in the same group cut each other", pressed: o.chokeValue === 1, onSelect: setChoke(1) },
     { id: "choke2", label: "Choke: group B", pressed: o.chokeValue === 2, onSelect: setChoke(2) },
-    { id: "mute", label: o.muted ? "Unmute" : "Mute", hint: "For listening only: not saved in the song", pressed: o.muted, onSelect: o.onMute },
+    { id: "mute", label: o.muted ? "Unmute" : "Mute", hint: "Silences the pad; saved with the song", pressed: o.muted, onSelect: o.onMute },
     {
       id: "copy",
       label: "Copy to pad",

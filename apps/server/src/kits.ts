@@ -15,7 +15,7 @@ const userDir = () => path.join(dataDir, "kits");
 
 const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, "That is not a kit id.");
 const KIT = /^kit:([\w.-]+)\/([\w.-]+)$/;
-const PAD_PARAMS = ["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke"] as const;
+const PAD_PARAMS = ["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke", "mute"] as const;
 
 const PadIn = z.object({
   pad: z.number().int().min(1).max(8),

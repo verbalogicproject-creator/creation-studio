@@ -152,7 +152,7 @@ describe("the pad menu", () => {
     expect(padsOf(store.getState().song, "drums")[2]!.name).toBe("Closed hat");
     expect(copyPadCommand(t, "drums", 3, 3)).toBeUndefined();
     expect(copyPadCommand(t, "drums", 3, 9)).toBeUndefined();
-    expect(PAD_PARAM_NAMES).toHaveLength(9);
+    expect(PAD_PARAM_NAMES).toHaveLength(10);
   });
   it("Clear pad empties it (one command, undoable); an empty pad has nothing to copy, clear or process, with the reason in words", () => {
     const store = fresh();

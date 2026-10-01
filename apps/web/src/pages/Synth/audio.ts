@@ -19,7 +19,6 @@ import { create } from "zustand";
 import { LIVE_NO_INSTRUMENT, LIVE_NOTICE, armNext, liveFailed, playNote } from "./arming.ts";
 import type { AuditionCall } from "./audition.ts";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
-import { useDrums } from "./drumkit.ts";
 import { bayParamTargets } from "./bay.ts";
 import { resolveSampleWav } from "./samples.ts";
 import type { MeterSource } from "./meters.ts";
@@ -70,7 +69,6 @@ let touching = 0;
 let generation = 0;
 let unsubscribe: (() => void) | undefined;
 let unsubscribeMonitor: (() => void) | undefined;
-let unsubscribeDrums: (() => void) | undefined;
 let monoNode: GainNode | undefined;
 /** Meter ids the transport gave for watched units (`transport.watch`), by unit key: one watch per unit, kept until the session ends. */
 const watched = new Map<string, number>();
@@ -250,10 +248,6 @@ export async function startAudio(): Promise<boolean> {
     unsubscribe = synthStore.subscribe(onSongChange);
     applyMonitor(useMonitor.getState());
     unsubscribeMonitor = useMonitor.subscribe(applyMonitor);
-    // A pad muted for listening changes what its level slot should hold.
-    unsubscribeDrums = useDrums.subscribe((d, prev) => {
-      if (d.muted !== prev.muted) pushBound(synthStore.getState().song);
-    });
     // Edits made while the engine was loading: catch the engine up.
     const latest = synthStore.getState().song;
     // (Also when nothing changed: the values macros make are not in the song the engine was given.)
@@ -284,8 +278,6 @@ export function disposeAudio() {
   unsubscribe = undefined;
   unsubscribeMonitor?.();
   unsubscribeMonitor = undefined;
-  unsubscribeDrums?.();
-  unsubscribeDrums = undefined;
   watched.clear();
   monoNode = undefined;
   releaseWakeLock();

@@ -1,17 +1,20 @@
+/// <reference types="node" />
 // The Drum Kit: the template's drums and groove, "Add drums" as one envelope, the per-pad layout map,
 // pad commands and states, and the panel's markup (server-side render).
 import { applyEnvelope, Song } from "@creation-studio/synth";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import kitRaw from "../../../public/kits/psy-starter/kit.json?raw";
 import drumkitRaw from "../../../public/wam/drumkit/descriptor.json?raw";
-import { MUTE_LEVEL_DB, PAD_COUNT, PSY_STARTER, isPadMuted, liveValueFor, kitAssetId, padNote, padOfNote, padStatus, padsOf, peaksOf, psyDrumNotes, setPadCommand, togglePadMute, useDrums } from "./drumkit.ts";
+import { PAD_COUNT, PSY_STARTER, copyPadCommand, isPadMuted, kitAssetId, mutedPads, padNote, padOfNote, padStatus, padsOf, peaksOf, psyDrumNotes, setPadCommand, useDrums } from "./drumkit.ts";
 import { addDrumsCommands, drumsChannelOf, lacksDrums, withDrums } from "./fx.ts";
 import { buildPanel, humanize, padFacts, padLayout, panelParams } from "./layouts.ts";
 import { parseDescriptor } from "./modules.ts";
 import { paramValue } from "./params.ts";
 import { DrumKitPanelView } from "./parts/DrumKitPanel.tsx";
 import { moveHandle, pickHandle } from "./parts/WavePreview.tsx";
+import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
 
 const facts = parseDescriptor("drumkit", JSON.parse(drumkitRaw));
@@ -167,31 +170,34 @@ describe("pad commands and states", () => {
     expect(padStatus(s, [], true)).toBe("muted");
     expect(padStatus(s, [], false)).toBe("ready");
   });
-  it("a muted pad reads -40 dB for the engine, the song keeps its level, and a second toggle restores it", () => {
-    const t = psyTemplate();
-    const target = { kind: "instrument", channel: "drums", param: "pad3/level" } as const;
-    const own = paramValue(t, target);
-    togglePadMute(3);
-    expect(isPadMuted(3)).toBe(true);
-    expect(paramValue(t, target)).toBe(-40);
-    expect(paramValue(t, { ...target, param: "pad4/level" })).toBe(own);
-    expect(t.channels.find((c) => c.id === "drums")!.instrument!.nodes[0]!.state.params["pad3/level"]).toBeUndefined();
-    togglePadMute(3);
-    expect(paramValue(t, target)).toBe(own);
-    expect(useDrums.getState().muted).toEqual([]);
+  it("mute is the pad's saved parameter padN/mute: one command, in the song, undoable; the level is never touched", () => {
+    const store = createSynthStore(psyTemplate());
+    const level = () => paramValue(store.getState().song, { kind: "instrument", channel: "drums", param: "pad3/level" });
+    const own = level();
+    expect(mutedPads(store.getState().song, "drums")).toEqual([]);
+    expect(store.getState().setInstrumentParam("drums", "pad3/mute", 1)).toBe(true);
+    expect(mutedPads(store.getState().song, "drums")).toEqual([3]);
+    expect(isPadMuted(store.getState().song, "drums", 3)).toBe(true);
+    expect(isPadMuted(store.getState().song, "drums", 4)).toBe(false);
+    expect(level()).toBe(own); // no page-side -40 dB hold any more
+    expect(store.getState().song.channels.find((c) => c.id === "drums")!.instrument!.nodes[0]!.state.params["pad3/mute"]).toBe(1);
+    store.getState().undo();
+    expect(mutedPads(store.getState().song, "drums")).toEqual([]);
   });
-  it("editing the level of a muted pad keeps it muted: what is heard stays at the floor while the edit is kept, and other pads and other parameters are heard as edited", () => {
-    expect(liveValueFor("pad3/level", -6)).toBe(-6);
-    togglePadMute(3);
-    expect(liveValueFor("pad3/level", -6)).toBe(MUTE_LEVEL_DB);
-    expect(liveValueFor("pad3/level", 0)).toBe(MUTE_LEVEL_DB);
-    expect(liveValueFor("pad4/level", -6)).toBe(-6);
-    expect(liveValueFor("pad3/tune", 5)).toBe(5);
-    expect(liveValueFor("cutoff", 900)).toBe(900);
-    // Un-muting hears the level that was edited.
-    togglePadMute(3);
-    expect(liveValueFor("pad3/level", -6)).toBe(-6);
-    expect(useDrums.getState().muted).toEqual([]);
+  it("the page no longer keeps a mute of its own: the old page-side state, its -40 dB hold and its 'not saved' note are gone", () => {
+    expect(useDrums.getState()).not.toHaveProperty("muted");
+    const panel = readFileSync(new URL("./parts/DrumKitPanel.tsx", import.meta.url), "utf8");
+    expect(panel).not.toContain("not saved with the song");
+    expect(panel).not.toContain("togglePadMute");
+    expect(panel).toContain('padParam(pad, "mute")');
+    expect(readFileSync(new URL("./drumkit.ts", import.meta.url), "utf8")).not.toMatch(/MUTE_LEVEL_DB|togglePadMute|liveValueFor/);
+  });
+  it("copying a pad copies its mute with its other settings, and a kit saves and loads it", () => {
+    const store = createSynthStore(psyTemplate());
+    store.getState().setInstrumentParam("drums", "pad3/mute", 1);
+    const cmd = copyPadCommand(store.getState().song, "drums", 3, 5)!;
+    store.getState().edit("Copy pad", [cmd]);
+    expect(mutedPads(store.getState().song, "drums")).toEqual([3, 5]);
   });
   it("finds peaks and moves the region's handles without letting them cross", () => {
     expect(peaksOf([Float32Array.from([0, 0.5, -1, 0.25])], 2)).toEqual([0.5, 1]);
