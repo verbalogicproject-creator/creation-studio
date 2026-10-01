@@ -11,7 +11,8 @@
 // Pad mute is page-side: it is not in the song (not saved, not undoable). It holds the pad's level slot at
 // the sampler's floor (-40 dB, silence) by way of `paramValue`, so a later song change does not undo it.
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { auditionNote, liveParam, setTouched, useAudio } from "../audio.ts";
+import { liveParam, pressNote, releaseNote, setTouched, useAudio } from "../audio.ts";
+import { useArm } from "./LiveLamp.tsx";
 import { IconBack } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { Tape } from "../controls/Tape.tsx";
@@ -52,7 +53,7 @@ export function AddDrums({ ctl, force }: { ctl: string; force?: boolean }) {
 }
 
 /** One pad. Plays on pointer-down (touch and mouse) and on Space or Enter (a click with no pointer). */
-function Pad({ n, sample, status, selected, lit, cap, onPlay, onMenu }: { n: number; sample: PadSample | null; status: keyof typeof STATUS_TEXT; selected: boolean; lit: boolean; cap: string; onPlay: (n: number, e?: PointerEvent<HTMLButtonElement>) => void; onMenu: (n: number) => void }) {
+function Pad({ n, sample, status, selected, lit, cap, onPlay, onRelease, onMenu }: { n: number; sample: PadSample | null; status: keyof typeof STATUS_TEXT; selected: boolean; lit: boolean; cap: string; onPlay: (n: number, e?: PointerEvent<HTMLButtonElement>) => void; onRelease: (n: number) => void; onMenu: (n: number) => void }) {
   const press = useLongPress(() => onMenu(n));
   const name = sample?.name ?? (sample === null ? `Pad ${n}` : sample.asset.id);
   const words = status === "ready" ? "" : `, ${status === "empty" ? "empty" : status === "missing" ? "sample missing" : "muted"}`;
@@ -69,8 +70,14 @@ function Pad({ n, sample, status, selected, lit, cap, onPlay, onMenu }: { n: num
         press.handlers.onPointerDown(e);
       }}
       onPointerMove={press.handlers.onPointerMove}
-      onPointerUp={press.handlers.onPointerUp}
-      onPointerCancel={press.handlers.onPointerCancel}
+      onPointerUp={(e) => {
+        press.handlers.onPointerUp();
+        onRelease(n);
+      }}
+      onPointerCancel={() => {
+        press.handlers.onPointerCancel();
+        onRelease(n);
+      }}
       onPointerLeave={press.handlers.onPointerLeave}
       onContextMenu={press.handlers.onContextMenu}
       onKeyDown={(e) => {
@@ -117,6 +124,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
   }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const audio = useAudio((s) => s.status);
+  useArm(channelId); // the Drum Kit is played by hand while its tab is on screen
 
   const model = useMemo(() => (facts === undefined ? undefined : buildPanel(padFacts(facts, selected), padLayout(selected))), [facts, selected]);
   const plate = (id: string) => model?.plates.find((p) => p.id === id);
@@ -135,7 +143,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
       const r = e.currentTarget.getBoundingClientRect();
       if (r.height > 0) velocity = Math.round(60 + 67 * (1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))));
     }
-    void auditionNote(channelId, padNote(n), velocity);
+    void pressNote(channelId, padNote(n), velocity);
     // An empty pad, or one whose sample is gone, asks for a sound.
     if (pads[n - 1] === null || missing.includes(pads[n - 1]!.asset.id)) setPicking(true);
   };
@@ -171,7 +179,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
         )}
         <div className="cs-pads" role="group" aria-label="Pads">
           {pads.map((p, i) => (
-            <Pad key={i} n={i + 1} sample={p} status={padStatus(p, missing, muted.includes(i + 1))} selected={selected === i + 1} lit={lit === i + 1} cap={cap} onPlay={play} onMenu={(n) => { selectPad(n); setMenuPad(n); }} />
+            <Pad key={i} n={i + 1} sample={p} status={padStatus(p, missing, muted.includes(i + 1))} selected={selected === i + 1} lit={lit === i + 1} cap={cap} onPlay={play} onRelease={(k) => releaseNote(channelId, padNote(k))} onMenu={(n) => { selectPad(n); setMenuPad(n); }} />
           ))}
         </div>
 

@@ -41,7 +41,7 @@ export type GestureOutput = {
   /** The gesture is done: `before` and `after` are the track's notes. The caller turns the difference into one envelope. */
   commit: (label: string, before: Note[], after: Note[]) => void;
   /** A note to hear (a note placed, or dragged to a new pitch). */
-  sound: (pitch: number, velocity: number, beats: number) => void;
+  sound: (pitch: number, velocity: number, beats: number, accent?: boolean) => void;
 };
 
 type State =
@@ -102,7 +102,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
     state = { kind: "draw", start, pitch, length: c.newLength, at: p, id: made.ids[0] ?? "", before: c.notes, stamped: c.stamp !== undefined };
     out.draft(made.notes);
     out.select(made.ids);
-    for (const s of specs.slice(0, 1)) out.sound(s.pitch, s.velocity ?? c.velocity ?? 0.8, Math.min(s.duration, 1));
+    for (const s of specs.slice(0, 1)) out.sound(s.pitch, s.velocity ?? c.velocity ?? 0.8, Math.min(s.duration, 1), s.accent === true);
   };
 
   return {
@@ -137,7 +137,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
       if (!wasSelected) out.select([hit.id]);
       state = { kind: "pending", hit, at: p, before: c.notes, grabbed, wasSelected, selectionAtDown, offset: beatAtX(c.view, p.x) - grabbed.start, moved: false };
       // a press on a note sounds it (hearing what you grabbed)
-      out.sound(grabbed.pitch, grabbed.velocity, Math.min(grabbed.duration, 1));
+      out.sound(grabbed.pitch, grabbed.velocity, Math.min(grabbed.duration, 1), grabbed.accent);
     },
 
     move(p) {
@@ -182,7 +182,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
         const now = t.grabbed.pitch + r.dPitch;
         if (t.kind === "moving" && now !== t.lastPitch) {
           state = { ...t, lastPitch: now };
-          out.sound(now, t.grabbed.velocity, Math.min(t.grabbed.duration, 1));
+          out.sound(now, t.grabbed.velocity, Math.min(t.grabbed.duration, 1), t.grabbed.accent);
         }
       }
     },

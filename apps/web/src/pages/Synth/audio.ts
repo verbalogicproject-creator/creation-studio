@@ -16,6 +16,7 @@
 // which maps that time back into the loop of the song the engine is playing.
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
+import { LIVE_NO_INSTRUMENT, LIVE_NOTICE, armNext, liveFailed, playNote } from "./arming.ts";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
 import { useDrums } from "./drumkit.ts";
 import { bayParamTargets } from "./bay.ts";
@@ -205,6 +206,8 @@ function statusTick() {
   const cur = useAudio.getState();
   if (s.underruns !== cur.underruns) set({ underruns: s.underruns });
   if (s.errors.length !== cur.engineErrors.length) set({ engineErrors: [...s.errors] });
+  const live = useLive.getState();
+  if (s.live.overruns !== live.overruns || s.live.disarms !== live.disarms) setLive({ overruns: s.live.overruns, disarms: s.live.disarms });
 }
 
 // ---------- starting and stopping the session ----------
@@ -227,7 +230,7 @@ export async function startAudio(): Promise<boolean> {
     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
     void c.resume().catch(() => undefined);
     const song = synthStore.getState().song;
-    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id) }), START_TIMEOUT_MS, "starting the sound engine");
+    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }) }), START_TIMEOUT_MS, "starting the sound engine");
     if (mine !== generation) {
       // The tab was closed while the engine loaded.
       t.destroy();
@@ -258,6 +261,7 @@ export async function startAudio(): Promise<boolean> {
     statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
     document.addEventListener("visibilitychange", onVisible);
     set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [] });
+    void syncArm(); // a view that wanted a channel armed before the audio started gets it now
     return true;
   } catch (e) {
     void c?.close().catch(() => undefined);
@@ -296,6 +300,7 @@ export function disposeAudio() {
   slots = new Map();
   touching = 0;
   set({ status: "off", issue: undefined, playing: false, underruns: 0, acked: 0, engineErrors: [], wakeLock: "off", sampleRate: undefined });
+  setLive({ armed: null, overruns: 0, disarms: 0 });
 }
 
 // ---------- transport ----------
@@ -518,40 +523,75 @@ export function sampleMeter(source: MeterSource): { left: number; right: number 
   return { value: transport.meter(id) };
 }
 
-let armWanted: string | undefined;
-let armSent: { transport: Transport; channel: string } | undefined;
+// ---------- the live path: arming, and notes played by hand ----------
 
-/**
- * Tell the engine a track is about to be played by hand (the piano roll opened on it), so notes sound with less delay. The engine's live path
- * (`transport.arm(channel)`) is Worker A's; where the transport has no such method this does nothing, and the note still sounds, about 200 ms late.
- * The wish is remembered, so a roll opened before the audio started arms its track once the engine is there.
- */
-export function armChannel(channelId: string): void {
-  armWanted = channelId;
-  if (transport === undefined || (armSent?.transport === transport && armSent.channel === channelId)) return;
+export type LiveState = {
+  /** The channel the views want armed (the one on screen), and the one the engine really has armed. */
+  wanted: string | null;
+  armed: string | null;
+  /** A plain sentence when the guard switched live playing off, or arming failed; cleared by "try again". */
+  notice: string | undefined;
+  overruns: number;
+  disarms: number;
+  lastDisarmReason: string;
+};
+export const useLive = create<LiveState>()(() => ({ wanted: null, armed: null, notice: undefined, overruns: 0, disarms: 0, lastDisarmReason: "" }));
+const setLive = (patch: Partial<LiveState>) => useLive.setState(patch);
+
+/** Make the engine's armed channel the one that is wanted. Errors become sentences in `notice`; the notes still sound by the old path. */
+export async function syncArm(): Promise<boolean> {
+  const t = transport;
+  const wanted = useLive.getState().wanted;
+  if (t === undefined) return false;
+  if ((t.armed ?? null) === wanted) {
+    setLive({ armed: wanted });
+    return true;
+  }
   try {
-    (transport as unknown as { arm?: (channel: string) => void }).arm?.(channelId);
-    armSent = { transport, channel: channelId };
-  } catch {
-    /* an engine without the live path */
+    const ok = await t.arm(wanted);
+    if (t !== transport) return false;
+    setLive({ armed: t.armed ?? null, notice: ok ? undefined : LIVE_NO_INSTRUMENT });
+    return ok;
+  } catch (e) {
+    if (t === transport) setLive({ armed: null, notice: liveFailed(e instanceof Error ? e.message : String(e)) });
+    return false;
   }
 }
 
+/** A view that plays a channel says so while it is on screen (see arming.ts). The wish is kept when the audio has not started, and met when it does. */
+export function wantArm(channelId: string) {
+  setLive({ wanted: armNext(useLive.getState().wanted, { kind: "want", channel: channelId }), notice: undefined });
+  void syncArm();
+}
+export function releaseArm(channelId: string) {
+  setLive({ wanted: armNext(useLive.getState().wanted, { kind: "release", channel: channelId }) });
+  void syncArm();
+}
+/** "Tap to try again" after the guard switched live playing off. */
+export function retryLive() {
+  setLive({ notice: undefined });
+  void syncArm();
+}
+
 /**
- * Play a note on a channel's instrument now (a pad tapped): starts the audio first if it has not started (call
- * it from the tap itself, Chrome only starts sound inside one), then sends a note-on. Heard after the buffer,
- * about 200 ms. False when the audio could not start or the channel has no instrument in the running engine.
+ * Play a note on a channel's instrument now (a key, a pad, a note placed on the roll): starts the audio first if it has not started (call it from the tap itself,
+ * Chrome only starts sound inside one), then sends a note-on, with the note-off after `holdMs` (capped at half a second). On the armed channel it sounds within one
+ * audio block; on any other it takes the old path and is heard about 200 ms later. An accented note goes at full velocity with the accent flag. False when the
+ * audio could not start or the channel has no instrument in the running engine.
  */
-export async function auditionNote(channelId: string, note: number, velocity = 100, holdMs?: number): Promise<boolean> {
+export async function auditionNote(channelId: string, note: number, velocity = 100, holdMs?: number, accent = false): Promise<boolean> {
   if (useAudio.getState().status !== "ready") {
     if (!(await startAudio())) return false;
   }
   void ctx?.resume().catch(() => undefined);
-  if (armWanted !== undefined) armChannel(armWanted);
-  const ok = transport?.noteOn(channelId, note, velocity) ?? false;
-  // A note that is let go again after `holdMs` (the Sound sheet's "play a note").
-  if (ok && holdMs !== undefined) setTimeout(() => void transport?.noteOff(channelId, note), holdMs);
-  return ok;
+  if (transport === undefined) return false;
+  return playNote(transport, channelId, note, velocity, { accent, holdMs });
+}
+
+/** A note held by a finger (a pad pressed): the note-on now, and `releaseNote` when the finger lifts. */
+export const pressNote = (channelId: string, note: number, velocity = 100, accent = false) => auditionNote(channelId, note, velocity, undefined, accent);
+export function releaseNote(channelId: string, note: number) {
+  void transport?.noteOff(channelId, note);
 }
 
 /** A finger (or key) is on a control: render closer to the playhead until it lets go. */

@@ -8,7 +8,8 @@
 // inspector's steppers and number fields, the arrow keys on the grid, and a long press to add a note to the selection.
 import type { Command, Note } from "@creation-studio/synth";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { armChannel, auditionNote, positionBeat, useAudio } from "../audio.ts";
+import { auditionNote, positionBeat, useAudio } from "../audio.ts";
+import { useArm } from "./LiveLamp.tsx";
 import { createCommitDelay } from "../commitdelay.ts";
 import { createLongPress, type LongPress } from "../controls/longpress.ts";
 import { IconBack } from "../controls/icons.tsx";
@@ -143,10 +144,8 @@ export function RollView({ onLeave }: RollViewProps) {
   const first = selectedNotes[0];
   const same = <K extends keyof Note>(k: K) => (first !== undefined && selectedNotes.every((n) => n[k] === first[k]) ? first[k] : undefined);
 
-  // The sound: tell the engine this track is about to be played by hand, if it can take that.
-  useEffect(() => {
-    if (channelId !== undefined) armChannel(channelId);
-  }, [channelId]);
+  // The sound: this track is the one played by hand while the Roll is on screen, so the engine answers within one audio block; leaving lets go.
+  useArm(channelId);
 
   // A selection that no longer exists (undo, delete elsewhere) goes away.
   useEffect(() => {
@@ -193,8 +192,8 @@ export function RollView({ onLeave }: RollViewProps) {
   const commitNotes = (label: string, before: Note[], after: Note[]) => {
     if (ref !== undefined) edit(label, diffCommands(ref, before, after));
   };
-  const hear = (pitch: number, velocity: number, beats: number) => {
-    if (channelId !== undefined) void auditionNote(channelId, pitch, midiVelocity(velocity), holdMs(beats, bpm));
+  const hear = (pitch: number, velocity: number, beats: number, accent = false) => {
+    if (channelId !== undefined) void auditionNote(channelId, pitch, midiVelocity(velocity), holdMs(beats, bpm), accent);
   };
 
   const stampFn = (): GestureContext["stamp"] => {
@@ -219,7 +218,7 @@ export function RollView({ onLeave }: RollViewProps) {
           select: (ids) => setRoll({ selected: ids }),
           box: setBox,
           commit: (label, before, after) => latest.current.commitNotes(label, before, after),
-          sound: (pitch, velocity, beats) => latest.current.hear(pitch, velocity, beats),
+          sound: (pitch, velocity, beats, accent) => latest.current.hear(pitch, velocity, beats, accent),
         },
       ),
     [],
@@ -350,7 +349,7 @@ export function RollView({ onLeave }: RollViewProps) {
     }
     const moved = moveNotes(notes, sel, dBeat, dp, lengthBeats);
     commitNotes(label, notes, moved.notes);
-    if (dp !== 0 && first !== undefined) hear(first.pitch + moved.dPitch, first.velocity, first.duration);
+    if (dp !== 0 && first !== undefined) hear(first.pitch + moved.dPitch, first.velocity, first.duration, first.accent);
   };
   const remove = () => {
     commitNotes(sel.length === 1 ? "Delete a note" : "Delete notes", notes, deleteNotes(notes, sel));
