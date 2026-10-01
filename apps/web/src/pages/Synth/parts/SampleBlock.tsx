@@ -7,7 +7,8 @@ import { Key } from "../controls/Key.tsx";
 import { ForgeSheet } from "./ForgeView.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { headNode } from "../params.ts";
-import { resolveSampleBytes } from "../samples.ts";
+import { resolveSampleBytes, useMissingSamples } from "../samples.ts";
+import { retryMissingSamples } from "../audio.ts";
 import { rootCommand, midiName, type RootFound } from "../sounds.ts";
 import { synthStore, useSynth } from "../store.ts";
 
@@ -19,6 +20,18 @@ export function rootNote(d: Data): string {
   return d.pitched === false ? `A guess (${Math.round(d.rootConfidence * 100)} % sure): this sound has no clear pitch.` : `Detected, ${Math.round(d.rootConfidence * 100)} % sure.`;
 }
 
+/** The plain line for a sample the engine could not load, with Retry. */
+export function SampleLost({ channelId, onRetry }: { channelId: string; onRetry: () => void }) {
+  return (
+    <div className="cs-banner cs-banner--error" role="alert" data-ctl={`panel.${channelId}.sample.lost`}>
+      This sample could not be loaded, so the track is silent.
+      <div className="cs-banner__actions">
+        <Key ctl={`panel.${channelId}.sample.retry`} label="Retry" ariaLabel="Ask for the sample again (restarts the sound engine)" onClick={onRetry} />
+      </div>
+    </div>
+  );
+}
+
 export function SampleBlock({ channelId }: { channelId: string }) {
   const data = useSynth((s) => {
     const c = s.song.channels.find((x) => x.id === channelId);
@@ -27,6 +40,8 @@ export function SampleBlock({ channelId }: { channelId: string }) {
   const [status, setStatus] = useState<string | undefined>(undefined);
   const [forging, setForging] = useState(false);
   const sample = data?.sample;
+  const missing = useMissingSamples();
+  const lost = sample !== undefined && missing.includes(sample.id);
   const detect = async () => {
     if (sample === undefined) return;
     setStatus("Listening…");
@@ -70,6 +85,7 @@ export function SampleBlock({ channelId }: { channelId: string }) {
             <Key ctl={`panel.${channelId}.sample.forge`} variant="ghost" label="Forge…" ariaLabel="Open the Forge on this sample's take" onClick={() => setForging(true)} />
             <Key ctl={`panel.${channelId}.sample.detect`} label="Detect root" ariaLabel="Detect the root note of the sample" onClick={() => void detect()} />
           </div>
+          {lost && <SampleLost channelId={channelId} onRetry={() => void retryMissingSamples()} />}
           <p className="cs-conn__note" data-ctl={`panel.${channelId}.sample.confidence`}>
             {rootNote(data ?? {})}
           </p>

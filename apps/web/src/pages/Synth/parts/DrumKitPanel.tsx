@@ -24,7 +24,7 @@ import { channelCap } from "../tracks.ts";
 import { ContextSheet } from "../controls/ContextSheet.tsx";
 import { isContextKey, useLongPress } from "../controls/longpress.ts";
 import { padMenu } from "../contextmenus.ts";
-import { ensureSample, useSamples } from "../samples.ts";
+import { ensureSample, useMissingSamples, useSamples } from "../samples.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { ParamControl } from "./ParamControl.tsx";
 import { QuickPlate } from "./InstrumentPanel.tsx";
@@ -101,7 +101,7 @@ export function DrumKitPanelView({ channelId, index, onBack, facts }: { channelI
   const song = useSynth((s) => s.song);
   const selected = useDrums((s) => s.selected);
   const muted = useDrums((s) => s.muted);
-  const missing = useSamples((s) => s.missing);
+  const missing = useMissingSamples();
   const info = useSamples((s) => s.info);
   const [lit, setLit] = useState<number | undefined>(undefined);
   const [picking, setPicking] = useState(false);

@@ -1,7 +1,9 @@
 // Samples in the page: where a pad's asset id is fetched from, its waveform peaks (computed here from the
 // decoded file, the same file the engine's transport fetches), and which ids could not be had.
 import { decodeWav } from "@creation-studio/synth";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
+import { engineMissing, useAudio } from "./audio.ts";
 import { peaksOf } from "./drumkit.ts";
 
 /** `kit:<kit>/<sound>` names a built-in kit sound; anything else is a library asset. */
@@ -83,4 +85,27 @@ export async function resolveSampleWav(id: string, fetcher: (url: string, init?:
     markMissing(id);
     return undefined;
   }
+}
+
+/**
+ * The ids of samples that could not be loaded. While the audio runs this is the ENGINE's own report (`transport.missingSamples`: what the song needs and the engine
+ * lacks), read once a second; before that, the page's own probe (a fetch that failed). The engine's word replaces the page's guess as soon as it has one.
+ */
+export const pickMissing = (engineRuns: boolean, engine: readonly string[], probed: readonly string[]): string[] => [...(engineRuns ? engine : probed)];
+
+export function useMissingSamples(): string[] {
+  const probed = useSamples((s) => s.missing);
+  const ready = useAudio((s) => s.status === "ready");
+  const [engine, setEngine] = useState<string[]>([]);
+  useEffect(() => {
+    if (!ready) return;
+    const read = () => setEngine((old) => {
+      const now = engineMissing();
+      return old.length === now.length && old.every((id, i) => id === now[i]) ? old : now;
+    });
+    read();
+    const id = window.setInterval(read, 1000);
+    return () => window.clearInterval(id);
+  }, [ready]);
+  return pickMissing(ready, engine, probed);
 }

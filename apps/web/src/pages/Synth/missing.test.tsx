@@ -1,0 +1,39 @@
+// Samples the engine could not load: its own report replaces the page's probe while the audio runs; the Drum Kit's pad and the Sample Synth's sample block say so.
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { engineMissing } from "./audio.ts";
+import { padStatus, kitPad } from "./drumkit.ts";
+import { SampleLost } from "./parts/SampleBlock.tsx";
+import { markMissing, pickMissing, useSamples } from "./samples.ts";
+
+describe("which samples are missing", () => {
+  it("is the engine's report while the audio runs, and the page's own probe before", () => {
+    expect(pickMissing(true, ["a"], ["b"])).toEqual(["a"]);
+    expect(pickMissing(false, ["a"], ["b"])).toEqual(["b"]);
+    expect(pickMissing(true, [], ["b"])).toEqual([]); // the engine has them all: the page's old failed probe is not believed
+    expect(pickMissing(false, [], [])).toEqual([]);
+  });
+  it("has no engine report while the audio is off", () => {
+    expect(engineMissing()).toEqual([]);
+  });
+  it("the page's probe still marks an id, for before the audio starts", () => {
+    markMissing("kit:psy-starter/gone");
+    expect(useSamples.getState().missing).toContain("kit:psy-starter/gone");
+    expect(pickMissing(false, [], useSamples.getState().missing)).toContain("kit:psy-starter/gone");
+  });
+  it("a Drum Kit pad whose sample is in the list reads missing, and not when the list is empty", () => {
+    const pad = kitPad(0);
+    expect(padStatus(pad, [pad.asset.id], false)).toBe("missing");
+    expect(padStatus(pad, [], false)).toBe("ready");
+  });
+});
+
+describe("the Sample Synth's sample block", () => {
+  it("says in plain words that the sample could not be loaded, with a Retry key", () => {
+    const m = renderToStaticMarkup(<SampleLost channelId="keys" onRetry={() => undefined} />);
+    expect(m).toContain('role="alert"');
+    expect(m).toContain("This sample could not be loaded, so the track is silent.");
+    expect(m).toMatch(/data-ctl="panel.keys.sample.retry"[^>]*aria-label="Ask for the sample again \(restarts the sound engine\)"/);
+    expect(m).toContain('data-ctl="panel.keys.sample.lost"');
+  });
+});
