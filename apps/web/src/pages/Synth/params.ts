@@ -3,7 +3,7 @@
 // slots in step (after a commit, an undo or a redo).
 import type { Channel, Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
-import { MUTE_LEVEL_DB, isPadMuted, splitPadParam } from "./drumkit.ts";
+
 import { bayApplied, bayOf, type BayEval } from "./bay.ts";
 import { moduleFacts, paramDefault } from "./modules.ts";
 
@@ -161,9 +161,6 @@ export function paramValue(song: Song, t: ParamTarget, ev: BayEval = bayOf(song)
   }
   const head = headNode(channel);
   if (head === undefined) return undefined;
-  // A pad muted for listening (drumkit.ts) plays at the sampler's floor; the song's own level is untouched.
-  const pad = head.module.id === "drumkit" ? splitPadParam(t.param) : undefined;
-  if (pad !== undefined && pad[1] === "level" && isPadMuted(pad[0])) return MUTE_LEVEL_DB;
   // The knob's own value (stored, else the module's default once its descriptor is loaded) is the base; cables move it (bay.ts).
   const base = head.state.params[t.param] ?? paramDefault(head.module.id, t.param) ?? RACK_PARAMS[head.module.id]?.[t.param]?.default;
   return base === undefined ? undefined : bayApplied(song, { kind: "instrument", channel: t.channel, param: t.param }, base, ev);

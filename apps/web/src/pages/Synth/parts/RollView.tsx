@@ -8,7 +8,8 @@
 // inspector's steppers and number fields, the arrow keys on the grid, and a long press to add a note to the selection.
 import type { Command, Note } from "@creation-studio/synth";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { armChannel, auditionNote, positionBeat, useAudio } from "../audio.ts";
+import { auditionNote, positionBeat, useAudio } from "../audio.ts";
+import { useArm } from "./LiveLamp.tsx";
 import { createCommitDelay } from "../commitdelay.ts";
 import { createLongPress, type LongPress } from "../controls/longpress.ts";
 import { IconBack } from "../controls/icons.tsx";
@@ -143,10 +144,8 @@ export function RollView({ onLeave }: RollViewProps) {
   const first = selectedNotes[0];
   const same = <K extends keyof Note>(k: K) => (first !== undefined && selectedNotes.every((n) => n[k] === first[k]) ? first[k] : undefined);
 
-  // The sound: tell the engine this track is about to be played by hand, if it can take that.
-  useEffect(() => {
-    if (channelId !== undefined) armChannel(channelId);
-  }, [channelId]);
+  // The sound: this track is the one played by hand while the Roll is on screen, so the engine answers within one audio block; leaving lets go.
+  useArm(channelId);
 
   // A selection that no longer exists (undo, delete elsewhere) goes away.
   useEffect(() => {
@@ -193,8 +192,8 @@ export function RollView({ onLeave }: RollViewProps) {
   const commitNotes = (label: string, before: Note[], after: Note[]) => {
     if (ref !== undefined) edit(label, diffCommands(ref, before, after));
   };
-  const hear = (pitch: number, velocity: number, beats: number) => {
-    if (channelId !== undefined) void auditionNote(channelId, pitch, midiVelocity(velocity), holdMs(beats, bpm));
+  const hear = (pitch: number, velocity: number, beats: number, accent = false) => {
+    if (channelId !== undefined) void auditionNote(channelId, pitch, midiVelocity(velocity), holdMs(beats, bpm), accent);
   };
 
   const stampFn = (): GestureContext["stamp"] => {
@@ -204,7 +203,7 @@ export function RollView({ onLeave }: RollViewProps) {
     const rate = gridBeats(mem.arpRate);
     return (start, pitch) => arpNotes(chordPitches(pitch, mem.chord, mem.inversion), mem.arp, rate, mem.arpCells * rate, start);
   };
-  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8 };
+  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8, feel303: channelId !== undefined && mem.feel.includes(channelId) };
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
   const latest = useRef({ commitNotes, hear });
@@ -219,7 +218,7 @@ export function RollView({ onLeave }: RollViewProps) {
           select: (ids) => setRoll({ selected: ids }),
           box: setBox,
           commit: (label, before, after) => latest.current.commitNotes(label, before, after),
-          sound: (pitch, velocity, beats) => latest.current.hear(pitch, velocity, beats),
+          sound: (pitch, velocity, beats, accent) => latest.current.hear(pitch, velocity, beats, accent),
         },
       ),
     [],
@@ -350,7 +349,7 @@ export function RollView({ onLeave }: RollViewProps) {
     }
     const moved = moveNotes(notes, sel, dBeat, dp, lengthBeats);
     commitNotes(label, notes, moved.notes);
-    if (dp !== 0 && first !== undefined) hear(first.pitch + moved.dPitch, first.velocity, first.duration);
+    if (dp !== 0 && first !== undefined) hear(first.pitch + moved.dPitch, first.velocity, first.duration, first.accent);
   };
   const remove = () => {
     commitNotes(sel.length === 1 ? "Delete a note" : "Delete notes", notes, deleteNotes(notes, sel));
@@ -630,6 +629,8 @@ export function RollView({ onLeave }: RollViewProps) {
         }}
         onKey={(tonic, mode) => edit("Song key", [{ op: "set", field: "key", value: tonic === undefined || mode === undefined ? undefined : { tonic, mode, origin: "user", uncertainty: 0 } }])}
         onQuantise={() => edit("Quantise", [quantizeCommand(ref, grid, mem.strength, selection)])}
+        feel={channelId !== undefined && mem.feel.includes(channelId)}
+        onFeel={(on) => channelId !== undefined && setRoll({ feel: on ? [...mem.feel.filter((c) => c !== channelId), channelId] : mem.feel.filter((c) => c !== channelId) })}
         onTranspose={(s) => {
           const c = transposeCommand(notes, ref, s, selection);
           if (c !== undefined) edit(`Transpose ${s > 0 ? "+" : ""}${s}`, [c]);
@@ -737,6 +738,9 @@ type PatternProps = {
   onKey: (tonic: string | undefined, mode: "major" | "minor" | undefined) => void;
   onQuantise: () => void;
   onTranspose: (semitones: number) => void;
+  /** The 303 feel for this track, and the switch for it. */
+  feel: boolean;
+  onFeel: (on: boolean) => void;
 };
 
 export function PatternSheet(p: PatternProps) {
@@ -748,7 +752,7 @@ export function PatternSheet(p: PatternProps) {
 }
 
 /** The Pattern sheet's content (a plain function of its props, so it renders in a test). */
-export function PatternContent({ song, patternId, notes, selection, grid, strength, onStrength, onLength, onKey, onQuantise, onTranspose }: PatternProps) {
+export function PatternContent({ song, patternId, notes, selection, grid, strength, onStrength, onLength, onKey, onQuantise, onTranspose, feel, onFeel }: PatternProps) {
   const bars = barsOf(song, patternId);
   const tonic = song.key === undefined ? undefined : TONICS[tonicClass(song.key.tonic) ?? -1];
   const mode = song.key?.mode;
@@ -787,6 +791,12 @@ export function PatternContent({ song, patternId, notes, selection, grid, streng
           ))}
         </div>
         <Key ctl="roll.quantise" label={selection.length > 0 ? `Quantise ${selection.length} ${selection.length === 1 ? "note" : "notes"}` : "Quantise all notes"} disabled={notes.length === 0} ariaLabel={`Move ${selection.length > 0 ? "the selected" : "all"} notes toward the ${grid} beat grid by ${Math.round(strength * 100)} percent`} onClick={onQuantise} />
+
+        <h3 className="cs-fx__h">303 feel</h3>
+        <Key ctl="roll.feel303" toggle on={feel} label="303 feel" ariaLabel="303 feel for this track: drawn notes get a short fixed gate" onClick={() => onFeel(!feel)} />
+        <p className="cs-fx__none" data-ctl="roll.feel303.help">
+          A drawn note is half a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied). Notes already in the pattern are not changed. For this track only, and not saved with the song.
+        </p>
 
         <h3 className="cs-fx__h">Transpose</h3>
         <div className="cs-roll__transpose">

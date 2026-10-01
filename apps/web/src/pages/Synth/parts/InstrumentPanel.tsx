@@ -6,6 +6,7 @@
 // preset A/B keys: two complete parameter sets held in this page's memory (nothing is saved), where
 // switching is one undoable edit.
 import { useEffect, useMemo } from "react";
+import { useArm } from "./LiveLamp.tsx";
 import { initialAb, currentParams, resolveActive, runCopyAToB, runSwitch, slotsFor, useAb } from "../ab.ts";
 import { formatPercent } from "../budget.ts";
 import { IconBack } from "../controls/icons.tsx";
@@ -106,6 +107,7 @@ export function InstrumentPanel({ channelId, index, onBack }: { channelId: strin
   const moduleId = channel === undefined ? undefined : headNode(channel)?.module.id;
   const facts = useModules((s) => (moduleId === undefined ? undefined : s.facts[moduleId]));
   const failed = useModules((s) => (moduleId === undefined ? undefined : s.failed[moduleId]));
+  useArm(channel === undefined ? undefined : channelId); // an instrument panel plays its track by hand while it is open
   useEffect(() => {
     if (moduleId !== undefined) void loadModuleFacts([moduleId]);
   }, [moduleId]);

@@ -419,6 +419,19 @@ export function splitCommands(notes: readonly Note[], ref: NoteRef, at: number, 
 /** Merge the selected notes into one that runs from the first start to the last end. undefined with fewer than two. */
 export const mergeCommand = (ref: NoteRef, ids: readonly string[]): Command | undefined => (ids.length < 2 ? undefined : { op: "merge_notes", pattern: ref.pattern, channel: ref.channel, ids: [...ids] });
 
+// ---------- the 303 feel ----------
+
+/**
+ * The length a note drawn with the 303 feel gets. On a TB-303 every note has the same short gate, and a longer sound comes from TYING it into the next note (a slide). So:
+ * a drawn note is `grid / 2` long (half a step), unless the next note begins before the drawn length ends (the drawn note reaches into it: tied), or the note
+ * has the slide flag; then it keeps the length it was drawn with. Notes that already exist are never changed by this: it is only asked when a note is drawn.
+ */
+export function feelDuration(notes: readonly Pick<Note, "start">[], start: number, drawn: number, grid: number, slide = false): number {
+  if (slide) return drawn;
+  const tied = notes.some((n) => n.start > start + TICK / 2 && n.start < start + drawn - TICK / 2);
+  return tied ? drawn : snapBeat(grid / 2);
+}
+
 // ---------- chords and arps ----------
 
 export type ChordQuality = { id: string; label: string; intervals: readonly number[] };

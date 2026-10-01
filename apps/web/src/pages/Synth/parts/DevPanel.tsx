@@ -2,7 +2,7 @@
 // Polled on a setInterval (250 ms), not requestAnimationFrame. Fields the transport doesn't
 // report yet (task A1 adds bufferedMs, aheadMs and floorMs to its stats) show an em dash.
 import { useEffect, useState } from "react";
-import { localErrors, snapshot, useAudio, type EngineSnapshot } from "../audio.ts";
+import { localErrors, snapshot, useAudio, useLive, type EngineSnapshot } from "../audio.ts";
 import { setAgentControl } from "../bridge-control.ts";
 import { setOpenOnPresets, usePresetPrefs } from "../sounds.ts";
 import { probeBridge, useBridge } from "../bridge-client.ts";
@@ -75,6 +75,7 @@ export function DevContent() {
   const status = useAudio((s) => s.status);
   const acked = useAudio((s) => s.acked);
   const wake = useAudio((s) => s.wakeLock);
+  const live = useLive((s) => s);
   const revision = useSynth((s) => s.song.revision);
   const songId = useSynth((s) => s.song.id);
   const undoDepth = useSynth((s) => s.undoStack.length);
@@ -109,6 +110,9 @@ export function DevContent() {
 
       <h3 className="cs-h2">Buffer</h3>
       <dl className="cs-dev__grid">
+        <Row ctl="dev.live.armed" label="Live armed" value={live.armed === null ? "no" : live.armed} />
+        <Row ctl="dev.live.overruns" label="Live overruns" value={String(live.overruns)} />
+        <Row ctl="dev.live.disarms" label="Live disarms" value={live.disarms === 0 ? "0" : `${live.disarms} (${live.lastDisarmReason || "no reason given"})`} />
         <Row ctl="dev.underruns" label="Underruns" value={snap === undefined ? "—" : `${snap.underruns} (${Math.max(0, snap.underruns - acked)} new)`} />
         <Row ctl="dev.stall" label="Worker stall" value={formatMs(snap?.workerStalledMs)} />
         <Row ctl="dev.buffered" label="Buffered" value={formatMs(snap?.bufferedMs)} />

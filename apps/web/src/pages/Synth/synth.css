@@ -232,6 +232,14 @@
 .cs-agent { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 8px; background: var(--cs-well); border: 1px solid var(--cs-amber); border-radius: var(--cs-radius-key); font-size: 12px; font-weight: 800; font-stretch: 85%; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: var(--cs-text); }
 .cs-agent__lamp { display: block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--cs-amber); }
 .cs-agent.is-live .cs-agent__lamp { background: var(--cs-amber); }
+.cs-live { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; max-width: 46vw; padding: 0 8px; background: var(--cs-well); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); font: inherit; font-size: 12px; font-weight: 800; font-stretch: 85%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cs-text); overflow: hidden; }
+.cs-live > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-live__lamp { flex: none; display: block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--cs-alu-dim); }
+.cs-live.is-on { border-color: var(--cs-amber); }
+.cs-live.is-on .cs-live__lamp { background: var(--cs-amber); border-color: var(--cs-amber); }
+.cs-live--notice { min-height: var(--cs-touch); max-width: 70vw; border-color: var(--cs-tally); text-transform: none; letter-spacing: 0; white-space: normal; cursor: pointer; text-align: left; line-height: 1.15; }
+.cs-live--notice > span { white-space: normal; }
+.cs-live--notice .cs-live__lamp { border-color: var(--cs-tally); }
 .cs-sync { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px; }
 .cs-rev__ring { display: block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--cs-amber); }
 @media (max-width: 379px) { .cs-hdr__back .cs-key__label { display: none; } }

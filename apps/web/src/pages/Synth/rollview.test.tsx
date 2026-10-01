@@ -265,7 +265,7 @@ describe("the rules the roll keeps", () => {
 
 describe("the Pattern and Stamp sheets", () => {
   const n = (id: string, pitch: number): Note => ({ id, pitch, start: 0, duration: 0.5, velocity: 0.8, slide: false, accent: false });
-  const base = { open: true, onClose: () => undefined, song, patternId: "roll", notes: [n("a", 40), n("b", 126)], selection: [] as string[], grid: 0.25, strength: 0.5, onStrength: () => undefined, onLength: () => undefined, onKey: () => undefined, onQuantise: () => undefined, onTranspose: () => undefined };
+  const base = { open: true, onClose: () => undefined, song, patternId: "roll", notes: [n("a", 40), n("b", 126)], selection: [] as string[], grid: 0.25, strength: 0.5, onStrength: () => undefined, onLength: () => undefined, onKey: () => undefined, onQuantise: () => undefined, onTranspose: () => undefined, feel: false, onFeel: () => undefined };
   it("Pattern: the length presets are 1, 2, 4 and 8 bars with the current one pressed", () => {
     const s = html(<PatternContent {...base} />);
     for (const b of [1, 2, 4, 8]) expect(has(s, `roll.length.${b}`), String(b)).toBe(true);
@@ -296,6 +296,12 @@ describe("the Pattern and Stamp sheets", () => {
     expect(tagOf(s, "roll.transpose.1")).not.toContain("disabled");
     expect(tagOf(s, "roll.transpose.-12")).not.toContain("disabled");
     expect(tagOf(s, "roll.transpose.-1")).not.toContain("disabled");
+  });
+  it("Pattern: the 303 feel switch shows its state and carries one line of help", () => {
+    const off = html(<PatternContent {...base} />);
+    expect(tagOf(off, "roll.feel303")).toContain('aria-pressed="false"');
+    expect(off).toMatch(/data-ctl="roll.feel303.help"[^>]*>A drawn note is half a step long/);
+    expect(tagOf(html(<PatternContent {...base} feel />), "roll.feel303")).toContain('aria-pressed="true"');
   });
   it("Stamp: Off, Chord and Arp, the chord qualities, inversion, arp order, rate and steps", () => {
     const s = html(<StampContent />);

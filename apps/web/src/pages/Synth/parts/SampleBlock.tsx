@@ -26,7 +26,7 @@ export function SampleLost({ channelId, onRetry }: { channelId: string; onRetry:
     <div className="cs-banner cs-banner--error" role="alert" data-ctl={`panel.${channelId}.sample.lost`}>
       This sample could not be loaded, so the track is silent.
       <div className="cs-banner__actions">
-        <Key ctl={`panel.${channelId}.sample.retry`} label="Retry" ariaLabel="Ask for the sample again (restarts the sound engine)" onClick={onRetry} />
+        <Key ctl={`panel.${channelId}.sample.retry`} label="Retry" ariaLabel="Ask for the sample again (playing carries on)" onClick={onRetry} />
       </div>
     </div>
   );

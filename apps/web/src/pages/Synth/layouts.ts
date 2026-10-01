@@ -311,7 +311,8 @@ export function padLayout(pad: number): LayoutMap {
 }
 
 /** The module's facts reduced to one pad's parameters. */
-export const padFacts = (facts: ModuleFacts, pad: number): ModuleFacts => ({ ...facts, parameters: facts.parameters.filter((p) => p.name.startsWith(`pad${pad}/`)) });
+/** The pad's own parameters for the knobs and plates. `mute` is not among them: the panel has its own Mute key for it. */
+export const padFacts = (facts: ModuleFacts, pad: number): ModuleFacts => ({ ...facts, parameters: facts.parameters.filter((p) => p.name.startsWith(`pad${pad}/`) && p.name !== `pad${pad}/mute`) });
 
 /** Layout maps by module id. A module without a map gets every parameter on the "More" plate (buildPanel). */
 export const LAYOUTS: Record<string, LayoutMap> = {

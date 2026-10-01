@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-acid",
+  "name": "Acid",
+  "module": {
+    "id": "psybass",
+    "version": "0.3.0"
+  },
+  "params": {
+    "wave": 0,
+    "pulse_width": 0.5,
+    "sub": 0,
+    "sync": 0,
+    "cutoff": 300,
+    "reso": 0.85,
+    "env_amount": 2000,
+    "filter_decay": 0.3,
+    "fenv_attack": 0.0005,
+    "env_link": 0,
+    "attack": 0.003,
+    "decay": 0.4,
+    "sustain": 0.85,
+    "release": 0.03,
+    "hold": 0,
+    "slide_time": 0.06,
+    "drive": 0.25,
+    "level": -6
+  },
+  "connections": [
+    {
+      "id": "acid1",
+      "source": {
+        "kind": "note",
+        "channel": "bass",
+        "ref": "accent"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "bass",
+        "param": "env_amount"
+      },
+      "min": 0,
+      "max": 3000,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "acid2",
+      "source": {
+        "kind": "note",
+        "channel": "bass",
+        "ref": "accent"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "bass",
+        "param": "filter_decay"
+      },
+      "min": 0.3,
+      "max": 0.12,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "acid3",
+      "source": {
+        "kind": "note",
+        "channel": "bass",
+        "ref": "accent"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "bass",
+        "param": "level"
+      },
+      "min": -6,
+      "max": -4,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "acid4",
+      "source": {
+        "kind": "note",
+        "channel": "bass",
+        "ref": "accent_build"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "bass",
+        "param": "cutoff"
+      },
+      "min": 300,
+      "max": 1500,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    }
+  ],
+  "tags": [
+    "acid",
+    "bass",
+    "303",
+    "slide",
+    "accent"
+  ],
+  "description": "A resonant saw bass with its own filter envelope and 60 ms slides. Accented notes open the filter further, decay faster and play louder, and a run of accents lifts the cutoff, as on a TB-303.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

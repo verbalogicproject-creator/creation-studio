@@ -2,6 +2,7 @@
 // revision badge, and the small Dev key.
 import { IconBack, IconCheck, IconDev, IconRedo, IconUndo } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
+import { LiveLamp } from "./LiveLamp.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { useBridge } from "../bridge-client.ts";
 import { saveBadge, synthStore, useSynth } from "../store.ts";
@@ -46,6 +47,7 @@ export function Header({ onBack, onDev }: { onBack: () => void; onDev?: () => vo
       </span>
       <Key ctl="header.undo" variant="ghost" square ariaLabel="Undo" title="Undo" icon={<IconUndo />} disabled={!canUndo} onClick={() => synthStore.getState().undo()} />
       <Key ctl="header.redo" variant="ghost" square ariaLabel="Redo" title="Redo" icon={<IconRedo />} disabled={!canRedo} onClick={() => synthStore.getState().redo()} />
+      <LiveLamp />
       <AgentIndicator />
       <RevisionBadge />
       {onDev !== undefined && <Key ctl="header.dev" variant="ghost" square ariaLabel="Developer panel" title="Developer panel" icon={<IconDev />} onClick={onDev} />}

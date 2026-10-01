@@ -80,27 +80,22 @@ export function psyDrumNotes(beats: number): DrumNote[] {
 // ---------- what the page remembers ----------
 
 type DrumsMemory = {
-  /** Pads silenced for listening, by pad number. A page-side mute: it is not in the song, so it is not undoable or saved. */
-  muted: number[];
   /** The pad shown below the pads. */
   selected: number;
 };
-export const useDrums = create<DrumsMemory>()(() => ({ muted: [], selected: 1 }));
-export const isPadMuted = (pad: number): boolean => useDrums.getState().muted.includes(pad);
-export const togglePadMute = (pad: number) => useDrums.setState((s) => ({ muted: s.muted.includes(pad) ? s.muted.filter((p) => p !== pad) : [...s.muted, pad] }));
+export const useDrums = create<DrumsMemory>()(() => ({ selected: 1 }));
 export const selectPad = (pad: number) => useDrums.setState({ selected: pad });
-/** A muted pad plays at the sampler's floor, where its level is silence. */
-export const MUTE_LEVEL_DB = -40;
 
 /**
- * The value that goes to the engine live for a parameter being edited: the edit itself, except a muted pad's LEVEL, which stays at the sampler's floor until the
- * pad is un-muted (editing the level of a pad muted for listening must not un-mute it). The edit is still committed to the song; only what is heard is held.
- * Mute is page-only for now (the sampler has no `padN/mute` parameter), so it is not saved with the song.
+ * A pad's mute is the Drum Kit's own saved parameter `padN/mute` (0 or 1): it is in the song, undoable, and the engine silences the pad itself (it used to be a
+ * page-side mute that held the level slot at -40 dB). A pad that has no stored value is not muted.
  */
-export function liveValueFor(param: string, value: number): number {
-  const pad = splitPadParam(param);
-  return pad !== undefined && pad[1] === "level" && isPadMuted(pad[0]) ? MUTE_LEVEL_DB : value;
+export function mutedPads(song: Song, channelId: string): number[] {
+  const node = headOf(song, channelId);
+  if (node === undefined) return [];
+  return Array.from({ length: PAD_COUNT }, (_, i) => i + 1).filter((pad) => (node.state.params[padParam(pad, "mute")] ?? 0) >= 0.5);
 }
+export const isPadMuted = (song: Song, channelId: string, pad: number): boolean => mutedPads(song, channelId).includes(pad);
 
 /** Peaks of decoded audio for the pad's waveform: `n` buckets of the largest absolute value across channels, 0..1. */
 export function peaksOf(channels: Float32Array[], n = 160): number[] {
@@ -155,11 +150,11 @@ export function padStatus(sample: PadSample | null, missing: readonly string[], 
   return muted ? "muted" : "ready";
 }
 
-/** The parameters every pad has (`pad1/tune` ... `pad1/choke`). */
-export const PAD_PARAM_NAMES = ["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke"] as const;
+/** The parameters every pad has (`pad1/tune` ... `pad1/mute`). */
+export const PAD_PARAM_NAMES = ["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke", "mute"] as const;
 
 /**
- * Copy pad `from` to pad `to`: its sample (with recipe and parent) and its nine settings, as ONE command. A setting the
+ * Copy pad `from` to pad `to`: its sample (with recipe and parent) and its ten settings, as ONE command. A setting the
  * source has not changed (no stored value) removes the target's stored value, so the copy sounds the same. undefined for the same pad or a pad out of range.
  */
 export function copyPadCommand(song: Song, channelId: string, from: number, to: number): Command | undefined {
