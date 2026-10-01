@@ -56,6 +56,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the return level, once per block",
     _tanf: "control rate: the coefficients of the two feedback filters, once per block each",
   },
+  room: {
+    _expf: "control rate: the damping filter's coefficient exp(-2 pi f/fs), the line gains' decay, and the glide coefficients, recomputed once per block from the sliders",
+    _powf: "control rate: the damping cutoff 20000 * (1000/20000)^damping, the line gains 10^(-3 L/(fs T60)) and 10^(dB/20) for the output level, once per block",
+    _tanf: "control rate: the filter design of the input low cut, once per block",
+  },
   zita: {
     _expf: "control rate: the reverb's decay gains exp(-3 ln10 delay/t60) and the glide coefficient, recomputed once per block",
     _powf: "control rate: 10^(dB/20) for the output level, once per block",

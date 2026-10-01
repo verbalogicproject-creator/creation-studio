@@ -250,6 +250,10 @@ export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[
     ],
     notes: ["The copied blocks (glide, sq, the slide, ahdsrI, resoComp, the TPT stage) are our own code from psybass.dsp; the saw and pulse carry the licence of the library functions they were written out from (STK-4.3)."],
   },
+  room: {
+    derived: [],
+    notes: ["Room is our own feedback delay network: no re.* function. It uses only primitives and library helpers (fi.allpass_comb, fi.tf1, ba.take, ba.tau2pole, ba.db2linear, ro.hadamard, si.bus, ma.*), each reported under its declared licence by the scan."],
+  },
   zita: {
     derived: [],
     notes: [
