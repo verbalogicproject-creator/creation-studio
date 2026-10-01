@@ -47,7 +47,7 @@ export function writeDrumkitDescriptor(outRoot: string, measure: boolean): strin
   const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
   const parameters = Array.from({ length: PAD_COUNT }, (_, p) => Object.entries(PAD_PARAMS).map(([name, s]) => ({
     address: `pad${p + 1}/${name}`, name: `pad${p + 1}/${name}`, type: "hslider", min: s.min, max: s.max, default: s.def,
-    step: name === "reverse" || name === "choke" ? 1 : 0, ...(s.unit ? { unit: s.unit } : {}), curve: s.curve, label: `Pad ${p + 1} ${s.label}`,
+    step: name === "reverse" || name === "choke" || name === "mute" ? 1 : 0, ...(s.unit ? { unit: s.unit } : {}), curve: s.curve, label: `Pad ${p + 1} ${s.label}`,
   }))).flat();
   const descriptor: Record<string, unknown> = {
     identifier: "studio.synth.drumkit", name: "Drum Kit", vendor: "Creation Studio", version: "0.1.0", apiVersion: "2.0.0",

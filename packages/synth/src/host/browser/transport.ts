@@ -3,12 +3,16 @@
 // knob slots, the ahead time (short while touching, with an adaptive floor the Worker raises after
 // underruns, ahead.ts), panic and status.
 import type { ModuleInfo } from "../../engine/compile.ts";
-import { canonicalModuleId, moduleParams, sampleAssets } from "../../engine/compile.ts";
+import { canonicalModuleId, compileSong, moduleParams, sampleAssets, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
+import { TEMPO_SYNCED } from "../../engine/events.ts";
+import { liveSong } from "../../engine/live.ts";
 import type { FaustMeta, ModuleCode } from "../../engine/core.ts";
 import { decodeWav, type SampleData } from "../../engine/sampler.ts";
 import type { Song } from "../../schema/song.ts";
+import { Song as SongSchema } from "../../schema/song.ts";
 import { beatAt, songPosition as loopedPosition } from "../../time.ts";
 import { primeFramesFor } from "../ahead.ts";
+import { buildLiveProgram, LIVE_NOTE, pushLiveNote, type LiveAudition, type LiveModule, type LiveProgram } from "../live.ts";
 import { audibleFrame } from "../player.ts";
 import { createShared, FLAG, load, METER, readMeter, RING, views, writeParam } from "../ring.ts";
 
@@ -35,6 +39,8 @@ export type TransportOptions = {
    * fetched from <site>/kits/<kit>/<sound>.wav). Return undefined for an id you cannot supply: its pad stays empty.
    */
   resolveSample?: (id: string) => Promise<Uint8Array | undefined>;
+  /** Called when the player switched the live engine off by itself because it kept missing its deadline (see `arm`). The channel is no longer armed. */
+  onLiveDisarm?: (reason: string) => void;
 };
 
 export type Keys = { channels: Record<string, { instrument?: string; audio?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
@@ -43,14 +49,14 @@ export type Keys = { channels: Record<string, { instrument?: string; audio?: str
   /** Sample asset ids the song needs and the engine does not have (not delivered, not decoded, or empty), sorted; updated with every `keys` message (after a song edit and after samples arrive). */
   missingSamples?: string[] };
 
-async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo }> {
+async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo; wasmUrl?: URL }> {
   const dir = new URL(`../${type}/`, base);
   const desc = await (await fetch(new URL("descriptor.json", dir))).json();
   // A native module (the Drum Kit) is run by the engine core itself: no WASM to load.
   if (desc.native) return { info: { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: 0, outputs: 2, latencySamples: desc.latency ?? 0, native: desc.native, params: moduleParams(desc) } };
   const meta: FaustMeta = await (await fetch(new URL("dsp-meta.json", dir))).json();
   const module = await WebAssembly.compileStreaming(fetch(new URL(desc.sharedModule, dir)));
-  return { code: { module, meta }, info: { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0, params: moduleParams(desc) } };
+  return { wasmUrl: new URL(desc.sharedModule, dir), code: { module, meta }, info: { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0, params: moduleParams(desc) } };
 }
 
 /** Fetch and decode the samples the ids name. Built-in kit sounds come from <site>/kits/; anything else from `resolve`. A sample that cannot be had is left out (its pad stays empty). */
@@ -104,6 +110,56 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   node.connect(ctx.destination);
 
   let current = song;
+  // ---------- the live path (A3d): see host/live.ts ----------
+  const codes: Record<string, ModuleCode> = Object.fromEntries(loaded.flatMap((l) => (l.code ? [[l.info.type, l.code]] : [])));
+  const infos = new Map(loaded.map((l) => [l.info.type, l.info] as const));
+  const wasmUrls = new Map(loaded.flatMap((l) => (l.wasmUrl ? [[l.info.type, l.wasmUrl] as const] : [])));
+  /** Decoded samples for the live engine: the page's own copies (the Worker took the transferred ones), fetched when a channel is armed. */
+  const liveSamples: Record<string, SampleData> = {};
+  const bindings: { slot: number; key: string; param: string }[] = [];
+  let armed: string | null = null;
+  let liveCompiled: Compiled | undefined;
+  let disarmReason = "";
+  node.port.onmessage = ({ data }) => {
+    if (data?.type === "disarmed") { armed = null; liveCompiled = undefined; disarmReason = String(data.reason ?? ""); opts.onLiveDisarm?.(disarmReason); }
+    else if (data?.type === "error") errors.push(String(data.message));
+  };
+  const postToPlayer = (msg: Record<string, unknown>) => {
+    try { node.port.postMessage(msg); return; } catch { /* a WebAssembly.Module could not be cloned into the worklet: send the module bytes to compile there instead */ }
+    void (async () => {
+      const live = (msg.live ?? msg.audition) as LiveProgram;
+      for (const type of Object.keys(live.modules)) {
+        const url = wasmUrls.get(type);
+        if (url) live.modules[type] = { bytes: await (await fetch(url)).arrayBuffer(), meta: live.modules[type]!.meta } as LiveModule;
+      }
+      node.port.postMessage(msg);
+    })();
+  };
+  /** Decode what a one-channel song needs, for the live engine. */
+  const needSamples = async (one: Song) => {
+    const missing = sampleAssets(one).filter((id) => !liveSamples[id]);
+    if (missing.length) Object.assign(liveSamples, await fetchSamples(opts.runtimeUrl, missing, opts.resolveSample));
+    return Object.fromEntries(sampleAssets(one).flatMap((id) => (liveSamples[id] ? [[id, liveSamples[id]!] as const] : [])));
+  };
+  const ensureModules = async (types: Iterable<string>) => {
+    for (const t of types) {
+      if (codes[t]) continue;
+      const l = await loadModule(opts.runtimeUrl, t);
+      infos.set(t, l.info);
+      if (l.code) codes[t] = l.code;
+      if (l.wasmUrl) wasmUrls.set(t, l.wasmUrl);
+    }
+  };
+  const armChannel = async (channelId: string): Promise<boolean> => {
+    const one = liveSong(current, channelId);
+    if (!one) return false;
+    const samples = await needSamples(one);
+    const built = buildLiveProgram(current, channelId, infos, codes, { samples, binds: bindings, beat: position() });
+    if (!built) return false;
+    postToPlayer({ type: "arm", live: built.live });
+    armed = channelId; liveCompiled = built.compiled; disarmReason = "";
+    return true;
+  };
   const haveSamples = new Set(Object.keys(samples));
   /** Load the samples a newer song refers to and hand them to the Worker, which rebuilds the kit at the audible position. */
   const ensureSamples = async (next: Song) => {
@@ -113,6 +169,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     const more = await fetchSamples(opts.runtimeUrl, missing, opts.resolveSample);
     if (Object.keys(more).length) worker.postMessage({ type: "samples", samples: more, atBeat: position() }, transferList(more));
   };
+  const bpmNow = (s: Song) => { const t = s.tempo; let bpm = t[0]!.bpm; const b = position(); for (const p of t) if (p.beat <= b) bpm = p.bpm; return bpm; };
   let slots = 0;
   let watches = 0;
   let lastBeat = { hb: 0, at: performance.now() };
@@ -141,6 +198,17 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       current = next;
       worker.postMessage({ type: "song", song: next, atBeat: heard });
       void ensureSamples(next);
+      // The live engine follows the song: values go to it as parameter events; a change of the channel's structure rebuilds it.
+      if (armed !== null) {
+        const channel = armed, one = liveSong(next, channel);
+        if (!one) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return; }
+        const compiled = compileSong(one, infos);
+        if (liveCompiled && structureKey(compiled) === structureKey(liveCompiled)) {
+          const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmNow(next) }] : []));
+          node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo] });
+          liveCompiled = compiled;
+        } else void armChannel(channel);
+      }
     },
     /**
      * Reserve a knob slot bound to an engine parameter; move it with setParam(slot, value). The slot's
@@ -150,6 +218,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     bind(key: string, param: string) {
       const slot = slots++;
       worker.postMessage({ type: "bind", slot, key, param, seq: Atomics.load(v.paramSeq, slot) });
+      bindings.push({ slot, key, param });
+      if (armed !== null && key.startsWith(`${armed}/`)) node.port.postMessage({ type: "bind", bind: { slot, key, param } }); // the live engine follows this knob too
       return slot;
     },
     setParam: (slot: number, value: number) => writeParam(v, slot, value),
@@ -159,13 +229,15 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * Good enough to audition a sound; the immediate path for playing is task A3d. False when the
      * channel has no instrument in the running engine.
      */
-    noteOn(channelId: string, note: number, velocity = 100) {
+    noteOn(channelId: string, note: number, velocity = 100, accent = false) {
+      if (armed === channelId) return pushLiveNote(v, LIVE_NOTE.ON, note & 127, Math.max(1, Math.min(127, Math.round(velocity))), accent ? 1 : 0);
       const key = keys?.channels[channelId]?.instrument;
       if (key === undefined) return false;
       worker.postMessage({ type: "note", key, midi: [0x90, note & 127, Math.max(1, Math.min(127, Math.round(velocity)))] });
       return true;
     },
     noteOff(channelId: string, note: number) {
+      if (armed === channelId) return pushLiveNote(v, LIVE_NOTE.OFF, note & 127);
       const key = keys?.channels[channelId]?.instrument;
       if (key === undefined) return false;
       worker.postMessage({ type: "note", key, midi: [0x80, note & 127, 0] });
@@ -196,11 +268,67 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       const at = load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr);
       return { left: readMeter(v, col, at), right: readMeter(v, col + 1, at) };
     },
+    /**
+     * Arm a channel for playing (the track on the roll or the keys, the Drum Kit on the Drums tab), or `null` to disarm. Only one channel
+     * is armed at a time. Arming compiles the channel's instrument, inserts and strip into a small engine that runs on the audio
+     * thread (one WASM memory more; a moment of work on the audio thread, once), so `noteOn` answers within one quantum. Notes are DRY
+     * there (no sends, no duck, no master limiter, see engine/live.ts); the song's own notes keep coming from the Worker. Resolves true when the channel
+     * is armed, false when it has no instrument. Re-arm after a song edit is automatic (values follow, a structural change rebuilds).
+     * The player disarms by itself if the live engine keeps missing its deadline (`stats().live.disarms` rises, `onLiveDisarm` is called).
+     */
+    async arm(channelId: string | null): Promise<boolean> {
+      if (channelId === null) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return true; }
+      return armChannel(channelId);
+    },
+    /** The armed channel, or null. */
+    get armed(): string | null { return armed; },
+    /**
+     * Play one note of a temporary instrument on the live engine, without touching the track (auditioning a Sound): the module with
+     * `params` (and `data` for a Drum Kit's pads or a Sample Synth's sample) plays `note` for `ms` milliseconds, then its tail dies away
+     * and it is freed after 2.5 s more. A new audition replaces a running one. Works with nothing armed. Resolves false if the module
+     * cannot be loaded.
+     */
+    async audition(a: { module: string; params?: Record<string, number>; data?: Record<string, unknown>; note: number; velocity?: number; ms: number }): Promise<boolean> {
+      try {
+        await ensureModules([canonicalModuleId(a.module)]);
+        const one = SongSchema.parse({
+          schemaVersion: 1, id: "audition", title: "Audition", created: "x", updated: "x", tempo: current.tempo,
+          channels: [{ id: "__audition", name: "Audition", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: a.module, version: "0.1.0" }, state: { params: a.params ?? {}, ...(a.data ? { data: a.data } : {}) } }] } }],
+        });
+        const samples = await needSamples(one);
+        const built = buildLiveProgram(one, "__audition", infos, codes, { samples, beat: position() });
+        if (!built) return false;
+        postToPlayer({ type: "audition", audition: { ...built.live, note: a.note, velocity: a.velocity ?? 100, ms: a.ms } satisfies LiveAudition });
+        return true;
+      } catch (e) { errors.push(String((e as Error)?.message ?? e)); return false; }
+    },
+    /**
+     * The song frame the listener hears now, in PLAYBACK time at the song's sample rate (the same clock as `position()`, in frames):
+     * correct to within one audio quantum (128 frames) plus the output latency, which it subtracts when the browser reports it.
+     */
+    audibleFrame: () => audibleFrame(v) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr),
+    /** The playback beat the Worker has rendered up to. A note recorded at or after this beat is also sounded by the Worker (see the contract in LABS 41). */
+    renderedBeat: () => beatAt(current.tempo, (load(v, RING.SONG_FRAME) + Math.max(0, load(v, RING.WRITTEN) - load(v, RING.EPOCH_START))) / sr),
+    /**
+     * Fetch the samples the engine could not get (`ids`, default `missingSamples`) again through `resolveSample` and hand the ones that
+     * arrive to the Worker, which rebuilds at the audible position without stopping playback (a seek with a short fade). Resolves with the
+     * ids that are still missing after this try; `keys.missingSamples` is updated when the Worker has taken them.
+     */
+    async retrySamples(ids?: string[]): Promise<string[]> {
+      const want = [...new Set(ids ?? keys?.missingSamples ?? [])];
+      if (!want.length) return [];
+      const more = await fetchSamples(opts.runtimeUrl, want, opts.resolveSample);
+      for (const id of Object.keys(more)) haveSamples.add(id);
+      if (Object.keys(more).length) worker.postMessage({ type: "samples", samples: more, atBeat: position() }, transferList(more));
+      return want.filter((id) => !(id in more));
+    },
     /** While the user touches a control, render closer to the playhead so changes are heard sooner. */
     touch: (active: boolean) => Atomics.store(v.flags, FLAG.AHEAD_FRAMES, active ? activeFrames : aheadFrames),
     setMaster: (gain: number) => { v.master[0] = gain; },
     /** Silence now: stop, drop the buffered audio, and restart the engine (voices, tails) at the playhead. */
     panic() {
+      pushLiveNote(v, LIVE_NOTE.ALL_OFF);
+      pushLiveNote(v, LIVE_NOTE.ALL_OFF, 0, 0, 0, 1);
       Atomics.store(v.flags, FLAG.PLAYING, 0);
       Atomics.add(v.flags, FLAG.PANIC, 1);
       worker.postMessage({ type: "seek", beat: position() });
@@ -230,6 +358,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
         /** The adaptive floor: minAheadMs, raised after underruns and lowered after clean stretches (ms). */
         floorMs: ms(Atomics.load(v.flags, FLAG.FLOOR_FRAMES)),
         errors: [...errors],
+        /** The live engine: armed channel, quanta it has rendered, quanta it was slow or late in, times the guard disarmed it by itself. */
+        live: { armed, quanta: Atomics.load(v.flags, FLAG.LIVE_QUANTA), overruns: Atomics.load(v.flags, FLAG.LIVE_OVERRUNS), disarms: Atomics.load(v.flags, FLAG.LIVE_DISARMS), lastDisarmReason: disarmReason },
       };
     },
     destroy() {

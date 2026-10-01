@@ -22,9 +22,28 @@ export const EPSILON = 1e-4;
 /** Engine block (frames): the runtime evaluates at its edges. Equals core.ts's BLOCK. */
 const BLOCK = 128;
 
+export type NoteRef = "velocity" | "pitch" | "accent" | "accent_build";
+
+/**
+ * The accent circuit of a TB-303 does not discharge fully between accents, so a row of accents pushes the sweep higher each time.
+ * Model: x jumps toward 1 by `step` of the way on each accented note-on (x += (1 - x) * step) and decays as exp(-dt / tauSeconds)
+ * in between. Fixed constants (a faithful 303 is about 150 to 250 ms; 200 ms and a step of one half give 0.5, 0.65, 0.69 on consecutive
+ * 16ths at 145 BPM: a rise that flattens, as the 303's does). The value depends only on the accented note-on frames, so it is the same at any
+ * chunk size, and after a seek the transport re-anchors it from the notes before the seek (events.ts, `accentAnchor`).
+ */
+export const ACCENT_BUILD = { step: 0.5, tauSeconds: 0.2, /** How far back the notes are replayed to anchor it (5 time constants: under 1 %). */ lookbackSeconds: 1 } as const;
+/** The accent value after `dtSeconds` of decay. */
+export const accentDecay = (x: number, dtSeconds: number) => x * Math.exp(-dtSeconds / ACCENT_BUILD.tauSeconds);
+/** The accent value just after an accented note-on that finds the value `x` (already decayed to that moment). */
+export const accentHit = (x: number) => x + (1 - x) * ACCENT_BUILD.step;
+
 export type BaySource =
-  /** A note's velocity or pitch (0..1) taken at note-on, for the instrument unit `unit`. */
-  | { kind: "note"; unit: string; ref: "velocity" | "pitch" }
+  /**
+   * A note's velocity, pitch or accent (0..1) taken at note-on, for the instrument unit `unit`; `accent` is 1 on an accented note and 0
+   * otherwise (per voice); `accent_build` is the 303 accent circuit: one value per instrument that jumps toward 1 on every accented
+   * note-on and falls back with a time constant (ACCENT_BUILD), read at every block edge.
+   */
+  | { kind: "note"; unit: string; ref: NoteRef }
   /** The post-fader level of a strip (the last block's peak, linear). */
   | { kind: "level"; strip: string }
   /** The gain reduction bargraph of the compressor or limiter unit `unit`. */
@@ -50,7 +69,7 @@ export type ShapePlan = {
 };
 
 /** What a sounding voice is playing, for the per-voice rows: the engine frame its note began (a note clock's zero), the note and its velocity (MIDI units). */
-export type VoiceInfo = { on: number; note: number; vel: number };
+export type VoiceInfo = { on: number; note: number; vel: number; accent?: boolean };
 
 /** A target as the runtime needs it: a parameter of a unit (by its facts) or a strip's fader, pan or send. */
 export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; param: "volDb" | "pan" | "sendLevel" };
@@ -121,6 +140,8 @@ export class BayRuntime {
   private byInstrument = new Map<string, Modulator[]>();
   private modRows = new Map<string, RowState[]>();
   private shapes = new Map<string, ShapeState>();
+  /** The accent circuit per instrument unit: its value `x` at playback frame `at` (engine frame + offset). */
+  private accents = new Map<string, { x: number; at: number }>();
   /** Note-clock shapes by the instrument unit whose note-ons restart them. */
   private shapesByUnit = new Map<string, ShapeState[]>();
   /** Targets that have per-voice shape rows: the engine applies them voice by voice at each block edge. */
@@ -184,7 +205,7 @@ export class BayRuntime {
       target.rows.push(r);
       if (p.source.kind === "note") {
         this.byNote.set(p.source.unit, [...(this.byNote.get(p.source.unit) ?? []), r]);
-        if (target.plan.voices && target.plan.key === p.source.unit && target.plan.spec.kind === "param") {
+        if (p.source.ref !== "accent_build" && target.plan.voices && target.plan.key === p.source.unit && target.plan.spec.kind === "param") {
           r.perVoice = true;
           r.src = r.last = r.smooth = NaN;
           voiceTargets.set(target.plan.id, { id: target.plan.id, key: target.plan.key, param: target.plan.param });
@@ -241,7 +262,7 @@ export class BayRuntime {
     return t ? this.valueVoice(t, voice.on + this.offsetFrames, frame + this.offsetFrames, voice) : undefined;
   }
 
-  private valueVoice(t: TargetState, onAbs: number, nowAbs: number, note?: { note: number; vel: number }): number | undefined {
+  private valueVoice(t: TargetState, onAbs: number, nowAbs: number, note?: { note: number; vel: number; accent?: boolean }): number | undefined {
     const inputs: { c: Converter; source: number }[] = [];
     for (const r of t.rows) {
       if (!r.plan.on) continue;
@@ -249,7 +270,7 @@ export class BayRuntime {
       if (r.perVoice) {
         const s = r.plan.source;
         if (s.kind === "shape") { const st = this.shapes.get(s.key)!; source = layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(onAbs, nowAbs)) ?? NaN; }
-        else if (s.kind === "note") source = !note ? NaN : s.ref === "velocity" ? clamp01(note.vel / 127) : clamp01(note.note / 127);
+        else if (s.kind === "note") source = !note ? NaN : s.ref === "velocity" ? clamp01(note.vel / 127) : s.ref === "accent" ? (note.accent ? 1 : 0) : clamp01(note.note / 127);
       }
       if (!Number.isNaN(source)) inputs.push({ c: r.plan.c, source });
     }
@@ -344,7 +365,7 @@ export class BayRuntime {
     }
     for (const r of this.rows) {
       const p = r.plan;
-      if (!p.on || p.source.kind === "note") continue;
+      if (!p.on || (p.source.kind === "note" && p.source.ref !== "accent_build")) continue;
       let raw: number;
       const s = p.source;
       if (s.kind === "level") {
@@ -355,7 +376,8 @@ export class BayRuntime {
         if (s.ref === "section") raw = clamp01(motion.section);
         else if (s.ref === "bar") { const n = s.every ?? 1; raw = clamp01((motion.bars % n) / n); }
         else { const n = s.every ?? motion.len; raw = clamp01((motion.beatInBar % n) / n); }
-      } else if (s.kind === "modulator") raw = clamp01(this.mods.get(s.key)!.value);
+      } else if (s.kind === "note") raw = clamp01(this.accentAt(s.unit, frame));
+      else if (s.kind === "modulator") raw = clamp01(this.mods.get(s.key)!.value);
       else if (s.kind === "shape") {
         if (r.perVoice) continue;
         raw = this.shapes.get(s.key)!.value;
@@ -370,13 +392,28 @@ export class BayRuntime {
     return outs;
   }
 
+  /** The accent circuit of instrument `unit` at engine frame `frame`. */
+  private accentAt(unit: string, frame: number): number {
+    const a = this.accents.get(unit);
+    return a ? accentDecay(a.x, Math.max(0, frame + this.offsetFrames - a.at) / this.sampleRate) : 0;
+  }
+
+  /** The transport's anchor: the accent circuit of `unit` is `x` at engine frame `frame` (re-derived from the notes before a window, so a seek is exact). */
+  anchorAccent(unit: string, x: number, frame: number) {
+    this.accents.set(unit, { x, at: frame + this.offsetFrames });
+    for (const r of this.byNote.get(unit) ?? []) if (r.plan.source.kind === "note" && r.plan.source.ref === "accent_build" && r.plan.on) { r.src = r.last = clamp01(x); r.target.dirty = true; }
+  }
+
   /**
    * A note-on of instrument unit `unit`: its note rows take the new value and the targets they drive are evaluated
    * now, for the engine to set at the note's frame (the core applies a parameter of the unit itself to the one voice).
    */
-  noteOn(unit: string, note: number, velocity: number, frame = 0, legato = false): BayOut[] {
+  noteOn(unit: string, note: number, velocity: number, frame = 0, legato = false, accent = false): BayOut[] {
     const outs: BayOut[] = [];
     const hit = new Set<TargetState>();
+    // The accent circuit: an accented note-on pushes it up from where it has fallen to.
+    let build = this.accentAt(unit, frame);
+    if (accent) { build = accentHit(build); this.accents.set(unit, { x: build, at: frame + this.offsetFrames }); }
     // Modulators that restart on a note: the new cycle starts at the note's frame, and the cables that read an
     // unsmoothed one see its new value now (a smoothed one takes it at the next block edge).
     const mods = legato ? undefined : this.byInstrument.get(unit);
@@ -411,14 +448,15 @@ export class BayRuntime {
     for (const r of this.byNote.get(unit) ?? []) {
       if (!r.plan.on) continue;
       const s = r.plan.source as Extract<BaySource, { kind: "note" }>;
-      if (!r.perVoice) r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : clamp01(note / 127);
+      if (s.ref === "accent_build") { if (!accent) continue; r.src = r.last = clamp01(build); hit.add(r.target); continue; }
+      if (!r.perVoice) r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : s.ref === "accent" ? (accent ? 1 : 0) : clamp01(note / 127);
       hit.add(r.target);
     }
     for (const t of hit) {
       if (t.plan.key === unit && t.rows.some((r) => r.perVoice)) {
         // A per-voice target: the new voice starts at its own clock zero; the other rows are as they are.
         this.stats.evals++;
-        const v = this.valueVoice(t, frame + this.offsetFrames, frame + this.offsetFrames, { note, vel: velocity });
+        const v = this.valueVoice(t, frame + this.offsetFrames, frame + this.offsetFrames, { note, vel: velocity, accent });
         if (v !== undefined) { t.applied = true; outs.push({ key: t.plan.key, param: t.plan.param, value: v }); }
       } else this.evaluate(t, outs);
     }

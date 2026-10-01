@@ -71,11 +71,15 @@ export type EngineEvent = { frame: number; key: string; midi?: number[]; param?:
   /** Set on the events the patch bay makes itself: they are not a new base for the parameter they move. */
   bay?: boolean;
   /** Play an audio region on an `audio` unit (see `AudioPlay`). */
-  audio?: AudioPlay };
+  audio?: AudioPlay;
+  /** On a note-on: the note is accented (velocity 127 is sent too); the patch bay's `accent` and `accent_build` sources read it. */
+  accent?: boolean;
+  /** For an instrument unit: its accent circuit is this value at this frame (the transport re-derives it from the notes before each window). */
+  accentAnchor?: number };
 
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
-type Voice = { note: number; /** MIDI velocity (1..127) of the note the voice plays, for the patch bay's per-voice rows. */ vel: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
+type Voice = { note: number; accent: boolean; /** MIDI velocity (1..127) of the note the voice plays, for the patch bay's per-voice rows. */ vel: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
 /** `retrig` counts slides and wraps here (a module's slider range is 0 to RETRIG_WRAP - 1; f32 counts exactly far beyond it). */
 const RETRIG_WRAP = 1000000;
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
@@ -173,7 +177,7 @@ export class EngineCore {
     for (const { u, code, dsps, ptr } of layout) {
       const fu: FaustUnit = {
         kind: u.kind, key: u.key, type: u.type, dsps, idx: paramIndex(code.meta), meta: code.meta, unit: u,
-        voices: dsps.map(() => ({ note: -1, vel: 0, gate: false, on: 0, gen: 0, asleep: true, quiet: 0 })),
+        voices: dsps.map(() => ({ note: -1, accent: false, vel: 0, gate: false, on: 0, gen: 0, asleep: true, quiet: 0 })),
         ins: ptr, outs: ptr + 8 * 4,
       };
       for (const dsp of dsps) this.fx[u.type]!.init(dsp, sampleRate);
@@ -290,6 +294,7 @@ export class EngineCore {
 
   private apply(ev: Queued, frame: number) {
     this.stats.events++;
+    if (ev.accentAnchor !== undefined) { this.bay?.anchorAccent(ev.key, ev.accentAnchor, frame); return; }
     // A parameter of a modulator node belongs to the bay's runtime.
     if (this.bay && ev.param !== undefined && ev.value !== undefined && this.bay.modulatorParam(ev.key, ev.param, ev.value)) return;
     // A parameter the bay cables is a new BASE: what is applied is the modulated value.
@@ -320,7 +325,7 @@ export class EngineCore {
       if (ev.param) return ev.value === undefined ? undefined : sm.sampler.setParam(ev.param, ev.value);
       if (!ev.midi) return;
       const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
-      if (type === 0x90 && b > 0) { sm.sampler.noteOn(a, b); this.bayNote(ev.key, a, b, frame); }
+      if (type === 0x90 && b > 0) { sm.sampler.noteOn(a, b); this.bayNote(ev.key, a, b, frame, undefined, undefined, false, !!ev.accent); }
       else if (type === 0xb0 && (a === 120 || a === 123)) sm.sampler.panic(a === 120);
       return; // note-offs: a drum hit plays to its end
     }
@@ -329,7 +334,7 @@ export class EngineCore {
       if (ev.param) return ev.value === undefined ? undefined : sy.synth.setParam(ev.param, ev.value);
       if (!ev.midi) return;
       const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
-      if (type === 0x90 && b > 0) { sy.synth.noteOn(a, b, !!ev.slide); this.bayNote(ev.key, a, b, frame, undefined, undefined, !!ev.slide); }
+      if (type === 0x90 && b > 0) { sy.synth.noteOn(a, b, !!ev.slide); this.bayNote(ev.key, a, b, frame, undefined, undefined, !!ev.slide, !!ev.accent); }
       else if (type === 0x80 || type === 0x90) sy.synth.noteOff(a);
       else if (type === 0xb0 && (a === 120 || a === 123)) sy.synth.panic(a === 120);
       return;
@@ -352,7 +357,7 @@ export class EngineCore {
     if (!ev.midi || u.kind !== "instrument") return;
     const [st = 0, a = 0, b = 0] = ev.midi;
     const type = st & 0xf0;
-    if (type === 0x90 && b > 0) return ev.slide && this.slideTo(u, a, b, frame) ? undefined : this.noteOn(u, a, b, frame, ev.seq);
+    if (type === 0x90 && b > 0) return ev.slide && this.slideTo(u, a, b, frame, !!ev.accent) ? undefined : this.noteOn(u, a, b, frame, ev.seq, !!ev.accent);
     if (type === 0x80 || type === 0x90) return this.noteOff(u, a, frame);
     if (type === 0xb0 && (a === 120 || a === 123)) return this.panic(u, a === 120);
     // Pitch bend, aftertouch, other controllers: not used by the current modules.
@@ -362,16 +367,16 @@ export class EngineCore {
    * The patch bay's note sources: the new note's velocity and pitch go into the targets they cable. A parameter of the
    * unit itself goes to the voice that takes the note (`dsp`'s instance); anything else at the note's frame.
    */
-  private bayNote(key: string, note: number, vel: number, frame: number, u?: FaustUnit, dsp?: number, legato = false) {
+  private bayNote(key: string, note: number, vel: number, frame: number, u?: FaustUnit, dsp?: number, legato = false, accent = false) {
     if (!this.bay) return;
-    for (const o of this.bay.noteOn(key, note, vel, frame, legato)) {
+    for (const o of this.bay.noteOn(key, note, vel, frame, legato, accent)) {
       const i = u && dsp !== undefined && o.key === u.key ? u.idx[o.param] : undefined;
       if (i !== undefined) this.fx[u!.type]!.setParamValue(dsp!, i, o.value);
       else this.applyBay(o, frame);
     }
   }
 
-  private noteOn(u: FaustUnit, note: number, vel: number, frame: number, seq: number) {
+  private noteOn(u: FaustUnit, note: number, vel: number, frame: number, seq: number, accent = false) {
     // A sleeping voice, else a released one, else the oldest. A gated voice is closed now and
     // reopened one frame later, so the DSP sees a rising edge.
     const vs = u.voices;
@@ -383,9 +388,9 @@ export class EngineCore {
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
     // The engine's own time, for a module that wants it (the Lite Synth's free LFO phase): seconds of the note-on, before the gate.
     if (u.idx.song_time !== undefined) x.setParamValue(dsp, u.idx.song_time, frame / this.sampleRate);
-    this.bayNote(u.key, note, vel, frame, u, dsp);
+    this.bayNote(u.key, note, vel, frame, u, dsp, false, accent);
     const wasGated = s.gate;
-    Object.assign(s, { note, vel, gate: true, on: frame, gen: s.gen + 1, asleep: false, quiet: 0 });
+    Object.assign(s, { note, accent, vel, gate: true, on: frame, gen: s.gen + 1, asleep: false, quiet: 0 });
     if (wasGated) {
       x.setParamValue(dsp, u.idx.gate!, 0);
       this.insert({ frame: frame + 1, key: u.key, seq, retrigger: { voice: v, gen: s.gen } });
@@ -397,19 +402,20 @@ export class EngineCore {
    * then plays an ordinary note). The voice keeps its start time and generation, so a pending retrigger
    * for an earlier use of it still cannot reach it, and the note-off of `note` finds it.
    */
-  private slideTo(u: FaustUnit, note: number, vel: number, frame: number): boolean {
+  private slideTo(u: FaustUnit, note: number, vel: number, frame: number, accent = false): boolean {
     let pick = -1;
     u.voices.forEach((s, k) => { if (s.gate && (pick < 0 || s.on >= u.voices[pick]!.on)) pick = k; });
     if (pick < 0) return false;
     const x = this.fx[u.type]!, dsp = u.dsps[pick]!;
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
-    this.bayNote(u.key, note, vel, frame, u, dsp, true);
+    this.bayNote(u.key, note, vel, frame, u, dsp, true, accent);
     // A module that has a `retrig` parameter (a counter) is told a slide landed: it can re-arm a
     // tempo-locked envelope timer without a gate edge. Modules without it are untouched.
     if (u.idx.retrig !== undefined) x.setParamValue(dsp, u.idx.retrig, (x.getParamValue(dsp, u.idx.retrig) + 1) % RETRIG_WRAP);
     u.voices[pick]!.note = note;
     u.voices[pick]!.vel = vel;
+    u.voices[pick]!.accent = accent;
     return true;
   }
 
@@ -468,7 +474,7 @@ export class EngineCore {
     const x = this.fx[u.type]!;
     u.voices.forEach((s, v) => {
       if (s.asleep) return;
-      const value = this.bay!.voiceOut(vt.id, { on: s.on, note: s.note, vel: s.vel }, frame);
+      const value = this.bay!.voiceOut(vt.id, { on: s.on, note: s.note, vel: s.vel, accent: s.accent }, frame);
       if (value !== undefined) x.setParamValue(u.dsps[v]!, i, value);
     });
   }

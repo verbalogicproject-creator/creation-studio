@@ -26,7 +26,15 @@ export const FLAG = {
   PRIME_FRAMES: 8, // how much must be buffered before (re)starting; the Worker keeps it at half the floor
   FLOOR_FRAMES: 9, // written by the Worker: the adaptive ahead floor (rises after underruns, see ahead.ts)
   EFFECTIVE_FRAMES: 10, // written by the Worker: the target in use, max(AHEAD_FRAMES, FLOOR_FRAMES), within the ring
+  LIVE_STATE: 11, // written by the player: 0 no live engine, 1 armed (live.ts)
+  LIVE_OVERRUNS: 12, // written by the player: quanta in which the live engine was too slow or late
+  LIVE_DISARMS: 13, // written by the player: times the guard disarmed the live engine by itself
+  LIVE_QUANTA: 14, // written by the player: quanta rendered by the live engine
 } as const;
+
+/** Entries in the live note queue, 4 Int32 each, after a 2-Int32 header (head, tail). */
+export const LIVE_QUEUE_ENTRIES = 256;
+const LIVE_QUEUE_BYTES = (2 + 4 * LIVE_QUEUE_ENTRIES) * 4;
 
 export type Shared = {
   data: SharedArrayBuffer; // Float32 [L × cap | R × cap]
@@ -40,6 +48,8 @@ export type Shared = {
   /** Meter rows (see METER): Float32 [ROWS × COLS] values and BigInt64 [ROWS] ring-frame stamps. */
   meters: SharedArrayBuffer;
   meterStamps: SharedArrayBuffer;
+  /** The live note queue (host/live.ts): Int32 [head, tail, entries...], written by the UI, read by the player. */
+  live: SharedArrayBuffer;
   cap: number;
   paramSlots: number;
 };
@@ -55,6 +65,7 @@ export function createShared(cap: number, paramSlots = 256): Shared {
     master: new SharedArrayBuffer(4),
     meters: new SharedArrayBuffer(METER.ROWS * METER.COLS * 4),
     meterStamps: new SharedArrayBuffer(METER.ROWS * 8),
+    live: new SharedArrayBuffer(LIVE_QUEUE_BYTES),
     cap,
     paramSlots,
   };
@@ -72,6 +83,7 @@ export type Views = {
   master: Float32Array;
   meterVals: Float32Array;
   meterStamps: BigInt64Array;
+  live: Int32Array;
   cap: number;
 };
 
@@ -85,6 +97,7 @@ export function views(s: Shared): Views {
     master: new Float32Array(s.master),
     meterVals: new Float32Array(s.meters),
     meterStamps: new BigInt64Array(s.meterStamps),
+    live: new Int32Array(s.live),
     cap: s.cap,
   };
 }
