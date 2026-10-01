@@ -3,7 +3,7 @@
 // knob slots, the ahead time (short while touching, with an adaptive floor the Worker raises after
 // underruns, ahead.ts), panic and status.
 import type { ModuleInfo } from "../../engine/compile.ts";
-import { moduleParams, sampleAssets } from "../../engine/compile.ts";
+import { canonicalModuleId, moduleParams, sampleAssets } from "../../engine/compile.ts";
 import type { FaustMeta, ModuleCode } from "../../engine/core.ts";
 import { decodeWav, type SampleData } from "../../engine/sampler.ts";
 import type { Song } from "../../schema/song.ts";
@@ -70,7 +70,7 @@ async function fetchSamples(base: string, ids: Iterable<string>, resolve?: Trans
 const transferList = (samples: Record<string, SampleData>): ArrayBuffer[] => Object.values(samples).flatMap((d) => d.channels.map((c) => c.buffer as ArrayBuffer));
 
 /** Every module type a song uses. */
-const typesOf = (song: Song) => new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].map((n) => n.module.id));
+const typesOf = (song: Song) => new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].map((n) => canonicalModuleId(n.module.id)));
 
 export async function createTransport(ctx: AudioContext, song: Song, opts: TransportOptions) {
   if (!self.crossOriginIsolated) throw new Error("The synth engine needs cross-origin isolation (COOP/COEP headers).");

@@ -240,16 +240,6 @@ export function moduleLicence(dsp: string, libs: Map<string, string>, derived: D
  */
 export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[] }> = {
   kick: { derived: [], notes: [] },
-  "psybass-moog": {
-    derived: [
-      { fn: "os.pulsetrainN", file: "oscillators.lib", note: "square(freq) in psybass-moog.dsp is os.square = pulsetrainN(2, freq, 0.5) with sawN's x*x replaced by sq(x)" },
-      { fn: "fi.tf2snp", file: "filters.lib", note: "tf2snp in psybass-moog.dsp is written out with csq = sq(c)" },
-      { fn: "ve.moog_vcf_2bn", file: "vaeffects.lib", note: "moogVcf in psybass-moog.dsp is ve.moog_vcf_2bn with sq(k) for k^2" },
-    ],
-    notes: [
-      "fi.tf2snp has no licence declaration. filters.lib says \"Each function in this library has its own license. Licenses are declared before each function\", and tf2snp (line 1960) has none, though its neighbours tf2s and tf2np are declared STK-4.3. It is recorded unknown, which makes this module unknown, until the Moog ladder is dropped (the shipped psybass, v2 from task A3a, is on the TPT filter and does not use it) or the licence is confirmed upstream.",
-    ],
-  },
   psybass: {
     derived: [{ fn: "os.pulsetrainN", file: "oscillators.lib", note: "pulse(freq, pw) in psybass.dsp is os.pulsetrainN(2, freq, pw) with sawN's x*x replaced by sq(x), divided by the pulse's peak so its level does not change with the width" }],
     notes: [],

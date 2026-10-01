@@ -17,7 +17,7 @@ const { EngineCore } = await import("../../synth/src/engine/core.ts");
 const { wamDir } = await import("../../synth/src/node/faust.ts");
 
 const SR = 48000;
-const types = process.argv.slice(2).length ? process.argv.slice(2) : ["kick", "psybass", "psybass-moog", "zita"];
+const types = process.argv.slice(2).length ? process.argv.slice(2) : ["kick", "psybass", "zita"];
 for (const type of types) {
   const d = path.join(wamDir, type), desc = JSON.parse(fs.readFileSync(path.join(d, "descriptor.json"), "utf8"));
   const modules = { [type]: { module: new WebAssembly.Module(fs.readFileSync(path.join(d, desc.sharedModule))), meta: JSON.parse(fs.readFileSync(path.join(d, "dsp-meta.json"), "utf8")) } };

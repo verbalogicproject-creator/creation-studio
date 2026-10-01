@@ -22,11 +22,6 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _sinf: "per sample: the sine oscillator, which is the kick's body",
     _tanhf: "per sample: the drive shaper, which is the kick's tone (1/tanh(drive) is once per block)",
   },
-  "psybass-moog": {
-    _expf: "init: the one-pole glide coefficient exp(-1/(tau*SR)), computed once when the voice starts",
-    _powf: "per sample, 4 times: fi.tf2np (inside the Moog ladder's tf2snp) squares s*s, which the wasm backend turns into powf(x,2); it is library code we did not copy. Measured 4.008 calls per frame. The shipped psybass (TPT filter) has none; this module is kept only for the A/B by ear",
-    _tanf: "per sample: the ladder filter's frequency warp tan(w/2) inside fi.tf2snp (LABS 19; the TPT filter in psybass exists to avoid it)",
-  },
   psybass: {
     _expf: "control rate: the one-pole glide coefficients exp(-1/(tau*SR)) (the 10 ms parameter glide, and the slide time), recomputed once per block",
     _powf: "control rate only: 10^(dB/20) for the level, once per block. The squares in the Pade tan, the pulse, the sub sine and the drive use sq(x), which does not call powf",

@@ -27,7 +27,7 @@
 // `env_link` makes the filter envelope the amplitude envelope (scaled by env_amount).
 // With sync off the module is bit-identical to v2 (the goldens do not change).
 //
-// Replaces the Moog-ladder module (now psybass-moog.dsp) and the earlier psybass-tpt. Every v1 parameter
+// Replaces the Moog-ladder module (removed in A11, it used a library filter of unclear licence) and the earlier psybass-tpt. Every v1 parameter
 // address and default is kept, so saved songs load; new parameters start neutral (sub 0, drive 0, hold 0).
 //
 // reso mapping. A 4-pole ladder with feedback k = 4*reso has |H(fc)| = 0.25 / (1 - reso), so its
@@ -39,7 +39,7 @@
 // Moving a control while a note sounds must not click (LABS 22): the continuous parameters glide
 // (about 10 ms), and the envelopes integrate, so attack, hold, decay, sustain and release can change
 // mid-note without a jump.
-declare name "PsyBass"; // same name in psybass-moog.dsp so parameter addresses (/PsyBass/cutoff ...) are identical
+declare name "PsyBass"; // parameter addresses are /PsyBass/cutoff ... (the same as the removed Moog module, so saved songs map across)
 declare version "0.3.0";
 declare options "[midi:on][nvoices:16]";
 import("stdfaust.lib");

@@ -9,7 +9,7 @@
 //
 // With --against, the same work runs on both module sets, alternating A B A B inside one process, so
 // both see the same thermal state and core; the median of the per-repetition ratios is the number to
-// trust. Options: --seconds 10 --reps 3 --modules psybass,psybass-moog,kick,zita
+// trust. Options: --seconds 10 --reps 3 --modules psybass,kick,zita
 import fs from "node:fs";
 import path from "node:path";
 import { EngineCore, type EngineEvent, type ModuleCode, type Program } from "../../synth/src/engine/core.ts";
@@ -21,7 +21,7 @@ const arg = (name: string) => {
   return i >= 0 ? process.argv[i + 1] : undefined;
 };
 const seconds = Number(arg("seconds") ?? 10), reps = Number(arg("reps") ?? 3);
-const wanted = new Set((arg("modules") ?? "psybass,psybass-moog,kick,zita").split(","));
+const wanted = new Set((arg("modules") ?? "psybass,kick,zita").split(","));
 const against = arg("against");
 const CHUNK = 512;
 
@@ -30,7 +30,7 @@ const loadFrom = (dir: string, types: string[]): Record<string, ModuleCode> =>
     const d = path.join(dir, type), desc = JSON.parse(fs.readFileSync(path.join(d, "descriptor.json"), "utf8"));
     return [type, { module: new WebAssembly.Module(fs.readFileSync(path.join(d, desc.sharedModule))), meta: JSON.parse(fs.readFileSync(path.join(d, "dsp-meta.json"), "utf8")) }];
   }));
-const TYPES = ["kick", "psybass", "psybass-moog", "zita"];
+const TYPES = ["kick", "psybass", "zita"];
 const sets = [{ name: "now", modules: loadFrom(wamDir, TYPES) }, ...(against ? [{ name: "against", modules: loadFrom(against, TYPES) }] : [])];
 
 /** A warmed-up core that renders `seconds` more on demand and returns the wall time in ms. */
@@ -74,7 +74,7 @@ function report(label: string, what: string, total: number[][], base: number[][]
 
 console.log(`now = ${wamDir}${against ? `\nagainst = ${against}` : ""}\n${seconds} s per run after 2 s warm-up, ${reps} repetitions`);
 const idle = measure(inst("psybass", 8), []); // every voice asleep: the engine's own cost
-for (const [type, voices, base] of [["psybass", 8, 31], ["psybass-moog", 8, 31], ["kick", 2, 36]] as const) {
+for (const [type, voices, base] of [["psybass", 8, 31], ["kick", 2, 36]] as const) {
   if (!wanted.has(type)) continue;
   report(type, `per voice (${voices} held)`, measure(inst(type, voices), held(voices, base)), idle, voices);
 }
