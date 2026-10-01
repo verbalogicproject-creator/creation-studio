@@ -38,6 +38,16 @@ describe("curveAt", () => {
     expect(curveAt([pt(0, 0, { curve: "exponential" }), pt(2, 1)], 1, 4, false)).toBeCloseTo(0.25, 9);
     expect(curveAt([pt(0, 0, { curve: "logarithmic" }), pt(2, 1)], 1, 4, false)).toBeCloseTo(0.75, 9);
   });
+  it("two points on one beat are a vertical edge: the later one rules from that beat on (stamps rely on it)", () => {
+    const p = [pt(0, 0), pt(2, 1), pt(2, 0), pt(4, 1)]; // a saw: ramp, drop, ramp
+    expect(curveAt(p, 1.999, 4, false)).toBeGreaterThan(0.99);
+    expect(curveAt(p, 2, 4, false)).toBe(0);
+    expect(curveAt(p, 3, 4, false)).toBeCloseTo(0.5, 9);
+    const sq = [pt(0, 1, { curve: "hold" }), pt(2, 1, { curve: "hold" }), pt(2, 0, { curve: "hold" })];
+    expect(curveAt(sq, 1.5, 4, true)).toBe(1);
+    expect(curveAt(sq, 2, 4, true)).toBe(0);
+    expect(curveAt(sq, 3.9, 4, true)).toBe(0);
+  });
   it("reads unsorted points as if sorted, and is monotone on a rising ramp", () => {
     const p = [pt(3, 1), pt(1, 0)];
     expect(curveAt(p, 2, 4, false)).toBeCloseTo(0.5, 9);
