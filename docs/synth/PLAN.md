@@ -371,6 +371,19 @@ The M-numbers stay as references (the review checklist at the end uses them).
 - Never `vite dev` and a build together.
 - Stop the server before a heavy install.
 
+## The yardstick: four gaps to a full mobile production app (2026-10-01)
+
+From comparing honestly with FL Studio Mobile. The user's reading: this is the short goal list, and each item is done **our way** (the song is the bus, the patch bay, the tempo-locked method), not copied.
+
+| Gap | What "done" means here | Where it is in the plan |
+|---|---|---|
+| **Arrangement** | The playlist: patterns as blocks on lanes, FL Studio model | after the notes cycle (B5 playlist) |
+| **Export** | A full song rendered to WAV/mp3, plus the FL Studio hand-off (stems, MIDI) | "first result" |
+| **Synths** | Subtractive with real Sounds, FM, then wavetables; Acid and the Wob as our own characters | the melody synth day (2026-10-02), `docs/future/notes-for-future.md` |
+| **Effects rack** | EQ, compressor, limiter, drive, delay, reverbs at production quality | PC week (proper EQ, overdrive, limiting) |
+
+What is already different and stays the centre: the kick and bass method as an instrument, the patch bay with shapes, Lyria and the Forge. **The test of the whole list is one full song exported from this app.**
+
 ## Roadmap: AI features (nothing spends without a click)
 
 Items marked **scheduled** are tasks in the phases above. The others come after the three results.
