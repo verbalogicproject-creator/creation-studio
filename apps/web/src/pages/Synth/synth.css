@@ -458,6 +458,8 @@
 .cs-fx__none { margin: 0; color: var(--cs-text-dim); font-size: 13px; }
 .cs-fx__row { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: 10px 6px; }
 .cs-fx__row .cs-knob { flex: 1 1 0; min-width: 72px; }
+/* A long name ("Feedback low-pass") wraps to two lines inside its knob instead of running under the next one at 360 px. */
+.cs-fx__row .cs-knob__name { white-space: normal; text-align: center; line-height: 1.15; overflow-wrap: anywhere; max-width: 100%; }
 .cs-fx__row--sends { justify-content: space-between; align-items: flex-end; }
 .cs-fx__row--duck, .cs-fx__row--comp { justify-content: flex-start; gap: 12px; }
 .cs-fx__ducked { display: grid; gap: 4px; min-width: 0; flex: 1 1 120px; font-size: 13px; font-weight: 700; }

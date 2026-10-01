@@ -20,6 +20,8 @@ export type ParamSpec = NumberSpec & {
   pageStep?: number;
   /** Decimals kept in the value. Defaults follow the unit. */
   decimals?: number;
+  /** A dB amount that is a DEPTH, not a level (the duck): read "3.0 dB down", never "+3.0 dB". */
+  depth?: boolean;
   /** A pitch in Hz: "show" prints the nearest note and cents beside the value and accepts a note name when typing; "accept" only accepts the name (a filter cutoff). */
   note?: "show" | "accept";
 };
@@ -343,6 +345,7 @@ export function formatDb(db: number, decimals = 1): string {
 export function formatParam(value: number | undefined, spec: ParamSpec, opts: { fine?: boolean } = {}): string {
   if (value === undefined || !Number.isFinite(value)) return "—";
   const fine = opts.fine === true;
+  if (spec.unit === "dB" && spec.depth === true) return value <= 0 ? "off" : `${value.toFixed(fine ? 2 : 1)} dB down`;
   if (spec.unit === "dB") return formatDb(value, fine ? 2 : 1);
   if (spec.unit === "%") return `${value.toFixed(fine ? 1 : 0)} %`;
   if (spec.unit === "s" && spec.integer !== true && spec.choices === undefined) return formatSeconds(value, fine);

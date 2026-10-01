@@ -13,6 +13,7 @@ import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
+import { createCommitDelay } from "../commitdelay.ts";
 import { getLive } from "../live.ts";
 import { macrosOf } from "../macros.ts";
 import {
@@ -24,6 +25,46 @@ import {
 import { sourceKey } from "../bay.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { CableSheet } from "./CableSheet.tsx";
+
+/** A number field that commits ONE command per finished edit: typing waits for a moment of quiet (or Enter, or leaving the field) before it writes. */
+function CommitField({ ctl, label, value, step, min, max, onCommit }: { ctl: string; label: string; value: number; step: number; min?: number; max?: number; onCommit: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const [focus, setFocus] = useState(false);
+  const latest = useRef(onCommit);
+  latest.current = onCommit;
+  const delay = useMemo(() => createCommitDelay<number>((v) => latest.current(v)), []);
+  useEffect(() => {
+    if (!focus) setText(String(value));
+  }, [value, focus]);
+  useEffect(() => () => delay.flush(), [delay]);
+  return (
+    <label className="cs-field">
+      <span className="cs-knob__name">{label}</span>
+      <input
+        className="cs-conn__select"
+        type="number"
+        step={step}
+        min={min}
+        max={max}
+        data-ctl={ctl}
+        value={text}
+        onFocus={() => setFocus(true)}
+        onChange={(e) => {
+          setText(e.target.value);
+          const v = Number(e.target.value);
+          if (e.target.value !== "" && Number.isFinite(v)) delay.push(v);
+        }}
+        onBlur={() => {
+          delay.flush();
+          setFocus(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") delay.flush();
+        }}
+      />
+    </label>
+  );
+}
 
 export type Tool = "draw" | "points" | "stamp" | "steps" | "record" | "paintz";
 const TOOLS: { id: Tool; label: string; hint: string }[] = [
@@ -379,18 +420,9 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
           ) : (
             <>
               <div className="cs-conn__mode">
-                <label className="cs-field">
-                  <span className="cs-knob__name">Beat</span>
-                  <input className="cs-conn__select" type="number" step={0.01} data-ctl="shape.point.beat" value={selected.beat} onChange={(e) => commit("Move a point", movePoint(line, sel, Number(e.target.value), selected.value, { ...opts, fine: true }))} />
-                </label>
-                <label className="cs-field">
-                  <span className="cs-knob__name">Value %</span>
-                  <input className="cs-conn__select" type="number" step={1} min={0} max={100} data-ctl="shape.point.value" value={Math.round(selected.value * 100)} onChange={(e) => commit("Move a point", movePoint(line, sel, selected.beat, Number(e.target.value) / 100, { ...opts, fine: true }))} />
-                </label>
-                <label className="cs-field">
-                  <span className="cs-knob__name">Bend</span>
-                  <input className="cs-conn__select" type="number" step={0.1} min={-1} max={1} data-ctl="shape.point.tension" value={selected.tension} onChange={(e) => commit("Bend a segment", setTension(line, sel, Number(e.target.value)))} />
-                </label>
+                <CommitField ctl="shape.point.beat" label="Beat" value={selected.beat} step={0.01} onCommit={(v) => commit("Move a point", movePoint(line, sel, v, selected.value, { ...opts, fine: true }))} />
+                <CommitField ctl="shape.point.value" label="Value %" value={Math.round(selected.value * 100)} step={1} min={0} max={100} onCommit={(v) => commit("Move a point", movePoint(line, sel, selected.beat, v / 100, { ...opts, fine: true }))} />
+                <CommitField ctl="shape.point.tension" label="Bend" value={selected.tension} step={0.1} min={-1} max={1} onCommit={(v) => commit("Bend a segment", setTension(line, sel, v))} />
               </div>
               <div className="cs-seg cs-seg--wrap" role="group" aria-label="Curve">
                 {(["linear", "exponential", "logarithmic", "equal-power", "gain", "hold"] as const).map((c) => (
@@ -507,10 +539,7 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
             <Key key={p.beats} ctl={`shape.length.${p.beats}`} toggle on={shape.lengthBeats === p.beats} label={p.label} onClick={() => edit("Shape length", setSettingsCommand(synthStore.getState().song, shape.id, { lengthBeats: p.beats }))} />
           ))}
         </div>
-        <label className="cs-field">
-          <span className="cs-knob__name">Length in beats</span>
-          <input className="cs-conn__select" type="number" min={0.25} max={1024} step={0.25} data-ctl="shape.length.input" value={shape.lengthBeats} onChange={(e) => { const v = Number(e.target.value); if (v > 0) edit("Shape length", setSettingsCommand(synthStore.getState().song, shape.id, { lengthBeats: v })); }} />
-        </label>
+        <CommitField ctl="shape.length.input" label="Length in beats" value={shape.lengthBeats} step={0.25} min={0.25} max={1024} onCommit={(v) => { if (v > 0) edit("Shape length", setSettingsCommand(synthStore.getState().song, shape.id, { lengthBeats: v })); }} />
         <span className="cs-knob__name">Clock</span>
         <div className="cs-seg cs-seg--wrap" role="group" aria-label="Clock">
           <Key ctl="shape.clock.loop" toggle on={shape.clock.kind === "song" && shape.clock.mode === "loop"} label="Song loop" onClick={() => edit("Shape clock", setSettingsCommand(synthStore.getState().song, shape.id, { clock: { kind: "song", mode: "loop", start: shape.clock.kind === "song" ? shape.clock.start : 0 } }))} />
@@ -518,10 +547,7 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
           <Key ctl="shape.clock.note" toggle on={shape.clock.kind === "note"} label="Note" disabled={song.channels.length === 0} onClick={() => edit("Shape clock", setSettingsCommand(synthStore.getState().song, shape.id, { clock: { kind: "note", channel: song.channels.find((c) => c.instrument !== undefined)?.id ?? song.channels[0]!.id } }))} />
         </div>
         {shape.clock.kind === "song" && (
-          <label className="cs-field">
-            <span className="cs-knob__name">Starts at beat</span>
-            <input className="cs-conn__select" type="number" min={0} step={1} data-ctl="shape.clock.start" value={shape.clock.start} onChange={(e) => edit("Shape clock", setSettingsCommand(synthStore.getState().song, shape.id, { clock: { kind: "song", mode: shape.clock.kind === "song" ? shape.clock.mode : "loop", start: Math.max(0, Number(e.target.value) || 0) } }))} />
-          </label>
+          <CommitField ctl="shape.clock.start" label="Starts at beat" value={shape.clock.start} step={1} min={0} onCommit={(v) => edit("Shape clock", setSettingsCommand(synthStore.getState().song, shape.id, { clock: { kind: "song", mode: shape.clock.kind === "song" ? shape.clock.mode : "loop", start: Math.max(0, v) } }))} />
         )}
         {shape.clock.kind === "note" && (
           <label className="cs-field">
