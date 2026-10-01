@@ -1,6 +1,10 @@
 // The chop route and the kit routes through the sub-apps' .request(), on the throwaway data folder vitest sets, with a generated file of tone bursts.
 // No network, no spending.
+import { execFile } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
 import { addAsset, assetPath, getAsset } from "@creation-studio/core";
 import { describe, expect, it } from "vitest";
 import { decodeWav } from "../../../packages/synth/src/engine/sampler.ts";
@@ -8,6 +12,7 @@ import { kitRoutes } from "../src/kits.ts";
 import { sampleRoutes } from "../src/samples.ts";
 
 const RATE = 48000;
+const run = promisify(execFile);
 
 /** A 16-bit mono WAV of `total` seconds with a decaying tone burst at each `[at, len, hz]`. */
 function burstsWav(total: number, bursts: [number, number, number][]): Buffer {
@@ -49,6 +54,18 @@ describe("POST /api/samples/:id/chop", () => {
       expect(Math.abs(d.channels[0]![0]!)).toBeLessThan(0.01); // the 2 ms fade
     });
     expect(out.assets[1]!.duration).toBeGreaterThan(0.25);
+  });
+  it("chops an mp3 (the real case: a free kit as one mp3), finding the same five hits", async () => {
+    const wav = path.join(os.tmpdir(), `chop-mp3-${process.pid}.wav`);
+    const mp3 = path.join(os.tmpdir(), `chop-mp3-${process.pid}.mp3`);
+    fs.writeFileSync(wav, burstsWav(5.2, BURSTS));
+    await run("ffmpeg", ["-v", "error", "-y", "-i", wav, "-b:a", "128k", mp3]);
+    const take = await addAsset({ model: "upload", kind: "derived", title: "Kit.mp3", prompt: "test", audio: fs.readFileSync(mp3), ext: "mp3", mime: "audio/mpeg" });
+    const out = (await (await post(sampleRoutes, `/${take.id}/chop`, {})).json()) as Chopped;
+    expect(out.assets).toHaveLength(5);
+    out.assets.forEach((a, i) => expect(Math.abs(a.meta.chop.start - BURSTS[i]![0])).toBeLessThan(0.05));
+    fs.rmSync(wav, { force: true });
+    fs.rmSync(mp3, { force: true });
   });
   it("carries the parent's licence", async () => {
     const take = await kitFile("Licensed Kit.wav", { licence: "CC0-1.0" });
