@@ -155,7 +155,7 @@ export function pitchByRows(map: RowMap, pitch: number, delta: number): number {
 /** What part of the pattern the grid shows: the beat at its left edge, the row at its top (a float), pixels per beat and per row. */
 export type View = { x: number; y: number; ppb: number; rowPx: number };
 export const PPB_RANGE = { min: 12, max: 480 } as const;
-export const ROW_RANGE = { min: 16, max: 72 } as const;
+export const ROW_RANGE = { min: 22, max: 72 } as const;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 /** Keep a view inside the pattern: not before beat 0, not past a little after the end, rows inside the map. */

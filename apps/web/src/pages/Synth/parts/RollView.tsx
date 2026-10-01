@@ -1,0 +1,860 @@
+// The Roll: the piano roll for one track of one pattern. Header (which pattern, which track), tool row (Draw, Select, Erase, grid, snap), options (note length,
+// scale lock, fold, ghosts, stamps, the pattern sheet), the grid with its keyboard column and time ruler, the lanes under it (velocity, slide, accent), and the
+// inspector for the selected notes.
+//
+// The pieces: roll.ts is the note model (pure), rollgesture.ts is what one finger means in each tool (pure), rollui.ts is what the view remembers, RollGrid.tsx
+// draws. This file wires them to pointers, the store (every gesture is ONE envelope through `edit`) and the sound (notes sound as they are placed and
+// dragged, through `auditionNote`). Two fingers always scroll and pinch-zoom; one finger never scrolls the grid. Every drag has a tap alternative: the
+// inspector's steppers and number fields, the arrow keys on the grid, and a long press to add a note to the selection.
+import type { Command, Note } from "@creation-studio/synth";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { armChannel, auditionNote, positionBeat, useAudio } from "../audio.ts";
+import { createCommitDelay } from "../commitdelay.ts";
+import { createLongPress, type LongPress } from "../controls/longpress.ts";
+import { IconBack } from "../controls/icons.tsx";
+import { Key } from "../controls/Key.tsx";
+import { Sheet } from "../controls/Sheet.tsx";
+import { Tape } from "../controls/Tape.tsx";
+import { capOf } from "../params.ts";
+import {
+  ARP_PATTERNS, CHORDS, GRIDS, LENGTH_PRESETS_BARS, LENGTH_CELLS, MAX_INVERSION, TICK, arpNotes, barsOf, beatsPerBar, chordNotes, chordPitches, clampView, copyClip, defaultChannel, defaultPattern, deleteNotes, diffCommands, duplicateNotes, floorTo, ghostNotes,
+  gridBeats, initialView, kickMarks, lengthCommands, makeUniqueCommand, mergeCommand, midiPattern, midiPatterns, midiVelocity, moveNotes, newPatternCommands, notesOf, nudgePitch, panView, pasteClip, patternBeatAt, pinchView, pitchName, pruneSelection,
+  quantizeCommand, resizeNotes, rollChannels, rowMap, scaleClasses, scaleVelocities, selectAll, setDurations, setVelocity, splitCommands, stepOf, tonicClass, toggleFlag, transposeCommand, usesOf, velocityAt, zoomView,
+  type GridId, type NoteRef, type Pt, type View,
+} from "../roll.ts";
+import { createGesture, type GestureContext, type Tool } from "../rollgesture.ts";
+import { setRoll, useRoll, type Lane } from "../rollui.ts";
+import { synthStore, useSynth } from "../store.ts";
+import { channelCap } from "../tracks.ts";
+import { Grid, KEY_COL, Keys, LANE_H, Lanes, RULER_H, Ruler, nearestMark } from "./RollGrid.tsx";
+
+/** Before the grid is measured (and in a static render): a 360 px phone with 8 px gutters, less the keyboard column. */
+const FALLBACK = { w: 360 - 16 - KEY_COL, h: 300 };
+const TOOLS: { id: Tool; label: string }[] = [
+  { id: "draw", label: "Draw" },
+  { id: "select", label: "Select" },
+  { id: "erase", label: "Erase" },
+];
+const LANES: { id: Lane; label: string; help: string }[] = [
+  { id: "velocity", label: "Velocity", help: "Drag a bar up or down. With several notes selected the bars scale together." },
+  { id: "slide", label: "Slide", help: "Slide glides into this note from the previous one (as on the Roland TB-303). Tap a mark to switch it." },
+  { id: "accent", label: "Accent", help: "Accent plays this note harder and brighter (as on the Roland TB-303). Tap a mark to switch it." },
+];
+const TONICS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+/** How long a note sounds when it is placed or dragged: its length at the song's tempo, between a tenth of a second and just under one. */
+const holdMs = (beats: number, bpm: number) => Math.max(110, Math.min(900, (beats * 60000) / bpm));
+const channelName = (song: { channels: { id: string; name: string }[] }, id: string | undefined) => song.channels.find((c) => c.id === id)?.name ?? "";
+
+/** A number field that commits ONE edit per finished entry (Enter, leaving the field, or a moment of quiet). */
+function Field({ ctl, label, value, step, min, max, mixed, onCommit }: { ctl: string; label: string; value: number | undefined; step: number; min?: number; max?: number; mixed?: boolean; onCommit: (v: number) => void }) {
+  const text0 = value === undefined ? "" : String(Math.round(value * 1000) / 1000);
+  const [text, setText] = useState(text0);
+  const [focus, setFocus] = useState(false);
+  const latest = useRef(onCommit);
+  latest.current = onCommit;
+  const delay = useMemo(() => createCommitDelay<number>((v) => latest.current(v)), []);
+  useEffect(() => {
+    if (!focus) setText(text0);
+  }, [text0, focus]);
+  useEffect(() => () => delay.flush(), [delay]);
+  return (
+    <label className="cs-field cs-roll__field">
+      <span className="cs-knob__name">{label}</span>
+      <input
+        className="cs-conn__select"
+        type="number"
+        inputMode="decimal"
+        step={step}
+        min={min}
+        max={max}
+        data-ctl={ctl}
+        value={text}
+        placeholder={mixed === true ? "mixed" : ""}
+        onFocus={() => setFocus(true)}
+        onChange={(e) => {
+          setText(e.target.value);
+          const v = Number(e.target.value);
+          if (e.target.value !== "" && Number.isFinite(v)) delay.push(v);
+        }}
+        onBlur={() => {
+          delay.flush();
+          setFocus(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") delay.flush();
+        }}
+      />
+    </label>
+  );
+}
+
+/** A stepper made of two keys around a field: the tap alternative to dragging a note's pitch, start, length or velocity. */
+function Nudge({ ctl, label, onMinus, onPlus, disabled, children }: { ctl: string; label: string; onMinus: () => void; onPlus: () => void; disabled: boolean; children: React.ReactNode }) {
+  return (
+    <div className="cs-roll__nudge" role="group" aria-label={label} data-ctl={ctl}>
+      <Key ctl={`${ctl}.minus`} square label="−" ariaLabel={`${label} down`} disabled={disabled} onClick={onMinus} />
+      {children}
+      <Key ctl={`${ctl}.plus`} square label="+" ariaLabel={`${label} up`} disabled={disabled} onClick={onPlus} />
+    </div>
+  );
+}
+
+export type RollViewProps = {
+  /** The landscape back key: leave the Roll (the nav is hidden there). */
+  onLeave?: () => void;
+};
+
+export function RollView({ onLeave }: RollViewProps) {
+  const song = useSynth((s) => s.song);
+  const mem = useRoll((s) => s);
+  const playing = useAudio((s) => s.status === "ready");
+  const [size, setSize] = useState(FALLBACK);
+  const [draft, setDraft] = useState<Note[] | undefined>(undefined);
+  const [box, setBox] = useState<{ a: Pt; b: Pt } | undefined>(undefined);
+  const [sheet, setSheet] = useState<"pattern" | "stamp" | undefined>(undefined);
+  const [playhead, setPlayhead] = useState<number | undefined>(undefined);
+  const wrap = useRef<HTMLDivElement>(null);
+  const gridEl = useRef<SVGSVGElement>(null);
+
+  // ----- what is being edited -----
+  const patterns = useMemo(() => midiPatterns(song), [song]);
+  const patternId = mem.pattern !== undefined && midiPattern(song, mem.pattern) !== undefined ? mem.pattern : defaultPattern(song);
+  const channels = useMemo(() => rollChannels(song), [song]);
+  const channelId = mem.channel !== undefined && channels.some((c) => c.id === mem.channel) ? mem.channel : defaultChannel(song, patternId);
+  const pattern = midiPattern(song, patternId);
+  const ref: NoteRef | undefined = patternId !== undefined && channelId !== undefined ? { pattern: patternId, channel: channelId } : undefined;
+  const notes = useMemo(() => (ref === undefined ? [] : notesOf(song, ref)), [song, ref?.pattern, ref?.channel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lengthBeats = pattern?.lengthBeats ?? 4;
+  const perBar = beatsPerBar(song);
+  const channelIndex = channels.findIndex((c) => c.id === channelId);
+  const cap = channelId === undefined || channelIndex < 0 ? "yellow" : channelCap(channels[channelIndex]!, song.channels.findIndex((c) => c.id === channelId));
+  const classes = useMemo(() => scaleClasses(song.key), [song.key]);
+  const grid = gridBeats(mem.grid);
+  const snap = { snap: mem.snap, fine: mem.fine };
+  const bpm = song.tempo[0]?.bpm ?? 145;
+  const map = useMemo(() => rowMap(classes, mem.fold, notes.map((n) => n.pitch)), [classes, mem.fold, notes]);
+  const view = useMemo<View>(() => mem.view ?? initialView(notes, map, size.w, size.h), [mem.view, notes, map, size.w, size.h]);
+  const shown = draft ?? notes;
+  const selection = useMemo(() => pruneSelection(mem.selected, notes), [mem.selected, notes]);
+  const ghosts = useMemo(() => (!mem.ghosts || ref === undefined ? [] : ghostNotes(song, ref.pattern, ref.channel)), [song, mem.ghosts, ref?.pattern, ref?.channel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kicks = useMemo(() => (patternId === undefined ? [] : kickMarks(song, patternId)), [song, patternId]);
+  const selectedNotes = notes.filter((n) => selection.includes(n.id));
+  const first = selectedNotes[0];
+  const same = <K extends keyof Note>(k: K) => (first !== undefined && selectedNotes.every((n) => n[k] === first[k]) ? first[k] : undefined);
+
+  // The sound: tell the engine this track is about to be played by hand, if it can take that.
+  useEffect(() => {
+    if (channelId !== undefined) armChannel(channelId);
+  }, [channelId]);
+
+  // A selection that no longer exists (undo, delete elsewhere) goes away.
+  useEffect(() => {
+    if (selection.length !== mem.selected.length) setRoll({ selected: selection });
+  }, [selection, mem.selected.length]);
+
+  // Measure the grid's room.
+  useEffect(() => {
+    const el = wrap.current;
+    if (el === null) return;
+    const read = () => setSize((s) => {
+      const w = Math.max(160, Math.round(el.clientWidth - KEY_COL)), h = Math.max(160, Math.round(el.clientHeight - RULER_H));
+      return s.w === w && s.h === h ? s : { w, h };
+    });
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // The view is kept inside the pattern.
+  const fit = (v: View): View => clampView(v, { width: size.w, height: size.h, lengthBeats, rows: map.pitches.length });
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const setView = (v: View) => setRoll({ view: fit(v) });
+
+  // The playhead: the song position mapped into this pattern, read on a timer while the engine runs.
+  useEffect(() => {
+    if (patternId === undefined) return;
+    const read = () => {
+      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat());
+      setPlayhead((old) => (old !== undefined && at !== undefined && Math.abs(old - at) < 0.01 ? old : at));
+    };
+    read();
+    const id = window.setInterval(read, playing ? 90 : 400);
+    return () => window.clearInterval(id);
+  }, [patternId, playing]);
+
+  // ----- editing -----
+  const edit = (label: string, commands: Command[]) => {
+    if (commands.length > 0) synthStore.getState().edit(label, commands);
+  };
+  const commitNotes = (label: string, before: Note[], after: Note[]) => {
+    if (ref !== undefined) edit(label, diffCommands(ref, before, after));
+  };
+  const hear = (pitch: number, velocity: number, beats: number) => {
+    if (channelId !== undefined) void auditionNote(channelId, pitch, midiVelocity(velocity), holdMs(beats, bpm));
+  };
+
+  const stampFn = (): GestureContext["stamp"] => {
+    if (mem.tool !== "draw" || mem.stamp === "off") return undefined;
+    const length = mem.lengthCells * grid;
+    if (mem.stamp === "chord") return (start, pitch) => chordNotes(chordPitches(pitch, mem.chord, mem.inversion), start, length);
+    const rate = gridBeats(mem.arpRate);
+    return (start, pitch) => arpNotes(chordPitches(pitch, mem.chord, mem.inversion), mem.arp, rate, mem.arpCells * rate, start);
+  };
+  const ctx: GestureContext = { tool: mem.tool, notes, selection, view, map, lengthBeats, grid, snap, newLength: mem.lengthCells * grid, lock: mem.lock ? classes : undefined, stamp: stampFn(), velocity: 0.8 };
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  const latest = useRef({ commitNotes, hear });
+  latest.current = { commitNotes, hear };
+
+  const gesture = useMemo(
+    () =>
+      createGesture(
+        () => ctxRef.current,
+        {
+          draft: setDraft,
+          select: (ids) => setRoll({ selected: ids }),
+          box: setBox,
+          commit: (label, before, after) => latest.current.commitNotes(label, before, after),
+          sound: (pitch, velocity, beats) => latest.current.hear(pitch, velocity, beats),
+        },
+      ),
+    [],
+  );
+
+  // ----- the grid's pointers: one finger edits, two fingers scroll and zoom -----
+  const pointers = useRef(new Map<number, Pt>());
+  const pinch = useRef<{ start: View; a0: Pt; b0: Pt; ids: [number, number] } | undefined>(undefined);
+  const long = useRef<LongPress | null>(null);
+  if (long.current === null) long.current = createLongPress(() => void gesture.longPress());
+  const rel = (e: RPointerEvent<SVGSVGElement>): Pt => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const gridPointer = {
+    onPointerDown: (e: RPointerEvent<SVGSVGElement>) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      e.currentTarget.focus?.({ preventScroll: true });
+      const p = rel(e);
+      pointers.current.set(e.pointerId, p);
+      if (pointers.current.size === 2) {
+        gesture.cancel();
+        long.current!.cancel();
+        const ids = [...pointers.current.keys()] as [number, number];
+        pinch.current = { start: viewRef.current, a0: pointers.current.get(ids[0])!, b0: pointers.current.get(ids[1])!, ids };
+        return;
+      }
+      if (pointers.current.size > 2 || pinch.current !== undefined) return;
+      gesture.down(p, { toggle: e.shiftKey || e.ctrlKey || e.metaKey });
+      long.current!.down(p.x, p.y);
+    },
+    onPointerMove: (e: RPointerEvent<SVGSVGElement>) => {
+      if (!pointers.current.has(e.pointerId)) return;
+      const p = rel(e);
+      pointers.current.set(e.pointerId, p);
+      const pn = pinch.current;
+      if (pn !== undefined) {
+        const a = pointers.current.get(pn.ids[0]), b = pointers.current.get(pn.ids[1]);
+        if (a !== undefined && b !== undefined) setView(pinchView(pn.start, pn.a0, pn.b0, a, b));
+        return;
+      }
+      if (pointers.current.size === 1) {
+        gesture.move(p);
+        long.current!.move(p.x, p.y);
+      }
+    },
+    onPointerUp: (e: RPointerEvent<SVGSVGElement>) => {
+      const had = pointers.current.has(e.pointerId);
+      const p = rel(e);
+      pointers.current.delete(e.pointerId);
+      long.current!.cancel();
+      if (pinch.current !== undefined) {
+        // the pinch lasts until every finger is up, so a finger left on the glass does not start drawing
+        if (pointers.current.size === 0) pinch.current = undefined;
+        return;
+      }
+      if (had) gesture.up(p);
+    },
+    onPointerCancel: (e: RPointerEvent<SVGSVGElement>) => {
+      pointers.current.delete(e.pointerId);
+      long.current!.cancel();
+      gesture.cancel();
+      if (pointers.current.size === 0) pinch.current = undefined;
+    },
+    onKeyDown: (e: React.KeyboardEvent<SVGSVGElement>) => onKey(e),
+  };
+
+  // Wheel and trackpad: scroll, and zoom with Ctrl. A native listener, because React's wheel handler cannot stop the page from scrolling.
+  useEffect(() => {
+    const el = gridEl.current;
+    if (el === null) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const at = { x: e.clientX - r.left, y: e.clientY - r.top };
+      const v = viewRef.current;
+      if (e.ctrlKey || e.metaKey) {
+        const f = Math.exp(-e.deltaY * 0.01);
+        setRoll({ view: clampView(zoomView(v, f, e.shiftKey ? 1 : f, at), { width: size.w, height: size.h, lengthBeats, rows: map.pitches.length }) });
+      } else {
+        const dx = e.shiftKey ? e.deltaY : e.deltaX, dy = e.shiftKey ? 0 : e.deltaY;
+        setRoll({ view: clampView(panView(v, dx, dy), { width: size.w, height: size.h, lengthBeats, rows: map.pitches.length }) });
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [size.w, size.h, lengthBeats, map.pitches.length, patternId]);
+
+  // ----- keyboard on the grid -----
+  const sel = selection;
+  const step = stepOf(grid, snap);
+  const minLength = Math.max(step, 1 / 64);
+  function onKey(e: React.KeyboardEvent<SVGSVGElement>) {
+    const mod = e.ctrlKey || e.metaKey;
+    const handled = () => e.preventDefault();
+    const fineStep = e.shiftKey ? stepOf(grid, { snap: true, fine: true }) : step;
+    if (mod && e.key.toLowerCase() === "a") return handled(), setRoll({ selected: selectAll(notes) });
+    if (mod && e.key.toLowerCase() === "c") return handled(), copy();
+    if (mod && e.key.toLowerCase() === "v") return handled(), paste();
+    if (mod && e.key.toLowerCase() === "d") return handled(), duplicate();
+    if (e.key === "Escape") return handled(), setRoll({ selected: [] });
+    if ((e.key === "Delete" || e.key === "Backspace") && sel.length > 0) return handled(), remove();
+    if (e.key === "+" || e.key === "=") return handled(), zoom(1.25);
+    if (e.key === "-") return handled(), zoom(0.8);
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const a = arrows[e.key];
+    if (a === undefined) return;
+    handled();
+    if (sel.length === 0) return setView(panView(viewRef.current, a[0] * 88, a[1] * 44));
+    if (e.altKey && a[0] !== 0) return commitNotes("Resize notes", notes, resizeNotes(notes, sel, a[0] * fineStep, minLength, lengthBeats));
+    if (a[1] !== 0) return moveBy(0, -a[1]);
+    moveBy(a[0] * fineStep, 0);
+  }
+
+  // ----- the actions (inspector, sheets, keys); each one is one envelope -----
+  const moveBy = (dBeat: number, dPitch: number, label = "Move notes") => {
+    if (sel.length === 0) return;
+    let dp = dPitch;
+    if (mem.lock && classes !== undefined && dPitch !== 0 && first !== undefined) {
+      // with the lock a step in pitch is a step in the scale
+      let p = first.pitch;
+      for (let i = 0; i < 12; i++) {
+        p += Math.sign(dPitch);
+        if (p < 0 || p > 127 || classes.includes(((p % 12) + 12) % 12)) break;
+      }
+      dp = p - first.pitch;
+    }
+    const moved = moveNotes(notes, sel, dBeat, dp, lengthBeats);
+    commitNotes(label, notes, moved.notes);
+    if (dp !== 0 && first !== undefined) hear(first.pitch + moved.dPitch, first.velocity, first.duration);
+  };
+  const remove = () => {
+    commitNotes(sel.length === 1 ? "Delete a note" : "Delete notes", notes, deleteNotes(notes, sel));
+    setRoll({ selected: [] });
+  };
+  const duplicate = () => {
+    if (sel.length === 0) return;
+    const r = duplicateNotes(notes, sel, lengthBeats, grid);
+    if (r.ids.length === 0) return;
+    commitNotes("Duplicate notes", notes, r.notes);
+    setRoll({ selected: r.ids });
+  };
+  const copy = () => {
+    const clip = copyClip(notes, sel);
+    if (clip !== undefined) setRoll({ clip });
+  };
+  const paste = () => {
+    if (mem.clip === undefined) return;
+    const at = sel.length > 0 ? Math.max(...selectedNotes.map((n) => n.start + n.duration)) : playhead ?? 0;
+    const r = pasteClip(notes, mem.clip, floorTo(at, grid, snap), lengthBeats);
+    if (r.ids.length === 0) return;
+    commitNotes("Paste notes", notes, r.notes);
+    setRoll({ selected: r.ids });
+  };
+  const zoom = (f: number) => setView(zoomView(viewRef.current, f, f, { x: size.w / 2, y: size.h / 2 }));
+  const flag = (f: "slide" | "accent") => commitNotes(f === "slide" ? "Slide" : "Accent", notes, toggleFlag(notes, sel, f));
+  const split = () => {
+    if (ref === undefined || playhead === undefined) return;
+    edit("Split notes", splitCommands(notes, ref, playhead, sel));
+  };
+  const merge = () => {
+    const c = ref === undefined ? undefined : mergeCommand(ref, sel);
+    if (c !== undefined) edit("Merge notes", [c]);
+  };
+  const bump = (delta: number) => {
+    if (selectedNotes.length === 0) return;
+    commitNotes("Velocity", notes, notes.map((n) => (sel.includes(n.id) ? { ...n, velocity: Math.min(1, Math.max(0.01, n.velocity + delta / 127)) } : n)));
+  };
+
+  // ----- the lanes' pointers -----
+  const laneEl = useRef<SVGSVGElement>(null);
+  const laneDrag = useRef<{ id: string; ids: string[]; startVel: number; before: Note[] } | undefined>(undefined);
+  const laneRel = (e: RPointerEvent<SVGSVGElement>): Pt => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const lanePointer = {
+    onPointerDown: (e: RPointerEvent<SVGSVGElement>) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const p = laneRel(e);
+      const n = nearestMark(notes, view, p.x);
+      if (n === undefined) return;
+      if (mem.lane === "velocity") {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        const ids = sel.includes(n.id) ? sel : [n.id];
+        laneDrag.current = { id: n.id, ids, startVel: n.velocity, before: notes };
+        const v = velocityAt(p.y, LANE_H);
+        setDraft(sel.includes(n.id) && sel.length > 1 ? scaleVelocities(notes, ids, v / Math.max(0.01, n.velocity)) : setVelocity(notes, ids, v));
+        if (!sel.includes(n.id)) setRoll({ selected: [n.id] });
+      } else {
+        const ids = sel.includes(n.id) ? sel : [n.id];
+        commitNotes(mem.lane === "slide" ? "Slide" : "Accent", notes, toggleFlag(notes, ids, mem.lane));
+        if (!sel.includes(n.id)) setRoll({ selected: [n.id] });
+      }
+    },
+    onPointerMove: (e: RPointerEvent<SVGSVGElement>) => {
+      const d = laneDrag.current;
+      if (d === undefined) return;
+      const v = velocityAt(laneRel(e).y, LANE_H);
+      setDraft(d.ids.length > 1 ? scaleVelocities(d.before, d.ids, v / Math.max(0.01, d.startVel)) : setVelocity(d.before, d.ids, v));
+    },
+    onPointerUp: (e: RPointerEvent<SVGSVGElement>) => {
+      const d = laneDrag.current;
+      laneDrag.current = undefined;
+      if (d === undefined) return;
+      const v = velocityAt(laneRel(e).y, LANE_H);
+      const after = d.ids.length > 1 ? scaleVelocities(d.before, d.ids, v / Math.max(0.01, d.startVel)) : setVelocity(d.before, d.ids, v);
+      setDraft(undefined);
+      commitNotes("Velocity", d.before, after);
+    },
+    onPointerCancel: () => {
+      laneDrag.current = undefined;
+      setDraft(undefined);
+    },
+  };
+
+  // ----- header actions -----
+  const choosePattern = (id: string) => setRoll({ pattern: id, channel: defaultChannel(song, id), selected: [], view: undefined });
+  const chooseChannel = (id: string) => setRoll({ channel: id, selected: [], view: undefined });
+  const newPattern = () => {
+    const { commands, id } = newPatternCommands(song, 1);
+    edit("New pattern", commands);
+    setRoll({ pattern: id, channel: channelId, selected: [], view: undefined });
+  };
+  const unique = () => {
+    if (patternId === undefined) return;
+    const m = makeUniqueCommand(song, patternId);
+    if (m === undefined) return;
+    edit("Make pattern unique", [m.command]);
+    setRoll({ pattern: m.id, selected: [] });
+  };
+  const ghostCap = (channel: string) => {
+    const i = song.channels.findIndex((c) => c.id === channel);
+    return { cap: i < 0 ? capOf(0) : channelCap(song.channels[i]!, i), label: String(i + 1) };
+  };
+
+  // ----- render -----
+  if (patternId === undefined || ref === undefined || pattern === undefined) {
+    return (
+      <section className="cs-roll cs-roll--empty" data-ctl="roll" aria-label="Piano roll">
+        <Tape size="l">Piano roll</Tape>
+        <p className="cs-fx__none" data-ctl="roll.empty">There is no pattern to edit yet. A new pattern is placed on the playlist after the last block.</p>
+        <Key ctl="roll.new" label="New pattern" onClick={newPattern} />
+        {onLeave !== undefined && <Key ctl="roll.back" variant="ghost" icon={<IconBack />} label="Back" className="cs-roll__back" onClick={onLeave} />}
+      </section>
+    );
+  }
+  const laneHelp = LANES.find((l) => l.id === mem.lane)!.help;
+  const keyLabel = song.key === undefined ? "No key" : `${song.key.tonic}${song.key.mode === "minor" ? "min" : "maj"}`;
+  const stampLabel = mem.stamp === "off" ? undefined : mem.stamp === "chord" ? `Chord ${CHORDS.find((c) => c.id === mem.chord)?.label ?? ""}` : `Arp ${ARP_PATTERNS.find((a) => a.id === mem.arp)?.label ?? ""}`;
+  const gridLabel = GRIDS.find((g) => g.id === mem.grid)?.label ?? mem.grid;
+
+  return (
+    <section className="cs-roll" data-ctl="roll" aria-label="Piano roll">
+      <div className="cs-roll__head">
+        {onLeave !== undefined && <Key ctl="roll.back" variant="ghost" square icon={<IconBack />} ariaLabel="Leave the Roll" className="cs-roll__back" onClick={onLeave} />}
+        <label className="cs-roll__pick">
+          <span className="cs-sr">Pattern</span>
+          <select className="cs-conn__select" data-ctl="roll.pattern" aria-label="Pattern" value={patternId} onChange={(e) => choosePattern(e.target.value)}>
+            {patterns.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="cs-roll__pick">
+          <span className="cs-sr">Track</span>
+          <select className="cs-conn__select" data-ctl="roll.track" aria-label="Track" value={channelId} onChange={(e) => chooseChannel(e.target.value)}>
+            {channels.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Key ctl="roll.new" label="New" ariaLabel="New pattern, placed after the last block" onClick={newPattern} />
+        <Key ctl="roll.unique" label="Unique" ariaLabel="Make this pattern unique (its first block gets its own copy)" disabled={usesOf(song, patternId) < 2} title={usesOf(song, patternId) < 2 ? "Only one block plays this pattern" : undefined} onClick={unique} />
+      </div>
+
+      <div className="cs-roll__tools" role="toolbar" aria-label="Tools">
+        <div className="cs-seg" role="group" aria-label="Tool">
+          {TOOLS.map((t) => (
+            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={`${t.label} tool`} onClick={() => setRoll({ tool: t.id })} />
+          ))}
+        </div>
+        <label className="cs-roll__pick cs-roll__pick--grid">
+          <span className="cs-sr">Grid</span>
+          <select className="cs-conn__select" data-ctl="roll.grid.select" aria-label="Grid" value={mem.grid} onChange={(e) => setRoll({ grid: e.target.value as GridId })}>
+            {GRIDS.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Key ctl="roll.snap" toggle on={mem.snap} label="Snap" ariaLabel="Snap to the grid" onClick={() => setRoll({ snap: !mem.snap })} />
+        <Key ctl="roll.fine" toggle on={mem.fine} label="Fine" ariaLabel="Fine: a quarter of the grid step" disabled={!mem.snap} onClick={() => setRoll({ fine: !mem.fine })} />
+      </div>
+
+      <div className="cs-roll__opts" role="toolbar" aria-label="Options">
+        <Nudge ctl="roll.length" label="Note length" disabled={false} onMinus={() => setRoll({ lengthCells: LENGTH_CELLS[Math.max(0, LENGTH_CELLS.indexOf(mem.lengthCells) - 1)] ?? 1 })} onPlus={() => setRoll({ lengthCells: LENGTH_CELLS[Math.min(LENGTH_CELLS.length - 1, LENGTH_CELLS.indexOf(mem.lengthCells) + 1)] ?? 2 })}>
+          <span className="cs-roll__readout" data-ctl="roll.length.value" role="status">
+            {mem.lengthCells} × {gridLabel}
+          </span>
+        </Nudge>
+        <Key ctl="roll.lock" toggle on={mem.lock} label="Lock" ariaLabel="Lock taps to the scale" disabled={classes === undefined} title={classes === undefined ? "Set the song's key in Pattern first" : undefined} onClick={() => setRoll({ lock: !mem.lock })} />
+        <Key ctl="roll.fold" toggle on={mem.fold} label="Fold" ariaLabel="Fold the rows to the scale" disabled={classes === undefined} onClick={() => setRoll({ fold: !mem.fold, view: undefined })} />
+        <Key ctl="roll.ghosts" toggle on={mem.ghosts} label="Ghost" ariaLabel="Show the other tracks' notes faintly" onClick={() => setRoll({ ghosts: !mem.ghosts })} />
+        <Key ctl="roll.stamp" toggle on={mem.stamp !== "off"} label="Stamp" ariaLabel="Chord and arp stamps" onClick={() => setSheet("stamp")} />
+        <Key ctl="roll.pattern.open" label="Pattern" ariaLabel="Pattern length, key, quantise, transpose" onClick={() => setSheet("pattern")} />
+        <Key ctl="roll.zoom.out" square label="−" ariaLabel="Zoom out" onClick={() => zoom(0.8)} />
+        <Key ctl="roll.zoom.in" square label="+" ariaLabel="Zoom in" onClick={() => zoom(1.25)} />
+      </div>
+      {stampLabel !== undefined && (
+        <p className="cs-fx__none" role="status" data-ctl="roll.stamp.state">
+          {stampLabel} stamp is on: a tap with Draw places it.
+        </p>
+      )}
+
+      <div className="cs-roll__stage" ref={wrap} data-ctl="roll.stage">
+        <div className="cs-roll__corner" style={{ width: KEY_COL }} data-ctl="roll.corner" aria-label={`Key: ${keyLabel}`}>
+          {keyLabel}
+        </div>
+        <Ruler width={size.w} view={view} lengthBeats={lengthBeats} beatsPerBar={perBar} kicks={kicks} playhead={playhead} />
+        <Keys height={size.h} view={view} map={map} classes={classes} songKey={song.key} channelName={channelName(song, channelId)} onKey={(p) => hear(p, 0.8, 1)} />
+        <Grid
+          svgRef={gridEl}
+          width={size.w}
+          height={size.h}
+          view={view}
+          map={map}
+          classes={classes}
+          songKey={song.key}
+          notes={shown}
+          selection={selection}
+          ghosts={ghosts}
+          ghostCap={ghostCap}
+          cap={cap}
+          lengthBeats={lengthBeats}
+          grid={grid}
+          beatsPerBar={perBar}
+          playhead={playhead}
+          box={box}
+          tool={mem.tool}
+          pointer={gridPointer}
+        />
+      </div>
+
+      <div className="cs-roll__lanes">
+        <div className="cs-seg cs-roll__lanetabs" role="group" aria-label="Lane">
+          {LANES.map((l) => (
+            <Key key={l.id} ctl={`roll.lane.tab.${l.id}`} toggle on={mem.lane === l.id} label={l.label} ariaLabel={`${l.label} lane`} onClick={() => setRoll({ lane: l.id })} />
+          ))}
+        </div>
+        <div className="cs-roll__lanerow">
+          <div className="cs-roll__lanelabel" style={{ width: KEY_COL }} aria-hidden="true">
+            {mem.lane === "velocity" ? "VEL" : mem.lane === "slide" ? "SLIDE" : "ACC"}
+          </div>
+          <Lanes svgRef={laneEl} width={size.w} view={view} lane={mem.lane} notes={shown} selection={selection} cap={cap} lengthBeats={lengthBeats} pointer={lanePointer} />
+        </div>
+        <p className="cs-fx__none cs-roll__help" data-ctl="roll.lane.help">
+          {laneHelp}
+        </p>
+      </div>
+
+      <Inspector
+        notes={notes}
+        selected={selectedNotes}
+        bar={perBar}
+        step={step}
+        grid={grid}
+        playhead={playhead}
+        hasClip={mem.clip !== undefined}
+        onPitch={(d) => commitNotes("Pitch", notes, nudgePitch(notes, sel, d))}
+        onPitchTo={(v) => first !== undefined && commitNotes("Pitch", notes, nudgePitch(notes, sel, v - first.pitch))}
+        onStart={(d) => moveBy(d, 0, "Move notes")}
+        onStartTo={(v) => selectedNotes.length > 0 && commitNotes("Move notes", notes, moveNotes(notes, sel, v - Math.min(...selectedNotes.map((n) => n.start)), 0, lengthBeats).notes)}
+        onLength={(d) => commitNotes("Resize notes", notes, resizeNotes(notes, sel, d, minLength, lengthBeats))}
+        onLengthTo={(v) => commitNotes("Resize notes", notes, setDurations(notes, sel, Math.max(TICK, v), lengthBeats))}
+        onVelocity={bump}
+        onVelocityTo={(v) => commitNotes("Velocity", notes, setVelocity(notes, sel, v / 127))}
+        onFlag={flag}
+        onDuplicate={duplicate}
+        onCopy={copy}
+        onPaste={paste}
+        onDelete={remove}
+        onSplit={split}
+        onMerge={merge}
+        onAll={() => setRoll({ selected: selectAll(notes) })}
+        same={same}
+      />
+
+      <PatternSheet
+        open={sheet === "pattern"}
+        onClose={() => setSheet(undefined)}
+        song={song}
+        patternId={patternId}
+        notes={notes}
+        selection={selection}
+        grid={grid}
+        strength={mem.strength}
+        onStrength={(s) => setRoll({ strength: s })}
+        onLength={(bars) => {
+          const c = lengthCommands(song, patternId, bars * perBar);
+          if (c !== undefined) edit(`Pattern ${bars} ${bars === 1 ? "bar" : "bars"}`, c);
+        }}
+        onKey={(tonic, mode) => edit("Song key", [{ op: "set", field: "key", value: tonic === undefined || mode === undefined ? undefined : { tonic, mode, origin: "user", uncertainty: 0 } }])}
+        onQuantise={() => edit("Quantise", [quantizeCommand(ref, grid, mem.strength, selection)])}
+        onTranspose={(s) => {
+          const c = transposeCommand(notes, ref, s, selection);
+          if (c !== undefined) edit(`Transpose ${s > 0 ? "+" : ""}${s}`, [c]);
+        }}
+      />
+      <StampSheet open={sheet === "stamp"} onClose={() => setSheet(undefined)} />
+    </section>
+  );
+}
+
+// ---------- the inspector ----------
+
+type InspectorProps = {
+  notes: Note[];
+  selected: Note[];
+  bar: number;
+  step: number;
+  grid: number;
+  playhead: number | undefined;
+  hasClip: boolean;
+  onPitch: (d: number) => void;
+  onPitchTo: (v: number) => void;
+  onStart: (d: number) => void;
+  onStartTo: (v: number) => void;
+  onLength: (d: number) => void;
+  onLengthTo: (v: number) => void;
+  onVelocity: (d: number) => void;
+  onVelocityTo: (v: number) => void;
+  onFlag: (f: "slide" | "accent") => void;
+  onDuplicate: () => void;
+  onCopy: () => void;
+  onPaste: () => void;
+  onDelete: () => void;
+  onSplit: () => void;
+  onMerge: () => void;
+  onAll: () => void;
+  same: <K extends keyof Note>(k: K) => Note[K] | undefined;
+};
+
+/** The selected notes in words and numbers, with a tap for everything a drag does. */
+export function Inspector(p: InspectorProps) {
+  const n = p.selected.length;
+  const one = p.selected[0];
+  const pitch = p.same("pitch"), start = n > 0 ? Math.min(...p.selected.map((x) => x.start)) : undefined, length = p.same("duration"), velocity = p.same("velocity");
+  const summary =
+    n === 0
+      ? undefined
+      : n === 1 && one !== undefined
+        ? `${pitchName(one.pitch)} · bar ${Math.floor(one.start / p.bar) + 1} beat ${(one.start % p.bar) + 1} · length ${Math.round(one.duration * 1000) / 1000} · vel ${midiVelocity(one.velocity)}`
+        : `${n} notes selected`;
+  const slides = p.selected.filter((x) => x.slide).length, accents = p.selected.filter((x) => x.accent).length;
+  return (
+    <section className="cs-roll__insp" aria-label="Selected notes" data-ctl="roll.inspector">
+      {summary === undefined ? (
+        <p className="cs-fx__none" data-ctl="roll.hint">
+          Tap the grid to place a note, drag to set its length. Two fingers scroll and zoom. Select picks notes to move, resize or change below.
+        </p>
+      ) : (
+        <p className="cs-roll__summary" role="status" data-ctl="roll.summary">
+          {summary}
+        </p>
+      )}
+      <div className="cs-roll__insprow">
+        <Nudge ctl="roll.pitch" label="Pitch" disabled={n === 0} onMinus={() => p.onPitch(-1)} onPlus={() => p.onPitch(1)}>
+          <Field ctl="roll.pitch.field" label={pitch === undefined ? "Pitch" : `Pitch ${pitchName(pitch)}`} value={pitch} step={1} min={0} max={127} mixed={n > 1 && pitch === undefined} onCommit={(v) => p.onPitchTo(Math.round(v))} />
+        </Nudge>
+        <Nudge ctl="roll.start" label="Start" disabled={n === 0} onMinus={() => p.onStart(-p.step)} onPlus={() => p.onStart(p.step)}>
+          <Field ctl="roll.start.field" label="Start (beats)" value={start} step={p.step} min={0} onCommit={p.onStartTo} />
+        </Nudge>
+        <Nudge ctl="roll.len" label="Length" disabled={n === 0} onMinus={() => p.onLength(-p.step)} onPlus={() => p.onLength(p.step)}>
+          <Field ctl="roll.len.field" label="Length (beats)" value={length} step={p.step} min={TICK} mixed={n > 1 && length === undefined} onCommit={p.onLengthTo} />
+        </Nudge>
+        <Nudge ctl="roll.vel" label="Velocity" disabled={n === 0} onMinus={() => p.onVelocity(-4)} onPlus={() => p.onVelocity(4)}>
+          <Field ctl="roll.vel.field" label="Velocity" value={velocity === undefined ? undefined : midiVelocity(velocity)} step={1} min={1} max={127} mixed={n > 1 && velocity === undefined} onCommit={(v) => p.onVelocityTo(Math.round(v))} />
+        </Nudge>
+      </div>
+      <div className="cs-roll__insprow cs-roll__acts">
+        <Key ctl="roll.flag.slide" toggle on={n > 0 && slides === n} label="Slide" ariaLabel="Slide: glide into the selected notes from the previous one" disabled={n === 0} onClick={() => p.onFlag("slide")} />
+        <Key ctl="roll.flag.accent" toggle on={n > 0 && accents === n} label="Accent" ariaLabel="Accent: the selected notes play harder and brighter" disabled={n === 0} onClick={() => p.onFlag("accent")} />
+        <Key ctl="roll.dup" label="Duplicate" disabled={n === 0} onClick={p.onDuplicate} />
+        <Key ctl="roll.copy" label="Copy" disabled={n === 0} onClick={p.onCopy} />
+        <Key ctl="roll.paste" label="Paste" disabled={!p.hasClip} onClick={p.onPaste} />
+        <Key ctl="roll.split" label="Split" ariaLabel="Split the selected notes at the playhead" disabled={n === 0 || p.playhead === undefined} onClick={p.onSplit} />
+        <Key ctl="roll.merge" label="Merge" disabled={n < 2} onClick={p.onMerge} />
+        <Key ctl="roll.all" label="All" ariaLabel="Select all notes" onClick={p.onAll} />
+        <Key ctl="roll.delete" variant="danger" label="Delete" disabled={n === 0} onClick={p.onDelete} />
+      </div>
+    </section>
+  );
+}
+
+// ---------- sheets ----------
+
+type PatternProps = {
+  open: boolean;
+  onClose: () => void;
+  song: Parameters<typeof barsOf>[0];
+  patternId: string;
+  notes: Note[];
+  selection: string[];
+  grid: number;
+  strength: number;
+  onStrength: (s: number) => void;
+  onLength: (bars: number) => void;
+  onKey: (tonic: string | undefined, mode: "major" | "minor" | undefined) => void;
+  onQuantise: () => void;
+  onTranspose: (semitones: number) => void;
+};
+
+export function PatternSheet(p: PatternProps) {
+  return (
+    <Sheet open={p.open} onClose={p.onClose} label="Pattern" ctl="roll.pattern.sheet" title={<Tape size="m">Pattern</Tape>}>
+      <PatternContent {...p} />
+    </Sheet>
+  );
+}
+
+/** The Pattern sheet's content (a plain function of its props, so it renders in a test). */
+export function PatternContent({ song, patternId, notes, selection, grid, strength, onStrength, onLength, onKey, onQuantise, onTranspose }: PatternProps) {
+  const bars = barsOf(song, patternId);
+  const tonic = song.key === undefined ? undefined : TONICS[tonicClass(song.key.tonic) ?? -1];
+  const mode = song.key?.mode;
+  return (
+    <>
+      <div className="cs-roll__sheet">
+        <h3 className="cs-fx__h">Length</h3>
+        <div className="cs-seg" role="group" aria-label="Pattern length in bars">
+          {LENGTH_PRESETS_BARS.map((b) => (
+            <Key key={b} ctl={`roll.length.${b}`} toggle on={bars === b} label={`${b} ${b === 1 ? "bar" : "bars"}`} onClick={() => onLength(b)} />
+          ))}
+        </div>
+        <p className="cs-fx__none">Notes past the end stay in the pattern, dimmed and silent, and come back when it is longer. A block that played the pattern once follows the new length.</p>
+
+        <h3 className="cs-fx__h">Key</h3>
+        <div className="cs-roll__keyrow">
+          <select className="cs-conn__select" data-ctl="roll.key.tonic" aria-label="Key note" value={tonic ?? ""} onChange={(e) => onKey(e.target.value === "" ? undefined : e.target.value, mode ?? "minor")}>
+            <option value="">No key</option>
+            {TONICS.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <select className="cs-conn__select" data-ctl="roll.key.mode" aria-label="Key mode" value={mode ?? "minor"} disabled={tonic === undefined} onChange={(e) => tonic !== undefined && onKey(tonic, e.target.value as "major" | "minor")}>
+            <option value="minor">Minor</option>
+            <option value="major">Major</option>
+          </select>
+        </div>
+        <p className="cs-fx__none">The key lights its notes in the roll, and the Lock and Fold keys use it.</p>
+
+        <h3 className="cs-fx__h">Quantise</h3>
+        <div className="cs-seg" role="group" aria-label="Quantise strength">
+          {[0.25, 0.5, 0.75, 1].map((s) => (
+            <Key key={s} ctl={`roll.strength.${Math.round(s * 100)}`} toggle on={Math.abs(strength - s) < 1e-6} label={`${Math.round(s * 100)} %`} onClick={() => onStrength(s)} />
+          ))}
+        </div>
+        <Key ctl="roll.quantise" label={selection.length > 0 ? `Quantise ${selection.length} ${selection.length === 1 ? "note" : "notes"}` : "Quantise all notes"} disabled={notes.length === 0} ariaLabel={`Move ${selection.length > 0 ? "the selected" : "all"} notes toward the ${grid} beat grid by ${Math.round(strength * 100)} percent`} onClick={onQuantise} />
+
+        <h3 className="cs-fx__h">Transpose</h3>
+        <div className="cs-roll__transpose">
+          {[-12, -1, 1, 12].map((s) => (
+            <Key key={s} ctl={`roll.transpose.${s}`} label={s > 0 ? `+${s}` : `−${-s}`} ariaLabel={`Transpose ${selection.length > 0 ? "the selected" : "all"} notes by ${s} semitones`} disabled={notes.length === 0 || transposeCommand(notes, { pattern: "x", channel: "x" }, s, selection) === undefined} onClick={() => onTranspose(s)} />
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function StampSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} label="Stamps" ctl="roll.stamp.sheet" title={<Tape size="m">Stamps</Tape>}>
+      <StampContent />
+    </Sheet>
+  );
+}
+
+/** The Stamp sheet's content (a plain function, so it renders in a test). */
+export function StampContent() {
+  const mem = useRoll((s) => s);
+  return (
+    <>
+      <div className="cs-roll__sheet">
+        <div className="cs-seg" role="group" aria-label="Stamp">
+          {(["off", "chord", "arp"] as const).map((k) => (
+            <Key key={k} ctl={`roll.stamp.${k}`} toggle on={mem.stamp === k} label={k === "off" ? "Off" : k === "chord" ? "Chord" : "Arp"} onClick={() => setRoll({ stamp: k, tool: k === "off" ? mem.tool : "draw" })} />
+          ))}
+        </div>
+        <label className="cs-field cs-roll__wide">
+          <span className="cs-knob__name">Chord</span>
+          <select className="cs-conn__select" data-ctl="roll.stamp.chord" aria-label="Chord quality" value={mem.chord} onChange={(e) => setRoll({ chord: e.target.value })}>
+            {CHORDS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Nudge ctl="roll.stamp.inversion" label="Inversion" disabled={false} onMinus={() => setRoll({ inversion: Math.max(0, mem.inversion - 1) })} onPlus={() => setRoll({ inversion: Math.min(MAX_INVERSION, mem.inversion + 1) })}>
+          <span className="cs-roll__readout" role="status" data-ctl="roll.stamp.inversion.value">
+            {mem.inversion === 0 ? "Root position" : `Inversion ${mem.inversion}`}
+          </span>
+        </Nudge>
+        <div className="cs-seg" role="group" aria-label="Arp order">
+          {ARP_PATTERNS.map((a) => (
+            <Key key={a.id} ctl={`roll.stamp.arp.${a.id}`} toggle on={mem.arp === a.id} label={a.label} onClick={() => setRoll({ arp: a.id })} />
+          ))}
+        </div>
+        <label className="cs-field cs-roll__wide">
+          <span className="cs-knob__name">Arp rate</span>
+          <select className="cs-conn__select" data-ctl="roll.stamp.rate" aria-label="Arp rate" value={mem.arpRate} onChange={(e) => setRoll({ arpRate: e.target.value as GridId })}>
+            {GRIDS.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Nudge ctl="roll.stamp.steps" label="Arp steps" disabled={false} onMinus={() => setRoll({ arpCells: Math.max(2, mem.arpCells - 2) })} onPlus={() => setRoll({ arpCells: Math.min(64, mem.arpCells + 2) })}>
+          <span className="cs-roll__readout" role="status" data-ctl="roll.stamp.steps.value">
+            {mem.arpCells} steps
+          </span>
+        </Nudge>
+        <p className="cs-fx__none">With a stamp on, a tap with Draw places the chord (all its notes, as long as the note length) or the arp (the chord spread over the steps) with the tapped note as its root. One tap, one undo step.</p>
+      </div>
+    </>
+  );
+}

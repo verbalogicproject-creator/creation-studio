@@ -312,6 +312,21 @@ describe("scales, the lock and folding", () => {
   });
 });
 
+describe("the song's key from the Pattern sheet", () => {
+  it("sets the key in one envelope, lights the scale, clears again, and undoes", () => {
+    const store = fresh();
+    expect(store.getState().song.key).toBeUndefined();
+    store.getState().edit("Song key", [{ op: "set", field: "key", value: { tonic: "F", mode: "minor", origin: "user", uncertainty: 0 } }]);
+    expect(scaleClasses(store.getState().song.key)).toEqual([5, 7, 8, 10, 0, 1, 3]);
+    store.getState().edit("Song key", [{ op: "set", field: "key", value: undefined }]);
+    expect(store.getState().song.key).toBeUndefined();
+    store.getState().undo();
+    expect(store.getState().song.key?.tonic).toBe("F");
+    store.getState().undo();
+    expect(store.getState().song.key).toBeUndefined();
+  });
+});
+
 describe("scroll and zoom", () => {
   const v0: View = { x: 0, y: 40, ppb: 88, rowPx: 44 };
   it("pinch keeps the point between the fingers under the fingers", () => {
@@ -334,7 +349,7 @@ describe("scroll and zoom", () => {
     const z = zoomView(v0, 1.5, 1, { x: 176, y: 100 });
     expect(beatAtX(z, 176)).toBeCloseTo(beatAtX(v0, 176), 6);
     expect(zoomView(v0, 1000, 1000, { x: 0, y: 0 }).ppb).toBeLessThanOrEqual(480);
-    expect(zoomView(v0, 0.0001, 0.0001, { x: 0, y: 0 }).rowPx).toBeGreaterThanOrEqual(16);
+    expect(zoomView(v0, 0.0001, 0.0001, { x: 0, y: 0 }).rowPx).toBeGreaterThanOrEqual(22);
   });
   it("clamps the view into the pattern and the rows, and pans by pixels", () => {
     const c = clampView({ x: -5, y: -3, ppb: 88, rowPx: 44 }, { width: 352, height: 300, lengthBeats: 4, rows: 128 });
