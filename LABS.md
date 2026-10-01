@@ -365,3 +365,11 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **Cost:** 8 shape cables (two per-voice) on a busy bar ≈ 2% of a core.
 - **Meter key:** `shape:<shape>/<layer>/<axis>` with name `value`, for every painted axis.
 
+## 42. Four engine gaps closed (task A10, 2026-10-01)
+
+- **Audio follows the song while playing:** on a song edit the audio player reconciles its sounding voices with the new placements at the render cursor: a region that is gone, moved, muted or resized fades out over 5 ms and the new placement starts mid-way with its fade-in (a resize crossfades with no dip). Like every edit it is heard after the buffered audio; it is not retroactive.
+- **A cable on a track's volume carries into its post-fader sends** (a "follower" target per post-fader send that is on); pre-fader and off sends are untouched. Toggling a send while its fader is cabled now rebuilds the engine once.
+- **`keys.missingSamples`:** the asset ids the song needs and the engine lacks (never delivered, failed to decode, or empty), posted after every song and samples message. A failed fetch is not retried until reload.
+- **Per-voice and unit-wide cables compose:** velocity and pitch rows on a voiced Faust instrument's own parameter are per voice, like note-clock shapes; a meter or shape row on the same target adds to every voice; a knob move keeps the per-voice offsets. Native instruments stay unit-wide.
+- Each fix has a test that fails without it.
+
