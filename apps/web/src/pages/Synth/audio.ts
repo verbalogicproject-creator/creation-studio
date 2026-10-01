@@ -17,6 +17,7 @@
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
 import { create } from "zustand";
 import { LIVE_NO_INSTRUMENT, LIVE_NOTICE, armNext, liveFailed, playNote } from "./arming.ts";
+import type { AuditionCall } from "./audition.ts";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
 import { useDrums } from "./drumkit.ts";
 import { bayParamTargets } from "./bay.ts";
@@ -586,6 +587,23 @@ export async function auditionNote(channelId: string, note: number, velocity = 1
   void ctx?.resume().catch(() => undefined);
   if (transport === undefined) return false;
   return playNote(transport, channelId, note, velocity, { accent, holdMs });
+}
+
+/**
+ * Hear one note of a Sound without touching any track (`transport.audition`: a temporary instrument of any module, its samples fetched by the engine). Starts the
+ * audio first if needed (call it from the tap). False when the audio could not start or the engine refused the module.
+ */
+export async function auditionSound(call: AuditionCall): Promise<boolean> {
+  if (useAudio.getState().status !== "ready") {
+    if (!(await startAudio())) return false;
+  }
+  void ctx?.resume().catch(() => undefined);
+  try {
+    return (await transport?.audition(call)) ?? false;
+  } catch (e) {
+    note(`Audition failed: ${e instanceof Error ? e.message : String(e)}`);
+    return false;
+  }
 }
 
 /** A note held by a finger (a pad pressed): the note-on now, and `releaseNote` when the finger lifts. */
