@@ -202,9 +202,67 @@ describe("register, list and page", () => {
     const kick = (await json<PageT>(await send(`/${id}/files?dir=KICKS&limit=1`))).files[0]!;
     expect(kick.claim).toBeNull();
   });
+  it("`under` takes a folder and everything below it, and `dir` only that folder", async () => {
+    const under = await json<PageT>(await send(`/${id}/files?under=808`));
+    expect(under.total).toBe(2);
+    expect(under.files.map((f) => f.dir).sort()).toEqual(["808/MONO 808", "808/STEREO 808"]);
+    expect((await json<PageT>(await send(`/${id}/files?under=${encodeURIComponent("808/MONO 808")}`))).total).toBe(1);
+    expect((await json<PageT>(await send(`/${id}/files?dir=808`))).total).toBe(0);
+    expect((await json<PageT>(await send(`/${id}/files?under=KICKS&q=kick%203`))).files.map((f) => f.name)).toEqual(["@icceplugg KICK 3.wav"]);
+    expect((await json<PageT>(await send(`/${id}/files?under=KIC`))).total).toBe(0); // a name is not a prefix of a folder
+  });
+  it("finds a WAV's length even when a big metadata chunk comes before the audio (the length was missing for such files)", () => {
+    const plain = wav(0.25, 300);
+    const list = Buffer.alloc(8 + 9000);
+    list.write("LIST", 0);
+    list.writeUInt32LE(9000, 4);
+    const withList = Buffer.concat([plain.subarray(0, 36), list, plain.subarray(36)]); // fmt chunk, then 9 KB of LIST, then data
+    withList.writeUInt32LE(withList.length - 8, 4);
+    const f = path.join(home, "biglist.wav");
+    fs.writeFileSync(f, withList);
+    expect(wavSeconds(f)).toBeCloseTo(0.25, 3);
+    // a data size that claims more than the file holds is cut to the file
+    const lying = Buffer.from(plain);
+    lying.writeUInt32LE(0x7fffffff, 40);
+    fs.writeFileSync(f, lying);
+    expect(wavSeconds(f)).toBeCloseTo(0.25, 3);
+    fs.rmSync(f);
+  });
   it("reads a WAV's length from the header and nothing else", () => {
     expect(wavSeconds(path.join(pack, "KICKS", "@icceplugg KICK 1.wav"))).toBeCloseTo(0.05, 3);
     expect(wavSeconds(path.join(pack, "KICKS", "notes.txt"))).toBeNull();
+  });
+
+  describe("MIDI patterns", () => {
+    it("lists the pack's .mid files (not as audio), and reads one with the same path guard, .mid only, up to 1 MB", async () => {
+      const list = await json<{ files: { path: string; name: string; bytes: number }[] }>(await send(`/${id}/midi`));
+      expect(list.files).toEqual([{ path: "HAT PATTERNS/pattern 1.mid", name: "pattern 1.mid", bytes: 4 }]);
+      const file = await send(`/${id}/midi/file?path=${encodeURIComponent("HAT PATTERNS/pattern 1.mid")}`);
+      expect(file.status).toBe(200);
+      expect(Buffer.from(await file.arrayBuffer()).toString("ascii")).toBe("MThd");
+      expect(file.headers.get("content-type")).toBe("audio/midi");
+      // not audio, and audio is not MIDI
+      expect((await send(`/${id}/file?path=${encodeURIComponent("HAT PATTERNS/pattern 1.mid")}`)).status).toBe(400);
+      expect((await send(`/${id}/midi/file?path=${encodeURIComponent("KICKS/@icceplugg KICK 1.wav")}`)).status).toBe(400);
+      // the guard
+      for (const rel of ["../elsewhere/x.mid", "/etc/passwd", "HAT PATTERNS/none.mid", "KICKS/notes.txt"]) expect((await send(`/${id}/midi/file?path=${encodeURIComponent(rel)}`)).status, rel).toBeGreaterThanOrEqual(400);
+      expect((await send("/no-such-pack/midi")).status).toBe(404);
+    });
+    it("refuses a MIDI file over 1 MB with a plain sentence, and a symlinked one that leaves the pack", async () => {
+      const big = path.join(pack, "HAT PATTERNS", "big.mid");
+      fs.writeFileSync(big, Buffer.alloc(1024 * 1024 + 1));
+      try {
+        const res = await send(`/${id}/midi/file?path=${encodeURIComponent("HAT PATTERNS/big.mid")}`);
+        expect(res.status).toBe(413);
+        expect((await json<{ error: string }>(res)).error).toContain("over the 1024 KB");
+      } finally {
+        fs.rmSync(big, { force: true });
+      }
+      fs.writeFileSync(path.join(elsewhere, "outside.mid"), "MThd");
+      fs.symlinkSync(path.join(elsewhere, "outside.mid"), path.join(pack, "HAT PATTERNS", "escape.mid"));
+      expect((await send(`/${id}/midi/file?path=${encodeURIComponent("HAT PATTERNS/escape.mid")}`)).status).toBe(403);
+      fs.rmSync(path.join(pack, "HAT PATTERNS", "escape.mid"));
+    });
   });
 
   describe("preview, use, forget", () => {

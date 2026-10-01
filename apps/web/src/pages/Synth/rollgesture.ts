@@ -11,7 +11,7 @@
 // A drag begins only after `slop` pixels, so a tap is never a tiny drag. Every number comes from roll.ts.
 import type { Note } from "@creation-studio/synth";
 import {
-  addNotes, deleteNotes, feelDuration, hitNote, moveNotes, nearestInScale, notesInBox, pitchByRows, resizeNotes, rowAtY, snapTo, floorTo, beatAtX, stepOf, toggleId, trimStarts,
+  TICK, addNotes, deleteNotes, feelDuration, hitNote, moveNotes, nearestInScale, notesInBox, pitchByRows, resizeNotes, rowAtY, snapTo, floorTo, beatAtX, stepOf, toggleId, trimStarts,
   type NewNote, type Pt, type RowMap, type SnapMode, type View,
 } from "./roll.ts";
 
@@ -137,12 +137,18 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
     down(p, mods = {}) {
       const c = getContext();
       state = { kind: "idle" };
-      const hit = hitNote(c.notes, c.view, c.map, p);
+      let hit = hitNote(c.notes, c.view, c.map, p, 22, c.grid);
       if (c.tool === "erase") {
         const ids = new Set<string>(hit === undefined ? [] : [hit.id]);
         state = { kind: "erase", ids };
         if (ids.size > 0) out.draft(deleteNotes(c.notes, [...ids]));
         return;
+      }
+      if (hit === undefined && c.tool === "draw" && c.stamp === undefined) {
+        // Draw never puts a note where one of the same pitch already starts at the same snapped start: the tap is a tap on that note.
+        const pitch = pitchAt(c, p), start = floorTo(beatAtX(c.view, p.x), c.grid, c.snap);
+        const same = pitch === undefined ? undefined : c.notes.find((n) => n.pitch === pitch && Math.abs(n.start - start) < TICK / 2);
+        if (same !== undefined) hit = { id: same.id, part: "body" };
       }
       if (hit === undefined) {
         if (c.tool === "draw") startDraw(c, p);
@@ -171,7 +177,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
       const c = getContext();
       const s = state;
       if (s.kind === "erase") {
-        const hit = hitNote(c.notes, c.view, c.map, p);
+        let hit = hitNote(c.notes, c.view, c.map, p, 22, c.grid);
         if (hit !== undefined && !s.ids.has(hit.id)) {
           s.ids.add(hit.id);
           out.draft(deleteNotes(c.notes, [...s.ids]));

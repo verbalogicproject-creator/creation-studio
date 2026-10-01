@@ -47,7 +47,7 @@ const post = (body: unknown): RequestInit => ({ method: "POST", headers: { "cont
 export const fetchPacks = (f: Fetcher = real) => json<{ packs: PackSummary[]; roots: string[] }>(f, "/api/packs");
 export const addPack = (path: string, f: Fetcher = real) => json<{ pack: PackSummary; reused: boolean }>(f, "/api/packs", post({ path }));
 export const forgetPack = (id: string, f: Fetcher = real) => json<{ ok: boolean }>(f, `/api/packs/${encodeURIComponent(id)}`, { method: "DELETE" });
-export type PackQuery = { dir?: string; type?: string; q?: string; offset?: number; limit?: number };
+export type PackQuery = { dir?: string; under?: string; type?: string; q?: string; offset?: number; limit?: number };
 export function fetchPackFiles(id: string, q: PackQuery = {}, f: Fetcher = real) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
@@ -56,6 +56,12 @@ export function fetchPackFiles(id: string, q: PackQuery = {}, f: Fetcher = real)
 export const takePackFile = (id: string, path: string, f: Fetcher = real) => json<PackUsed>(f, `/api/packs/${encodeURIComponent(id)}/use`, post({ path }));
 /** Where a pack file is streamed from (a GET that only reads). */
 export const packFileUrl = (id: string, path: string): string => `/api/packs/${encodeURIComponent(id)}/file?path=${encodeURIComponent(path)}`;
+
+export type PackMidiFile = { path: string; name: string; bytes: number };
+/** The pack's MIDI files (a drum pack's hat patterns), for the drum roll's "Load a pattern from a pack" (waiting for the MIDI reader, see droll.ts `patternFromHits`). */
+export const fetchPackMidi = (id: string, f: Fetcher = real) => json<{ files: PackMidiFile[] }>(f, `/api/packs/${encodeURIComponent(id)}/midi`);
+/** Where one MIDI file's bytes come from (a GET that only reads). */
+export const packMidiUrl = (id: string, path: string): string => `/api/packs/${encodeURIComponent(id)}/midi/file?path=${encodeURIComponent(path)}`;
 
 /** The suggestion in the "Add a pack folder" field. */
 export const DEFAULT_PACK_PATH = "/storage/emulated/0/Download/";
@@ -75,6 +81,28 @@ export const rowFacts = (f: Pick<PackFile, "seconds" | "bytes" | "claim">): stri
 
 /** The folder's name for a button: the last part ("MONO 808" of "808/MONO 808"), with its parent shown beside it. */
 export const dirLabel = (dir: string): string => (dir === "" ? "(top of the pack)" : dir.replace(/\//g, " / "));
+
+/** A top folder of a pack with everything under it: the total, its type and tag, and its sub-folders (empty when the files are directly in it). */
+export type TopFolder = { top: string; files: number; type: HitType | null; tag: string; subs: { dir: string; label: string; files: number }[] };
+
+/**
+ * The pack's folders grouped by TOP folder: one entry per top folder with the count of everything under it (a pack of 73 folders is 17 keys), and its sub-folders as a
+ * second row. A sub-folder's label drops the top ("MONO 808" for "808/MONO 808"); several levels keep the rest of the path. Files directly in a folder that also has
+ * sub-folders are part of the top's total and of "All of <top>".
+ */
+export function groupFolders(folders: readonly PackFolder[]): TopFolder[] {
+  const out = new Map<string, TopFolder>();
+  for (const f of folders) {
+    const parts = f.dir.split("/");
+    const top = parts[0]!;
+    const g = out.get(top) ?? { top, files: 0, type: f.type, tag: f.tag, subs: [] };
+    g.files += f.files;
+    if (parts.length > 1) g.subs.push({ dir: f.dir, label: parts.slice(1).join(" / "), files: f.files });
+    out.set(top, g);
+  }
+  const by = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+  return [...out.values()].sort((a, b) => by(a.top, b.top)).map((g) => ({ ...g, subs: g.subs.sort((a, b) => by(a.dir, b.dir)) }));
+}
 
 // ---------- Fill the kit from a pack ----------
 

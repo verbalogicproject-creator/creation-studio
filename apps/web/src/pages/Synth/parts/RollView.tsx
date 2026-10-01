@@ -28,6 +28,7 @@ import {
 import { createGesture, type GestureContext, type Tool } from "../rollgesture.ts";
 import { setRoll, useRoll, type Lane } from "../rollui.ts";
 import { synthStore, useSynth } from "../store.ts";
+import { setToolsOpen, useTools } from "../toolsui.ts";
 import { channelCap } from "../tracks.ts";
 import { Grid, KEY_COL, Keys, LANE_H, Lanes, RULER_H, Ruler, nearestMark } from "./RollGrid.tsx";
 
@@ -106,9 +107,13 @@ function Nudge({ ctl, label, onMinus, onPlus, disabled, children }: { ctl: strin
 export type RollViewProps = {
   /** The landscape back key: leave the Roll (the nav is hidden there). */
   onLeave?: () => void;
+  /** Whether the tool rows are shown, instead of what was remembered (for a static render in a test). */
+  tools?: boolean;
 };
 
-export function RollView({ onLeave }: RollViewProps) {
+export function RollView({ onLeave, tools }: RollViewProps) {
+  const storedTools = useTools((s) => s.open.roll);
+  const toolsOpen = tools ?? storedTools;
   const song = useSynth((s) => s.song);
   const mem = useRoll((s) => s);
   const playing = useAudio((s) => s.status === "ready");
@@ -483,8 +488,18 @@ export function RollView({ onLeave }: RollViewProps) {
 
   return (
     <section className="cs-roll" data-ctl="roll" aria-label="Piano roll">
-      <div className="cs-roll__head">
+      <div className="cs-roll__bar" role="toolbar" aria-label="Tools">
         {onLeave !== undefined && <Key ctl="roll.back" variant="ghost" square icon={<IconBack />} ariaLabel="Leave the Roll" className="cs-roll__back" onClick={onLeave} />}
+        <Key ctl="roll.tools" toggle on={toolsOpen} label="Tools" ariaLabel={toolsOpen ? "Fold the tool rows away" : "Show the tool rows: pattern, track, grid, note length, options"} onClick={() => setToolsOpen("roll")} />
+        <div className="cs-seg" role="group" aria-label="Tool">
+          {TOOLS.map((t) => (
+            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={t.id === "erase" ? "Erase tool: tap or swipe over notes to remove them" : `${t.label} tool (double tap a note to delete it)`} onClick={() => setRoll({ tool: t.id })} />
+          ))}
+        </div>
+      </div>
+      {toolsOpen && (
+      <>
+      <div className="cs-roll__head">
         <label className="cs-roll__pick">
           <span className="cs-sr">Pattern</span>
           <select className="cs-conn__select" data-ctl="roll.pattern" aria-label="Pattern" value={patternId} onChange={(e) => choosePattern(e.target.value)}>
@@ -509,12 +524,7 @@ export function RollView({ onLeave }: RollViewProps) {
         <Key ctl="roll.unique" label="Unique" ariaLabel="Make this pattern unique (its first block gets its own copy)" disabled={usesOf(song, patternId) < 2} title={usesOf(song, patternId) < 2 ? "Only one block plays this pattern" : undefined} onClick={unique} />
       </div>
 
-      <div className="cs-roll__tools" role="toolbar" aria-label="Tools">
-        <div className="cs-seg" role="group" aria-label="Tool">
-          {TOOLS.map((t) => (
-            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={t.id === "erase" ? "Erase tool: tap or swipe over notes to remove them" : `${t.label} tool (double tap a note to delete it)`} onClick={() => setRoll({ tool: t.id })} />
-          ))}
-        </div>
+      <div className="cs-roll__tools" role="toolbar" aria-label="Grid">
         <label className="cs-roll__pick cs-roll__pick--grid">
           <span className="cs-sr">Grid</span>
           <select className="cs-conn__select" data-ctl="roll.grid.select" aria-label="Grid" value={mem.grid} onChange={(e) => setRoll({ grid: e.target.value as GridId })}>
@@ -543,6 +553,8 @@ export function RollView({ onLeave }: RollViewProps) {
         <Key ctl="roll.zoom.out" square label="−" ariaLabel="Zoom out" onClick={() => zoom(0.8)} />
         <Key ctl="roll.zoom.in" square label="+" ariaLabel="Zoom in" onClick={() => zoom(1.25)} />
       </div>
+      </>
+      )}
       {stampLabel !== undefined && (
         <p className="cs-fx__none" role="status" data-ctl="roll.stamp.state">
           {stampLabel} stamp is on: a tap with Draw places it.
