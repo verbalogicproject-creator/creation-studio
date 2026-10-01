@@ -384,6 +384,8 @@ From comparing honestly with FL Studio Mobile. The user's reading: this is the s
 
 What is already different and stays the centre: the kick and bass method as an instrument, the patch bay with shapes, Lyria and the Forge. **The test of the whole list is one full song exported from this app.**
 
+**Who the comparison is for (the user, 2026-10-01):** psytrance producers, not every mobile musician. A general app has to serve every genre; this one can be built around one genre's method (the 1/16 grid, the kick and bass relationship, acid lines, tempo-locked movement), so "as good" and then "better" are serious claims for that audience within a reasonable time of serious work. The way there is the usual one: do not reinvent the wheel; find other ways to use it, or change it.
+
 ## Roadmap: AI features (nothing spends without a click)
 
 Items marked **scheduled** are tasks in the phases above. The others come after the three results.
