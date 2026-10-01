@@ -42,13 +42,14 @@ export const PAD_PARAMS = {
   end: { label: "End", unit: "", min: 0, max: 1, def: 1, curve: "lin" },
   reverse: { label: "Reverse", unit: "", min: 0, max: 1, def: 0, curve: "lin" },
   choke: { label: "Choke group", unit: "", min: 0, max: 4, def: 0, curve: "lin" },
+  mute: { label: "Mute", unit: "", min: 0, max: 1, def: 0, curve: "lin" }, // 1 = the pad makes no sound (a saved parameter, so it is undoable)
 } as const;
 export type PadParam = keyof typeof PAD_PARAMS;
 
 type Ramp = { value: number; target: number; step: number; left: number };
 type Pad = {
   sample?: SampleData;
-  tune: number; decay: number; cutoffOn: boolean; k: number; start: number; end: number; reverse: boolean; choke: number;
+  tune: number; decay: number; cutoffOn: boolean; k: number; start: number; end: number; reverse: boolean; choke: number; mute: boolean;
   level: Ramp; pan: Ramp;
 };
 type Voice = {
@@ -75,7 +76,7 @@ export class Sampler {
     this.fadeFrames = Math.max(1, Math.round((FADE_MS / 1000) * sampleRate));
     this.rampFrames = this.fadeFrames;
     this.pads = Array.from({ length: PAD_COUNT }, (_, i) => ({
-      sample: samples[i], tune: 0, decay: PAD_PARAMS.decay.def, cutoffOn: false, k: 0, start: 0, end: 1, reverse: false, choke: 0,
+      sample: samples[i], tune: 0, decay: PAD_PARAMS.decay.def, cutoffOn: false, k: 0, start: 0, end: 1, reverse: false, choke: 0, mute: false,
       level: ramp(1), pan: ramp(0),
     }));
     this.voices = Array.from({ length: POOL }, () => ({ active: false, pad: 0, pos: 0, dir: 1 as const, rate: 1, age: 0, seq: 0, vel: 1, fade: 1, fadeStep: 0, inLeft: 0, lp: [0, 0] as [number, number], lo: 0, hi: 0 }));
@@ -117,6 +118,12 @@ export class Sampler {
       case "end": p.end = v; break;
       case "reverse": p.reverse = v >= 0.5; break;
       case "choke": p.choke = Math.round(v); break;
+      case "mute": {
+        p.mute = v >= 0.5;
+        // Muting a pad fades what it is playing out (5 ms), like a choke: nothing is cut abruptly.
+        if (p.mute) { const i = this.pads.indexOf(p); for (const voice of this.voices) if (voice.active && voice.fadeStep === 0 && voice.pad === i) this.fadeOut(voice); }
+        break;
+      }
     }
   }
 
@@ -125,7 +132,7 @@ export class Sampler {
     const index = note - PAD_BASE_NOTE;
     if (index < 0 || index >= PAD_COUNT) return;
     const pad = this.pads[index]!, s = pad.sample;
-    if (!s || s.channels.length === 0) return;
+    if (!s || s.channels.length === 0 || pad.mute) return;
     const len = s.channels[0]!.length;
     const lo = Math.min(pad.start, pad.end) * len, hi = Math.max(pad.start, pad.end) * len;
     if (hi - lo < 1) return;

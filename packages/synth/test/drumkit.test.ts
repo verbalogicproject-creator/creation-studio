@@ -246,10 +246,10 @@ describe("region, reverse, decay, filter, level, pan", () => {
     for (let k = 2400; k < 2500; k++) step = Math.max(step, Math.abs(moved[k]! - moved[k - 1]!));
     expect(step).toBeLessThan(2 * peak(base.out[0]!) * 2 * Math.PI * 300 / SR);
   });
-  it("the parameter list: 9 per pad, ranges as the descriptor says", () => {
-    expect(Object.keys(PAD_PARAMS)).toEqual(["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke"]);
+  it("the parameter list: 10 per pad, ranges as the descriptor says", () => {
+    expect(Object.keys(PAD_PARAMS)).toEqual(["tune", "decay", "cutoff", "level", "pan", "start", "end", "reverse", "choke", "mute"]);
     const desc = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../apps/web/public/wam/drumkit/descriptor.json"), "utf8"));
-    expect(desc.parameters).toHaveLength(72);
+    expect(desc.parameters).toHaveLength(80);
     expect(desc.parameters.find((p: { address: string }) => p.address === "pad8/choke")).toMatchObject({ min: 0, max: 4, default: 0 });
     expect(desc.native).toBe("sampler");
     expect(desc.latency).toBe(0);
@@ -442,5 +442,30 @@ describe("keys.missingSamples: what the engine could not get (A10)", () => {
     expect(ra.keys.missingSamples).toEqual(["lyria:take-1"]);
     expect(ra.addSamples({ "lyria:take-1": sineSample(220, 0.5) }, 0)).toBe(true);
     expect(ra.keys.missingSamples).toEqual([]);
+  });
+});
+
+describe("padN/mute (A3d)", () => {
+  const s = () => ({ x: sineSample(220, 1), y: sineSample(333, 1) });
+  it("is in the descriptor table: a switch, default 0", () => {
+    expect(PAD_PARAMS.mute).toMatchObject({ min: 0, max: 1, def: 0 });
+  });
+  it("a muted pad makes no sound; the other pads do; unmuting brings it back", () => {
+    const program = kit({ a: s().x, b: s().y }, ["a", "b"], { "pad1/mute": 1 });
+    const { out } = render(program, [hit(100, 1), hit(100, 2), set(30000, "pad1/mute", 0), hit(30100, 1)], 60000);
+    expect(peak(out[0]!, 0, 29000)).toBeGreaterThan(0.05); // pad 2 sounds, pad 1 does not (the level is pad 2 alone: compare below)
+    const only2 = render(kit({ a: s().x, b: s().y }, [null, "b"]), [hit(100, 2)], 29000).out[0]!;
+    for (let k = 0; k < 29000; k += 97) expect(out[0]![k]).toBeCloseTo(only2[k]!, 6);
+    expect(peak(out[0]!, 30200, 36000)).toBeGreaterThan(0.1); // pad 1 plays again after the unmute
+  });
+  it("muting a pad that is sounding fades it out within 5 ms", () => {
+    const { out } = render(kit({ a: sineSample(220, 2) }, ["a"]), [hit(0, 1), set(10000, "pad1/mute", 1)], 20000);
+    expect(peak(out[0]!, 9000, 10000)).toBeGreaterThan(0.1);
+    expect(peak(out[0]!, 10000 + 280, 20000)).toBe(0);
+  });
+  it("is the same at any chunk size", () => {
+    const noise1 = noiseSample(1);
+    const run = (chunk: number) => render(kit({ a: noise1 }, ["a"]), [hit(0, 1), set(5000, "pad1/mute", 1), hit(6000, 1), set(7000, "pad1/mute", 0), hit(8000, 1)], 20000, chunk).out[0]!;
+    expect(same(run(100), run(4096))).toBe(true);
   });
 });

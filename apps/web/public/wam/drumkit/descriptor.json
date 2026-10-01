@@ -143,6 +143,17 @@
       "label": "Pad 1 Choke group"
     },
     {
+      "address": "pad1/mute",
+      "name": "pad1/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 1 Mute"
+    },
+    {
       "address": "pad2/tune",
       "name": "pad2/tune",
       "type": "hslider",
@@ -244,6 +255,17 @@
       "step": 1,
       "curve": "lin",
       "label": "Pad 2 Choke group"
+    },
+    {
+      "address": "pad2/mute",
+      "name": "pad2/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 2 Mute"
     },
     {
       "address": "pad3/tune",
@@ -349,6 +371,17 @@
       "label": "Pad 3 Choke group"
     },
     {
+      "address": "pad3/mute",
+      "name": "pad3/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 3 Mute"
+    },
+    {
       "address": "pad4/tune",
       "name": "pad4/tune",
       "type": "hslider",
@@ -450,6 +483,17 @@
       "step": 1,
       "curve": "lin",
       "label": "Pad 4 Choke group"
+    },
+    {
+      "address": "pad4/mute",
+      "name": "pad4/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 4 Mute"
     },
     {
       "address": "pad5/tune",
@@ -555,6 +599,17 @@
       "label": "Pad 5 Choke group"
     },
     {
+      "address": "pad5/mute",
+      "name": "pad5/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 5 Mute"
+    },
+    {
       "address": "pad6/tune",
       "name": "pad6/tune",
       "type": "hslider",
@@ -656,6 +711,17 @@
       "step": 1,
       "curve": "lin",
       "label": "Pad 6 Choke group"
+    },
+    {
+      "address": "pad6/mute",
+      "name": "pad6/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 6 Mute"
     },
     {
       "address": "pad7/tune",
@@ -761,6 +827,17 @@
       "label": "Pad 7 Choke group"
     },
     {
+      "address": "pad7/mute",
+      "name": "pad7/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 7 Mute"
+    },
+    {
       "address": "pad8/tune",
       "name": "pad8/tune",
       "type": "hslider",
@@ -862,6 +939,17 @@
       "step": 1,
       "curve": "lin",
       "label": "Pad 8 Choke group"
+    },
+    {
+      "address": "pad8/mute",
+      "name": "pad8/mute",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Pad 8 Mute"
     }
   ],
   "licence": "LicenseRef-Creation-Studio-Original",
