@@ -56,6 +56,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the return level, once per block",
     _tanf: "control rate: the coefficients of the two feedback filters, once per block each",
   },
+  acid: {
+    _expf: "control rate: the decay envelope's per-sample pole exp(-1/(decay fs)) (the slider and the accent, once per block), the release, droop and accent poles, and the glide coefficient",
+    _powf: "control rate: 2^(tune/12), 10^(dB/20) for the level and the accent gain, once per block. (The filter's coefficient chain has repeated factors of g; they are written with clamped copies so Faust does not turn them into powf per sample.)",
+    _logf: "control rate: the square's threshold from the note's pitch, once per block",
+  },
   room: {
     _expf: "control rate: the damping filter's coefficient exp(-2 pi f/fs), the line gains' decay, and the glide coefficients, recomputed once per block from the sliders",
     _powf: "control rate: the damping cutoff 20000 * (1000/20000)^damping, the line gains 10^(-3 L/(fs T60)) and 10^(dB/20) for the output level, once per block",

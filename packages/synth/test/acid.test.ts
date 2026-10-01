@@ -1,0 +1,262 @@
+// Acid (A12): the one-voice acid bass module (packages/synth-dsp/dsp/acid.dsp). Measured, not pinned: slopes, peaks, times and ratios.
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { compileSong, EngineCore, psyPattern, Song, songEvents, type EngineEvent, type Program } from "../src/index.ts";
+import { loadModules } from "../src/node/index.ts";
+
+const SR = 48000;
+const midiHz = (n: number) => 440 * 2 ** ((n - 69) / 12);
+const on = (frame: number, note: number, vel = 127, slide = false): EngineEvent => ({ frame, key: "i", midi: [0x90, note, vel], ...(slide ? { slide: true } : {}) });
+const off = (frame: number, note: number): EngineEvent => ({ frame, key: "i", midi: [0x80, note, 0] });
+const set = (frame: number, param: string, value: number): EngineEvent => ({ frame, key: "i", param, value });
+
+/** The module alone, with `params` before the first frame; blocks of `chunk` frames. */
+function render(events: EngineEvent[], frames: number, params: Record<string, number> = {}, chunk = 512, level = -6) {
+  const p: Program = { modules: loadModules(["acid"]), buffers: 1, output: 0, units: [{ kind: "instrument", key: "i", type: "acid", voices: 1, out: 0 }], params: { i: { level, ...params } } };
+  const core = new EngineCore(p, SR);
+  core.push(events);
+  const out = [new Float32Array(chunk), new Float32Array(chunk)], all = new Float32Array(frames);
+  for (let at = 0; at < frames; ) {
+    const n = Math.min(chunk - (at % chunk), frames - at);
+    core.render(at, n, out);
+    all.set(out[0]!.subarray(0, n), at);
+    at += n;
+  }
+  return all;
+}
+const rms = (x: Float32Array, from: number, to: number) => Math.sqrt(x.subarray(from, to).reduce((s, v) => s + v * v, 0) / Math.max(1, to - from));
+const peak = (x: Float32Array, from = 0, to = x.length) => { let m = 0; for (let k = from; k < to; k++) m = Math.max(m, Math.abs(x[k]!)); return m; };
+const db = (x: number) => 20 * Math.log10(x);
+/** First-difference energy over energy: rises with the spectral centroid. */
+const bright = (x: Float32Array, from: number, to: number) => { let d = 0, e = 1e-20; for (let k = from + 1; k < to; k++) { d += (x[k]! - x[k - 1]!) ** 2; e += x[k]! ** 2; } return Math.sqrt(d / e); };
+/** Magnitude of the component at `hz` (Goertzel-style, over a whole number of periods of `hz` when `periods` is given). */
+function mag(x: Float32Array, hz: number, from: number, len: number) {
+  let re = 0, im = 0;
+  for (let k = 0; k < len; k++) { const ph = (2 * Math.PI * hz * k) / SR, v = x[from + k]!; re += v * Math.cos(ph); im -= v * Math.sin(ph); }
+  return (2 * Math.hypot(re, im)) / len;
+}
+const hash = (x: Float32Array) => createHash("sha256").update(Buffer.from(x.buffer, x.byteOffset, x.byteLength)).digest("hex").slice(0, 16);
+const CLEAN = { env_mod: 0, reso: 0, accent: 0, drive: 0, cutoff: 1000, wave: 0, level: 0 };
+
+describe("the filter", () => {
+  it("falls at 15 to 21 dB/oct between cutoff x2 and x4 at low resonance", () => {
+    // A saw at 55 Hz has harmonics of 1/m; compare harmonic 36 (1980 Hz = 2 x cutoff 990... cutoff 1000 Hz) with harmonic 72, after the saw's own 1/m.
+    const note = 33, f0 = midiHz(note), c = 1000;
+    const m1 = Math.round((2 * c) / f0), m2 = 2 * m1;
+    const x = render([on(0, note)], SR, { ...CLEAN, cutoff: c });
+    const len = Math.round((SR * 20) / f0); // 20 periods
+    const a1 = mag(x, m1 * f0, SR / 2, len) * m1, a2 = mag(x, m2 * f0, SR / 2, len) * m2;
+    const slope = db(a2 / a1) / Math.log2((m2 * f0) / (m1 * f0));
+    expect(slope).toBeLessThan(-15);
+    expect(slope).toBeGreaterThan(-21);
+    fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `slope between cutoff x2 and x4 (reso 0): ${slope.toFixed(2)} dB/oct\n`);
+  });
+  it("the resonance peak grows with reso, step by step, and the output stays bounded at reso 1 with drive 1", () => {
+    const note = 33, f0 = midiHz(note), c = 440;
+    const peakNear = (reso: number) => {
+      const x = render([on(0, note)], SR, { ...CLEAN, cutoff: c, reso });
+      const len = Math.round((SR * 20) / f0);
+      let best = 0;
+      for (let m = Math.round((0.7 * c) / f0); m <= Math.round((1.5 * c) / f0); m++) best = Math.max(best, mag(x, m * f0, SR / 2, len) * m);
+      return best;
+    };
+    const peaks = [0, 0.3, 0.6, 0.85, 1].map(peakNear);
+    for (let i = 1; i < peaks.length; i++) expect(peaks[i]!).toBeGreaterThan(peaks[i - 1]!);
+    expect(db(peaks[4]! / peaks[0]!)).toBeGreaterThan(10); // squelches
+    fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `resonance peak vs reso 0 at reso 0.3, 0.6, 0.85, 1: ${[1, 2, 3, 4].map((i) => db(peaks[i]! / peaks[0]!).toFixed(1)).join(", ")} dB\n`);
+    const worst = render([on(0, 33), on(24000, 45, 127, true)], SR * 2, { env_mod: 1, reso: 1, drive: 1, accent: 1, cutoff: 600, level: 0 });
+    expect(Number.isFinite(peak(worst))).toBe(true);
+    expect(peak(worst)).toBeLessThan(2); // under +6 dBFS before the level stage
+    fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `peak at reso 1, drive 1, accent 1, env_mod 1 (level 0 dB): ${peak(worst).toFixed(2)}\n`);
+    const loud = render([on(0, 57), on(9000, 60, 127, true), on(18000, 64, 127, true)], SR, { env_mod: 1, reso: 1, drive: 0, cutoff: 8000, accent: 1, level: 0 });
+    expect(peak(loud)).toBeLessThan(2);
+  });
+  it("no key tracking: the same cutoff gives the same filter on two octaves (the response at 2 x cutoff relative to the passband)", () => {
+    const att = (note: number) => {
+      const f0 = midiHz(note), x = render([on(0, note)], SR, { ...CLEAN, cutoff: 800 });
+      const len = Math.round((SR * 20) / f0), m = Math.round(1600 / f0), mp = Math.max(1, Math.round(100 / f0));
+      return db((mag(x, m * f0, SR / 2, len) * m) / (mag(x, mp * f0, SR / 2, len) * mp));
+    };
+    expect(Math.abs(att(33) - att(45))).toBeLessThan(1.5);
+  });
+});
+
+describe("the oscillator", () => {
+  it("the square is shaped from the saw: its duty cycle narrows with pitch, and it is not a perfect square", () => {
+    const duty = (note: number) => {
+      const x = render([on(0, note)], SR, { ...CLEAN, wave: 1, cutoff: 8000 }); // the filter open: the shape shows
+      const seg = x.subarray(SR / 2, SR / 2 + 24000);
+      const mean = seg.reduce((s, v) => s + v, 0) / seg.length;
+      const hi = Math.max(...seg), lo = Math.min(...seg), mid = (hi + lo) / 2;
+      void mean;
+      return seg.filter((v) => v > mid).length / seg.length;
+    };
+    const d = [33, 45, 57].map(duty); // 55, 110, 220 Hz
+    expect(d[0]!).toBeGreaterThan(0.44);
+    expect(d[0]!).toBeLessThan(0.52);
+    expect(d[1]!).toBeLessThan(d[0]!);
+    expect(d[2]!).toBeLessThan(d[1]!);
+    expect(d[2]!).toBeGreaterThan(0.33);
+    fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `duty cycle at 55, 110, 220 Hz: ${d.map((v) => v.toFixed(3)).join(", ")}\n`);
+  });
+  it("the saw and the square differ, and both have no DC after the filter (mean near zero)", () => {
+    const saw = render([on(0, 33)], SR, { ...CLEAN, wave: 0 }), sq = render([on(0, 33)], SR, { ...CLEAN, wave: 1 });
+    expect(rms(saw, 20000, 40000)).toBeGreaterThan(0.01);
+    expect(rms(sq, 20000, 40000)).toBeGreaterThan(0.01);
+    expect(hash(saw)).not.toBe(hash(sq));
+    for (const x of [saw, sq]) expect(Math.abs(x.subarray(20000, 40000).reduce((s, v) => s + v, 0) / 20000)).toBeLessThan(0.05);
+  });
+});
+
+describe("slide", () => {
+  it("reaches the target pitch within 60 ms (95 % of an octave glide), whatever the interval", () => {
+    const time = (a: number, b: number) => {
+      const x = render([on(0, a), on(24000, b, 100, true)], 24000 + 6000, { ...CLEAN, cutoff: 8000, env_mod: 0 });
+      const fa = midiHz(a), fb = midiHz(b), target = fa + 0.95 * (fb - fa);
+      // instantaneous frequency from rising zero crossings, with the saw's reset edge as the cycle mark
+      const ups: number[] = [];
+      for (let k = 24001; k < x.length; k++) if (x[k - 1]! < 0 && x[k]! >= 0) ups.push(k);
+      let t95 = -1;
+      for (let i = 1; i < ups.length; i++) { const f = SR / (ups[i]! - ups[i - 1]!); if (fb > fa ? f >= target : f <= target) { t95 = (ups[i]! - 24000) / SR; break; } }
+      return t95;
+    };
+    for (const [a, b] of [[57, 69], [57, 64], [69, 57]] as const) { // high notes: the zero crossings then time it to a few samples
+      const t = time(a, b);
+      expect(t).toBeGreaterThan(0.048);
+      expect(t).toBeLessThan(0.072);
+    }
+  });
+  it("a slid note does not retrigger the filter envelope or the amplitude; a plain legato-less note does", () => {
+    // Same pitch, so the filter envelope is the only thing that can change the brightness at the slide point.
+    const params = { ...CLEAN, cutoff: 150, env_mod: 1, decay: 0.4, reso: 0.3 };
+    const at = 30000;
+    const slid = render([on(0, 33, 100), on(at, 33, 100, true)], at + 6000, params);
+    const fresh = render([on(0, 33, 100), off(at - 1, 33), on(at, 33, 100)], at + 6000, params);
+    const before = bright(slid, at - 2400, at), afterSlid = bright(slid, at + 600, at + 3000), afterFresh = bright(fresh, at + 600, at + 3000);
+    expect(afterSlid).toBeLessThan(before * 1.05); // the filter keeps closing
+    expect(afterFresh).toBeGreaterThan(1.5 * afterSlid); // a new note opens it again
+    expect(rms(slid, at + 600, at + 3000)).toBeGreaterThan(0.6 * rms(slid, at - 2400, at)); // and the sound does not stop
+  });
+});
+
+describe("accent", () => {
+  const params = { env_mod: 0.6, reso: 0.5, accent: 1, drive: 0, cutoff: 250, decay: 1.5, wave: 0, level: 0 };
+  it("an accented note (velocity 127) is louder, brighter and has a shorter filter decay than an unaccented one", () => {
+    const acc = render([on(0, 36, 127)], SR, params), plain = render([on(0, 36, 100)], SR, params);
+    expect(db(rms(acc, 1000, 6000) / rms(plain, 1000, 6000))).toBeGreaterThan(2);
+    expect(bright(acc, 1000, 4000)).toBeGreaterThan(bright(plain, 1000, 4000));
+    // the filter decay: how much of its early brightness is left 400 ms later
+    const left = (x: Float32Array) => bright(x, 19000, 22000) / bright(x, 1000, 4000);
+    expect(left(acc)).toBeLessThan(0.8 * left(plain));
+  });
+  it("with the accent knob at 0 an accented note is no different from a plain one", () => {
+    const a = render([on(0, 36, 127)], 20000, { ...params, accent: 0 }), p = render([on(0, 36, 100)], 20000, { ...params, accent: 0 });
+    expect(Math.abs(db(rms(a, 1000, 8000) / rms(p, 1000, 8000)))).toBeLessThan(0.2);
+    expect(bright(a, 1000, 4000) / bright(p, 1000, 4000)).toBeCloseTo(1, 1);
+  });
+  it("velocity below the accent threshold does not change loudness", () => {
+    const loud = render([on(0, 36, 100)], 24000, { ...params, accent: 0.5 }), soft = render([on(0, 36, 20)], 24000, { ...params, accent: 0.5 });
+    expect(Math.abs(db(rms(loud, 1000, 12000) / rms(soft, 1000, 12000)))).toBeLessThan(0.1);
+    expect(hash(loud)).toBe(hash(soft)); // not even a bit
+  });
+  it("three consecutive accents lift the cutoff each time (the build-up), and it relaxes after a rest", () => {
+    const sixteenth = Math.round((60 / 130 / 4) * SR);
+    const p = { ...params, env_mod: 0, reso: 0.2, cutoff: 300, accent: 1 }; // only the build-up moves the filter
+    const ev: EngineEvent[] = [];
+    [0, 1, 2].forEach((i) => { ev.push(on(i * sixteenth, 48, 127), off(i * sixteenth + Math.round(0.7 * sixteenth), 48)); });
+    ev.push(on(4 * SR, 48, 127), off(4 * SR + Math.round(0.7 * sixteenth), 48));
+    const x = render(ev, 4 * SR + 2 * sixteenth, p);
+    const b = (start: number) => bright(x, start + 200, start + Math.round(0.6 * sixteenth));
+    const [b0, b1, b2] = [0, 1, 2].map((i) => b(i * sixteenth)), b3 = b(4 * SR);
+    expect(b1).toBeGreaterThan(1.05 * b0);
+    expect(b2).toBeGreaterThan(1.02 * b1);
+    expect(Math.abs(b3 / b0 - 1)).toBeLessThan(0.1); // after a long rest the first accent is a first accent again
+  });
+});
+
+describe("drive", () => {
+  it("0 is the clean path (the drive stage is exactly x), and more drive adds level and edge without exceeding the clean peak by much", () => {
+    const base = { ...CLEAN, cutoff: 300, level: 0 };
+    const clean = render([on(0, 33)], 30000, base), zero = render([on(0, 33)], 30000, { ...base, drive: 0 });
+    expect(hash(zero)).toBe(hash(clean));
+    const light = render([on(0, 33)], 30000, { ...base, drive: 0.001 });
+    let d = 0;
+    for (let k = 10000; k < 20000; k++) d = Math.max(d, Math.abs(light[k]! - clean[k]!));
+    expect(d).toBeLessThan(0.05 * peak(clean, 10000, 20000));
+    const hard = render([on(0, 33)], 30000, { ...base, drive: 1 });
+    expect(rms(hard, 10000, 20000)).toBeGreaterThan(rms(clean, 10000, 20000));
+    expect(peak(hard)).toBeLessThan(1.6 * peak(clean));
+  });
+});
+
+describe("moving a control during a note does not step", () => {
+  const WINDOW = 64, LIMIT = 2.5, AT = 20480; // a block start
+  const base = { env_mod: 0, reso: 0.4, accent: 0.3, drive: 0, cutoff: 150, wave: 0, level: -6, decay: 1 };
+  const steps: [string, number][] = [["cutoff", 600], ["reso", 0.9], ["env_mod", 0.8], ["decay", 0.3], ["accent", 1], ["drive", 1], ["tune", 7], ["level", -20]];
+  for (const [param, to] of steps) {
+    it(`${param}`, () => {
+      const ev = [on(0, 33, 100)];
+      const ref = render(ev, 30000, base), stepped = render([...ev, set(AT, param, to)], 30000, base);
+      let slope = 0;
+      for (let k = AT - 1200; k < AT + 1200; k++) slope = Math.max(slope, Math.abs(ref[k]! - ref[k - 1]!));
+      let jump = 0;
+      for (let k = AT; k < AT + WINDOW; k++) jump = Math.max(jump, Math.abs(stepped[k]! - stepped[k - 1]!));
+      expect(slope).toBeGreaterThan(0);
+      expect(jump / slope).toBeLessThan(LIMIT);
+    });
+  }
+});
+
+describe("a line, a golden, determinism and a song", () => {
+  // 16 sixteenths at 130 BPM: two slides, three accents, an octave jump.
+  const line = () => {
+    const steps = [[36, 1], [36, 0], [48, 0], [36, 0], [39, 0, 1], [36, 0], [46, 1], [36, 0], [36, 0], [43, 0, 1], [36, 0], [48, 0], [36, 1], [36, 0], [41, 0], [36, 0]] as [number, number, number?][];
+    const notes = steps.map(([pitch, accent, slide], i) => ({ id: `n${i}`, pitch, start: i * 0.25, duration: 0.2, velocity: 0.8, slide: !!slide, accent: !!accent }));
+    return Song.parse({
+      schemaVersion: 1, id: "ac", title: "Acid", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 130 }],
+      channels: [{ id: "acid", name: "Acid", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "acid", version: "0.1.0" }, state: { params: { cutoff: 300, reso: 0.7, env_mod: 0.6, decay: 0.4, accent: 0.7, drive: 0.2 } } }] } }],
+      patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: { acid: notes } }],
+      lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 8 }] }],
+    });
+  };
+  const play = (song: Song, chunk: number) => {
+    const c = compileSong(song, loadInfos());
+    const core = new EngineCore({ ...c.program, modules: loadModules(c.types) }, SR);
+    const frames = Math.round((8 * 60 / 130 + 0.5) * SR);
+    for (let w = 0; w < 9; w++) core.push(songEvents(song, c, w, w + 1, SR));
+    const out = [new Float32Array(chunk), new Float32Array(chunk)], all = new Float32Array(frames);
+    for (let at = 0; at < frames; ) { const n = Math.min(chunk, frames - at); core.render(at, n, out); all.set(out[0]!.subarray(0, n), at); at += n; }
+    return all;
+  };
+  const goldenFile = path.join(path.dirname(fileURLToPath(import.meta.url)), "goldens.json");
+  it("golden acid-2bars: the 16-step line, two bars", () => {
+    const x = play(line(), 512);
+    expect(peak(x)).toBeGreaterThan(0.05);
+    const g = fs.existsSync(goldenFile) ? JSON.parse(fs.readFileSync(goldenFile, "utf8")) : {};
+    const h = hash(x);
+    if (process.env.UPDATE_GOLDENS || !g["acid-2bars"]) { g["acid-2bars"] = h; fs.writeFileSync(goldenFile, JSON.stringify(g, null, 2) + "\n"); }
+    expect(h).toBe(g["acid-2bars"]);
+  });
+  it("is the same at any chunk size", () => {
+    const base = hash(play(line(), 4096));
+    for (const chunk of [100, 127, 128, 333]) expect(hash(play(line(), chunk))).toBe(base);
+  });
+  it("the psy template with an acid channel renders: kick, an acid line, finite and sounding", () => {
+    const p = psyPattern({ idPrefix: "p", bars: 2 });
+    const s = line();
+    const song = Song.parse({
+      ...s,
+      channels: [{ id: "kick", name: "Kick", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "kick", version: "0.1.0" } }] } }, ...s.channels],
+      patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: { acid: s.patterns[0]!.kind === "midi" ? (s.patterns[0] as { notes: Record<string, unknown[]> }).notes.acid! : [], kick: p.kick } }],
+    });
+    const x = play(song as Song, 512);
+    expect(x.every(Number.isFinite)).toBe(true);
+    expect(peak(x)).toBeGreaterThan(0.1);
+  });
+});
+
+import { installedModules } from "../src/node/index.ts";
+const loadInfos = () => installedModules();

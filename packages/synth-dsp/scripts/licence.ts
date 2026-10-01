@@ -250,6 +250,10 @@ export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[
     ],
     notes: ["The copied blocks (glide, sq, the slide, ahdsrI, resoComp, the TPT stage) are our own code from psybass.dsp; the saw and pulse carry the licence of the library functions they were written out from (STK-4.3)."],
   },
+  acid: {
+    derived: [{ fn: "os.pulsetrainN", file: "oscillators.lib", note: "the saw in acid.dsp is os.sawtooth = sawN(2, f) with sawN's x*x written sq(x), as in psybass.dsp; the square is our own comparator on that saw (it does not use pulsetrainN)" }],
+    notes: ["The filter is our own: a coupled four-stage ladder solved with trapezoidal integrators from the published topology; it does not use ve.diodeLadder (STK-4.3, Eric Tarr; scanned and permitted, but it costs a powf per sample)."],
+  },
   room: {
     derived: [],
     notes: ["Room is our own feedback delay network: no re.* function. It uses only primitives and library helpers (fi.allpass_comb, fi.tf1, ba.take, ba.tau2pole, ba.db2linear, ro.hadamard, si.bus, ma.*), each reported under its declared licence by the scan."],
