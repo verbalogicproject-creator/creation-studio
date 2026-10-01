@@ -10,7 +10,7 @@ import { RenderAhead } from "../render-ahead.ts";
 import { RING, load, views, type Shared } from "../ring.ts";
 
 type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; samples?: Record<string, SampleData>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
-type Msg = Init | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "close" };
+type Msg = Init | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
@@ -28,7 +28,8 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
     else if (data.type === "song") {
       ra.setSong(data.song, false, data.atBeat); // a graph change rebuilds at atBeat; values and notes need no seek
       postMessage({ type: "keys", keys: ra.keys });
-    } else if (data.type === "seek") ra.seek(data.beat);
+    } else if (data.type === "modules") ra.addModules(data.modules, new Map(data.infos)); // a song that gained a module type after the start
+    else if (data.type === "seek") ra.seek(data.beat);
     else if (data.type === "bind") ra.bind(data.slot, data.key, data.param, data.seq);
     else if (data.type === "samples") { ra.addSamples(data.samples, data.atBeat); postMessage({ type: "keys", keys: ra.keys }); } // the missing-samples list changed
     else if (data.type === "watch") ra.watch(data.slot, data.key, data.name);

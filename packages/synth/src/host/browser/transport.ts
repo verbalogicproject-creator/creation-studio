@@ -141,18 +141,44 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     if (missing.length) Object.assign(liveSamples, await fetchSamples(opts.runtimeUrl, missing, opts.resolveSample));
     return Object.fromEntries(sampleAssets(one).flatMap((id) => (liveSamples[id] ? [[id, liveSamples[id]!] as const] : [])));
   };
+  /** The module types the render Worker was given (at the start, or by a `modules` message since). */
+  const workerHas = new Set(loaded.map((l) => l.info.type));
+  const failedTypes = new Set<string>();
+  /** Load the module types that are not known yet (a song can gain one after the start: Add track). Throws for a type that cannot be loaded. */
   const ensureModules = async (types: Iterable<string>) => {
     for (const t of types) {
-      if (codes[t]) continue;
+      if (infos.has(t)) continue;
       const l = await loadModule(opts.runtimeUrl, t);
       infos.set(t, l.info);
       if (l.code) codes[t] = l.code;
       if (l.wasmUrl) wasmUrls.set(t, l.wasmUrl);
     }
   };
+  /** Hand the Worker the code of the types a song needs that it does not have yet. */
+  const giveWorkerModules = (types: Iterable<string>) => {
+    const fresh = [...types].filter((t) => !workerHas.has(t) && infos.has(t));
+    if (!fresh.length) return;
+    worker.postMessage({ type: "modules", modules: Object.fromEntries(fresh.flatMap((t) => (codes[t] ? [[t, codes[t]!]] : []))), infos: fresh.map((t) => [t, infos.get(t)!]) });
+    fresh.forEach((t) => workerHas.add(t));
+  };
+  /**
+   * Make a song's module types available to both engines. Resolves true when every type is there; a type that cannot be loaded is
+   * reported once as one plain error and resolves false (the song is then not sent: the engine keeps playing the last one it could).
+   */
+  const prepareModules = async (song: Song): Promise<boolean> => {
+    const types = [...typesOf(song)];
+    try { await ensureModules(types); } catch {
+      const bad = types.filter((t) => !infos.has(t) && !failedTypes.has(t));
+      for (const t of bad) { failedTypes.add(t); errors.push(`Module ${t} isn't available (it was not found under ${opts.runtimeUrl}).`); }
+      return false;
+    }
+    giveWorkerModules(types);
+    return true;
+  };
   const armChannel = async (channelId: string): Promise<boolean> => {
     const one = liveSong(current, channelId);
     if (!one) return false;
+    if (!(await prepareModules(one))) return false;
     const samples = await needSamples(one);
     const built = buildLiveProgram(current, channelId, infos, codes, { samples, binds: bindings, beat: position() });
     if (!built) return false;
@@ -170,6 +196,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     if (Object.keys(more).length) worker.postMessage({ type: "samples", samples: more, atBeat: position() }, transferList(more));
   };
   const bpmNow = (s: Song) => { const t = s.tempo; let bpm = t[0]!.bpm; const b = position(); for (const p of t) if (p.beat <= b) bpm = p.bpm; return bpm; };
+  let songChain: Promise<void> = Promise.resolve();
   let slots = 0;
   let watches = 0;
   let lastBeat = { hb: 0, at: performance.now() };
@@ -196,19 +223,24 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       // tempo (same beat) or loop (same song position), `restartBeat`.
       const heard = position();
       current = next;
-      worker.postMessage({ type: "song", song: next, atBeat: heard });
-      void ensureSamples(next);
-      // The live engine follows the song: values go to it as parameter events; a change of the channel's structure rebuilds it.
-      if (armed !== null) {
-        const channel = armed, one = liveSong(next, channel);
-        if (!one) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return; }
-        const compiled = compileSong(one, infos);
-        if (liveCompiled && structureKey(compiled) === structureKey(liveCompiled)) {
-          const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmNow(next) }] : []));
-          node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo] });
-          liveCompiled = compiled;
-        } else void armChannel(channel);
-      }
+      // Sent in order through one chain: a song that gains a module type (Add track: Acid, a new effect) first has that module loaded
+      // (the page fetches it from the runtime folder) and handed to the Worker, then the song itself goes.
+      songChain = songChain.then(async () => {
+        if (!(await prepareModules(next))) return;
+        worker.postMessage({ type: "song", song: next, atBeat: heard });
+        void ensureSamples(next);
+        // The live engine follows the song: values go to it as parameter events; a change of the channel's structure rebuilds it.
+        if (armed !== null) {
+          const channel = armed, one = liveSong(next, channel);
+          if (!one) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return; }
+          const compiled = compileSong(one, infos);
+          if (liveCompiled && structureKey(compiled) === structureKey(liveCompiled)) {
+            const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmNow(next) }] : []));
+            node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo] });
+            liveCompiled = compiled;
+          } else void armChannel(channel);
+        }
+      }).catch((e) => { errors.push(String((e as Error)?.message ?? e)); });
     },
     /**
      * Reserve a knob slot bound to an engine parameter; move it with setParam(slot, value). The slot's

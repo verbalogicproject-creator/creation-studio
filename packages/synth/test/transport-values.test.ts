@@ -328,3 +328,34 @@ describe("the floor cap", () => {
     expect(Atomics.load(v.flags, FLAG.FLOOR_FRAMES)).toBeLessThanOrEqual(16384 - 512);
   });
 });
+
+describe("a song that gains a module type after the start (Add track: Acid)", () => {
+  const withAcid = (s: Song) => Song.parse({ ...s, channels: [...s.channels, { id: "acid", name: "Acid", kind: "instrument", instrument: inst("acid") }], patterns: [...s.patterns, { id: "ap", kind: "midi", name: "A", lengthBeats: 4, notes: { acid: [{ id: "a1", pitch: 33, start: 0, duration: 1, velocity: 0.8 }] } }], lanes: [...s.lanes, { id: "L2", blocks: [{ id: "b2", pattern: "ap", start: 0, length: 16 }] }] });
+  /** A RenderAhead started with the modules of the starter song only, as the transport starts the Worker. */
+  function startWithoutAcid() {
+    const v = views(createShared(CAP)), all = installedModules();
+    const infos = new Map([...all].filter(([t]) => t !== "acid"));
+    const ra = new RenderAhead(v, { song: song(), modules: loadModules(infos.keys()), infos, sampleRate: SR, chunk: 512 });
+    return { v, ra, all };
+  }
+  it("is refused with the compiler's plain error until the module is given, the engine keeps its old song, and then it plays", () => {
+    const { v, ra, all } = startWithoutAcid();
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, 16384);
+    ra.step();
+    const before = load(v, RING.WRITTEN);
+    expect(() => ra.setSong(withAcid(song()), false, 0)).toThrow(/Module acid isn't installed/);
+    expect(ra.keys.channels.acid).toBeUndefined(); // nothing of the refused song was taken
+    ra.addModules(loadModules(["acid"]), new Map([["acid", all.get("acid")!]]));
+    expect(ra.setSong(withAcid(song()), false, 0).rebuild).toBe(true);
+    expect(ra.keys.channels.acid?.instrument).toBe("acid/inst");
+    Atomics.store(v.flags, FLAG.AHEAD_FRAMES, 32768);
+    ra.step();
+    expect(load(v, RING.WRITTEN)).toBeGreaterThan(before);
+  });
+  it("a type that does not exist anywhere is refused the same way, and a later good song still goes through", () => {
+    const { ra } = startWithoutAcid();
+    const bad = Song.parse({ ...song(), channels: [...song().channels, { id: "x", name: "X", kind: "instrument", instrument: inst("nope") }] });
+    expect(() => ra.setSong(bad, false, 0)).toThrow(/Module nope isn't installed/);
+    expect(() => ra.setSong(song({ bassCutoff: 800 }), false, 0)).not.toThrow();
+  });
+});
