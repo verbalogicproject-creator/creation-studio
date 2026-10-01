@@ -49,6 +49,9 @@ export type ShapePlan = {
   voices?: boolean;
 };
 
+/** What a sounding voice is playing, for the per-voice rows: the engine frame its note began (a note clock's zero), the note and its velocity (MIDI units). */
+export type VoiceInfo = { on: number; note: number; vel: number };
+
 /** A target as the runtime needs it: a parameter of a unit (by its facts) or a strip's fader, pan or send. */
 export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; param: "volDb" | "pan" | "sendLevel" };
 
@@ -68,6 +71,8 @@ export type BayTargetPlan = {
    * fader by x dB the send's gain moves by x dB too (as it does through a song edit). The send's own rows and base still apply.
    */
   follow?: string;
+  /** The target is a parameter of a Faust instrument with voices: a cable from that instrument's own notes runs per voice (each voice has its own velocity and pitch). */
+  voices?: boolean;
 };
 
 export type BayRowPlan = { id: string; source: BaySource; target: string; c: Converter; smoothMs: number; on: boolean };
@@ -91,7 +96,7 @@ export interface BaySink {
 export type BayOut = { key: string; param: string; value: number; ramp?: number };
 
 type TargetState = { plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean; /** The target this one carries (`follow`), and the targets that carry this one. */ leader?: TargetState; followers: TargetState[] };
-type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape into a parameter of its own voiced instrument: each voice runs its own clock. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
+type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape, or the instrument's own note velocity and pitch, into a parameter of that voiced instrument: each voice has its own value. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -177,7 +182,14 @@ export class BayRuntime {
       const r: RowState = { plan: p, target, src: before?.src ?? NaN, last: before?.last ?? NaN, smooth: before?.smooth ?? NaN };
       this.rows.push(r);
       target.rows.push(r);
-      if (p.source.kind === "note") this.byNote.set(p.source.unit, [...(this.byNote.get(p.source.unit) ?? []), r]);
+      if (p.source.kind === "note") {
+        this.byNote.set(p.source.unit, [...(this.byNote.get(p.source.unit) ?? []), r]);
+        if (target.plan.voices && target.plan.key === p.source.unit && target.plan.spec.kind === "param") {
+          r.perVoice = true;
+          r.src = r.last = r.smooth = NaN;
+          voiceTargets.set(target.plan.id, { id: target.plan.id, key: target.plan.key, param: target.plan.param });
+        }
+      }
       else if (p.source.kind === "modulator") this.modRows.set(p.source.key, [...(this.modRows.get(p.source.key) ?? []), r]);
       else if (p.source.kind === "shape") {
         const st = this.shapes.get(p.source.key)!;
@@ -219,18 +231,26 @@ export class BayRuntime {
     return layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(st.noteAbs, frame + this.offsetFrames)) ?? NaN;
   }
 
-  /** The per-voice value (plus the target's offset) of target `id` for a voice that started at engine frame `onFrame`, for the block at `frame`. */
-  voiceOut(id: string, onFrame: number, frame: number): number | undefined {
+  /**
+   * The value (plus the target's offset) of target `id` for one sounding voice, for the block at `frame`: the target's base, the rows
+   * that are unit-wide (as of the last block edge) and the voice's own rows (its note clock, its velocity, its pitch). undefined
+   * when no row is active.
+   */
+  voiceOut(id: string, voice: VoiceInfo, frame: number): number | undefined {
     const t = this.targets.get(id);
-    return t ? this.valueVoice(t, onFrame + this.offsetFrames, frame + this.offsetFrames) : undefined;
+    return t ? this.valueVoice(t, voice.on + this.offsetFrames, frame + this.offsetFrames, voice) : undefined;
   }
 
-  private valueVoice(t: TargetState, onAbs: number, nowAbs: number): number | undefined {
+  private valueVoice(t: TargetState, onAbs: number, nowAbs: number, note?: { note: number; vel: number }): number | undefined {
     const inputs: { c: Converter; source: number }[] = [];
     for (const r of t.rows) {
       if (!r.plan.on) continue;
       let source = r.src;
-      if (r.perVoice) { const st = this.shapes.get((r.plan.source as Extract<BaySource, { kind: "shape" }>).key)!; source = layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(onAbs, nowAbs)) ?? NaN; }
+      if (r.perVoice) {
+        const s = r.plan.source;
+        if (s.kind === "shape") { const st = this.shapes.get(s.key)!; source = layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(onAbs, nowAbs)) ?? NaN; }
+        else if (s.kind === "note") source = !note ? NaN : s.ref === "velocity" ? clamp01(note.vel / 127) : clamp01(note.note / 127);
+      }
       if (!Number.isNaN(source)) inputs.push({ c: r.plan.c, source });
     }
     return inputs.length === 0 ? undefined : resolve(t.spec, t.base, inputs) + t.plan.offset;
@@ -391,14 +411,14 @@ export class BayRuntime {
     for (const r of this.byNote.get(unit) ?? []) {
       if (!r.plan.on) continue;
       const s = r.plan.source as Extract<BaySource, { kind: "note" }>;
-      r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : clamp01(note / 127);
+      if (!r.perVoice) r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : clamp01(note / 127);
       hit.add(r.target);
     }
     for (const t of hit) {
       if (t.plan.key === unit && t.rows.some((r) => r.perVoice)) {
         // A per-voice target: the new voice starts at its own clock zero; the other rows are as they are.
         this.stats.evals++;
-        const v = this.valueVoice(t, frame + this.offsetFrames, frame + this.offsetFrames);
+        const v = this.valueVoice(t, frame + this.offsetFrames, frame + this.offsetFrames, { note, vel: velocity });
         if (v !== undefined) { t.applied = true; outs.push({ key: t.plan.key, param: t.plan.param, value: v }); }
       } else this.evaluate(t, outs);
     }

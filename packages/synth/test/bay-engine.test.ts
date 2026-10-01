@@ -342,3 +342,69 @@ describe("a cable on a fader carries into the post-fader sends (A10)", () => {
     expect(rt.dependents("a", "gainDb")[0]!.value).toBeCloseTo(-10 - 6 - 12, 3);
   });
 });
+
+describe("unit-wide and per-voice sources compose per voice (A10)", () => {
+  // cutoff runs 40..8000 Hz on a log track. Base 100 Hz; velocity adds up to 100..800 Hz, the kick's meter up to 100..600 Hz (unit space: .17 + .39 + .30 stays under 1).
+  const VEL = cable("v1", { kind: "note", channel: "bass", ref: "velocity" }, { kind: "instrument", channel: "bass", param: "cutoff" }, { min: 100, max: 800 });
+  const METER = cable("m1", { kind: "meter", channel: "kick", ref: "level" }, { kind: "instrument", channel: "bass", param: "cutoff" }, { min: 100, max: 600 });
+  const song = (connections: unknown[]) => {
+    const p = psyPattern({ idPrefix: "p", bars: 2 });
+    return Song.parse({
+      schemaVersion: 1, id: "pv", title: "PV", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 145 }],
+      channels: [
+        { id: "kick", name: "Kick", kind: "instrument", instrument: { nodes: [node("inst", "kick")] }, output: "kb" },
+        { id: "bass", name: "Bass", kind: "instrument", instrument: { nodes: [node("inst", "psybass", { cutoff: 100, sustain: 1, env_amount: 0 })] } },
+      ],
+      buses: [{ id: "kb", name: "Kick bus", kind: "group", mute: true }],
+      patterns: [{ id: "roll", kind: "midi", name: "Roll", lengthBeats: 8, notes: { kick: p.kick, bass: [{ id: "n0", pitch: 45, start: 0, duration: 3, velocity: 0.25 }, { id: "n1", pitch: 48, start: 0.5, duration: 3, velocity: 0.75 }] } }],
+      lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "roll", start: 0, length: 8 }] }],
+      connections,
+    });
+  };
+  /** Both voices' cutoff after every block from 0.4 s on (both notes sound from 0.2 s); `knob` is a base event (frame, Hz) on the cutoff. */
+  function series(connections: unknown[], knob?: { frame: number; hz: number }) {
+    const s = song(connections), compiled = compileSong(s, installedModules());
+    const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types) }, SR);
+    core.push(songEvents(s, compiled, 0, 8, SR));
+    if (knob) core.push([{ frame: knob.frame, key: "bass/inst", param: "cutoff", value: knob.hz }]);
+    const out = [new Float32Array(128), new Float32Array(128)], c0: number[] = [], c1: number[] = [], at: number[] = [];
+    for (let f = 0; f < 1.2 * SR; f += 128) { // both notes are still held (the first ends at 1.24 s)
+      core.render(f, 128, out);
+      if (f < 0.4 * SR) continue;
+      c0.push(core.readParam("bass/inst", "cutoff", 0)!); c1.push(core.readParam("bass/inst", "cutoff", 1)!); at.push(f);
+    }
+    return { c0, c1, at };
+  }
+  const spread = (x: number[]) => Math.max(...x) / Math.min(...x);
+
+  it("a velocity row and a kick-meter row on one cutoff: two overlapping notes keep their own cutoffs while both follow the meter", () => {
+    const { c0, c1 } = series([VEL, METER]);
+    // the louder note is higher by the velocity difference all along (0.5 of the row's 0.39 unit reach = x2.8), whatever the meter does
+    c0.forEach((a, i) => { const r = c1[i]! / a; expect(r).toBeGreaterThan(2.4); expect(r).toBeLessThan(3.3); });
+    // and both move with the kick's meter
+    expect(spread(c0)).toBeGreaterThan(1.3);
+    expect(spread(c1)).toBeGreaterThan(1.3);
+  });
+  it("without the meter row the voices differ by the same ratio and stay constant; without the velocity row the voices match", () => {
+    const vel = series([VEL]);
+    expect(spread(vel.c0)).toBeLessThan(1.001);
+    expect(vel.c1[0]! / vel.c0[0]!).toBeGreaterThan(2.4);
+    const meter = series([METER]);
+    meter.c0.forEach((a, i) => expect(meter.c1[i]).toBe(a));
+    expect(spread(meter.c0)).toBeGreaterThan(1.3);
+  });
+  it("a knob move (a base event) keeps the per-voice offsets, from its own block on", () => {
+    const frame = 128 * 160; // 0.4267 s: both notes are sounding
+    const { c0, c1, at } = series([VEL, METER], { frame, hz: 150 });
+    const i = at.indexOf(frame);
+    expect(i).toBeGreaterThan(0);
+    for (const k of [i, i + 1, i + 5]) { const r = c1[k]! / c0[k]!; expect(r).toBeGreaterThan(2.4); expect(r).toBeLessThan(3.3); }
+    // the base really moved: unit space is shifted by the same amount for both
+    const before = series([VEL, METER]);
+    expect(c0[i + 5]! / before.c0[i + 5]!).toBeGreaterThan(1.2);
+  });
+  it("the plan marks a parameter of a voiced instrument as a per-voice target", () => {
+    const t = compileSong(song([VEL, METER]), installedModules()).program.bay!.targets;
+    expect(t.find((x) => x.key === "bass/inst" && x.param === "cutoff")).toMatchObject({ voices: true });
+  });
+});

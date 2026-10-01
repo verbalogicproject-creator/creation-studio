@@ -143,7 +143,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       const key = t.kind === "instrument" ? channels[t.channel]?.instrument : `${t.owner}/${t.node}`;
       const u = key ? unitByKey.get(key) : undefined;
       const fact = typeOf(u) ? modules.get(typeOf(u)!)?.params?.find((p) => p.name === t.param) : undefined;
-      if (key && u && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min };
+      if (key && u && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min, ...(u.kind === "instrument" ? { voices: true } : {}) };
     } else if (t.kind === "strip") {
       const chan = channelOf(t.owner);
       if (t.param === "sendLevel") {
@@ -352,7 +352,7 @@ export function structureKey(c: Compiled): string {
     latency: c.latency,
     // The patch bay's wiring: which rows exist, from where to where. Their converters are values (`bayChanged`).
     bay: c.program.bay?.rows.map((r) => [r.id, r.source, r.target]),
-    bayTargets: c.program.bay?.targets.map((t) => [t.id, t.spec, t.follow]),
+    bayTargets: c.program.bay?.targets.map((t) => [t.id, t.spec, t.follow, t.voices]),
     // The modulators: which nodes, of what type, wired to which instrument and strip, with which seed (their parameters are values).
     bayMods: c.program.bay?.modulators?.map((m) => [m.key, m.type, m.instrument, m.strip, m.seed]),
     // The shapes: which layer axes exist, on which instrument (their points, length, mode and start are values).
