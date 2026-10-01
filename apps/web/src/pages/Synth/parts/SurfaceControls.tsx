@@ -18,7 +18,7 @@ import { synthStore } from "../store.ts";
 import { CELL, GAP, controlValueCommand } from "../surface.ts";
 import { padVelocity } from "../xy.ts";
 import { clockBeat, colourVar, layerSegments, layerName, readAt, shapeName, shapeOf, xOf, yOf, zLightness, zThickness } from "../shapes.ts";
-import { useAudio } from "../audio.ts";
+import { shapeValue, useAudio } from "../audio.ts";
 import { useSongBeat } from "./ShapeEditor.tsx";
 import { useSynth } from "../store.ts";
 
@@ -219,7 +219,7 @@ export function ShapeCell({ control: c, name, openMenu, openShape, shape: given 
             {layerSegments(shape, l, plot, 48).map((g, k) => (
               <line key={k} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={colourVar(l.colour)} strokeLinecap="round" strokeWidth={g.z === undefined ? 1.6 : Math.max(1, zThickness(g.z) * 0.6)} strokeOpacity={g.z === undefined ? 1 : zLightness(g.z)} vectorEffect="non-scaling-stroke" />
             ))}
-            {!l.muted && <circle data-ctl={`surface.${c.id}.dot.${i + 1}`} cx={xOf(plot, beat)} cy={yOf(plot, readAt(shape, l.points, beat))} r={3.2} fill={colourVar(l.colour)} stroke="var(--cs-text)" strokeWidth={1} />}
+            {!l.muted && <circle data-ctl={`surface.${c.id}.dot.${i + 1}`} cx={xOf(plot, beat)} cy={yOf(plot, (playing ? shapeValue(shape.id, l.id, "y") : undefined) ?? readAt(shape, l.points, beat))} r={3.2} fill={colourVar(l.colour)} stroke="var(--cs-text)" strokeWidth={1} />}
           </g>
         ))}
       </svg>

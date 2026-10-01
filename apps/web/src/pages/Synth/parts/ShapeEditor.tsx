@@ -7,7 +7,7 @@
 // command: one undo. The page only draws and edits; the engine applies shape cables.
 import type { ConnectionSource, Shape, ShapeLayer, ShapePoint } from "@creation-studio/synth";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { positionBeat, useAudio } from "../audio.ts";
+import { positionBeat, shapeValue, useAudio } from "../audio.ts";
 import { Key } from "../controls/Key.tsx";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
@@ -363,6 +363,11 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
         <LayerLine shape={shape} layer={layer} index={layerIndex} selected plot={plot} axis={effAxis} showPoints={tool === "points"} selectedPoint={sel} draft={shownDraft ?? strokePoints} />
         {beatNow !== undefined && playing && <line data-ctl="shape.playhead" x1={xOf(plot, beatNow)} y1={0} x2={xOf(plot, beatNow)} y2={H} stroke="var(--cs-text)" strokeWidth={2} vectorEffect="non-scaling-stroke" />}
       </svg>
+      {playing && (
+        <p className="cs-conn__note" data-ctl="shape.live" role="status">
+          {`Now: height ${percentText(shapeValue(shape.id, layer.id, "y") ?? readAt(shape, layer.points, beatNow ?? 0))}${layer.z === undefined ? "" : ` · z ${percentText(shapeValue(shape.id, layer.id, "z") ?? readAt(shape, layer.z, beatNow ?? 0))}`}`}
+        </p>
+      )}
       <p className="cs-conn__note" data-ctl="shape.readout" role="status">
         {readout ?? `${lengthLabel(shape.lengthBeats)} · grid ${GRID_PRESETS.find((g) => g.beats === shape.grid)?.label ?? `${shape.grid} beat`} · ${shape.clock.kind === "note" ? `restarts on the notes of ${shape.clock.channel}` : shape.clock.mode === "loop" ? "loops with the song" : `plays once from beat ${shape.clock.start}`}${shape.clock.kind === "note" ? " (no playhead)" : ""}`}
       </p>
