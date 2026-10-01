@@ -2,7 +2,7 @@
 // and the commits go through the real store so undo is checked too.
 import type { Note } from "@creation-studio/synth";
 import { describe, expect, it } from "vitest";
-import { chordNotes, chordPitches, diffCommands, feelDuration, gridBeats, notesOf, rowMap, scaleClasses, xOfBeat, yOfRow, type NoteRef, type View } from "./roll.ts";
+import { chordNotes, chordPitches, diffCommands, feelDuration, gridBeats, hitNote, notesOf, rowMap, scaleClasses, xOfBeat, yOfRow, type NoteRef, type View } from "./roll.ts";
 import { createGesture, type GestureContext, type Tool } from "./rollgesture.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
@@ -293,6 +293,47 @@ describe("easy dragging for pitch", () => {
     const r = rig([note("a", { start: 1, duration: 0.2 })]);
     run(r, px(1.1, 60), px(1.1, 61), px(1.1, 62));
     expect(r.log.sounds.map((s) => s[0])).toEqual([60, 61, 62]);
+  });
+});
+
+describe("a double tap in the empty part of a cell", () => {
+  const tap = (r: Rig, at: number, p: { x: number; y: number }) => {
+    r.clock.t = at;
+    r.g.down(p);
+    r.g.up(p);
+  };
+  // a 1/16 cell is 25 px; the Short note (0.15 beat) fills 15 px of it; 90 % of the cell is 22.5 px in
+  const cell = gridBeats("1/16");
+  const at90 = (start: number, pitch: number) => px(start + 0.9 * cell, pitch);
+  it("leaves exactly one note wherever in the cell the second tap lands (here 90 % across)", () => {
+    const r = rig([], { tool: "draw", newLength: 0.15, feel303: false });
+    tap(r, 1000, px(2.26, 64));
+    tap(r, 1120, at90(2.25, 64));
+    expect(r.ctx.notes).toHaveLength(1);
+    expect(r.log.commits.map((c) => c.label)).toEqual(["Add a note"]);
+  });
+  it("draw never places a note where one of the same pitch already starts at the same snapped start: the tap is a tap on that note", () => {
+    const r = rig([note("a", { start: 2.25, pitch: 64, duration: 0.15 })], { tool: "draw" });
+    run(r, at90(2.25, 64)); // an older note, the empty 40 % of its cell
+    expect(r.ctx.notes).toHaveLength(1);
+    expect(r.log.commits).toEqual([]);
+    expect(r.ctx.selection).toEqual(["a"]);
+  });
+  it("for a tap the note's hit area is its whole cell, and never narrower than 24 px", () => {
+    const view2 = { ...view, ppb: 40 }; // a 1/16 cell is 10 px wide here, a Short note 6 px
+    const n = note("a", { start: 2.25, pitch: 64, duration: 0.15 });
+    const probe = (x: number) => hitNote([n], view2, map, { x, y: yOfRow(view2, map.indexOf(64)) + 20 }, 22, cell);
+    expect(probe(xOfBeat(view2, 2.25) + 3)).toEqual({ id: "a", part: "body" });
+    expect(probe(xOfBeat(view2, 2.25) + 22)).toEqual({ id: "a", part: "body" }); // 24 px minimum
+    expect(probe(xOfBeat(view2, 2.25) + 26)).toBeUndefined();
+    expect(probe(xOfBeat(view2, 2.25) - 2)).toBeUndefined();
+    const wide = { ...view, ppb: 200 }; // a cell is 50 px
+    expect(hitNote([n], wide, map, { x: xOfBeat(wide, 2.25) + 45, y: yOfRow(wide, map.indexOf(64)) + 20 }, 22, cell)).toEqual({ id: "a", part: "body" });
+  });
+  it("a note's own body still wins where two notes meet, and a drag from the empty part of the cell moves the note", () => {
+    const r = rig([note("a", { start: 2.25, pitch: 64, duration: 0.15 })]);
+    run(r, at90(2.25, 64), px(2.9, 65));
+    expect(last(r.log.commits).label).toBe("Move notes");
   });
 });
 

@@ -249,12 +249,14 @@ export type NoteHit = { id: string; part: "body" | "end" | "start" };
 
 /** A note narrower than this has no grips: any drag on it moves it (resize it with the length keys, the inspector, or after zooming in). */
 export const GRIP_MIN_WIDTH = 44;
+/** A tap on a note counts from its start to at least this far (px), and to the end of its grid cell. */
+export const TAP_MIN_WIDTH = 24;
 
 /**
  * The note under a point, the last-drawn one first. The grips are the end (and, on a wide note, the start) of a note: `grip` px wide, but never more than a third
  * of the note. A note narrower than GRIP_MIN_WIDTH (a 1/16 note at the default zoom is about 22 px) has no grips at all: its whole body moves it.
  */
-export function hitNote(notes: readonly Note[], v: View, map: RowMap, p: Pt, grip = 22): NoteHit | undefined {
+export function hitNote(notes: readonly Note[], v: View, map: RowMap, p: Pt, grip = 22, cell = 0): NoteHit | undefined {
   for (let i = notes.length - 1; i >= 0; i--) {
     const n = notes[i]!;
     const r = noteRect(n, v, map);
@@ -262,6 +264,16 @@ export function hitNote(notes: readonly Note[], v: View, map: RowMap, p: Pt, gri
     if (r.w < GRIP_MIN_WIDTH) return { id: n.id, part: "body" };
     const g = Math.min(grip, r.w / 3);
     return { id: n.id, part: p.x >= r.x + r.w - g ? "end" : p.x <= r.x + g && r.w >= grip * 2 ? "start" : "body" };
+  }
+  // Not on any note's own body: a tap may still land in the rest of a note's grid cell (never a target narrower than TAP_MIN_WIDTH). A Short note fills 60 % of its cell,
+  // and the other 40 % is still that note. Only the body: a grip is the real end of the note.
+  if (cell > 0 || TAP_MIN_WIDTH > 0) {
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const n = notes[i]!;
+      const r = noteRect(n, v, map);
+      if (r === undefined || p.x < r.x || p.y < r.y - NOTE_INSET || p.y > r.y + r.h + NOTE_INSET) continue;
+      if (p.x <= r.x + Math.max(r.w, cell * v.ppb, TAP_MIN_WIDTH)) return { id: n.id, part: "body" };
+    }
   }
   return undefined;
 }
