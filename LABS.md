@@ -384,3 +384,14 @@ The user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (a
 - **Missing samples** come from the engine's list, with Retry (which restarts the engine today: a re-request call on the transport is wanted).
 - Also: display names instead of module ids, a note-value stepper in place of eleven wrapping keys, the duck reading "3.0 dB down", pad mute robust but still page-side (a `padN/mute` parameter is wanted).
 
+## 44. Free of licensing constraints (task A11-free, 2026-10-01)
+
+`studio licence-audit --profile sellable` passes: 142 production dependencies, none GPL, AGPL or LGPL; 15 modules, all STK-4.3 or our own.
+
+- **essentia.js (AGPL) is a dev dependency only.** Our own analysis (`packages/analysis/src/dsp.ts`: a radix-2 FFT, a spectral-flux onset envelope, tempo by weighted autocorrelation with a comb refinement and an octave rule, key from a pitch-class profile against Temperley's 2001 profiles with a tuning estimate) is the default; `STUDIO_ANALYSIS=essentia` switches back for comparison. About 1.6 s per take on the phone.
+- **The evidence is thin and says so:** the library has only 8 music takes with essentia's numbers (the other 98 assets are voice clips). Against essentia: tempo 4/8 within 2 %, 6/8 octave-tolerant; key 4/8 exact, 3 more a fifth or relative away. Where a take's prompt states the truth, ours is at least as good (essentia reads 140 for a 70 BPM prompt). On 16 engine renders with a known tempo: 15/16 within 2 %. Known weak spot: slow real music (a 90 BPM lo-fi take reads 60, a 3:2 error). Re-score when more real takes exist; treat measured tempo as a suggestion in the grid-fit UI.
+- **lamejs (LGPL) is gone:** the voice package encodes mp3 through the `ffmpeg` binary (same bitrate, mono, bare frames).
+- **Room, our own reverb:** an 8-line feedback-delay network (prime delay lengths, Hadamard feedback, per-line damping, allpass fractional delays, two allpass diffusers per side), written from primitives. Measured RT60 equals `decay` within 0.5 % from 0.4 to 20 s; 1.42 % of a core (Zita 1.55 %, Space 5.4 %). Loudness against Zita depends on the material (+5.6 dB needed on the drum groove, matched on a stab). Zita and Space still build and pass the scan; Room is the clean default-to-be.
+- **The old Moog bass is deleted;** a saved song naming `psybass-moog` plays as `psybass` through an alias (same parameter names; the filter sounds different).
+- **Audition files:** `packages/synth-dsp/auditions/a11/` (a stab and the drum groove through Zita, Space and Room).
+
