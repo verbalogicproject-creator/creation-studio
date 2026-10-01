@@ -20,7 +20,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 264,
+    "size": 272,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -158,11 +158,45 @@
             "items": [
                 {
                     "type": "hslider",
+                    "label": "accent_gain",
+                    "varname": "fHslider2",
+                    "shortname": "accent_gain",
+                    "address": "/Kick/accent_gain",
+                    "index": 8,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 4,
+                    "min": 0,
+                    "max": 8,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "accent_on",
+                    "varname": "fHslider1",
+                    "shortname": "accent_on",
+                    "address": "/Kick/accent_on",
+                    "index": 4,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "click",
-                    "varname": "fHslider7",
+                    "varname": "fHslider9",
                     "shortname": "click",
                     "address": "/Kick/click",
-                    "index": 208,
+                    "index": 216,
                     "init": 0.35,
                     "min": 0,
                     "max": 1,
@@ -171,10 +205,10 @@
                 {
                     "type": "hslider",
                     "label": "click_tone",
-                    "varname": "fHslider6",
+                    "varname": "fHslider8",
                     "shortname": "click_tone",
                     "address": "/Kick/click_tone",
-                    "index": 152,
+                    "index": 160,
                     "meta": [
                         {
                             "scale": "log"
@@ -191,10 +225,10 @@
                 {
                     "type": "hslider",
                     "label": "clip",
-                    "varname": "fHslider9",
+                    "varname": "fHslider11",
                     "shortname": "clip",
                     "address": "/Kick/clip",
-                    "index": 240,
+                    "index": 248,
                     "init": 0.3,
                     "min": 0,
                     "max": 1,
@@ -203,10 +237,10 @@
                 {
                     "type": "hslider",
                     "label": "decay",
-                    "varname": "fHslider4",
+                    "varname": "fHslider6",
                     "shortname": "decay",
                     "address": "/Kick/decay",
-                    "index": 112,
+                    "index": 120,
                     "meta": [
                         {
                             "unit": "s"
@@ -220,10 +254,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider8",
+                    "varname": "fHslider10",
                     "shortname": "drive",
                     "address": "/Kick/drive",
-                    "index": 220,
+                    "index": 228,
                     "init": 2,
                     "min": 1,
                     "max": 12,
@@ -247,15 +281,15 @@
                     "varname": "fButton0",
                     "shortname": "gate",
                     "address": "/Kick/gate",
-                    "index": 4
+                    "index": 12
                 },
                 {
                     "type": "hslider",
                     "label": "hold",
-                    "varname": "fHslider5",
+                    "varname": "fHslider7",
                     "shortname": "hold",
                     "address": "/Kick/hold",
-                    "index": 124,
+                    "index": 132,
                     "meta": [
                         {
                             "unit": "s"
@@ -269,10 +303,10 @@
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider10",
+                    "varname": "fHslider12",
                     "shortname": "level",
                     "address": "/Kick/level",
-                    "index": 252,
+                    "index": 260,
                     "meta": [
                         {
                             "unit": "dB"
@@ -286,10 +320,10 @@
                 {
                     "type": "hslider",
                     "label": "pitch_amount",
-                    "varname": "fHslider2",
+                    "varname": "fHslider4",
                     "shortname": "pitch_amount",
                     "address": "/Kick/pitch_amount",
-                    "index": 44,
+                    "index": 52,
                     "meta": [
                         {
                             "unit": "st"
@@ -303,10 +337,10 @@
                 {
                     "type": "hslider",
                     "label": "pitch_decay",
-                    "varname": "fHslider3",
+                    "varname": "fHslider5",
                     "shortname": "pitch_decay",
                     "address": "/Kick/pitch_decay",
-                    "index": 72,
+                    "index": 80,
                     "meta": [
                         {
                             "unit": "s"
@@ -320,10 +354,10 @@
                 {
                     "type": "hslider",
                     "label": "tune",
-                    "varname": "fHslider1",
+                    "varname": "fHslider3",
                     "shortname": "tune",
                     "address": "/Kick/tune",
-                    "index": 28,
+                    "index": 36,
                     "meta": [
                         {
                             "unit": "Hz"

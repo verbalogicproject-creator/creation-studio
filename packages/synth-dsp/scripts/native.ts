@@ -5,7 +5,7 @@
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { EngineEvent, Program } from "../../synth/src/engine/core.ts";
-import { PAD_BASE_NOTE, PAD_COUNT, PAD_PARAMS } from "../../synth/src/engine/sampler.ts";
+import { ACCENT_GAIN, PAD_BASE_NOTE, PAD_COUNT, PAD_PARAMS } from "../../synth/src/engine/sampler.ts";
 import { SYNTH_PARAMS, SYNTH_VOICES } from "../../synth/src/engine/samplesynth.ts";
 import { MOD_PARAMS, MOD_TYPES, type ModPlan, type ModType } from "../../synth/src/engine/modulators.ts";
 import { deviceNote, median, runner, type Cpu } from "./measure.ts";
@@ -49,6 +49,8 @@ export function writeDrumkitDescriptor(outRoot: string, measure: boolean): strin
     address: `pad${p + 1}/${name}`, name: `pad${p + 1}/${name}`, type: "hslider", min: s.min, max: s.max, default: s.def,
     step: name === "reverse" || name === "choke" || name === "mute" ? 1 : 0, ...(s.unit ? { unit: s.unit } : {}), curve: s.curve, label: `Pad ${p + 1} ${s.label}`,
   }))).flat();
+  // Kit level, not per pad: how much louder an accented note plays (the note's accent flag, not its velocity).
+  parameters.push({ address: "accent_gain", name: "accent_gain", type: "hslider", min: ACCENT_GAIN.min, max: ACCENT_GAIN.max, default: ACCENT_GAIN.def, step: 0, unit: "dB", curve: "lin", label: "Accent" } as never);
   const descriptor: Record<string, unknown> = {
     identifier: "studio.synth.drumkit", name: "Drum Kit", vendor: "Creation Studio", version: "0.1.0", apiVersion: "2.0.0",
     isInstrument: true, hasAudioInput: false, hasAudioOutput: true, hasMidiInput: true, hasMidiOutput: false,

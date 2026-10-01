@@ -18,13 +18,17 @@ import { compileSong, type Compiled, type ModuleInfo } from "../engine/compile.t
 import { TEMPO_SYNCED } from "../engine/events.ts";
 import { liveSong } from "../engine/live.ts";
 import type { Song } from "../schema/song.ts";
-import { bpmAt } from "../time.ts";
+import { beatAt, bpmAt, secondsAt, type TempoMap } from "../time.ts";
+import { audibleFrame } from "./player.ts";
+import { repeatGrid, REPEAT_GATE } from "./repeat.ts";
 import { FLAG, LIVE_QUEUE_ENTRIES, type Views } from "./ring.ts";
+const PLAYING_STATE = 2; // FLAG.STATE value while the player consumes the ring
 
 // ---------- the note queue ----------
 
 /** Entry kinds. The target is in bits 8 and up of the first Int32: 0 the armed channel, 1 the audition voice. */
-export const LIVE_NOTE = { ON: 1, OFF: 2, ALL_OFF: 3 } as const;
+/** PRESSURE: `a` the note, `b` the new velocity (for the repeats of a held note). REPEAT: `c` the grid in ticks of 960 per beat (see repeat.ts), 0 = off. */
+export const LIVE_NOTE = { ON: 1, OFF: 2, ALL_OFF: 3, PRESSURE: 4, REPEAT: 5 } as const;
 export type LiveTarget = 0 | 1;
 
 /** UI side: put one entry on the queue. False (the entry is dropped) when the player is more than the queue behind. Single producer. */
@@ -111,6 +115,8 @@ export type LiveProgram = {
   binds?: { slot: number; key: string; param: string }[];
   /** Parameter events to apply at the start (the tempo for tempo-synced modules, values newer than the compile). */
   events?: { key: string; param: string; value: number }[];
+  /** The song's tempo map, for note repeat (the grid is the song's own). */
+  tempo?: TempoMap;
 };
 
 export type LiveAudition = LiveProgram & { note: number; velocity: number; ms: number };
@@ -147,6 +153,9 @@ export class LivePlayer {
   private entries: Entry[] = [];
   private scratch = [new Float32Array(128), new Float32Array(128)];
   private lastAbs = NaN;
+  private tempo?: TempoMap;
+  private repeatTicks = 0;
+  private held = new Map<number, number>(); // pitch -> the velocity its repeats use
 
   constructor(private v: Views, readonly sampleRate: number, private o: LivePlayerOptions = {}) {
     this.guard = new LiveGuard(o.guard);
@@ -174,6 +183,8 @@ export class LivePlayer {
   arm(p: LiveProgram): void {
     this.fading = undefined; this.fade = 0;
     this.main = this.build(p);
+    if (p.tempo) this.tempo = p.tempo;
+    this.held.clear();
     this.guard.reset();
     this.lastAbs = NaN;
     Atomics.store(this.v.flags, FLAG.LIVE_STATE, 1);
@@ -186,6 +197,9 @@ export class LivePlayer {
     this.fade = Math.max(1, Math.round((FADE_MS / 1000) * this.sampleRate));
     Atomics.store(this.v.flags, FLAG.LIVE_STATE, 0);
   }
+
+  /** The song's tempo map (note repeat follows it). */
+  setTempo(t: TempoMap): void { this.tempo = t; }
 
   /** New values for the running program (a song edit that is only values): applied at the next quantum. */
   values(changes: { key: string; param: string; value: number }[]): void {
@@ -220,6 +234,41 @@ export class LivePlayer {
     else if (msg.type === "values") this.values(msg.changes as { key: string; param: string; value: number }[]);
     else if (msg.type === "audition") this.startAudition(msg.audition as LiveAudition);
     else if (msg.type === "bind") this.bind(msg.bind as { slot: number; key: string; param: string });
+    else if (msg.type === "tempo") this.setTempo(msg.tempo as TempoMap);
+  }
+
+  /** What the repeat needs to know of the queue: which notes are held, at what velocity, and the grid. */
+  private track(e: Entry) {
+    if (e.kind === LIVE_NOTE.ON) this.held.set(e.a & 127, e.c ? 127 : Math.max(1, Math.min(127, e.b)));
+    else if (e.kind === LIVE_NOTE.OFF) this.held.delete(e.a & 127);
+    else if (e.kind === LIVE_NOTE.ALL_OFF) this.held.clear();
+    else if (e.kind === LIVE_NOTE.PRESSURE && this.held.has(e.a & 127)) this.held.set(e.a & 127, Math.max(1, Math.min(127, e.b)));
+    else if (e.kind === LIVE_NOTE.REPEAT) this.repeatTicks = Math.max(0, e.c);
+  }
+
+  /**
+   * Note repeat: for every grid line of the song that falls inside this quantum, re-trigger each held note, to the frame. While the player
+   * plays, the quantum's span of song time comes from the ring (the audible frame, less this quantum) and the tempo map; while it does
+   * not, the live engine runs on its own clock at the first tempo, so the grid still holds steady.
+   */
+  private schedule(s: Slot, n: number) {
+    if (this.repeatTicks <= 0 || this.held.size === 0) return;
+    const sr = this.sampleRate, tempo = this.tempo ?? [{ beat: 0, bpm: 120 }] as TempoMap;
+    const playing = !!Atomics.load(this.v.flags, FLAG.PLAYING) && Atomics.load(this.v.flags, FLAG.STATE) === PLAYING_STATE;
+    const start = playing ? audibleFrame(this.v) - n : s.frame; // frames of the span's first frame, on the clock that has the grid
+    const bpm0 = bpmAt(tempo, 0);
+    const beat = (frame: number) => (playing ? beatAt(tempo, frame / sr) : (frame / sr) * (bpm0 / 60));
+    const frameOf = (b: number) => (playing ? Math.round(secondsAt(tempo, b) * sr) : Math.round((b * 60 * sr) / bpm0));
+    const step = this.repeatTicks / 960, events: EngineEvent[] = [];
+    for (const g of repeatGrid(beat(start), beat(start + n), this.repeatTicks)) {
+      const at = s.frame + Math.max(0, Math.min(n - 1, frameOf(g) - start));
+      const gate = Math.max(1, Math.round(REPEAT_GATE * step * 60 * sr / (playing ? bpmAt(tempo, g) : bpm0)));
+      for (const [pitch, vel] of this.held) {
+        events.push({ frame: at, key: s.instrument, midi: [0x90, pitch, vel] });
+        events.push({ frame: at + gate, key: s.instrument, midi: [0x80, pitch, 0] });
+      }
+    }
+    if (events.length) s.core.push(events);
   }
 
   private apply(s: Slot, e: Entry) {
@@ -255,7 +304,8 @@ export class LivePlayer {
     this.entries.length = 0;
     drain(this.v, this.entries);
     if (main && !this.fading) {
-      for (const e of this.entries) if (e.target === 0) this.apply(main, e);
+      for (const e of this.entries) if (e.target === 0) { this.track(e); this.apply(main, e); }
+      this.schedule(main, n);
       for (const b of main.binds) {
         const seq = Atomics.load(this.v.paramSeq, b.slot);
         if (seq === main.seen[b.slot]) continue;
@@ -314,5 +364,5 @@ export function buildLiveProgram(
   const mods: Record<string, LiveModule> = {};
   for (const t of compiled.types) if (modules[t]) mods[t] = { module: modules[t]!.module, meta: modules[t]!.meta };
   const program = compiled.program;
-  return { compiled, live: { program, modules: mods, ...(opts.samples ? { samples: opts.samples } : {}), instrument, binds: (opts.binds ?? []).filter((b) => b.key.startsWith(`${channelId}/`)), events: tempo } };
+  return { compiled, live: { program, modules: mods, ...(opts.samples ? { samples: opts.samples } : {}), instrument, binds: (opts.binds ?? []).filter((b) => b.key.startsWith(`${channelId}/`)), events: tempo, tempo: song.tempo } };
 }

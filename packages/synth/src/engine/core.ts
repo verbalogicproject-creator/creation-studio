@@ -325,7 +325,7 @@ export class EngineCore {
       if (ev.param) return ev.value === undefined ? undefined : sm.sampler.setParam(ev.param, ev.value);
       if (!ev.midi) return;
       const [st = 0, a = 0, b = 0] = ev.midi, type = st & 0xf0;
-      if (type === 0x90 && b > 0) { sm.sampler.noteOn(a, b); this.bayNote(ev.key, a, b, frame, undefined, undefined, false, !!ev.accent); }
+      if (type === 0x90 && b > 0) { sm.sampler.noteOn(a, b, !!ev.accent); this.bayNote(ev.key, a, b, frame, undefined, undefined, false, !!ev.accent); }
       else if (type === 0xb0 && (a === 120 || a === 123)) sm.sampler.panic(a === 120);
       return; // note-offs: a drum hit plays to its end
     }
@@ -386,6 +386,8 @@ export class EngineCore {
     const s = vs[v]!, dsp = u.dsps[v]!, x = this.fx[u.type]!;
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
+    // A module that has an `accent_on` voice parameter (the kick) is told whether this note is accented, before its gate.
+    if (u.idx.accent_on !== undefined) x.setParamValue(dsp, u.idx.accent_on, accent ? 1 : 0);
     // The engine's own time, for a module that wants it (the Lite Synth's free LFO phase): seconds of the note-on, before the gate.
     if (u.idx.song_time !== undefined) x.setParamValue(dsp, u.idx.song_time, frame / this.sampleRate);
     this.bayNote(u.key, note, vel, frame, u, dsp, false, accent);

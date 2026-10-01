@@ -18,7 +18,8 @@ describe("drumkit descriptor.json", () => {
     expect(d.faustMeta.voices).toBe(8);
   });
   it("lists 9 parameters for each of the 8 pads, addressed padN/name, within their ranges", () => {
-    expect(d.parameters).toHaveLength(PAD_COUNT * Object.keys(PAD_PARAMS).length);
+    expect(d.parameters).toHaveLength(PAD_COUNT * Object.keys(PAD_PARAMS).length + 1); // and the kit-level accent_gain
+    expect(d.parameters.find((x: { address: string }) => x.address === "accent_gain")).toMatchObject({ min: 0, max: 8, default: 4, unit: "dB" });
     for (let p = 1; p <= PAD_COUNT; p++) for (const [name, s] of Object.entries(PAD_PARAMS)) {
       const q = d.parameters.find((x: { address: string }) => x.address === `pad${p}/${name}`);
       expect(q, `pad${p}/${name}`).toMatchObject({ min: s.min, max: s.max, default: s.def });

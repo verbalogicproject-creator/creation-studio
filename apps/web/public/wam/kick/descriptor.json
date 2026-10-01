@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 2
   },
-  "sourceHash": "5da0ae29546708e2",
+  "sourceHash": "824654ce08980b99",
   "imports": [
     "_expf",
     "_powf",
@@ -34,6 +34,30 @@
   "onsetFrames": 0,
   "parameters": [
     {
+      "address": "/Kick/accent_gain",
+      "name": "accent_gain",
+      "type": "hslider",
+      "min": 0,
+      "max": 8,
+      "default": 4,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 8
+    },
+    {
+      "address": "/Kick/accent_on",
+      "name": "accent_on",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 4,
+      "hidden": true
+    },
+    {
       "address": "/Kick/click",
       "name": "click",
       "type": "hslider",
@@ -42,7 +66,7 @@
       "default": 0.35,
       "step": 0.01,
       "curve": "lin",
-      "index": 208
+      "index": 216
     },
     {
       "address": "/Kick/click_tone",
@@ -54,7 +78,7 @@
       "step": 10,
       "unit": "Hz",
       "curve": "log",
-      "index": 152
+      "index": 160
     },
     {
       "address": "/Kick/clip",
@@ -65,7 +89,7 @@
       "default": 0.3,
       "step": 0.01,
       "curve": "lin",
-      "index": 240
+      "index": 248
     },
     {
       "address": "/Kick/decay",
@@ -77,7 +101,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 112
+      "index": 120
     },
     {
       "address": "/Kick/drive",
@@ -88,7 +112,7 @@
       "default": 2,
       "step": 0.01,
       "curve": "lin",
-      "index": 220
+      "index": 228
     },
     {
       "address": "/Kick/gain",
@@ -110,7 +134,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 4
+      "index": 12
     },
     {
       "address": "/Kick/hold",
@@ -122,7 +146,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 124
+      "index": 132
     },
     {
       "address": "/Kick/level",
@@ -134,7 +158,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 252
+      "index": 260
     },
     {
       "address": "/Kick/pitch_amount",
@@ -146,7 +170,7 @@
       "step": 0.1,
       "unit": "st",
       "curve": "lin",
-      "index": 44
+      "index": 52
     },
     {
       "address": "/Kick/pitch_decay",
@@ -158,7 +182,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 72
+      "index": 80
     },
     {
       "address": "/Kick/tune",
@@ -170,7 +194,7 @@
       "step": 0.1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 28
+      "index": 36
     }
   ],
   "licence": "LicenseRef-STK-4.3",
