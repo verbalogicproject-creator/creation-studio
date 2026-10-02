@@ -26,8 +26,11 @@ import { TransportBar } from "./parts/TransportBar.tsx";
 import { Unsupported } from "./parts/Unsupported.tsx";
 import { ViewNav, type ViewId } from "./parts/ViewNav.tsx";
 import { WireBar, WireHost } from "./parts/Wire.tsx";
+import { PlaylistView } from "./parts/PlaylistView.tsx";
+import { openBlockInRoll } from "./playlistui.ts";
 import "./synth.css";
 import "./wire.css";
+import "./playlist.css";
 
 type Sheets = "dev" | "sing" | null;
 
@@ -124,7 +127,7 @@ export default function Synth({ onBack }: { onBack: () => void }) {
       <main className="cs-view" id="synth-view">
         <WireBar />
         <SyncNotice />
-        {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : view === "mixer" ? <MixerView /> : view === "drums" ? <DrumsView /> : view === "roll" ? <RollView onLeave={() => setView("rack")} /> : view === "mod" ? <MacrosView /> : <EmptyView id={view} onRack={() => setView("rack")} />}
+        {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : view === "mixer" ? <MixerView /> : view === "drums" ? <DrumsView /> : view === "roll" ? <RollView onLeave={() => setView("rack")} /> : view === "mod" ? <MacrosView /> : view === "playlist" ? <PlaylistView onOpen={(t) => setView(openBlockInRoll(t))} /> : <EmptyView id={view} onRack={() => setView("rack")} />}
       </main>
       <ViewNav view={view} onView={setView} onSing={() => setSheet("sing")} />
       <WireHost />

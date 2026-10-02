@@ -14,6 +14,8 @@ export type SurfaceMenuAsk = {
   remove: () => void;
   /** A shape tile: open its editor. */
   edit?: () => void;
+  /** A shape tile: put its shape on the playlist as a modulation block. */
+  place?: () => void;
 };
 
 export function surfaceMenu(o: { controlId: string; ask: SurfaceMenuAsk; store?: SynthStore }): CtxItem[] {
@@ -25,6 +27,7 @@ export function surfaceMenu(o: { controlId: string; ask: SurfaceMenuAsk; store?:
   const cables = song.connections.filter((x) => (x.source.kind === "control" && x.source.ref === c.id) || (x.target.kind === "control" && x.target.ref === c.id)).length;
   const items: CtxItem[] = [
     ...(c.type === "shape" && o.ask.edit !== undefined ? [{ id: "edit", label: "Edit shape", hint: "Paint its layers, set its length and clock", onSelect: o.ask.edit } as CtxItem] : []),
+    ...(c.type === "shape" && o.ask.place !== undefined ? [{ id: "place", label: "Place on the playlist", hint: "A modulation block on the Modulation lane", onSelect: o.ask.place } as CtxItem] : []),
     { id: "rename", label: "Rename", hint: name, onSelect: o.ask.rename },
     {
       id: "colour",

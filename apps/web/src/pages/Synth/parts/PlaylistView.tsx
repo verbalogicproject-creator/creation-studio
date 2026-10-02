@@ -1,0 +1,588 @@
+// The Playlist: the song laid out as blocks on free lanes (a lane holds any kind). A ruler in bars with the loop region, lanes with names, blocks coloured by kind with a
+// miniature of what they hold, seams where a block repeats its pattern, the playhead, and at the bottom the strip of patterns Paint puts down.
+//
+// The pieces: playlist.ts is the model (pure), playlistgesture.ts is what one finger means in each tool (pure), playlistui.ts is what the view remembers, this file wires
+// them to pointers and the store (every gesture is ONE envelope through `edit`). Two fingers scroll and pinch-zoom the time; one finger never scrolls the lanes. Every
+// drag has a tap alternative: the inspector keys (Open, Duplicate, Make unique, Mute, Delete) and the lane menu.
+import type { Command } from "@creation-studio/synth";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { positionBeat, seek, useAudio } from "../audio.ts";
+import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
+import { ContextSheet, type CtxItem } from "../controls/ContextSheet.tsx";
+import { createLongPress, type LongPress } from "../controls/longpress.ts";
+import { Key } from "../controls/Key.tsx";
+import { Sheet } from "../controls/Sheet.tsx";
+import { Tape } from "../controls/Tape.tsx";
+import { TextEntry } from "../controls/TextEntry.tsx";
+import {
+  HEAD_W, KINDS, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, loopRegionCommand, makeUniqueBlock,
+  modMini, muteBlocks, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
+  SNAPS, type OpenTarget, type Placed, type PView,
+} from "../playlist.ts";
+import { createGesture, type GestureContext, type Tool } from "../playlistgesture.ts";
+import { setPlaylist, usePlaylist } from "../playlistui.ts";
+import { fetchPeaks } from "../samplesApi.ts";
+import { beatsPerBar, newPatternCommands, type Pt } from "../roll.ts";
+import { synthStore, useSynth } from "../store.ts";
+import { channelCap } from "../tracks.ts";
+import { ShapeEditor } from "./ShapeEditor.tsx";
+
+const TOOLS: { id: Tool; label: string }[] = [
+  { id: "paint", label: "Paint" },
+  { id: "select", label: "Select" },
+  { id: "erase", label: "Erase" },
+];
+/** Before the lanes are measured (and in a static render): a 360 px phone with 8 px gutters, less the lane names. */
+const FALLBACK_W = 360 - 16 - HEAD_W;
+const RULER_H = 30;
+const KIND_LABEL = { notes: "Notes", audio: "Audio", modulation: "Modulation" } as const;
+
+// The audio blocks' miniature is the take's peaks, fetched once per asset (a take that has none, or an id the server does not know, simply has no strip).
+const peaksCache = new Map<string, number[] | null>();
+function usePeaks(assetIds: readonly string[]): Record<string, number[] | undefined> {
+  const [, bump] = useState(0);
+  const key = assetIds.join(",");
+  useEffect(() => {
+    let alive = true;
+    for (const id of assetIds) {
+      if (peaksCache.has(id)) continue;
+      peaksCache.set(id, null);
+      fetchPeaks(id).then((p) => {
+        peaksCache.set(id, p);
+        if (alive) bump((n) => n + 1);
+      }, () => undefined);
+    }
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return Object.fromEntries(assetIds.map((id) => [id, peaksCache.get(id) ?? undefined]));
+}
+
+function Miniature({ kind, dashes, curve, peaks }: { kind: ReturnType<typeof kindOf>; dashes: ReturnType<typeof notesMini>; curve: number[]; peaks: number[] }) {
+  if (kind === "notes") {
+    return (
+      <svg className="cs-pl__mini" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {dashes.map((d, i) => (
+          <rect key={i} x={d.x * 100} y={6 + d.y * 82} width={Math.max(1.2, d.w * 100)} height={8} rx="1.5" />
+        ))}
+      </svg>
+    );
+  }
+  if (kind === "modulation") {
+    return (
+      <svg className="cs-pl__mini cs-pl__mini--curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={curve.map((v, i) => `${(i / Math.max(1, curve.length - 1)) * 100},${92 - v * 80}`).join(" ")} fill="none" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="cs-pl__mini cs-pl__mini--peaks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {peaks.map((v, i) => (
+        <rect key={i} x={(i / Math.max(1, peaks.length)) * 100} y={50 - v * 40} width={100 / Math.max(1, peaks.length) - 0.6} height={Math.max(2, v * 80)} />
+      ))}
+    </svg>
+  );
+}
+
+export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kind: "roll" | "drums" }>) => void }) {
+  const song = useSynth((s) => s.song);
+  const mem = usePlaylist((s) => s);
+  const playing = useAudio((s) => s.playing);
+  const [size, setSize] = useState({ w: FALLBACK_W });
+  const [draft, setDraft] = useState<Placed[] | undefined>(undefined);
+  const [box, setBox] = useState<{ a: Pt; b: Pt } | undefined>(undefined);
+  const [playhead, setPlayhead] = useState<number | undefined>(undefined);
+  const [loopDraft, setLoopDraft] = useState<{ start: number; end: number } | undefined>(undefined);
+  const [menu, setMenu] = useState<{ id: string; lane: string; ids: string[] } | undefined>(undefined);
+  const [laneMenu, setLaneMenu] = useState<string | undefined>(undefined);
+  const [renaming, setRenaming] = useState<string | undefined>(undefined);
+  const [deletingLane, setDeletingLane] = useState<string | undefined>(undefined);
+  const [shapeFor, setShapeFor] = useState<string | undefined>(undefined);
+  const [takeFor, setTakeFor] = useState<{ lane: string; block: string } | undefined>(undefined);
+  const wrap = useRef<HTMLDivElement>(null);
+
+  const bpb = beatsPerBar(song);
+  const lanes = song.lanes;
+  const laneIds = useMemo(() => lanes.map((l) => l.id), [lanes]);
+  const placed = useMemo(() => placedOf(song), [song]);
+  const shown = draft ?? placed;
+  const length = songLength(song);
+  const step = snapStep(song, mem.snap);
+  const fit = (v: PView): PView => clampPView(v, { width: size.w, lengthBeats: length });
+  const view = fit(mem.view ?? initialPView(song, size.w));
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const setView = (v: PView) => setPlaylist({ view: fit(v) });
+  const selection = useMemo(() => mem.selected.filter((id) => placed.some((p) => p.block.id === id)), [mem.selected, placed]);
+  const paintPattern = mem.paint === undefined ? undefined : patternOf(song, mem.paint);
+  const edit = (label: string, commands: Command[]) => {
+    if (commands.length > 0) synthStore.getState().edit(label, commands);
+  };
+
+  // A selection that no longer exists (undo, delete elsewhere) goes away.
+  useEffect(() => {
+    if (selection.length !== mem.selected.length) setPlaylist({ selected: selection });
+  }, [selection, mem.selected.length]);
+  // A painted pattern that no longer exists (undo) is let go.
+  useEffect(() => {
+    if (mem.paint !== undefined && patternOf(song, mem.paint) === undefined) setPlaylist({ paint: undefined });
+  }, [song, mem.paint]);
+
+  // Measure the lanes' room.
+  useEffect(() => {
+    const el = wrap.current;
+    if (el === null) return;
+    const read = () => setSize((s) => {
+      const w = Math.max(160, Math.round(el.clientWidth - HEAD_W));
+      return s.w === w ? s : { w };
+    });
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // The playhead: the song position, read on a timer while the engine runs.
+  useEffect(() => {
+    const read = () => setPlayhead((old) => {
+      const at = positionBeat();
+      return old !== undefined && Math.abs(old - at) < 0.02 ? old : at;
+    });
+    read();
+    const id = window.setInterval(read, playing ? 90 : 400);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
+  const peaks = usePeaks(useMemo(() => [...new Set(song.patterns.flatMap((p) => (p.kind === "audio" ? [p.asset.id] : [])))], [song.patterns]));
+
+  // ----- the one-finger machine -----
+  const ctx: GestureContext = { tool: mem.tool, song, blocks: placed, lanes: laneIds, selection, view, step, paint: paintPattern === undefined ? undefined : { id: paintPattern.id, length: paintPattern.lengthBeats } };
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  const latest = useRef({ edit });
+  latest.current = { edit };
+  const gesture = useMemo(
+    () =>
+      createGesture(
+        () => ctxRef.current,
+        {
+          draft: setDraft,
+          select: (ids) => setPlaylist({ selected: ids }),
+          box: setBox,
+          menu: (t) => setMenu({ id: t.id, lane: t.lane, ids: t.ids }),
+          commit: (label, before, after) => latest.current.edit(label, diffBlocks(before, after)),
+        },
+      ),
+    [],
+  );
+
+  // ----- the lanes' pointers: one finger edits, two fingers scroll and zoom -----
+  const pointers = useRef(new Map<number, Pt>());
+  const pinch = useRef<{ start: PView; a0: Pt; b0: Pt; ids: [number, number]; scroll: number } | undefined>(undefined);
+  const long = useRef<LongPress | null>(null);
+  if (long.current === null) long.current = createLongPress(() => void gesture.longPress());
+  const rel = (e: RPointerEvent<HTMLElement>): Pt => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const scroller = () => document.getElementById("synth-view");
+  const lanesPointer = {
+    onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      const p = rel(e);
+      pointers.current.set(e.pointerId, p);
+      if (pointers.current.size === 2) {
+        gesture.cancel();
+        long.current!.cancel();
+        const ids = [...pointers.current.keys()] as [number, number];
+        pinch.current = { start: viewRef.current, a0: pointers.current.get(ids[0])!, b0: pointers.current.get(ids[1])!, ids, scroll: scroller()?.scrollTop ?? 0 };
+        return;
+      }
+      if (pointers.current.size > 2 || pinch.current !== undefined) return;
+      gesture.down(p, { toggle: e.shiftKey || e.ctrlKey || e.metaKey });
+      long.current!.down(p.x, p.y);
+    },
+    onPointerMove: (e: RPointerEvent<HTMLDivElement>) => {
+      if (!pointers.current.has(e.pointerId)) return;
+      const p = rel(e);
+      pointers.current.set(e.pointerId, p);
+      const pn = pinch.current;
+      if (pn !== undefined) {
+        const a = pointers.current.get(pn.ids[0]), b = pointers.current.get(pn.ids[1]);
+        if (a !== undefined && b !== undefined) {
+          setView(pinchPView(pn.start, pn.a0.x, pn.b0.x, a.x, b.x));
+          const el = scroller();
+          if (el !== null) el.scrollTop = pn.scroll - ((a.y + b.y) / 2 - (pn.a0.y + pn.b0.y) / 2);
+        }
+        return;
+      }
+      if (pointers.current.size === 1) {
+        gesture.move(p);
+        long.current!.move(p.x, p.y);
+      }
+    },
+    onPointerUp: (e: RPointerEvent<HTMLDivElement>) => {
+      const had = pointers.current.has(e.pointerId);
+      const p = rel(e);
+      pointers.current.delete(e.pointerId);
+      long.current!.cancel();
+      if (pinch.current !== undefined) {
+        // the pinch lasts until every finger is up, so a finger left on the glass does not start painting
+        if (pointers.current.size === 0) pinch.current = undefined;
+        return;
+      }
+      if (had) gesture.up(p);
+    },
+    onPointerCancel: (e: RPointerEvent<HTMLDivElement>) => {
+      pointers.current.delete(e.pointerId);
+      long.current!.cancel();
+      gesture.cancel();
+      if (pointers.current.size === 0) pinch.current = undefined;
+    },
+  };
+
+  // Wheel and trackpad: scroll the time, zoom with Ctrl. A native listener, because React's wheel handler cannot stop the page from scrolling.
+  const lanesEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = lanesEl.current;
+    if (el === null) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) return; // a plain vertical wheel scrolls the page
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const v = viewRef.current;
+      if (e.ctrlKey || e.metaKey) setPlaylist({ view: clampPView(zoomPView(v, Math.exp(-e.deltaY * 0.01), e.clientX - r.left), { width: size.w, lengthBeats: length }) });
+      else setPlaylist({ view: clampPView(panPView(v, e.shiftKey ? e.deltaY : e.deltaX), { width: size.w, lengthBeats: length }) });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [size.w, length]);
+
+  // ----- the ruler: tap to move the playhead, drag the loop's handles -----
+  const loop = loopDraft ?? { start: song.loop.start, end: song.loop.end };
+  const handleDrag = useRef<{ which: "start" | "end"; id: number } | undefined>(undefined);
+  const handlePointer = (which: "start" | "end") => ({
+    onPointerDown: (e: RPointerEvent<HTMLElement>) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      handleDrag.current = { which, id: e.pointerId };
+      setLoopDraft({ start: song.loop.start, end: song.loop.end });
+    },
+    onPointerMove: (e: RPointerEvent<HTMLElement>) => {
+      const h = handleDrag.current;
+      if (h === undefined || h.id !== e.pointerId) return;
+      const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+      const at = snapTo(beatAtX(viewRef.current, e.clientX - r.left), bpb);
+      setLoopDraft((d) => {
+        const cur = d ?? { start: song.loop.start, end: song.loop.end };
+        return h.which === "start" ? { start: Math.min(at, cur.end - bpb), end: cur.end } : { start: cur.start, end: Math.max(at, cur.start + bpb) };
+      });
+    },
+    onPointerUp: (e: RPointerEvent<HTMLElement>) => {
+      const h = handleDrag.current;
+      if (h === undefined || h.id !== e.pointerId) return;
+      handleDrag.current = undefined;
+      const d = loopDraft;
+      setLoopDraft(undefined);
+      if (d !== undefined && (d.start !== song.loop.start || d.end !== song.loop.end)) edit("Loop region", [loopRegionCommand(song, d.start, d.end, bpb)]);
+    },
+    onPointerCancel: () => {
+      handleDrag.current = undefined;
+      setLoopDraft(undefined);
+    },
+  });
+
+  // ----- block actions (the inspector and the long-press menu) -----
+  const blockOf = (id: string) => placed.find((p) => p.block.id === id);
+  const open = (laneId: string, blockId: string) => {
+    const t = openTarget(song, laneId, blockId);
+    if (t === undefined) return;
+    if (t.kind === "shape") setShapeFor(t.shape);
+    else if (t.kind === "audio") setTakeFor({ lane: laneId, block: blockId });
+    else onOpen(t);
+  };
+  const duplicate = (ids: string[]) => {
+    const d = duplicateBlocks(song, placed, ids);
+    edit(ids.length === 1 ? "Duplicate block" : "Duplicate blocks", diffBlocks(placed, d.blocks));
+    setPlaylist({ selected: d.ids });
+  };
+  const unique = (laneId: string, blockId: string) => {
+    const u = makeUniqueBlock(song, laneId, blockId);
+    if (u !== undefined) edit("Make unique", [u.command]);
+  };
+  const toggleMute = (ids: string[]) => {
+    const mine = placed.filter((p) => ids.includes(p.block.id));
+    const to = !mine.every((p) => p.block.muted);
+    edit(to ? "Mute blocks" : "Unmute blocks", diffBlocks(placed, muteBlocks(placed, ids, to)));
+  };
+  const remove = (ids: string[]) => {
+    edit(ids.length === 1 ? "Delete block" : "Delete blocks", diffBlocks(placed, deleteBlocks(placed, ids)));
+    setPlaylist({ selected: selection.filter((id) => !ids.includes(id)) });
+  };
+  const menuItems = (m: { id: string; lane: string; ids: string[] }): CtxItem[] => {
+    const mine = placed.filter((p) => m.ids.includes(p.block.id));
+    const many = mine.length > 1;
+    const muted = mine.length > 0 && mine.every((p) => p.block.muted);
+    return [
+      ...(many ? [] : [{ id: "open", label: "Open", hint: "The editor for this block", onSelect: () => open(m.lane, m.id) } as CtxItem]),
+      ...(many ? [] : [{ id: "unique", label: "Make unique", hint: "Its own copy of the pattern", onSelect: () => unique(m.lane, m.id) } as CtxItem]),
+      { id: "mute", label: muted ? "Unmute" : "Mute", hint: "The block stays, silent", pressed: muted, onSelect: () => toggleMute(m.ids) },
+      { id: "duplicate", label: "Duplicate", hint: "A copy to the right", onSelect: () => duplicate(m.ids) },
+      { id: "delete", label: many ? `Delete ${mine.length} blocks` : "Delete", danger: true, hint: "Undo brings it back", onSelect: () => remove(m.ids) },
+    ];
+  };
+  const laneMenuItems = (laneId: string): CtxItem[] => {
+    const i = lanes.findIndex((l) => l.id === laneId);
+    return [
+      { id: "rename", label: "Rename", hint: laneName(song, laneId), onSelect: () => setRenaming(laneId) },
+      { id: "above", label: "Add a lane above", onSelect: () => edit("Add lane", addLaneCommands(song, i).commands) },
+      { id: "below", label: "Add a lane below", onSelect: () => edit("Add lane", addLaneCommands(song, i + 1).commands) },
+      { id: "delete", label: "Delete lane", danger: true, hint: "Its blocks go too; the patterns stay", onSelect: () => setDeletingLane(laneId) },
+    ];
+  };
+  const longLane = useRef(new Map<string, LongPress>());
+  const laneLong = (laneId: string) => {
+    let p = longLane.current.get(laneId);
+    if (p === undefined) {
+      p = createLongPress(() => setLaneMenu(laneId));
+      longLane.current.set(laneId, p);
+    }
+    return p;
+  };
+
+  // ----- the pattern strip -----
+  const patterns = stripPatterns(song, mem.kind);
+  const newPattern = () => {
+    const r = newPatternCommands(song, 1);
+    // The pattern only: Paint places it (newPatternCommands also places a block at the end of the first lane, which is for the roll).
+    edit("New pattern", r.commands.filter((c) => c.op === "add" && c.coll === "patterns"));
+    setPlaylist({ paint: r.id, tool: "paint", kind: mem.kind === "audio" || mem.kind === "modulation" ? "all" : mem.kind });
+  };
+
+  const selectedBlocks = selection.map(blockOf).filter((p): p is Placed => p !== undefined);
+  const one = selectedBlocks.length === 1 ? selectedBlocks[0]! : undefined;
+  const width = size.w;
+  const barPx = bpb * view.ppb;
+  const labelEvery = [1, 2, 4, 8, 16, 32, 64].find((n) => n * barPx >= 44) ?? 64;
+  const firstBar = Math.max(0, Math.floor(view.x / bpb)), lastBar = Math.min(Math.ceil((view.x + width / view.ppb) / bpb), firstBar + 400);
+  const bars = Array.from({ length: Math.max(0, lastBar - firstBar + 1) }, (_, i) => firstBar + i);
+  const heightPx = Math.max(1, lanes.length) * LANE_H;
+  const audioPattern = takeFor === undefined ? undefined : (() => { const b = blockOf(takeFor.block); return b === undefined ? undefined : patternOf(song, b.block.pattern); })();
+
+  return (
+    <section className="cs-pl" data-ctl="playlist" aria-label="Playlist">
+      <div className="cs-pl__bar">
+        <Key ctl="playlist.tools" toggle on={mem.tools} label="Tools" ariaLabel={mem.tools ? "Fold the tool row away" : "Show the tool row"} onClick={() => setPlaylist({ tools: !mem.tools })} />
+        {mem.tools && (
+          <>
+            <div className="cs-seg" role="group" aria-label="Tool">
+              {TOOLS.map((t) => (
+                <Key key={t.id} ctl={`playlist.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} onClick={() => setPlaylist({ tool: t.id })} />
+              ))}
+            </div>
+            <div className="cs-seg" role="group" aria-label="Snap">
+              {SNAPS.map((s) => (
+                <Key key={s.id} ctl={`playlist.snap.${s.id}`} toggle on={mem.snap === s.id} label={s.label} onClick={() => setPlaylist({ snap: s.id })} />
+              ))}
+            </div>
+            <div className="cs-seg" role="group" aria-label="Zoom">
+              <Key ctl="playlist.zoom.out" square label="−" ariaLabel="Zoom out" onClick={() => setView(zoomPView(view, 0.7, width / 2))} />
+              <Key ctl="playlist.zoom.in" square label="+" ariaLabel="Zoom in" onClick={() => setView(zoomPView(view, 1.4, width / 2))} />
+            </div>
+            <Key ctl="playlist.loop" toggle on={song.loop.enabled} label="Loop" ariaLabel={song.loop.enabled ? "Loop on" : "Loop off"} onClick={() => synthStore.getState().setLoopEnabled(!song.loop.enabled)} />
+          </>
+        )}
+      </div>
+      <p className="cs-pl__hint" data-ctl="playlist.hint">
+        {mem.tool === "paint"
+          ? paintPattern === undefined
+            ? "Paint: choose a pattern below, then tap or drag on a lane."
+            : `Paint ${paintPattern.name || paintPattern.id}: tap a lane to place it, drag to repeat it. Occupied spans are skipped.`
+          : mem.tool === "erase"
+            ? "Erase: tap or swipe over blocks."
+            : "Select: tap a block, drag to move it, drag its right end to change the length, double tap to delete, hold for its menu."}
+      </p>
+
+      <div ref={wrap} className="cs-pl__frame">
+        <div className="cs-pl__rulerrow" style={{ height: RULER_H }}>
+          <div className="cs-pl__corner" style={{ width: HEAD_W }}>
+            <Tape size="s" ctl="playlist.position">{playhead === undefined ? "" : positionText(song, playhead)}</Tape>
+          </div>
+          <div
+            className="cs-pl__ruler"
+            data-ctl="playlist.ruler"
+            onPointerDown={(e) => {
+              if (e.pointerType === "mouse" && e.button !== 0) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              seek(snapTo(beatAtX(viewRef.current, e.clientX - r.left), step));
+            }}
+          >
+            {bars.map((b) => (
+              <i key={b} className={`cs-pl__tick${b % labelEvery === 0 ? " is-label" : ""}`} style={{ left: xOfBeat(view, b * bpb) }}>
+                {b % labelEvery === 0 ? <span>{b + 1}</span> : null}
+              </i>
+            ))}
+            <div className={`cs-pl__loop${song.loop.enabled ? " is-on" : ""}`} data-ctl="playlist.loop.region" style={{ left: xOfBeat(view, loop.start), width: Math.max(2, (loop.end - loop.start) * view.ppb) }}>
+              <span className="cs-pl__handle cs-pl__handle--start" data-ctl="playlist.loop.start" role="slider" aria-label={`Loop start, bar ${barOf(song, loop.start)}`} aria-valuenow={barOf(song, loop.start)} tabIndex={0} {...handlePointer("start")} />
+              <span className="cs-pl__handle cs-pl__handle--end" data-ctl="playlist.loop.end" role="slider" aria-label={`Loop end, bar ${barOf(song, loop.end)}`} aria-valuenow={barOf(song, loop.end)} tabIndex={0} {...handlePointer("end")} />
+            </div>
+          </div>
+        </div>
+
+        <div className="cs-pl__body">
+          <div className="cs-pl__heads" style={{ width: HEAD_W }}>
+            {lanes.map((l, i) => (
+              <button
+                key={l.id}
+                type="button"
+                className="cs-pl__head"
+                data-ctl={`playlist.lane.${i + 1}`}
+                style={{ height: LANE_H }}
+                aria-label={`${laneName(song, l.id)}: tap to rename, hold for the lane menu`}
+                onClick={() => setRenaming(l.id)}
+                onPointerDown={(e) => laneLong(l.id).down(e.clientX, e.clientY)}
+                onPointerMove={(e) => laneLong(l.id).move(e.clientX, e.clientY)}
+                onPointerUp={() => laneLong(l.id).cancel()}
+                onPointerCancel={() => laneLong(l.id).cancel()}
+                onPointerLeave={() => laneLong(l.id).cancel()}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setLaneMenu(l.id);
+                }}
+              >
+                <span className="cs-pl__laneno">{i + 1}</span>
+                <span className="cs-pl__lanename">{l.name || `Lane ${i + 1}`}</span>
+              </button>
+            ))}
+            <Key ctl="playlist.lane.add" label="+ Lane" ariaLabel="Add a lane at the bottom" onClick={() => edit("Add lane", addLaneCommands(song, lanes.length).commands)} />
+          </div>
+
+          <div ref={lanesEl} className="cs-pl__lanes" data-ctl="playlist.lanes" role="application" aria-label="Lanes" style={{ height: heightPx, touchAction: "none" }} {...lanesPointer}>
+            {lanes.map((l, i) => (
+              <i key={l.id} className="cs-pl__laneband" style={{ top: i * LANE_H, height: LANE_H }} aria-hidden="true" />
+            ))}
+            {bars.map((b) => (
+              <i key={b} className="cs-pl__barline" style={{ left: xOfBeat(view, b * bpb) }} aria-hidden="true" />
+            ))}
+            {shown.map((p) => {
+              const pattern = patternOf(song, p.block.pattern);
+              if (pattern === undefined) return null;
+              const k = kindOf(pattern);
+              const idx = laneIds.indexOf(p.lane);
+              const channelId = dominantChannel(song, pattern);
+              const ci = song.channels.findIndex((c) => c.id === channelId);
+              const cap = ci >= 0 ? channelCap(song.channels[ci]!, ci) : undefined;
+              const x = xOfBeat(view, p.block.start), w = Math.max(6, p.block.length * view.ppb);
+              if (x + w < -4 || x > width + 4) return null;
+              return (
+                <div
+                  key={p.block.id}
+                  className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted ? " is-muted" : ""}`}
+                  data-ctl={`playlist.block.${p.block.id}`}
+                  data-kind={k}
+                  data-selected={selection.includes(p.block.id) ? "true" : undefined}
+                  style={{ left: x, width: w, top: idx * LANE_H + 3, height: LANE_H - 6, ...(cap === undefined ? {} : { ["--blk" as string]: `var(--cs-cap-${cap})` }) }}
+                  aria-label={`${pattern.name || pattern.id}, ${KIND_LABEL[k]}, ${positionText(song, p.block.start)}, ${(p.block.length / bpb).toFixed(2)} bars${p.block.muted ? ", muted" : ""}`}
+                >
+                  <span className="cs-pl__blkname">{pattern.name || pattern.id}</span>
+                  <Miniature kind={k} dashes={k === "notes" ? notesMini(song, pattern.id) : []} curve={pattern.kind === "automation" ? modMini(song.shapes.find((s) => s.id === pattern.shape)) : []} peaks={pattern.kind === "audio" ? peaksMini(peaks[pattern.asset.id]) : []} />
+                  {seams(p.block, pattern.lengthBeats).map((s) => (
+                    <i key={s} className="cs-pl__seam" style={{ left: (s - p.block.start) * view.ppb }} aria-hidden="true" />
+                  ))}
+                  {w >= 44 && <i className="cs-pl__grip" aria-hidden="true" />}
+                </div>
+              );
+            })}
+            {box !== undefined && <i className="cs-pl__box" style={{ left: Math.min(box.a.x, box.b.x), top: Math.min(box.a.y, box.b.y), width: Math.abs(box.a.x - box.b.x), height: Math.abs(box.a.y - box.b.y) }} aria-hidden="true" />}
+            {playhead !== undefined && <i className="cs-pl__playhead" data-ctl="playlist.playhead" style={{ left: xOfBeat(view, playhead) }} aria-hidden="true" />}
+            {lanes.length === 0 && <p className="cs-pl__empty">No lanes yet. Add one with + Lane.</p>}
+          </div>
+        </div>
+      </div>
+
+      {one !== undefined || selectedBlocks.length > 1 ? (
+        <div className="cs-pl__inspector" data-ctl="playlist.inspector">
+          <span className="cs-pl__who" data-ctl="playlist.inspector.name">
+            {one !== undefined ? `${patternName(song, one.block.pattern)} · ${(one.block.length / bpb).toFixed(2)} bars` : `${selectedBlocks.length} blocks`}
+          </span>
+          {one !== undefined && <Key ctl="playlist.open" label="Open" onClick={() => open(one.lane, one.block.id)} />}
+          <Key ctl="playlist.duplicate" label="Duplicate" onClick={() => duplicate(selection)} />
+          {one !== undefined && <Key ctl="playlist.unique" label="Unique" onClick={() => unique(one.lane, one.block.id)} />}
+          <Key ctl="playlist.mute" toggle on={selectedBlocks.every((p) => p.block.muted)} label="Mute" onClick={() => toggleMute(selection)} />
+          <Key ctl="playlist.delete" label="Delete" variant="danger" onClick={() => remove(selection)} />
+        </div>
+      ) : null}
+
+      <div className="cs-pl__strip" data-ctl="playlist.strip" role="group" aria-label="Patterns">
+        <div className="cs-pl__stripbar">
+          <div className="cs-seg cs-seg--wrap" role="group" aria-label="Kind">
+            {KINDS.map((k) => (
+              <Key key={k.id} ctl={`playlist.strip.kind.${k.id}`} toggle on={mem.kind === k.id} label={k.label} onClick={() => setPlaylist({ kind: k.id })} />
+            ))}
+          </div>
+          <Key ctl="playlist.strip.new" label="New" ariaLabel="A new one-bar notes pattern" onClick={newPattern} />
+        </div>
+        <div className="cs-pl__chips">
+          {patterns.length === 0 && <p className="cs-pl__none" data-ctl="playlist.strip.empty">No {mem.kind === "all" ? "" : `${KIND_LABEL[mem.kind].toLowerCase()} `}patterns yet.</p>}
+          {patterns.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`cs-pl__chip cs-pl__chip--${kindOf(p)}${mem.paint === p.id ? " is-on" : ""}`}
+              data-ctl={`playlist.strip.pattern.${p.id}`}
+              aria-pressed={mem.paint === p.id}
+              onClick={() => setPlaylist({ paint: mem.paint === p.id ? undefined : p.id, tool: mem.paint === p.id ? mem.tool : "paint" })}
+            >
+              <b>{p.name || p.id}</b>
+              <span>{KIND_LABEL[kindOf(p)]} · {(p.lengthBeats / bpb).toFixed(p.lengthBeats % bpb === 0 ? 0 : 2)} {p.lengthBeats / bpb === 1 ? "bar" : "bars"}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <ContextSheet open={menu !== undefined} onClose={() => setMenu(undefined)} ctl="playlist.menu" title={menu === undefined ? "" : menu.ids.length > 1 ? `${menu.ids.length} blocks` : patternName(song, blockOf(menu.id)?.block.pattern ?? "")} subtitle="Block" items={menu === undefined ? [] : menuItems(menu)} />
+      <ContextSheet open={laneMenu !== undefined} onClose={() => setLaneMenu(undefined)} ctl="playlist.lane.menu" title={laneMenu === undefined ? "" : laneName(song, laneMenu)} subtitle="Lane" items={laneMenu === undefined ? [] : laneMenuItems(laneMenu)} />
+      <TextEntry
+        open={renaming !== undefined}
+        ctl="playlist.lane.rename"
+        title={renaming === undefined ? "Lane" : laneName(song, renaming)}
+        value={renaming === undefined ? "" : (lanes.find((l) => l.id === renaming)?.name ?? "")}
+        onSet={(name) => {
+          const cmd = renaming === undefined ? undefined : renameLaneCommand(song, renaming, name);
+          if (cmd !== undefined) edit("Rename lane", [cmd]);
+          setRenaming(undefined);
+        }}
+        onClose={() => setRenaming(undefined)}
+      />
+      <ConfirmSheet
+        open={deletingLane !== undefined}
+        ctl="playlist.lane.delete"
+        title={deletingLane === undefined ? "Delete" : `Delete ${laneName(song, deletingLane)}`}
+        message={deletingLane === undefined ? "" : `This removes the lane and its ${lanes.find((l) => l.id === deletingLane)?.blocks.length ?? 0} blocks. The patterns stay. Undo brings it back.`}
+        action="Delete lane"
+        onConfirm={() => {
+          const cmd = deletingLane === undefined ? undefined : deleteLaneCommand(song, deletingLane);
+          if (cmd !== undefined) edit("Delete lane", [cmd]);
+          setDeletingLane(undefined);
+        }}
+        onClose={() => setDeletingLane(undefined)}
+      />
+      {shapeFor !== undefined && <ShapeEditor open onClose={() => setShapeFor(undefined)} shapeId={shapeFor} />}
+      {takeFor !== undefined && audioPattern?.kind === "audio" && (
+        <Sheet open onClose={() => setTakeFor(undefined)} label="Take settings" ctl="playlist.audio.sheet" title={<><Tape size="m">{audioPattern.name || audioPattern.id}</Tape><span className="cs-entry__sub">Audio take</span></>}>
+          <div className="cs-conn">
+            <p className="cs-fx__none" data-ctl="playlist.audio.info">
+              {(audioPattern.lengthBeats / bpb).toFixed(2)} bars{audioPattern.stretch !== undefined ? `, conformed from ${Math.round(audioPattern.stretch.sourceBpm)} BPM` : ""}. Plays on {song.channels.find((c) => c.id === audioPattern.channel)?.name ?? audioPattern.channel}.
+            </p>
+            <Key ctl="playlist.audio.loop" toggle on={audioPattern.loop} label="Loop the take" ariaLabel="Repeat the take inside a longer block" onClick={() => edit("Loop the take", [{ op: "update", coll: "patterns", id: audioPattern.id, patch: { loop: !audioPattern.loop } }])} />
+            <Key ctl="playlist.audio.done" label="Done" onClick={() => setTakeFor(undefined)} />
+          </div>
+        </Sheet>
+      )}
+    </section>
+  );
+}
