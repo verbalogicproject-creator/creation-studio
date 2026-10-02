@@ -34,7 +34,7 @@ export function unroll(song: Song): Unrolled {
   for (const lane of song.lanes) {
     for (const b of lane.blocks) {
       const p = patterns.get(b.pattern);
-      if (!p || b.muted) continue;
+      if (!p || b.muted || lane.muted) continue;
       const blockEnd = b.start + b.length;
       endBeat = Math.max(endBeat, blockEnd);
       const len = p.lengthBeats;

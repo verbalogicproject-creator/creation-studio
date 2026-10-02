@@ -95,7 +95,7 @@ describe("block operations", () => {
   it("paint puts copies end to end and skips occupied spans of the lane, with fresh ids", () => {
     const occupied = paintBlocks(t, "L1", { id: "roll", length: 4 }, 0, 4, 1);
     expect(occupied).toEqual([]); // the template's block covers the first bars of L1
-    const free = paintBlocks({ ...t, lanes: [{ id: "L1", name: "", blocks: [] }] } as Song, "L1", { id: "roll", length: 4 }, 2, 14, 4);
+    const free = paintBlocks({ ...t, lanes: [{ id: "L1", name: "", blocks: [], muted: false }] } as Song, "L1", { id: "roll", length: 4 }, 2, 14, 4);
     expect(free.map((p) => p.block.start)).toEqual([0, 4, 8, 12]);
     expect(new Set(free.map((p) => p.block.id)).size).toBe(4);
   });

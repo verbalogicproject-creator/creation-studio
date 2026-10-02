@@ -108,7 +108,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
   const shapePlans = new Map<string, ShapePlan>();
   // Modulation blocks: the blocks of automation patterns that name a shape, lane by lane (muted ones are not played).
   const patternById = new Map(song.patterns.map((p) => [p.id, p]));
-  const placementsOf = (shapeId: string) => song.lanes.flatMap((l) => l.blocks).flatMap((b) => {
+  const placementsOf = (shapeId: string) => song.lanes.filter((l) => !l.muted).flatMap((l) => l.blocks).flatMap((b) => {
     const p = patternById.get(b.pattern);
     return p && p.kind === "automation" && p.shape === shapeId && !b.muted ? [{ start: b.start, length: b.length, offset: b.offset, patternLength: p.lengthBeats }] : [];
   });
