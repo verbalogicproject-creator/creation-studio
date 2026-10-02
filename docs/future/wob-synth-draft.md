@@ -113,3 +113,23 @@ One mono voice with glide and legato.
 ## A first test list (for when it is built)
 
 Sub purity (no harmonics above −60 dB with every other control at maximum); nothing below the crossover in the bass and mid layers (−40 dB at half the crossover); mono below 150 Hz (left = right); the sub's phase at note-on is constant; each syllable's formants land within 5 % of the table at the path's vowel point; "Mouth size" shifts both formants by the same ratio; rates 1/8, 1/16 and 1/12 at 140 BPM measured from the output; no click when a syllable changes mid-note; determinism across chunk sizes; cost per voice.
+
+## Gap report (2026-10-02)
+
+What we are missing, ranked, with a build order and six questions for the user: `docs/synth/research/wob-gap-report-2026-10-02.md` (research by Worker B; its first section lists what could not be verified: only five web pages were opened, licences were not read from the repositories). Two findings change this draft: **no new lane type is needed** (the user's example is sixteen ordinary notes, so the syllable lives on the note, `Note.syllable`, and the roll and playlist are reused), and **the multiband belongs inside the module** on the bass and mid layers (as an ordinary insert it would pump the sub).
+
+## The plan (approved by the user, 2026-10-02)
+
+**Decisions:** the syllable lives **on the note** (no wob lane; the "Writing the wobs" row above is superseded); growl source saw/pulse first, then a two-operator **FM on the phone** (also the melody FM synth), wavetables on the PC; the multiband ("Squash") **inside the Wob** on the bass and mid layers only; **steps 1 and 2 now, steps 3–6 after 2026-10-23**.
+
+| Step | What | Who | When |
+|---|---|---|---|
+| 1 | **Vowel**, an insert effect: three parallel band-passes, ports `f1` 200–1000 Hz, `f2` 500–2500 Hz, `mouth` 0.5–2, `bite` 0–1, `mix`, `level`; the vowel table as data in `packages/synth/src/vowels.ts` (Csound bass and tenor tables); an audition set that answers the three ear questions (table, start letter, glide) | Worker A (task A15-vowel, after A14) | now |
+| 2 | The **syllable generator** (`syllablePath`: three letters → a shape layer, y = formant 1, z = formant 2; the start letter stays about 25 ms) and the **three-letter picker** in the Vowel panel: Write makes a note-clock shape and its two cables in one envelope; Bend opens the shape editor | Worker B (task B15-syllables) | now |
+| 3 | Wob module v0: sub, growl, the vowel filter inside, mid layer, fixed crossover, mono with legato; the contract tests; ports no cable can reach (a descriptor flag read by the compiler and the validator) | Worker A, coordinator | after 2026-10-23 |
+| 4 | FM growl: two operators, whole-number ratios, locked to the sub | Worker A | after |
+| 5 | A syllable on each note: `Note.syllable`, a per-voice source, the note's length reaching the module, letters in the roll | coordinator, A, B | after |
+| 6 | Distortion kinds shared with Acid, the in-module Squash, the Wob Sound with macros and its mouth pad | A, B, coordinator | after |
+
+PC later: wavetables, a sample growl source, comparison with Serum by ear, the resample path.
+

@@ -14,7 +14,7 @@
 import { MACRO_SPEC, applyCommands, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
 import { clamp01 } from "./controls/logic.ts";
 import { COMP_MAIN_ITEMS, DELAY_ITEMS, EQ_GAIN_ITEMS, LIMITER_ITEMS, REVERB_ITEMS, REVERB_LAYOUTS } from "./fxlayouts.ts";
-import { HOST_WRITTEN, LAYOUTS, NOTE_DRIVEN, humanize, type Item } from "./layouts.ts";
+import { HOST_WRITTEN, LAYOUTS, NOTE_DRIVEN, VOWEL_LAYOUT, humanize, type Item } from "./layouts.ts";
 import { ensureMacrosCommand, macrosOf } from "./macros.ts";
 import { moduleFacts, paramDefault, useModules, type ModuleParam } from "./modules.ts";
 import type { ParamTarget } from "./params.ts";
@@ -420,7 +420,7 @@ export type TargetEntry = {
 };
 
 /** The main knobs of each effect module (the same lists the effect sheets show). */
-const FX_MAIN: Record<string, Item[]> = { eq3: EQ_GAIN_ITEMS, comp: COMP_MAIN_ITEMS, zita: REVERB_ITEMS, room: REVERB_LAYOUTS.room.main, space: REVERB_LAYOUTS.space.main, delay: DELAY_ITEMS.filter((i) => i.control !== "switch"), limiter: LIMITER_ITEMS };
+const FX_MAIN: Record<string, Item[]> = { eq3: EQ_GAIN_ITEMS, comp: COMP_MAIN_ITEMS, zita: REVERB_ITEMS, room: REVERB_LAYOUTS.room.main, space: REVERB_LAYOUTS.space.main, delay: DELAY_ITEMS.filter((i) => i.control !== "switch"), limiter: LIMITER_ITEMS, vowel: VOWEL_LAYOUT.plates.flatMap((p) => p.items ?? []) };
 
 /** Which roles are suggested first for each kind of source. */
 export const SUGGESTED_ROLES: Record<ConnectionSource["kind"], readonly Role[]> = {

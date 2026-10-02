@@ -65,6 +65,10 @@ Full report with sources and what could not be verified: `docs/synth/research/ac
 
 **Build order (Worker A):** 1 feedback high-pass and knob ranges; 2 the Env Mod mapping; 3 the accent circuit; 4 the amp; 5 slide, gate, square, the outer high-passes; 6 distortion types; then the user's extra envelope controls. An audition round after each of 1–4.
 
+## The user's ears on the rebuild (2026-10-02, steps 1 and 2)
+
+"Actually sounds really good." The first module's auditions were "not bad at all: that's the direction". Wanted on top: **easy cutoff, resonance and ADSR knobs** (the Quick plate: cutoff, resonance, env mod, then the envelope), and **reverb and delay sends** on the track from the start. Both go into Worker B's panel task after A14.
+
 ## Method: reference, honest gaps, tasks
 
 The user owns the reference. A few short recordings of the TD-3 with the knob positions written down (resonance low, mid and high; a cutoff sweep; distortion off and on; accents and slides) would let each listening round compare like with like, and let DSP measure what ears then judge (resonance peak height and width, the sweep's time, the distortion's harmonics).
