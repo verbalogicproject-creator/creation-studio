@@ -45,9 +45,28 @@ The user's instrument for **psychedelic acid melodies and patterns**. Reference:
 
 The user owns the reference. A few short recordings of the TD-3 with the knob positions written down (resonance low, mid and high; a cutoff sweep; distortion off and on; accents and slides) would let each listening round compare like with like, and let DSP measure what ears then judge (resonance peak height and width, the sweep's time, the distortion's harmonics).
 
+## Recording the reference (the user thinks it can be done before the move)
+
+How: the TD-3's audio output straight into a recorder (an audio interface, or the phone through a line-in adapter). The TD-3's USB carries MIDI only, not sound. A phone microphone in front of a speaker is good enough to hear the character, but too coloured to measure resonance or distortion from.
+
+One simple pattern for every take: 16 steps on one note with two octave jumps, two slides and three accents, at 145 BPM, 4 bars each. Say the knob positions aloud at the start of each take, or name the file after them.
+
+| Take | Setting |
+|---|---|
+| 1–3 | Saw, distortion off, resonance low / half / full; cutoff half, envelope half, decay half |
+| 4 | Same as 3, sweeping the cutoff by hand from closed to open and back over 8 bars |
+| 5–6 | Envelope amount low / full (resonance at three quarters) |
+| 7–8 | Decay short / long |
+| 9 | Accent knob at zero, then full, same pattern |
+| 10 | Square in place of saw, settings of take 2 |
+| 11–12 | Distortion on: little / a lot, settings of take 3 |
+| 13 | One long held note with the resonance full and the cutoff swept slowly (shows the filter alone) |
+| 14 | Anything that is "the sound" to the user: a favourite pattern, ridden by hand |
+
+Files go into the phone's Download folder (any name); they are the user's own recordings, kept in the data folder and never committed.
+
 ## Open questions
 
 - Confirm: rework the current module (coordinator's suggestion), or keep it and build beside it?
 - Which distortion characters matter most: the TD-3's own, a pedal, something else?
 - Is a filter attack wanted, or only decay, sustain and release?
-- Can the TD-3 be recorded before the move, or after?
