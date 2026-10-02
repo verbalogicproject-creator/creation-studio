@@ -36,6 +36,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
     _tanf: "control rate: the filter coefficient tan(pi f / fs) of the three corner frequencies, once per block each",
   },
+  vowel: {
+    _expf: "control rate: the glide coefficients exp(-1/(tau*SR)), once at init",
+    _powf: "control rate: 10^(dB/20) for the level and 13.33^bite for the Q, once per block each",
+    _tanf: "control rate: the three filter coefficients tan(pi f / fs) from the formant sliders and mouth, once per block each",
+  },
   space: {
     _expf: "control rate: glide, filter and decay-gain coefficients exp(...), recomputed once per block",
     _powf: "control rate: 10^(dB/20) for the output level and the decay gains, once per block",

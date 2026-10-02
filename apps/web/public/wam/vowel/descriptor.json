@@ -1,0 +1,219 @@
+{
+  "identifier": "studio.synth.vowel",
+  "name": "Vowel",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "3d35b7de020e26ba",
+  "imports": [
+    "_expf",
+    "_powf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: the glide coefficients exp(-1/(tau*SR)), once at init",
+    "_powf": "control rate: 10^(dB/20) for the level and 13.33^bite for the Q, once per block each",
+    "_tanf": "control rate: the three filter coefficients tan(pi f / fs) from the formant sliders and mouth, once per block each"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "parameters": [
+    {
+      "address": "/Vowel/bite",
+      "name": "bite",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 72,
+      "label": "Bite",
+      "plate": "Mouth",
+      "taper": "lin"
+    },
+    {
+      "address": "/Vowel/f1",
+      "name": "f1",
+      "type": "hslider",
+      "min": 200,
+      "max": 1000,
+      "default": 600,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 52,
+      "label": "Formant 1",
+      "plate": "Formants",
+      "taper": "log"
+    },
+    {
+      "address": "/Vowel/f2",
+      "name": "f2",
+      "type": "hslider",
+      "min": 500,
+      "max": 2500,
+      "default": 1040,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 104,
+      "label": "Formant 2",
+      "plate": "Formants",
+      "taper": "log"
+    },
+    {
+      "address": "/Vowel/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 0,
+      "label": "Level",
+      "plate": "Output",
+      "taper": "db"
+    },
+    {
+      "address": "/Vowel/mix",
+      "name": "mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 32,
+      "label": "Mix",
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Vowel/mouth",
+      "name": "mouth",
+      "type": "hslider",
+      "min": 0.5,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 56,
+      "label": "Mouth size",
+      "plate": "Mouth",
+      "taper": "lin"
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 0.539,
+    "per": "instance",
+    "runs": [
+      0.627,
+      0.539,
+      0.435,
+      0.452,
+      0.811
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22",
+    "date": "2026-10-02",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}
