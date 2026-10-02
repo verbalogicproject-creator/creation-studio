@@ -123,7 +123,7 @@ const meta = (id: string): FaustMetaJson => JSON.parse(fs.readFileSync(path.join
 const wasm = (id: string) => fs.readFileSync(path.join(wamDir, id, read(id).sharedModule));
 
 describe("committed descriptor.json", () => {
-  it("covers every module", () => expect(ids.sort()).toEqual(["acid", "comp", "delay", "drumkit", "envfollow", "eq3", "kick", "lfo", "limiter", "litesynth", "psybass", "random", "room", "samplesynth", "space", "zita"]));
+  it("covers every module", () => expect(ids.sort()).toEqual(["acid", "comp", "delay", "drumkit", "envfollow", "eq3", "kick", "lfo", "limiter", "litesynth", "psybass", "random", "room", "samplesynth", "space", "vowel", "zita"]));
 
   for (const id of ids) {
     describe(id, () => {
@@ -198,7 +198,7 @@ describe("committed descriptor.json", () => {
 
   it("is read by `studio licence-audit` under the field name it expects", () => {
     const items = collectModules(path.resolve(wamDir, "../../../.."));
-    expect(items.map((i) => i.name).sort()).toEqual(["acid", "comp", "delay", "drumkit", "envfollow", "eq3", "kick", "lfo", "limiter", "litesynth", "psybass", "random", "room", "samplesynth", "space", "zita"]);
+    expect(items.map((i) => i.name).sort()).toEqual(["acid", "comp", "delay", "drumkit", "envfollow", "eq3", "kick", "lfo", "limiter", "litesynth", "psybass", "random", "room", "samplesynth", "space", "vowel", "zita"]);
     for (const i of items) {
       expect(i.licence, i.name).toBe(read(i.name).licence);
       expect(classify(i.licence)).not.toBe("gpl");
