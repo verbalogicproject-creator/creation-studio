@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-squelch",
+  "name": "Squelch",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 600,
+    "reso": 0.9,
+    "env_mod": 0.8,
+    "decay": 0.25,
+    "accent": 0.8,
+    "dist_type": 0,
+    "drive": 0,
+    "dist_tone": 0.5,
+    "level": -12
+  },
+  "tags": [
+    "acid",
+    "lead",
+    "303",
+    "squelch",
+    "high reso",
+    "untuned"
+  ],
+  "description": "A high resonance, a wide sweep and a short decay: the squelch. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

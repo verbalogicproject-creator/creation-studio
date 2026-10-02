@@ -3,7 +3,10 @@
 // once; the Drum Kit gets the starter sounds (its pads are samples); the Sample Synth needs a sample and is not made without one. Pure: no DOM.
 import type { Command, Song } from "@creation-studio/synth";
 import { STARTER_PARAMS, starterPads } from "./drumkit.ts";
+import { DELAY_BUS, REVERB_BUS } from "./fx.ts";
 import { CAPS } from "./params.ts";
+import { FEEL_GATE_SHARE } from "./roll.ts";
+import { snapBeat } from "@creation-studio/synth";
 
 export type TrackModule = { id: "litesynth" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
 
@@ -12,7 +15,7 @@ export const TRACK_MODULES: readonly TrackModule[] = [
   { id: "litesynth", label: "Lite Synth", blurb: "Two oscillators, a filter, an LFO and the tempo-locked envelope. Plays a sixteenth-note line at once.", version: "0.1.0" },
   { id: "samplesynth", label: "Sample Synth", blurb: "One sample played across the keyboard. You choose the sample first.", version: "0.1.0" },
   { id: "psybass", label: "Psy Bass", blurb: "The rolling psy bass.", version: "0.3.0" },
-  { id: "acid", label: "Acid", blurb: "A resonant acid bass with accent and slide. Plays a 16-step riff at once.", version: "0.1.0" },
+  { id: "acid", label: "Acid", blurb: "An acid line synth with accent and slide, for melodies and patterns. Plays a 16-step riff at once, with reverb and delay already on.", version: "0.2.0" },
   { id: "kick", label: "Kick", blurb: "A synthesised kick.", version: "0.2.0" },
   { id: "drumkit", label: "Drum Kit", blurb: "Eight pads with the starter sounds.", version: "0.1.0" },
 ];
@@ -21,13 +24,22 @@ export const TRACK_MODULES: readonly TrackModule[] = [
 export const LITE_NOTE = 48;
 
 /**
- * A new Acid track's one-bar riff: sixteen steps on A1 with octave jumps to A2, accents on steps 1, 7, 13 and 16, and slides into steps 5, 10 and 14. A note
- * that the next one slides into is held long enough to reach it (tied); the others have the short gate of the 303 feel. Page-made, so the track is heard at once.
+ * A new Acid track's one-bar riff, in the lead range: sixteen steps on A3 (57) with jumps up an octave to A4 (69), accents on steps 1, 7, 13 and 16, and slides
+ * into steps 5, 10 and 14. A note that the next one slides into is held long enough to reach it (tied); the others have the gate of the 303 feel
+ * (FEEL_GATE_SHARE of a step). Page-made, so the track is heard at once.
  */
 export function acidRiff(): { id: string; pitch: number; start: number; duration: number; velocity: number; slide: boolean; accent: boolean }[] {
-  const steps: [number, boolean, boolean][] = [[33, true, false], [33, false, false], [45, false, false], [33, false, false], [33, false, true], [36, false, false], [33, true, false], [45, false, false], [33, false, false], [33, false, true], [38, false, false], [33, false, false], [45, true, false], [33, false, true], [36, false, false], [33, true, false]];
-  return steps.map(([pitch, accent, slide], i) => ({ id: `n${i + 1}`, pitch, start: i * 0.25, duration: steps[i + 1]?.[2] === true ? 0.3 : 0.125, velocity: 0.8, slide, accent }));
+  const steps: [number, boolean, boolean][] = [[57, true, false], [57, false, false], [69, false, false], [57, false, false], [57, false, true], [60, false, false], [57, true, false], [69, false, false], [57, false, false], [57, false, true], [62, false, false], [57, false, false], [69, true, false], [57, false, true], [60, false, false], [57, true, false]];
+  return steps.map(([pitch, accent, slide], i) => ({ id: `n${i + 1}`, pitch, start: i * 0.25, duration: steps[i + 1]?.[2] === true ? 0.3 : snapBeat(0.25 * FEEL_GATE_SHARE), velocity: 0.8, slide, accent }));
 }
+
+/** An Acid track starts with its sends ON: reverb at -14 dB and delay at -16 dB (the user asked for them). */
+export const ACID_SENDS: Record<string, number> = { [REVERB_BUS]: -14, [DELAY_BUS]: -16 };
+/**
+ * The Acid track's EQ: a low shelf of -12 dB at 150 Hz. The EQ3 has shelves and a peak, not a cut, so this is a shelf (12 dB down below 150 Hz, none at
+ * the top), not a true high-pass; the Acid's own filter already keeps its resonance out of the lows.
+ */
+export const ACID_EQ: Record<string, number> = { low_freq: 150, low_gain: -12 };
 
 /** The AssetRef a Sample Synth keeps (the row's name is for the list, not the song). */
 const sampleRef = (s: TrackSample) => {
@@ -67,9 +79,9 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
         name,
         kind: "instrument",
         colour: CAPS[song.channels.length % CAPS.length],
-        instrument: { nodes: [{ id: "inst", module: { id: mod.id, version: mod.version }, state: { params: moduleId === "drumkit" ? { ...STARTER_PARAMS } : {}, data } }], macros: [] },
-        inserts: { nodes: [{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: {}, data: {} }, bypass: false }], edges: [], macros: [] },
-        sends: song.buses.map((b) => ({ bus: b.id, levelDb: -12, pre: false, on: false })),
+        instrument: { nodes: [{ id: "inst", module: { id: mod.id, version: mod.version }, state: { params: moduleId === "drumkit" ? { ...STARTER_PARAMS } : moduleId === "acid" ? { dist_type: 0 } : {}, data } }], macros: [] },
+        inserts: { nodes: [{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: moduleId === "acid" ? { ...ACID_EQ } : {}, data: {} }, bypass: false }], edges: [], macros: [] },
+        sends: song.buses.map((b) => (moduleId === "acid" && ACID_SENDS[b.id] !== undefined ? { bus: b.id, levelDb: ACID_SENDS[b.id]!, pre: false, on: true } : { bus: b.id, levelDb: -12, pre: false, on: false })),
       },
     },
   ];

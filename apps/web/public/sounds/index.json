@@ -92,10 +92,9 @@
     },
     {
       "id": "bass-acid",
-      "name": "Acid",
+      "name": "Accent bass",
       "module": "psybass",
       "tags": [
-        "acid",
         "bass",
         "303",
         "slide",
@@ -106,25 +105,40 @@
     },
     {
       "id": "acid-classic",
-      "name": "Classic saw",
+      "name": "Classic",
       "module": "acid",
       "tags": [
         "acid",
-        "bass",
+        "lead",
         "303",
         "classic",
         "untuned"
       ],
-      "description": "The audition base: a saw, a resonant filter, a medium decay and a light drive. Not tuned by ear yet.",
+      "description": "The audition base: a saw, a resonant filter, a medium decay, no distortion. Not tuned by ear yet.",
       "file": "acid/acid-classic.json"
     },
     {
-      "id": "acid-hollow",
-      "name": "Hollow square",
+      "id": "acid-squelch",
+      "name": "Squelch",
       "module": "acid",
       "tags": [
         "acid",
-        "bass",
+        "lead",
+        "303",
+        "squelch",
+        "high reso",
+        "untuned"
+      ],
+      "description": "A high resonance, a wide sweep and a short decay: the squelch. Not tuned by ear yet.",
+      "file": "acid/acid-squelch.json"
+    },
+    {
+      "id": "acid-hollow",
+      "name": "Hollow",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "lead",
         "303",
         "square",
         "hollow",
@@ -139,59 +153,73 @@
       "module": "acid",
       "tags": [
         "acid",
-        "bass",
+        "lead",
         "303",
         "screaming",
-        "high reso",
+        "distortion",
         "untuned"
       ],
-      "description": "A high resonance, a wide sweep and a hard accent: it screams on the accents. Not tuned by ear yet.",
+      "description": "Distortion at 0.7 drive, a high resonance and a bright tone: it screams on the accents. Not tuned by ear yet.",
       "file": "acid/acid-screamer.json"
     },
     {
-      "id": "acid-soft",
-      "name": "Soft and round",
+      "id": "acid-fuzz",
+      "name": "Fuzz line",
       "module": "acid",
       "tags": [
         "acid",
-        "bass",
+        "lead",
         "303",
-        "soft",
-        "round",
-        "untuned"
-      ],
-      "description": "Low resonance, a small sweep and a longer decay: a round bass that sits under things. Not tuned by ear yet.",
-      "file": "acid/acid-soft.json"
-    },
-    {
-      "id": "acid-driven",
-      "name": "Driven",
-      "module": "acid",
-      "tags": [
-        "acid",
-        "bass",
-        "303",
-        "driven",
+        "fuzz",
         "dirty",
         "untuned"
       ],
-      "description": "The square pushed into drive after the filter: thick and dirty. Not tuned by ear yet.",
-      "file": "acid/acid-driven.json"
+      "description": "The fuzz type on the saw: thick and dirty. Not tuned by ear yet.",
+      "file": "acid/acid-fuzz.json"
     },
     {
-      "id": "acid-sweep",
-      "name": "Long sweep",
+      "id": "acid-pluck",
+      "name": "Soft pluck",
       "module": "acid",
       "tags": [
         "acid",
-        "bass",
+        "lead",
         "303",
-        "sweep",
-        "long",
+        "soft",
+        "pluck",
         "untuned"
       ],
-      "description": "A closed filter that a long decay opens slowly after each note: for slow, wide lines. Not tuned by ear yet.",
-      "file": "acid/acid-sweep.json"
+      "description": "Low resonance, no filter sustain, a short decay and a little amp release: a round pluck. Not tuned by ear yet.",
+      "file": "acid/acid-pluck.json"
+    },
+    {
+      "id": "acid-slowopen",
+      "name": "Slow open",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "lead",
+        "303",
+        "slow",
+        "attack",
+        "untuned"
+      ],
+      "description": "A 60 ms filter attack and a filter sustain of 0.5: each note opens slowly and stays open. Not tuned by ear yet.",
+      "file": "acid/acid-slowopen.json"
+    },
+    {
+      "id": "acid-tempo",
+      "name": "Tempo decay",
+      "module": "acid",
+      "tags": [
+        "acid",
+        "lead",
+        "303",
+        "tempo-locked",
+        "untuned"
+      ],
+      "description": "The decay locked to three sixteenths of the song tempo. Not tuned by ear yet.",
+      "file": "acid/acid-tempo.json"
     },
     {
       "id": "kick-tight",

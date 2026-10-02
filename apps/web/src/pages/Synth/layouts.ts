@@ -166,10 +166,16 @@ export const PSYBASS_LAYOUT: LayoutMap = {
 /** The Acid's two waves: the descriptor's `wave` is a 0 or 1 step (the square is shaped from the saw). */
 export const ACID_WAVES = ["Saw", "Square"];
 
+/** The Acid's distortion types (`dist_type`, stepped 0 to 3). */
+export const ACID_DIST_TYPES = ["Off", "Overdrive", "Distortion", "Fuzz"];
+
 /**
- * Acid, the acid bass: a saw or square, a resonant filter whose one envelope opens it by `env_mod`, an accent that makes a note louder, wider and shorter, and
- * drive after the filter. Accent and slide are PER NOTE (the flags on a note in the Roll, which the engine hands to the module), so the only knob on the Accent
- * plate is how hard an accent hits; the hint says where slide is. The plates and labels are the descriptor's own tags (a test holds the layout to them).
+ * Acid 0.2.0, an acid line synth for melodies and patterns (the user's TD-3), never a bass: a saw or square, the 303's resonant filter (cutoff, resonance, env mod),
+ * a filter envelope with attack, decay, sustain and release (0 for attack, sustain and release is the classic 303 behaviour), an amp envelope with the same three,
+ * the accent circuit, slide, and a distortion with three types. Accent and slide are PER NOTE (the flags on a note in the Roll, which the engine hands to the
+ * module), so the only knobs on the Accent plate are how hard an accent hits and the slide time; the hint says where slide is.
+ * The filter envelope is drawn as the envelope editor (its four stages are four parameters: fenv_attack, decay, fenv_sustain, fenv_release); the amp envelope has no
+ * decay (the amp is the 303's long exponential that the gate cuts), so it is three knobs. Labels are ours: the descriptor puts all envelope parameters on one plate.
  */
 export const ACID_LAYOUT: LayoutMap = {
   module: "acid",
@@ -178,16 +184,29 @@ export const ACID_LAYOUT: LayoutMap = {
     { param: "reso", label: "Resonance", percent: true },
     { param: "env_mod", label: "Env mod", percent: true },
     { param: "decay", label: "Decay", taper: "log" },
-    { param: "accent", label: "Accent", percent: true },
+    { param: "fenv_attack", label: "Filter attack" },
+    { param: "fenv_sustain", label: "Filter sustain", percent: true },
+    { param: "fenv_release", label: "Filter release" },
     { param: "drive", label: "Drive", percent: true },
   ],
   plates: [
-    { id: "osc", title: "Osc", hint: "saw to square", items: [{ param: "wave", label: "Saw Square", control: "steps", choices: ACID_WAVES }] },
-    { id: "filter", title: "Filter", items: [{ param: "cutoff", label: "Cutoff", note: "accept" }, { param: "reso", label: "Resonance", percent: true }] },
-    { id: "envelope", title: "Envelope", items: [{ param: "env_mod", label: "Env mod", percent: true }, { param: "decay", label: "Decay", taper: "log" }] },
-    { id: "accent", title: "Accent and Slide", hint: "slide is a flag on the note, set in the Roll", items: [{ param: "accent", label: "Accent", percent: true }] },
-    { id: "drive", title: "Drive", items: [{ param: "drive", label: "Drive", percent: true }] },
-    { id: "output", title: "Output", items: [{ param: "level", label: "Level" }, { param: "tune", label: "Tune" }] },
+    {
+      id: "osc",
+      title: "Osc",
+      hint: "saw to square",
+      items: [{ param: "wave", label: "Saw Square", control: "steps", choices: ACID_WAVES }, { param: "tune", label: "Tune" }],
+    },
+    { id: "filter", title: "Filter", items: [{ param: "cutoff", label: "Cutoff", note: "accept" }, { param: "reso", label: "Resonance", percent: true }, { param: "env_mod", label: "Env mod", percent: true }] },
+    { id: "fenv", title: "Filter envelope", hint: "0 attack, sustain and release is the classic 303", envelope: { attack: "fenv_attack", decay: "decay", sustain: "fenv_sustain", release: "fenv_release" } },
+    { id: "fsync", title: "Decay sync", hint: "0 is free: the Decay knob rules. 1 to 16 lock the decay to that many sixteenths", items: [{ param: "decay_sync", label: "Sixteenths" }] },
+    { id: "amp", title: "Amp envelope", hint: "0 is the classic: the gate cuts the note", items: [{ param: "amp_attack", label: "Attack" }, { param: "amp_sustain", label: "Sustain", percent: true }, { param: "amp_release", label: "Release" }] },
+    { id: "accent", title: "Accent and Slide", hint: "slide is a flag on the note, set in the Roll", items: [{ param: "accent", label: "Accent", percent: true }, { param: "slide_time", label: "Slide time" }] },
+    {
+      id: "dist",
+      title: "Distortion",
+      items: [{ param: "dist_type", label: "Type", control: "steps", choices: ACID_DIST_TYPES }, { param: "drive", label: "Drive", percent: true }, { param: "dist_tone", label: "Tone", percent: true }],
+    },
+    { id: "output", title: "Output", items: [{ param: "level", label: "Level" }] },
   ],
 };
 

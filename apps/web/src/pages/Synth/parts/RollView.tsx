@@ -839,7 +839,7 @@ export function PatternContent({ song, patternId, notes, selection, grid, streng
         <h3 className="cs-fx__h">303 feel</h3>
         <Key ctl="roll.feel303" toggle on={feel} label="303 feel" ariaLabel="303 feel for this track: drawn notes get a short fixed gate" onClick={() => onFeel(!feel)} />
         <p className="cs-fx__none" data-ctl="roll.feel303.help">
-          A drawn note is half a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied): it overrides the note length key. With it off, a drawn note has the length the key shows (or that of the last note you touched). It starts on for an Acid track. Notes already in the pattern are not changed. For this track only, and not saved with the song.
+          A drawn note is 58 % of a step long, like the 303&apos;s fixed gate, unless it reaches into the next note (tied): it overrides the note length key. With it off, a drawn note has the length the key shows (or that of the last note you touched). It starts on for an Acid track. Notes already in the pattern are not changed. For this track only, and not saved with the song.
         </p>
 
         <h3 className="cs-fx__h">Transpose</h3>
