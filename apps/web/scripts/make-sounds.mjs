@@ -35,28 +35,31 @@ sounds.push({ id: "bass-v2-free", name: "v2 free", module: BASS, params: { sync:
 const acidCable = (id, ref, param, min, max) => ({ id, source: { kind: "note", channel: "bass", ref }, target: { kind: "instrument", channel: "bass", param }, min, max, curve: "linear", mode: "add", depth: 1, invert: false, smoothMs: 0, on: true });
 sounds.push({
   id: "bass-acid",
-  name: "Acid",
+  name: "Accent bass",
   module: BASS,
   params: { wave: 0, pulse_width: 0.5, sub: 0, sync: 0, cutoff: 300, reso: 0.85, env_amount: 2000, filter_decay: 0.3, fenv_attack: 0.0005, env_link: 0, attack: 0.003, decay: 0.4, sustain: 0.85, release: 0.03, hold: 0, slide_time: 0.06, drive: 0.25, level: -6 },
   connections: [acidCable("acid1", "accent", "env_amount", 0, 3000), acidCable("acid2", "accent", "filter_decay", 0.3, 0.12), acidCable("acid3", "accent", "level", -6, -4), acidCable("acid4", "accent_build", "cutoff", 300, 1500)],
-  tags: ["acid", "bass", "303", "slide", "accent"],
+  tags: ["bass", "303", "slide", "accent"],
   description: "A resonant saw bass with its own filter envelope and 60 ms slides. Accented notes open the filter further, decay faster and play louder, and a run of accents lifts the cutoff, as on a TB-303.",
 });
 
-// The Acid module takes accent and slide from the notes themselves (the engine hands it each note's accent flag and the slide), so these Sounds carry no cables.
-// Built from the audition base (packages/synth-dsp/auditions/a12): saw, cutoff 350, reso 0.7, env_mod 0.55, decay 0.4, accent 0.7, drive 0.15. NOT TUNED BY EAR YET.
-const ACID = { id: "acid", version: "0.1.0" };
-const acidBase = { wave: 0, cutoff: 350, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15 };
+// Acid 0.2.0 (the acid line synth for melodies and patterns: never a bass). The module takes accent and slide from the notes themselves (the engine hands it each
+// note's accent flag and the slide), so these Sounds carry no cables. Built from the audition base (packages/synth-dsp/auditions/a14): saw, cutoff 800, reso 0.7,
+// env_mod 0.5, decay 0.4, accent 0.7. `dist_type` and `level` are explicit in every Sound. NOT TUNED BY EAR YET.
+const ACID = { id: "acid", version: "0.2.0" };
+const acidBase = { wave: 0, cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.4, accent: 0.7, dist_type: 0, drive: 0, dist_tone: 0.5, level: -12 };
 const UNTUNED = " Not tuned by ear yet.";
 for (const a of [
-  { id: "acid-classic", name: "Classic saw", p: {}, tags: ["classic"], text: "The audition base: a saw, a resonant filter, a medium decay and a light drive." },
-  { id: "acid-hollow", name: "Hollow square", p: { wave: 1, cutoff: 500, reso: 0.55, env_mod: 0.45, decay: 0.5, accent: 0.6, drive: 0.1 }, tags: ["square", "hollow"], text: "The square wave through a gentler filter: hollow and woody." },
-  { id: "acid-screamer", name: "Screamer", p: { cutoff: 600, reso: 0.92, env_mod: 0.8, decay: 0.3, accent: 0.9, drive: 0.3 }, tags: ["screaming", "high reso"], text: "A high resonance, a wide sweep and a hard accent: it screams on the accents." },
-  { id: "acid-soft", name: "Soft and round", p: { cutoff: 220, reso: 0.3, env_mod: 0.25, decay: 0.9, accent: 0.3, drive: 0 }, tags: ["soft", "round"], text: "Low resonance, a small sweep and a longer decay: a round bass that sits under things." },
-  { id: "acid-driven", name: "Driven", p: { wave: 1, cutoff: 400, reso: 0.65, env_mod: 0.6, decay: 0.35, accent: 0.8, drive: 0.8 }, tags: ["driven", "dirty"], text: "The square pushed into drive after the filter: thick and dirty." },
-  { id: "acid-sweep", name: "Long sweep", p: { cutoff: 150, reso: 0.8, env_mod: 0.9, decay: 1.6, accent: 0.5, drive: 0.2 }, tags: ["sweep", "long"], text: "A closed filter that a long decay opens slowly after each note: for slow, wide lines." },
+  { id: "acid-classic", name: "Classic", p: {}, tags: ["classic"], text: "The audition base: a saw, a resonant filter, a medium decay, no distortion." },
+  { id: "acid-squelch", name: "Squelch", p: { cutoff: 600, reso: 0.9, env_mod: 0.8, decay: 0.25, accent: 0.8 }, tags: ["squelch", "high reso"], text: "A high resonance, a wide sweep and a short decay: the squelch." },
+  { id: "acid-hollow", name: "Hollow", p: { wave: 1, cutoff: 700, reso: 0.55, env_mod: 0.45, decay: 0.5, accent: 0.6 }, tags: ["square", "hollow"], text: "The square wave through a gentler filter: hollow and woody." },
+  { id: "acid-screamer", name: "Screamer", p: { cutoff: 700, reso: 0.9, env_mod: 0.7, decay: 0.3, accent: 0.9, dist_type: 2, drive: 0.7, dist_tone: 0.8 }, tags: ["screaming", "distortion"], text: "Distortion at 0.7 drive, a high resonance and a bright tone: it screams on the accents." },
+  { id: "acid-fuzz", name: "Fuzz line", p: { reso: 0.6, dist_type: 3, drive: 0.6 }, tags: ["fuzz", "dirty"], text: "The fuzz type on the saw: thick and dirty." },
+  { id: "acid-pluck", name: "Soft pluck", p: { cutoff: 900, reso: 0.25, env_mod: 0.35, decay: 0.25, accent: 0.4, fenv_sustain: 0, amp_release: 0.05 }, tags: ["soft", "pluck"], text: "Low resonance, no filter sustain, a short decay and a little amp release: a round pluck." },
+  { id: "acid-slowopen", name: "Slow open", p: { cutoff: 500, reso: 0.6, env_mod: 0.6, decay: 0.8, fenv_attack: 0.06, fenv_sustain: 0.5 }, tags: ["slow", "attack"], text: "A 60 ms filter attack and a filter sustain of 0.5: each note opens slowly and stays open." },
+  { id: "acid-tempo", name: "Tempo decay", p: { decay_sync: 3 }, tags: ["tempo-locked"], text: "The decay locked to three sixteenths of the song tempo." },
 ]) {
-  sounds.push({ id: a.id, name: a.name, module: ACID, params: { ...acidBase, ...a.p }, tags: ["acid", "bass", "303", ...a.tags, "untuned"], description: `${a.text}${UNTUNED}` });
+  sounds.push({ id: a.id, name: a.name, module: ACID, params: { ...acidBase, ...a.p }, tags: ["acid", "lead", "303", ...a.tags, "untuned"], description: `${a.text}${UNTUNED}` });
 }
 
 const KICK = { id: "kick", version: "0.2.0" };

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-pluck",
+  "name": "Soft pluck",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 900,
+    "reso": 0.25,
+    "env_mod": 0.35,
+    "decay": 0.25,
+    "accent": 0.4,
+    "dist_type": 0,
+    "drive": 0,
+    "dist_tone": 0.5,
+    "level": -12,
+    "fenv_sustain": 0,
+    "amp_release": 0.05
+  },
+  "tags": [
+    "acid",
+    "lead",
+    "303",
+    "soft",
+    "pluck",
+    "untuned"
+  ],
+  "description": "Low resonance, no filter sustain, a short decay and a little amp release: a round pluck. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

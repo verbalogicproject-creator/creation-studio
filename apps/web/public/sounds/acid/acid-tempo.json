@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-tempo",
+  "name": "Tempo decay",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 800,
+    "reso": 0.7,
+    "env_mod": 0.5,
+    "decay": 0.4,
+    "accent": 0.7,
+    "dist_type": 0,
+    "drive": 0,
+    "dist_tone": 0.5,
+    "level": -12,
+    "decay_sync": 3
+  },
+  "tags": [
+    "acid",
+    "lead",
+    "303",
+    "tempo-locked",
+    "untuned"
+  ],
+  "description": "The decay locked to three sixteenths of the song tempo. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

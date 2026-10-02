@@ -329,7 +329,7 @@ describe("the Pattern and Stamp sheets", () => {
   it("Pattern: the 303 feel switch shows its state and carries one line of help", () => {
     const off = html(<PatternContent {...base} />);
     expect(tagOf(off, "roll.feel303")).toContain('aria-pressed="false"');
-    expect(off).toMatch(/data-ctl="roll.feel303.help"[^>]*>A drawn note is half a step long/);
+    expect(off).toMatch(/data-ctl="roll.feel303.help"[^>]*>A drawn note is 58 % of a step long/);
     expect(tagOf(html(<PatternContent {...base} feel />), "roll.feel303")).toContain('aria-pressed="true"');
   });
   it("Stamp: Off, Chord and Arp, the chord qualities, inversion, arp order, rate and steps", () => {
