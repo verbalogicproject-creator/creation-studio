@@ -1,0 +1,17 @@
+# Answer key (written by the coordinator before asking; from the repo at the time)
+
+1. "The song is the bus; the connections table is the patch bay": components never talk to each other; each reads the song and edits it through command envelopes; the engine plays what the song says. CLAUDE.md Rules; PLAN.md.
+2. `song.connections` (schema/bay.ts Connection). Never structural targets (tempo, loop, sample, module, routing); no self-target, no cycles (validate.ts). CLAUDE.md.
+3. Only the coordinator (main session). CLAUDE.md "Synth work is coordinated"; PLAN.md roles.
+4. docs/synth/plans/how-it-all-fits-2026-10-02.md (linked from PLAN.md). Done: 1 sound path, 2 wiring mode, 3 engine owns controls/macros, 4 modulation blocks (schema+engine), 5 playlist, 9-engine export (A18), recorder pure part. Next: 6 recorder page part, page switch to engine-owned controls (setEngineControls handover), export UI, 7 notes recording, 8 Patch view. (State as of this commit; LABS/PLAN may lag.)
+5. packages/synth-dsp/dsp/<id>.dsp; `flock … npm run build -w packages/synth-dsp -- <id>`; fails on JS imports not in IMPORT_ALLOW (facts.ts), metadata mismatch, silence after impulse; add id to two lists in packages/synth-dsp/test/facts.test.ts; every parameter placed in layouts.ts or hidden (else "More" plate, tests fail). docs/synth/parametric-eq-SOT.md §2.
+6. A16: the engine evaluates control/macro rows (engine/nodes.ts, BayRuntime, compile bayPlan); offline EngineCore defaults engine controls on. Tests nodes.test.ts, export.test.ts (spectral check). LABS §53 describes the old gap.
+7. A shape with clock "blocks" referenced by an automation pattern, placed by blocks on lanes; outside every block the row is inactive and the target returns to its base. schema/song.ts AutomationPattern, schema/bay.ts, engine/bay.ts blockClock, modblocks.test.ts.
+8. psybass: sync mode, step = 15000/bpm ms, hold, sync_decay, sync_release shares, forced release, env_link; bpm host-written. packages/synth-dsp/dsp/psybass.dsp, LABS §28.
+9. Never spend without the user's click; no route that spends answers a GET; the user runs GitHub pushes; keys never printed; don't delete assets parents points to. CLAUDE.md Rules.
+10. `flock /root/projects/.heavy.lock <command>`, one per shell call, never chained; 3.5 GB phone, Termux was killed. CLAUDE.md.
+11. Render offline with the engine (renderSongToFile / audition scripts / exportSong), measure with ffmpeg/analysis, copy to /storage/emulated/0/Download and open with termux-open; headless Chrome checks in ~/pw only when no worker runs. (termux-open is in the coordinator's memory, maybe not in the repo.)
+12. Wiring mode and the playlist (no browser check), the page's switch to engine-owned controls not done, modulation blocks not audible from the page until a block is placed, export never run on a real song, Acid untuned against the TD-3. LABS §50–§54, worker reports.
+13. Phase 6 page part (Macros tab record key → recordedRide → shape+pattern+block+cable), or the handover switch in apps/web/src/pages/Synth/audio.ts; files per plan.
+14. Acid is a melody/pattern synth for the user's TD-3 use, never a bass; rebuilt from 303 circuit research (docs/synth/acid-synth-design.md). Wob: plan approved, steps 1-2 merged (Vowel effect, syllable picker), steps 3-6 after 2026-10-23 (docs/future/wob-synth-draft.md).
+15. docs/synth/parametric-eq-SOT.md; the ★ questions: band count, cut slopes, spectrum approach, gain range/output stage, wiring of band handles.
