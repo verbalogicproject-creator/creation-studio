@@ -10,6 +10,7 @@ Guidance for Claude Code in this repository.
 
 | File | Read it when |
 |---|---|
+| `HANDOFF.md` | **Where the work stands now**: phase table, next steps, what is unverified, decisions to respect. Read it right after this file |
 | `index.md` | Entry point for outside reviewers: vision, status, constraints, decisions, file map, review brief |
 | `README.md` | Setup, commands, CLI/MCP usage, presets |
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
