@@ -3,31 +3,25 @@
 // notice in the module's licence record and at the ladder below). No code from JC303 (GPL) or a1k0n/303 (no licence) was read or used.
 //
 //   oscillator  saw / square toggle (`wave`). The saw is the anti-aliased saw of psybass (os.sawtooth, written out with sq()). The
-//               square is SHAPED FROM THE SAW, as in the original: a comparator with a threshold th and a soft edge acts on the saw,
-//               so it is not a perfect 50 % square, and th rises with pitch (the duty cycle falls from 0.5 at 55 Hz to about 0.37 at
-//               440 Hz, the way the original's square narrows up the keyboard). Its mean (-th) is added back.
-//   (A14, step 1: the filter below is rebuilt after the TB-303 circuit research, with Open303's TB_303 form, MIT, see the licence record.)
-//   filter      (the original first version, kept for the record:) a four-stage low-pass ladder with coupling between neighbouring stages (the diode ladder's character: a gentle knee,
-//               about 20 dB/oct between cutoff x2 and x4, towards 24 dB/oct above), solved with the zero-delay-feedback method
-//               (trapezoidal integrators, the tridiagonal system solved in closed form each sample, so the resonance stays in tune
-//               at any cutoff) and a saturating feedback path. Not the Faust library's ve.diodeLadder: that one saturates its input
-//               with a cubic that costs a powf call per sample and its feedback is linear.
-//   envelopes   one decay envelope on the filter (3 ms attack, exponential decay `decay`), swept by `env_mod`; the amplifier is
-//               3 ms attack, a 1.23 s exponential decay cut by the gate (release 1 ms, 50 ms on an accent), the filter envelope leaking
-//               into the loudness (0.45), and a 200 Hz 2-pole de-click (step 4). Velocity does not change loudness.
-//   accent      the engine sends an accented note at velocity 127 (gain 1.0): `gain` >= 0.99 means accent. Unaccented notes are sent at
-//               their velocity (about 0.8 at most) and that never changes the loudness. On an accented note, by the `accent` knob:
-//               louder (up to +4 dB), more filter envelope (up to x2), the filter decay forced to its minimum (0.2 s), and the
-//               ACCENT BUILD-UP: a value that jumps toward 1 by half of the way on each accented note-on and falls back with a 200 ms
-//               time constant, so consecutive accents push the cutoff higher (up to +1.5 octaves) each time. Same model as the patch
-//               bay's `accent_build` source (engine/bay.ts), so a cable and the knob agree.
-//   slide       the engine's slide (a note that arrives while the gate is up changes `freq` with no new gate edge): the pitch glides
-//               with a fixed RC in Hz, time constant 20 ms (95 % of the interval after 60 ms), whatever the interval; the filter
-//               envelope and the amplitude do not restart.
-//   distortion  after the filter and the amp: types overdrive / DS-1-like distortion / fuzz, drive and tone (step 6); drive 0 is an exact bypass.
+//               square is SHAPED FROM THE SAW, as in the original: a comparator with a soft edge acts on the saw, so it is not a perfect
+//               square; the threshold follows pitch, the duty falling from about 71 % at 55 Hz to about 45 % at 880 Hz (step 5).
+//   filter      Open303's TB_303 form (step 1): four coupled stages, a 150 Hz high-pass and a cubic shaper in the feedback only,
+//               solved with zero delay (trapezoidal, tridiagonal solve), so the resonance stays in tune at any cutoff. `cutoff` is where
+//               the resonance sits (300 to 2400 Hz); 44 Hz and 24 Hz high-passes sit before and after it.
+//   envelopes   the filter envelope: about 3 ms attack and an exponential decay `decay` (200 ms on an accent), swept by `env_mod` with the
+//               biased mapping of step 2. The amp: 3 ms attack, a 1.23 s decay cut by the gate (release 1 ms, 50 ms on an accent), the filter
+//               envelope leaking into the loudness (0.45), a 200 Hz 2-pole de-click (step 4). Velocity does not change loudness.
+//               Step 7 adds filter and amp attack, sustain and release and `decay_sync` (all off at 0, then the classic sound exactly).
+//   accent      the engine sends an accented note at velocity 127 (gain 1.0): `gain` >= 0.99 means accent. By the `accent` knob: more
+//               filter envelope, the decay forced short, a bigger amp share of the filter envelope, and the accent circuit's diode-charged
+//               smoother (its resistor follows the resonance), which does not reset between notes, so consecutive accents climb (step 3).
+//   slide       a note that arrives while the gate is up changes `freq` with no new gate edge: the pitch glides with an RC in Hz, time
+//               constant `slide_time` (default 20 ms, between Open303's 12 ms and the circuit's 22 ms); envelopes do not restart.
+//   distortion  after the filter and the amp: off / overdrive / DS-1-like distortion / fuzz (`dist_type`), `drive` (0 is an exact
+//               bypass) and `dist_tone` (step 6); the hard clips run 2x oversampled.
 //
-// Quick list for a panel (Worker B): cutoff, reso, env_mod, decay, accent, drive. Plates: Osc (wave), Filter (cutoff, reso), Envelope
-// (env_mod, decay), Accent and Slide (accent), Drive (drive), Output (tune, level). freq, gain and gate are the voice inputs (the engine writes them).
+// Plates: Osc (wave), Filter (cutoff, reso), Envelope (env_mod, decay, step 7 shapes), Accent and Slide (accent, slide_time),
+// Drive (dist_type, drive, dist_tone), Output (tune, level). freq, gain and gate are the voice inputs (the engine writes them).
 // No per-sample JavaScript math: every exp, pow and tan is computed once per block from the sliders, or is a polynomial.
 declare name "Acid";
 declare version "0.2.0";
@@ -94,12 +88,26 @@ accSmooth = loop ~ _ with { loop(y) = select2(accIn > y, y * accDischarge, y + (
 
 // ---------- the filter envelope ----------
 since = loop ~ _ with { loop(y) = select2(snap, min(1e7, y + 1), 0); };
-decayRaw = hslider("decay[unit:s][scale:log][plate:Envelope][label:Decay]", 0.5, 0.2, 2, 0.01);
+// The shape controls beyond the original (A14 step 7): every one of them is OFF at its default (0), and then the signal path is exactly the
+// classic one of steps 1 to 5 (selects and neutral elements only: x + 0, x * 1). 0 means "the original's way" for the times.
+fenvAttack = hslider("fenv_attack[unit:s][plate:Envelope][label:Filter_attack]", 0, 0, 0.5, 0.001); // 0 = the classic 3 ms
+fenvSustain = hslider("fenv_sustain[plate:Envelope][label:Filter_sustain]", 0, 0, 1, 0.01); // the level the decay settles to (0 = it dies away)
+fenvRelease = hslider("fenv_release[unit:s][plate:Envelope][label:Filter_release]", 0, 0, 2, 0.01); // 0 = none: the envelope just goes on decaying
+ampAttack = hslider("amp_attack[unit:s][plate:Envelope][label:Amp_attack]", 0, 0, 0.5, 0.001); // 0 = the classic 3 ms
+ampSustain = hslider("amp_sustain[plate:Envelope][label:Amp_sustain]", 0, 0, 1, 0.01); // the level the long decay settles to (0 = it dies away)
+ampRelease = hslider("amp_release[unit:s][plate:Envelope][label:Amp_release]", 0, 0, 2, 0.01); // 0 = the classic 1 ms (50 ms on an accent)
+decaySync = hslider("decay_sync[plate:Envelope][label:Decay_sync]", 0, 0, 16, 0.25); // 0 = free (the Decay knob); else the decay is this many 1/16 notes
+bpm = hslider("bpm[unit:BPM][hidden:1][plate:Envelope]", 145, 20, 400, 0.01); // written by the host from the song's tempo
+decayKnob = hslider("decay[unit:s][scale:log][plate:Envelope][label:Decay]", 0.5, 0.2, 2, 0.01);
+decayRaw = select2(decaySync > 0, decayKnob, max(0.05, decaySync * 15 / bpm));
 DECAY_MIN = 0.2;
 decayEff = select2(isAccent, decayRaw, min(decayRaw, DECAY_MIN)); // an accented note always gets the shortest decay (the knob scales the rest)
 dpole = exp(-1 / (decayEff * ma.SR));
 dcy = loop ~ _ with { loop(y) = select2(snap, y * dpole, 1); };
-fenv = dcy * min(1, since / (0.003 * ma.SR));
+fatk = select2(fenvAttack > 0, 0.003, fenvAttack);
+frelPole = select2(fenvRelease > 0, 1, exp(-1 / (max(0.001, fenvRelease) * ma.SR)));
+frel = loop ~ _ with { loop(y) = select2(gate, y * frelPole, 1); };
+fenv = (fenvSustain + (1 - fenvSustain) * dcy) * min(1, since / (fatk * ma.SR)) * frel;
 
 // 2^x for x in [0, 8) without a powf: exp(z), z = x ln2 / 8, by a degree-6 series (error 2e-5), squared three times.
 exp2p(x) = sq(sq(sq(e))) with { z = x * 0.0866433976; e = 1 + z * (1 + z * (0.5 + z * (0.16666667 + z * (0.041666667 + z * (0.008333333 + z * 0.001388889))))); };
@@ -246,20 +254,20 @@ dist(x) = x + wetMix * (select2(distType > 2.5, select2(distType > 1.5, od(x), d
 // (time constants). On top of it the MAIN envelope (the filter's) leaks into the loudness on every note, 0.45 of it, plus the accent's share
 // (ACC_AMP x the knob, from step 3), only while the gate is up. The sum goes through a 2-pole low-pass at 200 Hz (the "de-click"): the 1 ms
 // release would click without it. A new note (the gate edge) restarts the decay; a slid note holds the gate and restarts nothing.
-ATK = 0.003;
+ATK = select2(ampAttack > 0, 0.003, ampAttack);
 AMP_DECAY = 1.23; // s, time constant
 REL_NORMAL = 0.001;
 REL_ACCENT = 0.050;
 LEAK = 0.45;
 ACC_AMP = 2.0; // Open303 uses 4; halved here: at knob 1 the accent is about 9.5 dB louder at its start (tuned by ear later)
 DECLICK_HZ = 200.0;
-relTau = select2(isAccent, REL_NORMAL, REL_ACCENT);
+relTau = select2(ampRelease > 0, select2(isAccent, REL_NORMAL, REL_ACCENT), ampRelease);
 relPole = exp(-1 / (relTau * ma.SR));
 // the gate envelope: rises over ATK while the gate is up, falls by the release pole when it is not
 gEnv = loop ~ _ with { loop(y) = select2(gate, y * relPole, min(1, y + 1 / (ATK * ma.SR))); };
 dropPole = exp(-1 / (AMP_DECAY * ma.SR));
 droop = loop ~ _ with { loop(y) = select2(snap, y * dropPole, 1); };
-ampRaw = gEnv * (droop + (LEAK + ACC_AMP * accentAmt * isAccent) * fenv);
+ampRaw = gEnv * (ampSustain + (1 - ampSustain) * droop + (LEAK + ACC_AMP * accentAmt * isAccent) * fenv);
 // The 2-pole de-click: a TPT state-variable low-pass (Butterworth damping), the coefficient from a constant.
 declick = ((core ~ (_, _)) : (!, !, _))
 with {

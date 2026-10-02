@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 788,
+    "size": 824,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -92,10 +92,10 @@
                 {
                     "type": "hslider",
                     "label": "accent",
-                    "varname": "fHslider4",
+                    "varname": "fHslider9",
                     "shortname": "accent",
                     "address": "/Acid/accent",
-                    "index": 104,
+                    "index": 128,
                     "meta": [
                         {
                             "label": "Accent"
@@ -107,6 +107,95 @@
                     "init": 0.5,
                     "min": 0,
                     "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "amp_attack",
+                    "varname": "fHslider16",
+                    "shortname": "amp_attack",
+                    "address": "/Acid/amp_attack",
+                    "index": 404,
+                    "meta": [
+                        {
+                            "label": "Amp_attack"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 0.5,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "amp_release",
+                    "varname": "fHslider15",
+                    "shortname": "amp_release",
+                    "address": "/Acid/amp_release",
+                    "index": 400,
+                    "meta": [
+                        {
+                            "label": "Amp_release"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "amp_sustain",
+                    "varname": "fHslider17",
+                    "shortname": "amp_sustain",
+                    "address": "/Acid/amp_sustain",
+                    "index": 416,
+                    "meta": [
+                        {
+                            "label": "Amp_sustain"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "bpm",
+                    "varname": "fHslider6",
+                    "shortname": "bpm",
+                    "address": "/Acid/bpm",
+                    "index": 84,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "BPM"
+                        }
+                    ],
+                    "init": 145,
+                    "min": 20,
+                    "max": 400,
                     "step": 0.01
                 },
                 {
@@ -138,10 +227,10 @@
                 {
                     "type": "hslider",
                     "label": "decay",
-                    "varname": "fHslider3",
+                    "varname": "fHslider5",
                     "shortname": "decay",
                     "address": "/Acid/decay",
-                    "index": 72,
+                    "index": 80,
                     "meta": [
                         {
                             "label": "Decay"
@@ -163,11 +252,31 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "decay_sync",
+                    "varname": "fHslider4",
+                    "shortname": "decay_sync",
+                    "address": "/Acid/decay_sync",
+                    "index": 76,
+                    "meta": [
+                        {
+                            "label": "Decay_sync"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 16,
+                    "step": 0.25
+                },
+                {
+                    "type": "hslider",
                     "label": "dist_tone",
-                    "varname": "fHslider12",
+                    "varname": "fHslider20",
                     "shortname": "dist_tone",
                     "address": "/Acid/dist_tone",
-                    "index": 528,
+                    "index": 564,
                     "meta": [
                         {
                             "label": "Tone"
@@ -184,10 +293,10 @@
                 {
                     "type": "hslider",
                     "label": "dist_type",
-                    "varname": "fHslider10",
+                    "varname": "fHslider18",
                     "shortname": "dist_type",
                     "address": "/Acid/dist_type",
-                    "index": 472,
+                    "index": 508,
                     "meta": [
                         {
                             "label": "Type"
@@ -204,10 +313,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider11",
+                    "varname": "fHslider19",
                     "shortname": "drive",
                     "address": "/Acid/drive",
-                    "index": 476,
+                    "index": 512,
                     "meta": [
                         {
                             "label": "Drive"
@@ -243,11 +352,77 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "fenv_attack",
+                    "varname": "fHslider7",
+                    "shortname": "fenv_attack",
+                    "address": "/Acid/fenv_attack",
+                    "index": 96,
+                    "meta": [
+                        {
+                            "label": "Filter_attack"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 0.5,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_release",
+                    "varname": "fHslider8",
+                    "shortname": "fenv_release",
+                    "address": "/Acid/fenv_release",
+                    "index": 108,
+                    "meta": [
+                        {
+                            "label": "Filter_release"
+                        },
+                        {
+                            "plate": "Envelope"
+                        },
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_sustain",
+                    "varname": "fHslider2",
+                    "shortname": "fenv_sustain",
+                    "address": "/Acid/fenv_sustain",
+                    "index": 64,
+                    "meta": [
+                        {
+                            "label": "Filter_sustain"
+                        },
+                        {
+                            "plate": "Envelope"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
                     "label": "freq",
-                    "varname": "fHslider6",
+                    "varname": "fHslider11",
                     "shortname": "freq",
                     "address": "/Acid/freq",
-                    "index": 140,
+                    "index": 164,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -256,10 +431,10 @@
                 {
                     "type": "hslider",
                     "label": "gain",
-                    "varname": "fHslider2",
+                    "varname": "fHslider3",
                     "shortname": "gain",
                     "address": "/Acid/gain",
-                    "index": 68,
+                    "index": 72,
                     "init": 1,
                     "min": 0,
                     "max": 1,
@@ -276,10 +451,10 @@
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider13",
+                    "varname": "fHslider21",
                     "shortname": "level",
                     "address": "/Acid/level",
-                    "index": 776,
+                    "index": 812,
                     "meta": [
                         {
                             "label": "Level"
@@ -299,10 +474,10 @@
                 {
                     "type": "hslider",
                     "label": "reso",
-                    "varname": "fHslider5",
+                    "varname": "fHslider10",
                     "shortname": "reso",
                     "address": "/Acid/reso",
-                    "index": 120,
+                    "index": 144,
                     "meta": [
                         {
                             "label": "Resonance"
@@ -319,10 +494,10 @@
                 {
                     "type": "hslider",
                     "label": "slide_time",
-                    "varname": "fHslider7",
+                    "varname": "fHslider12",
                     "shortname": "slide_time",
                     "address": "/Acid/slide_time",
-                    "index": 144,
+                    "index": 168,
                     "meta": [
                         {
                             "label": "Slide"
@@ -342,10 +517,10 @@
                 {
                     "type": "hslider",
                     "label": "tune",
-                    "varname": "fHslider8",
+                    "varname": "fHslider13",
                     "shortname": "tune",
                     "address": "/Acid/tune",
-                    "index": 156,
+                    "index": 180,
                     "meta": [
                         {
                             "label": "Tune"
@@ -365,10 +540,10 @@
                 {
                     "type": "hslider",
                     "label": "wave",
-                    "varname": "fHslider9",
+                    "varname": "fHslider14",
                     "shortname": "wave",
                     "address": "/Acid/wave",
-                    "index": 184,
+                    "index": 208,
                     "meta": [
                         {
                             "label": "Saw_Square"

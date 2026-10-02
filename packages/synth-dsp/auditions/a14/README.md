@@ -87,3 +87,20 @@ What changed: the drive is now a distortion with **three types**, after the filt
 | `distortion-70-reso-full.wav` | Resonance 1 with the distortion: the scream |
 
 Listen for: which character is the acid distortion for you (the TD-3's own is DS-1 based); whether the bass thins out (it should, a little, with the distortion type); whether the fuzz is too rough (it keeps some aliasing: about -30 dB off the harmonics); the level staying about even as you add drive.
+
+## Step 7: the extra envelope shapes (beyond the original)
+
+What changed: the controls the original does not have: **filter attack, sustain and release**, **amp attack, sustain and release**, and the **decay as a share of a 1/16 note** (follows the song's tempo). All are off at their defaults, and then the sound is exactly the classic one (`main.wav` here is the step 6 path with the clean setting; a test pins that the line's golden did not move). Each file switches one on; the riff is the same, level-matched to step 6's clean file.
+
+| File | What it is |
+|---|---|
+| `main.wav` | Classic (all the new controls at 0) |
+| `filter-attack-60ms.wav` | The filter opens over 60 ms instead of 3 ms |
+| `filter-sustain-half.wav` | The filter settles at half open instead of closing all the way |
+| `filter-release-300ms.wav` | After the gate falls the filter closes over 300 ms |
+| `amp-attack-40ms.wav` | A 40 ms fade-in on every note |
+| `amp-sustain-half.wav` | The long decay settles at half level |
+| `amp-release-150ms.wav` | A 150 ms tail after the gate (normal notes) |
+| `decay-sync-3-sixteenths.wav` | The decay is 3 sixteenths long at 145 BPM (0.31 s) |
+
+Listen for: whether any of these gives the "psychedelic" shaping you want without losing the acid character; which of them you would put on the main panel.

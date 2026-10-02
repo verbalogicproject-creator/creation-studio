@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 1
   },
-  "sourceHash": "8ecff2314abe1760",
+  "sourceHash": "65167888c3f67b45",
   "imports": [
     "_expf",
     "_logf",
@@ -38,10 +38,69 @@
       "default": 0.5,
       "step": 0.01,
       "curve": "lin",
-      "index": 104,
+      "index": 128,
       "label": "Accent",
       "plate": "Accent_and_Slide",
       "taper": "lin"
+    },
+    {
+      "address": "/Acid/amp_attack",
+      "name": "amp_attack",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.5,
+      "default": 0,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 404,
+      "label": "Amp attack",
+      "plate": "Envelope",
+      "taper": "lin"
+    },
+    {
+      "address": "/Acid/amp_release",
+      "name": "amp_release",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "step": 0.01,
+      "unit": "s",
+      "curve": "lin",
+      "index": 400,
+      "label": "Amp release",
+      "plate": "Envelope",
+      "taper": "lin"
+    },
+    {
+      "address": "/Acid/amp_sustain",
+      "name": "amp_sustain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 416,
+      "label": "Amp sustain",
+      "plate": "Envelope",
+      "taper": "lin"
+    },
+    {
+      "address": "/Acid/bpm",
+      "name": "bpm",
+      "type": "hslider",
+      "min": 20,
+      "max": 400,
+      "default": 145,
+      "step": 0.01,
+      "unit": "BPM",
+      "curve": "lin",
+      "index": 84,
+      "plate": "Envelope",
+      "taper": "lin",
+      "hidden": true
     },
     {
       "address": "/Acid/cutoff",
@@ -68,10 +127,24 @@
       "step": 0.01,
       "unit": "s",
       "curve": "log",
-      "index": 72,
+      "index": 80,
       "label": "Decay",
       "plate": "Envelope",
       "taper": "log"
+    },
+    {
+      "address": "/Acid/decay_sync",
+      "name": "decay_sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 16,
+      "default": 0,
+      "step": 0.25,
+      "curve": "lin",
+      "index": 76,
+      "label": "Decay sync",
+      "plate": "Envelope",
+      "taper": "lin"
     },
     {
       "address": "/Acid/dist_tone",
@@ -82,7 +155,7 @@
       "default": 0.5,
       "step": 0.01,
       "curve": "lin",
-      "index": 528,
+      "index": 564,
       "label": "Tone",
       "plate": "Drive",
       "taper": "lin"
@@ -96,7 +169,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 472,
+      "index": 508,
       "label": "Type",
       "plate": "Drive",
       "taper": "lin"
@@ -110,7 +183,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 476,
+      "index": 512,
       "label": "Drive",
       "plate": "Drive",
       "taper": "lin"
@@ -130,6 +203,50 @@
       "taper": "lin"
     },
     {
+      "address": "/Acid/fenv_attack",
+      "name": "fenv_attack",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.5,
+      "default": 0,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 96,
+      "label": "Filter attack",
+      "plate": "Envelope",
+      "taper": "lin"
+    },
+    {
+      "address": "/Acid/fenv_release",
+      "name": "fenv_release",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "step": 0.01,
+      "unit": "s",
+      "curve": "lin",
+      "index": 108,
+      "label": "Filter release",
+      "plate": "Envelope",
+      "taper": "lin"
+    },
+    {
+      "address": "/Acid/fenv_sustain",
+      "name": "fenv_sustain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 64,
+      "label": "Filter sustain",
+      "plate": "Envelope",
+      "taper": "lin"
+    },
+    {
       "address": "/Acid/freq",
       "name": "freq",
       "type": "hslider",
@@ -138,7 +255,7 @@
       "default": 55,
       "step": 0.01,
       "curve": "lin",
-      "index": 140
+      "index": 164
     },
     {
       "address": "/Acid/gain",
@@ -149,7 +266,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 68
+      "index": 72
     },
     {
       "address": "/Acid/gate",
@@ -172,7 +289,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 776,
+      "index": 812,
       "label": "Level",
       "plate": "Output",
       "taper": "db"
@@ -186,7 +303,7 @@
       "default": 0.6,
       "step": 0.01,
       "curve": "lin",
-      "index": 120,
+      "index": 144,
       "label": "Resonance",
       "plate": "Filter",
       "taper": "lin"
@@ -201,7 +318,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 144,
+      "index": 168,
       "label": "Slide",
       "plate": "Accent_and_Slide",
       "taper": "lin"
@@ -216,7 +333,7 @@
       "step": 0.01,
       "unit": "st",
       "curve": "lin",
-      "index": 156,
+      "index": 180,
       "label": "Tune",
       "plate": "Output",
       "taper": "lin"
@@ -230,7 +347,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 184,
+      "index": 208,
       "label": "Saw Square",
       "plate": "Osc",
       "taper": "lin"
@@ -394,14 +511,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 2.328,
+    "percentOfCore": 2.301,
     "per": "voice",
     "runs": [
-      2.328,
-      2.282,
-      2.345,
-      2.373,
-      2.287
+      2.407,
+      2.322,
+      2.301,
+      2.278,
+      2.298
     ],
     "seconds": 20,
     "sampleRate": 48000,

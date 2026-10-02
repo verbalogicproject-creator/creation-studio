@@ -15,7 +15,7 @@ import type { Compiled } from "./compile.ts";
 const SWING_MARGIN_BEATS = 0.5;
 
 /** Module types (effects and instruments) that take the song's tempo in a `bpm` parameter: the delay's note values, the Psy Bass envelope's 1/16 step. */
-export const TEMPO_SYNCED = new Set(["delay", "psybass", "samplesynth", "litesynth"]);
+export const TEMPO_SYNCED = new Set(["delay", "psybass", "samplesynth", "litesynth", "acid"]);
 
 /** A slid note glides from the previous one only if that one ended no more than this long before it began (a 16th). */
 export const SLIDE_MAX_GAP_BEATS = 0.25;

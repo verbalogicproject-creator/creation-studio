@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { fft } from "../../analysis/src/dsp.ts";
 import { compileSong, EngineCore, psyPattern, Song, songEvents, type EngineEvent, type Program } from "../src/index.ts";
-import { loadModules } from "../src/node/index.ts";
+import { installedModules, loadModules } from "../src/node/index.ts";
 
 const SR = 48000;
 const midiHz = (n: number) => 440 * 2 ** ((n - 69) / 12);
@@ -310,10 +310,42 @@ describe("distortion with types (A14 step 6)", () => {
   });
 });
 
+describe("the extra envelope shapes (A14 step 7)", () => {
+  const p = { ...CLEAN, cutoff: 1200, decay: 0.3, reso: 0.3, accent: 0.5 };
+  const one = (extra: Record<string, number>, frames = SR * 3, events: EngineEvent[] = [on(0, 45, 100)]) => render(events, frames, { ...p, ...extra });
+  it("at their defaults (0) the path is the classic one: explicit zeros change nothing, and the golden of the line (acid-2bars) did not move when they were added", () => {
+    const zeros = { fenv_attack: 0, fenv_sustain: 0, fenv_release: 0, amp_attack: 0, amp_sustain: 0, amp_release: 0, decay_sync: 0 };
+    expect(hash(one(zeros))).toBe(hash(one({})));
+  });
+  it("filter attack opens the filter slowly; filter sustain keeps it open; filter release closes it after the gate falls", () => {
+    expect(rms(one({ fenv_attack: 0.15 }), 100, 1500)).toBeLessThan(0.8 * rms(one({}), 100, 1500));
+    expect(rms(one({ fenv_sustain: 1 }), SR, SR + 4000)).toBeGreaterThan(1.3 * rms(one({}), SR, SR + 4000));
+    const ev = [on(0, 45, 100), off(6000, 45)];
+    expect(rms(one({ fenv_release: 0.6 }, SR, ev), 6000 + 3000, 6000 + 7000)).toBeLessThan(rms(one({}, SR, ev), 6000 + 3000, 6000 + 7000) + 1e-9);
+  });
+  it("amp attack fades the note in; amp sustain holds the level; amp release lengthens the tail", () => {
+    expect(rms(one({ amp_attack: 0.2 }), 100, 1500)).toBeLessThan(0.5 * rms(one({}), 100, 1500));
+    expect(rms(one({ amp_sustain: 1 }), 2 * SR, 2 * SR + 4000)).toBeGreaterThan(1.8 * rms(one({}), 2 * SR, 2 * SR + 4000));
+    const ev = [on(0, 45, 100), off(12000, 45)];
+    expect(rms(one({ amp_release: 0.3 }, 30000, ev), 12000 + 1500, 12000 + 4000)).toBeGreaterThan(5 * rms(one({}, 30000, ev), 12000 + 1500, 12000 + 4000));
+  });
+  it("decay_sync sets the decay to a number of 1/16 notes of the song's tempo: 4 sixteenths at 145 BPM sounds as a decay of 0.4138 s", () => {
+    const synced = one({ decay_sync: 4, bpm: 145 }), free = one({ decay: 4 * 15 / 145 });
+    expect(Math.abs(db(rms(synced, 8000, 16000) / rms(free, 8000, 16000)))).toBeLessThan(0.2);
+    const slower = one({ decay_sync: 4, bpm: 100 });
+    expect(rms(slower, 12000, 20000)).toBeGreaterThan(rms(synced, 12000, 20000)); // a slower tempo: a longer decay
+  });
+  it("the song sends the tempo to an acid unit (it is a tempo-synced module)", () => {
+    const sg = Song.parse({ schemaVersion: 1, id: "t", title: "T", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 120 }], channels: [{ id: "a", name: "A", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "acid", version: "0.2.0" } }] } }], patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: { a: [{ id: "n", pitch: 45, start: 0, duration: 1 }] } }], lanes: [{ id: "L", blocks: [{ id: "b", pattern: "p", start: 0, length: 4 }] }] });
+    const ev = songEvents(sg, compileSong(sg, installedModules()), 0, 1, SR).filter((e) => e.param === "bpm");
+    expect(ev.map((e) => [e.key, e.value])).toEqual([["a/inst", 120]]);
+  });
+});
+
 describe("moving a control during a note does not step", () => {
   const WINDOW = 64, LIMIT = 2.5, AT = 20480; // a block start
   const base = { env_mod: 0, reso: 0.4, accent: 0.3, drive: 0, cutoff: 150, wave: 0, level: -6, decay: 1 };
-  const steps: [string, number][] = [["cutoff", 600], ["reso", 0.9], ["env_mod", 0.8], ["decay", 0.3], ["accent", 1], ["drive", 1], ["tune", 7], ["level", -20], ["dist_tone", 1], ["slide_time", 0.08]];
+  const steps: [string, number][] = [["cutoff", 600], ["reso", 0.9], ["env_mod", 0.8], ["decay", 0.3], ["accent", 1], ["drive", 1], ["tune", 7], ["level", -20], ["dist_tone", 1], ["slide_time", 0.08], ["fenv_sustain", 0.8], ["amp_sustain", 0.8]];
   for (const [param, to] of steps) {
     it(`${param}`, () => {
       const ev = [on(0, 33, 100)];
@@ -376,5 +408,4 @@ describe("a line, a golden, determinism and a song", () => {
   });
 });
 
-import { installedModules } from "../src/node/index.ts";
 const loadInfos = () => installedModules();

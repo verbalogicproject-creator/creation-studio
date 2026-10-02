@@ -117,6 +117,18 @@ const sets: Record<string, () => void> = {
     add("distortion-70-bright.wav", { ...base, dist_type: 2, drive: 0.7, dist_tone: 1 });
     add("distortion-70-reso-full.wav", { ...base, dist_type: 2, drive: 0.7, reso: 1 });
   },
+  // Step 7: the extra envelope shapes (off by default: main.wav is exactly step 6's path with the clean setting).
+  "7": () => {
+    const base = { cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.6, accent: 0.7, wave: 0, level: -12, dist_type: 0, drive: 0 };
+    add("main.wav", base);
+    add("filter-attack-60ms.wav", { ...base, fenv_attack: 0.06 });
+    add("filter-sustain-half.wav", { ...base, fenv_sustain: 0.5 });
+    add("filter-release-300ms.wav", { ...base, fenv_release: 0.3 });
+    add("amp-attack-40ms.wav", { ...base, amp_attack: 0.04 });
+    add("amp-sustain-half.wav", { ...base, amp_sustain: 0.5 });
+    add("amp-release-150ms.wav", { ...base, amp_release: 0.15 });
+    add("decay-sync-3-sixteenths.wav", { ...base, decay_sync: 3 });
+  },
   "1": () => {
     const base = { cutoff: 700, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -10 }; // the filter is louder than the first version: level -10 puts the set at about the old loudness
     add("main.wav", base);
