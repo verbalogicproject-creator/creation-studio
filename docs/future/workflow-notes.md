@@ -88,3 +88,14 @@ Three things a language would give that prose cannot:
 
 The user wrote a loop as text (`k121 k111 k121 k134`, with rides described in words) and the coordinator rendered it as written (insight T18). The user's reading: complex music will be hard to write this way, and a notation would solve that, "which I predicted". Fact: this is a **music** notation, not the collaboration workflow DSL of the hypothesis above; but it is the same move (something that lived in one head, here the user's shorthand, becomes a structure anyone can read and a machine can check), and it is the first time a DSL was actually *used* in this project before it was designed.
 
+## 2026-10-02: "architectural awareness" and the harness built into the project (the user's description, the coordinator's check)
+
+The user's description: the foundation work, the talk about how sounds should sound with its maths, and the open research have raised the confidence of predictions (the `k121` loop was built right the first time); "architectural awareness" has been reached; the code, git and the docs work together to give the right context on demand; what used to be an explicit workflow (the 2025 memory log) is now built into the project by habit, like what is called a harness.
+
+The coordinator's check, as facts:
+
+- **Where the awareness lives.** Not in the model: a session starts empty and reads `CLAUDE.md`, the memory index, `PLAN.md`, `LABS.md`, then the code. What makes the reading fast and reliable is the project: one architecture rule (the song is the bus), a schema that is the contract, findings logged with section numbers, ownership per file, a deterministic engine that can be rendered and measured. So "the project carries the awareness, and any session can pick it up" is the accurate form.
+- **Evidence from this day:** a loop written as text became a song without asking what the shorthand meant; two read-only agents answered the planning questions for the playlist in about three minutes each with file and line; a crashed session lost no work; workers resume from briefs that point at documents.
+- **Where it was wrong or thin the same day:** the first Acid was built from arithmetic and did not sound right until the circuit research; the coordinator guessed "wiring" for the kick and bass difference and the audit showed defaults and the limiter; "the engine plays automation" was assumed until an agent found it does not; the user's "I connect but no change" is still not reproduced. Prediction is strong for structure and weaker for sound and for anything not yet measured.
+- **What it depends on:** the documents being updated at every merge. The harness is a habit; if LABS and PLAN drift from the code, the awareness goes with them.
+
