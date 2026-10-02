@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import acidRaw from "../../../public/wam/acid/descriptor.json?raw";
 import indexRaw from "../../../public/sounds/index.json?raw";
-import { TRACK_MODULES, acidRiff, addTrackCommands } from "./addtrack.ts";
+import { ACID_VOL_DB, TRACK_MODULES, acidRiff, addTrackCommands } from "./addtrack.ts";
 import { ACID_LAYOUT, buildPanel, panelParams, visibleParams } from "./layouts.ts";
 import { parseDescriptor, setModuleFacts } from "./modules.ts";
 import { moduleLabel } from "./params.ts";
@@ -88,6 +88,9 @@ describe("Add track: Acid", () => {
     const ch = s.getState().song.channels.find((c) => c.id === "acid1")!;
     expect(ch).toMatchObject({ name: "Acid", kind: "instrument" });
     expect(ch.instrument!.nodes[0]).toMatchObject({ module: { id: "acid", version: "0.2.0" }, state: { params: { dist_type: 0 } } });
+    // The fader starts below 0 dB: alone at 0 dB a new Acid track sat at the limiter's ceiling and over (apps/web/scripts/acid-level.ts).
+    expect(ch.volDb).toBe(ACID_VOL_DB);
+    expect(ch.volDb).toBeLessThan(0);
     // Sends ON from the start: reverb at -14 dB and delay at -16 dB (the user asked for them).
     expect(ch.sends.find((x) => x.bus === "verb")).toMatchObject({ levelDb: -14, on: true });
     expect(ch.sends.find((x) => x.bus === "delay")).toMatchObject({ levelDb: -16, on: true });

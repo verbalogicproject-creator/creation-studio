@@ -34,6 +34,8 @@ export function acidRiff(): { id: string; pitch: number; start: number; duration
 }
 
 /** An Acid track starts with its sends ON: reverb at -14 dB and delay at -16 dB (the user asked for them). */
+/** A new Acid track's fader: -10 dB. Alone at 0 dB it peaked at +1.9 dBFS with the Classic Sound (0.0 as added), the master limiter's ceiling and over; at -10 dB the Classic peak is about -8 dB (apps/web/scripts/acid-level.ts). */
+export const ACID_VOL_DB = -10;
 export const ACID_SENDS: Record<string, number> = { [REVERB_BUS]: -14, [DELAY_BUS]: -16 };
 /**
  * The Acid track's EQ: a low shelf of -12 dB at 150 Hz. The EQ3 has shelves and a peak, not a cut, so this is a shelf (12 dB down below 150 Hz, none at
@@ -79,6 +81,7 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
         name,
         kind: "instrument",
         colour: CAPS[song.channels.length % CAPS.length],
+        ...(moduleId === "acid" ? { volDb: ACID_VOL_DB } : {}),
         instrument: { nodes: [{ id: "inst", module: { id: mod.id, version: mod.version }, state: { params: moduleId === "drumkit" ? { ...STARTER_PARAMS } : moduleId === "acid" ? { dist_type: 0 } : {}, data } }], macros: [] },
         inserts: { nodes: [{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: moduleId === "acid" ? { ...ACID_EQ } : {}, data: {} }, bypass: false }], edges: [], macros: [] },
         sends: song.buses.map((b) => (moduleId === "acid" && ACID_SENDS[b.id] !== undefined ? { bus: b.id, levelDb: ACID_SENDS[b.id]!, pre: false, on: true } : { bus: b.id, levelDb: -12, pre: false, on: false })),

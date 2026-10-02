@@ -32,7 +32,37 @@ export function Wire({ target, children }: { target: ConnectionTarget; children:
 const SWALLOW = ["pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mouseup", "touchstart", "touchend", "dblclick", "contextmenu"] as const;
 const EDIT_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Delete", "Backspace"]);
 
-const wiredAt = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>(".cs-wire[data-wire]") : null);
+/** The wired control a gesture landed on, if any (duck-typed on `closest`, so a test can hand in a plain object). */
+const wiredAt = (e: Pick<Event, "target">): { dataset: DOMStringMap } | null => (e.target as { closest?: (s: string) => { dataset: DOMStringMap } | null } | null)?.closest?.(".cs-wire[data-wire]") ?? null;
+
+type Gesture = { type: string; key?: string; target: unknown; stopPropagation(): void; preventDefault(): void };
+
+/** The three handlers of wiring mode (exported for the tests; WireHost puts them on the document in the capture phase). */
+export function wireHandlers() {
+  return {
+    /** Swallow a gesture that would edit a wired control (a drag, a press, a double tap). */
+    swallow: (e: Gesture) => {
+      if (wiredAt(e as unknown as Event) !== null) e.stopPropagation();
+    },
+    /** The tap itself: it marks (or, with a source, connects) and never reaches the control. */
+    click: (e: Gesture) => {
+      const w = wiredAt(e as unknown as Event);
+      if (w === null) return;
+      e.stopPropagation();
+      e.preventDefault();
+      tapWired(w.dataset.wire ?? "");
+    },
+    key: (e: Gesture) => {
+      const w = wiredAt(e as unknown as Event);
+      if (w === null || e.key === undefined) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.type === "keydown") tapWired(w.dataset.wire ?? "");
+      } else if (EDIT_KEYS.has(e.key)) e.stopPropagation();
+    },
+  };
+}
 
 /** A tap on a wired control while wiring is on: tap-tap connect when a source is chosen, else mark or unmark. */
 export function tapWired(raw: string) {
@@ -59,35 +89,17 @@ export function WireHost() {
   useEffect(() => {
     if (!on) return;
     document.body.classList.add("cs-wiring");
-    const swallow = (e: Event) => {
-      if (wiredAt(e) !== null) e.stopPropagation();
-    };
-    const click = (e: Event) => {
-      const w = wiredAt(e);
-      if (w === null) return;
-      e.stopPropagation();
-      e.preventDefault();
-      tapWired(w.dataset.wire ?? "");
-    };
-    const key = (e: KeyboardEvent) => {
-      const w = wiredAt(e);
-      if (w === null) return;
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.type === "keydown") tapWired(w.dataset.wire ?? "");
-      } else if (EDIT_KEYS.has(e.key)) e.stopPropagation();
-    };
-    for (const t of SWALLOW) document.addEventListener(t, swallow, true);
-    document.addEventListener("click", click, true);
-    document.addEventListener("keydown", key, true);
-    document.addEventListener("keyup", key, true);
+    const { swallow, click, key } = wireHandlers();
+    for (const t of SWALLOW) document.addEventListener(t, swallow as unknown as EventListener, true);
+    document.addEventListener("click", click as unknown as EventListener, true);
+    document.addEventListener("keydown", key as unknown as EventListener, true);
+    document.addEventListener("keyup", key as unknown as EventListener, true);
     return () => {
       document.body.classList.remove("cs-wiring");
-      for (const t of SWALLOW) document.removeEventListener(t, swallow, true);
-      document.removeEventListener("click", click, true);
-      document.removeEventListener("keydown", key, true);
-      document.removeEventListener("keyup", key, true);
+      for (const t of SWALLOW) document.removeEventListener(t, swallow as unknown as EventListener, true);
+      document.removeEventListener("click", click as unknown as EventListener, true);
+      document.removeEventListener("keydown", key as unknown as EventListener, true);
+      document.removeEventListener("keyup", key as unknown as EventListener, true);
     };
   }, [on]);
   return null;
