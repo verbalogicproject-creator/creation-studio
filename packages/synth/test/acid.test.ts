@@ -33,6 +33,12 @@ const db = (x: number) => 20 * Math.log10(x);
 /** First-difference energy over energy: rises with the spectral centroid. */
 const bright = (x: Float32Array, from: number, to: number) => { let d = 0, e = 1e-20; for (let k = from + 1; k < to; k++) { d += (x[k]! - x[k - 1]!) ** 2; e += x[k]! ** 2; } return Math.sqrt(d / e); };
 /** Magnitude of the component at `hz` (Goertzel-style, over a whole number of periods of `hz` when `periods` is given). */
+/** The same with a Hann window: the amplitude decays over the window, and a plain window leaks the strong low harmonics into the weak high ones. */
+function magHann(x: Float32Array, hz: number, from: number, len: number) {
+  let re = 0, im = 0, w = 0;
+  for (let k = 0; k < len; k++) { const ph = (2 * Math.PI * hz * k) / SR, h = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / len), v = x[from + k]! * h; re += v * Math.cos(ph); im -= v * Math.sin(ph); w += h; }
+  return (2 * Math.hypot(re, im)) / w;
+}
 function mag(x: Float32Array, hz: number, from: number, len: number) {
   let re = 0, im = 0;
   for (let k = 0; k < len; k++) { const ph = (2 * Math.PI * hz * k) / SR, v = x[from + k]!; re += v * Math.cos(ph); im -= v * Math.sin(ph); }
@@ -48,7 +54,7 @@ describe("the filter", () => {
     const m1 = Math.round((2 * c) / f0), m2 = 2 * m1;
     const x = render([on(0, note)], SR * 5, { ...CLEAN, cutoff: c });
     const len = Math.round((SR * 150) / f0); // 150 periods: the harmonics 2 and 4 x cutoff are far down and need a sharp window
-    const a1 = mag(x, m1 * f0, SR, len) * m1, a2 = mag(x, m2 * f0, SR, len) * m2;
+    const a1 = magHann(x, m1 * f0, SR, len) * m1, a2 = magHann(x, m2 * f0, SR, len) * m2;
     const slope = db(a2 / a1) / Math.log2((m2 * f0) / (m1 * f0));
     expect(slope).toBeLessThan(-15);
     expect(slope).toBeGreaterThan(-21);
@@ -198,6 +204,35 @@ describe("the knob ranges and the biased Env Mod (A14 step 2)", () => {
     const f = (tune: number) => { const x = render([on(0, 45, 100)], 24000, { ...CLEAN, cutoff: 2400, tune }); const z: number[] = []; for (let k = 12001; k < x.length; k++) if (x[k - 1]! < 0 && x[k]! >= 0) z.push(k); return ((z.length - 1) * SR) / (z[z.length - 1]! - z[0]!); };
     expect(f(24) / f(0)).toBeCloseTo(4, 1);
     expect(f(-24) / f(0)).toBeCloseTo(0.25, 2);
+  });
+});
+
+describe("the amplifier (A14 step 4)", () => {
+  const p = { ...CLEAN, cutoff: 1200, accent: 0.5, decay: 0.2 };
+  it("a held note decays slowly (about 1.2 s time constant) once the filter has rested: the level at 3 s is about 0.44 of the level at 2 s", () => {
+    const x = render([on(0, 45, 100)], SR * 4, p);
+    const r = rms(x, 3 * SR - 4000, 3 * SR) / rms(x, 2 * SR - 4000, 2 * SR);
+    expect(r).toBeGreaterThan(0.3);
+    expect(r).toBeLessThan(0.6);
+  });
+  it("a note-off cuts the sound in a few ms without a step (the de-click), and an accented note rings out longer (50 ms against 1 ms)", () => {
+    const tail = (vel: number) => { const x = render([on(0, 45, vel), off(12000, 45)], 20000, p); return x; };
+    const normal = tail(100), accented = tail(127);
+    for (const x of [normal, accented]) {
+      let step = 0;
+      for (let k = 12000; k < 14000; k++) step = Math.max(step, Math.abs(x[k]! - x[k - 1]!));
+      expect(step).toBeLessThan(0.5 * peak(x, 10000, 12000)); // no hard edge
+    }
+    expect(rms(normal, 12000 + 1500, 12000 + 3000)).toBeLessThan(0.05 * rms(normal, 11000, 12000));
+    expect(rms(accented, 12000 + 1500, 12000 + 3000)).toBeGreaterThan(3 * rms(normal, 12000 + 1500, 12000 + 3000));
+  });
+  it("the filter envelope leaks into the loudness on every note: a note whose filter envelope lasts longer is louder at 300 ms", () => {
+    const at = (decay: number) => rms(render([on(0, 45, 100)], SR, { ...p, decay }), 14000, 16000);
+    expect(at(2)).toBeGreaterThan(1.3 * at(0.2));
+  });
+  it("a slid note restarts neither the amplitude decay nor the leak", () => {
+    const slid = render([on(0, 45, 100), on(SR, 45, 100, true)], SR * 2, p), fresh = render([on(0, 45, 100), off(SR - 1, 45), on(SR, 45, 100)], SR * 2, p);
+    expect(rms(slid, SR + 2000, SR + 6000)).toBeLessThan(0.7 * rms(fresh, SR + 2000, SR + 6000));
   });
 });
 

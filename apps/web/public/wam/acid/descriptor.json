@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 1
   },
-  "sourceHash": "911a494ee3fda23a",
+  "sourceHash": "ed039032f5f30e41",
   "imports": [
     "_expf",
     "_logf",
@@ -27,7 +27,7 @@
   },
   "latency": 0,
   "latencyMethod": "instrument: no audio input, so 0; onsetFrames is the first frame above -140 dBFS after a note-on at frame 0 (parameters at their defaults)",
-  "onsetFrames": 3,
+  "onsetFrames": 8,
   "parameters": [
     {
       "address": "/Acid/accent",
@@ -144,7 +144,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 328,
+      "index": 376,
       "label": "Level",
       "plate": "Output",
       "taper": "db"
@@ -351,14 +351,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 1.772,
+    "percentOfCore": 1.652,
     "per": "voice",
     "runs": [
-      1.829,
-      1.772,
-      2.431,
-      1.742,
-      1.681
+      2.033,
+      1.794,
+      1.652,
+      1.629,
+      1.633
     ],
     "seconds": 20,
     "sampleRate": 48000,

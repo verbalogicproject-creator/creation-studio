@@ -13,8 +13,8 @@
 //               at any cutoff) and a saturating feedback path. Not the Faust library's ve.diodeLadder: that one saturates its input
 //               with a cubic that costs a powf call per sample and its feedback is linear.
 //   envelopes   one decay envelope on the filter (3 ms attack, exponential decay `decay`), swept by `env_mod`; the amplifier is
-//               gate-shaped: 1.5 ms attack, held while the gate is up (with a slow 3 s droop, like the original's VCA), and an
-//               8 ms exponential tail after the gate falls. No ADSR, and velocity does not change loudness.
+//               3 ms attack, a 1.23 s exponential decay cut by the gate (release 1 ms, 50 ms on an accent), the filter envelope leaking
+//               into the loudness (0.45), and a 200 Hz 2-pole de-click (step 4). Velocity does not change loudness.
 //   accent      the engine sends an accented note at velocity 127 (gain 1.0): `gain` >= 0.99 means accent. Unaccented notes are sent at
 //               their velocity (about 0.8 at most) and that never changes the loudness. On an accented note, by the `accent` knob:
 //               louder (up to +4 dB), more filter envelope (up to x2), the filter decay forced to its minimum (0.2 s), and the
@@ -203,17 +203,42 @@ driveGain = (1 + 15 * driveAmt) / CEIL;
 drive(x) = x + driveAmt * (CEIL * 1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * driveGain)); };
 
 // ---------- the amplifier ----------
-ATK = 0.0015;
-RELTAU = 0.008;
-relPole = exp(-1 / (RELTAU * ma.SR));
-gEnv = loop ~ _ with { loop(y) = select2(gate, y * relPole, min(1, y + 1 / (ATK * ma.SR))); };
-dropPole = exp(-1 / (3.0 * ma.SR));
-droop = loop ~ _ with { loop(y) = select2(snap, y * dropPole, 1); };
-// The main envelope added to the amplifier on an accented note: 4 x the accent knob x the envelope (Open303's (0.45 + 4 accent) main-envelope term;
-// the 0.45 part, on every note, comes with the amp in step 4). Gated by the gate envelope.
+// A14 step 4, after the original's VCA and Open303's amplifier (MIT, adapted constants): the amplitude envelope is about 3 ms of attack and a LONG
+// exponential decay (time constant 1.23 s, Open303's) that the gate cuts: a short release, 1 ms on a normal note and 50 ms on an accented one
+// (time constants). On top of it the MAIN envelope (the filter's) leaks into the loudness on every note, 0.45 of it, plus the accent's share
+// (ACC_AMP x the knob, from step 3), only while the gate is up. The sum goes through a 2-pole low-pass at 200 Hz (the "de-click"): the 1 ms
+// release would click without it. A new note (the gate edge) restarts the decay; a slid note holds the gate and restarts nothing.
+ATK = 0.003;
+AMP_DECAY = 1.23; // s, time constant
+REL_NORMAL = 0.001;
+REL_ACCENT = 0.050;
+LEAK = 0.45;
 ACC_AMP = 2.0; // Open303 uses 4; halved here: at knob 1 the accent is about 9.5 dB louder at its start (tuned by ear later)
-accBoost = ACC_AMP * accentAmt * isAccent * fenv * gEnv;
+DECLICK_HZ = 200.0;
+relTau = select2(isAccent, REL_NORMAL, REL_ACCENT);
+relPole = exp(-1 / (relTau * ma.SR));
+// the gate envelope: rises over ATK while the gate is up, falls by the release pole when it is not
+gEnv = loop ~ _ with { loop(y) = select2(gate, y * relPole, min(1, y + 1 / (ATK * ma.SR))); };
+dropPole = exp(-1 / (AMP_DECAY * ma.SR));
+droop = loop ~ _ with { loop(y) = select2(snap, y * dropPole, 1); };
+ampRaw = gEnv * (droop + (LEAK + ACC_AMP * accentAmt * isAccent) * fenv);
+// The 2-pole de-click: a TPT state-variable low-pass (Butterworth damping), the coefficient from a constant.
+declick = ((core ~ (_, _)) : (!, !, _))
+with {
+  gd = ftan(ma.PI * DECLICK_HZ / ma.SR);
+  rr = 1.4142136;
+  h = 1 / (1 + rr * gd + gd * gd);
+  core(s1, s2, x) = s1n, s2n, lp
+  with {
+    hp = (x - (rr + gd) * s1 - s2) * h;
+    bp = gd * hp + s1;
+    lp = gd * bp + s2;
+    s1n = gd * hp + bp;
+    s2n = gd * bp + lp;
+  };
+};
+ampOut = ampRaw : declick;
 level = glide(ba.db2linear(hslider("level[unit:dB][plate:Output][label:Level]", -12, -40, 6, 0.1)));
 
-voice = osc : filter : drive : *(gEnv * droop + accBoost) : *(level);
+voice = osc : filter : drive : *(ampOut) : *(level);
 process = voice <: _, _;

@@ -85,6 +85,16 @@ const sets: Record<string, () => void> = {
     add("reso-high-accents.wav", { ...base, reso: 1 });
     add("decay-long-accents.wav", { ...base, decay: 2 });
   },
+  // Step 4: the amplifier (3 ms attack, 1.23 s decay cut by the gate, release 1 ms / 50 ms accented, the main envelope leaking into the loudness, a 200 Hz de-click).
+  "4": () => {
+    const base = { cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.6, accent: 0.7, drive: 0.15, wave: 0, level: -12 };
+    add("main.wav", base);
+    add("decay-short.wav", { ...base, decay: 0.2 });
+    add("decay-long.wav", { ...base, decay: 2 });
+    add("accent-0.wav", { ...base, accent: 0 });
+    add("accent-full.wav", { ...base, accent: 1 });
+    add("reso-full.wav", { ...base, reso: 1 });
+  },
   "1": () => {
     const base = { cutoff: 700, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -10 }; // the filter is louder than the first version: level -10 puts the set at about the old loudness
     add("main.wav", base);

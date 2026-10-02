@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 340,
+    "size": 388,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -239,7 +239,7 @@
                     "varname": "fHslider10",
                     "shortname": "level",
                     "address": "/Acid/level",
-                    "index": 328,
+                    "index": 376,
                     "meta": [
                         {
                             "label": "Level"

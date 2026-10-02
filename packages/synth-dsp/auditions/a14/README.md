@@ -47,3 +47,16 @@ What changed: accent is now the circuit, not "louder and wider". On an accented 
 | `decay-long-accents.wav` | Decay 2 s: unaccented notes ring long, accented ones stay short and snappy |
 
 Listen for: accents that are loud, short and open the filter further when they come in a row; the difference the resonance makes to how smoothly the accent sweeps; whether the accent is too loud (the amp boost is Open303's, halved: 2 x the knob).
+
+## Step 4: the amp
+
+What changed: the amplifier is the original's: about 3 ms of attack, a **long exponential decay (1.23 s) that the gate cuts**, with a short release (1 ms on a normal note, 50 ms on an accented one) and a 200 Hz de-click so the 1 ms release does not click. And the **main (filter) envelope leaks into the loudness on every note** (0.45 of it, plus the accent's share while the gate is up). Notes now have a snappier front and a tail that follows the gate. Settings as step 3, level-matched to it.
+
+| File | What it is |
+|---|---|
+| `main.wav` | The riff (compare `previous-step-3-main.wav`) |
+| `decay-short.wav`, `decay-long.wav` | Decay 0.2 s and 2 s: the decay knob now also changes how loud the note starts (the leak) |
+| `accent-0.wav`, `accent-full.wav` | Accent 0 and 1 (the accented release is longer: 50 ms) |
+| `reso-full.wav` | Resonance 1 |
+
+Listen for: the front of the notes (a little thump from the envelope leak), the gaps between notes (clean, the 1 ms release must not click), the accented notes' longer tail, and whether normal notes sound too long or too short at the 58 % gate.
