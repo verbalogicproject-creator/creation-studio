@@ -278,6 +278,19 @@ song.command("apply").description("Apply a command envelope from a JSON file ({b
   out(`revision ${r.revision}${r.replayed ? " (already applied)" : ""}: ${r.changes.length} changes`, r);
 });
 
+song.command("export").description("Export the arranged song: WAV (24 bit), MP3 (320 kbps), stems, MIDI (default: WAV only), with a sidecar JSON and READMEs")
+  .argument("<id>").option("--wav", "24-bit WAV, 48 kHz").option("--mp3", "MP3 320 kbps CBR").option("--stems", "one WAV per channel and return, and the master").option("--midi", "a format-1 .mid with one track per instrument channel")
+  .option("--out <folder>", "the folder (default: <data>/renders/<song id>)").option("--from <bar>", "first bar (counted from 1)").option("--to <bar>", "last bar included").option("--tail <seconds>", "tail after the end", "2")
+  .action(async (id: string, o) => {
+    const node = await import("@creation-studio/synth/node");
+    const r = await node.exportSong(node.getSong(id), {
+      ...(o.out ? { outDir: o.out } : {}), ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
+      ...(o.from ? { fromBar: Number(o.from) } : {}), ...(o.to ? { toBar: Number(o.to) } : {}), tailSeconds: Number(o.tail),
+    });
+    const lines = [`Exported to ${r.dir} (beats ${r.from}-${r.to}, ${r.seconds.toFixed(1)} s)`, ...r.files.map((f) => `  ${f.kind.padEnd(7)} ${f.file.slice(r.dir.length + 1)}${f.detail ? `  ${f.detail}` : ""}`), ...r.warnings.map((w) => `WARNING: ${w}`)];
+    out(lines.join("\n"), r);
+  });
+
 program.command("licence-audit").description("What each licence profile ships, with every licence; the sellable profile fails on GPL or AGPL").option("--profile <profile>", "personal (everything) or sellable (no *-gpl packs; fails on GPL/AGPL)", "personal").option("--all", "list every dependency, not only the ones that are not plainly permissive").action(async (o) => {
   if (o.profile !== "personal" && o.profile !== "sellable") throw new Error(`--profile must be personal or sellable, not "${o.profile}".`);
   const { formatReport, runAudit } = await import("./licence-audit.ts");

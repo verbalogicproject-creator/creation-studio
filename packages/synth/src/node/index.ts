@@ -2,3 +2,4 @@
 export * from "./store.ts";
 export * from "./faust.ts";
 export * from "./render.ts";
+export * from "./export.ts";

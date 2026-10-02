@@ -5,14 +5,13 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { toInt } from "../core/wav.ts";
 import { compileSong, sampleAssets } from "../engine/compile.ts";
 import { EngineCore } from "../engine/core.ts";
 import { shiftEvent, songEvents } from "../engine/events.ts";
-import { rng } from "../rng.ts";
 import type { Song } from "../schema/song.ts";
 import { secondsAt } from "../time.ts";
 import { unroll } from "../unroll.ts";
+import { WavSink } from "./wavsink.ts";
 import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
@@ -29,7 +28,15 @@ export type RenderOptions = {
   quality?: "eco" | "hq";
   /** Bytes of the WAV for a sample asset id that is not a built-in kit sound (a library take on an audio channel, an uploaded pad). The server passes one that reads the library; it must return WAV (convert an mp3 take first). */
   resolveSample?: SampleResolver;
+  /**
+   * Also write one WAV per channel (post-fader, post-inserts, without the sends) and per return bus (the wet return, after its inserts) into this folder, same format,
+   * all the same length and sample-aligned with each other (see `StemFile`). The master mix is the main file.
+   */
+  stems?: { dir: string };
 };
+
+/** One stem written by `renderSongToFile`. */
+export type StemFile = { kind: "channel" | "return" | "master"; id: string; name: string; file: string; peakDb: number };
 
 /**
  * What makes two renders identical: the musical content (not the id, title, revision or dates),
@@ -78,23 +85,41 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   core.setBayClock(start - lat);
   const frames = end - start;
 
-  const bytes = format === "s16" ? 2 : format === "s24" ? 3 : 4;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const fd = fs.openSync(file, "w");
-  const header = Buffer.alloc(44);
-  const dataBytes = frames * 2 * bytes;
-  header.write("RIFF", 0); header.writeUInt32LE(36 + dataBytes, 4); header.write("WAVEfmt ", 8);
-  header.writeUInt32LE(16, 16); header.writeUInt16LE(format === "f32" ? 3 : 1, 20); header.writeUInt16LE(2, 22);
-  header.writeUInt32LE(sampleRate, 24); header.writeUInt32LE(sampleRate * 2 * bytes, 28); header.writeUInt16LE(2 * bytes, 32);
-  header.writeUInt16LE(bytes * 8, 34); header.write("data", 36); header.writeUInt32LE(dataBytes, 40);
-  fs.writeSync(fd, header);
+  const sinks = new WavSink(file, frames, sampleRate, format, song.seed);
+  // Stems: the strips of the channels and of the return buses, tapped as they add to their bus. They sit before the master's inserts, so they are earlier than the
+  // output by the master chain's latency: they skip that much less, and so all stems line up with each other and with beat 0 (the master file too).
+  const stems: { stem: StemFile; sink: WavSink; skip: number; key: string }[] = [];
+  if (opts.stems) {
+    const dir = opts.stems.dir, used = new Set<string>();
+    const fileName = (name: string, id: string) => {
+      let base = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || id;
+      while (used.has(base)) base += "-2";
+      used.add(base);
+      return `${base}.wav`;
+    };
+    const add = (kind: StemFile["kind"], id: string, name: string, key: string, skip: number) => {
+      const f = path.join(dir, kind === "return" ? `return-${fileName(name, id)}` : fileName(name, id));
+      const stem: StemFile = { kind, id, name, file: f, peakDb: -Infinity };
+      stems.push({ stem, sink: new WavSink(f, frames, sampleRate, format, song.seed), skip, key });
+    };
+    const skipPre = lat - compiled.masterLatency;
+    for (const c of linear.channels) { const k = compiled.channels[c.id]; if (k) add("channel", c.id, c.name, k.strip, skipPre); }
+    for (const b of linear.buses) if (b.kind === "return" && compiled.buses[b.id]) add("return", b.id, b.name, compiled.buses[b.id]!.strip, skipPre);
+    add("master", "master", "master", compiled.master, lat);
+    core.tapStrips(stems.map((x) => x.key), (key, l, r, at) => {
+      for (const x of stems) {
+        if (x.key !== key) continue;
+        const from = Math.max(0, x.skip - at);
+        if (from >= l.length) continue;
+        x.sink.write(l.subarray(from), r.subarray(from), l.length - from);
+      }
+    });
+  }
 
   // Events are sent one beat-window ahead of the audio that needs them.
   const WINDOW = 4, CHUNK = 4096;
-  const dither = format === "f32" ? null : rng(song.seed);
   const out = [new Float32Array(CHUNK), new Float32Array(CHUNK)];
-  const pcm = Buffer.alloc(CHUNK * 2 * bytes);
-  let peak = 0, sentTo = from;
+  let sentTo = from;
   try {
     for (let at = 0; at < frames; at += CHUNK) {
       const n = Math.min(CHUNK, frames - at);
@@ -105,22 +130,11 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
       }
       if (at === 0 && lat > 0) core.render(0, lat, [new Float32Array(lat), new Float32Array(lat)]);
       core.render(lat + at, n, out);
-      for (let i = 0; i < n; i++) {
-        for (let c = 0; c < 2; c++) {
-          const x = out[c]![i]!, o = (i * 2 + c) * bytes;
-          if (Math.abs(x) > peak) peak = Math.abs(x);
-          if (format === "f32") pcm.writeFloatLE(Number.isFinite(x) ? x : 0, o);
-          else {
-            const v = toInt(x, format === "s16" ? 16 : 24, dither!() - dither!());
-            if (format === "s16") pcm.writeInt16LE(v, o);
-            else pcm.writeIntLE(v, o, 3);
-          }
-        }
-      }
-      fs.writeSync(fd, pcm, 0, n * 2 * bytes);
+      sinks.write(out[0]!, out[1]!, n);
     }
   } finally {
-    fs.closeSync(fd);
+    sinks.close();
+    for (const x of stems) { x.sink.close(); x.stem.peakDb = x.sink.peakDb; }
   }
-  return { file, frames, seconds: frames / sampleRate, sampleRate, format, peakDb: peak > 0 ? 20 * Math.log10(peak) : -Infinity, latencySamples: compiled.latency, identity: renderIdentity(song, opts) };
+  return { file, frames, seconds: frames / sampleRate, sampleRate, format, peakDb: sinks.peakDb, latencySamples: compiled.latency, identity: renderIdentity(song, opts), stems: stems.map((x) => x.stem) };
 }

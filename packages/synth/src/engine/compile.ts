@@ -69,6 +69,8 @@ export type Compiled = {
   ducks: { strip: string; from: string; depthDb: number; attackMs: number; releaseMs: number }[];
   /** Total latency added to every path so they line up, in samples. */
   latency: number;
+  /** The part of `latency` that the master's own inserts add (a look-ahead limiter): channel and bus strips are earlier than the output by this much (stems skip `latency - masterLatency`). */
+  masterLatency: number;
 };
 
 const COMP_TYPES = new Set(["comp", "limiter"]);
@@ -373,7 +375,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     types: [...types],
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
     // export can start the file at the beat.
-    channels, buses, master: "master/strip", ducks, latency: maxLatency + master.latency,
+    channels, buses, master: "master/strip", ducks, latency: maxLatency + master.latency, masterLatency: master.latency,
   };
 }
 
