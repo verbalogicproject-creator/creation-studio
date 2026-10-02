@@ -184,7 +184,7 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   useEffect(() => {
     if (patternId === undefined) return;
     const read = () => {
-      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat());
+      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), useRoll.getState().block);
       setPlayhead((old) => (old !== undefined && at !== undefined && Math.abs(old - at) < 0.01 ? old : at));
     };
     read();
@@ -451,12 +451,12 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   };
 
   // ----- header actions -----
-  const choosePattern = (id: string) => setRoll({ pattern: id, channel: defaultChannel(song, id), selected: [], view: undefined });
+  const choosePattern = (id: string) => setRoll({ pattern: id, block: undefined, channel: defaultChannel(song, id), selected: [], view: undefined });
   const chooseChannel = (id: string) => setRoll({ channel: id, selected: [], view: undefined });
   const newPattern = () => {
     const { commands, id } = newPatternCommands(song, 1);
     edit("New pattern", commands);
-    setRoll({ pattern: id, channel: channelId, selected: [], view: undefined });
+    setRoll({ pattern: id, block: undefined, channel: channelId, selected: [], view: undefined });
   };
   const unique = () => {
     if (patternId === undefined) return;

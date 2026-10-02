@@ -551,10 +551,17 @@ export function kickMarks(song: Song, patternId: string): number[] {
   return kicks.flatMap((c) => (p.notes[c.id] ?? []).filter((n) => n.start < p.lengthBeats).map((n) => n.start)).sort((a, b) => a - b);
 }
 
-/** Where, inside a pattern, the song position is: through the first block that plays it (a repeating block repeats the pattern). undefined when nothing plays it there. */
-export function patternBeatAt(song: Song, patternId: string, songBeat: number): number | undefined {
+/** Where, inside a pattern, the song position is: through the block the roll was opened from (when it names one), else the first block that plays it (a repeating block repeats the pattern). undefined when nothing plays it there. */
+export function patternBeatAt(song: Song, patternId: string, songBeat: number, blockId?: string): number | undefined {
   const p = song.patterns.find((x) => x.id === patternId);
   if (p === undefined) return undefined;
+  // A roll opened from the playlist follows THAT block (its start, offset and repeats); when the block is gone, or plays another pattern, the first block that plays the pattern does, as before.
+  const wanted = blockId === undefined ? undefined : song.lanes.flatMap((l) => l.blocks).find((b) => b.id === blockId && b.pattern === patternId);
+  if (wanted !== undefined) {
+    if (wanted.muted || songBeat < wanted.start || songBeat >= wanted.start + wanted.length) return undefined;
+    const inside = songBeat - wanted.start + wanted.offset;
+    return inside - Math.floor(inside / p.lengthBeats) * p.lengthBeats;
+  }
   for (const lane of song.lanes) {
     for (const b of lane.blocks) {
       if (b.pattern !== patternId || b.muted || songBeat < b.start || songBeat >= b.start + b.length) continue;

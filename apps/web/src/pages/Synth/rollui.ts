@@ -11,6 +11,8 @@ export type StampKind = "off" | "chord" | "arp";
 export type RollMemory = {
   /** The pattern and track being edited; undefined until the view picks the first ones. */
   pattern: string | undefined;
+  /** The block the roll was opened from (the playlist's Open): the playhead follows that block. Cleared when another pattern is chosen. */
+  block: string | undefined;
   channel: string | undefined;
   tool: Tool;
   grid: GridId;
@@ -46,6 +48,7 @@ export type RollMemory = {
 
 export const ROLL_DEFAULTS: RollMemory = {
   pattern: undefined,
+  block: undefined,
   channel: undefined,
   tool: "draw",
   grid: "1/16",

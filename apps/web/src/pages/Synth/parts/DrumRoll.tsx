@@ -184,7 +184,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
   useEffect(() => {
     if (patternId === undefined) return;
     const read = () => {
-      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat());
+      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), useRoll.getState().block);
       setPlayhead((old) => (old !== undefined && at !== undefined && Math.abs(old - at) < 0.01 ? old : at));
     };
     read();
@@ -281,11 +281,11 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
     const before = channelOf(selected);
     commit(label, [{ channel: selected.channel, before, after: make(before, selected) }]);
   };
-  const choosePattern = (id: string) => setRoll({ pattern: id, selected: [], view: undefined });
+  const choosePattern = (id: string) => setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
   const newPattern = () => {
     const { commands, id } = newPatternCommands(song, 1);
     synthStore.getState().edit("New pattern", commands);
-    setRoll({ pattern: id, selected: [], view: undefined });
+    setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
   };
   const unique = () => {
     if (patternId === undefined) return;

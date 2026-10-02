@@ -29,6 +29,7 @@ import { fromPercent } from "../xy.ts";
 import { CableSheet } from "./CableSheet.tsx";
 import { ShapeEditor } from "./ShapeEditor.tsx";
 import { MarkedSheet, useMarkedEntries } from "./MarkedSheet.tsx";
+import { placeShapeCommands, positionText } from "../playlist.ts";
 import { useWire } from "../wire.ts";
 import { ModulatorStrip } from "./ModulatorPanel.tsx";
 import { MOD_KINDS, addModulatorCommands, type ModKind } from "../mods.ts";
@@ -86,6 +87,9 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
   const [addingMod, setAddingMod] = useState<ModKind | undefined>(undefined);
   // Wiring mode (wire.ts): the marked list, and tap-tap connect (a tile tapped while wiring is on becomes the source).
   const [markedOpen, setMarkedOpen] = useState(false);
+  // "Place on the playlist": a shape tile becomes a modulation block; a song-clock shape changes its clock, so that asks first.
+  const [placing, setPlacing] = useState<string | undefined>(undefined);
+  const [placed, setPlaced] = useState<string | undefined>(undefined);
   const wiring = useWire((s) => s.on);
   const wireSource = useWire((s) => s.source);
   const markedCount = useMarkedEntries().length;
@@ -125,7 +129,23 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
     cables: () => setCabling(id),
     remove: () => setDeleting(id),
     edit: () => setEditingShape(control(id)?.shape),
+    place: () => {
+      setMenuFor(undefined);
+      const shapeId = control(id)?.shape;
+      const r = shapeId === undefined ? undefined : placeShapeCommands(synthStore.getState().song, shapeId);
+      if (shapeId === undefined || r === undefined) return setProblem("That tile has no shape to place.");
+      if (r.changesClock) setPlacing(shapeId);
+      else doPlace(shapeId);
+    },
   });
+  const doPlace = (shapeId: string) => {
+    const r = placeShapeCommands(synthStore.getState().song, shapeId);
+    if (r === undefined) return;
+    if (run("Place on the playlist", r.commands)) {
+      const block = synthStore.getState().song.lanes.find((l) => l.id === r.lane)?.blocks.find((b) => b.id === r.block);
+      setPlaced(`Placed on the Modulation lane of the Playlist at ${positionText(synthStore.getState().song, block?.start ?? 0).toLowerCase()}. It plays once the engine reads modulation blocks.`);
+    }
+  };
   const menuItems = (id: string) => () => surfaceMenu({ controlId: id, ask: ask(id) });
 
   const add = (type: ControlType) => {
@@ -343,6 +363,26 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
       {control(values) !== undefined && <XYValuesSheet control={control(values)!} name={nameFor(control(values)!)} onClose={() => setValues(undefined)} />}
       {editingShape !== undefined && <ShapeEditor open onClose={() => setEditingShape(undefined)} shapeId={editingShape} />}
       <MarkedSheet open={markedOpen} onClose={() => setMarkedOpen(false)} cols={cols} page={shownPage} />
+      <ConfirmSheet
+        open={placing !== undefined}
+        ctl="macros.place"
+        title="Place on the playlist"
+        message="This shape moves with the song (it loops from the start). Placed on the playlist it acts only inside its blocks, so its clock changes to blocks. Undo brings the old clock back."
+        action="Place it"
+        onConfirm={() => {
+          if (placing !== undefined) doPlace(placing);
+          setPlacing(undefined);
+        }}
+        onClose={() => setPlacing(undefined)}
+      />
+      {placed !== undefined && (
+        <div className="cs-banner" role="status" data-ctl="macros.placed">
+          {placed}
+          <div className="cs-banner__actions">
+            <Key ctl="macros.placed.close" variant="ghost" label="Close" onClick={() => setPlaced(undefined)} />
+          </div>
+        </div>
+      )}
       <CableSheet open={cabled !== undefined} onClose={() => setCabling(undefined)} sources={cableSources} />
     </section>
   );

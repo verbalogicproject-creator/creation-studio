@@ -1,0 +1,55 @@
+/* The Playlist (B20). Blocks are coloured by kind: notes take their track's colour (--blk), audio and modulation have a colour of their own. */
+.cs-pl { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 10px; min-height: 100%; --cs-pl-audio: var(--cs-cap-blue, #5b8fd6); --cs-pl-mod: var(--cs-cap-green, #5fb37a); }
+.cs-pl__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cs-pl__hint { margin: 0; font-size: 12px; color: var(--cs-text-dim); }
+.cs-pl__frame { display: flex; flex-direction: column; border: 1px solid var(--cs-seam); border-radius: 8px; overflow: hidden; background: var(--cs-slate-deep); }
+.cs-pl__rulerrow { display: flex; border-bottom: 1px solid var(--cs-seam); }
+.cs-pl__corner { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--cs-seam); overflow: hidden; }
+.cs-pl__ruler { position: relative; flex: 1 1 0; overflow: hidden; cursor: pointer; touch-action: none; }
+.cs-pl__tick { position: absolute; top: 14px; bottom: 0; width: 1px; background: var(--cs-seam); }
+.cs-pl__tick.is-label { top: 0; background: var(--cs-text-dim); }
+.cs-pl__tick span { position: absolute; top: 1px; left: 3px; font-size: 11px; font-weight: 700; color: var(--cs-text-dim); }
+.cs-pl__loop { position: absolute; top: 15px; bottom: 0; background: rgba(242, 179, 61, 0.14); border-top: 3px solid var(--cs-text-dim); }
+.cs-pl__loop.is-on { background: rgba(242, 179, 61, 0.3); border-top-color: var(--cs-amber); }
+.cs-pl__handle { position: absolute; top: -4px; bottom: 0; width: 22px; touch-action: none; cursor: ew-resize; }
+.cs-pl__handle::after { content: ""; position: absolute; top: 0; bottom: 0; width: 5px; background: var(--cs-amber); border-radius: 2px; }
+.cs-pl__handle--start { left: -11px; }
+.cs-pl__handle--start::after { right: 8px; }
+.cs-pl__handle--end { right: -11px; }
+.cs-pl__handle--end::after { left: 8px; }
+.cs-pl__body { display: flex; }
+.cs-pl__heads { flex: 0 0 auto; display: flex; flex-direction: column; border-right: 1px solid var(--cs-seam); touch-action: pan-y; }
+.cs-pl__head { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 4px 6px; border: 0; border-bottom: 1px solid var(--cs-seam); background: transparent; color: var(--cs-text); font: inherit; text-align: left; cursor: pointer; }
+.cs-pl__laneno { font-size: 11px; font-weight: 800; color: var(--cs-text-dim); }
+.cs-pl__lanename { font-size: 12px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-pl__lanes { position: relative; flex: 1 1 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.cs-pl__laneband { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--cs-seam); pointer-events: none; }
+.cs-pl__laneband:nth-child(odd) { background: rgba(255, 255, 255, 0.025); }
+.cs-pl__barline { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.07); pointer-events: none; }
+.cs-pl__blk { position: absolute; box-sizing: border-box; overflow: hidden; pointer-events: none; border-radius: 6px; border: 1.5px solid var(--blk, var(--cs-amber)); background: color-mix(in srgb, var(--blk, var(--cs-amber)) 26%, var(--cs-slate-deep)); color: var(--cs-text); }
+.cs-pl__blk--audio { --blk: var(--cs-pl-audio); }
+.cs-pl__blk--modulation { --blk: var(--cs-pl-mod); border-style: dashed; }
+.cs-pl__blk.is-sel { box-shadow: 0 0 0 2px var(--cs-text), 0 0 0 4px var(--blk); z-index: 2; }
+.cs-pl__blk.is-muted { opacity: 0.45; }
+.cs-pl__blkname { position: absolute; top: 2px; left: 5px; right: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+.cs-pl__mini { position: absolute; left: 0; right: 0; top: 14px; bottom: 2px; width: 100%; height: calc(100% - 16px); }
+.cs-pl__mini rect { fill: var(--blk); }
+.cs-pl__mini--curve polyline { stroke: var(--blk); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.cs-pl__seam { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dotted var(--cs-text-dim); }
+.cs-pl__grip { position: absolute; right: 3px; top: 30%; bottom: 30%; width: 4px; border-radius: 2px; background: var(--cs-text-dim); }
+.cs-pl__box { position: absolute; border: 1.5px dashed var(--cs-amber); background: rgba(242, 179, 61, 0.12); pointer-events: none; z-index: 3; }
+.cs-pl__playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--cs-amber); pointer-events: none; z-index: 4; }
+.cs-pl__empty { margin: 12px; font-size: 13px; color: var(--cs-text-dim); }
+.cs-pl__inspector { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: 8px; }
+.cs-pl__who { flex: 1 1 140px; font-size: 13px; font-weight: 700; }
+.cs-pl__strip { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+.cs-pl__stripbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.cs-pl__chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.cs-pl__chip { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 120px; min-height: 48px; padding: 6px 10px; border: 1.5px solid var(--cs-seam); border-radius: 8px; background: var(--cs-slate-deep); color: var(--cs-text); font: inherit; text-align: left; cursor: pointer; }
+.cs-pl__chip b { font-size: 13px; }
+.cs-pl__chip span { font-size: 11px; color: var(--cs-text-dim); }
+.cs-pl__chip--audio { border-left: 5px solid var(--cs-pl-audio); }
+.cs-pl__chip--modulation { border-left: 5px solid var(--cs-pl-mod); border-style: dashed; }
+.cs-pl__chip--notes { border-left: 5px solid var(--cs-amber); }
+.cs-pl__chip.is-on { border-color: var(--cs-amber); box-shadow: 0 0 0 2px var(--cs-amber); }
+.cs-pl__none { margin: 4px 0; font-size: 13px; color: var(--cs-text-dim); }
