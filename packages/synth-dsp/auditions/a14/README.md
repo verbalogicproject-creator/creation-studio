@@ -46,4 +46,4 @@ What changed: accent is now the circuit, not "louder and wider". On an accented 
 | `reso-low-accents.wav`, `reso-high-accents.wav` | Resonance 0.2 and 1.0: the smoothing is quick at low resonance and slow and smooth at high |
 | `decay-long-accents.wav` | Decay 2 s: unaccented notes ring long, accented ones stay short and snappy |
 
-Listen for: accents that are loud, short and open the filter further when they come in a row; the difference the resonance makes to how smoothly the accent sweeps; whether the accent is too loud (the amp boost is Open303's, 4 x the knob).
+Listen for: accents that are loud, short and open the filter further when they come in a row; the difference the resonance makes to how smoothly the accent sweeps; whether the accent is too loud (the amp boost is Open303's, halved: 2 x the knob).

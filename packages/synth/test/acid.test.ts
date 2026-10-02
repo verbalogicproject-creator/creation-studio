@@ -69,10 +69,10 @@ describe("the filter", () => {
     fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `resonance peak vs reso 0 at reso 0.3, 0.6, 0.85, 1: ${[1, 2, 3, 4].map((i) => db(peaks[i]! / peaks[0]!).toFixed(1)).join(", ")} dB\n`);
     const worst = render([on(0, 33), on(24000, 45, 127, true)], SR * 2, { env_mod: 1, reso: 1, drive: 1, accent: 1, cutoff: 600, level: 0 });
     expect(Number.isFinite(peak(worst))).toBe(true);
-    expect(peak(worst)).toBeLessThan(16); // the filter soft limit (3) times the accent boost (1 + 4 x the knob)
+    expect(peak(worst)).toBeLessThan(16); // the filter soft limit (3) times the accent boost (1 + 2 x the knob)
     fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `peak at reso 1, drive 1, accent 1, env_mod 1 (level 0 dB): ${peak(worst).toFixed(2)}\n`);
     const loud = render([on(0, 57), on(9000, 60, 127, true), on(18000, 64, 127, true)], SR, { env_mod: 1, reso: 1, drive: 0, cutoff: 8000, accent: 1, level: 0 });
-    expect(peak(loud)).toBeLessThan(16); // the soft limit (3) times the accent boost (1 + 4 x the knob)
+    expect(peak(loud)).toBeLessThan(16); // the soft limit (3) times the accent boost (1 + 2 x the knob)
   });
   it("no key tracking: the same cutoff gives the same filter on two octaves (the response at 2 x cutoff relative to the passband)", () => {
     const att = (note: number) => {

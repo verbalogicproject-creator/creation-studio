@@ -211,7 +211,8 @@ dropPole = exp(-1 / (3.0 * ma.SR));
 droop = loop ~ _ with { loop(y) = select2(snap, y * dropPole, 1); };
 // The main envelope added to the amplifier on an accented note: 4 x the accent knob x the envelope (Open303's (0.45 + 4 accent) main-envelope term;
 // the 0.45 part, on every note, comes with the amp in step 4). Gated by the gate envelope.
-accBoost = 4 * accentAmt * isAccent * fenv * gEnv;
+ACC_AMP = 2.0; // Open303 uses 4; halved here: at knob 1 the accent is about 9.5 dB louder at its start (tuned by ear later)
+accBoost = ACC_AMP * accentAmt * isAccent * fenv * gEnv;
 level = glide(ba.db2linear(hslider("level[unit:dB][plate:Output][label:Level]", -12, -40, 6, 0.1)));
 
 voice = osc : filter : drive : *(gEnv * droop + accBoost) : *(level);
