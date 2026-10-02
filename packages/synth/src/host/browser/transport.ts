@@ -4,6 +4,7 @@
 // underruns, ahead.ts), panic and status.
 import type { ModuleInfo } from "../../engine/compile.ts";
 import { canonicalModuleId, compileSong, moduleParams, sampleAssets, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
+import { HOLD_KEY, NODE_KEY } from "../../engine/bay.ts";
 import { TEMPO_SYNCED } from "../../engine/events.ts";
 import { liveSong } from "../../engine/live.ts";
 import type { FaustMeta, ModuleCode } from "../../engine/core.ts";
@@ -22,6 +23,8 @@ export type TransportOptions = {
   /** URL of the runtime folder (…/wam/_runtime/); module folders are its siblings. */
   runtimeUrl: string;
   /** Ahead time while only listening (default 400 ms), and while the user touches a control (default 200 ms; improvement C). */
+  /** Start with the engine applying the cables of controls and macros (see `setEngineControls` of the transport). Default false: the page does, as before A16. */
+  engineControls?: boolean;
   aheadMs?: number;
   activeAheadMs?: number;
   /**
@@ -98,9 +101,12 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const worker = new Worker(new URL("transport-worker.js", opts.runtimeUrl), { type: "module" });
   const errors: string[] = [];
   let keys: Keys | undefined;
+  /** Read-backs in flight (`appliedValue`): message id to the resolver of the promise. */
+  const appliedWaiting = new Map<number, (value: number | undefined) => void>();
   const ready = new Promise<void>((resolve, reject) => {
     worker.onmessage = ({ data }) => {
       if (data.type === "ready" || data.type === "keys") { keys = data.keys; resolve(); }
+      if (data.type === "applied") { const r = appliedWaiting.get(data.id); appliedWaiting.delete(data.id); r?.(data.value ?? undefined); }
       if (data.type === "error") { errors.push(data.message); reject(new Error(data.message)); }
     };
     worker.onerror = (e) => { errors.push(e.message); reject(new Error(e.message)); };
@@ -111,6 +117,9 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const node = new AudioWorkletNode(ctx, "studio-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared } });
   node.connect(ctx.destination);
 
+  // Who applies the cables of controls and macros (see `setEngineControls` below): the page by default.
+  let engineControls = false;
+  if (opts.engineControls) { engineControls = true; worker.postMessage({ type: "engineControls", on: true }); node.port.postMessage({ type: "engineControls", on: true }); }
   let current = song;
   // ---------- the live path (A3d): see host/live.ts ----------
   const codes: Record<string, ModuleCode> = Object.fromEntries(loaded.flatMap((l) => (l.code ? [[l.info.type, l.code]] : [])));
@@ -204,6 +213,23 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   let repeatNow = 0;
   let slots = 0;
   let watches = 0;
+  let appliedSeq = 0;
+  /** Reserve a slot bound to an engine parameter (and tell the live engine when the unit is the armed channel's, or a node). */
+  const bindSlot = (key: string, param: string) => {
+    const slot = slots++;
+    worker.postMessage({ type: "bind", slot, key, param, seq: Atomics.load(v.paramSeq, slot) });
+    bindings.push({ slot, key, param });
+    if (armed !== null && (key.startsWith(`${armed}/`) || key === NODE_KEY || key === HOLD_KEY)) node.port.postMessage({ type: "bind", bind: { slot, key, param } }); // the live engine follows this knob too
+    return slot;
+  };
+  /** One slot per node (a control, a macro, a hold flag), made when it first moves. */
+  const nodeSlots = new Map<string, number>();
+  const nodeSlot = (key: string, param: string) => {
+    const id = `${key}\u0000${param}`;
+    let slot = nodeSlots.get(id);
+    if (slot === undefined) { slot = bindSlot(key, param); nodeSlots.set(id, slot); }
+    return slot;
+  };
   let lastBeat = { hb: 0, at: performance.now() };
   /** The beat the listener hears now, in playback time (see `position` below). */
   const position = () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0));
@@ -253,14 +279,43 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * change counter is read here and sent along, so a setParam made right after bind (even in the
      * same tick, before the Worker has seen the message) is not lost, and bind alone changes nothing.
      */
-    bind(key: string, param: string) {
-      const slot = slots++;
-      worker.postMessage({ type: "bind", slot, key, param, seq: Atomics.load(v.paramSeq, slot) });
-      bindings.push({ slot, key, param });
-      if (armed !== null && key.startsWith(`${armed}/`)) node.port.postMessage({ type: "bind", bind: { slot, key, param } }); // the live engine follows this knob too
-      return slot;
-    },
+    bind(key: string, param: string) { return bindSlot(key, param); },
     setParam: (slot: number, value: number) => writeParam(v, slot, value),
+    /**
+     * THE HAND-OVER (A16). Cables whose source is a control or a macro are applied either by the page (false, the default: it pushes the value each
+     * cable makes through knob slots, as before) or by the engine (true: it evaluates them itself, in the render and in the live engine, from the node
+     * values below). One switch for the whole song, so a cable is never applied twice. When it is true the page must push only each knob's OWN value
+     * (the base) through slots and the controls through `setControl`/`setMacro`.
+     */
+    setEngineControls(on: boolean) {
+      engineControls = on;
+      worker.postMessage({ type: "engineControls", on });
+      node.port.postMessage({ type: "engineControls", on });
+    },
+    get engineControls() { return engineControls; },
+    /**
+     * A control moved: ONE value for the whole control (an XY pad moves two: call once per `axis`, "x" or "y"; undefined is the only axis of a slider, knob,
+     * pad or toggle), in unit space (0..1). Everything cabled to it follows inside the engine. It travels through a knob slot (the same low-latency path
+     * as a knob): the Worker applies it at the render cursor of its next chunk (a chunk is 512 frames, 10.7 ms), so it is heard once the audio already
+     * buffered has played: at most the ahead time (200 ms while a control is touched, 400 ms listening) after the call; the armed channel's live engine
+     * takes it at its next 128-frame quantum (about 3 ms). Cheap to call at touch rate: it is one number written to shared memory.
+     */
+    setControl(id: string, axis: "x" | "y" | undefined, value: number) { writeParam(v, nodeSlot(NODE_KEY, `control:${id}${axis === "y" ? "/y" : ""}`), Math.min(1, Math.max(0, value))); },
+    /** A channel's instrument macro (`m1`..`m4`) moved to `value` (0..1): as `setControl`. */
+    setMacro(channel: string, id: string, value: number) { writeParam(v, nodeSlot(NODE_KEY, `macro:${channel}/${id}`), Math.min(1, Math.max(0, value))); },
+    /** A finger holds (true) or releases (false) a control: while held its own value wins over the cables into it (touch takes over). The engine side of the seam; the page calls it on touch start and end. */
+    holdControl(id: string, axis: "x" | "y" | undefined, held: boolean) { writeParam(v, nodeSlot(HOLD_KEY, `control:${id}${axis === "y" ? "/y" : ""}`), held ? 1 : 0); },
+    holdMacro(channel: string, id: string, held: boolean) { writeParam(v, nodeSlot(HOLD_KEY, `macro:${channel}/${id}`), held ? 1 : 0); },
+    /**
+     * READ-BACK for checks: the value the running engine last applied to parameter `param` of unit `key` (a unit key of `keys`: "bass/inst",
+     * "bass/strip", "master/lim"; a control or macro as key "@node", param "control:<id>[/y]" or "macro:<channel>/<id>", unit space), as the render
+     * Worker's engine has it now: it is AHEAD of the listener by the buffered audio (up to the ahead time). Resolves undefined for a unit or parameter the engine
+     * does not have. One message to the Worker and one back (a few ms): meant for tests, the bridge and the Patch view's orbs, not for every frame.
+     */
+    appliedValue(key: string, param: string): Promise<number | undefined> {
+      const id = ++appliedSeq;
+      return new Promise((resolve) => { appliedWaiting.set(id, resolve); worker.postMessage({ type: "applied", id, key, param }); });
+    },
     /**
      * Play a note on a channel's instrument now (a pad tapped, an on-screen key): a MIDI note-on at the
      * render cursor, heard once the buffered audio has played (at most the ahead time, about 200 ms).
