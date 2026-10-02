@@ -11,7 +11,7 @@
 // - The same events rendered in any chunk sizes give identical samples.
 // No DOM, no globals: the same file runs in the AudioWorklet, render Workers, Node export and vitest.
 
-import { BayRuntime, type BayOut, type BayPlan, type BaySink } from "./bay.ts";
+import { BayRuntime, HOLD_KEY, NODE_KEY, type BayOut, type BayPlan, type BaySink } from "./bay.ts";
 import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { SampleSynth } from "./samplesynth.ts";
@@ -128,6 +128,8 @@ export class EngineCore {
   private fx: Record<string, FaustExports> = {};
   private faust = new Map<string, FaustUnit>();
   private strips = new Map<string, StripState>();
+  /** The last value an event (or the patch bay) set on a strip parameter, by `key\0param`, for `appliedValue`. */
+  private stripApplied = new Map<string, number>();
   private delays = new Map<string, DelayState>();
   private samplers = new Map<string, SamplerState>();
   private synths = new Map<string, SynthState>();
@@ -221,6 +223,32 @@ export class EngineCore {
     if (plan && this.bay) this.bay.update(plan);
   }
 
+  /**
+   * Hand the cables whose source is a control or a macro to the engine (true, the default) or to the page (false): see `BayRuntime.ownNodes`.
+   * The live render sets it false until the page has switched to `setControl`, so nothing is applied twice.
+   */
+  setEngineControls(own: boolean) {
+    this.bay?.setOwnNodes(own);
+  }
+
+  /**
+   * READ-BACK: the value the engine last applied to parameter `param` of unit `key`, as the listener's engine has it now (the last block
+   * edge or event). A Faust parameter: what its module holds (voice 0 of an instrument; a parameter with per-voice cables holds the
+   * first voice's), in the module's units. A strip (`${channel}/strip`, a send): `gainDb`, `pan` or `mute` (1 = muted), in dB, -1..1, 0/1.
+   * A control or macro node: key `@node`, param `control:<id>[/y]` or `macro:<channel>/<id>`, in unit space (0..1; undefined before the
+   * first block). undefined when the unit or the parameter is not in the program.
+   */
+  appliedValue(key: string, param: string): number | undefined {
+    if (key === NODE_KEY) return this.bay?.nodeValue(param);
+    const strip = this.strips.get(key);
+    if (strip) {
+      const set = this.stripApplied.get(`${key}\0${param}`);
+      if (set !== undefined) return set;
+      return param === "gainDb" ? strip.unit.gainDb ?? 0 : param === "pan" ? strip.unit.pan ?? 0 : param === "mute" ? (strip.unit.mute ? 1 : 0) : undefined;
+    }
+    return this.readParam(key, param);
+  }
+
   /** Engine frame + `offset` = the playback frame, for the song sources (export starts at a beat, with latency). */
   setBayClock(offsetFrames: number) {
     if (this.bay) this.bay.offsetFrames = offsetFrames;
@@ -295,6 +323,9 @@ export class EngineCore {
   private apply(ev: Queued, frame: number) {
     this.stats.events++;
     if (ev.accentAnchor !== undefined) { this.bay?.anchorAccent(ev.key, ev.accentAnchor, frame); return; }
+    // A control or macro moved from outside (the live transport, a recorded ride, a test): a node of the patch bay, not a unit.
+    if (ev.key === NODE_KEY && ev.param !== undefined && ev.value !== undefined) { this.bay?.setNode(ev.param, ev.value); return; }
+    if (ev.key === HOLD_KEY && ev.param !== undefined && ev.value !== undefined) { this.bay?.holdNode(ev.param, ev.value > 0); return; }
     // A parameter of a modulator node belongs to the bay's runtime.
     if (this.bay && ev.param !== undefined && ev.value !== undefined && this.bay.modulatorParam(ev.key, ev.param, ev.value)) return;
     // A parameter the bay cables is a new BASE: what is applied is the modulated value.
@@ -307,6 +338,7 @@ export class EngineCore {
       const r = ev.param === "gainDb" ? strip.gain : ev.param === "pan" ? strip.pan : ev.param === "mute" ? strip.mute : ev.param === "duck" ? strip.duck : null;
       if (!r || ev.value === undefined) return;
       const target = ev.param === "gainDb" ? dbToGain(ev.value) : ev.param === "mute" ? (ev.value ? 0 : 1) : ev.value;
+      this.stripApplied.set(`${ev.key}\0${ev.param}`, ev.value);
       const frames = ev.rampFrames ?? (ev.param === "duck" ? 0 : SMOOTH_FRAMES);
       if (frames <= 0) Object.assign(r, { value: target, target, step: 0, left: 0 });
       else Object.assign(r, { target, step: (target - r.value) / frames, left: frames });

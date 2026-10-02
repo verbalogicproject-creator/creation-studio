@@ -13,6 +13,7 @@
 // The player cannot recover from missing its deadline (there is no thread behind it), so `LiveGuard` watches the time each quantum
 // takes (where the worklet has a clock) and the gaps between quanta, and disarms the live engine with a 5 ms fade when it keeps
 // being slow or late. The transport sees `FLAG.LIVE_STATE` fall to 0 and `FLAG.LIVE_DISARMS` rise.
+import { HOLD_KEY, NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type EngineEvent, type FaustMeta, type ModuleCode, type Program } from "../engine/core.ts";
 import { compileSong, type Compiled, type ModuleInfo } from "../engine/compile.ts";
 import { TEMPO_SYNCED } from "../engine/events.ts";
@@ -156,6 +157,8 @@ export class LivePlayer {
   private tempo?: TempoMap;
   private repeatTicks = 0;
   private held = new Map<number, number>(); // pitch -> the velocity its repeats use
+  /** Who applies the cables of controls and macros in the live engine (as `RenderAhead.setEngineControls`): the page (false, the default) or the engine. */
+  private engineControls = false;
 
   constructor(private v: Views, readonly sampleRate: number, private o: LivePlayerOptions = {}) {
     this.guard = new LiveGuard(o.guard);
@@ -168,6 +171,7 @@ export class LivePlayer {
 
   private build(p: LiveProgram): Slot {
     const core = new EngineCore({ ...p.program, modules: toModules(p.modules), samples: p.samples }, this.sampleRate);
+    core.setEngineControls(this.engineControls);
     const slot: Slot = { core, frame: 0, instrument: p.instrument, binds: p.binds ?? [], seen: new Int32Array(this.v.paramSeq.length) };
     // Knobs that moved before arming hold their value; the others follow the song's value the program was compiled with.
     for (const b of slot.binds) {
@@ -196,6 +200,12 @@ export class LivePlayer {
     this.fading = this.main;
     this.fade = Math.max(1, Math.round((FADE_MS / 1000) * this.sampleRate));
     Atomics.store(this.v.flags, FLAG.LIVE_STATE, 0);
+  }
+
+  /** Hand the control and macro cables to the live engine (true) or leave them to the page (false); kept for the engines armed later. */
+  setEngineControls(on: boolean): void {
+    this.engineControls = on;
+    this.main?.core.setEngineControls(on);
   }
 
   /** The song's tempo map (note repeat follows it). */
@@ -235,6 +245,7 @@ export class LivePlayer {
     else if (msg.type === "audition") this.startAudition(msg.audition as LiveAudition);
     else if (msg.type === "bind") this.bind(msg.bind as { slot: number; key: string; param: string });
     else if (msg.type === "tempo") this.setTempo(msg.tempo as TempoMap);
+    else if (msg.type === "engineControls") this.setEngineControls(!!msg.on);
   }
 
   /** What the repeat needs to know of the queue: which notes are held, at what velocity, and the grid. */
@@ -364,5 +375,5 @@ export function buildLiveProgram(
   const mods: Record<string, LiveModule> = {};
   for (const t of compiled.types) if (modules[t]) mods[t] = { module: modules[t]!.module, meta: modules[t]!.meta };
   const program = compiled.program;
-  return { compiled, live: { program, modules: mods, ...(opts.samples ? { samples: opts.samples } : {}), instrument, binds: (opts.binds ?? []).filter((b) => b.key.startsWith(`${channelId}/`)), events: tempo, tempo: song.tempo } };
+  return { compiled, live: { program, modules: mods, ...(opts.samples ? { samples: opts.samples } : {}), instrument, binds: (opts.binds ?? []).filter((b) => b.key.startsWith(`${channelId}/`) || b.key === NODE_KEY || b.key === HOLD_KEY), events: tempo, tempo: song.tempo } };
 }

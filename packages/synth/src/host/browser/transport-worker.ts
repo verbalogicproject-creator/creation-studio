@@ -10,7 +10,7 @@ import { RenderAhead } from "../render-ahead.ts";
 import { RING, load, views, type Shared } from "../ring.ts";
 
 type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; samples?: Record<string, SampleData>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
-type Msg = Init | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "close" };
+type Msg = Init | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "engineControls"; on: boolean } | { type: "applied"; id: number; key: string; param: string } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
@@ -34,6 +34,8 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
     else if (data.type === "samples") { ra.addSamples(data.samples, data.atBeat); postMessage({ type: "keys", keys: ra.keys }); } // the missing-samples list changed
     else if (data.type === "watch") ra.watch(data.slot, data.key, data.name);
     else if (data.type === "note") ra.note(data.key, data.midi);
+    else if (data.type === "engineControls") ra.setEngineControls(data.on);
+    else if (data.type === "applied") postMessage({ type: "applied", id: data.id, value: ra.appliedValue(data.key, data.param) ?? null }); // read-back: the value the engine last applied
     else if (data.type === "close") running = false;
   } catch (e) {
     postMessage({ type: "error", message: String((e as Error)?.message ?? e) });
