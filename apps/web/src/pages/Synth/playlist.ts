@@ -1,0 +1,300 @@
+// The playlist's model (task B20): blocks on free lanes, as plain functions over a Song and the commands that edit it. No DOM, no React. The song already holds all of
+// it: `song.lanes[].blocks[]` place a pattern (notes, audio or modulation) at a start, for a length, from an offset; a block longer than its pattern repeats it.
+// The gesture machine is playlistgesture.ts (one finger), the view is parts/PlaylistView.tsx.
+//
+// Rules of the model: a block never starts before beat 0 and is never shorter than the snap step; painting never stacks (a copy that would land on an occupied span
+// of its lane is skipped); a block may overlap another on purpose (a move or a resize can), as the format allows. Every edit is ONE envelope.
+import { curveAt, snapBeat, type Block, type Command, type Pattern, type Shape, type Song } from "@creation-studio/synth";
+import { beatsPerBar, freshIds, midiPattern, TICK } from "./roll.ts";
+
+export type Kind = "notes" | "audio" | "modulation";
+export const KINDS: readonly { id: Kind | "all"; label: string }[] = [{ id: "all", label: "All" }, { id: "notes", label: "Notes" }, { id: "audio", label: "Audio" }, { id: "modulation", label: "Modulation" }];
+export const kindOf = (p: Pattern): Kind => (p.kind === "midi" ? "notes" : p.kind === "audio" ? "audio" : "modulation");
+
+// ---------- the view: scroll and zoom (time only; the lanes scroll with the page) ----------
+
+/** The beat at the left edge of the lanes, and pixels per beat. */
+export type PView = { x: number; ppb: number };
+export const PPB_RANGE = { min: 4, max: 160 } as const;
+export const LANE_H = 64;
+export const HEAD_W = 76;
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+export const xOfBeat = (v: PView, beat: number): number => (beat - v.x) * v.ppb;
+export const beatAtX = (v: PView, x: number): number => v.x + x / v.ppb;
+export const laneAtY = (y: number, lanes: number): number => clamp(Math.floor(y / LANE_H), 0, Math.max(0, lanes - 1));
+
+/** Keep the view inside the song: not before beat 0, not further than a bar past the end. */
+export function clampPView(v: PView, o: { width: number; lengthBeats: number }): PView {
+  const ppb = clamp(v.ppb, PPB_RANGE.min, PPB_RANGE.max);
+  return { ppb, x: clamp(v.x, 0, Math.max(0, o.lengthBeats - o.width / ppb)) };
+}
+/** Scroll by pixels (two fingers dragging, a wheel). */
+export const panPView = (v: PView, dx: number): PView => ({ ...v, x: v.x + dx / v.ppb });
+/** Zoom about a pixel position (the +/− keys, ctrl and wheel). */
+export function zoomPView(v: PView, factor: number, aboutX: number): PView {
+  const ppb = clamp(v.ppb * factor, PPB_RANGE.min, PPB_RANGE.max);
+  const beat = v.x + aboutX / v.ppb;
+  return { ppb, x: beat - aboutX / ppb };
+}
+/** The view after two fingers moved from (a0, b0) to (a1, b1): the spread zooms, the midpoint carries the time under it. x pixels only. */
+export function pinchPView(start: PView, a0: number, b0: number, a1: number, b1: number): PView {
+  const d0 = Math.max(24, Math.abs(a0 - b0)), d1 = Math.abs(a1 - b1);
+  const ppb = clamp(start.ppb * (d1 / d0), PPB_RANGE.min, PPB_RANGE.max);
+  const beat = start.x + (a0 + b0) / 2 / start.ppb;
+  return { ppb, x: beat - (a1 + b1) / 2 / ppb };
+}
+/** A first view: pixel width shows about four bars. */
+export const initialPView = (song: Song, width: number): PView => ({ x: 0, ppb: clamp(width / (beatsPerBar(song) * 4), PPB_RANGE.min, PPB_RANGE.max) });
+
+// ---------- snap, bars ----------
+
+export type SnapId = "bar" | "beat" | "1/16";
+export const SNAPS: readonly { id: SnapId; label: string }[] = [{ id: "bar", label: "Bar" }, { id: "beat", label: "Beat" }, { id: "1/16", label: "1/16" }];
+export const snapStep = (song: Song, id: SnapId): number => (id === "bar" ? beatsPerBar(song) : id === "beat" ? 1 : 0.25);
+/** The nearest multiple of `step`, never negative, on the 1/960 grid. */
+export const snapTo = (beat: number, step: number): number => Math.max(0, snapBeat(Math.round(beat / step) * step));
+export const floorTo = (beat: number, step: number): number => Math.max(0, snapBeat(Math.floor(beat / step + 1e-9) * step));
+export const barOf = (song: Song, beat: number): number => Math.floor(beat / beatsPerBar(song) + 1e-9) + 1;
+export const beatOfBar = (song: Song, bar: number): number => (bar - 1) * beatsPerBar(song);
+/** "Bar 5" for a position, "Bar 5, beat 3" when it is not on a bar line. */
+export function positionText(song: Song, beat: number): string {
+  const bpb = beatsPerBar(song), bar = Math.floor(beat / bpb + 1e-9);
+  const inside = beat - bar * bpb;
+  return inside < 1e-6 ? `Bar ${bar + 1}` : `Bar ${bar + 1}, beat ${Math.floor(inside + 1e-9) + 1}`;
+}
+
+// ---------- reading the song ----------
+
+/** A block with the lane it is on (the unit the gesture machine works with). */
+export type Placed = { lane: string; block: Block };
+export const placedOf = (song: Song): Placed[] => song.lanes.flatMap((l) => l.blocks.map((block) => ({ lane: l.id, block })));
+export const blockEnd = (b: Pick<Block, "start" | "length">): number => b.start + b.length;
+export const patternOf = (song: Song, id: string): Pattern | undefined => song.patterns.find((p) => p.id === id);
+
+/** The end of the arrangement: the last block, the loop's end, and at least four bars. Where the view stops scrolling. */
+export function songLength(song: Song): number {
+  return Math.max(4 * beatsPerBar(song), song.loop.end, ...placedOf(song).map((p) => blockEnd(p.block)));
+}
+
+/** Where a block's pattern starts over inside it (absolute beats strictly inside the block): the seams drawn on it. */
+export function seams(block: Block, patternLength: number): number[] {
+  if (!(patternLength > 0)) return [];
+  const out: number[] = [];
+  const end = blockEnd(block);
+  for (let at = block.start + (patternLength - block.offset); at < end - TICK; at += patternLength) out.push(snapBeat(at));
+  return out;
+}
+
+/** What a pattern is called on its block. */
+export const patternName = (song: Song, id: string): string => patternOf(song, id)?.name || id;
+
+/** The track a notes pattern is mostly for (the channel with the most notes), for the block's colour and for opening it. */
+export function dominantChannel(song: Song, pattern: Pattern): string | undefined {
+  if (pattern.kind === "audio") return pattern.channel;
+  if (pattern.kind !== "midi") return undefined;
+  return Object.entries(pattern.notes).filter(([id]) => song.channels.some((c) => c.id === id)).sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+}
+
+// ---------- miniatures ----------
+
+export type Dash = { x: number; y: number; w: number };
+/** The notes of a pattern as dashes in a unit box: x over the pattern's length, y from the highest pitch (0) to the lowest (1). At most `max` dashes. */
+export function notesMini(song: Song, patternId: string, max = 96): Dash[] {
+  const p = midiPattern(song, patternId);
+  if (p === undefined) return [];
+  const all = Object.values(p.notes).flat().filter((n) => n.start < p.lengthBeats);
+  if (all.length === 0) return [];
+  const hi = Math.max(...all.map((n) => n.pitch)), lo = Math.min(...all.map((n) => n.pitch));
+  const span = Math.max(1, hi - lo);
+  return all.slice(0, max).map((n) => ({ x: n.start / p.lengthBeats, y: hi === lo ? 0.5 : (hi - n.pitch) / span, w: Math.max(0.01, Math.min(n.duration, p.lengthBeats - n.start) / p.lengthBeats) }));
+}
+/** A shape's first layer as `n` heights 0..1 (1 = high) over its length, read with the engine's own reader. */
+export function modMini(shape: Shape | undefined, n = 32): number[] {
+  const layer = shape?.layers.find((l) => !l.muted) ?? shape?.layers[0];
+  if (shape === undefined || layer === undefined || layer.points.length === 0) return [];
+  return Array.from({ length: n }, (_, i) => curveAt(layer.points, (i / (n - 1)) * shape.lengthBeats, shape.lengthBeats, false));
+}
+/** Peaks (0..1) of an audio take, resampled to `n` bars. */
+export function peaksMini(peaks: readonly number[] | undefined, n = 48): number[] {
+  if (peaks === undefined || peaks.length === 0) return [];
+  const top = Math.max(...peaks, 1e-9);
+  return Array.from({ length: n }, (_, i) => (peaks[Math.min(peaks.length - 1, Math.floor((i / n) * peaks.length))] ?? 0) / top);
+}
+
+// ---------- commands ----------
+
+const allBlockIds = (song: Song, extra: readonly Placed[] = []) => [...placedOf(song).map((p) => p.block.id), ...extra.map((p) => p.block.id)];
+const newIds = (song: Song, count: number, extra: readonly Placed[] = []) => freshIds(allBlockIds(song, extra), count, "b");
+
+/**
+ * The commands that turn the blocks `before` into the blocks `after` (the gesture machine's two lists, or a menu action's): a removed block is removed, a new one is
+ * added, a block on another lane is removed there and added to the new one, a changed one is updated. ONE envelope.
+ */
+export function diffBlocks(before: readonly Placed[], after: readonly Placed[]): Command[] {
+  const was = new Map(before.map((p) => [p.block.id, p]));
+  const now = new Map(after.map((p) => [p.block.id, p]));
+  const out: Command[] = [];
+  for (const p of before) if (!now.has(p.block.id) || now.get(p.block.id)!.lane !== p.lane) out.push({ op: "remove", coll: `lanes/${p.lane}/blocks`, id: p.block.id });
+  for (const p of after) {
+    const old = was.get(p.block.id);
+    if (old === undefined || old.lane !== p.lane) out.push({ op: "add", coll: `lanes/${p.lane}/blocks`, item: { ...p.block } });
+    else {
+      const patch: Record<string, unknown> = {};
+      for (const k of ["pattern", "start", "length", "offset", "muted"] as const) if (old.block[k] !== p.block[k]) patch[k] = p.block[k];
+      if (Object.keys(patch).length > 0) out.push({ op: "update", coll: `lanes/${p.lane}/blocks`, id: p.block.id, patch });
+    }
+  }
+  return out;
+}
+
+/** Does [a0, a1) overlap [b0, b1)? */
+const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 - TICK / 2 && b0 < a1 - TICK / 2;
+
+/**
+ * Paint a pattern on a lane from `from` to `to` (beats): copies of one pass of the pattern, end to end from the snapped start. A tap (`to` at or before the first copy's
+ * end) places one. A copy that would overlap a block already on the lane (or a copy just placed) is SKIPPED, so painting never stacks. Ids are fresh.
+ */
+export function paintBlocks(song: Song, lane: string, pattern: { id: string; length: number }, from: number, to: number, step: number, taken: readonly Placed[] = []): Placed[] {
+  const len = pattern.length;
+  if (!(len > 0)) return [];
+  const start0 = floorTo(from, step);
+  const count = Math.max(1, Math.floor((Math.max(to, start0) - start0) / len) + 1);
+  const there = [...placedOf(song), ...taken].filter((p) => p.lane === lane).map((p) => [p.block.start, blockEnd(p.block)] as const);
+  const made: Placed[] = [];
+  const ids = newIds(song, count, taken);
+  let used = 0;
+  for (let i = 0; i < count; i++) {
+    const s = snapBeat(start0 + i * len);
+    if (there.some(([a, b]) => overlaps(s, s + len, a, b))) continue;
+    there.push([s, s + len]);
+    made.push({ lane, block: { id: ids[used++]!, pattern: pattern.id, start: s, length: len, offset: 0, muted: false } });
+  }
+  return made;
+}
+
+/** Move blocks by `dBeats` and `dLanes` (lane indices into `lanes`): never before beat 0 (the whole group stops together), never off the lanes. */
+export function moveBlocks(blocks: readonly Placed[], ids: readonly string[], dBeats: number, dLanes: number, lanes: readonly string[]): Placed[] {
+  const picked = blocks.filter((p) => ids.includes(p.block.id));
+  const minStart = Math.min(...picked.map((p) => p.block.start));
+  const d = Math.max(dBeats, -minStart);
+  const lo = Math.min(...picked.map((p) => lanes.indexOf(p.lane))), hi = Math.max(...picked.map((p) => lanes.indexOf(p.lane)));
+  const dl = Math.max(-lo, Math.min(lanes.length - 1 - hi, dLanes));
+  return blocks.map((p) => (ids.includes(p.block.id) ? { lane: lanes[lanes.indexOf(p.lane) + dl] ?? p.lane, block: { ...p.block, start: snapBeat(p.block.start + d) } } : p));
+}
+
+/** Change the length of blocks by `dBeats`: never shorter than `minLength`. A block longer than its pattern repeats it (seams). */
+export function resizeBlocks(blocks: readonly Placed[], ids: readonly string[], dBeats: number, minLength: number): Placed[] {
+  return blocks.map((p) => (ids.includes(p.block.id) ? { ...p, block: { ...p.block, length: Math.max(minLength, snapBeat(p.block.length + dBeats)) } } : p));
+}
+
+export const deleteBlocks = (blocks: readonly Placed[], ids: readonly string[]): Placed[] => blocks.filter((p) => !ids.includes(p.block.id));
+export const muteBlocks = (blocks: readonly Placed[], ids: readonly string[], muted: boolean): Placed[] => blocks.map((p) => (ids.includes(p.block.id) ? { ...p, block: { ...p.block, muted } } : p));
+
+/** Copies of blocks placed to the right of the group (the whole group's span after its end), on the same lanes. Returns the new list and the new ids. */
+export function duplicateBlocks(song: Song, blocks: readonly Placed[], ids: readonly string[]): { blocks: Placed[]; ids: string[] } {
+  const picked = blocks.filter((p) => ids.includes(p.block.id));
+  if (picked.length === 0) return { blocks: [...blocks], ids: [] };
+  const from = Math.min(...picked.map((p) => p.block.start)), to = Math.max(...picked.map((p) => blockEnd(p.block)));
+  const fresh = newIds(song, picked.length, blocks);
+  const copies = picked.map((p, i): Placed => ({ lane: p.lane, block: { ...p.block, id: fresh[i]!, start: snapBeat(p.block.start + (to - from)) } }));
+  return { blocks: [...blocks, ...copies], ids: fresh };
+}
+
+/** "Make unique": the block gets its own copy of its pattern (the `make_unique` command). undefined when there is no such block. */
+export function makeUniqueBlock(song: Song, laneId: string, blockId: string): { command: Command; pattern: string } | undefined {
+  const lane = song.lanes.find((l) => l.id === laneId), block = lane?.blocks.find((b) => b.id === blockId);
+  if (lane === undefined || block === undefined) return undefined;
+  const pattern = freshIds(song.patterns.map((p) => p.id), 1, "p")[0]!;
+  return { command: { op: "make_unique", lane: laneId, block: blockId, newPattern: pattern }, pattern };
+}
+/** How many blocks play a pattern. */
+export const blocksUsing = (song: Song, patternId: string): number => placedOf(song).filter((p) => p.block.pattern === patternId).length;
+
+// ---------- lanes ----------
+
+const freshLaneId = (song: Song) => freshIds(song.lanes.map((l) => l.id), 1, "L")[0]!;
+/** A new empty lane at `index` (0 = above all). Lanes are an ordered list, so the lanes from there on are removed and added back after it (blocks and all): ONE envelope. */
+export function addLaneCommands(song: Song, index: number, name = ""): { commands: Command[]; id: string } {
+  const at = Math.max(0, Math.min(song.lanes.length, index));
+  const id = freshLaneId(song);
+  const after = song.lanes.slice(at);
+  return {
+    id,
+    commands: [
+      ...after.map((l): Command => ({ op: "remove", coll: "lanes", id: l.id })),
+      { op: "add", coll: "lanes", item: { id, name, blocks: [] } },
+      ...after.map((l): Command => ({ op: "add", coll: "lanes", item: structuredClone(l) })),
+    ],
+  };
+}
+export const renameLaneCommand = (song: Song, laneId: string, name: string): Command | undefined => (song.lanes.some((l) => l.id === laneId) ? { op: "update", coll: "lanes", id: laneId, patch: { name: name.trim().slice(0, 40) } } : undefined);
+/** Delete a lane with its blocks (patterns stay). */
+export const deleteLaneCommand = (song: Song, laneId: string): Command | undefined => (song.lanes.some((l) => l.id === laneId) ? { op: "remove", coll: "lanes", id: laneId } : undefined);
+/** A lane's name, or "Lane 3" by its place. */
+export const laneName = (song: Song, laneId: string): string => {
+  const i = song.lanes.findIndex((l) => l.id === laneId);
+  return song.lanes[i]?.name || `Lane ${i + 1}`;
+};
+
+// ---------- the loop ----------
+
+/** Set the loop's region (beats, snapped by the caller): ONE command; the end stays after the start. */
+export function loopRegionCommand(song: Song, start: number, end: number, step: number): Command {
+  const s = snapTo(start, step), e = Math.max(s + step, snapTo(end, step));
+  return { op: "set", field: "loop", value: { ...song.loop, start: s, end: e } };
+}
+
+// ---------- the pattern strip ----------
+
+/** The patterns the strip lists, by kind filter. */
+export const stripPatterns = (song: Song, kind: Kind | "all"): Pattern[] => song.patterns.filter((p) => kind === "all" || kindOf(p) === kind);
+
+// ---------- opening a block ----------
+
+export type OpenTarget =
+  | { kind: "roll"; pattern: string; channel: string | undefined; lane: string; block: string }
+  | { kind: "drums"; pattern: string; channel: string | undefined; lane: string; block: string }
+  | { kind: "shape"; shape: string; pattern: string; lane: string; block: string }
+  | { kind: "audio"; pattern: string; lane: string; block: string };
+
+/** Which editor a block opens, and on what: the piano roll (a melodic track) or the drum roll (the kick or the Drum Kit) for notes, the shape editor for a modulation block, the take's settings for audio. */
+export function openTarget(song: Song, laneId: string, blockId: string): OpenTarget | undefined {
+  const block = song.lanes.find((l) => l.id === laneId)?.blocks.find((b) => b.id === blockId);
+  const pattern = block === undefined ? undefined : patternOf(song, block.pattern);
+  if (block === undefined || pattern === undefined) return undefined;
+  const at = { pattern: pattern.id, lane: laneId, block: blockId };
+  if (pattern.kind === "audio") return { kind: "audio", ...at };
+  if (pattern.kind === "automation") return { kind: "shape", shape: pattern.shape, ...at };
+  const channel = dominantChannel(song, pattern);
+  const head = song.channels.find((c) => c.id === channel)?.instrument?.nodes[0]?.module.id;
+  return { kind: head === "kick" || head === "drumkit" ? "drums" : "roll", channel, ...at };
+}
+
+// ---------- "Place on the playlist" (a shape tile) ----------
+
+/** The lane named "Modulation" (the first one), or a new lane's id when there is none. */
+export const MODULATION_LANE = "Modulation";
+
+/**
+ * Place a shape on the playlist as a modulation block: the shape's clock becomes `blocks` (it only acts inside its blocks), an automation pattern names it, and a block of
+ * one pass of the shape's length goes on the lane "Modulation" (made when there is none) at the first free bar. ONE envelope. `changesClock` says the shape had another
+ * clock (the page asks before it does that). undefined when the shape is not in the song.
+ */
+export function placeShapeCommands(song: Song, shapeId: string): { commands: Command[]; changesClock: boolean; pattern: string; lane: string; block: string } | undefined {
+  const shape = song.shapes.find((s) => s.id === shapeId);
+  if (shape === undefined) return undefined;
+  const pattern = freshIds(song.patterns.map((p) => p.id), 1, "m")[0]!;
+  const existing = song.lanes.find((l) => l.name === MODULATION_LANE);
+  const lane = existing?.id ?? freshLaneId(song);
+  const block = newIds(song, 1)[0]!;
+  const bar = beatsPerBar(song);
+  const end = Math.max(0, ...(existing?.blocks ?? []).map((b) => blockEnd(b)));
+  const start = Math.max(0, Math.ceil(end / bar - 1e-9)) * bar;
+  const commands: Command[] = [];
+  const changesClock = shape.clock.kind !== "blocks";
+  if (changesClock) commands.push({ op: "update", coll: "shapes", id: shapeId, patch: { clock: { kind: "blocks" } } });
+  commands.push({ op: "add", coll: "patterns", item: { id: pattern, kind: "automation", name: shape.name || "Modulation", lengthBeats: shape.lengthBeats, shape: shapeId } });
+  if (existing === undefined) commands.push({ op: "add", coll: "lanes", item: { id: lane, name: MODULATION_LANE, blocks: [] } });
+  commands.push({ op: "add", coll: `lanes/${lane}/blocks`, item: { id: block, pattern, start, length: shape.lengthBeats, offset: 0, muted: false } });
+  return { commands, changesClock, pattern, lane, block };
+}
