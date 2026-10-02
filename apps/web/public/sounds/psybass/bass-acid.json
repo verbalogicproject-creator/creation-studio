@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bass-acid",
-  "name": "Acid",
+  "name": "Accent bass",
   "module": {
     "id": "psybass",
     "version": "0.3.0"
@@ -113,7 +113,6 @@
     }
   ],
   "tags": [
-    "acid",
     "bass",
     "303",
     "slide",

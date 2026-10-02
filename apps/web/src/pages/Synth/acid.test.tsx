@@ -15,13 +15,13 @@ const acid = Sound.parse(JSON.parse(acidRaw));
 const key = () => `acid-key-${Math.random().toString(36).slice(2, 12)}`;
 
 describe("the Acid Sound", () => {
-  it("validates, is a factory Sound for the Psy Bass, tagged acid and bass, and is in the index", () => {
-    expect(acid).toMatchObject({ id: "bass-acid", name: "Acid", origin: "factory", module: { id: "psybass" } });
-    expect(acid.tags).toEqual(expect.arrayContaining(["acid", "bass"]));
+  it("validates, is a factory Sound for the Psy Bass, tagged accent and bass (not acid: that is the other instrument), and is in the index", () => {
+    expect(acid).toMatchObject({ id: "bass-acid", name: "Accent bass", origin: "factory", module: { id: "psybass" } });
+    expect(acid.tags).toEqual(expect.arrayContaining(["accent", "bass"]));
     const index = JSON.parse(indexRaw) as { sounds: { id: string; file: string; tags: string[]; module: string }[] };
     const row = index.sounds.find((s) => s.id === "bass-acid")!;
     expect(row).toMatchObject({ module: "psybass", file: "psybass/bass-acid.json" });
-    expect(row.tags).toEqual(expect.arrayContaining(["acid", "bass"]));
+    expect(row.tags).toEqual(expect.arrayContaining(["accent", "bass"]));
   });
   it("carries the brief's values, and every one of them exists in the module and is inside its range", () => {
     expect(acid.params).toMatchObject({ wave: 0, pulse_width: 0.5, sub: 0, sync: 0, cutoff: 300, reso: 0.85, env_amount: 2000, filter_decay: 0.3, fenv_attack: 0.0005, env_link: 0, attack: 0.003, decay: 0.4, sustain: 0.85, release: 0.03, hold: 0, slide_time: 0.06, drive: 0.25, level: -6 });

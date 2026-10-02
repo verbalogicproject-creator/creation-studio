@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-slowopen",
+  "name": "Slow open",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 500,
+    "reso": 0.6,
+    "env_mod": 0.6,
+    "decay": 0.8,
+    "accent": 0.7,
+    "dist_type": 0,
+    "drive": 0,
+    "dist_tone": 0.5,
+    "level": -12,
+    "fenv_attack": 0.06,
+    "fenv_sustain": 0.5
+  },
+  "tags": [
+    "acid",
+    "lead",
+    "303",
+    "slow",
+    "attack",
+    "untuned"
+  ],
+  "description": "A 60 ms filter attack and a filter sustain of 0.5: each note opens slowly and stays open. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

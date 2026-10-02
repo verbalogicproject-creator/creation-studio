@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-fuzz",
+  "name": "Fuzz line",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 800,
+    "reso": 0.6,
+    "env_mod": 0.5,
+    "decay": 0.4,
+    "accent": 0.7,
+    "dist_type": 3,
+    "drive": 0.6,
+    "dist_tone": 0.5,
+    "level": -12
+  },
+  "tags": [
+    "acid",
+    "lead",
+    "303",
+    "fuzz",
+    "dirty",
+    "untuned"
+  ],
+  "description": "The fuzz type on the saw: thick and dirty. Not tuned by ear yet.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

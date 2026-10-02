@@ -4,27 +4,29 @@
   "name": "Screamer",
   "module": {
     "id": "acid",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "params": {
     "wave": 0,
-    "cutoff": 600,
-    "reso": 0.92,
-    "env_mod": 0.8,
+    "cutoff": 700,
+    "reso": 0.9,
+    "env_mod": 0.7,
     "decay": 0.3,
     "accent": 0.9,
-    "drive": 0.3,
-    "dist_type": 1
+    "dist_type": 2,
+    "drive": 0.7,
+    "dist_tone": 0.8,
+    "level": -12
   },
   "tags": [
     "acid",
-    "bass",
+    "lead",
     "303",
     "screaming",
-    "high reso",
+    "distortion",
     "untuned"
   ],
-  "description": "A high resonance, a wide sweep and a hard accent: it screams on the accents. Not tuned by ear yet.",
+  "description": "Distortion at 0.7 drive, a high resonance and a bright tone: it screams on the accents. Not tuned by ear yet.",
   "origin": "factory",
   "created": "2026-09-30"
 }

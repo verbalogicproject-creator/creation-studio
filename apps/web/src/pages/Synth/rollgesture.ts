@@ -29,7 +29,7 @@ export type GestureContext = {
   snap: SnapMode;
   /** How long a note a tap places, in beats. */
   newLength: number;
-  /** The 303 feel: a drawn note gets a gate of half a grid step unless it is tied (see `feelDuration`). */
+  /** The 303 feel: a drawn note gets a gate of 58 % of a grid step unless it is tied (see `feelDuration`). */
   feel303?: boolean;
   /** Pitch classes of the scale when the lock is on, else undefined. */
   lock: readonly number[] | undefined;

@@ -464,15 +464,18 @@ export const mergeCommand = (ref: NoteRef, ids: readonly string[]): Command | un
 
 // ---------- the 303 feel ----------
 
+/** A note drawn with the 303 feel is this share of a step long (acid-303-research-2026-10-02: the gate is about 58 % of the step). */
+export const FEEL_GATE_SHARE = 0.58;
+
 /**
  * The length a note drawn with the 303 feel gets. On a TB-303 every note has the same short gate, and a longer sound comes from TYING it into the next note (a slide). So:
- * a drawn note is `grid / 2` long (half a step), unless the next note begins before the drawn length ends (the drawn note reaches into it: tied), or the note
+ * a drawn note is `grid * FEEL_GATE_SHARE` long (58 % of a step, the research's figure for the 303 gate), unless the next note begins before the drawn length ends (the drawn note reaches into it: tied), or the note
  * has the slide flag; then it keeps the length it was drawn with. Notes that already exist are never changed by this: it is only asked when a note is drawn.
  */
 export function feelDuration(notes: readonly Pick<Note, "start">[], start: number, drawn: number, grid: number, slide = false): number {
   if (slide) return drawn;
   const tied = notes.some((n) => n.start > start + TICK / 2 && n.start < start + drawn - TICK / 2);
-  return tied ? drawn : snapBeat(grid / 2);
+  return tied ? drawn : snapBeat(grid * FEEL_GATE_SHARE);
 }
 
 /** The 303 feel starts ON for a track whose instrument is the Acid (still switchable), off for every other. */

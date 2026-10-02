@@ -1,29 +1,31 @@
 {
   "schemaVersion": 1,
   "id": "acid-classic",
-  "name": "Classic saw",
+  "name": "Classic",
   "module": {
     "id": "acid",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "params": {
     "wave": 0,
-    "cutoff": 350,
+    "cutoff": 800,
     "reso": 0.7,
-    "env_mod": 0.55,
+    "env_mod": 0.5,
     "decay": 0.4,
     "accent": 0.7,
-    "drive": 0.15,
-    "dist_type": 1
+    "dist_type": 0,
+    "drive": 0,
+    "dist_tone": 0.5,
+    "level": -12
   },
   "tags": [
     "acid",
-    "bass",
+    "lead",
     "303",
     "classic",
     "untuned"
   ],
-  "description": "The audition base: a saw, a resonant filter, a medium decay and a light drive. Not tuned by ear yet.",
+  "description": "The audition base: a saw, a resonant filter, a medium decay, no distortion. Not tuned by ear yet.",
   "origin": "factory",
   "created": "2026-09-30"
 }
