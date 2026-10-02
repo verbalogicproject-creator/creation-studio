@@ -84,3 +84,7 @@ Three things a language would give that prose cannot:
 - **The user's attention as a routed part:** testing windows opened and closed by announcement; the user tested the roll by finger while tests ran, and left to clean the house while the workers finished, with the outward steps (push, backup) approved in advance.
 - **Where this leaves the hypothesis:** less disconnected than in the morning (the user's words, and the coordinator agrees) in the sense that the three things the DSL would carry each showed up as a real event today. Still one project, one coordinator, two workers: the constraint itself has not been hit.
 
+## 2026-10-02: a second, smaller DSL showed up by itself
+
+The user wrote a loop as text (`k121 k111 k121 k134`, with rides described in words) and the coordinator rendered it as written (insight T18). The user's reading: complex music will be hard to write this way, and a notation would solve that, "which I predicted". Fact: this is a **music** notation, not the collaboration workflow DSL of the hypothesis above; but it is the same move (something that lived in one head, here the user's shorthand, becomes a structure anyone can read and a machine can check), and it is the first time a DSL was actually *used* in this project before it was designed.
+
