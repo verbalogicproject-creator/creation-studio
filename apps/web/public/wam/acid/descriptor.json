@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 1
   },
-  "sourceHash": "5d313b31788bed25",
+  "sourceHash": "8ecff2314abe1760",
   "imports": [
     "_expf",
     "_logf",
@@ -74,6 +74,34 @@
       "taper": "log"
     },
     {
+      "address": "/Acid/dist_tone",
+      "name": "dist_tone",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 528,
+      "label": "Tone",
+      "plate": "Drive",
+      "taper": "lin"
+    },
+    {
+      "address": "/Acid/dist_type",
+      "name": "dist_type",
+      "type": "hslider",
+      "min": 0,
+      "max": 3,
+      "default": 1,
+      "step": 1,
+      "curve": "lin",
+      "index": 472,
+      "label": "Type",
+      "plate": "Drive",
+      "taper": "lin"
+    },
+    {
       "address": "/Acid/drive",
       "name": "drive",
       "type": "hslider",
@@ -82,7 +110,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 320,
+      "index": 476,
       "label": "Drive",
       "plate": "Drive",
       "taper": "lin"
@@ -144,7 +172,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 440,
+      "index": 776,
       "label": "Level",
       "plate": "Output",
       "taper": "db"
@@ -366,14 +394,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 1.62,
+    "percentOfCore": 2.328,
     "per": "voice",
     "runs": [
-      1.714,
-      1.665,
-      1.614,
-      1.594,
-      1.62
+      2.328,
+      2.282,
+      2.345,
+      2.373,
+      2.287
     ],
     "seconds": 20,
     "sampleRate": 48000,

@@ -72,3 +72,18 @@ What changed: **Slide time is a knob** (the time constant of the RC lag in Hz; d
 | `square.wav`, `square-lead-octave-up.wav` | The riff on the square, and an octave up: the pulse is wide low and narrows going up |
 
 Listen for: which slide time feels like your TD-3 (the knob goes from 5 to 100 ms); whether the square has the right hollow character low and the right brightness high.
+
+## Step 6: distortion with types
+
+What changed: the drive is now a distortion with **three types**, after the filter **and** the amp (so the resonant peak and the loud accents clip first): `dist_type` 1 **overdrive** (a high-pass at 250 Hz picks what is clipped, a smooth asymmetric clip, bass left alone), 2 **distortion** (DS-1 like: 120 Hz high-pass, treble pre-emphasis, hard clip, a tone control that crosses a low-pass and a high-pass at 700 Hz, so there is a mid scoop), 3 **fuzz** (very high gain, asymmetric bias, the same kind of tone at 1 kHz); 0 is off. `drive` is the amount (0 is an exact bypass), `dist_tone` the tone. The hard clips run at 2x oversampled. The pedal numbers are tuned by ear from the research's unverified snippets: this is the round that decides them. The base is step 5's riff, drive 0 is `main.wav` (clean, level-matched to step 5).
+
+| File | What it is |
+|---|---|
+| `main.wav` | Clean (type off), the reference |
+| `overdrive-30.wav`, `overdrive-70.wav` | Drive 30 % and 70 % |
+| `distortion-30.wav`, `distortion-70.wav` | The DS-1-like distortion |
+| `fuzz-30.wav`, `fuzz-70.wav` | The fuzz |
+| `distortion-70-dark.wav`, `distortion-70-bright.wav` | Tone 0 and 1 |
+| `distortion-70-reso-full.wav` | Resonance 1 with the distortion: the scream |
+
+Listen for: which character is the acid distortion for you (the TD-3's own is DS-1 based); whether the bass thins out (it should, a little, with the distortion type); whether the fuzz is too rough (it keeps some aliasing: about -30 dB off the harmonics); the level staying about even as you add drive.

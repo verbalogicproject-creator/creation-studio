@@ -105,6 +105,18 @@ const sets: Record<string, () => void> = {
     add("square.wav", { ...base, wave: 1 });
     add("square-lead-octave-up.wav", { ...base, wave: 1, tune: 12 });
   },
+  // Step 6: distortion with types (overdrive, DS-1-like distortion, fuzz), after the filter and the amp.
+  "6": () => {
+    const base = { cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.6, accent: 0.7, wave: 0, level: -12, slide_time: 0.02, dist_tone: 0.5 };
+    add("main.wav", { ...base, dist_type: 0, drive: 0 });
+    for (const [name, t] of [["overdrive", 1], ["distortion", 2], ["fuzz", 3]] as const) {
+      add(`${name}-30.wav`, { ...base, dist_type: t, drive: 0.3 });
+      add(`${name}-70.wav`, { ...base, dist_type: t, drive: 0.7 });
+    }
+    add("distortion-70-dark.wav", { ...base, dist_type: 2, drive: 0.7, dist_tone: 0 });
+    add("distortion-70-bright.wav", { ...base, dist_type: 2, drive: 0.7, dist_tone: 1 });
+    add("distortion-70-reso-full.wav", { ...base, dist_type: 2, drive: 0.7, reso: 1 });
+  },
   "1": () => {
     const base = { cutoff: 700, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -10 }; // the filter is louder than the first version: level -10 puts the set at about the old loudness
     add("main.wav", base);

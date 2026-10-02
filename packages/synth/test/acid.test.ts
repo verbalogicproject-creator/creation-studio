@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { fft } from "../../analysis/src/dsp.ts";
 import { compileSong, EngineCore, psyPattern, Song, songEvents, type EngineEvent, type Program } from "../src/index.ts";
 import { loadModules } from "../src/node/index.ts";
 
@@ -269,10 +270,50 @@ describe("drive", () => {
   });
 });
 
+describe("distortion with types (A14 step 6)", () => {
+  const phrase = (p: Record<string, number>) => render([on(0, 45, 100), off(7000, 45), on(12000, 52, 100), off(19000, 52), on(24000, 57, 127), off(31000, 57)], 36000, { cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.4, accent: 0.7, wave: 0, level: 0, ...p });
+  it("drive 0 is an exact bypass for every type, and dist_type 0 is off whatever the drive", () => {
+    const off0 = phrase({ dist_type: 0, drive: 1 }), clean = phrase({ dist_type: 0, drive: 0 });
+    expect(hash(off0)).toBe(hash(clean));
+    for (const t of [1, 2, 3]) expect(hash(phrase({ dist_type: t, drive: 0 }))).toBe(hash(clean));
+  });
+  it("each type is its own sound, and more drive flattens the wave (a lower crest factor than clean)", () => {
+    const clean = phrase({ dist_type: 0 });
+    const crest = (x: Float32Array) => peak(x, 1000, 30000) / rms(x, 1000, 30000);
+    const hashes = new Set([1, 2, 3].map((t) => hash(phrase({ dist_type: t, drive: 0.7 }))));
+    expect(hashes.size).toBe(3);
+    for (const t of [1, 2, 3]) expect(crest(phrase({ dist_type: t, drive: 1 }))).toBeLessThan(crest(clean));
+  });
+  it("the level stays within about 3 dB from drive 0 to 1 for every type (the level compensation)", () => {
+    const base = rms(phrase({ dist_type: 0 }), 0, 36000);
+    for (const t of [1, 2, 3]) for (const d of [0.25, 0.5, 1]) expect(Math.abs(db(rms(phrase({ dist_type: t, drive: d }), 0, 36000) / base))).toBeLessThan(3.5);
+  });
+  it("tone moves the brightness (dark to bright) in every type", () => {
+    for (const t of [1, 2, 3]) expect(bright(phrase({ dist_type: t, drive: 0.7, dist_tone: 1 }), 1000, 30000)).toBeGreaterThan(1.15 * bright(phrase({ dist_type: t, drive: 0.7, dist_tone: 0 }), 1000, 30000));
+  });
+  it("the hard clips are oversampled: the energy off the harmonics of a high note stays low even at full drive and high resonance", () => {
+    const N = 65536, f0 = midiHz(81);
+    const share = (t: number) => {
+      const x = render([on(0, 81, 127)], SR * 3, { cutoff: 2400, reso: 0.9, env_mod: 0.5, accent: 0.7, wave: 0, level: 0, dist_type: t, drive: 1 });
+      const re = new Float64Array(N), im = new Float64Array(N);
+      for (let i = 0; i < N; i++) re[i] = x[SR + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+      fft(re, im);
+      let harm = 0, other = 0;
+      for (let k = Math.round((200 * N) / SR); k < N / 2; k++) {
+        const f = (k * SR) / N, m = Math.round(f / f0), e = re[k]! ** 2 + im[k]! ** 2;
+        if (m >= 1 && Math.abs(f - m * f0) < Math.max(25, 0.01 * f0)) harm += e; else other += e;
+      }
+      return 10 * Math.log10(other / harm);
+    };
+    expect(share(2)).toBeLessThan(-30); // measured about -49 dB (about -37 dB without the oversampling)
+    expect(share(3)).toBeLessThan(-20); // the fuzz is a rough sound: about -30 dB measured (-20 without)
+  });
+});
+
 describe("moving a control during a note does not step", () => {
   const WINDOW = 64, LIMIT = 2.5, AT = 20480; // a block start
   const base = { env_mod: 0, reso: 0.4, accent: 0.3, drive: 0, cutoff: 150, wave: 0, level: -6, decay: 1 };
-  const steps: [string, number][] = [["cutoff", 600], ["reso", 0.9], ["env_mod", 0.8], ["decay", 0.3], ["accent", 1], ["drive", 1], ["tune", 7], ["level", -20]];
+  const steps: [string, number][] = [["cutoff", 600], ["reso", 0.9], ["env_mod", 0.8], ["decay", 0.3], ["accent", 1], ["drive", 1], ["tune", 7], ["level", -20], ["dist_tone", 1], ["slide_time", 0.08]];
   for (const [param, to] of steps) {
     it(`${param}`, () => {
       const ev = [on(0, 33, 100)];

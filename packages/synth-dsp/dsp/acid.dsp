@@ -24,7 +24,7 @@
 //   slide       the engine's slide (a note that arrives while the gate is up changes `freq` with no new gate edge): the pitch glides
 //               with a fixed RC in Hz, time constant 20 ms (95 % of the interval after 60 ms), whatever the interval; the filter
 //               envelope and the amplitude do not restart.
-//   drive       a cubic soft clip after the filter (the pedal after the box), exactly bypassed at 0, level normalised at control rate.
+//   distortion  after the filter and the amp: types overdrive / DS-1-like distortion / fuzz, drive and tone (step 6); drive 0 is an exact bypass.
 //
 // Quick list for a panel (Worker B): cutoff, reso, env_mod, decay, accent, drive. Plates: Osc (wave), Filter (cutoff, reso), Envelope
 // (env_mod, decay), Accent and Slide (accent), Drive (drive), Output (tune, level). freq, gain and gate are the voice inputs (the engine writes them).
@@ -203,11 +203,42 @@ SOFTMAX = 3.0;
 softOut(x) = x / sqrt(1 + sq(x / SOFTMAX));
 filter(x) = ((G, k, x) : ladder) * outGain : softOut;
 
-// ---------- drive ----------
-driveAmt = glide(hslider("drive[plate:Drive][label:Drive]", 0, 0, 1, 0.01));
-CEIL = 0.8;
-driveGain = (1 + 15 * driveAmt) / CEIL;
-drive(x) = x + driveAmt * (CEIL * 1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * driveGain)); };
+// ---------- distortion with types (A14 step 6) ----------
+// After the filter AND after the amplifier (so the resonant peak, the loudest part, clips first and screams, and the accent's loudness drives
+// it harder). Three characters, our own models of the usual acid pedals (the pedal numbers in the research are unverified snippets: tuned by ear):
+//   1 overdrive   a high-pass at 250 Hz picks the part that is clipped (the low band goes round it), gain up to 24 dB, a smooth asymmetric clip
+//   2 distortion  DS-1 like: 120 Hz high-pass, a treble pre-emphasis, gain up to 40 dB, a HARD clip, a tone control that crosses a low-pass
+//                 and a high-pass at 700 Hz (the "mid scoop" of that pedal's tone control)
+//   3 fuzz        gain up to about 60 dB, a bias before the clip (asymmetric: even harmonics), the same kind of tone control at 1 kHz
+// `drive` is the amount (0 is an exact bypass; small values blend in), `dist_tone` the tone (dark to bright). The level is evened by a constant per
+// type, from the measurement in acid-probe.ts (the riff stays within about 3 dB from drive 0 to 1).
+distType = hslider("dist_type[plate:Drive][label:Type]", 1, 0, 3, 1); // 0 off, 1 overdrive, 2 distortion, 3 fuzz
+driveKnob = hslider("drive[plate:Drive][label:Drive]", 0, 0, 1, 0.01);
+toneKnob = hslider("dist_tone[plate:Drive][label:Tone]", 0.5, 0, 1, 0.01);
+wetMix = glide(min(1, driveKnob * 8) * (distType > 0.5));
+hclip(x) = max(-1, min(1, x));
+// the tone control of the pedals: a low-pass and a high-pass at the same corner, crossed by the knob (a scoop in the middle)
+tilt(hz, t, x) = (1 - t) * lo + t * (x - lo) with { lo = x : onepoleLp(ftan(ma.PI * hz / ma.SR)); };
+OD_OUT = 0.42; DS_OUT = 0.84; FZ_OUT = 0.76;
+gOD = glide(1 + 15 * driveKnob);
+gDS = glide(1 + 99 * driveKnob);
+gFZ = glide(1 + 999 * driveKnob * driveKnob);
+tone = glide(toneKnob);
+toneHz = 1500 * exp(toneKnob * 2.0794415); // 1.5 kHz to 12 kHz, control rate
+od(x) = low + (clipped : onepoleLp(ftan(ma.PI * toneHz / ma.SR))) with { hi = hp1(250, x); low = x - hi; clipped = OD_OUT * 2 * (tanhr(gOD * hi * 0.5 + 0.12) - tanhr(0.12)); };
+// 2x oversampling of the hard clips (aliasing measured without it: -37 to -43 dB for the distortion, -20 to -24 dB for the fuzz, against the
+// harmonics, at 880 Hz and 1760 Hz, resonance 0.9; see acid-dist-probe.ts): the input is interpolated to the half-sample points (a cubic through
+// four samples), the clip runs on both, and a half-band low-pass (a Hann-windowed sinc, taps 0.5, .3056, -.0732, .0198, -.0017 either side)
+// brings it back to the sample rate. Delay: 5 samples.
+os2(f, x) = 0.5 * f(xs(0)) + H1 * (mid(0) + mid(-1)) + H3 * (mid(1) + mid(-2)) + H5 * (mid(2) + mid(-3)) + H7 * (mid(3) + mid(-4))
+with {
+  H1 = 0.3056; H3 = -0.0732; H5 = 0.0198; H7 = -0.0017;
+  xs(j) = x@(5 - j);
+  mid(j) = f((0 - xs(j - 1) + 9 * xs(j) + 9 * xs(j + 1) - xs(j + 2)) / 16);
+};
+ds(x) = DS_OUT * tilt(700, tone, os2(\(v).(hclip(gDS * v * 0.5)), xe)) * 1.6 with { xh = hp1(120, x); xe = xh + hp1(2000, xh); };
+fz(x) = FZ_OUT * tilt(1000, tone, os2(\(v).(hclip(gFZ * v * 0.5 + 0.35) - hclip(0.35)), x)) * 1.6;
+dist(x) = x + wetMix * (select2(distType > 2.5, select2(distType > 1.5, od(x), ds(x)), fz(x)) - x);
 
 // ---------- the amplifier ----------
 // A14 step 4, after the original's VCA and Open303's amplifier (MIT, adapted constants): the amplitude envelope is about 3 ms of attack and a LONG
@@ -250,5 +281,5 @@ level = glide(ba.db2linear(hslider("level[unit:dB][plate:Output][label:Level]", 
 // The high-passes of the original's signal path (Open303's values): about 44 Hz before the filter, 24 Hz after it.
 onepoleLp(g) = ((core ~ _) : (!, _)) with { k = g / (1 + g); core(s, x) = s + 2 * v, s + v with { v = (x - s) * k; }; };
 hp1(hz, x) = x - (x : onepoleLp(ftan(ma.PI * hz / ma.SR)));
-voice = osc : hp1(44.486) : filter : hp1(24.167) : drive : *(ampOut) : *(level);
+voice = osc : hp1(44.486) : filter : hp1(24.167) : *(ampOut) : dist : *(level);
 process = voice <: _, _;
