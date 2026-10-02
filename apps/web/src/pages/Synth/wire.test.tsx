@@ -17,7 +17,7 @@ import { tapWired, wireHandlers } from "./parts/Wire.tsx";
 import { addControl } from "./surface.ts";
 import { synthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
-import { WIRE_STORAGE_PREFIX, clearMarks, isLegalTarget, legalTargets, markedEntries, marksOf, newControlAndCable, parseMarks, resetWire, storedMarks, toggleMark, useWire, validMarks, type Mark } from "./wire.ts";
+import { WIRE_STORAGE_PREFIX, clearMarks, isLegalTarget, tapResult, legalTargets, markedEntries, marksOf, newControlAndCable, parseMarks, resetWire, storedMarks, toggleMark, useWire, validMarks, type Mark } from "./wire.ts";
 
 for (const [id, raw] of [["psybass", bassRaw], ["kick", kickRaw], ["eq3", eqRaw], ["comp", compRaw], ["room", roomRaw], ["delay", delayRaw], ["limiter", limiterRaw]] as const) setModuleFacts(parseDescriptor(id, JSON.parse(raw)));
 
@@ -247,5 +247,23 @@ describe("in wiring mode a tap marks and never edits", () => {
     const tab = fake("keydown", true, { key: "Tab" });
     h.key(tab.ev);
     expect(tab.calls.stop).toBe(0);
+  });
+});
+
+describe("the pure tap (for the Patch view later)", () => {
+  it("without a source it marks or unmarks, with one it cables, and a refused target is ignored", () => {
+    const marks = tapResult(song0, [], undefined, CUTOFF, "");
+    expect(marks).toEqual({ kind: "marks", marks: [CUTOFF] });
+    expect(tapResult(song0, [CUTOFF], undefined, CUTOFF, "")).toEqual({ kind: "marks", marks: [] });
+    expect(tapResult(song0, [], undefined, { kind: "instrument", channel: "bass", param: "gate" }, "")).toEqual({ kind: "ignored" });
+    const made = addControl(song0, "slider", 4, 0);
+    const s1 = apply(song0, ...made.commands!).song;
+    const r = tapResult(s1, [], { kind: "control", ref: made.id! }, CUTOFF, "Slider 1");
+    expect(r.kind).toBe("cable");
+    if (r.kind === "cable") {
+      expect(r.text).toContain("Slider 1 →");
+      expect(apply(s1, ...r.commands).song.connections).toHaveLength(1);
+    }
+    expect(tapResult(s1, [], { kind: "control", ref: "ghost" }, CUTOFF, "x").kind).toBe("problem");
   });
 });

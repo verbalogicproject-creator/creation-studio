@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { dbTaper, dragEnd, dragMove, dragStart, type Tap } from "./controls/logic.ts";
 import { VOLUME_DB, effectiveMute, paramValue, rackTargets, targetId } from "./params.ts";
 import { LOG_LIMIT, commitEdit, createSynthStore, initialEditor, redoStep, saveBadge, undoStep } from "./store.ts";
-import { psyTemplate } from "./template.ts";
+import { BASS_DB, PSY_BASS_PARAMS, psyTemplate } from "./template.ts";
 
 const FIXED = "2026-09-29T12:00:00.000Z";
 const fresh = () => {
@@ -66,7 +66,7 @@ describe("a fader gesture", () => {
 
   it("clamps to the fader's range and ignores a value that isn't a change", () => {
     const store = fresh();
-    expect(store.getState().setChannelVolume("bass", -3)).toBe(false);
+    expect(store.getState().setChannelVolume("bass", BASS_DB)).toBe(false);
     expect(store.getState().song.revision).toBe(0);
     expect(store.getState().setChannelVolume("bass", 40)).toBe(true);
     expect(bass(store.getState().song).volDb).toBe(6);
@@ -85,7 +85,7 @@ describe("undo and redo", () => {
 
     expect(store.getState().undo()).toBe(true);
     expect(body(store.getState().song)).toEqual(body(before));
-    expect(bass(store.getState().song).volDb).toBe(-3);
+    expect(bass(store.getState().song).volDb).toBe(BASS_DB);
     expect(store.getState().undoStack).toHaveLength(0);
     expect(store.getState().redoStack).toHaveLength(1);
 
@@ -99,7 +99,7 @@ describe("undo and redo", () => {
   it("goes back through several edits in order, and a new edit clears the redo stack", () => {
     const store = fresh();
     const s0 = store.getState().song;
-    store.getState().setChannelVolume("bass", -6);
+    store.getState().setChannelVolume("bass", -12);
     const s1 = store.getState().song;
     store.getState().setChannelMute("kick", true);
     store.getState().setInstrumentParam("bass", "cutoff", 1200);
@@ -122,7 +122,7 @@ describe("undo and redo", () => {
   it("the revision only goes forward: an edit, an undo and a redo are three revisions", () => {
     const store = fresh();
     const revisions = [store.getState().song.revision];
-    store.getState().setChannelVolume("bass", -6);
+    store.getState().setChannelVolume("bass", -12);
     revisions.push(store.getState().song.revision);
     store.getState().undo();
     revisions.push(store.getState().song.revision);
@@ -157,7 +157,7 @@ describe("undo and redo", () => {
 describe("the command log", () => {
   it("records label, change count, source and revision for every edit, undo and redo", () => {
     const store = fresh();
-    store.getState().setChannelVolume("bass", -6);
+    store.getState().setChannelVolume("bass", -12);
     store.getState().setChannelMute("kick", true);
     store.getState().undo();
     store.getState().redo();
@@ -182,7 +182,7 @@ describe("the command log", () => {
     expect(store.getState().log.at(-1)).toMatchObject({ label: "Balance", changes: 2 });
     expect(store.getState().undoStack).toHaveLength(1); // one batch, one undo step
     store.getState().undo();
-    expect(bass(store.getState().song).volDb).toBe(-3);
+    expect(bass(store.getState().song).volDb).toBe(BASS_DB);
   });
 
   it("keeps the last 50", () => {
@@ -231,12 +231,12 @@ describe("mute, solo, pan and the instrument edit validate", () => {
 
   it("the cutoff is stored in the instrument's parameters, and undone", () => {
     const store = fresh();
-    expect(paramValue(store.getState().song, { kind: "instrument", channel: "bass", param: "cutoff" })).toBe(300);
+    expect(paramValue(store.getState().song, { kind: "instrument", channel: "bass", param: "cutoff" })).toBe(PSY_BASS_PARAMS.cutoff);
     store.getState().setInstrumentParam("bass", "cutoff", 1200);
     expect(bass(store.getState().song).instrument!.nodes[0]!.state.params.cutoff).toBe(1200);
     expect(store.getState().log.at(-1)).toMatchObject({ label: "Bass cutoff", changes: 1 });
     store.getState().undo();
-    expect(bass(store.getState().song).instrument!.nodes[0]!.state.params.cutoff).toBe(300);
+    expect(bass(store.getState().song).instrument!.nodes[0]!.state.params.cutoff).toBe(PSY_BASS_PARAMS.cutoff);
   });
 
   it("refuses an edit to a channel that isn't there, and leaves the song and history alone", () => {
@@ -287,9 +287,9 @@ describe("what the engine needs to know", () => {
 
   it("reads gain, pan and the instrument value back out of a song", () => {
     const song = psyTemplate(() => FIXED);
-    expect(paramValue(song, { kind: "strip", channel: "bass", param: "gainDb" })).toBe(-3);
+    expect(paramValue(song, { kind: "strip", channel: "bass", param: "gainDb" })).toBe(BASS_DB);
     expect(paramValue(song, { kind: "strip", channel: "bass", param: "pan" })).toBe(0);
-    expect(paramValue(song, { kind: "instrument", channel: "bass", param: "cutoff" })).toBe(300);
+    expect(paramValue(song, { kind: "instrument", channel: "bass", param: "cutoff" })).toBe(PSY_BASS_PARAMS.cutoff);
     expect(paramValue(song, { kind: "instrument", channel: "kick", param: "decay" })).toBe(0.12);
     expect(paramValue(song, { kind: "strip", channel: "ghost", param: "gainDb" })).toBeUndefined();
   });
@@ -311,7 +311,7 @@ describe("the revision badge", () => {
     store.getState().setChannelVolume("bass", -5);
     store.getState().markSaved(store.getState().song.revision);
     expect(saveBadge(store.getState())).toEqual({ kind: "saved", text: "saved r1" });
-    store.getState().setChannelVolume("bass", -6);
+    store.getState().setChannelVolume("bass", -12);
     expect(saveBadge(store.getState()).kind).toBe("unsaved");
   });
 });

@@ -510,3 +510,12 @@ The user's report: macros (XY pad, LFO) cabled to cutoff, resonance and effects 
 - **A new Acid track alone peaks at the master limiter's ceiling** (−1 dB): its default level is too hot, so the limiter works all the time on it.
 - The bridge's `engine.observe` gives only the master's peak and RMS: too blunt to prove a filter move. A per-channel spectrum or a parameter read-back from the engine would make this kind of check exact.
 
+
+## 54. New-song defaults and headroom (B19, 2026-10-02)
+
+Adopted after the B16 audit (`docs/synth/research/kickbass-parity-2026-10-02.md`); existing songs are not touched. `apps/web/scripts/headroom.ts` renders the starter song and one new track of each kind offline, with the master limiter bypassed, and prints the sample peak that reaches it (the limiter's ceiling is -1 dBFS; the master fader sits AFTER the limiter, so only channel faders make headroom).
+
+- **The starter song peaked above the ceiling even with the drums at -12 dB** (+0.9 dBFS before the limiter; +6.7 at the old -3). Kick at 0 dB and bass at -3 dB are themselves near it (-2.9 without drums). So the whole song went down 3 dB with its balance kept: **kick -3, bass -6, drums -15 dB** (`KICK_DB`, `BASS_DB` in template.ts, `DRUMS_DB` in drumkit.ts). Peak before the limiter: about -2.1 dBFS, so the limiter is idle. The user's -12 for the drums alone was not enough; say so if you want the drums louder and the kick and bass lower instead.
+- **The template bass is the factory Sound Rolling (link)** (cutoff 250, reso 0.4, env amount 2200, sustain 0.35, sync release 0.25, env link on); a test holds the two equal.
+- **A new track alone peaks about -8 dBFS** (the Acid rule from §53); the faders (`TRACK_DB` in addtrack.ts): Lite Synth -3, Sample Synth -6, Psy Bass -6 (the starter bass), Acid -10 (Classic peaks -8.1; as added -10), Kick -3, Drum Kit -15; the Forge's new track -6; "Use as audio track" -6 (a kit sample stands in for a Lyria take: a real take may be louder). A new track on top of the starter can still pass the ceiling where its hits coincide with the kick (the limiter is for accidents).
+- Tests hold the structure (the constants are used everywhere a track is made), never the levels.

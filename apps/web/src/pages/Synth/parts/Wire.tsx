@@ -11,7 +11,7 @@ import { IconSocket } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import { useModules } from "../modules.ts";
 import { synthStore, useSynth } from "../store.ts";
-import { announce, clearMarks, connectCommands, isLegalTarget, marksOf, setWiring, storedMarks, toggleMark, useWire } from "../wire.ts";
+import { announce, clearMarks, isLegalTarget, marksOf, setMarks, setWiring, storedMarks, tapResult, useWire } from "../wire.ts";
 
 /** Wrap a control that drives (or is driven as) the parameter `target`. Without a legal target it is only a transparent wrapper. */
 export function Wire({ target, children }: { target: ConnectionTarget; children: ReactNode }) {
@@ -74,13 +74,10 @@ export function tapWired(raw: string) {
   }
   const song = synthStore.getState().song;
   const source = useWire.getState().source;
-  if (source === undefined) {
-    toggleMark(song, target);
-    return;
-  }
-  const r = connectCommands(song, source, target, sourceName(song, source));
-  if ("problem" in r) return announce(r.problem);
-  if (synthStore.getState().edit(`Cable ${r.text}`, r.commands)) announce(r.text, true);
+  const r = tapResult(song, storedMarks(song.id), source, target, source === undefined ? "" : sourceName(song, source));
+  if (r.kind === "marks") setMarks(song.id, r.marks);
+  else if (r.kind === "problem") announce(r.text);
+  else if (r.kind === "cable" && synthStore.getState().edit(`Cable ${r.text}`, r.commands)) announce(r.text, true);
 }
 
 /** Mounted once on the page. While wiring is on: the body class that draws the sockets, and the capture handler on the document. */

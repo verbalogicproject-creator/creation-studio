@@ -110,20 +110,38 @@ export function storedMarks(songId: string): Mark[] {
 /** The song's valid marks now (pruned and in order). */
 export const marksOf = (song: Song): Mark[] => validMarks(song, storedMarks(song.id));
 
-const setMarks = (songId: string, marks: Mark[]) => {
+export const setMarks = (songId: string, marks: Mark[]) => {
   useWire.setState((s) => ({ marks: { ...s.marks, [songId]: marks } }));
   write(songId, marks);
 };
 
 export const setWiring = (on: boolean) => useWire.setState(on ? { on } : { on, source: undefined });
 
+/** PURE: the marks after tapping `t` (marked becomes unmarked and the other way round), pruned; undefined for a target the picker does not list. */
+export function toggledMarks(song: Song, marks: readonly Mark[], t: ConnectionTarget): Mark[] | undefined {
+  if (!isLegalTarget(song, t)) return undefined;
+  const k = targetKey(t);
+  const now = validMarks(song, marks);
+  return now.some((m) => targetKey(m) === k) ? now.filter((m) => targetKey(m) !== k) : [...now, t];
+}
+
 /** Mark a parameter, or unmark it if it is marked. A target the picker does not list is refused (false). Dead marks are pruned in the same step. */
 export function toggleMark(song: Song, t: ConnectionTarget): boolean {
-  if (!isLegalTarget(song, t)) return false;
-  const k = targetKey(t);
-  const now = marksOf(song);
-  setMarks(song.id, now.some((m) => targetKey(m) === k) ? now.filter((m) => targetKey(m) !== k) : [...now, t]);
+  const next = toggledMarks(song, storedMarks(song.id), t);
+  if (next === undefined) return false;
+  setMarks(song.id, next);
   return true;
+}
+
+/** What one tap on a parameter does: PURE, so the Patch view can reuse it. With a source it cables (one envelope); without, it marks or unmarks. */
+export type TapResult = { kind: "marks"; marks: Mark[] } | { kind: "cable"; commands: Command[]; text: string } | { kind: "problem"; text: string } | { kind: "ignored" };
+export function tapResult(song: Song, marks: readonly Mark[], source: ConnectionSource | undefined, target: ConnectionTarget, sourceLabel: string): TapResult {
+  if (source === undefined) {
+    const next = toggledMarks(song, marks, target);
+    return next === undefined ? { kind: "ignored" } : { kind: "marks", marks: next };
+  }
+  const r = connectCommands(song, source, target, sourceLabel);
+  return "problem" in r ? { kind: "problem", text: r.problem } : { kind: "cable", commands: r.commands, text: r.text };
 }
 
 export const clearMarks = (songId: string) => setMarks(songId, []);

@@ -13,6 +13,7 @@ import { KICK_LAYOUT, PSYBASS_LAYOUT, buildPanel, panelParams, visibleParams } f
 import { paramValue } from "./params.ts";
 import { parseDescriptor, type ModuleFacts } from "./modules.ts";
 import { createSynthStore } from "./store.ts";
+import rollingRaw from "../../../public/sounds/psybass/bass-rolling-link.json?raw";
 import { PSY_BASS_PARAMS, psyTemplate } from "./template.ts";
 
 const read = (id: string) => parseDescriptor(id, JSON.parse(id === "kick" ? kickRaw : bassRaw));
@@ -449,7 +450,9 @@ describe("the bass layout for tempo sync", () => {
     expect(panel.plates.at(-1)!.controls.map((c) => c.param).sort()).toEqual(["sync", "sync_decay"]);
   });
   it("the template's bass is tempo-locked with the filter linked, and old songs are left alone", () => {
-    expect(PSY_BASS_PARAMS).toEqual({ cutoff: 300, sync: 1, hold: 0.025, sync_decay: 0.5, sync_release: 0.2, env_link: 1 });
+    // The template's bass and the factory Sound "Rolling (link)" are the same set (the Sound is a file, the template a constant).
+    expect(PSY_BASS_PARAMS).toEqual((JSON.parse(rollingRaw) as { params: Record<string, number> }).params);
+    expect(PSY_BASS_PARAMS).toMatchObject({ sync: 1, env_link: 1 });
     const t = psyTemplate();
     expect(t.channels.find((c) => c.id === "bass")!.instrument!.nodes[0]!.state.params).toEqual(PSY_BASS_PARAMS);
     expect(t.channels.find((c) => c.id === "kick")!.instrument!.nodes[0]!.state.params).toEqual({ decay: 0.12 });
