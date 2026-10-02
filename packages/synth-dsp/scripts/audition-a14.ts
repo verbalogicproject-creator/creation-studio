@@ -74,6 +74,17 @@ const sets: Record<string, () => void> = {
     add("lead-up-an-octave.wav", { ...base, tune: 12 });
     add("cutoff-ride.wav", { ...base, reso: 0.9, env_mod: 0.3 }, 8, (t) => ({ cutoff: 300 * (2400 / 300) ** (1 - Math.abs(2 * Math.min(1, t / ((8 * 4 * 60) / BPM)) - 1)) }));
   },
+  // Step 3: the accent circuit (decay forced short, the main envelope added to the amp, the diode-charged smoother whose resistor follows resonance).
+  "3": () => {
+    const base = { cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.6, accent: 0.7, drive: 0.15, wave: 0, level: -12 };
+    add("main.wav", base);
+    add("accent-0.wav", { ...base, accent: 0 });
+    add("accent-half.wav", { ...base, accent: 0.5 });
+    add("accent-full.wav", { ...base, accent: 1 });
+    add("reso-low-accents.wav", { ...base, reso: 0.2 });
+    add("reso-high-accents.wav", { ...base, reso: 1 });
+    add("decay-long-accents.wav", { ...base, decay: 2 });
+  },
   "1": () => {
     const base = { cutoff: 700, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -10 }; // the filter is louder than the first version: level -10 puts the set at about the old loudness
     add("main.wav", base);

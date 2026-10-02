@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 356,
+    "size": 340,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -92,10 +92,10 @@
                 {
                     "type": "hslider",
                     "label": "accent",
-                    "varname": "fHslider3",
+                    "varname": "fHslider4",
                     "shortname": "accent",
                     "address": "/Acid/accent",
-                    "index": 72,
+                    "index": 104,
                     "meta": [
                         {
                             "label": "Accent"
@@ -138,10 +138,10 @@
                 {
                     "type": "hslider",
                     "label": "decay",
-                    "varname": "fHslider2",
+                    "varname": "fHslider3",
                     "shortname": "decay",
                     "address": "/Acid/decay",
-                    "index": 68,
+                    "index": 72,
                     "meta": [
                         {
                             "label": "Decay"
@@ -167,7 +167,7 @@
                     "varname": "fHslider9",
                     "shortname": "drive",
                     "address": "/Acid/drive",
-                    "index": 296,
+                    "index": 288,
                     "meta": [
                         {
                             "label": "Drive"
@@ -204,10 +204,10 @@
                 {
                     "type": "hslider",
                     "label": "freq",
-                    "varname": "fHslider5",
+                    "varname": "fHslider6",
                     "shortname": "freq",
                     "address": "/Acid/freq",
-                    "index": 144,
+                    "index": 140,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -216,10 +216,10 @@
                 {
                     "type": "hslider",
                     "label": "gain",
-                    "varname": "fHslider4",
+                    "varname": "fHslider2",
                     "shortname": "gain",
                     "address": "/Acid/gain",
-                    "index": 76,
+                    "index": 68,
                     "init": 1,
                     "min": 0,
                     "max": 1,
@@ -239,7 +239,7 @@
                     "varname": "fHslider10",
                     "shortname": "level",
                     "address": "/Acid/level",
-                    "index": 344,
+                    "index": 328,
                     "meta": [
                         {
                             "label": "Level"
@@ -259,10 +259,10 @@
                 {
                     "type": "hslider",
                     "label": "reso",
-                    "varname": "fHslider8",
+                    "varname": "fHslider5",
                     "shortname": "reso",
                     "address": "/Acid/reso",
-                    "index": 228,
+                    "index": 120,
                     "meta": [
                         {
                             "label": "Resonance"
@@ -279,10 +279,10 @@
                 {
                     "type": "hslider",
                     "label": "tune",
-                    "varname": "fHslider6",
+                    "varname": "fHslider7",
                     "shortname": "tune",
                     "address": "/Acid/tune",
-                    "index": 160,
+                    "index": 156,
                     "meta": [
                         {
                             "label": "Tune"
@@ -302,10 +302,10 @@
                 {
                     "type": "hslider",
                     "label": "wave",
-                    "varname": "fHslider7",
+                    "varname": "fHslider8",
                     "shortname": "wave",
                     "address": "/Acid/wave",
-                    "index": 188,
+                    "index": 184,
                     "meta": [
                         {
                             "label": "Saw_Square"

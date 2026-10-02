@@ -70,19 +70,26 @@ osc = saw * (1 - wave) + square * wave;
 accentRaw = hslider("accent[plate:Accent_and_Slide][label:Accent]", 0.5, 0, 1, 0.01);
 accentAmt = glide(accentRaw); // for the per-sample uses; anything that feeds exp or pow at control rate takes accentRaw
 isAccent = gain >= 0.99; // velocity 127 is the accent convention
-accFlag = glide(isAccent);
-ACC_STEP = 0.5;
-ACC_TAU = 0.2;
-accPole = exp(-1 / (ACC_TAU * ma.SR));
-trig = snap * isAccent;
-// The build-up: the leaky integrator jumps toward 1 on each accented note-on and falls back.
-accBuild = loop ~ _ with { loop(y) = ydec + trig * (1 - ydec) * ACC_STEP with { ydec = y * accPole; }; };
+// The accent circuit (A14 step 3), after Whittle's analysis of the original: an accented note does three things. (1) The main envelope's
+// decay is forced to its shortest (200 ms). (2) The main envelope is added to the amplifier (the "primary reason for loudness"), by the knob.
+// (3) The main envelope also charges a capacitor through a diode (it charges, it never discharges back through the diode) and a resistor that
+// follows the RESONANCE knob (47k at 0 to 147k at full resonance, 1 uF: a time constant of 47 to 147 ms), and the capacitor voltage is added
+// to the cutoff by the knob. The capacitor empties slowly through the mixing resistor and does NOT reset between notes, so on accents in a
+// row each response curve starts higher than the last. The discharge time constant below (150 ms) and the sweep (ACC_OCT octaves at full
+// accent) are our choices to be judged by ear: the report gives the circuit, not these numbers.
+ACC_TAU_D = 0.15;
+ACC_OCT = 1.5;
+accTauC = 0.047 + 0.1 * resoKnob; // seconds, 47 k to 147 k times 1 uF, from the resonance knob at control rate
+accCharge = 1 - exp(-1 / (accTauC * ma.SR));
+accDischarge = exp(-1 / (ACC_TAU_D * ma.SR));
+accIn = isAccent * fenv;
+accSmooth = loop ~ _ with { loop(y) = select2(accIn > y, y * accDischarge, y + (accIn - y) * accCharge); };
 
 // ---------- the filter envelope ----------
 since = loop ~ _ with { loop(y) = select2(snap, min(1e7, y + 1), 0); };
 decayRaw = hslider("decay[unit:s][scale:log][plate:Envelope][label:Decay]", 0.5, 0.2, 2, 0.01);
 DECAY_MIN = 0.2;
-decayEff = decayRaw + accentRaw * isAccent * (DECAY_MIN - decayRaw) * (decayRaw > DECAY_MIN);
+decayEff = select2(isAccent, decayRaw, min(decayRaw, DECAY_MIN)); // an accented note always gets the shortest decay (the knob scales the rest)
 dpole = exp(-1 / (decayEff * ma.SR));
 dcy = loop ~ _ with { loop(y) = select2(snap, y * dpole, 1); };
 fenv = dcy * min(1, since / (0.003 * ma.SR));
@@ -95,15 +102,13 @@ exp2p(x) = sq(sq(sq(e))) with { z = x * 0.0866433976; e = 1 + z * (1 + z * (0.5 
 // (scaler is 0.74 to 0.86 octaves per unit of envelope at Env Mod 0 and 4.2 to 5.1 at 1). c is the knob's log position in the range.
 CUT_LO = 313.8152786;
 CUT_HI = 2394.411987;
-ACC_ENV = 1.0; // an accented note sweeps (1 + accent) times as far (replaced by the accent circuit in step 3)
-ACC_OCT = 1.5; // the build-up adds up to 1.5 octaves (replaced in step 3)
 cutoffRaw = hslider("cutoff[unit:Hz][scale:log][plate:Filter][label:Cutoff]", 800, 300, 2400, 1);
 envModRaw = hslider("env_mod[plate:Envelope][label:Env_mod]", 0.5, 0, 1, 0.01);
 cpos = max(0, min(1, log(cutoffRaw / CUT_LO) / log(CUT_HI / CUT_LO))); // control rate
 envScaler = glide((1 - cpos) * (3.773996325 * envModRaw + 0.7369655942) + cpos * (4.194548788 * envModRaw + 0.8643449006));
 envOffset = glide(0.04829293094 * cpos + 0.2943912014);
 cutoff = glide(max(300, min(2400, cutoffRaw))); // the knob range, held by the module as well (a cable or an event can ask for more)
-octaves = envScaler * (fenv * (1 + ACC_ENV * accentAmt * accFlag) - envOffset) + ACC_OCT * accentAmt * accBuild;
+octaves = envScaler * (fenv - envOffset) + ACC_OCT * accentAmt * accSmooth;
 // `cutoff` is where the resonance peak sits at rest (the stage frequency x sqrt 2); the response is 3 dB down near 0.1 x that and falls about
 // 18 dB/oct above it. The instantaneous cutoff is floored at 200 Hz (Open303's floor) and capped so the Pade tan below stays in range.
 // 2^x for x < 0 is 2^(x + 2) / 4.
@@ -204,8 +209,10 @@ relPole = exp(-1 / (RELTAU * ma.SR));
 gEnv = loop ~ _ with { loop(y) = select2(gate, y * relPole, min(1, y + 1 / (ATK * ma.SR))); };
 dropPole = exp(-1 / (3.0 * ma.SR));
 droop = loop ~ _ with { loop(y) = select2(snap, y * dropPole, 1); };
-accGain = glide(ba.db2linear(4 * accentRaw * isAccent));
+// The main envelope added to the amplifier on an accented note: 4 x the accent knob x the envelope (Open303's (0.45 + 4 accent) main-envelope term;
+// the 0.45 part, on every note, comes with the amp in step 4). Gated by the gate envelope.
+accBoost = 4 * accentAmt * isAccent * fenv * gEnv;
 level = glide(ba.db2linear(hslider("level[unit:dB][plate:Output][label:Level]", -12, -40, 6, 0.1)));
 
-voice = osc : filter : drive : *(gEnv * droop * accGain * level);
+voice = osc : filter : drive : *(gEnv * droop + accBoost) : *(level);
 process = voice <: _, _;

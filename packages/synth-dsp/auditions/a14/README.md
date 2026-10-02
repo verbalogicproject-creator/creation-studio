@@ -34,3 +34,16 @@ What changed: the cutoff knob is narrow now (300 Hz to 2.4 kHz) and the envelope
 | `cutoff-ride.wav` | 8 bars, cutoff 300 Hz to 2.4 kHz and back, resonance 0.9, env mod 0.3 |
 
 Listen for: whether the knob now sits where you expect on a real unit (the middle of the knob should already be a useful, not a dull, tone); the sweep per note; whether Env Mod feels "biased" the way the hardware does.
+
+## Step 3: the accent circuit
+
+What changed: accent is now the circuit, not "louder and wider". On an accented note (velocity 127; steps 1, 5, 6 and 13 of the riff, **5 and 6 in a row**): (1) the main envelope's **decay is forced to its shortest**, 200 ms, whatever the Decay knob says; (2) the **main envelope is added to the amplifier** (the loudness of the accent, scaled by the Accent knob); (3) the main envelope charges a **capacitor through a diode and a resistor that follows the Resonance knob** (a time constant of 47 ms at resonance 0 up to 147 ms at full), and that voltage is added to the cutoff (up to 1.5 octaves at full accent). The capacitor empties slowly (150 ms) and does **not reset between notes**, so accents in a row climb: the second of the two in a row should open the filter further than the first. The separate build-up of step 0-2 is gone. Settings: cutoff 800, resonance 0.7, env mod 0.5, decay 0.6, accent 0.7, drive 0.15. Level-matched to step 2.
+
+| File | What it is |
+|---|---|
+| `main.wav` | The riff (compare `previous-step-2-main.wav`) |
+| `accent-0.wav`, `accent-half.wav`, `accent-full.wav` | Accent knob 0, 0.5, 1. At 0 the accented notes only have the short decay |
+| `reso-low-accents.wav`, `reso-high-accents.wav` | Resonance 0.2 and 1.0: the smoothing is quick at low resonance and slow and smooth at high |
+| `decay-long-accents.wav` | Decay 2 s: unaccented notes ring long, accented ones stay short and snappy |
+
+Listen for: accents that are loud, short and open the filter further when they come in a row; the difference the resonance makes to how smoothly the accent sweeps; whether the accent is too loud (the amp boost is Open303's, 4 x the knob).
