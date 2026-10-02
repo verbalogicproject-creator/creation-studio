@@ -2,6 +2,7 @@
 // audio-thread player runs. Both work on the shared views (ring.ts), so Node tests drive them
 // exactly as the Worker and the AudioWorklet do.
 import { bayChanged, compileSong, paramsDropped, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
+import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
 import { audioEvents, songEvents } from "../engine/events.ts";
@@ -34,6 +35,7 @@ export class RenderAhead {
   private unrolled!: Unrolled;
   private core!: EngineCore;
   private graphKey = "";
+  private engineControls = false;
   private songFrame = 0; // song frame at the render cursor
   private sentTo = 0; // playback beat up to which events are queued
   private bound = new Map<number, { key: string; param: string }>();
@@ -187,6 +189,9 @@ export class RenderAhead {
     this.graphKey = key;
     // The song's newest value wins over an older live one for the same parameter.
     for (const c of changes) if (this.live.has(liveKey(c.key, c.param))) this.live.set(liveKey(c.key, c.param), c);
+    // The same for a control or macro: a song edit of its value (a commit, an undo) replaces the value it was last moved to live.
+    const before_ = new Map((previous?.program.bay?.nodes ?? []).map((n) => [n.key, n.value]));
+    for (const n of compiled.program.bay?.nodes ?? []) if (before_.get(n.key) !== n.value && this.live.has(liveKey(NODE_KEY, n.key))) this.live.set(liveKey(NODE_KEY, n.key), { key: NODE_KEY, param: n.key, value: n.value });
     if (!rebuild && !retimed) {
       // Patch-bay values (converters, on, sections) first, so the new bases below meet the new rows.
       if (bayChanged(previous!, compiled)) this.core.updateBay(compiled.program.bay);
@@ -205,8 +210,37 @@ export class RenderAhead {
       return { rebuild, restarted: true };
     }
     this.pendingSamples = undefined;
-    this.core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
+    this.core = this.makeCore(compiled);
     return { rebuild: !first, restarted: false };
+  }
+
+  /** A fresh engine for a compiled song, with the hand-over of the control and macro cables as the page last set it. */
+  private makeCore(compiled: Compiled): EngineCore {
+    const core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
+    core.setEngineControls(this.engineControls);
+    return core;
+  }
+
+  /**
+   * Who applies the cables whose source is a control or a macro. False (the default): the PAGE does, through knob slots (it pushes the
+   * value its cables make), and the engine leaves those rows alone. True: the ENGINE does, from the node values the page sends with
+   * `setNode` (one value per moved control), and the page must push only each knob's own value (its base) from then on. One switch for
+   * the whole song, so a cable is never applied by both sides.
+   */
+  setEngineControls(on: boolean) {
+    this.engineControls = on;
+    this.core.setEngineControls(on);
+  }
+
+  /** Move a control or macro node (key `control:<id>`, `control:<id>/y`, `macro:<channel>/<id>`) to `value` (0..1) at the render cursor: the same event a bound slot makes. */
+  setNode(nodeKey: string, value: number) {
+    this.live.set(liveKey(NODE_KEY, nodeKey), { key: NODE_KEY, param: nodeKey, value });
+    this.core.push([{ frame: this.songFrame, key: NODE_KEY, param: nodeKey, value }]);
+  }
+
+  /** The value the running engine last applied to a parameter (see `EngineCore.appliedValue`), as of the last rendered chunk. */
+  appliedValue(key: string, param: string): number | undefined {
+    return this.core.appliedValue(key, param);
   }
 
   /**
@@ -254,7 +288,7 @@ export class RenderAhead {
   /** Forget remembered values whose unit no longer exists. */
   private pruneLive() {
     const keys = new Set(this.compiled.program.units.flatMap((u) => ("key" in u ? [u.key] : [])));
-    for (const [k, l] of this.live) if (!keys.has(l.key)) this.live.delete(k);
+    for (const [k, l] of this.live) if (l.key !== NODE_KEY && !keys.has(l.key)) this.live.delete(k);
   }
 
   /**
@@ -280,7 +314,7 @@ export class RenderAhead {
   /** A fresh engine at `beat` with the live values restored; the ring and the epoch are the caller's business. */
   private startEngine(beat: number) {
     this.pendingSamples = undefined;
-    this.core = new EngineCore({ ...this.compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
+    this.core = this.makeCore(this.compiled);
     this.sentTo = beat;
     this.songFrame = this.frame(beat);
     // Values moved live (or edited in the song since) hold from the first rendered frame, without a glide.

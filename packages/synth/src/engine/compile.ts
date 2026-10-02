@@ -5,8 +5,9 @@
 // duck sources first.
 import { executionOrder } from "../schema/patch.ts";
 import type { Channel, Song } from "../schema/song.ts";
-import type { BayPlan, BayRowPlan, BaySource, BayTargetPlan, ShapePlan } from "./bay.ts";
+import { nodeTargetId, specOfTarget, type BayPlan, type BayRowPlan, type BaySource, type BayTargetPlan, type ShapePlan } from "./bay.ts";
 import type { Converter, ParamFacts } from "./convert.ts";
+import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, sourceKey, targetKey } from "./nodes.ts";
 import type { Program, Unit } from "./core.ts";
 import { isModType, seedOf, type ModPlan } from "./modulators.ts";
 import { synthData } from "./samplesynth.ts";
@@ -118,11 +119,17 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       });
     }
   }
+  // The control and macro nodes (nodes.ts): their resting values and the order that puts a node before the nodes it drives. A cable between nodes that loops
+  // is paused (as the page does; the validator refuses to save such a song).
+  const nodeVals = nodeValues(song);
+  const ordered = nodeOrder(song);
+  const nodeKeysUsed = new Set<string>();
   for (const c of song.connections) {
     // Source.
     const s = c.source;
     let source: BaySource | undefined, muted = false;
-    if (s.kind === "note") { const unit = channels[s.channel]?.instrument; if (unit) source = { kind: "note", unit, ref: s.ref }; }
+    if (s.kind === "control" || s.kind === "macro") { const key = sourceKey(s); if (nodeVals.has(key)) source = { kind: "node", key }; }
+    else if (s.kind === "note") { const unit = channels[s.channel]?.instrument; if (unit) source = { kind: "note", unit, ref: s.ref }; }
     else if (s.kind === "meter") {
       if (s.ref === "level") { if (channels[s.channel]) source = { kind: "level", strip: channels[s.channel]!.strip }; }
       else {
@@ -139,7 +146,10 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     // Target.
     const t = c.target;
     let target: BayTargetPlan | undefined;
-    if (t.kind === "instrument" || t.kind === "insert") {
+    if (t.kind === "control" || t.kind === "macro") {
+      const key = targetKey(t);
+      if (nodeVals.has(key) && !(ordered.cycle !== undefined && source.kind === "node")) target = { id: nodeTargetId(key), key: "node", param: key, spec: { kind: "node" }, offset: 0, initial: nodeVals.get(key)! };
+    } else if (t.kind === "instrument" || t.kind === "insert") {
       const key = t.kind === "instrument" ? channels[t.channel]?.instrument : `${t.owner}/${t.node}`;
       const u = key ? unitByKey.get(key) : undefined;
       const fact = typeOf(u) ? modules.get(typeOf(u)!)?.params?.find((p) => p.name === t.param) : undefined;
@@ -158,7 +168,11 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     }
     if (!target) continue;
     if (!targets.has(target.id)) targets.set(target.id, target);
-    const conv: Converter = { min: c.min, max: c.max, curve: c.curve, mode: c.mode, depth: c.depth, invert: c.invert };
+    let conv: Converter = { min: c.min, max: c.max, curve: c.curve, mode: c.mode, depth: c.depth, invert: c.invert };
+    // A control or a macro on a return or the master is capped (a slider cannot blow up the whole mix): the page's rule, ±6 dB or 20 % of the range.
+    if (isNodeSource(s) && isReturnOrMaster(song, t)) conv = capConverter(specOfTarget(target.spec), conv);
+    if (source.kind === "node") nodeKeysUsed.add(source.key);
+    if (target.spec.kind === "node") nodeKeysUsed.add(target.param);
     rows.push({ id: c.id, source, target: target.id, c: conv, smoothMs: c.smoothMs, on: c.on && !muted });
   }
   // A cable on a channel's fader carries into its post-fader sends (their gain is `level + fader`): each such send, unless it is
@@ -172,7 +186,10 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     }
   }
   if (rows.length === 0 && modulators.length === 0 && shapePlans.size === 0) return undefined;
-  return { targets: [...targets.values()], rows, ...(modulators.length ? { modulators } : {}), ...(shapePlans.size ? { shapes: [...shapePlans.values()] } : {}), song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
+  // The nodes some row reads or drives get a target of their own (the engine keeps their value); a node nothing is cabled to costs nothing.
+  const nodes = ordered.order.filter((k) => nodeKeysUsed.has(k)).map((key) => ({ key, value: nodeVals.get(key)! }));
+  for (const n of nodes) if (!targets.has(nodeTargetId(n.key))) targets.set(nodeTargetId(n.key), { id: nodeTargetId(n.key), key: "node", param: n.key, spec: { kind: "node" }, offset: 0, initial: n.value });
+  return { targets: [...targets.values()], rows, ...(nodes.length ? { nodes } : {}),...(modulators.length ? { modulators } : {}), ...(shapePlans.size ? { shapes: [...shapePlans.values()] } : {}), song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
 }
 
 export class CompileError extends Error {}
@@ -376,6 +393,8 @@ export function structureKey(c: Compiled): string {
     bayMods: c.program.bay?.modulators?.map((m) => [m.key, m.type, m.instrument, m.strip, m.seed]),
     // The shapes: which layer axes exist, on which instrument (their points, length, mode and start are values).
     bayShapes: c.program.bay?.shapes?.map((x) => [x.key, x.unit, x.voices]),
+    // The control and macro nodes some row reads or drives (their resting values are values).
+    bayNodes: c.program.bay?.nodes?.map((n) => n.key),
   });
 }
 
@@ -387,7 +406,7 @@ export function structureKey(c: Compiled): string {
 export function bayChanged(previous: Compiled, next: Compiled): boolean {
   const a = previous.program.bay, b = next.program.bay;
   if (!a || !b) return false;
-  return JSON.stringify([a.rows.map((r) => [r.c, r.smoothMs, r.on]), a.targets.map((t) => t.offset), a.song, a.shapes]) !== JSON.stringify([b.rows.map((r) => [r.c, r.smoothMs, r.on]), b.targets.map((t) => t.offset), b.song, b.shapes]);
+  return JSON.stringify([a.rows.map((r) => [r.c, r.smoothMs, r.on]), a.targets.map((t) => t.offset), a.song, a.shapes, a.nodes]) !== JSON.stringify([b.rows.map((r) => [r.c, r.smoothMs, r.on]), b.targets.map((t) => t.offset), b.song, b.shapes, b.nodes]);
 }
 
 /** One value the running engine must be told: a Faust parameter (unit key + name) or a strip's `gainDb`, `pan`, `mute` (1 = muted). */

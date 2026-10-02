@@ -183,9 +183,12 @@ describe("value-only edits stay value-only", () => {
     expect(structureKey(a)).toBe(structureKey(b));
     expect(bayChanged(a, b)).toBe(true);
   });
-  it("rows the page owns (control, macro) and rows on things that aren't in the graph compile to nothing", () => {
-    const c = comp([cable("x", { kind: "control", ref: "s1" }, { kind: "instrument", channel: "bass", param: "cutoff" }), cable("y", { kind: "note", channel: "bass", ref: "velocity" }, { kind: "instrument", channel: "bass", param: "nosuch" })], { surface: { controls: [{ id: "s1", type: "slider", x: 0, y: 0 }] } });
-    expect(c.program.bay).toBeUndefined();
+  it("rows on things that aren't in the graph compile to nothing; a control's row compiles to a node row (A16)", () => {
+    const missing = comp([cable("y", { kind: "note", channel: "bass", ref: "velocity" }, { kind: "instrument", channel: "bass", param: "nosuch" }), cable("z", { kind: "control", ref: "s1" }, { kind: "instrument", channel: "bass", param: "nosuch" })], { surface: { controls: [{ id: "s1", type: "slider", x: 0, y: 0 }] } });
+    expect(missing.program.bay).toBeUndefined();
+    const c = comp([cable("x", { kind: "control", ref: "s1" }, { kind: "instrument", channel: "bass", param: "cutoff" })], { surface: { controls: [{ id: "s1", type: "slider", x: 0, y: 0 }] } });
+    expect(c.program.bay?.rows.map((r) => r.source)).toEqual([{ kind: "node", key: "control:s1" }]);
+    expect(c.program.bay?.nodes).toEqual([{ key: "control:s1", value: 0 }]);
   });
   it("RenderAhead takes a changed row without a rebuild, and the new converter is heard", () => {
     const v = views(createShared(1 << 16));

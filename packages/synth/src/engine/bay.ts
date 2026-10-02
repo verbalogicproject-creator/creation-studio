@@ -15,7 +15,7 @@ import { beatAt, bpmAt, songPosition, type TempoMap } from "../time.ts";
 import type { Shape, ShapeLayer, ShapePoint } from "../schema/bay.ts";
 import { layerValue } from "../shape.ts";
 import { Modulator, type ModClock, type ModPlan } from "./modulators.ts";
-import { resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
+import { MACRO_SPEC, resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
 
 /** Sources change by less than this between blocks: the target is not evaluated again. */
 export const EPSILON = 1e-4;
@@ -53,7 +53,9 @@ export type BaySource =
   /** A modulator (LFO, envelope follower, random; modulators.ts) of the plan's `modulators`, by its unit key `${channel}/${node}`. */
   | { kind: "modulator"; key: string }
   /** A painted shape's layer on one axis, by its plan key (`shape:<id>/<layer>/<axis>`, a key of the plan's `shapes`). */
-  | { kind: "shape"; key: string };
+  | { kind: "shape"; key: string }
+  /** The effective value of a control or macro node (a key of the plan's `nodes`: `control:<id>`, `control:<id>/y`, `macro:<channel>/<id>`). */
+  | { kind: "node"; key: string };
 
 /**
  * One axis of one layer of a painted shape (schema/bay.ts), as the runtime reads it. The points, length and clock are VALUES (a
@@ -72,7 +74,15 @@ export type ShapePlan = {
 export type VoiceInfo = { on: number; note: number; vel: number; accent?: boolean };
 
 /** A target as the runtime needs it: a parameter of a unit (by its facts) or a strip's fader, pan or send. */
-export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; param: "volDb" | "pan" | "sendLevel" };
+export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; param: "volDb" | "pan" | "sendLevel" }
+  /** A control or macro node (nodes.ts) as a target: its own resting value is the base, the cables into it move it, readers see the result. */
+  | { kind: "node" };
+
+/** The reserved unit keys of the events that move the nodes from outside: `@node` (value of node `param`), `@hold` (1: a hand holds node `param`, 0: released). */
+export const NODE_KEY = "@node";
+export const HOLD_KEY = "@hold";
+/** The target id of a node (unit key `node`, param = the node key). */
+export const nodeTargetId = (nodeKey: string) => `node\0${nodeKey}`;
 
 export type BayTargetPlan = {
   /** `${key}\0${param}`: unique per engine parameter. */
@@ -99,6 +109,8 @@ export type BayRowPlan = { id: string; source: BaySource; target: string; c: Con
 export type BaySong = { tempo: TempoMap; loop: { enabled: boolean; start: number; end: number }; sections: { start: number; length: number }[]; meter: { beat: number; numerator: number; denominator: number }[] };
 
 export type BayPlan = { targets: BayTargetPlan[]; rows: BayRowPlan[]; song: BaySong;
+  /** The control and macro nodes the rows read or drive, with their resting value (unit space), in an order where a node that drives another comes first (their targets are `nodeTargetId`). */
+  nodes?: { key: string; value: number }[];
   /** The modulator nodes of the song (they run whether or not a cable uses them, so the page can show their value). */
   modulators?: ModPlan[];
   /** The painted shapes' layer axes (shape.ts reads them): they run whether or not a cable uses them. */
@@ -114,13 +126,15 @@ export interface BaySink {
 /** A parameter for the engine to set. `ramp` is in frames (strips); a Faust parameter has its own smoothing. */
 export type BayOut = { key: string; param: string; value: number; ramp?: number };
 
-type TargetState = { plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean; /** The target this one carries (`follow`), and the targets that carry this one. */ leader?: TargetState; followers: TargetState[] };
+type NodeState = { /** The value as of the last block edge (what readers see). NaN before the first evaluation. */ value: number; /** The plan's resting value as of the last plan: a plan with another value is a song edit, which becomes the base. */ planValue: number; /** A hand holds the node: its own value wins over the cables into it. */ held: boolean };
+type TargetState = { node?: NodeState; plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean; /** The target this one carries (`follow`), and the targets that carry this one. */ leader?: TargetState; followers: TargetState[] };
 type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape, or the instrument's own note velocity and pitch, into a parameter of that voiced instrument: each voice has its own value. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /** The target's converter spec. */
 export function specOfTarget(s: BaySpec): ConnSpec {
+  if (s.kind === "node") return MACRO_SPEC;
   return s.kind === "strip"
     ? specFromParam(s.param === "pan" ? { min: -1, max: 1, kind: "pan" } : { min: -96, max: 12, taper: "db" })
     : specOf(s.facts);
@@ -132,7 +146,15 @@ export class BayRuntime {
   readonly stats = { ticks: 0, evals: 0 };
   /** Engine frame + this = the playback frame (export starts its engine at a beat, with latency). */
   offsetFrames = 0;
+  /**
+   * The engine applies the cables whose source is a control or a macro (a node). True by default (an offline render, a test). The live
+   * transport sets it false until the page hands those cables over (`RenderAhead.setEngineControls`), so a page that still pushes the values
+   * its cables make through knob slots is never applied twice: with it false those rows do not run.
+   */
+  ownNodes = true;
   private targets = new Map<string, TargetState>();
+  private nodeOrder: TargetState[] = [];
+  private nodeReaders = new Map<string, RowState[]>();
   private rows: RowState[] = [];
   private byNote = new Map<string, RowState[]>();
   private mods = new Map<string, Modulator>();
@@ -165,8 +187,13 @@ export class BayRuntime {
     this.targets = new Map();
     for (const t of plan.targets) {
       const before = oldTargets.get(t.id);
-      this.targets.set(t.id, { plan: t, spec: specOfTarget(t.spec), base: before?.base ?? t.initial, rows: [], dirty: true, applied: before?.applied ?? false, followers: [] });
+      // A node's resting value: a plan with another value than the last plan is a song edit (it becomes the base); a live move (`setNode`) survives other edits.
+      const node: NodeState | undefined = t.spec.kind === "node" ? { value: before?.node?.value ?? NaN, planValue: t.initial, held: before?.node?.held ?? false } : undefined;
+      const base = before === undefined ? t.initial : node && before.node && before.node.planValue !== t.initial ? t.initial : before.base;
+      this.targets.set(t.id, { plan: t, spec: specOfTarget(t.spec), base, rows: [], dirty: true, applied: before?.applied ?? false, followers: [], ...(node ? { node } : {}) });
     }
+    this.nodeOrder = (plan.nodes ?? []).flatMap((n) => { const t = this.targets.get(nodeTargetId(n.key)); return t?.node ? [t] : []; });
+    this.nodeReaders.clear();
     for (const t of this.targets.values()) {
       const leader = t.plan.follow === undefined ? undefined : this.targets.get(t.plan.follow);
       if (leader) { t.leader = leader; leader.followers.push(t); }
@@ -198,7 +225,7 @@ export class BayRuntime {
     const voiceTargets = new Map<string, { id: string; key: string; param: string }>();
     for (const p of plan.rows) {
       const target = this.targets.get(p.target);
-      if (!target || (p.source.kind === "modulator" && !this.mods.has(p.source.key)) || (p.source.kind === "shape" && !this.shapes.has(p.source.key))) continue;
+      if (!target || (p.source.kind === "modulator" && !this.mods.has(p.source.key)) || (p.source.kind === "shape" && !this.shapes.has(p.source.key)) || (p.source.kind === "node" && !this.targets.get(nodeTargetId(p.source.key))?.node)) continue;
       const before = oldRows.get(p.id);
       const r: RowState = { plan: p, target, src: before?.src ?? NaN, last: before?.last ?? NaN, smooth: before?.smooth ?? NaN };
       this.rows.push(r);
@@ -211,6 +238,7 @@ export class BayRuntime {
           voiceTargets.set(target.plan.id, { id: target.plan.id, key: target.plan.key, param: target.plan.param });
         }
       }
+      else if (p.source.kind === "node") this.nodeReaders.set(p.source.key, [...(this.nodeReaders.get(p.source.key) ?? []), r]);
       else if (p.source.kind === "modulator") this.modRows.set(p.source.key, [...(this.modRows.get(p.source.key) ?? []), r]);
       else if (p.source.kind === "shape") {
         const st = this.shapes.get(p.source.key)!;
@@ -365,7 +393,7 @@ export class BayRuntime {
     }
     for (const r of this.rows) {
       const p = r.plan;
-      if (!p.on || (p.source.kind === "note" && p.source.ref !== "accent_build")) continue;
+      if (!p.on || p.source.kind === "node" || (p.source.kind === "note" && p.source.ref !== "accent_build")) continue; // a node's readers are fed below, after the nodes are evaluated
       let raw: number;
       const s = p.source;
       if (s.kind === "level") {
@@ -383,13 +411,64 @@ export class BayRuntime {
         raw = this.shapes.get(s.key)!.value;
         if (Number.isNaN(raw)) continue; // a note clock that has not started: the target keeps its base
       } else continue;
-      // A one-pole at the block rate (a fixed step: the same at any chunk size).
-      const v = p.smoothMs > 0 && !Number.isNaN(r.smooth) ? r.smooth + (1 - Math.exp(-(this.dt * 1000) / p.smoothMs)) * (raw - r.smooth) : raw;
-      r.smooth = v;
-      if (Number.isNaN(r.last) || Math.abs(v - r.last) > EPSILON) { r.last = v; r.src = v; r.target.dirty = true; }
+      this.feed(r, raw);
+    }
+    // The control and macro nodes, each after the nodes that drive it: its value from its own base and the cables into it (or the hand's
+    // value when held), and what its readers (the cables that start at it) now see.
+    for (const n of this.nodeOrder) {
+      const changed = n.dirty ? this.evaluateNode(n) : false;
+      n.dirty = false;
+      if (!this.ownNodes) continue;
+      for (const r of this.nodeReaders.get(n.plan.param) ?? []) if (r.plan.on && (changed || r.plan.smoothMs > 0)) this.feed(r, n.node!.value);
     }
     for (const t of this.targets.values()) if (t.dirty) { t.dirty = false; this.evaluate(t, outs); }
     return outs;
+  }
+
+  /** A source's value reaches a row: smoothed (a one-pole at the block rate: a fixed step, the same at any chunk size), and when it moved its target is evaluated again. */
+  private feed(r: RowState, raw: number) {
+    const p = r.plan;
+    const v = p.smoothMs > 0 && !Number.isNaN(r.smooth) ? r.smooth + (1 - Math.exp(-(this.dt * 1000) / p.smoothMs)) * (raw - r.smooth) : raw;
+    r.smooth = v;
+    if (Number.isNaN(r.last) || Math.abs(v - r.last) > EPSILON) { r.last = v; r.src = v; r.target.dirty = true; }
+  }
+
+  /** A node's value now: the hand's (its base) when held, else its base with the cables into it. True when it moved by more than EPSILON. */
+  private evaluateNode(n: TargetState): boolean {
+    const node = n.node!;
+    const v = node.held ? n.base : (this.value(n) ?? n.base);
+    const changed = Number.isNaN(node.value) || Math.abs(v - node.value) > EPSILON;
+    node.value = v;
+    return changed;
+  }
+
+  /** A control or macro moved (the `@node` event): its resting value is `value` (unit space) and it is evaluated again at the next block edge. */
+  setNode(key: string, value: number) {
+    const t = this.targets.get(nodeTargetId(key));
+    if (!t?.node) return;
+    t.base = value < 0 ? 0 : value > 1 ? 1 : value;
+    t.dirty = true;
+  }
+
+  /** The seam for "touch takes over": while a hand holds a node, its own value wins over the cables into it; on release the cables take it back at the next block edge. */
+  holdNode(key: string, held: boolean) {
+    const t = this.targets.get(nodeTargetId(key));
+    if (!t?.node || t.node.held === held) return;
+    t.node.held = held;
+    t.dirty = true;
+  }
+
+  /** The value of a node as of the last block edge (unit space); undefined for an unknown node or before the first block. */
+  nodeValue(key: string): number | undefined {
+    const v = this.targets.get(nodeTargetId(key))?.node?.value;
+    return v === undefined || Number.isNaN(v) ? undefined : v;
+  }
+
+  /** Hand the cables of the nodes to the engine (true) or back to the page (false): the rows that start at a node run or are paused, and the targets are evaluated again. */
+  setOwnNodes(own: boolean) {
+    if (this.ownNodes === own) return;
+    this.ownNodes = own;
+    for (const rs of this.nodeReaders.values()) for (const r of rs) { r.src = r.last = r.smooth = NaN; r.target.dirty = true; }
   }
 
   /** The accent circuit of instrument `unit` at engine frame `frame`. */
@@ -452,7 +531,16 @@ export class BayRuntime {
       if (!r.perVoice) r.src = r.last = s.ref === "velocity" ? clamp01(velocity / 127) : s.ref === "accent" ? (accent ? 1 : 0) : clamp01(note / 127);
       hit.add(r.target);
     }
+    // A note or a modulator that drives a control: the control and everything that reads it are settled now, in order.
+    for (const n of this.nodeOrder) {
+      if (!hit.has(n)) continue;
+      n.dirty = false;
+      const changed = this.evaluateNode(n);
+      if (!this.ownNodes) continue;
+      for (const r of this.nodeReaders.get(n.plan.param) ?? []) if (r.plan.on && changed) { this.feed(r, n.node!.value); if (r.target.dirty) { r.target.dirty = false; hit.add(r.target); } }
+    }
     for (const t of hit) {
+      if (t.node) continue;
       if (t.plan.key === unit && t.rows.some((r) => r.perVoice)) {
         // A per-voice target: the new voice starts at its own clock zero; the other rows are as they are.
         this.stats.evals++;

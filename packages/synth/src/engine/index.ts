@@ -4,6 +4,7 @@ export * from "./events.ts";
 export * from "./sampler.ts";
 export * from "./samplesynth.ts";
 export * from "./convert.ts";
+export * from "./nodes.ts";
 export * from "./bay.ts";
 export * from "./modulators.ts";
 export * from "./audioplayer.ts";
