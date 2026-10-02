@@ -13,7 +13,8 @@
     "env_mod": 0.8,
     "decay": 0.3,
     "accent": 0.9,
-    "drive": 0.3
+    "drive": 0.3,
+    "dist_type": 1
   },
   "tags": [
     "acid",

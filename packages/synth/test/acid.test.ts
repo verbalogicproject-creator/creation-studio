@@ -257,7 +257,7 @@ describe("the amplifier (A14 step 4)", () => {
 
 describe("drive", () => {
   it("0 is the clean path (the drive stage is exactly x), and more drive adds level and edge without exceeding the clean peak by much", () => {
-    const base = { ...CLEAN, cutoff: 300, level: 0 };
+    const base = { ...CLEAN, cutoff: 300, level: 0, dist_type: 1 };
     const clean = render([on(0, 33)], 30000, base), zero = render([on(0, 33)], 30000, { ...base, drive: 0 });
     expect(hash(zero)).toBe(hash(clean));
     const light = render([on(0, 33)], 30000, { ...base, drive: 0.001 });
@@ -367,7 +367,7 @@ describe("a line, a golden, determinism and a song", () => {
     const notes = steps.map(([pitch, accent, slide], i) => ({ id: `n${i}`, pitch, start: i * 0.25, duration: 0.2, velocity: 0.8, slide: !!slide, accent: !!accent }));
     return Song.parse({
       schemaVersion: 1, id: "ac", title: "Acid", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 130 }],
-      channels: [{ id: "acid", name: "Acid", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "acid", version: "0.1.0" }, state: { params: { cutoff: 300, reso: 0.7, env_mod: 0.6, decay: 0.4, accent: 0.7, drive: 0.2 } } }] } }],
+      channels: [{ id: "acid", name: "Acid", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "acid", version: "0.1.0" }, state: { params: { cutoff: 300, reso: 0.7, env_mod: 0.6, decay: 0.4, accent: 0.7, drive: 0.2, dist_type: 1 } } }] } }],
       patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: { acid: notes } }],
       lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 8 }] }],
     });

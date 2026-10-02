@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 1
   },
-  "sourceHash": "65167888c3f67b45",
+  "sourceHash": "a7fee5c5f21aa64a",
   "imports": [
     "_expf",
     "_logf",
@@ -166,7 +166,7 @@
       "type": "hslider",
       "min": 0,
       "max": 3,
-      "default": 1,
+      "default": 0,
       "step": 1,
       "curve": "lin",
       "index": 508,

@@ -305,7 +305,7 @@
                             "plate": "Drive"
                         }
                     ],
-                    "init": 1,
+                    "init": 0,
                     "min": 0,
                     "max": 3,
                     "step": 1

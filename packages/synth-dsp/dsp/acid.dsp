@@ -220,7 +220,7 @@ filter(x) = ((G, k, x) : ladder) * outGain : softOut;
 //   3 fuzz        gain up to about 60 dB, a bias before the clip (asymmetric: even harmonics), the same kind of tone control at 1 kHz
 // `drive` is the amount (0 is an exact bypass; small values blend in), `dist_tone` the tone (dark to bright). The level is evened by a constant per
 // type, from the measurement in acid-probe.ts (the riff stays within about 3 dB from drive 0 to 1).
-distType = hslider("dist_type[plate:Drive][label:Type]", 1, 0, 3, 1); // 0 off, 1 overdrive, 2 distortion, 3 fuzz
+distType = hslider("dist_type[plate:Drive][label:Type]", 0, 0, 3, 1); // 0 off, 1 overdrive, 2 distortion, 3 fuzz
 driveKnob = hslider("drive[plate:Drive][label:Drive]", 0, 0, 1, 0.01);
 toneKnob = hslider("dist_tone[plate:Drive][label:Tone]", 0.5, 0, 1, 0.01);
 wetMix = glide(min(1, driveKnob * 8) * (distType > 0.5));
