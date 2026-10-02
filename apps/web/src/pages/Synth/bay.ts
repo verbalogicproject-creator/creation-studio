@@ -606,11 +606,12 @@ export function crossfadeCommands(song: Song, source: ConnectionSource, a: strin
 
 export type OptionGroup = { id: string; label: string; entries: TargetEntry[] };
 
-/** The target picker's groups: "Suggested" first (per kind of source), then one group per scope with what is left. Empty groups are left out. */
-export function optionGroups(entries: readonly TargetEntry[], kind: ConnectionSource["kind"], home?: string): OptionGroup[] {
+/** The target picker's groups: "Marked" (when there are marks), then "Suggested" (per kind of source), then one group per scope with what is left. Empty groups are left out. */
+export function optionGroups(entries: readonly TargetEntry[], kind: ConnectionSource["kind"], home?: string, marked: readonly TargetEntry[] = []): OptionGroup[] {
   const suggested = suggestedEntries(entries, kind, home);
   const ids = new Set(suggested.map((e) => e.id));
-  const groups: OptionGroup[] = [{ id: "suggested", label: "Suggested", entries: suggested }];
+  // "Marked" (the parameters the user marked in wiring mode, wire.ts) comes in front of Suggested; the same parameters stay in their own scopes too.
+  const groups: OptionGroup[] = [{ id: "marked", label: "Marked", entries: [...marked] }, { id: "suggested", label: "Suggested", entries: suggested }];
   for (const scope of SCOPES) groups.push({ id: scope, label: scope === "tracks" && home === undefined ? "Tracks" : SCOPE_LABEL[scope], entries: entries.filter((e) => e.scope === scope && !ids.has(e.id)) });
   return groups.filter((g) => g.entries.length > 0);
 }

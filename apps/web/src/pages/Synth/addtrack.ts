@@ -2,10 +2,11 @@
 // Lite Rack's, every send off, and a colour. The Lite Synth also gets a one-bar pattern of sixteenth notes on C3 on a lane of its own, so it is heard at
 // once; the Drum Kit gets the starter sounds (its pads are samples); the Sample Synth needs a sample and is not made without one. Pure: no DOM.
 import type { Command, Song } from "@creation-studio/synth";
-import { STARTER_PARAMS, starterPads } from "./drumkit.ts";
+import { DRUMS_DB, STARTER_PARAMS, starterPads } from "./drumkit.ts";
 import { DELAY_BUS, REVERB_BUS } from "./fx.ts";
 import { CAPS } from "./params.ts";
 import { FEEL_GATE_SHARE } from "./roll.ts";
+import { BASS_DB, KICK_DB } from "./template.ts";
 import { snapBeat } from "@creation-studio/synth";
 
 export type TrackModule = { id: "litesynth" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
@@ -34,6 +35,15 @@ export function acidRiff(): { id: string; pitch: number; start: number; duration
 }
 
 /** An Acid track starts with its sends ON: reverb at -14 dB and delay at -16 dB (the user asked for them). */
+/** A new Acid track's fader: -10 dB. Alone at 0 dB it peaked at +1.9 dBFS with the Classic Sound (0.0 as added), the master limiter's ceiling and over; at -10 dB the Classic peak is about -8 dB (apps/web/scripts/acid-level.ts). */
+export const ACID_VOL_DB = -10;
+
+/**
+ * The fader a new track starts at, by module: the headroom rule (apps/web/scripts/headroom.ts): a new track alone peaks about 8 dB under full scale (the Acid
+ * with the Classic Sound; the others by their measured peak with the starter kit sounds as the sample), and the kick, the bass and the drums match the starter song's
+ * own faders, so the master limiter stays idle for the starter song and is left for accidents. Songs that already have tracks are not touched.
+ */
+export const TRACK_DB: Record<TrackModule["id"], number> = { litesynth: -3, samplesynth: -6, psybass: BASS_DB, acid: ACID_VOL_DB, kick: KICK_DB, drumkit: DRUMS_DB };
 export const ACID_SENDS: Record<string, number> = { [REVERB_BUS]: -14, [DELAY_BUS]: -16 };
 /**
  * The Acid track's EQ: a low shelf of -12 dB at 150 Hz. The EQ3 has shelves and a peak, not a cut, so this is a shelf (12 dB down below 150 Hz, none at
@@ -79,6 +89,7 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
         name,
         kind: "instrument",
         colour: CAPS[song.channels.length % CAPS.length],
+        volDb: TRACK_DB[moduleId],
         instrument: { nodes: [{ id: "inst", module: { id: mod.id, version: mod.version }, state: { params: moduleId === "drumkit" ? { ...STARTER_PARAMS } : moduleId === "acid" ? { dist_type: 0 } : {}, data } }], macros: [] },
         inserts: { nodes: [{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: moduleId === "acid" ? { ...ACID_EQ } : {}, data: {} }, bypass: false }], edges: [], macros: [] },
         sends: song.buses.map((b) => (moduleId === "acid" && ACID_SENDS[b.id] !== undefined ? { bus: b.id, levelDb: ACID_SENDS[b.id]!, pre: false, on: true } : { bus: b.id, levelDb: -12, pre: false, on: false })),

@@ -1,6 +1,7 @@
 // The Quick plates: declared in the layout maps, every parameter exists on its module, and the panels show them first.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PSY_BASS_PARAMS } from "./template.ts";
 import bassRaw from "../../../public/wam/psybass/descriptor.json?raw";
 import drumRaw from "../../../public/wam/drumkit/descriptor.json?raw";
 import kickRaw from "../../../public/wam/kick/descriptor.json?raw";
@@ -59,7 +60,7 @@ describe("the panels open with a Quick plate", () => {
     expect(tagOf(m, "panel.bass.quick.sync_decay")).toContain('aria-label="Slope"');
     expect(m.indexOf('data-ctl="panel.bass.quick.plate"')).toBeLessThan(m.indexOf('data-ctl="panel.bass.plate.osc"'));
     expect(tagOf(m, "panel.bass.cutoff")).toContain('role="slider"');
-    expect(tagOf(m, "panel.bass.quick.cutoff")).toContain('aria-valuetext="300 Hz"');
+    expect(tagOf(m, "panel.bass.quick.cutoff")).toContain(`aria-valuetext="${PSY_BASS_PARAMS.cutoff} Hz"`);
     const ids = [...m.matchAll(/data-ctl="([^"]+)"/g)].map((x) => x[1]!);
     expect(new Set(ids).size).toBe(ids.length);
   });

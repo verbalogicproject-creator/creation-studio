@@ -46,13 +46,16 @@ export const starterPads = (): PadSample[] => PSY_STARTER.map((_, i) => kitPad(i
 /** Closed and open hats are one choke group (the closed hat cuts the open one). */
 export const STARTER_PARAMS: Record<string, number> = { "pad3/choke": 1, "pad4/choke": 1 };
 
+/** The Drum Kit channel's fader in a new song: -15 dB, with the kick at -3 and the bass at -6 (template.ts): at -12 beside a kick at 0 dB and a bass at -3 the starter song still peaked above the limiter's ceiling. At -3 dB the groove (hats on every 16th, the accented snare and clap) drove the master limiter, which pulled the kick and bass down by about 2 dB (LABS §54, the B16 audit). */
+export const DRUMS_DB = -15;
+
 /** The drums channel of the template: the Drum Kit with the starter kit on its eight pads, the hats in one choke group. */
 export const drumsChannel = () => ({
   id: "drums",
   name: "Drums",
   kind: "instrument" as const,
   instrument: { nodes: [{ id: "inst", module: { id: "drumkit", version: "0.1.0" }, state: { params: { ...STARTER_PARAMS }, data: { pads: starterPads() } } }] },
-  volDb: -3,
+  volDb: DRUMS_DB,
 });
 
 export type DrumNote = { id: string; pitch: number; start: number; duration: number; velocity: number; slide: boolean; accent: boolean };

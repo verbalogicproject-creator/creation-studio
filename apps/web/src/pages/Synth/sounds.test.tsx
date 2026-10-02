@@ -23,7 +23,7 @@ import {
   cablesOfSound, chipLabel, deleteUserSound, editUserSound, filterSounds, isSound, loadSoundCommands, loadSounds, matchSound, midiName, previewNote, rootCommand, saveUserSound, setOpenOnPresets, shouldOpenOnPresets, soundFromChannel, tagsOf, trackCables, useSounds, usePresetPrefs,
 } from "./sounds.ts";
 import { duplicateTrackCommand } from "./tracks.ts";
-import { psyTemplate } from "./template.ts";
+import { PSY_BASS_PARAMS, psyTemplate } from "./template.ts";
 
 const facts = (id: string, raw: string) => parseDescriptor(id, JSON.parse(raw));
 const bass = facts("psybass", bassRaw), sampler = facts("samplesynth", sampleRaw);
@@ -46,7 +46,9 @@ const cutoffParam = bass.parameters.find((p) => p.name === "cutoff")!;
 describe("the chip: which Sound is this track", () => {
   it("says Custom for a track that is none of the Sounds, and the Sound's name once it is one", () => {
     const list = [rolling, punchy, free];
-    expect(chipLabel(matchSound(t, "bass", list, bass))).toBe("Custom");
+    // The starter song's bass IS the factory Rolling Sound now; without it in the list the track is Custom.
+    expect(chipLabel(matchSound(t, "bass", [punchy, free], bass))).toBe("Custom");
+    expect(chipLabel(matchSound(t, "bass", list, bass))).toBe("Rolling (link)");
     const s = store();
     s.getState().edit("Load", loadSoundCommands(s.getState().song, "bass", rolling)!);
     expect(chipLabel(matchSound(s.getState().song, "bass", list, bass))).toBe("Rolling (link)");
@@ -61,7 +63,8 @@ describe("the chip: which Sound is this track", () => {
     s.getState().undo();
     expect(chipLabel(matchSound(s.getState().song, "bass", [rolling], bass))).toBe("Rolling (link)");
     s.getState().undo();
-    expect(chipLabel(matchSound(s.getState().song, "bass", [rolling], bass))).toBe("Custom");
+    // Back at the starter song's own bass, which is the Rolling Sound now.
+    expect(chipLabel(matchSound(s.getState().song, "bass", [rolling], bass))).toBe("Rolling (link)");
   });
   it("fills in the module's defaults: a Sound that names fewer parameters is the track whose other parameters are at their defaults", () => {
     const s = store();
@@ -128,7 +131,7 @@ describe("Save builds the Sound", () => {
     expect(d.name).toBe("My bass");
     expect(d.tags).toEqual(["psy", "bass"]);
     expect(d.module).toEqual({ id: "psybass", version: "0.1.0" });
-    expect(d.params).toMatchObject({ cutoff: 300, sync: 1, env_link: 1 });
+    expect(d.params).toMatchObject({ cutoff: PSY_BASS_PARAMS.cutoff, sync: 1, env_link: 1 });
     expect(d.inserts).toBeUndefined();
     expect(d.sends).toBeUndefined();
     expect(d.duckFrom).toBeUndefined();
@@ -154,7 +157,7 @@ describe("Save builds the Sound", () => {
     const mine = Sound.parse({ ...d, id: "user-mine-abc123", origin: "user", created: "now" });
     s.getState().setInstrumentParam("bass", "cutoff", 1234);
     s.getState().edit("Load", loadSoundCommands(s.getState().song, "bass", mine)!);
-    expect(cutoffOf(s.getState().song)).toBe(300);
+    expect(cutoffOf(s.getState().song)).toBe(PSY_BASS_PARAMS.cutoff);
     expect(matchSound(s.getState().song, "bass", [mine], bass)?.name).toBe("Mine");
   });
   it("refuses a channel with no instrument", () => {

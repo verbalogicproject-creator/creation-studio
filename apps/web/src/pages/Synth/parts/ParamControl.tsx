@@ -17,6 +17,7 @@ import { knobMenu } from "../contextmenus.ts";
 import { useRing, type Ring } from "../bayui.ts";
 import { paramValue, type Cap } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
+import { Wire } from "./Wire.tsx";
 
 /** "Snap to G1": a preset key for a pitch, set to the nearest note's own frequency. */
 function snapPreset(model: ControlModel, value: number): EntryPreset[] | undefined {
@@ -44,7 +45,16 @@ export function useModulation(channelId: string, model: ControlModel, shown: num
   return useRing({ kind: "instrument", channel: channelId, param: model.param }, model.scale, shown);
 }
 
-export function ParamControl({ channelId, model, cap, ctl: given }: ParamControlProps) {
+export function ParamControl(props: ParamControlProps) {
+  // Wiring mode (wire.ts): the control is a socket for the parameter it edits.
+  return (
+    <Wire target={{ kind: "instrument", channel: props.channelId, param: props.model.param }}>
+      <ParamControlBody {...props} />
+    </Wire>
+  );
+}
+
+function ParamControlBody({ channelId, model, cap, ctl: given }: ParamControlProps) {
   const shown = useShown(channelId, model);
   const taper = useMemo(() => taperOf(model), [model]);
   const target = { kind: "instrument", channel: channelId, param: model.param } as const;

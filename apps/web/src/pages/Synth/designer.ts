@@ -162,6 +162,9 @@ export function audioTrackProblem(song: Song, assetId: string): string | undefin
 /** The small note under "Use as audio track" when the take is conformed to the song's tempo. */
 export const STRETCH_NOTE = "Tape-style stretch: the take is sped up or slowed down to the song's tempo, so its pitch follows the tempo.";
 
+/** An audio track (a Lyria take, "Use as audio track") starts at -6 dB: a take is mastered loud (the kit sounds used as a stand-in peak near -2 dB), and the headroom rule leaves the limiter idle (apps/web/scripts/headroom.ts). */
+export const AUDIO_TRACK_DB = -6;
+
 /**
  * "Use as audio track": a new audio channel, an audio pattern for the take on a lane of its own, placed at the start. ONE envelope, so one undo. The
  * audio player plays it (WAV only in the engine: the page converts a take that is not WAV, see audio.ts). By default the take plays at its own speed and
@@ -183,7 +186,7 @@ export function audioTrackCommands(song: Song, asset: Pick<Asset, "id" | "title"
   const beats = Math.max(0.25, Math.round((((asset.duration ?? 8) * (conform ? asset.bpm! : songBpm)) / 60) * 960) / 960);
   const label = (name ?? asset.title).trim().slice(0, 40) || "Lyria take";
   return [
-    { op: "add", coll: "channels", item: { id: channelId, name: label, kind: "audio" } },
+    { op: "add", coll: "channels", item: { id: channelId, name: label, kind: "audio", volDb: AUDIO_TRACK_DB } },
     { op: "add", coll: "patterns", item: { id: patternId, kind: "audio", name: label, lengthBeats: beats, asset: { id: asset.id, provider: "lyria", model: asset.model }, loop: false, ...(conform ? { stretch: { sourceBpm: asset.bpm!, semitones: 0 } } : {}), channel: channelId } },
     { op: "add", coll: "lanes", item: { id: laneId, name: label, blocks: [] } },
     { op: "add", coll: `lanes/${laneId}/blocks`, item: { id: blockId, pattern: patternId, start: 0, length: beats } },

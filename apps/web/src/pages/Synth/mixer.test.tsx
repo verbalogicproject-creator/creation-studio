@@ -12,6 +12,7 @@ import { monitorGain, DIM_DB, setDim, setMono, useMonitor } from "./monitor.ts";
 import { parseDescriptor } from "./modules.ts";
 import { MixerView } from "./parts/MixerView.tsx";
 import { synthStore } from "./store.ts";
+import { BASS_DB } from "./template.ts";
 
 const facts = { room: parseDescriptor("room", JSON.parse(roomRaw)), space: parseDescriptor("space", JSON.parse(spaceRaw)), zita: parseDescriptor("zita", JSON.parse(zitaRaw)), delay: parseDescriptor("delay", JSON.parse(delayRaw)), limiter: parseDescriptor("limiter", JSON.parse(limiterRaw)) };
 const html = (id?: string) => renderToStaticMarkup(<MixerView initial={id} facts={facts} />);
@@ -35,7 +36,7 @@ describe("a channel strip", () => {
   const m = html("bass");
   it("has volume, pan, mute, solo, FX and a level place that says —", () => {
     expect(tagOf(m, "mixer.volume")).toContain('role="slider"');
-    expect(tagOf(m, "mixer.volume")).toContain('aria-valuetext="−3.0 dB"');
+    expect(tagOf(m, "mixer.volume")).toContain(`aria-valuetext="−${Math.abs(BASS_DB).toFixed(1)} dB"`);
     expect(tagOf(m, "mixer.pan")).toContain('role="slider"');
     expect(tagOf(m, "mixer.mute")).toContain('aria-pressed="false"');
     expect(tagOf(m, "mixer.solo")).toContain('aria-label="Solo Bass"');

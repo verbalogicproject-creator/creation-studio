@@ -208,6 +208,8 @@ export function chunkData(c: Chunk): Record<string, unknown> {
 
 /** The tempo-locked bass values of the template: one 1/16 step long, attack 1 ms, hold 25 ms. */
 export const FORGE_PARAMS: Record<string, number> = { sync: 1, hold: 0.025 };
+/** A new Sample Synth track from the Forge starts at -6 dB (headroom rule: apps/web/scripts/headroom.ts; a chunk is as loud as its sample, the kit sounds peak near -2 dB alone). */
+export const FORGE_TRACK_DB = -6;
 
 /**
  * "New Sample Synth track": a channel with a samplesynth node (the chunk as its sample, sync on, hold 0.025), an EQ insert, the sends off, and a 1-bar
@@ -229,6 +231,7 @@ export function newTrackCommands(song: Song, c: Chunk): Command[] {
         id: channelId,
         name: c.name,
         kind: "instrument",
+        volDb: FORGE_TRACK_DB,
         instrument: { nodes: [{ id: "inst", module: { id: "samplesynth", version: "0.1.0" }, state: { params: { ...FORGE_PARAMS }, data: chunkData(c) } }], macros: [] },
         inserts: { nodes: [{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: {}, data: {} }, bypass: false }], edges: [], macros: [] },
         sends: song.buses.map((b) => ({ bus: b.id, levelDb: -12, pre: false, on: false })),

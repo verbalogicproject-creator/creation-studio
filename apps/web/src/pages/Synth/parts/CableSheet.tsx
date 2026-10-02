@@ -27,6 +27,7 @@ import { macroValueCommand, macrosOf } from "../macros.ts";
 import { loadModuleFacts, useModules, type ModuleParam } from "../modules.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { controlValueCommand } from "../surface.ts";
+import { clearMarks, marksOf, markedEntries, storedMarks, useWire } from "../wire.ts";
 import { EntryField } from "./ParamControl.tsx";
 
 const DEPTH_SPEC: ParamSpec = { min: 0, max: 100, unit: "%", default: 100, decimals: 0 };
@@ -108,7 +109,8 @@ export function CableContent({ sources, home, given, startPicking = false }: { s
   const source = sources[Math.min(axis, sources.length - 1)]!;
   const [view, setView] = useState<Pick_>(startPicking ? { kind: "pick" } : { kind: "list" });
   const [problem, setProblem] = useState<string | undefined>(undefined);
-  const [scope, setScope] = useState<string>("suggested");
+  // Wiring mode (wire.ts): the picker opens on "Marked" when the user has marked parameters.
+  const [scope, setScope] = useState<string>(() => (marksOf(song).length > 0 ? "marked" : "suggested"));
   const [xfade, setXfade] = useState<{ a: string; b: string }>(() => ({ a: song.channels[0]?.id ?? "", b: song.channels[1]?.id ?? "" }));
   const moduleIds = song.channels.flatMap((c) => [c.instrument?.nodes[0]?.module.id, ...insertNodesOf(song, c.id).map((n) => n.module.id)]).concat(song.buses.flatMap((b) => insertNodesOf(song, b.id).map((n) => n.module.id)), insertNodesOf(song, "master").map((n) => n.module.id)).filter((x): x is string => x !== undefined);
   const moduleKey = [...new Set(moduleIds)].join(",");
@@ -129,7 +131,9 @@ export function CableContent({ sources, home, given, startPicking = false }: { s
     synthStore.getState().edit(`${name} ${label}`, r.commands);
     return true;
   };
-  const groups = useMemo(() => optionGroups(entries, source.kind, home), [entries, source.kind, home]);
+  const marks = useWire((s) => s.marks[song.id] ?? storedMarks(song.id));
+  const marked = useMemo(() => markedEntries(song, entries), [song, entries, marks]);
+  const groups = useMemo(() => optionGroups(entries, source.kind, home, marked), [entries, source.kind, home, marked]);
   const isUsed = (e: TargetEntry) => rows.some((c) => targetKey(c.target) === e.id);
 
   if (view.kind === "crossfade") {
@@ -181,6 +185,11 @@ export function CableContent({ sources, home, given, startPicking = false }: { s
             <Key key={g.id} ctl={`cable.pick.scope.${g.id}`} toggle on={current?.id === g.id} label={`${g.label} · ${g.entries.length}`} onClick={() => setScope(g.id)} />
           ))}
         </div>
+        {current?.id === "marked" && (
+          <div className="cs-conn__mode">
+            <Key ctl="cable.pick.marked.clear" variant="ghost" label={`Clear marks · ${current.entries.length}`} onClick={() => clearMarks(song.id)} />
+          </div>
+        )}
         {current === undefined ? (
           <p className="cs-panel__msg" data-ctl="cable.pick.empty">
             Nothing to connect to yet. Open the instruments and effects first, so their parameters are known.

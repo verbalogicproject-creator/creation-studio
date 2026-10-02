@@ -8,7 +8,7 @@ import { BRIDGE_VERBS } from "../../../../server/src/bridge-verbs.ts";
 import { NetworkError, NotFoundError, RejectedError, StaleError, type ApplyReply, type SongApi } from "./songApi.ts";
 import { createSynthStore, saveBadge, type PendingEnvelope } from "./store.ts";
 import { BACKOFF_MS, createSync, LAST_SONG_KEY, TEMPLATE_PENDING_KEY, type KeyValueStore } from "./sync.ts";
-import { psyTemplate } from "./template.ts";
+import { BASS_DB, psyTemplate } from "./template.ts";
 import { createStore } from "zustand/vanilla";
 
 const FIXED = "2026-09-29T12:00:00.000Z";
@@ -222,7 +222,7 @@ describe("opening the Synth tab", () => {
     expect(badge(s).kind).toBe("unsaved");
 
     // Editing still works, nothing is queued, nothing is sent.
-    expect(state.setChannelVolume("bass", -6)).toBe(true);
+    expect(state.setChannelVolume("bass", -12)).toBe(true);
     await s.sync.flush();
     expect(s.store.getState().pending).toEqual([]);
     expect(s.server.received).toEqual([]);
@@ -236,7 +236,7 @@ describe("sending edits", () => {
     const s = setup();
     await s.sync.start();
     const { setChannelVolume, setChannelPan, setTempo } = s.store.getState();
-    setChannelVolume("bass", -6);
+    setChannelVolume("bass", -12);
     setChannelPan("bass", 0.25);
     setTempo(150);
     await s.sync.flush();
@@ -273,7 +273,7 @@ describe("sending edits", () => {
     const s = setup();
     await s.sync.start();
     s.server.failBefore = 2;
-    s.store.getState().setChannelVolume("bass", -6);
+    s.store.getState().setChannelVolume("bass", -12);
     await s.sync.flush();
 
     expect(badge(s).kind).toBe("unsaved");
@@ -406,11 +406,11 @@ describe("when the song changed elsewhere", () => {
     const stored = s.server.songs.get("song-fake")!;
     // The server was not overwritten: still the agent's r1, and the page's edit was not applied.
     expect(stored.revision).toBe(1);
-    expect(stored.channels.find((c) => c.id === "bass")!.volDb).toBe(-3);
+    expect(stored.channels.find((c) => c.id === "bass")!.volDb).toBe(BASS_DB);
     // The page now shows the server's copy.
     expect(state.song.revision).toBe(1);
     expect(bpmOf(state.song)).toBe(150);
-    expect(state.song.channels.find((c) => c.id === "bass")!.volDb).toBe(-3);
+    expect(state.song.channels.find((c) => c.id === "bass")!.volDb).toBe(BASS_DB);
     expect(state.pending).toEqual([]);
     expect(state.undoStack).toEqual([]);
     expect(state.notice).toMatch(/changed somewhere else/);

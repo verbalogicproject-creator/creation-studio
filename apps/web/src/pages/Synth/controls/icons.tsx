@@ -36,3 +36,4 @@ export const IconPatch = () => svg(22, <><rect x="3" y="4" width="7" height="6" 
 export const IconKnob = () => svg(20, <><circle cx="12" cy="12" r="8" /><path d="M12 12V6" /></>);
 export const IconDrums = () => svg(22, <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /><rect x="13" y="13" width="8" height="8" rx="1.5" /></>);
 export const IconMod =() => svg(22, <path d="M2 12c3-9 5-9 8 0s5 9 8 0c1-3 2-3 4 0" />);
+export const IconSocket = () => svg(22, <><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /><path d="M12 2v4M12 18v4" /></>);

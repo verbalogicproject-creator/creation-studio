@@ -16,6 +16,7 @@ import { budgetDetail, budgetFill, budgetText, estimateBudget, formatPercent, mo
 import { faderMenu } from "../contextmenus.ts";
 import { STRIP_FACTS } from "../bay.ts";
 import { useRing } from "../bayui.ts";
+import { Wire } from "./Wire.tsx";
 import { Fader } from "../controls/Fader.tsx";
 import { formatParam } from "../controls/logic.ts";
 import { IconKnob } from "../controls/icons.tsx";
@@ -87,6 +88,7 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel
         <Key ctl={`channel.${id}.solo`} toggle tone="white" square on={channel.solo} label="S" ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(id, !channel.solo)} />
       </div>
       <div className="cs-row__bottom">
+        <Wire target={volTarget}>
         <Fader
           ctl={`channel.${id}.volume`}
           label={`Volume ${channel.name}`}
@@ -100,6 +102,7 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel
           modulation={volRing === undefined ? undefined : { min: volRing.min, max: volRing.max }}
           menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: id, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(id, v), openEntry, bay: { target: volTarget, param: STRIP_FACTS.volDb, label: `${channel.name} volume`, home: id } })}
         />
+        </Wire>
         {silenced && !channel.mute && (
           <span className="cs-row__tag" data-ctl={`channel.${id}.silent`}>
             silent (solo)
