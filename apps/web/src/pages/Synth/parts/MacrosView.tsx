@@ -28,6 +28,8 @@ import { surfaceMenu } from "../surfacemenu.ts";
 import { fromPercent } from "../xy.ts";
 import { CableSheet } from "./CableSheet.tsx";
 import { ShapeEditor } from "./ShapeEditor.tsx";
+import { MarkedSheet, useMarkedEntries } from "./MarkedSheet.tsx";
+import { useWire } from "../wire.ts";
 import { ModulatorStrip } from "./ModulatorPanel.tsx";
 import { MOD_KINDS, addModulatorCommands, type ModKind } from "../mods.ts";
 import { SurfaceControlView, capOfColour } from "./SurfaceControls.tsx";
@@ -82,6 +84,11 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
   const [values, setValues] = useState<string | undefined>(undefined);
   const [editingShape, setEditingShape] = useState<string | undefined>(undefined);
   const [addingMod, setAddingMod] = useState<ModKind | undefined>(undefined);
+  // Wiring mode (wire.ts): the marked list, and tap-tap connect (a tile tapped while wiring is on becomes the source).
+  const [markedOpen, setMarkedOpen] = useState(false);
+  const wiring = useWire((s) => s.on);
+  const wireSource = useWire((s) => s.source);
+  const markedCount = useMarkedEntries().length;
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | undefined>(undefined);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -151,6 +158,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
       <div className="cs-mt__bar">
         <Key ctl="macros.add" label="Add" ariaLabel="Add a control" onClick={() => setAdding(true)} />
         <Key ctl="macros.edit" toggle on={edit} label="Edit" ariaLabel={edit ? "Edit mode is on. Tap a control for its menu. Tap to leave." : "Edit mode: tap a control for its menu instead of playing it."} onClick={() => { setEdit(!edit); setMoving(undefined); }} />
+        {(markedCount > 0 || wiring) && <Key ctl="macros.marked" label={`Marked · ${markedCount}`} ariaLabel={`${markedCount} marked parameters. Open the list.`} onClick={() => setMarkedOpen(true)} />}
         <div className="cs-mt__pages" role="group" aria-label="Pages">
           {Array.from({ length: pages }, (_, i) => (
             <Key key={i} ctl={`macros.page.${i + 1}`} toggle on={i === shownPage} label={`${i + 1}`} ariaLabel={`Page ${i + 1} of ${pages}`} onClick={() => setPage(i)} />
@@ -192,7 +200,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
           return (
             <div
               key={c.id}
-              className={`cs-sfc cs-sfc--${c.type}${isMoving ? " is-moving" : ""}`}
+              className={`cs-sfc cs-sfc--${c.type}${isMoving ? " is-moving" : ""}${wiring && wireSource?.kind === "control" && wireSource.ref === c.id ? " cs-mt__source" : ""}`}
               data-ctl={`surface.${c.id}`}
               data-cell={`${r.x},${r.y},${r.w},${r.h}`}
               style={{
@@ -204,6 +212,21 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
               }}
             >
               <SurfaceControlView control={c} name={name} menu={menuItems(c.id)} openMenu={() => setMenuFor(c.id)} openValues={() => setValues(c.id)} openShape={setEditingShape} shape={c.shape === undefined ? undefined : song.shapes.find((x) => x.id === c.shape)} />
+              {wiring && !edit && !isMoving && (
+                <button
+                  type="button"
+                  className="cs-sfc__overlay"
+                  data-ctl={`surface.${c.id}.source`}
+                  aria-label={`${name}: use as the source for tap-tap connect`}
+                  onClick={() => {
+                    const cur = useWire.getState().source;
+                    const isThis = cur?.kind === "control" && cur.ref === c.id;
+                    // An XY pad is two sources: the first tap chooses X, the next one Y, the next X again.
+                    const axis = c.type === "xy" && isThis && cur.axis !== "y" ? "y" : undefined;
+                    useWire.setState({ source: { kind: "control", ref: c.id, ...(axis === undefined ? {} : { axis }) } });
+                  }}
+                />
+              )}
               {edit && !isMoving && <button type="button" className="cs-sfc__overlay" data-ctl={`surface.${c.id}.edit`} aria-label={`${name}: open its menu`} onClick={() => setMenuFor(c.id)} />}
               {isMoving && (
                 <button
@@ -319,6 +342,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
       {resized !== undefined && <ResizeSheet control={resized} layout={layout.get(resized.id)!} cols={cols} name={nameFor(resized)} onClose={() => setResizing(undefined)} />}
       {control(values) !== undefined && <XYValuesSheet control={control(values)!} name={nameFor(control(values)!)} onClose={() => setValues(undefined)} />}
       {editingShape !== undefined && <ShapeEditor open onClose={() => setEditingShape(undefined)} shapeId={editingShape} />}
+      <MarkedSheet open={markedOpen} onClose={() => setMarkedOpen(false)} cols={cols} page={shownPage} />
       <CableSheet open={cabled !== undefined} onClose={() => setCabling(undefined)} sources={cableSources} />
     </section>
   );
