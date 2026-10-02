@@ -342,6 +342,20 @@ export function padLayout(pad: number): LayoutMap {
 /** The pad's own parameters for the knobs and plates. `mute` is not among them: the panel has its own Mute key for it. */
 export const padFacts = (facts: ModuleFacts, pad: number): ModuleFacts => ({ ...facts, parameters: facts.parameters.filter((p) => p.name.startsWith(`pad${pad}/`) && p.name !== `pad${pad}/mute`) });
 
+/**
+ * The Vowel effect (an insert, task B15). f1 and f2 are what the syllable's shape cables move (the knobs show the cable's ring); Mouth size scales both
+ * formants by one ratio; Bite is the resonance. Quick: Mouth size, Bite, Mix.
+ */
+export const VOWEL_LAYOUT: LayoutMap = {
+  module: "vowel",
+  quick: [{ param: "mouth", label: "Mouth size" }, { param: "bite", label: "Bite", percent: true }, { param: "mix", label: "Mix", percent: true }],
+  plates: [
+    { id: "formants", title: "Formants", hint: "a syllable moves these", items: [{ param: "f1", label: "Formant 1", taper: "log" }, { param: "f2", label: "Formant 2", taper: "log" }] },
+    { id: "mouth", title: "Mouth", items: [{ param: "mouth", label: "Mouth size" }, { param: "bite", label: "Bite", percent: true }] },
+    { id: "output", title: "Output", items: [{ param: "mix", label: "Mix", percent: true }, { param: "level", label: "Level" }] },
+  ],
+};
+
 /** Layout maps by module id. A module without a map gets every parameter on the "More" plate (buildPanel). */
 export const LAYOUTS: Record<string, LayoutMap> = {
   kick: KICK_LAYOUT,
@@ -349,6 +363,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   samplesynth: SAMPLESYNTH_LAYOUT,
   litesynth: LITESYNTH_LAYOUT,
   acid: ACID_LAYOUT,
+  vowel: VOWEL_LAYOUT,
 };
 
 // ---------- the panel model ----------

@@ -20,9 +20,10 @@ import { paramValue } from "../params.ts";
 import { instrumentLabel } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { Disclosure, FxKnob, InsertToggle, MeterPlace, SendControl } from "./FxControls.tsx";
+import { VowelSection } from "./VowelSection.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 
-const FX_MODULES = ["eq3", "comp", "room", "zita", "space", "delay", "limiter"];
+const FX_MODULES = ["eq3", "comp", "room", "zita", "space", "delay", "limiter", "vowel"];
 const DUCK_SPEC: ParamSpec = { min: 0, max: 24, unit: "dB", default: 3, step: 0.5, fineStep: 0.1, pageStep: 3, depth: true };
 
 /** The "add the Lite effects" offer, shown when the song lacks them. Also used by the mixer. */
@@ -177,6 +178,7 @@ export function TrackFxContent({ channelId, facts }: { channelId: string; facts?
       <SendsSection channelId={channelId} />
       <DuckSection channelId={channelId} />
       <CompSection channelId={channelId} given={facts?.comp} />
+      <VowelSection channelId={channelId} facts={facts?.vowel} />
       <p className="cs-fx__pc">
         <span className="cs-chip cs-chip--pc" data-ctl="fx.onpc">ON PC</span>
         <span>The full mixer with insert slots and groups is in the Full version.</span>

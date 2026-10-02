@@ -469,6 +469,11 @@
 .cs-fx__row .cs-knob { flex: 1 1 0; min-width: 72px; }
 /* A long name ("Feedback low-pass") wraps to two lines inside its knob instead of running under the next one at 360 px. */
 .cs-fx__row .cs-knob__name { white-space: normal; text-align: center; line-height: 1.15; overflow-wrap: anywhere; max-width: 100%; }
+/* The Vowel picker: a label and a row of keys per question, the word beside Write. */
+.cs-vowel__row, .cs-vowel__word, .cs-vowel__actions { justify-content: flex-start; align-items: center; gap: 8px; }
+.cs-vowel__row .cs-lbl { min-width: 52px; }
+.cs-vowel__word b { font-size: 20px; letter-spacing: 0.04em; }
+.cs-vowel__plate { display: flex; flex-direction: column; gap: 6px; }
 .cs-fx__row--sends { justify-content: space-between; align-items: flex-end; }
 .cs-fx__row--duck, .cs-fx__row--comp { justify-content: flex-start; gap: 12px; }
 .cs-fx__ducked { display: grid; gap: 4px; min-width: 0; flex: 1 1 120px; font-size: 13px; font-weight: 700; }
