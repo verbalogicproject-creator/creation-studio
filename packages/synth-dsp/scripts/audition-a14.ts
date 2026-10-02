@@ -1,0 +1,92 @@
+// Audition sets for task A14 (Acid rebuilt by the 303 circuit research): one lead riff, 145 BPM, through the module as it stands after each
+// step, with the previous step's render beside it so the difference can be heard.
+//   node --import tsx packages/synth-dsp/scripts/audition-a14.ts <step>      step: 0 (the module before A14), 1, 2, 3 ...
+// Files go to packages/synth-dsp/auditions/a14/<step>/ (WAV not committed). Mono, 16 bit, 48 kHz, one gain per set (the loudest peaks at
+// 0.9), so the files of a set compare as they would in a mix. The README of each step says what to listen for.
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { EngineCore } from "../../synth/src/engine/core.ts";
+import { compileSong } from "../../synth/src/engine/compile.ts";
+import { songEvents } from "../../synth/src/engine/events.ts";
+import type { EngineEvent } from "../../synth/src/engine/core.ts";
+import { installedModules, loadModules } from "../../synth/src/node/faust.ts";
+import { Song } from "../../synth/src/schema/index.ts";
+import { peak, writeWav } from "./audition-lib.ts";
+
+const SR = 48000, BPM = 145, GATE = 0.58; // a normal note is 58 % of a step, as on the hardware (the research's figure)
+const root = join(dirname(fileURLToPath(import.meta.url)), "../auditions/a14");
+const step = process.argv[2] ?? "1";
+const dir = join(root, step);
+mkdirSync(dir, { recursive: true });
+
+/** The lead riff: 16 steps around A3 to A4 with octave jumps; accents on steps 1, 5, 6 (two in a row) and 13; slides into steps 8 and 12. */
+const RIFF: { pitch: number; accent?: boolean; slide?: boolean }[] = [
+  { pitch: 57, accent: true }, { pitch: 57 }, { pitch: 69 }, { pitch: 60 },
+  { pitch: 62, accent: true }, { pitch: 64, accent: true }, { pitch: 57 }, { pitch: 67, slide: true },
+  { pitch: 57 }, { pitch: 57 }, { pitch: 64 }, { pitch: 62, slide: true },
+  { pitch: 60, accent: true }, { pitch: 57 }, { pitch: 72 }, { pitch: 57 },
+];
+
+const infos = installedModules();
+function song(params: Record<string, number>, bars: number) {
+  const notes = Array.from({ length: bars }, (_, bar) => RIFF.map((n, i) => ({ id: `n${bar}-${i}`, pitch: n.pitch, start: bar * 4 + i * 0.25, duration: GATE * 0.25, velocity: 0.8, slide: !!n.slide, accent: !!n.accent }))).flat();
+  // a slid-into note needs the previous one to be held until the slid note starts: lengthen the note before every slide to a full step
+  for (let i = 1; i < notes.length; i++) if (notes[i]!.slide) notes[i - 1]!.duration = 0.25;
+  return Song.parse({
+    schemaVersion: 1, id: "a14", title: "A14", created: "x", updated: "x", tempo: [{ beat: 0, bpm: BPM }],
+    channels: [{ id: "acid", name: "Acid", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "acid", version: "0.2.0" }, state: { params } }] } }],
+    patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4 * bars, notes: { acid: notes } }],
+    lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 4 * bars }] }],
+  });
+}
+function render(params: Record<string, number>, bars = 4, ride?: (seconds: number) => Record<string, number>): Float32Array {
+  const s = song(params, bars), c = compileSong(s, infos);
+  const core = new EngineCore({ ...c.program, modules: loadModules(c.types) }, SR);
+  const beats = 4 * bars, frames = Math.round(((beats * 60) / BPM + 1.2) * SR);
+  for (let w = 0; w < beats + 3; w++) core.push(songEvents(s, c, w, w + 1, SR));
+  if (ride) {
+    const ev: EngineEvent[] = [];
+    for (let f = 0; f < frames; f += 480) for (const [param, value] of Object.entries(ride(f / SR))) ev.push({ frame: f, key: "acid/inst", param, value });
+    core.push(ev);
+  }
+  const buf = [new Float32Array(512), new Float32Array(512)], all = new Float32Array(frames);
+  for (let at = 0; at < frames; ) { const n = Math.min(512, frames - at); core.render(at, n, buf); all.set(buf[0]!.subarray(0, n), at); at += n; }
+  return all;
+}
+
+const files: { name: string; x: Float32Array }[] = [];
+const add = (name: string, params: Record<string, number>, bars = 4, ride?: Parameters<typeof render>[2]) => files.push({ name, x: render(params, bars, ride) });
+
+/** The settings of each step. Parameter names and ranges change between steps, so each step has its own table. */
+const sets: Record<string, () => void> = {
+  // Step 1: the feedback high-pass and the coupled filter (Open303's TB_303 form, solved with zero delay).
+  "1": () => {
+    const base = { cutoff: 700, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -10 }; // the filter is louder than the first version: level -10 puts the set at about the old loudness
+    add("main.wav", base);
+    add("reso-low.wav", { ...base, reso: 0.2 });
+    add("reso-full.wav", { ...base, reso: 1 });
+    add("low-register-full-reso.wav", { ...base, reso: 1, tune: -12 });
+    add("cutoff-ride.wav", { ...base, env_mod: 0.2, reso: 0.9 }, 8, (t) => ({ cutoff: 250 * (3000 / 250) ** (1 - Math.abs(2 * Math.min(1, t / ((8 * 4 * 60) / BPM)) - 1)) }));
+  },
+  // The module as it was before A14 (v0.1.0): the baseline every later set is compared with.
+  "0": () => {
+    const base = { cutoff: 500, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -3 };
+    add("main.wav", base);
+    add("reso-low.wav", { ...base, reso: 0.2 });
+    add("reso-full.wav", { ...base, reso: 1 });
+  },
+};
+/** Run a registered step: write its files with one gain, and copy the previous step's main file beside them. */
+async function run() {
+  const prevMain = Number(step) > 0 ? { step: String(Number(step) - 1), file: "main.wav" } : undefined;
+  const f = sets[step];
+  if (!f) throw new Error(`No audition set for step ${step}.`);
+  f();
+  const top = Math.max(...files.map((x) => peak(x.x))), g = top > 0 ? 0.9 / top : 1;
+  for (const x of files) writeWav(join(dir, x.name), [x.x.map((v) => v * g)], "s16");
+  if (prevMain) for (const name of ["main", "reso-full"]) if (existsSync(join(root, prevMain.step, `${name}.wav`))) copyFileSync(join(root, prevMain.step, `${name}.wav`), join(dir, `previous-step-${prevMain.step}-${name}.wav`));
+  console.log(`step ${step}: gain ${g.toFixed(3)} (loudest peak ${top.toFixed(2)}); ${files.length} files in ${dir}`);
+  console.log([...files.map((x) => x.name), ...readdirSync(dir).filter((n) => n.startsWith("previous"))].join("\n"));
+}
+await run();

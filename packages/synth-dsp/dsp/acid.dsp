@@ -1,11 +1,13 @@
 // Acid: a one-voice acid bass (task A12), after the sound of the Roland TB-303 (a trademark of its owner; this module is our own
-// design and uses no code from that instrument or from any plugin that models it).
+// design; since A14 the filter and later the envelopes and the accent adapt equations and constants from Open303 (Robin Schmidt, MIT licence,
+// notice in the module's licence record and at the ladder below). No code from JC303 (GPL) or a1k0n/303 (no licence) was read or used.
 //
 //   oscillator  saw / square toggle (`wave`). The saw is the anti-aliased saw of psybass (os.sawtooth, written out with sq()). The
 //               square is SHAPED FROM THE SAW, as in the original: a comparator with a threshold th and a soft edge acts on the saw,
 //               so it is not a perfect 50 % square, and th rises with pitch (the duty cycle falls from 0.5 at 55 Hz to about 0.37 at
 //               440 Hz, the way the original's square narrows up the keyboard). Its mean (-th) is added back.
-//   filter      a four-stage low-pass ladder with coupling between neighbouring stages (the diode ladder's character: a gentle knee,
+//   (A14, step 1: the filter below is rebuilt after the TB-303 circuit research, with Open303's TB_303 form, MIT, see the licence record.)
+//   filter      (the original first version, kept for the record:) a four-stage low-pass ladder with coupling between neighbouring stages (the diode ladder's character: a gentle knee,
 //               about 20 dB/oct between cutoff x2 and x4, towards 24 dB/oct above), solved with the zero-delay-feedback method
 //               (trapezoidal integrators, the tridiagonal system solved in closed form each sample, so the resonance stays in tune
 //               at any cutoff) and a saturating feedback path. Not the Faust library's ve.diodeLadder: that one saturates its input
@@ -28,7 +30,7 @@
 // (env_mod, decay), Accent and Slide (accent), Drive (drive), Output (tune, level). freq, gain and gate are the voice inputs (the engine writes them).
 // No per-sample JavaScript math: every exp, pow and tan is computed once per block from the sliders, or is a polynomial.
 declare name "Acid";
-declare version "0.1.0";
+declare version "0.2.0";
 declare options "[midi:on][nvoices:1]";
 import("stdfaust.lib");
 
@@ -100,48 +102,71 @@ cutoff = glide(cutoffRaw);
 fc = min(0.36 * ma.SR, cutoff * exp2p(min(7.9, octaves)));
 
 // ---------- the ladder ----------
-EPS = 0.2; // coupling between neighbouring stages
-KCRIT = 5.43; // the feedback gain at which the loop reaches 180 degrees and unit gain (computed from the stage equations for EPS)
-W180 = 1.010; // the frequency of that crossing, in units of the stage frequency: the resonance sits there
-KMAX = 0.985 * KCRIT;
-SATL = 4.0; // the feedback saturates smoothly above this level
-resoRaw = hslider("reso[plate:Filter][label:Resonance]", 0.6, 0, 1, 0.01);
-reso = glide(resoRaw);
-k = reso * KMAX;
-inGain = 1 + 0.25 * k; // part of the bass the feedback takes away is put back
+// The structure and several constants are adapted from Open303 (Robin Schmidt, rosic_TeeBeeFilter, MIT licence, notice in this module's
+// licence record): its TB_303 mode, a form by mystran and kunn. Four COUPLED stages, the first at twice the rate (the half-value
+// capacitor of the real filter), a high-pass at 150 Hz in the resonance feedback path and the saturator in that path only:
+//   y1' = 2w (y0 - y1 + y2)   y2' = w (y1 - 2 y2 + y3)   y3' = w (y2 - 2 y3 + y4)   y4' = w (y3 - 2 y4)
+//   y0 = in - highpass(k shape(y4)),  shape(x) = x - x^3 / 6 with x held to +-sqrt 2,  k = 17 r,  r the skewed resonance knob
+// (Open303's skew (1 - exp(-3 r)) / (1 - exp(-3)) and its output gain (1 + r), and the 150 Hz, are used as they are.) The loop gain reaches
+// 1 at 180 degrees when k = 17.006 (computed from these equations) at w = sqrt 2 x the stage rate, so `cutoff` here is where the
+// resonance sits, and the response falls 18.6 dB/oct between cutoff x2 and x4.
+// What differs from Open303: it steps these equations explicitly (the feedback comes from the last sample), 4 times oversampled, with the
+// stage rate from a rational fit. Here the stages are integrated with the trapezoidal rule, prewarped at the stage rate, and the loop is
+// solved in the same sample (zero delay): the tuning holds at any cutoff without oversampling, and the saturation acts on the linear
+// solution's feedback (it is applied to the feedback amount, which is then used for the update).
+KCRIT = 17.0; // the feedback gain at the brink of oscillation
+W180 = 1.4142; // the loop's 180 degree frequency in units of the stage rate
+HPFB = 150.0; // Hz, the high-pass in the feedback
+SHAPEMAX = 1.41421356;
+resoKnob = hslider("reso[plate:Filter][label:Resonance]", 0.6, 0, 1, 0.01);
+resoSk = glide((1 - exp(-3 * resoKnob)) / (1 - exp(-3))); // the knob's skew, at control rate, then glided
+k = resoSk * KCRIT;
+// The passband gain that the feedback takes away is put back, as Open303 does: g = (1 + r) ((k17 - 1) r + 1) where k17 is its feedback
+// factor over 17 at this cutoff (a polynomial in the cutoff over the sample rate, its constants taken from Open303's TB_303 mode: it is
+// 1 at low cutoffs and 1.7 at 2.4 kHz, so the compensation grows as the passband gets wider).
+fcc = min(fc, 3000); // the polynomial and the linear correction are only fitted up to about this cutoff
+fxn = fcc / ma.SR * 0.70710678;
+kPoly = fxn * (fxn * (fxn * (fxn * (fxn * (fxn + 7198.6997) - 5837.7917) - 476.47308) + 614.95611) + 213.87126) + 16.998792;
+// That alone leaves the level 6 dB down at a 2 kHz cutoff and 6 dB up at 300 Hz when the resonance goes from 0 to 1 (measured, acid-probe.ts),
+// so a second, linear-in-cutoff correction (tuned by that measurement; ours, not Open303's) evens it out within about 3 dB.
+RESO_COMP = 0.53;
+outGain = (1 + resoSk) * ((kPoly / 17 - 1) * resoSk + 1) * max(0.5, 1 + resoSk * RESO_COMP * (fcc / 600 - 1));
 // Pade [3/2] tan, good to x = 1.2.
 ftan(x) = x * (15 - x2) / (15 - 6 * x2) with { x2 = sq(x); };
 G = ftan(ma.PI * fc / (W180 * ma.SR));
-// Trapezoidal integrators, the stage equations v1' = (u - v1) + EPS (v2 - v1), vi' = (v(i-1) - vi) + EPS (v(i+1) - vi), v4' = v3 - v4,
-// solved for the new states by a tridiagonal (Thomas) elimination; w_i is the state, w_i' = 2 v_i - w_i.
+GH = ftan(ma.PI * HPFB / ma.SR);
+// Trapezoidal integrators; w_i is the state of stage i, w_i' = 2 v_i - w_i. The system (I - G A) v = w + G b u is tridiagonal (diagonal
+// 1 + 2G, super-diagonal -2G, -G, -G, sub-diagonal -G), solved by Thomas elimination with the u part kept apart: v4 = q40 + h4 u.
+// The feedback high-pass is a one-pole TPT stage with state s: hp(z) = (z - s) / (1 + gh), s' = s + 2 (z - s) gh / (1 + gh).
 // Faust turns a product that has the same signal twice (g * g * ...) into a powf call, per sample. Each extra factor of g in a product
 // is therefore a differently clamped copy of g (the clamps never act: g is below 3), which Faust does not see as the same signal.
-body(w1, w2, w3, w4, g, kk, x) = 2 * v1 - w1, 2 * v2 - w2, 2 * v3 - w3, 2 * v4 - w4, v4
+body(w1, w2, w3, w4, s, g, kk, x) = 2 * v1 - w1, 2 * v2 - w2, 2 * v3 - w3, 2 * v4 - w4, s + 2 * (zs - s) * gh1, v4
 with {
   cp(n, a) = min(1e30 * n, max(-1e30 * n, a));
   gB = cp(1.1, g); gC = cp(1.2, g); gD = cp(1.3, g); gE = cp(1.4, g); gF = cp(1.5, g); gH = cp(1.6, g);
-  gc = g * EPS;
-  d = 1 + g * (1 + EPS);
+  d = 1 + 2 * g;
   r1 = 1 / d;
-  c1 = gc * r1; // c'1 (the super-diagonal is -g EPS, so c' = -gc / d with the sign folded in below)
+  c1 = 2 * g * r1;
   den2 = d - gB * c1;
   r2 = 1 / den2;
-  c2 = gc * r2;
+  c2 = g * r2;
   den3 = d - gC * c2;
   r3 = 1 / den3;
-  c3 = gc * r3;
-  den4 = (1 + g) - gD * c3;
+  c3 = g * r3;
+  den4 = d - gD * c3;
   r4 = 1 / den4;
-  // the forward sweep for the right-hand side (w1 + g u, w2, w3, w4), the u part kept apart: q = q0 + h u
-  q10 = w1 * r1;  h1 = g * r1;
+  q10 = w1 * r1;  h1 = 2 * g * r1;
   q20 = (w2 + g * q10) * r2;  h2 = gE * h1 * r2;
   q30 = (w3 + g * q20) * r3;  h3 = gF * h2 * r3;
   q40 = (w4 + g * q30) * r4;  h4 = gH * h3 * r4;
-  // the loop: u = x - fb, fb = sat(k v4) where v4 = q40 + h4 u; the linear solution first, then its feedback is saturated
-  uLin = (x - kk * q40) / (1 + kk * h4);
-  f = x - uLin;
-  fs = f / sqrt(1 + sq(f / SATL));
-  u = x - fs;
+  // the loop: u = x - hp(z), z = shape(k v4), v4 = q40 + h4 u. The linear solution first (z = k v4), then its feedback amount is shaped.
+  gh1 = GH / (1 + GH);
+  hpk = 1 / (1 + GH);
+  uLin = (x - (kk * q40 - s) * hpk) / (1 + kk * h4 * hpk);
+  zLin = kk * (q40 + h4 * uLin);
+  zc = max(0 - SHAPEMAX, min(SHAPEMAX, zLin));
+  zs = zc - zc * sq(zc) / 6;
+  u = x - (zs - s) * hpk;
   q1 = q10 + h1 * u;
   q2 = q20 + h2 * u;
   q3 = q30 + h3 * u;
@@ -151,9 +176,12 @@ with {
   v2 = q2 + c2 * v3;
   v1 = q1 + c1 * v2;
 };
-ladder = ((\(w1, w2, w3, w4, g, kk, x).(body(w1, w2, w3, w4, g, kk, x))) ~ si.bus(4)) : (!, !, !, !, _);
-// the inputs after the four fed back states: g, kk, x
-filter(x) = (G, k, x * inGain) : ladder;
+ladder = ((\(w1, w2, w3, w4, s, g, kk, x).(body(w1, w2, w3, w4, s, g, kk, x))) ~ si.bus(5)) : (!, !, !, !, !, _);
+// The passband compensation can lift the resonant peak at a high cutoff by 10x; a soft limit at 3 (slope 1 at 0, 0.95 at 1) keeps the
+// output bounded however the envelope and the resonance are set.
+SOFTMAX = 3.0;
+softOut(x) = x / sqrt(1 + sq(x / SOFTMAX));
+filter(x) = ((G, k, x) : ladder) * outGain : softOut;
 
 // ---------- drive ----------
 driveAmt = glide(hslider("drive[plate:Drive][label:Drive]", 0, 0, 1, 0.01));

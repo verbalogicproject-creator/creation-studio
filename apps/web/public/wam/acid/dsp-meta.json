@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 316,
+    "size": 348,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -81,7 +81,7 @@
             "signals.lib/version": "1.7.0"
         },
         {
-            "version": "0.1.0"
+            "version": "0.2.0"
         }
     ],
     "ui": [
@@ -167,7 +167,7 @@
                     "varname": "fHslider9",
                     "shortname": "drive",
                     "address": "/Acid/drive",
-                    "index": 256,
+                    "index": 288,
                     "meta": [
                         {
                             "label": "Drive"
@@ -207,7 +207,7 @@
                     "varname": "fHslider5",
                     "shortname": "freq",
                     "address": "/Acid/freq",
-                    "index": 132,
+                    "index": 136,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -239,7 +239,7 @@
                     "varname": "fHslider10",
                     "shortname": "level",
                     "address": "/Acid/level",
-                    "index": 304,
+                    "index": 336,
                     "meta": [
                         {
                             "label": "Level"
@@ -262,7 +262,7 @@
                     "varname": "fHslider8",
                     "shortname": "reso",
                     "address": "/Acid/reso",
-                    "index": 196,
+                    "index": 220,
                     "meta": [
                         {
                             "label": "Resonance"
@@ -282,7 +282,7 @@
                     "varname": "fHslider6",
                     "shortname": "tune",
                     "address": "/Acid/tune",
-                    "index": 148,
+                    "index": 152,
                     "meta": [
                         {
                             "label": "Tune"
@@ -305,7 +305,7 @@
                     "varname": "fHslider7",
                     "shortname": "wave",
                     "address": "/Acid/wave",
-                    "index": 176,
+                    "index": 180,
                     "meta": [
                         {
                             "label": "Saw_Square"
