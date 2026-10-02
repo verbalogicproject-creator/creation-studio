@@ -10,19 +10,8 @@
 // The ranges below are the CONTRACT: f1 200 to 1000 Hz (log), f2 500 to 2500 Hz (log), mouth 0.5 to 2, bite 0 to 1, mix 0 to 1, level in dB.
 import { moduleFacts, type ModuleFacts, type ModuleParam } from "./modules.ts";
 
-export type VowelLetter = "a" | "e" | "i" | "o" | "u";
-export type VowelTable = "bass" | "tenor";
-export const VOWEL_LETTERS: readonly VowelLetter[] = ["a", "e", "i", "o", "u"];
-export const VOWEL_TABLE_NAMES: readonly VowelTable[] = ["bass", "tenor"];
-
-/** First and second formant in Hz (Csound manual, "Bass" and "Tenor"). */
-export const VOWEL_TABLES: Record<VowelTable, Record<VowelLetter, { f1: number; f2: number }>> = {
-  bass: { a: { f1: 600, f2: 1040 }, e: { f1: 400, f2: 1620 }, i: { f1: 250, f2: 1750 }, o: { f1: 400, f2: 750 }, u: { f1: 350, f2: 600 } },
-  tenor: { a: { f1: 650, f2: 1080 }, e: { f1: 400, f2: 1700 }, i: { f1: 290, f2: 1870 }, o: { f1: 400, f2: 800 }, u: { f1: 350, f2: 600 } },
-};
-
-/** A vowel's formants in Hz. */
-export const vowel = (letter: VowelLetter, table: VowelTable): { f1: number; f2: number } => VOWEL_TABLES[table][letter];
+// 1 is done (2026-10-02): the table is the package's own (`packages/synth/src/vowels.ts`, the Csound bass and tenor rows with levels and bandwidths).
+export { vowel, VOWEL_LETTERS, VOWEL_TABLE_NAMES, VOWEL_TABLES, type VowelLetter, type VowelTable } from "@creation-studio/synth";
 
 /** The module's id in the song. */
 export const VOWEL_MODULE = "vowel";
