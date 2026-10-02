@@ -47,7 +47,7 @@ glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
 sq(x) = x * min(1e30, max(-1e30, x));
 
 // ---------- pitch ----------
-tuneKnob = hslider("tune[unit:st][plate:Output][label:Tune]", 0, -12, 12, 0.01);
+tuneKnob = hslider("tune[unit:st][plate:Output][label:Tune]", 0, -24, 24, 0.01);
 tuneRatio = glide(ba.semi2ratio(tuneKnob));
 SLIDE_TAU = 0.020; // s: 95 % of the interval after 60 ms
 spole = ba.tau2pole(SLIDE_TAU) * (1 - snap);
@@ -80,7 +80,7 @@ accBuild = loop ~ _ with { loop(y) = ydec + trig * (1 - ydec) * ACC_STEP with { 
 
 // ---------- the filter envelope ----------
 since = loop ~ _ with { loop(y) = select2(snap, min(1e7, y + 1), 0); };
-decayRaw = hslider("decay[unit:s][scale:log][plate:Envelope][label:Decay]", 0.5, 0.2, 2.5, 0.01);
+decayRaw = hslider("decay[unit:s][scale:log][plate:Envelope][label:Decay]", 0.5, 0.2, 2, 0.01);
 DECAY_MIN = 0.2;
 decayEff = decayRaw + accentRaw * isAccent * (DECAY_MIN - decayRaw) * (decayRaw > DECAY_MIN);
 dpole = exp(-1 / (decayEff * ma.SR));
@@ -89,17 +89,25 @@ fenv = dcy * min(1, since / (0.003 * ma.SR));
 
 // 2^x for x in [0, 8) without a powf: exp(z), z = x ln2 / 8, by a degree-6 series (error 2e-5), squared three times.
 exp2p(x) = sq(sq(sq(e))) with { z = x * 0.0866433976; e = 1 + z * (1 + z * (0.5 + z * (0.16666667 + z * (0.041666667 + z * (0.008333333 + z * 0.001388889))))); };
-ENV_OCT = 4.5; // env_mod 1 = a sweep of 4.5 octaves above the cutoff
-ACC_ENV = 1.0; // an accented note sweeps (1 + accent) times as far
-ACC_OCT = 1.5; // the build-up adds up to 1.5 octaves
-envMod = glide(hslider("env_mod[plate:Envelope][label:Env_mod]", 0.5, 0, 1, 0.01));
-octaves = ENV_OCT * envMod * fenv * (1 + ACC_ENV * accentAmt * accFlag) + ACC_OCT * accentAmt * accBuild;
-
-cutoffRaw = hslider("cutoff[unit:Hz][scale:log][plate:Filter][label:Cutoff]", 400, 30, 8000, 1);
-cutoff = glide(cutoffRaw);
-// `cutoff` is where the resonance peak sits (the stage frequency, as on a Moog ladder; the response is 3 dB down near 0.3 x cutoff at
-// reso 0 and falls 15 to 21 dB/oct above it). Capped so the Pade tan below stays in range (stage frequency under 0.38 fs).
-fc = min(0.36 * ma.SR, cutoff * exp2p(min(7.9, octaves)));
+// Cutoff knob and Env Mod, after Open303's measured mapping of a real unit (MIT, adapted): the knob is narrow, about 314 Hz to 2.4 kHz, and
+// the envelope does the travelling. The envelope is biased: the cutoff is knob * 2^(scaler (env - offset)) with env running 1 -> 0, so the
+// resting cutoff lies BELOW the knob (by scaler x offset octaves), raising Env Mod lowers it, and Env Mod never reaches zero travel
+// (scaler is 0.74 to 0.86 octaves per unit of envelope at Env Mod 0 and 4.2 to 5.1 at 1). c is the knob's log position in the range.
+CUT_LO = 313.8152786;
+CUT_HI = 2394.411987;
+ACC_ENV = 1.0; // an accented note sweeps (1 + accent) times as far (replaced by the accent circuit in step 3)
+ACC_OCT = 1.5; // the build-up adds up to 1.5 octaves (replaced in step 3)
+cutoffRaw = hslider("cutoff[unit:Hz][scale:log][plate:Filter][label:Cutoff]", 800, 300, 2400, 1);
+envModRaw = hslider("env_mod[plate:Envelope][label:Env_mod]", 0.5, 0, 1, 0.01);
+cpos = max(0, min(1, log(cutoffRaw / CUT_LO) / log(CUT_HI / CUT_LO))); // control rate
+envScaler = glide((1 - cpos) * (3.773996325 * envModRaw + 0.7369655942) + cpos * (4.194548788 * envModRaw + 0.8643449006));
+envOffset = glide(0.04829293094 * cpos + 0.2943912014);
+cutoff = glide(max(300, min(2400, cutoffRaw))); // the knob range, held by the module as well (a cable or an event can ask for more)
+octaves = envScaler * (fenv * (1 + ACC_ENV * accentAmt * accFlag) - envOffset) + ACC_OCT * accentAmt * accBuild;
+// `cutoff` is where the resonance peak sits at rest (the stage frequency x sqrt 2); the response is 3 dB down near 0.1 x that and falls about
+// 18 dB/oct above it. The instantaneous cutoff is floored at 200 Hz (Open303's floor) and capped so the Pade tan below stays in range.
+// 2^x for x < 0 is 2^(x + 2) / 4.
+fc = max(200, min(0.36 * ma.SR, cutoff * 0.25 * exp2p(max(0, min(7.9, octaves + 2)))));
 
 // ---------- the ladder ----------
 // The structure and several constants are adapted from Open303 (Robin Schmidt, rosic_TeeBeeFilter, MIT licence, notice in this module's
@@ -197,7 +205,7 @@ gEnv = loop ~ _ with { loop(y) = select2(gate, y * relPole, min(1, y + 1 / (ATK 
 dropPole = exp(-1 / (3.0 * ma.SR));
 droop = loop ~ _ with { loop(y) = select2(snap, y * dropPole, 1); };
 accGain = glide(ba.db2linear(4 * accentRaw * isAccent));
-level = glide(ba.db2linear(hslider("level[unit:dB][plate:Output][label:Level]", -6, -40, 6, 0.1)));
+level = glide(ba.db2linear(hslider("level[unit:dB][plate:Output][label:Level]", -12, -40, 6, 0.1)));
 
 voice = osc : filter : drive : *(gEnv * droop * accGain * level);
 process = voice <: _, _;

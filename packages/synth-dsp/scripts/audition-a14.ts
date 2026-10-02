@@ -12,6 +12,8 @@ import { songEvents } from "../../synth/src/engine/events.ts";
 import type { EngineEvent } from "../../synth/src/engine/core.ts";
 import { installedModules, loadModules } from "../../synth/src/node/faust.ts";
 import { Song } from "../../synth/src/schema/index.ts";
+import { decodeWav } from "../../synth/src/engine/sampler.ts";
+import { readFileSync } from "node:fs";
 import { peak, writeWav } from "./audition-lib.ts";
 
 const SR = 48000, BPM = 145, GATE = 0.58; // a normal note is 58 % of a step, as on the hardware (the research's figure)
@@ -61,6 +63,17 @@ const add = (name: string, params: Record<string, number>, bars = 4, ride?: Para
 /** The settings of each step. Parameter names and ranges change between steps, so each step has its own table. */
 const sets: Record<string, () => void> = {
   // Step 1: the feedback high-pass and the coupled filter (Open303's TB_303 form, solved with zero delay).
+  // Step 2: the narrow cutoff knob (300 Hz to 2.4 kHz), the biased Env Mod, the lead range (tune +-24).
+  "2": () => {
+    const base = { cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -12 };
+    add("main.wav", base);
+    add("env-mod-low.wav", { ...base, env_mod: 0.1 });
+    add("env-mod-high.wav", { ...base, env_mod: 0.9 });
+    add("cutoff-low.wav", { ...base, cutoff: 400 });
+    add("cutoff-high.wav", { ...base, cutoff: 1800 });
+    add("lead-up-an-octave.wav", { ...base, tune: 12 });
+    add("cutoff-ride.wav", { ...base, reso: 0.9, env_mod: 0.3 }, 8, (t) => ({ cutoff: 300 * (2400 / 300) ** (1 - Math.abs(2 * Math.min(1, t / ((8 * 4 * 60) / BPM)) - 1)) }));
+  },
   "1": () => {
     const base = { cutoff: 700, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -10 }; // the filter is louder than the first version: level -10 puts the set at about the old loudness
     add("main.wav", base);
@@ -83,7 +96,14 @@ async function run() {
   const f = sets[step];
   if (!f) throw new Error(`No audition set for step ${step}.`);
   f();
-  const top = Math.max(...files.map((x) => peak(x.x))), g = top > 0 ? 0.9 / top : 1;
+  const top = Math.max(...files.map((x) => peak(x.x)));
+  let g = top > 0 ? 0.9 / top : 1;
+  // Level-match to the previous step's main file (the same riff): A and B differ in sound, not in loudness. Never past 0.95 of full scale.
+  const rmsOf = (x: Float32Array) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / Math.max(1, x.length));
+  if (prevMain && existsSync(join(root, prevMain.step, "main.wav"))) {
+    const prev = decodeWav(new Uint8Array(readFileSync(join(root, prevMain.step, "main.wav")))).channels[0]!, mine = files.find((x) => x.name === "main.wav");
+    if (mine && rmsOf(mine.x) > 0) g = Math.min(0.95 / top, rmsOf(prev) / rmsOf(mine.x));
+  }
   for (const x of files) writeWav(join(dir, x.name), [x.x.map((v) => v * g)], "s16");
   if (prevMain) for (const name of ["main", "reso-full"]) if (existsSync(join(root, prevMain.step, `${name}.wav`))) copyFileSync(join(root, prevMain.step, `${name}.wav`), join(dir, `previous-step-${prevMain.step}-${name}.wav`));
   console.log(`step ${step}: gain ${g.toFixed(3)} (loudest peak ${top.toFixed(2)}); ${files.length} files in ${dir}`);

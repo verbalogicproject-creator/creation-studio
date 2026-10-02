@@ -20,3 +20,17 @@ What changed: the filter is now Open303's TB_303 form (MIT, adapted with attribu
 | `cutoff-ride.wav` | 8 bars, resonance 0.9, cutoff 250 Hz up to 3 kHz and back by hand (the knob ride) |
 
 Listen for: the squelch at the top while the low notes stay tight; whether full resonance is at the edge of screaming without turning into a clean sine; whether the level feels the same as resonance moves.
+
+## Step 2: the knob ranges and the Env Mod mapping
+
+What changed: the cutoff knob is narrow now (300 Hz to 2.4 kHz) and the envelope does the travelling. Env Mod is Open303's measured mapping: the envelope is biased, so the resting cutoff lies **below** the knob, raising Env Mod lowers it, and Env Mod never reaches zero travel (about 0.75 to 5 octaves). The instantaneous cutoff is floored at 200 Hz. `tune` now reaches two octaves each way (the lead range). Sets are level-matched to step 1's main file. Settings: cutoff 800, resonance 0.7, env mod 0.5, decay 0.4, accent 0.7, drive 0.15.
+
+| File | What it is |
+|---|---|
+| `main.wav` | The riff, base setting (compare `previous-step-1-main.wav`: same filter, now with the new cutoff and Env Mod behaviour) |
+| `env-mod-low.wav`, `env-mod-high.wav` | Env Mod 0.1 and 0.9 at the same cutoff: with more, the notes start brighter and **rest darker** |
+| `cutoff-low.wav`, `cutoff-high.wav` | Cutoff 400 and 1800 Hz |
+| `lead-up-an-octave.wav` | The riff with tune +12 (the lead range) |
+| `cutoff-ride.wav` | 8 bars, cutoff 300 Hz to 2.4 kHz and back, resonance 0.9, env mod 0.3 |
+
+Listen for: whether the knob now sits where you expect on a real unit (the middle of the knob should already be a useful, not a dull, tone); the sweep per note; whether Env Mod feels "biased" the way the hardware does.

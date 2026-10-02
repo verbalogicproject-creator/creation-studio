@@ -131,13 +131,13 @@ describe("slide", () => {
   });
   it("a slid note does not retrigger the filter envelope or the amplitude; a plain legato-less note does", () => {
     // Same pitch, so the filter envelope is the only thing that can change the brightness at the slide point.
-    const params = { ...CLEAN, cutoff: 150, env_mod: 1, decay: 0.4, reso: 0.3 };
+    const params = { ...CLEAN, cutoff: 300, env_mod: 1, decay: 0.4, reso: 0.3 };
     const at = 30000;
     const slid = render([on(0, 33, 100), on(at, 33, 100, true)], at + 6000, params);
     const fresh = render([on(0, 33, 100), off(at - 1, 33), on(at, 33, 100)], at + 6000, params);
     const before = bright(slid, at - 2400, at), afterSlid = bright(slid, at + 600, at + 3000), afterFresh = bright(fresh, at + 600, at + 3000);
     expect(afterSlid).toBeLessThan(before * 1.05); // the filter keeps closing
-    expect(afterFresh).toBeGreaterThan(1.5 * afterSlid); // a new note opens it again
+    expect(afterFresh).toBeGreaterThan(1.25 * afterSlid); // a new note opens it again
     expect(rms(slid, at + 600, at + 3000)).toBeGreaterThan(0.6 * rms(slid, at - 2400, at)); // and the sound does not stop
   });
 });
@@ -174,6 +174,30 @@ describe("accent", () => {
     expect(b1).toBeGreaterThan(1.05 * b0);
     expect(b2).toBeGreaterThan(1.02 * b1);
     expect(Math.abs(b3 / b0 - 1)).toBeLessThan(0.1); // after a long rest the first accent is a first accent again
+  });
+});
+
+describe("the knob ranges and the biased Env Mod (A14 step 2)", () => {
+  const p = { reso: 0, accent: 0, drive: 0, wave: 0, level: 0, decay: 0.2, cutoff: 800 };
+  const bAt = (x: Float32Array, from: number) => rms(x, from, from + 4000); // the level through a low-pass saw follows how far it is open
+  it("Env Mod never reaches zero travel: even at 0 the filter opens on the note and closes again", () => {
+    const x = render([on(0, 45, 100)], SR * 3, { ...p, env_mod: 0 });
+    expect(bAt(x, 480)).toBeGreaterThan(1.2 * bAt(x, SR * 2));
+  });
+  it("raising Env Mod lowers the resting cutoff (the envelope is biased below the knob) and raises the peak", () => {
+    const lo = render([on(0, 45, 100)], SR * 3, { ...p, env_mod: 0 }), hi = render([on(0, 45, 100)], SR * 3, { ...p, env_mod: 1 });
+    expect(bAt(hi, SR * 2)).toBeLessThan(0.95 * bAt(lo, SR * 2)); // rested: darker with more Env Mod
+    expect(bAt(hi, 480)).toBeGreaterThan(1.3 * bAt(lo, 480)); // the first moments: much brighter
+  });
+  it("the cutoff knob is a narrow range (300 Hz to 2.4 kHz): a step across it changes the rested brightness, and the knob does not go below 300", () => {
+    const at = (c: number) => bAt(render([on(0, 45, 100)], SR * 2, { ...p, env_mod: 0, cutoff: c }), SR);
+    expect(at(2400)).toBeGreaterThan(1.5 * at(300));
+    expect(at(30)).toBeCloseTo(at(300), 6); // clamped to the slider range by the engine
+  });
+  it("tune reaches two octaves each way: +24 semitones doubles the pitch twice", () => {
+    const f = (tune: number) => { const x = render([on(0, 45, 100)], 24000, { ...CLEAN, cutoff: 2400, tune }); const z: number[] = []; for (let k = 12001; k < x.length; k++) if (x[k - 1]! < 0 && x[k]! >= 0) z.push(k); return ((z.length - 1) * SR) / (z[z.length - 1]! - z[0]!); };
+    expect(f(24) / f(0)).toBeCloseTo(4, 1);
+    expect(f(-24) / f(0)).toBeCloseTo(0.25, 2);
   });
 });
 

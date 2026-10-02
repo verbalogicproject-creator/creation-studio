@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 348,
+    "size": 356,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -130,9 +130,9 @@
                             "unit": "Hz"
                         }
                     ],
-                    "init": 400,
-                    "min": 30,
-                    "max": 8000,
+                    "init": 800,
+                    "min": 300,
+                    "max": 2400,
                     "step": 1
                 },
                 {
@@ -158,7 +158,7 @@
                     ],
                     "init": 0.5,
                     "min": 0.2,
-                    "max": 2.5,
+                    "max": 2,
                     "step": 0.01
                 },
                 {
@@ -167,7 +167,7 @@
                     "varname": "fHslider9",
                     "shortname": "drive",
                     "address": "/Acid/drive",
-                    "index": 288,
+                    "index": 296,
                     "meta": [
                         {
                             "label": "Drive"
@@ -207,7 +207,7 @@
                     "varname": "fHslider5",
                     "shortname": "freq",
                     "address": "/Acid/freq",
-                    "index": 136,
+                    "index": 144,
                     "init": 55,
                     "min": 20,
                     "max": 2000,
@@ -239,7 +239,7 @@
                     "varname": "fHslider10",
                     "shortname": "level",
                     "address": "/Acid/level",
-                    "index": 336,
+                    "index": 344,
                     "meta": [
                         {
                             "label": "Level"
@@ -251,7 +251,7 @@
                             "unit": "dB"
                         }
                     ],
-                    "init": -6,
+                    "init": -12,
                     "min": -40,
                     "max": 6,
                     "step": 0.1
@@ -262,7 +262,7 @@
                     "varname": "fHslider8",
                     "shortname": "reso",
                     "address": "/Acid/reso",
-                    "index": 220,
+                    "index": 228,
                     "meta": [
                         {
                             "label": "Resonance"
@@ -282,7 +282,7 @@
                     "varname": "fHslider6",
                     "shortname": "tune",
                     "address": "/Acid/tune",
-                    "index": 152,
+                    "index": 160,
                     "meta": [
                         {
                             "label": "Tune"
@@ -295,8 +295,8 @@
                         }
                     ],
                     "init": 0,
-                    "min": -12,
-                    "max": 12,
+                    "min": -24,
+                    "max": 24,
                     "step": 0.01
                 },
                 {
@@ -305,7 +305,7 @@
                     "varname": "fHslider7",
                     "shortname": "wave",
                     "address": "/Acid/wave",
-                    "index": 180,
+                    "index": 188,
                     "meta": [
                         {
                             "label": "Saw_Square"
