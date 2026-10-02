@@ -501,3 +501,12 @@ What these numbers say, and no more:
 - **Music written as text** (insight T18): the user typed `k121 k111 k121 k134` and rides in words; the coordinator built it as a song (a pattern, two shapes, three cables) and rendered it offline. A parser waits until the shorthand has settled over more examples.
 - **A build note:** libfaust-wasm prints "Aborted(Assertion failed…)" while compiling acid and vowel; the compile succeeds and the modules pass their tests. Not investigated further.
 
+## 53. "I connect but no change in sound": what the cable checks found (2026-10-02)
+
+The user's report: macros (XY pad, LFO) cabled to cutoff, resonance and effects made no audible change. Checks, both workers idle (`~/pw/synth-cable-live.mjs`, `synth-cable-acid.mjs`, `synth-cable-xy-lfo.mjs`, and an offline matrix):
+
+- **Live, in clean songs, the cables reach the engine.** Slider → Psy Bass cutoff: the panel shows 2.5 kHz and the level rises about 1 dB. Slider → Acid cutoff: 2.4 kHz and +1.8 dB. LFO → Acid cutoff: the level swings between −14.8 and −16.2 dB in 0.4 s windows. XY pad → Acid cutoff: the cable and the pad's value are in the song; the level change was within the noise of the measurement (inconclusive). The user's case is **not reproduced**; it needs their song and the exact cable.
+- **Offline render ignores control and macro cables** (by design the page owns those rows and sends values through slots; the engine owns note, meter, modulator, shape and song rows). A slider at 1 cabled to cutoff renders exactly like no cable, for the bass and for Acid; a shape cable renders correctly. Consequence: **an exported song will not contain what the Macros tab's controls and the per-instrument macros do.** To fix before export is built.
+- **A new Acid track alone peaks at the master limiter's ceiling** (−1 dB): its default level is too hot, so the limiter works all the time on it.
+- The bridge's `engine.observe` gives only the master's peak and RMS: too blunt to prove a filter move. A per-channel spectrum or a parameter read-back from the engine would make this kind of check exact.
+
