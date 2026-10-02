@@ -2,7 +2,7 @@
 // the tempo map turns beats into seconds. Edits go through commands (commands.ts), never by
 // writing this document directly, so undo, the CLI, MCP and AI features all agree.
 import { z } from "zod";
-import { AssetRef, Beats, Curve, Duration, Id, ParamAddress } from "./common.ts";
+import { AssetRef, Beats, Curve, Duration, Id } from "./common.ts";
 import { Connection, Shape, Surface } from "./bay.ts";
 import { Macro, Patch } from "./patch.ts";
 
@@ -74,17 +74,17 @@ export const AudioPattern = z.object({
 });
 
 /**
- * An automation clip, as in FL Studio: a drawn curve for one parameter that is placed (and
- * repeated) on the playlist like any pattern. Points are in beats from the clip's start;
- * values are in the parameter's own units.
+ * A modulation block's pattern (the plan "how it all fits", phase 4, 2026-10-02). The curve lives in a painted shape whose clock is
+ * `{ kind: "blocks" }`; this pattern only says which shape, and how long one pass is. Blocks on lanes place it, any number of times,
+ * repeating like any pattern; outside every block that places it the shape lets go (its cables leave their targets at their base).
+ * Where it goes is decided by cables from the shape (the patch bay), so a recorded ride can drive a control and everything cabled to it.
  */
 export const AutomationPattern = z.object({
   id: Id,
   kind: z.literal("automation"),
   name: z.string(),
   lengthBeats: Duration,
-  target: ParamAddress,
-  points: z.array(z.object({ beat: Beats, value: z.number(), curve: Curve.default("linear"), tension: z.number().min(-1).max(1).default(0) })).default([]),
+  shape: Id,
 });
 
 export const Pattern = z.discriminatedUnion("kind", [MidiPattern, AudioPattern, AutomationPattern]);
@@ -135,21 +135,6 @@ export const Bus = z.object({
   pan: z.number().min(-1).max(1).default(0),
   mute: z.boolean().default(false),
   output: Id.optional(),
-});
-
-export const AutomationPoint = z.object({ beat: Beats, value: z.number(), curve: Curve.default("linear") });
-
-/**
- * Automation of one parameter. Precedence, strongest first: live touch > automation > macro >
- * stored value. `scope: "clip"` lanes live inside a pattern and move with its blocks.
- */
-export const AutomationLane = z.object({
-  id: Id,
-  target: ParamAddress,
-  scope: z.enum(["song", "clip"]).default("song"),
-  pattern: Id.optional(),
-  points: z.array(AutomationPoint).default([]),
-  enabled: z.boolean().default(true),
 });
 
 /** A recording (Sing an idea, keys, MIDI in) and the clock facts needed to place it on the grid. */
@@ -207,7 +192,8 @@ export const Song = z.object({
   shapes: z.array(Shape).default([]),
   /** The Macros tab: the controls you play, cabled through `connections`. */
   surface: Surface.default({}),
-  automation: z.array(AutomationLane).default([]),
+  /** Retired 2026-10-02 (nothing ever played it): automation is a shape placed by blocks. Accepted and dropped so old songs still open. */
+  automation: z.unknown().optional().transform(() => undefined),
   takes: z.array(Take).default([]),
   analyses: z.array(AnalysisResult).default([]),
 });

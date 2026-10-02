@@ -410,7 +410,7 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
         </p>
       )}
       <p className="cs-conn__note" data-ctl="shape.readout" role="status">
-        {readout ?? `${lengthLabel(shape.lengthBeats)} · grid ${GRID_PRESETS.find((g) => g.beats === shape.grid)?.label ?? `${shape.grid} beat`} · ${shape.clock.kind === "note" ? `restarts on the notes of ${shape.clock.channel}` : shape.clock.mode === "loop" ? "loops with the song" : `plays once from beat ${shape.clock.start}`}${shape.clock.kind === "note" ? " (no playhead)" : ""}`}
+        {readout ?? `${lengthLabel(shape.lengthBeats)} · grid ${GRID_PRESETS.find((g) => g.beats === shape.grid)?.label ?? `${shape.grid} beat`} · ${shape.clock.kind === "note" ? `restarts on the notes of ${shape.clock.channel}` : shape.clock.kind === "blocks" ? "plays where its blocks are on the playlist" : shape.clock.mode === "loop" ? "loops with the song" : `plays once from beat ${shape.clock.start}`}${shape.clock.kind !== "song" ? " (no playhead)" : ""}`}
       </p>
 
       {tool === "points" && (

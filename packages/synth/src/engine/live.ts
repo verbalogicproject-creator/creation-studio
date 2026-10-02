@@ -29,7 +29,7 @@ export function liveSong(song: Song, id: string): Song | undefined {
   return {
     ...song,
     channels: [{ ...rest, sends: [], mute: false, solo: false }],
-    buses: [], patterns: [], lanes: [], sections: [], automation: [], macros: [], surface: song.surface,
+    buses: [], patterns: [], lanes: [], sections: [], macros: [], surface: song.surface,
     loop: { ...song.loop, enabled: false },
     master: { inserts: { nodes: [], edges: [], macros: [] }, volDb: song.master.volDb },
     connections: song.connections.filter((x) => ownTarget(x, id)),

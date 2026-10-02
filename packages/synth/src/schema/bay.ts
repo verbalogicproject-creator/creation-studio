@@ -116,6 +116,8 @@ export const Shape = z.object({
   clock: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("song"), mode: z.enum(["loop", "once"]).default("loop"), start: z.number().min(0).default(0) }),
     z.object({ kind: z.literal("note"), channel: Id }),
+    /** Placed by blocks: active only inside blocks of automation patterns that name this shape (song.ts `AutomationPattern`). */
+    z.object({ kind: z.literal("blocks") }),
   ]).default({ kind: "song", mode: "loop", start: 0 }),
   /** Snap for the editor, in beats (0.25 = a 1/16). */
   grid: z.number().positive().default(0.25),

@@ -16,6 +16,6 @@ export function inspectRegion(song: Song, from: number, to: number) {
     audio: u.audio.filter((r) => overlaps(r.start, r.length)).map(({ channel, block, pattern, start, length }) => ({ channel, block, pattern, start, length })),
     notesPerChannel: perChannel,
     notes: notes.slice(0, 400),
-    automation: song.automation.map((a) => ({ id: a.id, target: a.target, points: a.points.filter((p) => p.beat >= from && p.beat < to) })).filter((a) => a.points.length),
+    // Automation is a shape placed by blocks now (song.shapes and the automation patterns), not a separate list.
   };
 }

@@ -37,7 +37,7 @@ describe("contract", () => {
     const fields = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingSubdivision", "loop", "seed", "master"];
     for (const f of fields) expect(Command.safeParse({ op: "set", field: f, value: 1 }).success, f).toBe(true);
     for (const f of ["id", "revision", "schemaVersion", "created"]) expect(Command.safeParse({ op: "set", field: f, value: 1 }).success, f).toBe(false);
-    const colls = ["sections", "patterns", "lanes", "channels", "buses", "automation", "takes", "analyses", "macros", "lanes/L1/blocks", "patterns/P1/notes/bass"];
+    const colls = ["sections", "patterns", "lanes", "channels", "buses", "takes", "analyses", "macros", "lanes/L1/blocks", "patterns/P1/notes/bass"];
     for (const c of colls) expect(Command.safeParse({ op: "remove", coll: c, id: "x" }).success, c).toBe(true);
     for (const c of ["ledger", "assets", "../x", "channels/a/secret"]) expect(Command.safeParse({ op: "remove", coll: c, id: "x" }).success, c).toBe(false);
   });

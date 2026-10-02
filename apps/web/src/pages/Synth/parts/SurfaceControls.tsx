@@ -199,7 +199,7 @@ export function ShapeCell({ control: c, name, openMenu, openShape, shape: given 
   const lp = useLongPress(openMenu);
   if (shape === undefined) return <div className="cs-sfc__body">This tile shows a shape that is not in the song.</div>;
   const plot = { width: TILE_W, height: TILE_H, length: shape.lengthBeats };
-  const beat = shape.clock.kind === "note" ? 0 : clockBeat(shape, playing ? songBeat : shape.clock.start);
+  const beat = shape.clock.kind !== "song" ? 0 : clockBeat(shape, playing ? songBeat : shape.clock.start);
   return (
     <button
       type="button"

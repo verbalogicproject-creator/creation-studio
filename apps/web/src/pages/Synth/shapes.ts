@@ -460,6 +460,8 @@ export const isSteps = (shape: Shape, points: readonly ShapePoint[]): boolean =>
 /** Where the song position lands on the shape's clock: a looping shape wraps from its start beat, a once shape holds its ends, a note shape counts from the take's start. */
 export function clockBeat(shape: Shape, songBeat: number, startedAt = 0): number {
   if (shape.clock.kind === "note") return Math.min(shape.lengthBeats, Math.max(0, songBeat - startedAt));
+  // Placed by blocks: the editor shows one pass from its start (where the blocks are is the playlist's business).
+  if (shape.clock.kind === "blocks") return Math.min(shape.lengthBeats, Math.max(0, songBeat - startedAt));
   const b = songBeat - shape.clock.start;
   return shape.clock.mode === "loop" ? ((b % shape.lengthBeats) + shape.lengthBeats) % shape.lengthBeats : Math.min(shape.lengthBeats, Math.max(0, b));
 }

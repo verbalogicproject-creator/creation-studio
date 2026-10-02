@@ -26,11 +26,16 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
   const channels = unique(song.channels, "channels");
   const buses = unique(song.buses, "buses");
   const patterns = new Map(song.patterns.map((p) => [p.id, p]));
+  for (const p of song.patterns) {
+    if (p.kind !== "automation") continue;
+    const sh = song.shapes.find((x) => x.id === p.shape);
+    if (!sh) err(`patterns.${p.id}`, `Modulation pattern ${p.id} uses shape ${p.shape}, which isn't in the song.`);
+    else if (sh.clock.kind !== "blocks") err(`patterns.${p.id}`, `Modulation pattern ${p.id} uses shape ${p.shape}, whose clock is "${sh.clock.kind}": a shape placed by blocks needs the clock "blocks".`);
+  }
   unique(song.patterns, "patterns");
   unique(song.lanes, "lanes");
   unique(song.sections, "sections");
   unique(song.takes, "takes");
-  unique(song.automation, "automation");
   unique(song.lanes.flatMap((l) => l.blocks), "blocks");
 
   for (const p of song.patterns) {
@@ -44,6 +49,10 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
   }
   for (const lane of song.lanes) {
     for (const b of lane.blocks) if (!patterns.has(b.pattern)) err(`lanes.${lane.id}.blocks.${b.id}`, `Block ${b.id} uses pattern ${b.pattern}, which doesn't exist.`);
+    for (const b of lane.blocks) {
+      const p = patterns.get(b.pattern);
+      if (p && !(b.offset >= 0 && b.offset < p.lengthBeats)) err(`lanes.${lane.id}.blocks.${b.id}`, `Block ${b.id} starts ${b.offset} beats into a pattern that is ${p.lengthBeats} beats long.`);
+    }
   }
   for (const ch of song.channels) {
     for (const s of ch.sends) if (!buses.has(s.bus)) err(`channels.${ch.id}.sends`, `Channel ${ch.id} sends to bus ${s.bus}, which doesn't exist.`);
@@ -64,10 +73,6 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     }
   }
   const nodeIds = new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].map((n) => n.id));
-  for (const a of song.automation) {
-    if (!nodeIds.has(a.target.node)) err(`automation.${a.id}`, `Automation ${a.id} targets node ${a.target.node}, which isn't in the song.`);
-    if (a.scope === "clip" && !(a.pattern && patterns.has(a.pattern))) err(`automation.${a.id}`, `Clip automation ${a.id} needs an existing pattern.`);
-  }
   for (const m of song.macros) for (const t of m.targets) if (!nodeIds.has(t.target.node)) err(`macros.${m.id}`, `Macro ${m.name} targets node ${t.target.node}, which isn't in the song.`);
   // The patch bay (bay.ts): every cable names things that exist, never targets itself, and chains never loop.
   const channelIds = new Set(song.channels.map((c) => c.id));
