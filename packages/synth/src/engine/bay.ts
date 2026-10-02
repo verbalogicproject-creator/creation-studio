@@ -68,7 +68,27 @@ export type ShapePlan = {
   unit?: string;
   /** The unit is a Faust instrument with voices: a cable into one of its own parameters runs per voice. */
   voices?: boolean;
+  /**
+   * Clock `blocks` (a modulation block): where the shape is placed, from the song's lanes in lane then block order (muted blocks left out). A block is
+   * half-open [start, start + length); inside it the shape's clock is (position - start + offset) mod patternLength, the pattern repeating as notes do.
+   * The list is a VALUE: moving or repeating a block needs no rebuild.
+   */
+  placements?: BlockPlacement[];
 };
+
+export type BlockPlacement = { start: number; length: number; offset: number; patternLength: number };
+
+/**
+ * The shape's own clock (beats) at loop-folded song position `pos` for a `blocks` clock, or undefined outside every placement. Where placements overlap the
+ * later start wins, and for equal starts the later one in the list (lane, then block order).
+ */
+export function blockClock(placements: readonly BlockPlacement[] | undefined, pos: number): number | undefined {
+  let best: BlockPlacement | undefined;
+  for (const p of placements ?? []) if (pos >= p.start && pos < p.start + p.length && (best === undefined || p.start >= best.start)) best = p;
+  if (best === undefined || !(best.patternLength > 0)) return undefined;
+  const t = pos - best.start + best.offset;
+  return ((t % best.patternLength) + best.patternLength) % best.patternLength;
+}
 
 /** What a sounding voice is playing, for the per-voice rows: the engine frame its note began (a note clock's zero), the note and its velocity (MIDI units). */
 export type VoiceInfo = { on: number; note: number; vel: number; accent?: boolean };
@@ -276,6 +296,7 @@ export class BayRuntime {
   private shapeAt(st: ShapeState, frame: number, pos: number): number {
     const c = st.plan.clock;
     if (c.kind === "song") return layerValue(st.shape, st.layer, st.plan.axis, pos - c.start) ?? NaN;
+    if (c.kind === "blocks") { const local = blockClock(st.plan.placements, pos); return local === undefined ? NaN : (layerValue(st.shape, st.layer, st.plan.axis, local) ?? NaN); }
     if (Number.isNaN(st.noteAbs)) return NaN;
     return layerValue(st.shape, st.layer, st.plan.axis, this.beatsBetween(st.noteAbs, frame + this.offsetFrames)) ?? NaN;
   }
@@ -409,7 +430,11 @@ export class BayRuntime {
       else if (s.kind === "shape") {
         if (r.perVoice) continue;
         raw = this.shapes.get(s.key)!.value;
-        if (Number.isNaN(raw)) continue; // a note clock that has not started: the target keeps its base
+        if (Number.isNaN(raw)) {
+          // A note clock that has not started, or a modulation block that has ended (or not begun): the row lets go and the target keeps (or returns to) its base.
+          if (!Number.isNaN(r.src)) { r.src = r.last = r.smooth = NaN; r.target.dirty = true; }
+          continue;
+        }
       } else continue;
       this.feed(r, raw);
     }

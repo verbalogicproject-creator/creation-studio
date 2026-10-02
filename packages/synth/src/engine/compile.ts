@@ -106,6 +106,12 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
   const modKeys = new Set(modulators.map((m) => m.key));
   // The painted shapes: every painted axis of every layer (cabled or not: the page reads its value). A note clock needs its channel's instrument.
   const shapePlans = new Map<string, ShapePlan>();
+  // Modulation blocks: the blocks of automation patterns that name a shape, lane by lane (muted ones are not played).
+  const patternById = new Map(song.patterns.map((p) => [p.id, p]));
+  const placementsOf = (shapeId: string) => song.lanes.flatMap((l) => l.blocks).flatMap((b) => {
+    const p = patternById.get(b.pattern);
+    return p && p.kind === "automation" && p.shape === shapeId && !b.muted ? [{ start: b.start, length: b.length, offset: b.offset, patternLength: p.lengthBeats }] : [];
+  });
   for (const sh of song.shapes) {
     const unit = sh.clock.kind === "note" ? channels[sh.clock.channel]?.instrument : undefined;
     if (sh.clock.kind === "note" && !unit) continue;
@@ -115,6 +121,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       const key = `shape:${sh.id}/${l.id}/${axis}`;
       shapePlans.set(key, {
         key, axis, points: pts.map((p) => ({ beat: p.beat, value: p.value, curve: p.curve, tension: p.tension })), lengthBeats: sh.lengthBeats, clock: { ...sh.clock },
+        ...(sh.clock.kind === "blocks" ? { placements: placementsOf(sh.id) } : {}),
         ...(unit ? { unit, voices: unitByKey.get(unit)?.kind === "instrument" } : {}),
       });
     }
