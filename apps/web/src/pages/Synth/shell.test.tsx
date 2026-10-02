@@ -4,6 +4,7 @@
 // carries the ids and ARIA the design asks for; what it looks like is checked in a real browser.
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { BASS_DB, KICK_DB } from "./template.ts";
 import { DevContent } from "./parts/DevPanel.tsx";
 import { EmptyView } from "./parts/EmptyView.tsx";
 import { RackView } from "./parts/RackView.tsx";
@@ -180,8 +181,8 @@ describe("the Rack", () => {
     }
     expect(tagOf(m, "channel.kick.mute")).toContain('aria-label="Mute Kick"');
     expect(tagOf(m, "channel.bass.solo")).toContain('aria-label="Solo Bass"');
-    expect(tagOf(m, "channel.bass.volume")).toContain('aria-valuetext="−3.0 dB"');
-    expect(tagOf(m, "channel.kick.volume")).toContain('aria-valuetext="0.0 dB"');
+    expect(tagOf(m, "channel.bass.volume")).toContain(`aria-valuetext="−${Math.abs(BASS_DB).toFixed(1)} dB"`);
+    expect(tagOf(m, "channel.kick.volume")).toContain(`aria-valuetext="−${Math.abs(KICK_DB).toFixed(1)} dB"`);
     // The cutoff knob moved into the Psy Bass panel; each row has a key that opens its panel.
     expect(m).not.toContain('data-ctl="channel.bass.cutoff"');
     expect(tagOf(m, "channel.bass.open")).toContain("Open the Psy Bass panel of Bass");

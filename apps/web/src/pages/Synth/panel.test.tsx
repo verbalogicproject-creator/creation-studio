@@ -3,6 +3,7 @@ import bassRaw from "../../../public/wam/psybass/descriptor.json?raw";
 import kickRaw from "../../../public/wam/kick/descriptor.json?raw";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PSY_BASS_PARAMS } from "./template.ts";
 import { parseDescriptor } from "./modules.ts";
 import { InstrumentPanelView } from "./parts/InstrumentPanel.tsx";
 import { BudgetLine } from "./parts/RackView.tsx";
@@ -64,10 +65,10 @@ describe("the Psy Bass panel", () => {
     expect(tagOf(out, "panel.bass.attack")).toMatch(/aria-valuetext="[\d.]+ ms"/);
     expect(tagOf(out, "panel.bass.hold")).toContain('aria-valuetext="25 ms"');
     expect(tagOf(out, "panel.bass.sync_decay")).toContain('aria-valuetext="50 %');
-    expect(tagOf(out, "panel.bass.sync_release")).toContain('aria-valuetext="20 %"');
+    expect(tagOf(out, "panel.bass.sync_release")).toContain(`aria-valuetext="${Math.round(PSY_BASS_PARAMS.sync_release * 100)} %"`);
     for (const p of ["attack", "hold", "sync_decay", "sustain", "sync_release"]) expect(tagOf(out, `panel.bass.${p}.value`)).toContain("<button");
     expect(out).toMatch(/data-ctl="panel.bass.sync_decay.value"[^>]*>[^<]*D 50 %/);
-    expect(out).toMatch(/data-ctl="panel.bass.sync_release.value"[^>]*>[^<]*R 20 %/);
+    expect(out).toMatch(new RegExp(`data-ctl="panel.bass.sync_release.value"[^>]*>[^<]*R ${Math.round(PSY_BASS_PARAMS.sync_release * 100)} %`));
     expect(tagOf(out, "panel.bass.sustain.value")).toContain("Tap to type a value");
   });
   it("the filter envelope follows the amp envelope in the template: one line, no A, H or D knobs, but the Link key and Amount", () => {

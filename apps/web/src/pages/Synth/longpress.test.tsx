@@ -9,7 +9,7 @@ import { AUTOMATION_SOON, faderMenu, knobMenu } from "./contextmenus.ts";
 import { buildPanel } from "./layouts.ts";
 import { parseDescriptor } from "./modules.ts";
 import { createSynthStore } from "./store.ts";
-import { psyTemplate } from "./template.ts";
+import { PSY_BASS_PARAMS, psyTemplate } from "./template.ts";
 
 /** A clock that only moves when the test says so. */
 function fakeTimers() {
@@ -214,7 +214,7 @@ describe("a knob's menu", () => {
     const moves = after.find((i) => i.id === "moves")!;
     expect(moves.hint).toBe("2 cables");
     expect(moves.children!.map((c) => c.label)).toEqual(["Bass Macro 1", "Bass Macro 3"]);
-    expect(moves.children![0]!.hint).toMatch(/^adds, depth 100 % · 300 Hz to 8\.00 kHz$/);
+    expect(moves.children![0]!.hint).toBe(`adds, depth 100 % · ${PSY_BASS_PARAMS.cutoff} Hz to 8.00 kHz`);
     expect(moves.children![0]!.keepOpen).toBe(true);
   });
   it("a cable from a source the engine owns is listed with the word engine", () => {

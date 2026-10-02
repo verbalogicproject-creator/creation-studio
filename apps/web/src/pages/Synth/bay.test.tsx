@@ -15,7 +15,7 @@ import {
 import { macroSource, macrosOf, macroValueCommand } from "./macros.ts";
 import { parseDescriptor, setModuleFacts } from "./modules.ts";
 import { paramValue } from "./params.ts";
-import { psyTemplate } from "./template.ts";
+import { PSY_BASS_PARAMS, psyTemplate } from "./template.ts";
 
 for (const [id, raw] of [["psybass", bassRaw], ["eq3", eqRaw], ["zita", zitaRaw], ["limiter", limiterRaw]] as const) setModuleFacts(parseDescriptor(id, JSON.parse(raw)));
 
@@ -94,10 +94,10 @@ describe("evaluation over the table", () => {
     expect(paramValue(s, cutoff)).toBe(200);
     s = setControl(s, "s1", 1);
     expect(paramValue(s, cutoff)).toBe(3200);
-    expect(s.channels.find((c) => c.id === "bass")!.instrument!.nodes[0]!.state.params.cutoff).toBe(300);
+    expect(s.channels.find((c) => c.id === "bass")!.instrument!.nodes[0]!.state.params.cutoff).toBe(PSY_BASS_PARAMS.cutoff);
     // Add: the knob's own value at 0.
     let a = add(withSlider(), slider, entryOf("cutoff"), { mode: "add", min: 40, max: 8000 });
-    expect(paramValue(a, cutoff)).toBe(300);
+    expect(paramValue(a, cutoff)).toBe(PSY_BASS_PARAMS.cutoff);
     a = setControl(a, "s1", 1);
     expect(paramValue(a, cutoff)).toBe(8000);
   });
@@ -106,7 +106,7 @@ describe("evaluation over the table", () => {
     expect(paramValue(s, cutoff)).toBe(3200);
     s = setControl(s, "s1", 1);
     expect(paramValue(s, cutoff)).toBe(200);
-    expect(paramValue(s, { kind: "instrument", channel: "bass", param: "reso" })).toBe(0.35);
+    expect(paramValue(s, { kind: "instrument", channel: "bass", param: "reso" })).toBe(PSY_BASS_PARAMS.reso);
   });
   it("two cables on one parameter sum in unit space, clamped", () => {
     let s = apply(t, control("s1", "slider", 1), control("s2", "slider", 1)).song;
@@ -119,9 +119,9 @@ describe("evaluation over the table", () => {
     let s = add(withSlider(1), slider, entryOf("cutoff"), { mode: "set", min: 200, max: 3200 });
     const id = s.connections[0]!.id;
     s = apply(s, setCable(s, id, { on: false }).commands![0]!).song;
-    expect(paramValue(s, cutoff)).toBe(300);
+    expect(paramValue(s, cutoff)).toBe(PSY_BASS_PARAMS.cutoff);
     s = apply(s, { op: "add", coll: "connections", item: { id: "e1", source: { kind: "note", channel: "bass", ref: "velocity" }, target: { kind: "instrument", channel: "bass", param: "cutoff" }, min: 300, max: 2000, curve: "linear", mode: "add", depth: 1, invert: false, smoothMs: 0, on: true } }).song;
-    expect(paramValue(s, cutoff)).toBe(300);
+    expect(paramValue(s, cutoff)).toBe(PSY_BASS_PARAMS.cutoff);
     const on = cablesOn(s, cutoff);
     expect(on.map((c) => [c.name, c.engine])).toEqual([["Slider 1", false], ["Bass note velocity", true]]);
     expect(evaluateBay(s).driven.has("instrument:bass/cutoff")).toBe(false);
