@@ -84,7 +84,7 @@ type Voice = { note: number; accent: boolean; /** MIDI velocity (1..127) of the 
 const RETRIG_WRAP = 1000000;
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
-type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number };
+type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number; /** Where a stem tap collects this block's output of the strip (`tapStrips`). */ tap?: { l: Float32Array; r: Float32Array } };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
 type SynthState = { unit: Extract<Unit, { kind: "samplesynth" }>; synth: SampleSynth };
 type AudioState = { unit: Extract<Unit, { kind: "audio" }>; player: AudioPlayer };
@@ -266,6 +266,25 @@ export class EngineCore {
     if (!u) return name === "value" ? this.bay?.modulatorValue(key) : undefined;
     const i = u.idx[name], dsp = u.dsps[voice];
     return i === undefined || dsp === undefined ? undefined : this.fx[u.type]!.getParamValue(dsp, i);
+  }
+
+  private taps?: Map<string, StripState>;
+  private tapCb?: (key: string, l: Float32Array, r: Float32Array, frame: number) => void;
+
+  /**
+   * STEMS: after every block, call `cb(key, left, right, frame)` with the output of each listed strip as it was added to its bus (post-fader, post-pan,
+   * post-mute, post-duck of that strip; the strip's own inserts are before it, sends and the master chain are not in it). `frame` is the engine frame of
+   * the block's first sample; the arrays are only valid during the call. Unknown keys are ignored.
+   */
+  tapStrips(keys: readonly string[], cb: (key: string, l: Float32Array, r: Float32Array, frame: number) => void) {
+    this.taps = new Map();
+    for (const key of keys) {
+      const s = this.strips.get(key);
+      if (!s) continue;
+      s.tap = { l: new Float32Array(BLOCK), r: new Float32Array(BLOCK) };
+      this.taps.set(key, s);
+    }
+    this.tapCb = cb;
   }
 
   /** Queue events. Order is stable: by frame, then by arrival. */
@@ -484,6 +503,7 @@ export class EngineCore {
       const len = Math.min(BLOCK - (frame % BLOCK), n - done);
       if (this.bay && (frame % BLOCK === 0 || !this.bayStarted)) this.tickBay(frame);
       this.renderBlock(start + done, len);
+      if (this.taps) for (const [key, s] of this.taps) this.tapCb!(key, s.tap!.l.subarray(0, len), s.tap!.r.subarray(0, len), start + done);
       const o = this.output;
       out[0]!.set(this.f32.subarray(this.bufIndex(o, 0), this.bufIndex(o, 0) + len), at + done);
       out[1]?.set(this.f32.subarray(this.bufIndex(o, 1), this.bufIndex(o, 1) + len), at + done);
@@ -627,6 +647,7 @@ export class EngineCore {
       const a = f32[iL + k]! * g * l, b = f32[iR + k]! * g * r;
       f32[oL + k] += a;
       f32[oR + k] += b;
+      if (s.tap) { s.tap.l[k] = a; s.tap.r[k] = b; }
       const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
       if (aa > pl) pl = aa;
       if (bb > pr) pr = bb;
