@@ -15,6 +15,7 @@ import { STRIP_FACTS } from "../bay.ts";
 import { controlFor, taperOf, type ControlModel } from "../layouts.ts";
 import { paramValue, sendGainDb, type ParamTarget } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
+import { Wire } from "./Wire.tsx";
 
 /**
  * A meter readout: live when the engine reports it (a strip's level, the compressor's or limiter's gain
@@ -41,7 +42,16 @@ export function MeterPlace({ ctl, label, unit, source }: { ctl: string; label: s
 const nameOfOwner = (owner: Owner, fallback: string) => synthStore.getState().song.channels.find((c) => c.id === owner.id)?.name ?? synthStore.getState().song.buses.find((b) => b.id === owner.id)?.name ?? fallback;
 
 /** One parameter of an insert effect as a knob (or a switch). `ctl` is the data-ctl id. */
-export function FxKnob({ owner, node, model, ctl, size = "md" }: { owner: Owner; node: string; model: ControlModel; ctl: string; size?: "sm" | "md" }) {
+export function FxKnob(props: { owner: Owner; node: string; model: ControlModel; ctl: string; size?: "sm" | "md" }) {
+  // Wiring mode (wire.ts): the knob is a socket for the effect parameter it edits.
+  return (
+    <Wire target={{ kind: "insert", owner: ownerKey(props.owner), node: props.node, param: props.model.param }}>
+      <FxKnobBody {...props} />
+    </Wire>
+  );
+}
+
+function FxKnobBody({ owner, node, model, ctl, size = "md" }: { owner: Owner; node: string; model: ControlModel; ctl: string; size?: "sm" | "md" }) {
   const target: ParamTarget = { kind: "insert", owner: ownerKey(owner), node, param: model.param };
   const raw = useSynth((s) => paramValue(s.song, target)) ?? model.native.default;
   const shown = raw * model.scale;
@@ -142,6 +152,7 @@ export function SendControl({ channelId, bus, label, ctl }: { channelId: string;
           if (cmd !== undefined) synthStore.getState().edit(`${name} ${label} ${send.on ? "off" : "on"}`, [cmd]);
         }}
       />
+      <Wire target={cableTarget}>
       <Knob
         ctl={`${ctl}.level`}
         label={`${label} level`}
@@ -155,6 +166,7 @@ export function SendControl({ channelId, bus, label, ctl }: { channelId: string;
         modulation={ring}
         menu={({ openEntry }) => knobMenu({ target: cableTarget, home: channelId, model: levelModel, shown: send.levelDb, onChange: liveLevel, onCommit: commitLevel, openEntry })}
       />
+      </Wire>
     </div>
   );
 }

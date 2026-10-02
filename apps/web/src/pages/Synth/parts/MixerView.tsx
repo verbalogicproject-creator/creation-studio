@@ -12,6 +12,7 @@ import { faderMenu, knobMenu } from "../contextmenus.ts";
 import { useRing } from "../bayui.ts";
 import { STRIP_FACTS } from "../bay.ts";
 import { controlFor } from "../layouts.ts";
+import { Wire } from "./Wire.tsx";
 import { Fader } from "../controls/Fader.tsx";
 import { formatParam } from "../controls/logic.ts";
 import { Key } from "../controls/Key.tsx";
@@ -53,6 +54,7 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
         <span className="cs-row__inst">{instrumentLabel(channel)}</span>
       </div>
       <div className="cs-strip__body">
+        <Wire target={volTarget}>
         <Fader
           ctl="mixer.volume"
           label={`Volume ${channel.name}`}
@@ -66,7 +68,9 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
           modulation={volRing === undefined ? undefined : { min: volRing.min, max: volRing.max }}
           menu={({ openEntry }) => faderMenu({ spec: VOLUME_DB, shown: channel.volDb, format: (v) => formatParam(v, VOLUME_DB), onChange: (v) => liveParam({ kind: "strip", channel: channelId, param: "gainDb" }, v), onCommit: (v) => synthStore.getState().setChannelVolume(channelId, v), openEntry, bay: { target: volTarget, param: STRIP_FACTS.volDb, label: `${channel.name} volume`, home: channelId } })}
         />
+        </Wire>
         <div className="cs-strip__side">
+          <Wire target={panTarget}>
           <Knob
             ctl="mixer.pan"
             label={`Pan ${panText(channel.pan)}`}
@@ -79,6 +83,7 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
             modulation={panRing}
             menu={({ openEntry }) => knobMenu({ target: panTarget, home: channelId, model: panModel, shown: channel.pan * 100, onChange: (v) => liveParam({ kind: "strip", channel: channelId, param: "pan" }, v / 100), onCommit: (v) => synthStore.getState().setChannelPan(channelId, v / 100), openEntry })}
           />
+          </Wire>
           <div className="cs-strip__keys">
             <Key ctl="mixer.mute" toggle tone="yellow" square on={channel.mute} label="M" ariaLabel={`Mute ${channel.name}`} onClick={() => synthStore.getState().setChannelMute(channelId, !channel.mute)} />
             <Key ctl="mixer.solo" toggle tone="white" square on={channel.solo} label="S" ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(channelId, !channel.solo)} />
@@ -134,6 +139,7 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
         <span className="cs-row__inst">return bus</span>
       </div>
       <div className="cs-strip__body">
+        <Wire target={busVolTarget}>
         <Fader
           ctl="mixer.volume"
           label={`Volume ${bus.name}`}
@@ -163,6 +169,7 @@ function BusStrip({ busId, given }: { busId: string; given?: Record<string, Modu
             })
           }
         />
+        </Wire>
         <div className="cs-strip__side">
           <div className="cs-strip__keys">
             <Key
@@ -251,6 +258,7 @@ function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
         <span className="cs-row__inst">output</span>
       </div>
       <div className="cs-strip__body">
+        <Wire target={masterTarget}>
         <Fader
           ctl="mixer.volume"
           label="Volume Master"
@@ -274,6 +282,7 @@ function MasterStrip({ given }: { given?: Record<string, ModuleFacts> }) {
             })
           }
         />
+        </Wire>
         <div className="cs-strip__side">
           <div className="cs-strip__keys">
             <Key ctl="mixer.mono" toggle on={mono} label="Mono" ariaLabel={`Mono monitoring ${mono ? "on" : "off"}`} onClick={() => setMono(!mono)} />

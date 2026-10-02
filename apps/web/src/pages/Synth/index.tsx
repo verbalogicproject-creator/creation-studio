@@ -25,7 +25,9 @@ import { SyncNotice } from "./parts/SyncNotice.tsx";
 import { TransportBar } from "./parts/TransportBar.tsx";
 import { Unsupported } from "./parts/Unsupported.tsx";
 import { ViewNav, type ViewId } from "./parts/ViewNav.tsx";
+import { WireBar, WireHost } from "./parts/Wire.tsx";
 import "./synth.css";
+import "./wire.css";
 
 type Sheets = "dev" | "sing" | null;
 
@@ -120,10 +122,12 @@ export default function Synth({ onBack }: { onBack: () => void }) {
       <Header onBack={onBack} onDev={() => setSheet("dev")} />
       <TransportBar />
       <main className="cs-view" id="synth-view">
+        <WireBar />
         <SyncNotice />
         {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : view === "mixer" ? <MixerView /> : view === "drums" ? <DrumsView /> : view === "roll" ? <RollView onLeave={() => setView("rack")} /> : view === "mod" ? <MacrosView /> : <EmptyView id={view} onRack={() => setView("rack")} />}
       </main>
       <ViewNav view={view} onView={setView} onSing={() => setSheet("sing")} />
+      <WireHost />
       <SingSheet open={sheet === "sing"} onClose={() => setSheet(null)} />
       <DevPanel open={sheet === "dev"} onClose={() => setSheet(null)} />
     </div>

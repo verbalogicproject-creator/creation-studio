@@ -1,0 +1,20 @@
+/* Wiring mode (B18). The wrapper takes no part in the layout. While wiring is on, the control inside gets a dashed outline and a socket in its corner:
+   a ring when free, a filled disc with a check when marked (the shape differs, not only the colour). */
+.cs-wire { display: contents; }
+body.cs-wiring .cs-wire[data-wire] > :first-child { position: relative; outline: 2px dashed var(--cs-wire, #4fd1c5); outline-offset: 2px; border-radius: 8px; cursor: pointer; }
+body.cs-wiring .cs-wire[data-wire] > :first-child::after {
+  content: ""; position: absolute; top: -8px; right: -8px; z-index: 5; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+  border: 3px solid var(--cs-wire, #4fd1c5); background: var(--cs-slate-deep, #1b1b1b); pointer-events: none;
+}
+body.cs-wiring .cs-wire[data-wire][data-marked] > :first-child { outline-style: solid; }
+body.cs-wiring .cs-wire[data-wire][data-marked] > :first-child::after { content: "\2713"; background: var(--cs-wire, #4fd1c5); color: #04211e; font-size: 12px; line-height: 12px; font-weight: 900; text-align: center; }
+
+.cs-nv--wire { flex: 0 0 62px; margin-left: 4px; }
+.cs-nv--wire.is-on { color: var(--cs-wire, #4fd1c5); }
+.cs-nv__count { position: absolute; top: 2px; right: 8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--cs-wire, #4fd1c5); color: #04211e; font-size: 11px; line-height: 16px; text-align: center; }
+.cs-wirebar { position: sticky; top: 0; z-index: 20; display: grid; gap: 6px; padding: 6px 8px; background: var(--cs-slate-deep); border-bottom: 2px solid var(--cs-wire, #4fd1c5); }
+.cs-wirebar__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cs-wirebar__hint { flex: 1 1 200px; margin: 0; font-size: 13px; color: var(--cs-text); }
+.cs-wirebar__toast { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.cs-mt__source { outline: 2px solid var(--cs-wire, #4fd1c5); }
+@media (orientation: landscape) and (max-height: 500px) { .cs-nv--wire { flex: 1 1 0; margin: 0; } }

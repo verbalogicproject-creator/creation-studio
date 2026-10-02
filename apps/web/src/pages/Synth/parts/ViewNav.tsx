@@ -4,6 +4,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { IconDrums, IconMic, IconMixer, IconMod, IconPatch, IconPlaylist, IconRack, IconRoll } from "../controls/icons.tsx";
 import { Tape } from "../controls/Tape.tsx";
+import { WireKey } from "./Wire.tsx";
 
 export const VIEWS: readonly { id: "rack" | "playlist" | "mixer" | "roll" | "drums" | "patch" | "mod"; label: string; icon: ReactNode }[] = [
   { id: "rack", label: "Rack", icon: <IconRack /> },
@@ -40,6 +41,7 @@ export function ViewNav({ view, onView, onSing }: { view: ViewId; onView: (id: V
         <IconMic />
         <Tape size="s">Sing</Tape>
       </button>
+      <WireKey />
     </nav>
   );
 }
