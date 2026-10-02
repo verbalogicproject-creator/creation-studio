@@ -280,6 +280,24 @@ describe("live equals offline", () => {
   });
 });
 
+describe("a control edited in the song and a control moved live end in the same place", () => {
+  it("the song edit is a value change (no rebuild); both give the same applied cutoff and render, one block apart at most", () => {
+    const cabled = (v: number) => song({ controls: [control("s1", v)], connections: [toCutoff(slider())] });
+    const infos = installedModules(), CAP = 131072;
+    const make = () => { const v = views(createShared(CAP)); const ra = new RenderAhead(v, { song: cabled(0), modules: loadModules(infos.keys()), infos, sampleRate: SR, chunk: 512 }); ra.setEngineControls(true); return { v, ra }; };
+    const fill = (v: ReturnType<typeof views>, ra: RenderAhead, frames: number) => { Atomics.store(v.flags, FLAG.AHEAD_FRAMES, frames); Atomics.store(v.flags, FLAG.FLOOR_FRAMES, 0); ra.step(); const start = load(v, RING.EPOCH_START); return Float32Array.from({ length: Math.min(frames, load(v, RING.WRITTEN) - start) }, (_, i) => v.data[(start + i) & (v.cap - 1)]!); };
+    const a = make(), b = make();
+    fill(a.v, a.ra, 4096); fill(b.v, b.ra, 4096);
+    expect(a.ra.setSong(cabled(0.7))).toEqual({ rebuild: false, restarted: false }); // edited in the song
+    b.ra.bind(0, NODE_KEY, "control:s1"); writeParam(b.v, 0, 0.7); // moved live
+    const x = fill(a.v, a.ra, 30000), y = fill(b.v, b.ra, 30000);
+    expect(a.ra.appliedValue("bass/inst", "cutoff")).toBeCloseTo(b.ra.appliedValue("bass/inst", "cutoff")!, 6);
+    expect(a.ra.appliedValue(NODE_KEY, "control:s1")).toBeCloseTo(0.7, 6);
+    // the tail is the same sound: after the move has settled the two renders match to the last sample
+    for (let i = 20000; i < 30000; i++) if (Math.abs(x[i]! - y[i]!) > 1e-4) throw new Error(`differs at ${i}: ${x[i]} vs ${y[i]}`);
+  });
+});
+
 describe("the shared module", () => {
   it("evaluates the chain in order and refuses to run a loop", () => {
     const s = song({ controls: [control("a", 1), control("b", 0), control("c", 0.5)], connections: [cable("x", { kind: "control", ref: "b" }, { kind: "control", ref: "c" }, { mode: "set" }), cable("y", { kind: "control", ref: "a" }, { kind: "control", ref: "b" }, { mode: "set", min: 0, max: 0.4 })] });
