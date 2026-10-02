@@ -113,3 +113,8 @@ One mono voice with glide and legato.
 ## A first test list (for when it is built)
 
 Sub purity (no harmonics above −60 dB with every other control at maximum); nothing below the crossover in the bass and mid layers (−40 dB at half the crossover); mono below 150 Hz (left = right); the sub's phase at note-on is constant; each syllable's formants land within 5 % of the table at the path's vowel point; "Mouth size" shifts both formants by the same ratio; rates 1/8, 1/16 and 1/12 at 140 BPM measured from the output; no click when a syllable changes mid-note; determinism across chunk sizes; cost per voice.
+
+## Gap report (2026-10-02)
+
+What we are missing, ranked, with a build order and six questions for the user: `docs/synth/research/wob-gap-report-2026-10-02.md` (research by Worker B; its first section lists what could not be verified: only five web pages were opened, licences were not read from the repositories). Two findings change this draft: **no new lane type is needed** (the user's example is sixteen ordinary notes, so the syllable lives on the note, `Note.syllable`, and the roll and playlist are reused), and **the multiband belongs inside the module** on the bass and mid layers (as an ordinary insert it would pump the sub).
+
