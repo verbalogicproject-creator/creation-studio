@@ -41,6 +41,30 @@ The user's instrument for **psychedelic acid melodies and patterns**. Reference:
 - A 303-style step view and a pattern generator (the user chose the piano roll).
 - A second oscillator, a sub, unison: they move it away from the instrument.
 
+## What the research says our module gets wrong (2026-10-02)
+
+Full report with sources and what could not be verified: `docs/synth/research/acid-303-research-2026-10-02.md`. The circuit is well documented (Stinchcombe's analysis of the filter, Whittle's notes on accent and slide, the MIT-licensed Open303 code with measured constants). Our module was built without it. The differences, most audible first:
+
+| # | The real instrument | Our module today |
+|---|---|---|
+| 1 | A **high-pass inside the resonance feedback** (about 150 Hz in Open303): low notes stay clean, the top squelches | No high-pass in the feedback: the lows resonate and boom |
+| 2 | **Accent is a circuit**: the decay is forced to its shortest, the filter envelope is added to the loudness, and a smoothed copy of it pushes the cutoff through a capacitor that does not empty between notes; the smoothing follows the **resonance knob** | Louder, wider, shorter, with a separate build-up; not tied to resonance |
+| 3 | **Cutoff knob is narrow** (about 300 Hz – 2.4 kHz); the envelope does the travelling; **Env Mod is biased** (raising it also lowers the resting cutoff; it never reaches zero; about 0.75 – 5 octaves) | 30 Hz – 8 kHz knob, unbiased envelope amount from zero |
+| 4 | Four **coupled** stages with one half-value capacitor, real spread poles, gain compensation so the bass does not drop with resonance; resonance to the brink of oscillation (k up to 17) with a skewed knob | Coupled ladder, but tuned from arithmetic; no knob skew, compensation unchecked |
+| 5 | **Amp:** about 3 ms attack, a long decay cut by the gate, with the filter envelope leaking into loudness on every note | A gate with a soft tail |
+| 6 | **Gate** about 58 % of a step; a slid note holds the gate and does not retrigger | The roll's 303 feel uses 50 % |
+| 7 | **Slide** is a constant-time lag; sources give a 22 ms time constant, settling in about 60 ms | Fixed "about 60 ms"; check which of the two it is |
+| 8 | High-passes around the filter (about 44 Hz before, 24 Hz after) | None |
+| 9 | **Square** shaped from the saw, duty moving from about 71 % on low notes to 45 % on high notes | Shaped from the saw; duty behaviour unchecked |
+
+**Distortion:** after the filter, with a high-pass before the clipper, so the resonant peak clips first and screams. The TD-3's own is based on the Boss DS-1 (hard clipping, a mid scoop in its tone control). The pedal figures in the report are unverified snippets.
+
+**Where the user's wishes go beyond the original:** the 303 has one decay knob; the user wants the shape (ADSR). Plan: the classic behaviour is the default and the tuning target; attack, sustain and release are extra controls that leave the classic sound untouched at their defaults. Distortion types likewise.
+
+**Licences:** Open303 is MIT (may be adapted with attribution); the Faust library's diode ladder is permissive; JC303 is GPL and a1k0n/303 has no licence (read only, never copied).
+
+**Build order (Worker A):** 1 feedback high-pass and knob ranges; 2 the Env Mod mapping; 3 the accent circuit; 4 the amp; 5 slide, gate, square, the outer high-passes; 6 distortion types; then the user's extra envelope controls. An audition round after each of 1–4.
+
 ## Method: reference, honest gaps, tasks
 
 The user owns the reference. A few short recordings of the TD-3 with the knob positions written down (resonance low, mid and high; a cutoff sweep; distortion off and on; accents and slides) would let each listening round compare like with like, and let DSP measure what ears then judge (resonance peak height and width, the sweep's time, the distortion's harmonics).
