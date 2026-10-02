@@ -100,13 +100,14 @@ describe("the oscillator", () => {
       void mean;
       return seg.filter((v) => v > mid).length / seg.length;
     };
-    const d = [33, 45, 57].map(duty); // 55, 110, 220 Hz
-    expect(d[0]!).toBeGreaterThan(0.44);
-    expect(d[0]!).toBeLessThan(0.52);
+    const d = [33, 45, 57, 81].map(duty); // 55, 110, 220, 880 Hz
+    expect(d[0]!).toBeGreaterThan(0.6); // low notes: a wide pulse (about 71 %)
+    expect(d[0]!).toBeLessThan(0.85);
     expect(d[1]!).toBeLessThan(d[0]!);
     expect(d[2]!).toBeLessThan(d[1]!);
-    expect(d[2]!).toBeGreaterThan(0.33);
-    fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `duty cycle at 55, 110, 220 Hz: ${d.map((v) => v.toFixed(3)).join(", ")}\n`);
+    expect(d[3]!).toBeLessThan(d[2]!);
+    expect(d[3]!).toBeLessThan(0.6); // high notes: close to a square (about 45 %)
+    fs.appendFileSync(process.env.ACID_REPORT ?? "/dev/null", `duty cycle at 55, 110, 220, 880 Hz: ${d.map((v) => v.toFixed(3)).join(", ")}\n`);
   });
   it("the saw and the square differ, and both have no DC after the filter (mean near zero)", () => {
     const saw = render([on(0, 33)], SR, { ...CLEAN, wave: 0 }), sq = render([on(0, 33)], SR, { ...CLEAN, wave: 1 });
@@ -145,6 +146,23 @@ describe("slide", () => {
     expect(afterSlid).toBeLessThan(before * 1.05); // the filter keeps closing
     expect(afterFresh).toBeGreaterThan(1.25 * afterSlid); // a new note opens it again
     expect(rms(slid, at + 600, at + 3000)).toBeGreaterThan(0.6 * rms(slid, at - 2400, at)); // and the sound does not stop
+  });
+});
+
+describe("slide time (A14 step 5)", () => {
+  it("the knob is the time constant: a longer slide takes longer to arrive, the default 20 ms settles (95 %) in about 60 ms", () => {
+    const t95 = (tau: number) => {
+      const x = render([on(0, 57, 100), on(24000, 69, 100, true)], 24000 + 12000, { ...CLEAN, cutoff: 2400, slide_time: tau });
+      const fa = midiHz(57), fb = midiHz(69), target = fa + 0.95 * (fb - fa), ups: number[] = [];
+      for (let k = 24001; k < x.length; k++) if (x[k - 1]! < 0 && x[k]! >= 0) ups.push(k);
+      for (let i = 1; i < ups.length; i++) if (SR / (ups[i]! - ups[i - 1]!) >= target) return (ups[i]! - 24000) / SR;
+      return -1;
+    };
+    const fast = t95(0.012), normal = t95(0.02), slow = t95(0.05);
+    expect(fast).toBeLessThan(normal);
+    expect(normal).toBeLessThan(slow);
+    expect(normal).toBeGreaterThan(0.048);
+    expect(normal).toBeLessThan(0.072);
   });
 });
 

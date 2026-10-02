@@ -49,8 +49,10 @@ sq(x) = x * min(1e30, max(-1e30, x));
 // ---------- pitch ----------
 tuneKnob = hslider("tune[unit:st][plate:Output][label:Tune]", 0, -24, 24, 0.01);
 tuneRatio = glide(ba.semi2ratio(tuneKnob));
-SLIDE_TAU = 0.020; // s: 95 % of the interval after 60 ms
-spole = ba.tau2pole(SLIDE_TAU) * (1 - snap);
+// Slide (A14 step 5): an RC lag in Hz, constant time whatever the interval. The sources disagree: the circuit is 100k into 0.22 uF, a time
+// constant of 22 ms (settled in about 60 ms), while Open303 uses 12 ms; the knob is the time constant, default 20 ms.
+slideTau = hslider("slide_time[unit:s][plate:Accent_and_Slide][label:Slide]", 0.020, 0.005, 0.1, 0.001);
+spole = ba.tau2pole(slideTau) * (1 - snap);
 pitch = (loop ~ _ with { loop(y) = freq + spole * (y - freq); }) * tuneRatio;
 
 // ---------- oscillator ----------
@@ -59,10 +61,15 @@ fq = max(96000.0 / float(2.0 * delmax), abs(pitch));
 period = float(ma.SR) / fq;
 // sawN(2, f) (oscillators.lib, Julius O. Smith III, STK-4.3) with its x*x written sq(x): the same saw as psybass.
 saw = (2 * os.lf_sawpos(fq) - 1) : sq : diff1 : /(2) : *(1@1) with { diff1(x) = (x - x') * period / 2; };
-// The comparator on the saw: duty = (1 - th) / 2, th from 0.02 at 55 Hz by 0.08 per octave (0..0.4); an edge 1/EDGE wide.
-th = glide(max(0, min(0.4, 0.02 + 0.08 * 1.442695 * log(max(20, freq * ba.semi2ratio(tuneKnob)) / 55.0)))); // from the note, at control rate
-EDGE = 6;
-square = max(-1, min(1, (saw - th) * EDGE)) + th;
+// The square, shaped from the saw as in the original: a biased tanh-like comparator with a soft edge. The bias moves with the pitch so the
+// duty cycle goes from about 71 % on the lowest notes to about 45 % on high ones (Whittle's measurement, as the research quotes it, unverified
+// by us): duty = (1 - th) / 2, th from -0.42 at 45 Hz to +0.10 at 1 kHz, linear in pitch (log). The edge is tanh(G (saw - th)) (a rational
+// tanh, no call); the mean (-th, for a hard edge) is added back.
+SQ_G = 8.0;
+thf = freq * ba.semi2ratio(tuneKnob);
+th = glide(-0.42 + 0.52 * max(0, min(1, 1.442695 * log(max(20, thf) / 45.0) / 4.4739))); // from the note, at control rate
+tanhr(x) = xc * (27 + sq(xc)) / (27 + 9 * sq(xc)) with { xc = max(-3, min(3, x)); };
+square = tanhr(SQ_G * (saw - th)) + th;
 wave = glide(hslider("wave[plate:Osc][label:Saw_Square]", 0, 0, 1, 1));
 osc = saw * (1 - wave) + square * wave;
 
@@ -240,5 +247,8 @@ with {
 ampOut = ampRaw : declick;
 level = glide(ba.db2linear(hslider("level[unit:dB][plate:Output][label:Level]", -12, -40, 6, 0.1)));
 
-voice = osc : filter : drive : *(ampOut) : *(level);
+// The high-passes of the original's signal path (Open303's values): about 44 Hz before the filter, 24 Hz after it.
+onepoleLp(g) = ((core ~ _) : (!, _)) with { k = g / (1 + g); core(s, x) = s + 2 * v, s + v with { v = (x - s) * k; }; };
+hp1(hz, x) = x - (x : onepoleLp(ftan(ma.PI * hz / ma.SR)));
+voice = osc : hp1(44.486) : filter : hp1(24.167) : drive : *(ampOut) : *(level);
 process = voice <: _, _;

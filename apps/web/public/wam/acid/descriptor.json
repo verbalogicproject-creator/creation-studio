@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 1
   },
-  "sourceHash": "ed039032f5f30e41",
+  "sourceHash": "5d313b31788bed25",
   "imports": [
     "_expf",
     "_logf",
@@ -82,7 +82,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 288,
+      "index": 320,
       "label": "Drive",
       "plate": "Drive",
       "taper": "lin"
@@ -144,7 +144,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 376,
+      "index": 440,
       "label": "Level",
       "plate": "Output",
       "taper": "db"
@@ -161,6 +161,21 @@
       "index": 120,
       "label": "Resonance",
       "plate": "Filter",
+      "taper": "lin"
+    },
+    {
+      "address": "/Acid/slide_time",
+      "name": "slide_time",
+      "type": "hslider",
+      "min": 0.005,
+      "max": 0.1,
+      "default": 0.02,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 144,
+      "label": "Slide",
+      "plate": "Accent_and_Slide",
       "taper": "lin"
     },
     {
@@ -351,14 +366,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 1.652,
+    "percentOfCore": 1.62,
     "per": "voice",
     "runs": [
-      2.033,
-      1.794,
-      1.652,
-      1.629,
-      1.633
+      1.714,
+      1.665,
+      1.614,
+      1.594,
+      1.62
     ],
     "seconds": 20,
     "sampleRate": 48000,

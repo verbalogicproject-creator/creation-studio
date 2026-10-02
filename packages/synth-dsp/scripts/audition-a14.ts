@@ -95,6 +95,16 @@ const sets: Record<string, () => void> = {
     add("accent-full.wav", { ...base, accent: 1 });
     add("reso-full.wav", { ...base, reso: 1 });
   },
+  // Step 5: slide as a knob (12 ms against 20-22 ms), the square shaped as the research says, the high-passes around the filter.
+  "5": () => {
+    const base = { cutoff: 800, reso: 0.7, env_mod: 0.5, decay: 0.6, accent: 0.7, drive: 0.15, wave: 0, level: -12, slide_time: 0.02 };
+    add("main.wav", base);
+    add("slide-12ms-open303.wav", { ...base, slide_time: 0.012 });
+    add("slide-22ms-circuit.wav", { ...base, slide_time: 0.022 });
+    add("slide-45ms-slow.wav", { ...base, slide_time: 0.045 });
+    add("square.wav", { ...base, wave: 1 });
+    add("square-lead-octave-up.wav", { ...base, wave: 1, tune: 12 });
+  },
   "1": () => {
     const base = { cutoff: 700, reso: 0.7, env_mod: 0.55, decay: 0.4, accent: 0.7, drive: 0.15, wave: 0, level: -10 }; // the filter is louder than the first version: level -10 puts the set at about the old loudness
     add("main.wav", base);

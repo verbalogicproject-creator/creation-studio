@@ -60,3 +60,15 @@ What changed: the amplifier is the original's: about 3 ms of attack, a **long ex
 | `reso-full.wav` | Resonance 1 |
 
 Listen for: the front of the notes (a little thump from the envelope leak), the gaps between notes (clean, the 1 ms release must not click), the accented notes' longer tail, and whether normal notes sound too long or too short at the 58 % gate.
+
+## Step 5: slide, the square, the high-passes
+
+What changed: **Slide time is a knob** (the time constant of the RC lag in Hz; default 20 ms, so it has settled in about 60 ms). The sources disagree (the circuit's 100k into 0.22 uF is 22 ms; Open303 uses 12 ms), so both are rendered. A slid note holds the gate and restarts nothing. The **square** is a biased tanh comparator on the saw whose duty moves from about 71 % on low notes to 45 % on high ones (measured here: 74 %, 63 %, 57 %, 47 % at 55, 110, 220, 880 Hz). **High-passes** around the filter, as in the original's path: 44 Hz before it, 24 Hz after it. Settings as step 4 (level-matched to it).
+
+| File | What it is |
+|---|---|
+| `main.wav` | The riff, slide 20 ms (compare `previous-step-4-main.wav`: the high-passes thin the very lowest end a little) |
+| `slide-12ms-open303.wav`, `slide-22ms-circuit.wav`, `slide-45ms-slow.wav` | The two slides into steps 8 and 12 with the three time constants |
+| `square.wav`, `square-lead-octave-up.wav` | The riff on the square, and an octave up: the pulse is wide low and narrows going up |
+
+Listen for: which slide time feels like your TD-3 (the knob goes from 5 to 100 ms); whether the square has the right hollow character low and the right brightness high.
