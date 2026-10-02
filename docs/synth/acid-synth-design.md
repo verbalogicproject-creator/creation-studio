@@ -45,7 +45,9 @@ The user's instrument for **psychedelic acid melodies and patterns**. Reference:
 
 The user owns the reference. A few short recordings of the TD-3 with the knob positions written down (resonance low, mid and high; a cutoff sweep; distortion off and on; accents and slides) would let each listening round compare like with like, and let DSP measure what ears then judge (resonance peak height and width, the sweep's time, the distortion's harmonics).
 
-## Recording the reference (the user thinks it can be done before the move)
+## Recording the reference (after the move; the user, 2026-10-02)
+
+The TD-3 cannot be recorded before the move. Until then the work goes by the user's ears alone: audition files from our module, judged against the sound they know. The guide below waits.
 
 How: the TD-3's audio output straight into a recorder (an audio interface, or the phone through a line-in adapter). The TD-3's USB carries MIDI only, not sound. A phone microphone in front of a speaker is good enough to hear the character, but too coloured to measure resonance or distortion from.
 
