@@ -13,7 +13,7 @@ import { linearTaper, type ParamSpec } from "../controls/logic.ts";
 import { isContextKey } from "../controls/longpress.ts";
 import { useLongPress } from "../controls/longpress.ts";
 import { XYPad } from "../controls/XYPad.tsx";
-import { driveLive } from "../live.ts";
+import { driveLive, touching } from "../live.ts";
 import { synthStore } from "../store.ts";
 import { CELL, GAP, controlValueCommand } from "../surface.ts";
 import { padVelocity } from "../xy.ts";
@@ -64,7 +64,7 @@ export function SliderCell({ control: c, name, menu }: CellProps) {
           taper={linearTaper(SPEC)}
           onChange={(v) => live([{ source: sourceOf(c), value: v / 100 }])}
           onCommit={(v) => commit(c, name, v / 100)}
-          onTouch={setTouched}
+          onTouch={touching([sourceOf(c)])}
           menu={menu}
         />
       </div>
@@ -83,7 +83,7 @@ export function KnobCell({ control: c, name, menu }: CellProps) {
         spec={SPEC}
         onChange={(v) => live([{ source: sourceOf(c), value: v / 100 }])}
         onCommit={(v) => commit(c, name, v / 100)}
-        onTouch={setTouched}
+        onTouch={touching([sourceOf(c)])}
         menu={menu}
       />
     </div>
@@ -97,7 +97,7 @@ export function XYCell({ control: c, name, openMenu, openValues }: CellProps) {
     <>
       <span className="cs-sfc__name">{name}</span>
       <div className="cs-sfc__body">
-        <XYPad ctl={`surface.${c.id}.xy`} label={name} x={c.value} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={setTouched} onOpenValues={openValues} onLongPress={openMenu} />
+        <XYPad ctl={`surface.${c.id}.xy`} label={name} x={c.value} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={touching([sourceOf(c), sourceOf(c, "y")])} onOpenValues={openValues} onLongPress={openMenu} />
       </div>
     </>
   );
@@ -110,7 +110,7 @@ export function PadCell({ control: c, name, openMenu }: CellProps) {
   const source = sourceOf(c);
   const press = (on: boolean) => {
     setHeld(on);
-    setTouched(on);
+    touching([source])(on);
     live([{ source, value: on ? 1 : 0 }]);
   };
   const on = c.latch ? c.value >= 0.5 : held;

@@ -19,11 +19,12 @@ import { create } from "zustand";
 import { LIVE_NO_INSTRUMENT, LIVE_NOTICE, armNext, liveFailed, playNote } from "./arming.ts";
 import type { AuditionCall } from "./audition.ts";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
-import { bayParamTargets } from "./bay.ts";
+import { sourceKey } from "./bay.ts";
+import { macrosOf } from "./macros.ts";
 import { resolveSampleWav } from "./samples.ts";
 import type { MeterSource } from "./meters.ts";
 import { monitorGain, useMonitor, type MonitorState } from "./monitor.ts";
-import { engineKeyOf, paramValue, rackTargets, targetExists, targetId, type ParamTarget } from "./params.ts";
+import { baseValue, engineKeyOf, rackTargets, targetExists, targetId, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthState } from "./store.ts";
 import { explainAudioError, checkSupport, type AudioIssue } from "./support.ts";
 
@@ -127,28 +128,65 @@ const onVisible = () => {
 // ---------- engine sync ----------
 
 /**
- * Every parameter a cable of the song's table drives (bay.ts) needs an engine slot: the engine reads only the stored value from the
- * song, so the value a cable makes (paramValue) reaches it through the slot. A new slot starts unsent, so the next pushBound sends it.
+ * THE HANDOVER (A16): the engine applies the cables of controls and macros (`engineControls: true`), so the page sends each parameter's OWN base value through its
+ * knob slot (the song's value, or the live knob value), never the cabled result, and sends every control (both XY axes) and every macro as one value with
+ * `setControl` / `setMacro`. Otherwise a cable would apply twice. What the page SHOWS (rings, panel values) is still the cabled result, from the shared nodes.ts.
  */
-function bindMacroSlots(song: SynthState["song"]) {
+const sentNodes = new Map<string, number>();
+const nodeArgs = (s: ConnectionSource): { id: string; axis: "x" | "y" | undefined; channel?: string } | undefined =>
+  s.kind === "control" ? { id: s.ref, axis: s.axis === "y" ? "y" : "x" } : s.kind === "macro" ? { id: s.ref, axis: undefined, channel: s.channel } : undefined;
+
+/** One control or macro moved to `value` (0..1): ONE number to the engine (live while dragged, and on commit). */
+export function sendNode(source: ConnectionSource, value: number) {
   if (transport === undefined) return;
-  for (const target of bayParamTargets(song)) {
-    if (slots.has(targetId(target))) continue;
-    const slot = bindOnTouch(target);
-    if (slot !== undefined) slot.last = undefined;
+  const a = nodeArgs(source);
+  if (a === undefined) return;
+  sentNodes.set(sourceKey(source), value);
+  if (a.channel !== undefined) transport.setMacro(a.channel, a.id, value);
+  else transport.setControl(a.id, a.axis, value);
+}
+
+/** A finger holds (or lets go of) a control or macro: while held, its own value wins over the cables into it. */
+export function holdNode(source: ConnectionSource, held: boolean) {
+  if (transport === undefined) return;
+  const a = nodeArgs(source);
+  if (a === undefined) return;
+  if (a.channel !== undefined) transport.holdMacro(a.channel, a.id, held);
+  else transport.holdControl(a.id, a.axis, held);
+}
+
+/** Every control and macro the song stores, to the engine, when it differs from what was last sent (after a commit, an undo, a loaded song). */
+function pushNodes(song: SynthState["song"]) {
+  if (transport === undefined) return;
+  const seen = new Set<string>();
+  for (const c of song.surface.controls) {
+    const axes: [ConnectionSource, number][] = [[{ kind: "control", ref: c.id }, c.value], ...(c.type === "xy" ? [[{ kind: "control", ref: c.id, axis: "y" } as ConnectionSource, c.value2 ?? 0] as [ConnectionSource, number]] : [])];
+    for (const [s, v] of axes) {
+      seen.add(sourceKey(s));
+      if (sentNodes.get(sourceKey(s)) !== v) sendNode(s, v);
+    }
   }
+  for (const ch of song.channels) {
+    if (ch.instrument === undefined) continue;
+    for (const m of macrosOf(song, ch.id)) {
+      const s: ConnectionSource = { kind: "macro", channel: ch.id, ref: m.id };
+      seen.add(sourceKey(s));
+      if (sentNodes.get(sourceKey(s)) !== m.value) sendNode(s, m.value);
+    }
+  }
+  for (const k of sentNodes.keys()) if (!seen.has(k)) sentNodes.delete(k);
 }
 
 function pushBound(song: SynthState["song"]) {
   if (transport === undefined) return;
-  bindMacroSlots(song);
+  pushNodes(song);
   for (const slot of slots.values()) {
     // A unit the compiled program no longer has (a bypassed insert): the engine dropped its live value on the rebuild, so push it again when it returns.
     if (!targetExists(song, slot.target)) {
       slot.last = undefined;
       continue;
     }
-    const v = paramValue(song, slot.target);
+    const v = baseValue(song, slot.target);
     if (v === undefined || v === slot.last) continue;
     transport.setParam(slot.id, v);
     slot.last = v;
@@ -229,7 +267,7 @@ export async function startAudio(): Promise<boolean> {
     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
     void c.resume().catch(() => undefined);
     const song = synthStore.getState().song;
-    const t = await withTimeout(createTransport(c, song, { runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }) }), START_TIMEOUT_MS, "starting the sound engine");
+    const t = await withTimeout(createTransport(c, song, { engineControls: true, runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }) }), START_TIMEOUT_MS, "starting the sound engine");
     if (mine !== generation) {
       // The tab was closed while the engine loaded.
       t.destroy();
@@ -243,8 +281,9 @@ export async function startAudio(): Promise<boolean> {
     for (const target of rackTargets(song)) {
       const engineKey = engineKeyOf(target, t.keys);
       if (engineKey === undefined) continue;
-      slots.set(targetId(target), { id: t.bind(engineKey, target.param), target, last: paramValue(song, target) });
+      slots.set(targetId(target), { id: t.bind(engineKey, target.param), target, last: baseValue(song, target) });
     }
+    sentNodes.clear();
     unsubscribe = synthStore.subscribe(onSongChange);
     applyMonitor(useMonitor.getState());
     unsubscribeMonitor = useMonitor.subscribe(applyMonitor);
@@ -426,7 +465,7 @@ function bindOnTouch(target: ParamTarget): Slot | undefined {
   if (!targetExists(song, target)) return undefined;
   const engineKey = engineKeyOf(target, transport.keys);
   if (engineKey === undefined) return undefined;
-  const slot: Slot = { id: transport.bind(engineKey, target.param), target, last: paramValue(song, target) };
+  const slot: Slot = { id: transport.bind(engineKey, target.param), target, last: baseValue(song, target) };
   slots.set(targetId(target), slot);
   return slot;
 }

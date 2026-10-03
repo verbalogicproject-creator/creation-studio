@@ -1,22 +1,26 @@
 // Live values from a control or a macro that is being moved: every parameter its cables reach gets the value it would have, straight to the
 // engine (audio.ts liveParam), never to the song. The song is written once, when the gesture ends (the control's own commit).
 import type { ConnectionSource, Song } from "@creation-studio/synth";
-import { liveParam } from "./audio.ts";
-import { affectedTargets, evaluateBay, paramTargetsOf, sourceKey, type Override } from "./bay.ts";
-import { paramValue } from "./params.ts";
+import { holdNode, sendNode, setTouched } from "./audio.ts";
+import { sourceKey, type Override } from "./bay.ts";
 
 const lastLive = new Map<string, number>();
 /** The value a control or macro was last moved to (live, before its gesture was committed), or undefined if it has not been moved in this page. Recording reads it. */
 export const getLive = (source: ConnectionSource): number | undefined => lastLive.get(sourceKey(source));
 
-/** Send the live values the `overrides` (a control's or a macro's value, in a drag) make through the table. */
-export function driveLive(song: Song, overrides: readonly Override[]): void {
-  for (const o of overrides) lastLive.set(sourceKey(o.source), o.value);
-  const ev = evaluateBay(song, overrides);
-  for (const target of affectedTargets(song, overrides.map((o) => o.source))) {
-    for (const p of paramTargetsOf(song, target)) {
-      const v = paramValue(song, p, ev);
-      if (v !== undefined) liveParam(p, v);
-    }
+/**
+ * A control or a macro is being moved: ONE value per source to the engine, which applies every cable from it (A16). The page no longer works out what each driven
+ * parameter should be; what it SHOWS (rings, panel values) is computed from the same cables on the song, by nodes.ts.
+ */
+export function driveLive(_song: Song, overrides: readonly Override[]): void {
+  for (const o of overrides) {
+    lastLive.set(sourceKey(o.source), o.value);
+    sendNode(o.source, o.value);
   }
 }
+
+/** onTouch for a control or macro: the finger counts as a touch (the engine renders close to the playhead) and HOLDS the sources, so cables into them yield to the hand. */
+export const touching = (sources: readonly ConnectionSource[]) => (active: boolean) => {
+  setTouched(active);
+  for (const s of sources) holdNode(s, active);
+};
