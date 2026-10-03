@@ -1,0 +1,19 @@
+{
+  "name": "@creation-studio/proeq",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test test/*.test.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "compat": "node --import tsx scripts/compat.mjs",
+    "audition": "node --import tsx scripts/audition.mjs",
+    "licence-audit": "node scripts/licence-audit.mjs"
+  },
+  "devDependencies": {
+    "@grame/faustwasm": "0.18.5",
+    "tsx": "^4.23.15"
+  }
+}

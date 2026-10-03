@@ -393,6 +393,8 @@ From comparing honestly with FL Studio Mobile. The user's reading: this is the s
 | **Synths** | Subtractive with real Sounds, FM, then wavetables; Acid and the Wob as our own characters | the melody synth day (2026-10-02), `docs/future/notes-for-future.md` |
 | **Effects rack** | EQ, compressor, limiter, drive, delay, reverbs at production quality | PC week (proper EQ, overdrive, limiting) |
 
+Pro EQ standalone checkpoint (2026-10-03): implemented separately in `tools/proeq/`, including the MP3/WAV audition player and browser plugin artifact. See `tools/proeq/completion-report.md`. DAW integration remains pending by the owner's requested scope; the approximately 2% phone-core target is unmet, so integrated production qualification is not marked complete.
+
 What is already different and stays the centre: the kick and bass method as an instrument, the patch bay with shapes, Lyria and the Forge. **The test of the whole list is one full song exported from this app.**
 
 **Who the comparison is for (the user, 2026-10-01):** psytrance producers, not every mobile musician. A general app has to serve every genre; this one can be built around one genre's method (the 1/16 grid, the kick and bass relationship, acid lines, tempo-locked movement), so "as good" and then "better" are serious claims for that audience within a reasonable time of serious work. The way there is the usual one: do not reinvent the wheel; find other ways to use it, or change it.
