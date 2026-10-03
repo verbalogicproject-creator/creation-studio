@@ -3,8 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { EngineCore, Song, compileSong, decodeWav, songEvents, type EngineEvent } from "../src/index.ts";
-import { installedModules, loadModules, renderSongToFile } from "../src/node/index.ts";
+import { EngineCore, Song, compileSong, decodeWav, encodeWav, songEvents, type EngineEvent } from "../src/index.ts";
+import { exportSong, installedModules, loadModules, renderSongToFile } from "../src/node/index.ts";
 // @ts-expect-error shared standalone generator is JavaScript
 import { source } from "../../../tools/proeq/scripts/faust-source.mjs";
 
@@ -84,5 +84,99 @@ describe("Pro EQ DAW registration", () => {
     expect(pcm(ref[0]!.subarray(0, 317))).toEqual(pcm(baseline[0]!.subarray(0, 317)));
     expect(pcm(ref[0]!.subarray(317))).not.toEqual(pcm(baseline[0]!.subarray(317)));
     for (const chunk of [100, 128, 512, 1000]) expect(pcm(play(song(), chunk, events)[0]!)).toEqual(pcm(ref[0]!));
+  });
+});
+
+// A stable two-tone source isolates the EQ from an instrument's moving envelope/filter.
+// Both frequencies complete whole cycles in the sample; the note holds throughout.
+const sweepTones = Float32Array.from({ length: SR * 4 }, (_, i) =>
+  0.05 * (Math.sin(2 * Math.PI * 300 * i / SR) + Math.sin(2 * Math.PI * 6000 * i / SR)));
+const sweepWav = encodeWav([sweepTones, sweepTones], SR, { format: "f32" });
+function sweepSong() {
+  return Song.parse({
+    schemaVersion: 1, id: "eq-sweep", title: "Pro EQ block sweep", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 120 }],
+    channels: [{ id: "melody", name: "Test tones", kind: "instrument", volDb: -12,
+      instrument: { nodes: [{ ...node("inst", "samplesynth", { sync: 0, sustain: 1, cutoff: 20000, env_amount: 0 }), state: {
+        params: { sync: 0, sustain: 1, cutoff: 20000, env_amount: 0 }, data: { sample: { id: "test-tones" }, root: 60 },
+      } }] },
+      inserts: { nodes: [node("eq", "proeq", { b1_on: 1, b1_type: 3, b1_slope: 1, b1_freq: 400, b1_q: Math.SQRT1_2 })] } }],
+    patterns: [
+      { id: "notes", kind: "midi", name: "Test tones", lengthBeats: 6, notes: { melody: [{ id: "n", pitch: 60, start: 0, duration: 6, velocity: 1 }] } },
+      { id: "automation", kind: "automation", name: "Filter sweep", lengthBeats: 4, shape: "sweep" },
+    ],
+    lanes: [ { id: "notes-lane", blocks: [{ id: "notes-block", pattern: "notes", start: 0, length: 6 }] },
+      { id: "automation-lane", blocks: [{ id: "sweep-block", pattern: "automation", start: 0.5, length: 4 }] } ],
+    shapes: [{ id: "sweep", lengthBeats: 4, clock: { kind: "blocks" }, layers: [{ id: "freq", points: [{ beat: 0, value: 0 }, { beat: 4, value: 1 }] }] }],
+    connections: [{ id: "freq-cable", source: { kind: "shape", ref: "sweep", layer: "freq", axis: "y" },
+      target: { kind: "insert", owner: "melody", node: "eq", param: "b1_freq" }, min: 400, max: 16000, curve: "exponential", mode: "set" }],
+  });
+}
+function sweepCore(s: Song) {
+  const c = compileSong(s, installedModules(), { quality: "hq" });
+  const core = new EngineCore({ ...c.program, modules: loadModules(c.types), samples: { "test-tones": decodeWav(sweepWav) } }, SR);
+  core.setBayClock(0);
+  core.push(songEvents(s, c, 0, 6, SR));
+  return core;
+}
+/** Independent Hann-windowed Fourier energy at each known source frequency. */
+function toneEnergy(x: Float32Array, frequency: number, from: number, seconds = 0.15) {
+  const start = Math.round(from * SR), count = Math.round(seconds * SR);
+  let re = 0, im = 0;
+  for (let i = 0; i < count; i++) {
+    const value = x[start + i]! * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (count - 1)));
+    const phase = 2 * Math.PI * frequency * i / SR;
+    re += value * Math.cos(phase); im += value * Math.sin(phase);
+  }
+  return re * re + im * im;
+}
+const spectralRatio = (x: Float32Array, from: number) => toneEnergy(x, 6000, from) / toneEnergy(x, 300, from);
+
+describe("Pro EQ cabled automation in the real export", () => {
+  it("exports an audible low-pass sweep from a painted modulation block and releases to base outside it", async () => {
+    const s = sweepSong();
+    const exported = await exportSong(s, { outDir: path.join(tmp, "block-sweep"), name: "sweep", wav: true, to: 6, tailSeconds: 0,
+      resolveSample: (id) => id === "test-tones" ? sweepWav : undefined });
+    const file = exported.files.find((f) => f.kind === "wav")!;
+    const output = decodeWav(new Uint8Array(fs.readFileSync(file.file))).channels[0]!;
+    // Early/late windows within the block use identical source tones. Only the cabled EQ changes.
+    const early = spectralRatio(output, 0.45), late = spectralRatio(output, 1.9), released = spectralRatio(output, 2.55);
+    expect(late).toBeGreaterThan(early * 10);
+    expect(late).toBeGreaterThan(released * 10);
+    const core = sweepCore(s), out = [new Float32Array(SR * 3), new Float32Array(SR * 3)];
+    core.render(0, SR * 3, out);
+    expect(core.appliedValue("melody/eq", "b1_freq")).toBeCloseTo(400, 4);
+  });
+  it("switches type under the frequency cable without a sample step and independently of chunk size", () => {
+    const s = sweepSong();
+    const changes: EngineEvent[] = [3, 4, 5, 0, 1, 2].map((value, i) => ({ frame: 30001 + i * 10003, key: "melody/eq", param: "b1_type", value }));
+    const render = (chunk: number, events: EngineEvent[]) => {
+      const core = sweepCore(s); core.push(events);
+      const out = [new Float32Array(FRAMES), new Float32Array(FRAMES)];
+      for (let at = 0; at < FRAMES; at += chunk) core.render(at, Math.min(chunk, FRAMES - at), out, at);
+      return out;
+    };
+    const ref = render(128, changes), unchanged = render(128, []);
+    expect(pcm(ref[0]!.subarray(0, changes[0]!.frame))).toEqual(pcm(unchanged[0]!.subarray(0, changes[0]!.frame)));
+    expect(pcm(ref[0]!)).not.toEqual(pcm(unchanged[0]!));
+    for (const chunk of [64, 100, 512, 1000]) {
+      const out = render(chunk, changes);
+      for (let c = 0; c < 2; c++) expect(pcm(out[c]!)).toEqual(pcm(ref[c]!));
+    }
+    const dry = Song.parse({ ...s, channels: s.channels.map((c) => ({ ...c, inserts: { ...c.inserts, nodes: c.inserts.nodes.map((n) => ({ ...n, bypass: true })) } })) });
+    const dryCore = sweepCore(dry), dryOut = [new Float32Array(FRAMES), new Float32Array(FRAMES)];
+    dryCore.render(0, FRAMES, dryOut);
+    const maxStep = (x: Float32Array, a: number, b: number) => {
+      let max = 0;
+      for (let i = a + 1; i < b; i++) max = Math.max(max, Math.abs(x[i]! - x[i - 1]!));
+      return max;
+    };
+    const naturalStep = maxStep(dryOut[0]!, 20000, 90000);
+    expect(naturalStep).toBeGreaterThan(0);
+    for (const e of changes) {
+      // A discontinuous coefficient swap would produce an extra edge beyond the source's slope.
+      expect(maxStep(ref[0]!, e.frame - 1, e.frame + 2)).toBeLessThan(naturalStep * 1.2);
+      expect(maxStep(ref[0]!, e.frame - 32, e.frame + 1200)).toBeLessThan(naturalStep * 2);
+    }
+    expect(ref.every((x) => x.every(Number.isFinite))).toBe(true);
   });
 });
