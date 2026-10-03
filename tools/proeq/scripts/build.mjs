@@ -45,7 +45,7 @@ const descriptor = {
   importsAllowed: Object.fromEntries(imports.map(i => [i, "Control rate: filter design or smoothing pole; audited with call-count tests."])),
   latency: 0, latencyMethod: "Neutral stereo impulse answers at frame 0; no delay lines or lookahead.",
   licence: "LicenseRef-Creation-Studio-Original", licenceDetail: { licence: "LicenseRef-Creation-Studio-Original", derived: [{ fn: "matched filter equations", licence: "MIT", source: "https://github.com/Signalsmith-Audio/dsp" }],
-    functions: ["ma.SR", "ma.PI", "ba.selectn", "ba.sAndH"].map(fn => ({ fn, licence: "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" })), notes: ["Original host and DSP; owner has not selected a public distribution licence. Faust library exception permits compiled code under the owner's licence. No Faust runtime JavaScript is shipped."] },
+    functions: ["ma.SR", "ma.PI", "ba.selectn"].map(fn => ({ fn, licence: "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" })), notes: ["Original host and DSP; owner has not selected a public distribution licence. Faust library exception permits compiled code under the owner's licence. No Faust runtime JavaScript is shipped."] },
 };
 if (previous?.sourceHash === sourceHash && previous?.buildKey === buildKey && previous.cpu !== undefined) descriptor.cpu = previous.cpu;
 await writeFile(`${out}/descriptor.json`, JSON.stringify(descriptor, null, 2));

@@ -34,6 +34,12 @@ first = 1 - 1';
 smooth(t,x) = loop ~ _ with { pole = exp(-1 / (t * ma.SR)) * (1-first); loop(y) = x + pole * (y-x); };
 smooth10(x) = smooth(0.01, x);
 smooth20(x) = smooth(0.02, x);
+// One state per coefficient: freeze during the dip instead of latching a target
+// in a second loop. The first sample still snaps to the requested design.
+coefficient(update,x) = loop ~ _ with {
+  pole = exp(-1/(0.01*ma.SR));
+  loop(y) = select2(first,select2(update,y,x+pole*(y-x)),x);
+};
 ${faustDesign()}
 svf(g,r) = (core ~ (_, _)) : (!, !, _, _, _) with {
   h = 1 / (1 + 2*r*g + sq(g));
@@ -61,12 +67,12 @@ transition(req) = (step ~ (_, _)) with {
   };
 };
 section(type,slope,update,f,q,db,k,x) = x + delta with {
-  coeff(i) = stagecoef(type,slope,f,q,db,k,i) : ba.sAndH(update | first);
+  coeff(i) = stagecoef(type,slope,f,q,db,k,i) : coefficient(update);
   delta = x : bank(coeff(0),coeff(1),coeff(2),coeff(3),coeff(4));
 };
 bank(cg,cr,cl,cb,ch,x) = delta with {
-  g = smooth10(cg); r = smooth10(cr);
-  kl = smooth10(cl); kb = smooth10(cb); kh = smooth10(ch);
+  g = cg; r = cr;
+  kl = cl; kb = cb; kh = ch;
   hp = x : svf(g,r) : (_,!,!);
   bp = x : svf(g,r) : (!,_,!);
   lp = x : svf(g,r) : (!,!,_);

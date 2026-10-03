@@ -14,7 +14,7 @@ assert.match(notice, /EXCEPTION TO THE LGPL LICENSE/);
 const source = await readFile(new URL("src/proeq.dsp", root), "utf8");
 assert.equal(createHash("sha256").update(source).digest("hex"), descriptor.sourceHash);
 const helpers = [...new Set(source.match(/\b(?:ma|ba|fi|an|ef|os|si|de|en)\.\w+/g))].sort();
-assert.deepEqual(helpers, ["ba.sAndH", "ba.selectn", "ma.PI", "ma.SR"], "New library helpers require a licence review.");
+assert.deepEqual(helpers, ["ba.selectn", "ma.PI", "ma.SR"], "New library helpers require a licence review.");
 const pkgDir = dirname(createRequire(import.meta.url).resolve("@grame/faustwasm/package.json"));
 const pkg = JSON.parse(await readFile(join(pkgDir, "package.json")));
 assert.equal(pkg.version, "0.18.5", "Compiler update requires a licence review.");
@@ -27,7 +27,6 @@ const data = await readFile(join(compilerDir, "libfaust-wasm.data"));
 for (const name of ["maths.lib", "platform.lib", "basics.lib"]) {
   const file = files.find(f => basename(f.filename) === name); assert.ok(file);
   const text = data.subarray(file.start, file.end).toString("utf8");
-  if (name === "basics.lib") assert.match(text, /sAndH\(trig\)/, "Reviewed sample-and-hold helper missing");
   assert.match(text, /EXCEPTION TO THE LGPL LICENSE/, `${name} compiled-code exception missing`);
 }
 async function inspect(url) {

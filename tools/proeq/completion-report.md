@@ -82,3 +82,9 @@ All 13 previous tests plus the new slope-policy contract pass (14/14). Response 
 Run `npm run check-stage1 --prefix tools/proeq` for sequential build → tests → engine compatibility/golden → attribution audit → benchmark. Each heavy subprocess holds the phone lock separately; do not wrap the whole command in another flock. It stops at the first failing check, verifies source hashes for build/benchmark freshness, records ignored `artifacts/stage1-check.json`, and exits nonzero on the CPU gate. Audio fixtures are deterministic; wall-clock CPU measurements are statistical. It does not update goldens or integrate the DAW.
 
 The updated 24 EngineCore auditions were rendered and copied to `/storage/emulated/0/Download/proeq-stage1-auditions/`. `synthetic-mix-bell-sweep.wav` was opened with `termux-open`; opening succeeded, but audible playback has not been confirmed. These are audition fixtures, not a three-instance DAW performance qualification.
+
+## Stage 1 authorized follow-up: PASS (2026-10-03)
+
+The coefficient smoother now freezes during fade-out and resumes at neutral; separate coefficient target latches are removed. Five independent coefficient smoothers remain because the matched response has independent residual weights, but duplicated state is gone. No filter equation changes. Faust helper inventory returns to `ma.SR`, `ma.PI`, `ba.selectn`; WASM is 88,070 bytes.
+
+First candidate: bells 4.39%, cuts 4.44%. Complete `check-stage1`: neutral 4.37%, bells **4.40%**, cuts **4.43%**, all 14 tests, EngineCore compatibility, unchanged golden and attribution audit pass. The standalone gate now passes; the about-2% stretch does not. Stage 2's DAW measurement still must qualify the compiled DAW artifact. Listening to altered discrete transient trajectories and three-instance headroom remain unverified. Earlier failed-gate results above are retained as history.
