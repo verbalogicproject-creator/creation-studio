@@ -1,6 +1,6 @@
 # Handoff: the current state of the Synth tab (read this second, after CLAUDE.md / AGENTS.md)
 
-*Updated 2026-10-02 at the end of the day's work. Update this file whenever a phase lands; it is the one place that says where things stand.*
+*Updated 2026-10-03 (before a context compaction). Update this file whenever a phase lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
@@ -9,22 +9,29 @@ The current plan is `docs/synth/plans/how-it-all-fits-2026-10-02.md` (approved b
 | Phase | What | State |
 |---|---|---|
 | 1 | Sound path: new-song defaults (Rolling bass, kick −3, bass −6, drums −15 dB), a default level per track kind | Done (LABS §54) |
-| 2 | Wiring mode (mark parameters, Marked list, tap-tap connect) | Done; **not yet seen in a browser** |
+| 2 | Wiring mode (mark parameters, Marked list, tap-tap connect) | Done; checked in Chrome 2026-10-02 |
 | 3 | The engine owns control and macro cables (`packages/synth/src/engine/nodes.ts`) | Engine done; **the page has not switched over** (`transport.setEngineControls`, see "handover" below) |
 | 4 | Modulation blocks (a shape with clock `blocks`, placed by automation patterns on lanes) | Schema and engine done |
-| 5 | The playlist (`apps/web/src/pages/Synth/parts/PlaylistView.tsx`) | Done; **not yet seen in a browser**; lane mute in the schema, not yet in the page |
+| 5 | The playlist (`apps/web/src/pages/Synth/parts/PlaylistView.tsx`) | Done; checked in Chrome 2026-10-02; lane mute in the schema, not yet in the page |
 | 6 | Modulation recorder | Pure part done (`packages/synth/src/ride.ts` `recordedRide`); **page part not built** |
 | 7 | Playing and recording notes (keys, record, note repeat, tap tempo, Web MIDI, pack MIDI patterns) | Engine parts done (A13: `host/record.ts`, `host/repeat.ts`, `midi/`); **page not built** |
 | 8 | Patch view (nodes, cables, orbs) | Not started (`wire.ts` has the reusable tap logic) |
 | 9 | Export | Engine and CLI done (`node/export.ts`, `midi/export.ts`, `studio song export`); **no export button in the app; never run on a real song** |
 
-**Next, in order:** (1) a browser check of wiring mode and the playlist; (2) the page's handover to engine-owned controls; (3) phase 6 page part (a record key in the Macros tab → `recordedRide` → shape + automation pattern + block + cable to the control, one envelope); (4) an export button; (5) phase 7; (6) phase 8.
+**Next, in order:** (1) finish B21, the page's handover to engine-owned controls; (3) phase 6 page part (a record key in the Macros tab → `recordedRide` → shape + automation pattern + block + cable to the control, one envelope); (4) an export button; (5) phase 7; (6) phase 8.
 
 **The handover rule (phase 3):** `transport.setEngineControls(true)` makes the engine apply control and macro cables. In the same change the page must push only each knob's own base value through slots (never the cabled result from `paramValue`) and send controls and macros with `transport.setControl` / `setMacro`; otherwise a cable applies twice. Offline render and export already have it on.
 
+## In progress
+
+- **B21, the page's switch to engine-owned controls** (Worker B's worktree `.claude/worktrees/agent-a4cf6e6861b128c95`, branch `worktree-agent-a4cf6e6861b128c95`, commit `1adf8a3` "B21 WIP"): the session ended mid-task; files touched: `audio.ts`, `bay.ts`, `live.ts`, `params.ts`, `parts/CableSheet.tsx`, `parts/MacroRow.tsx`, `parts/SurfaceControls.tsx`. Unfinished and untested: resume from that commit with the brief in this file ("The handover rule") plus a bridge verb `engine.applied {key, param} → {value|null}` in `apps/server/src/bridge.ts`.
+- **Checked in Chrome 2026-10-02:** wiring mode (sockets, drag does nothing, marks, Marked list, Connect to new slider) and the playlist (paint, inspector, Open to the roll, playback with 0 underruns).
+- **Pushed** to GitHub at `c2312db` (2026-10-02). **Backup:** the parents repo's private files verified (145 files, 0 differences); the studio data and SAG-synth pass did not finish before the session ended: run `~/projects/parents/scripts/backup-private.sh` again (in the background, two-hour limit; it resumes).
+- **Codex cold-start test** passed 15 of 15 (`docs/handoff/codex-coldstart-2026-10-02.md`); the user will run `/init` in Codex themselves, then the quiz (`docs/handoff/codex/quiz.md`) can be asked again.
+
 ## Unverified right now
 
-Wiring mode and the playlist in a browser; the page's switch to engine controls; a modulation block heard from the page; export on a real song; Acid against the user's TD-3 (recordings after the move); the user's report that a cable made "no change in sound" (not reproduced, LABS §53).
+The page's switch to engine controls; a modulation block heard from the page; export on a real song; Acid against the user's TD-3 (recordings after the move); the user's report that a cable made "no change in sound" (not reproduced, LABS §53).
 
 ## Decisions to respect
 
