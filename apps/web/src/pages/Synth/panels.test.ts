@@ -1,3 +1,4 @@
+import proeqRaw from "../../../public/wam/proeq/descriptor.json?raw";
 // The pure parts of the instrument panels: layout maps against the real descriptors, the "More"
 // plate, envelope geometry, note names, preset A/B and the CPU budget.
 import bassRaw from "../../../public/wam/psybass/descriptor.json?raw";
@@ -44,6 +45,13 @@ describe("descriptors", () => {
 });
 
 describe("layout maps", () => {
+  it("places all 58 Pro EQ ports without a More plate", () => {
+    const facts = parseDescriptor("proeq", JSON.parse(proeqRaw));
+    const panel = buildPanel(facts);
+    expect(panel.hasMore).toBe(false);
+    expect(panelParams(panel).sort()).toEqual(visibleParams(facts).map(p => p.name).sort());
+    expect(panelParams(panel)).toHaveLength(58);
+  });
   it("place every visible parameter of Kick and Psy Bass, so More is empty", () => {
     for (const [facts, layout] of [[kick, KICK_LAYOUT], [bass, PSYBASS_LAYOUT]] as const) {
       const panel = buildPanel(facts, layout);

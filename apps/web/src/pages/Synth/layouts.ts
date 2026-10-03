@@ -376,7 +376,27 @@ export const VOWEL_LAYOUT: LayoutMap = {
 };
 
 /** Layout maps by module id. A module without a map gets every parameter on the "More" plate (buildPanel). */
+export const PROEQ_LAYOUT: LayoutMap = {
+  module: "proeq",
+  plates: [
+    ...Array.from({ length: 8 }, (_, i): PlateDef => ({
+      id: `band${i + 1}`, title: `Band ${i + 1}`,
+      items: [
+        { param: `b${i + 1}_on`, label: "On", control: "switch" },
+        { param: `b${i + 1}_type`, label: "Type", control: "stepper", choices: ["Bell", "Low shelf", "High shelf", "Low-pass", "High-pass", "Notch"] },
+        { param: `b${i + 1}_freq`, label: "Freq", taper: "log" },
+        { param: `b${i + 1}_gain`, label: "Gain" },
+        { param: `b${i + 1}_q`, label: "Q", taper: "log" },
+        { param: `b${i + 1}_slope`, label: "Slope", control: "stepper", choices: i === 0 || i === 7 ? ["6", "12", "18", "24", "36", "48"] : ["6", "12"] },
+        { param: `b${i + 1}_stereo`, label: "Domain", control: "steps", choices: ["Stereo", "Mid", "Side"] },
+      ],
+    })),
+    { id: "output", title: "Output", items: [{ param: "output", label: "Trim" }, { param: "bypass", label: "Bypass", control: "switch" }] },
+  ],
+};
+
 export const LAYOUTS: Record<string, LayoutMap> = {
+  proeq: PROEQ_LAYOUT,
   kick: KICK_LAYOUT,
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,

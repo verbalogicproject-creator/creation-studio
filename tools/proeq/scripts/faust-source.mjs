@@ -1,9 +1,9 @@
 import { maxSlope, faustDesign } from "../src/equations.mjs";
 
-export function source() {
+export function source({ host = false } = {}) {
   const bands = Array.from({ length: 8 }, (_, i) => {
     const id = i + 1, prefix = `b${id}_`;
-    const slider = (key, init, min, max, step, tags = "") => `${key} = hslider("${prefix}${key}[plate:Band_${id}]${tags}", ${init}, ${min}, ${max}, ${step});`;
+    const slider = (key, init, min, max, step, tags = "") => `${key} = hslider("${prefix}${key}[plate:Band_${id}]${host ? `[label:Band_${id}_·_${key === "freq" ? "Freq" : key === "q" ? "Q" : key[0].toUpperCase() + key.slice(1)}]` : ""}${tags}", ${init}, ${min}, ${max}, ${step});`;
     return `band${id}(left, right) = (left + dm + ds, right + dm - ds) with {
       ${slider("on", 0, 0, 1, 1)}
       ${slider("type", 0, 0, 5, 1)}
@@ -26,6 +26,9 @@ export function source() {
   }).join("\n");
   return `// Pro EQ: original host-independent DSP. Matched equations adapted from Signalsmith (MIT).
 // See THIRD_PARTY.md. The response renderer is generated from the same equations.
+// Additive stereo/Mid/Side SVFs preserve exact neutrality. Single-bank discrete
+// edits dip to neutral over 10 ms, then return. End bands have four cut stages;
+// middle bands have one. Coefficient smoothers freeze during the dip.
 declare name "Pro EQ";
 declare version "0.1.0";
 import("stdfaust.lib");

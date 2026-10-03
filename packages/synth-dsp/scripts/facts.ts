@@ -31,6 +31,13 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _logf: "control rate: ln(note / C4) for key tracking and ln(note / A4) for the pan spread, from the note's frequency slider, once per block",
     _powf: "control rate only: 10^(dB/20) for the level and 2^(semitones/12) for the oscillator 2 ratio, once per block. The squares (pulse, tan, LFO depth) use sq(x), which does not call powf",
   },
+  proeq: {
+    _cosf: "control rate: matched pole design and Butterworth cut-stage Q, once per block",
+    _expf: "control rate: matched pole damping and coefficient smoothing poles, once per block or init",
+    _powf: "control rate: band gain and output trim, once per block; sample squares use sq",
+    _sinf: "control rate: matched response correction at the design frequency, once per block",
+    _tanf: "control rate: TPT frequency warp and shelf bandwidth correction, once per block",
+  },
   eq3: {
     _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
