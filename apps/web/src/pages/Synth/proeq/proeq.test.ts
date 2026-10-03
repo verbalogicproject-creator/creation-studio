@@ -6,9 +6,9 @@ import { addBand, defaults, fromParams, sectionPlan, type Band } from "./model.t
 import { response } from "./response.ts";
 // Standalone is the qualified model; this port must follow that model at every sample rate.
 // @ts-expect-error The standalone build intentionally remains plain JavaScript.
-import { response as standaloneResponse } from "../../../../../../../tools/proeq/src/response.mjs";
+import { response as standaloneResponse } from "../../../../../../tools/proeq/src/response.mjs";
 // @ts-expect-error Equation generator is the shared JavaScript source of truth.
-import { typescriptDesign } from "../../../../../../../tools/proeq/src/equations.mjs";
+import { typescriptDesign } from "../../../../../../tools/proeq/src/equations.mjs";
 
 describe("Pro EQ graph follows the qualified DSP design", () => {
   it("keeps the generated design current", () => {
