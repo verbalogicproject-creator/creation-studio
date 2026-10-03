@@ -10,6 +10,7 @@ const TEXT: Record<Exclude<ViewId, "rack">, { title: string; text: string }> = {
   roll: { title: "Piano roll", text: "The Roll is built; this text is only here for the view list." },
   drums: { title: "Drums", text: "The Drums view shows the Drum Kit. It is built; this text is only here for the view list." },
   patch: { title: "Patch", text: "The patch view will show your modules as boxes with cables between them, so you can rewire the sound. It is not built yet." },
+  fx: { title: "High-quality FX", text: "The FX editor is built; this text is only here for the view list." },
   mod: { title: "Macros", text: "The Macros view is built; this text is only here for the view list." },
 };
 

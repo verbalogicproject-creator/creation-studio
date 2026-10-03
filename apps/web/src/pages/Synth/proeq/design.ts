@@ -12,7 +12,7 @@ export function design0(frequency: number, quality: number, gain: number, sr: nu
   const fm = max(0.04 * sr, f);
   const wm = 2 * PI * fm / sr;
   const blend = min(1, max(0, (f / sr - 0.04) / 0.04));
-  const kind = 0;
+  const kind: number = 0;
   const damp = select2(kind == 0, r0, r0 / A);
   const v = sqrt(abs(1 - sq(damp))) * wm;
   const p = exp(-damp * wm);
@@ -88,7 +88,7 @@ export function design3(frequency: number, quality: number, gain: number, sr: nu
   const fm = max(0.04 * sr, f);
   const wm = 2 * PI * fm / sr;
   const blend = min(1, max(0, (f / sr - 0.04) / 0.04));
-  const kind = 3;
+  const kind: number = 3;
   const damp = select2(kind == 0, r0, r0 / A);
   const v = sqrt(abs(1 - sq(damp))) * wm;
   const p = exp(-damp * wm);
@@ -126,7 +126,7 @@ export function design4(frequency: number, quality: number, gain: number, sr: nu
   const fm = max(0.04 * sr, f);
   const wm = 2 * PI * fm / sr;
   const blend = min(1, max(0, (f / sr - 0.04) / 0.04));
-  const kind = 4;
+  const kind: number = 4;
   const damp = select2(kind == 0, r0, r0 / A);
   const v = sqrt(abs(1 - sq(damp))) * wm;
   const p = exp(-damp * wm);

@@ -2,14 +2,15 @@
 // phone landscape, tabs along the top on a desktop (the CSS picks; this is one component). Sing is
 // not a view: it opens its own flow and returns to the view you were in.
 import { useEffect, useRef, type ReactNode } from "react";
-import { IconDrums, IconMic, IconMixer, IconMod, IconPatch, IconPlaylist, IconRack, IconRoll } from "../controls/icons.tsx";
+import { IconDrums, IconFx, IconMic, IconMixer, IconMod, IconPatch, IconPlaylist, IconRack, IconRoll } from "../controls/icons.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { WireKey } from "./Wire.tsx";
 
-export const VIEWS: readonly { id: "rack" | "playlist" | "mixer" | "roll" | "drums" | "patch" | "mod"; label: string; icon: ReactNode }[] = [
+export const VIEWS: readonly { id: "rack" | "playlist" | "mixer" | "roll" | "drums" | "patch" | "mod" | "fx"; label: string; icon: ReactNode }[] = [
   { id: "rack", label: "Rack", icon: <IconRack /> },
   { id: "playlist", label: "Playlist", icon: <IconPlaylist /> },
   { id: "mixer", label: "Mixer", icon: <IconMixer /> },
+  { id: "fx", label: "FX", icon: <IconFx /> },
   { id: "roll", label: "Roll", icon: <IconRoll /> },
   { id: "drums", label: "Drums", icon: <IconDrums /> },
   { id: "patch", label: "Patch", icon: <IconPatch /> },

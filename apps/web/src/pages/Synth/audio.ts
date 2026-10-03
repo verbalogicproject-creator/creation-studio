@@ -70,6 +70,10 @@ let generation = 0;
 let unsubscribe: (() => void) | undefined;
 let unsubscribeMonitor: (() => void) | undefined;
 let monoNode: GainNode | undefined;
+let spectrumSplitter: ChannelSplitterNode | undefined;
+let spectrumNodes: AnalyserNode[] = [];
+let spectrumBuffers: Float32Array<ArrayBuffer>[] = [];
+let spectrumPower: Float32Array<ArrayBuffer> | undefined;
 /** Meter ids the transport gave for watched units (`transport.watch`), by unit key: one watch per unit, kept until the session ends. */
 const watched = new Map<string, number>();
 let statusTimer = 0;
@@ -278,6 +282,7 @@ export function disposeAudio() {
   unsubscribe = undefined;
   unsubscribeMonitor?.();
   unsubscribeMonitor = undefined;
+  releaseMasterSpectrum();
   watched.clear();
   monoNode = undefined;
   releaseWakeLock();
@@ -342,6 +347,41 @@ export function requireReady(): void {
 export function seek(beat: number) {
   requireReady();
   transport!.seek(beat);
+}
+
+/** Final master output only; no insert input or per-insert audio is available here.
+ * Read L/R independently and average power so opposite-phase audio is visible.
+ * Created lazily while an editor asks; independent of monitoring and song data.
+ */
+export function getMasterSpectrum(): { data: Float32Array; sampleRate: number } | undefined {
+  if (transport === undefined || ctx === undefined || useAudio.getState().status !== "ready") return undefined;
+  if (spectrumSplitter === undefined) {
+    spectrumSplitter = ctx.createChannelSplitter(2);
+    transport.node.connect(spectrumSplitter);
+    spectrumNodes = Array.from({ length: 2 }, (_, c) => {
+      const analyser = ctx!.createAnalyser(); analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = .7; analyser.minDecibels = -140; analyser.maxDecibels = 0;
+      spectrumSplitter!.connect(analyser, c);
+      return analyser;
+    });
+    spectrumBuffers = spectrumNodes.map(n => new Float32Array(n.frequencyBinCount));
+    spectrumPower = new Float32Array(spectrumNodes[0]!.frequencyBinCount);
+  }
+  spectrumNodes.forEach((n, i) => n.getFloatFrequencyData(spectrumBuffers[i]!));
+  for (let k = 0; k < spectrumPower!.length; k++) {
+    const l = spectrumBuffers[0]![k]!, r = spectrumBuffers[1]![k]!;
+    spectrumPower![k] = 10 * Math.log10(Math.max(1e-14, (10 ** (l / 10) + 10 ** (r / 10)) * .5));
+  }
+  return { data: spectrumPower!, sampleRate: ctx.sampleRate };
+}
+
+export function releaseMasterSpectrum() {
+  if (spectrumSplitter !== undefined) {
+    try { transport?.node.disconnect(spectrumSplitter); } catch { /* transport may already be closed */ }
+    spectrumSplitter.disconnect();
+  }
+  spectrumNodes.forEach(n => n.disconnect());
+  spectrumSplitter = undefined; spectrumNodes = []; spectrumBuffers = []; spectrumPower = undefined;
 }
 
 /**

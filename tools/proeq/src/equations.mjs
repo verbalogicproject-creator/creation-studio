@@ -103,3 +103,12 @@ export function faustDesign() {
     return `design${type}(frequency, quality, gain) = (${outputs.join(", ")}) with {\n  sr = ma.SR;\n${defs.map(([n, e]) => `  ${n} = ${e.replaceAll("PI", "ma.PI")};`).join("\n")}\n};`;
   }).join("\n");
 }
+
+// Same expressions, typed for the DAW page. No second filter equation implementation.
+export function typescriptDesign() {
+  return "// Generated from tools/proeq/src/equations.mjs; do not edit.\n" + javascriptDesign()
+    .replace("sq = x =>", "sq = (x: number) =>")
+    .replace("select2 = (c, a, b) =>", "select2 = (c: boolean, a: number, b: number) =>")
+    .replaceAll("const kind =", "const kind: number =")
+    .replaceAll("(frequency, quality, gain, sr) {", "(frequency: number, quality: number, gain: number, sr: number): number[] {");
+}

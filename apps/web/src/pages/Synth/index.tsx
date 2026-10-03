@@ -1,3 +1,4 @@
+import { HqFxView } from "./parts/HqFxView.tsx";
 // The Synth tab: header, transport bar, one view at a time, the view navigation, and the sheets
 // (Dev panel, Sing). It takes the whole screen; the app hides its own masthead and dock here, so
 // there is only one bottom bar.
@@ -96,6 +97,11 @@ export default function Synth({ onBack }: { onBack: () => void }) {
   const [sheet, setSheet] = useState<Sheets>(null);
   const [silent, setSilent] = useState(false);
   const ready = useAudio((s) => s.status === "ready");
+  useEffect(() => {
+    const open = () => setView("fx");
+    window.addEventListener("synth:open-hqfx", open);
+    return () => window.removeEventListener("synth:open-hqfx", open);
+  }, []);
   useUndoKeys();
   useSongSync();
   useMigration();
@@ -127,7 +133,7 @@ export default function Synth({ onBack }: { onBack: () => void }) {
       <main className="cs-view" id="synth-view">
         <WireBar />
         <SyncNotice />
-        {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : view === "mixer" ? <MixerView /> : view === "drums" ? <DrumsView /> : view === "roll" ? <RollView onLeave={() => setView("rack")} /> : view === "mod" ? <MacrosView /> : view === "playlist" ? <PlaylistView onOpen={(t) => setView(openBlockInRoll(t))} /> : <EmptyView id={view} onRack={() => setView("rack")} />}
+        {view === "rack" ? ready || silent ? <RackView /> : <StartAudio onSilent={() => setSilent(true)} /> : view === "fx" ? <HqFxView /> : view === "mixer" ? <MixerView /> : view === "drums" ? <DrumsView /> : view === "roll" ? <RollView onLeave={() => setView("rack")} /> : view === "mod" ? <MacrosView /> : view === "playlist" ? <PlaylistView onOpen={(t) => setView(openBlockInRoll(t))} /> : <EmptyView id={view} onRack={() => setView("rack")} />}
       </main>
       <ViewNav view={view} onView={setView} onSing={() => setSheet("sing")} />
       <WireHost />

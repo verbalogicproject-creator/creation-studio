@@ -420,7 +420,7 @@ export type TargetEntry = {
 };
 
 /** The main knobs of each effect module (the same lists the effect sheets show). */
-const FX_MAIN: Record<string, Item[]> = { eq3: EQ_GAIN_ITEMS, comp: COMP_MAIN_ITEMS, zita: REVERB_ITEMS, room: REVERB_LAYOUTS.room.main, space: REVERB_LAYOUTS.space.main, delay: DELAY_ITEMS.filter((i) => i.control !== "switch"), limiter: LIMITER_ITEMS, vowel: VOWEL_LAYOUT.plates.flatMap((p) => p.items ?? []) };
+const FX_MAIN: Record<string, Item[]> = { proeq: Array.from({ length: 8 }, (_, i) => ["freq", "gain", "q"].map(param => ({ param: `b${i + 1}_${param}`, label: `Band ${i + 1} · ${param === "freq" ? "Freq" : param === "q" ? "Q" : "Gain"}` }))).flat(), eq3: EQ_GAIN_ITEMS, comp: COMP_MAIN_ITEMS, zita: REVERB_ITEMS, room: REVERB_LAYOUTS.room.main, space: REVERB_LAYOUTS.space.main, delay: DELAY_ITEMS.filter((i) => i.control !== "switch"), limiter: LIMITER_ITEMS, vowel: VOWEL_LAYOUT.plates.flatMap((p) => p.items ?? []) };
 
 /** Which roles are suggested first for each kind of source. */
 export const SUGGESTED_ROLES: Record<ConnectionSource["kind"], readonly Role[]> = {
@@ -449,8 +449,8 @@ export function targetCatalog(song: Song, home?: string): TargetEntry[] {
       if (facts === undefined) continue;
       const main = FX_MAIN[n.module.id] ?? [];
       for (const p of facts.parameters.filter(sliderLike)) {
-        const item = main.find((i) => i.param === p.name);
-        push({ scope, group, label: `${facts.name} · ${item?.label ?? humanize(p.name)}`, target: { kind: "insert", owner, node: n.id, param: p.name }, param: p, ...(item === undefined ? {} : { item }), role: item === undefined ? "other" : "fx", capped });
+        const item = main.find((i) => i.param === p.name && (n.module.id !== "proeq" || (n.state.params[`b${p.name.match(/^b(\d+)_/)?.[1]}_on`] ?? 0) >= .5));
+        push({ scope, group, label: `${facts.name} · ${item?.label ?? p.label ?? humanize(p.name)}`, target: { kind: "insert", owner, node: n.id, param: p.name }, param: p, ...(item === undefined ? {} : { item }), role: item === undefined ? "other" : "fx", capped });
       }
     }
   };
@@ -463,7 +463,7 @@ export function targetCatalog(song: Song, home?: string): TargetEntry[] {
       for (const p of facts.parameters.filter(sliderLike)) {
         const item = quick.find((i) => i.param === p.name);
         const pad = padLabel(p.name);
-        push({ scope, group: ch.name, label: `${pad === undefined ? "" : `${pad} · `}${item?.label ?? humanize(p.name)}`, target: { kind: "instrument", channel: ch.id, param: p.name }, param: p, ...(item === undefined ? {} : { item }), role: item === undefined ? "other" : "quick", capped: false });
+        push({ scope, group: ch.name, label: `${pad === undefined ? "" : `${pad} · `}${item?.label ?? p.label ?? humanize(p.name)}`, target: { kind: "instrument", channel: ch.id, param: p.name }, param: p, ...(item === undefined ? {} : { item }), role: item === undefined ? "other" : "quick", capped: false });
       }
     }
     push({ scope, group: ch.name, label: "Volume", target: { kind: "strip", owner: ch.id, param: "volDb" }, param: STRIP_FACTS.volDb, role: "other", capped: false });

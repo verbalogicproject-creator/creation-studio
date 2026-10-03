@@ -1,3 +1,8 @@
+import { fromParams } from "../proeq/model.ts";
+import { response } from "../proeq/response.ts";
+import { useAudio } from "../audio.ts";
+import { addHqFx } from "../hqfx.ts";
+import { openHqFx } from "../hqfxui.ts";
 // The Track FX sheet (Lite design): a bottom sheet for one channel with its EQ, its sends to the
 // shared reverb and delay, the duck from the kick, and (where the channel has one) the compressor.
 // Opened from a Rack row's FX key, later from a mixer strip.
@@ -23,7 +28,7 @@ import { Disclosure, FxKnob, InsertToggle, MeterPlace, SendControl } from "./FxC
 import { VowelSection } from "./VowelSection.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 
-const FX_MODULES = ["eq3", "comp", "room", "zita", "space", "delay", "limiter", "vowel"];
+const FX_MODULES = ["eq3", "comp", "room", "zita", "space", "delay", "limiter", "vowel", "proeq"];
 const DUCK_SPEC: ParamSpec = { min: 0, max: 24, unit: "dB", default: 3, step: 0.5, fineStep: 0.1, pageStep: 3, depth: true };
 
 /** The "add the Lite effects" offer, shown when the song lacks them. Also used by the mixer. */
@@ -168,6 +173,37 @@ function CompSection({ channelId, given }: { channelId: string; given?: ModuleFa
   );
 }
 
+function ProEqQuick({ channelId }: { channelId: string }) {
+  const nodes = useSynth(s => s.song.channels.find(c => c.id === channelId)?.inserts.nodes);
+  const sr = useAudio(s => s.sampleRate) ?? 48000;
+  const owner = { kind: "channel", id: channelId } as const;
+  const eqs = nodes?.filter(n => n.module.id === "proeq") ?? [];
+  return <section className="cs-fx__sec" aria-label="High-quality FX" data-ctl="fx.proeq">
+    <h3 className="cs-fx__h"><Tape size="s">High-quality FX</Tape></h3>
+    {eqs.map(n => {
+      const state = fromParams(n.state.params);
+      const curve = (domain: number) => Array.from({ length: 90 }, (_, i) => {
+        const x = i / 89 * 240, f = 10 * (Math.min(22000, sr * .49) / 10) ** (i / 89);
+        const db = n.bypass ? 0 : response(state, f, sr, domain);
+        return `${i ? "L" : "M"}${x.toFixed(2)},${(32 - Math.max(-24, Math.min(24, db)) * 32 / 24).toFixed(2)}`;
+      }).join(" ");
+      return <div key={n.id} className="cs-fx__row">
+        <InsertToggle owner={owner} node={n.id} ctl={`fx.proeq.${n.id}.on`} label="Pro EQ" />
+        <svg viewBox="0 0 240 64" style={{ width: "100%", maxWidth: 240, height: 64 }} role="img" aria-label="Pro EQ Mid and Side response">
+          <line x1="0" y1="32" x2="240" y2="32" stroke="currentColor" opacity=".2" />
+          <path d={curve(1)} stroke="currentColor" fill="none" />
+          <path d={curve(2)} stroke="currentColor" strokeDasharray="4 3" fill="none" />
+        </svg>
+        <Key ctl={`fx.proeq.${n.id}.open`} label="Open in FX" onClick={() => openHqFx(owner, n.id)} />
+      </div>;
+    })}
+    <Key ctl="fx.proeq.add" label="Add Pro EQ" onClick={() => {
+      const added = addHqFx(synthStore.getState().song, owner, "proeq");
+      if (added && synthStore.getState().edit("Add Pro EQ", added.commands)) openHqFx(owner, added.node);
+    }} />
+  </section>;
+}
+
 /** `facts` lets a test (or anything that already has the descriptors) pass them in; the sheet otherwise reads the loaded ones. */
 export function TrackFxContent({ channelId, facts }: { channelId: string; facts?: Record<string, ModuleFacts> }) {
   useEffect(() => void loadModuleFacts(FX_MODULES), []);
@@ -179,6 +215,7 @@ export function TrackFxContent({ channelId, facts }: { channelId: string; facts?
       <DuckSection channelId={channelId} />
       <CompSection channelId={channelId} given={facts?.comp} />
       <VowelSection channelId={channelId} facts={facts?.vowel} />
+      <ProEqQuick channelId={channelId} />
       <p className="cs-fx__pc">
         <span className="cs-chip cs-chip--pc" data-ctl="fx.onpc">ON PC</span>
         <span>The full mixer with insert slots and groups is in the Full version.</span>
@@ -189,6 +226,11 @@ export function TrackFxContent({ channelId, facts }: { channelId: string; facts?
 
 export function TrackFxSheet({ channelId, open, onClose }: { channelId: string | undefined; open: boolean; onClose: () => void }) {
   const channel = useSynth((s) => s.song.channels.find((c) => c.id === channelId));
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener("synth:open-hqfx", onClose);
+    return () => window.removeEventListener("synth:open-hqfx", onClose);
+  }, [open, onClose]);
   if (channelId === undefined || channel === undefined) return null;
   return (
     <Sheet open={open} onClose={onClose} label={`Track FX: ${channel.name}`} ctl="fx.sheet" tall title={<><Tape size="m">{channel.name}</Tape><span className="cs-entry__sub">Track FX · {instrumentLabel(channel)}</span></>}>
