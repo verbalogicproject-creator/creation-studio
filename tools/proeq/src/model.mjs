@@ -1,3 +1,5 @@
+import { maxSlope } from "./equations.mjs";
+export { maxSlope };
 export const TYPES = ["Bell", "Low shelf", "High shelf", "Low-pass", "High-pass", "Notch"];
 export const SLOPES = [6, 12, 18, 24, 36, 48];
 export const MODES = ["Stereo", "Mid", "Side"];
@@ -18,13 +20,13 @@ export function validateState(input) {
     bands: input.bands.map((b, i) => {
       if (!b || b.id !== i + 1 || typeof b.used !== "boolean" || typeof b.on !== "boolean" || (b.on && !b.used)) throw new Error("Invalid band slot.");
       return { id: b.id, used: b.used, on: b.on, type: finite(b.type, 0, 5, true), freq: finite(b.freq, 10, 22000),
-        gain: finite(b.gain, -24, 24), q: finite(b.q, 0.1, 18), slope: finite(b.slope, 0, 5, true), stereo: finite(b.stereo, 0, 2, true) };
+        gain: finite(b.gain, -24, 24), q: finite(b.q, 0.1, 18), slope: Math.min(maxSlope(b.id), finite(b.slope, 0, 5, true)), stereo: finite(b.stereo, 0, 2, true) };
     }) };
 }
 
 export function parameters(state) {
   const p = { output: state.output, bypass: Number(state.bypass) };
-  for (const b of state.bands) for (const field of ["on", "type", "freq", "gain", "q", "slope", "stereo"]) p[`b${b.id}_${field}`] = Number(b[field]);
+  for (const b of state.bands) for (const field of ["on", "type", "freq", "gain", "q", "slope", "stereo"]) p[`b${b.id}_${field}`] = Number(field === "slope" ? Math.min(maxSlope(b.id), b[field]) : b[field]);
   return p;
 }
 
@@ -61,7 +63,7 @@ export function addBand(state, freq = 1000, gain = 0) {
 
 export function sectionPlan(band) {
   if (band.type !== 3 && band.type !== 4) return [{ type: band.type, q: band.q, gain: band.gain }];
-  const order = [1, 2, 3, 4, 6, 8][band.slope];
+  const order = [1, 2, 3, 4, 6, 8][Math.min(maxSlope(band.id), band.slope)];
   const result = [];
   if (order % 2) result.push({ type: band.type, firstOrder: true, q: band.q, gain: 0 });
   for (let k = 0; k < Math.floor(order / 2); k++) {

@@ -29,7 +29,7 @@ for (const [name, state] of Object.entries(configs)) {
 const samples = Float32Array.from({ length: 4096 }, (_, i) => .2 * Math.sin(i));
 const start = performance.now(); for (let i = 0; i < 100; i++) spectrum(samples, samples, 0);
 results.analyzer = { millisecondsPerStereoFFT: (performance.now() - start) / 100, fftSize: 4096 };
-const report = { measuredAt: new Date().toISOString(), platform: platform(), arch: arch(), cpu: cpus()[0]?.model, sampleRate: sr, block: 128, audioSecondsPerRun: seconds, results };
+const report = { measuredAt: new Date().toISOString(), platform: platform(), arch: arch(), cpu: cpus()[0]?.model, sourceHash: JSON.parse(await readFile(new URL("dist/proeq/descriptor.json", root))).sourceHash, sampleRate: sr, block: 128, audioSecondsPerRun: seconds, results };
 await mkdir(new URL("artifacts/", root), { recursive: true });
 await writeFile(new URL("artifacts/benchmark.json", root), JSON.stringify(report, null, 2));
 const descPath = new URL("dist/proeq/descriptor.json", root), desc = JSON.parse(await readFile(descPath));

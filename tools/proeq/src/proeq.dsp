@@ -186,32 +186,18 @@ pickcoef(type,f,q,db,i) = (c0,c1,c2,c3,c4,c5):ba.selectn(6,type) with {
   c4 = (f,q,db):design4:ba.selectn(5,i);
   c5 = (f,q,db):design5:ba.selectn(5,i);
 };
-// Two state banks alternate. A new discrete request waits for a running fade to finish,
-// then changes only the inaudible bank; requests during a fade coalesce to the latest.
-fade(req) = (step ~ (_,_,_,_)) : (_,_,_,!) with {
-  step(a,b,w,d) = na,nb,nw,nd with {
-    ready = abs(w-d)<0.00001;
-    current = select2(d>0.5,a,b);
-    change = ready & (req!=current);
-    nd = select2(first,select2(change,d,1-d),0);
-    na = select2(first,select2(change & (d>0.5),a,req),req);
-    nb = select2(first,select2(change & (d<0.5),b,req),req);
-    moved = min(1,max(0,w+select2(nd>w,-1/(0.02*ma.SR),1/(0.02*ma.SR))));
-    nw = select2(first,select2(nd==w,moved,w),0);
+// Fade the additive band to neutral, switch only at zero, then fade back.
+// Requests arriving during the dip coalesce to the latest token.
+transition(req) = (step ~ (_, _)) with {
+  step(t,w) = nt,nw with {
+    nt = select2(first | (w<=0),t,req);
+    target = req==nt;
+    nw = select2(first,min(1,max(0,w+select2(target,-1,1)/(0.01*ma.SR))),1);
   };
 };
-hold(update,x) = loop ~ _ with { loop(y) = select2(update|first,y,x); };
-section(type,slope,f,q,db,k,token,x) = x + da + dbank with {
-  request = type+8*slope;
-  ta = request : fade : (_,!,!);
-  tb = request : fade : (!,_,!);
-  weight = request : fade : (!,!,_);
-  coeff(i) = stagecoef(type,slope,f,q,db,k,i);
-  ca(i) = hold(request==ta,coeff(i));
-  cb(i) = hold(request==tb,coeff(i));
-  bankActive(t) = select2(((int(t)%8)==3)|((int(t)%8)==4),k==0,k<int((order(int(t)/8)+1)/2));
-  da = enable(x : bank(ca(0),ca(1),ca(2),ca(3),ca(4)),(1-weight)*bankActive(ta));
-  dbank = enable(x : bank(cb(0),cb(1),cb(2),cb(3),cb(4)),weight*bankActive(tb));
+section(type,slope,update,f,q,db,k,x) = x + delta with {
+  coeff(i) = stagecoef(type,slope,f,q,db,k,i) : ba.sAndH(update | first);
+  delta = x : bank(coeff(0),coeff(1),coeff(2),coeff(3),coeff(4));
 };
 bank(cg,cr,cl,cb,ch,x) = delta with {
   g = smooth10(cg); r = smooth10(cr);
@@ -228,7 +214,7 @@ stagecoef(type,slope,f,q,db,k,i) = select2(i<2,residual,shape) with {
   active = select2(cut,k==0,k < int((n+1)/2));
   single = cut & odd & (k==0);
   j = k-odd;
-  butterq = 1/(2*cos(ma.PI*(2*max(0,j)+1)/(2*max(2,n))));
+  butterq = 1/(2*cos(ma.PI*(2*min(max(0,j),max(0,int(n/2)-1))+1)/(2*max(2,n))));
   stageq = select2(cut,q,butterq*q/0.7071067811865476);
   raw = pickcoef(type,f,stageq,db,i);
   singlecoef = (tan(ma.PI*min(0.49*ma.SR,f)/ma.SR),1,select2(type==4,1,0),1,select2(type==4,0,1)):ba.selectn(5,i);
@@ -238,8 +224,8 @@ stagecoef(type,slope,f,q,db,k,i) = select2(i<2,residual,shape) with {
   unit = (1,2*r,1):ba.selectn(3,max(0,i-2));
   residual = select2(neutral,shape-unit,0);
 };
-cascade(type,slope,f,q,db,x) = result-x with { result = x : seq(k,4,stage(type,slope,f,q,db,k)); };
-stage(type,slope,f,q,db,k,x) = section(type,slope,f,q,db,k,0,x);
+cascade4(type,slope,update,f,q,db,x) = result-x with { result = x : seq(k,4,section(type,slope,update,f,q,db,k)); };
+cascade1(type,slope,update,f,q,db,x) = (x : section(type,slope,update,f,q,db,0))-x;
 band1(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b1_on[plate:Band_1]", 0, 0, 1, 1);
       type = hslider("b1_type[plate:Band_1]", 0, 0, 5, 1);
@@ -250,11 +236,14 @@ band1(left, right) = (left + dm + ds, right + dm - ds) with {
       stereo = hslider("b1_stereo[plate:Band_1]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade4(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade4(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 band2(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b2_on[plate:Band_2]", 0, 0, 1, 1);
@@ -262,15 +251,18 @@ band2(left, right) = (left + dm + ds, right + dm - ds) with {
       freq = hslider("b2_freq[plate:Band_2][unit:Hz][scale:log]", 1000, 10, 22000, 0.01);
       gain = hslider("b2_gain[plate:Band_2][unit:dB]", 0, -24, 24, 0.01);
       q = hslider("b2_q[plate:Band_2][scale:log]", 0.7071067811865476, 0.1, 18, 0.001);
-      slope = hslider("b2_slope[plate:Band_2]", 1, 0, 5, 1);
+      slope = hslider("b2_slope[plate:Band_2]", 1, 0, 1, 1);
       stereo = hslider("b2_stereo[plate:Band_2]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 band3(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b3_on[plate:Band_3]", 0, 0, 1, 1);
@@ -278,15 +270,18 @@ band3(left, right) = (left + dm + ds, right + dm - ds) with {
       freq = hslider("b3_freq[plate:Band_3][unit:Hz][scale:log]", 1000, 10, 22000, 0.01);
       gain = hslider("b3_gain[plate:Band_3][unit:dB]", 0, -24, 24, 0.01);
       q = hslider("b3_q[plate:Band_3][scale:log]", 0.7071067811865476, 0.1, 18, 0.001);
-      slope = hslider("b3_slope[plate:Band_3]", 1, 0, 5, 1);
+      slope = hslider("b3_slope[plate:Band_3]", 1, 0, 1, 1);
       stereo = hslider("b3_stereo[plate:Band_3]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 band4(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b4_on[plate:Band_4]", 0, 0, 1, 1);
@@ -294,15 +289,18 @@ band4(left, right) = (left + dm + ds, right + dm - ds) with {
       freq = hslider("b4_freq[plate:Band_4][unit:Hz][scale:log]", 1000, 10, 22000, 0.01);
       gain = hslider("b4_gain[plate:Band_4][unit:dB]", 0, -24, 24, 0.01);
       q = hslider("b4_q[plate:Band_4][scale:log]", 0.7071067811865476, 0.1, 18, 0.001);
-      slope = hslider("b4_slope[plate:Band_4]", 1, 0, 5, 1);
+      slope = hslider("b4_slope[plate:Band_4]", 1, 0, 1, 1);
       stereo = hslider("b4_stereo[plate:Band_4]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 band5(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b5_on[plate:Band_5]", 0, 0, 1, 1);
@@ -310,15 +308,18 @@ band5(left, right) = (left + dm + ds, right + dm - ds) with {
       freq = hslider("b5_freq[plate:Band_5][unit:Hz][scale:log]", 1000, 10, 22000, 0.01);
       gain = hslider("b5_gain[plate:Band_5][unit:dB]", 0, -24, 24, 0.01);
       q = hslider("b5_q[plate:Band_5][scale:log]", 0.7071067811865476, 0.1, 18, 0.001);
-      slope = hslider("b5_slope[plate:Band_5]", 1, 0, 5, 1);
+      slope = hslider("b5_slope[plate:Band_5]", 1, 0, 1, 1);
       stereo = hslider("b5_stereo[plate:Band_5]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 band6(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b6_on[plate:Band_6]", 0, 0, 1, 1);
@@ -326,15 +327,18 @@ band6(left, right) = (left + dm + ds, right + dm - ds) with {
       freq = hslider("b6_freq[plate:Band_6][unit:Hz][scale:log]", 1000, 10, 22000, 0.01);
       gain = hslider("b6_gain[plate:Band_6][unit:dB]", 0, -24, 24, 0.01);
       q = hslider("b6_q[plate:Band_6][scale:log]", 0.7071067811865476, 0.1, 18, 0.001);
-      slope = hslider("b6_slope[plate:Band_6]", 1, 0, 5, 1);
+      slope = hslider("b6_slope[plate:Band_6]", 1, 0, 1, 1);
       stereo = hslider("b6_stereo[plate:Band_6]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 band7(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b7_on[plate:Band_7]", 0, 0, 1, 1);
@@ -342,15 +346,18 @@ band7(left, right) = (left + dm + ds, right + dm - ds) with {
       freq = hslider("b7_freq[plate:Band_7][unit:Hz][scale:log]", 1000, 10, 22000, 0.01);
       gain = hslider("b7_gain[plate:Band_7][unit:dB]", 0, -24, 24, 0.01);
       q = hslider("b7_q[plate:Band_7][scale:log]", 0.7071067811865476, 0.1, 18, 0.001);
-      slope = hslider("b7_slope[plate:Band_7]", 1, 0, 5, 1);
+      slope = hslider("b7_slope[plate:Band_7]", 1, 0, 1, 1);
       stereo = hslider("b7_stereo[plate:Band_7]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade1(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 band8(left, right) = (left + dm + ds, right + dm - ds) with {
       on = hslider("b8_on[plate:Band_8]", 0, 0, 1, 1);
@@ -362,11 +369,14 @@ band8(left, right) = (left + dm + ds, right + dm - ds) with {
       stereo = hslider("b8_stereo[plate:Band_8]", 0, 0, 2, 1);
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade4(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade4(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };
 output = hslider("output[unit:dB][plate:Output]", 0, -24, 24, 0.01);
 bypass = hslider("bypass[plate:Output]", 0, 0, 1, 1);

@@ -1,4 +1,4 @@
-import { faustDesign } from "../src/equations.mjs";
+import { maxSlope, faustDesign } from "../src/equations.mjs";
 
 export function source() {
   const bands = Array.from({ length: 8 }, (_, i) => {
@@ -10,15 +10,18 @@ export function source() {
       ${slider("freq", 1000, 10, 22000, 0.01, "[unit:Hz][scale:log]")}
       ${slider("gain", 0, -24, 24, 0.01, "[unit:dB]")}
       ${slider("q", 0.7071067811865476, 0.1, 18, 0.001, "[scale:log]")}
-      ${slider("slope", 1, 0, 5, 1)}
+      ${slider("slope", 1, 0, maxSlope(id), 1)}
       ${slider("stereo", 0, 0, 2, 1)}
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
-      enabled = smooth20(on);
+      request = type + 8*slope;
+      token = request : transition : (_,!);
+      gate = request : transition : (!,_);
+      enabled = smooth20(on) * gate;
       midOn = smooth20(stereo != 2);
       sideOn = smooth20(stereo != 1);
-      dm = middle : cascade(type, slope, freq, q, gain) : *(enabled * midOn);
-      ds = side : cascade(type, slope, freq, q, gain) : *(enabled * sideOn);
+      dm = middle : cascade${id === 1 || id === 8 ? 4 : 1}(type, slope, token==request, freq, q, gain) : *(enabled * midOn);
+      ds = side : cascade${id === 1 || id === 8 ? 4 : 1}(type, slope, token==request, freq, q, gain) : *(enabled * sideOn);
     };`;
   }).join("\n");
   return `// Pro EQ: original host-independent DSP. Matched equations adapted from Signalsmith (MIT).
@@ -48,32 +51,18 @@ pickcoef(type,f,q,db,i) = (c0,c1,c2,c3,c4,c5):ba.selectn(6,type) with {
   c4 = (f,q,db):design4:ba.selectn(5,i);
   c5 = (f,q,db):design5:ba.selectn(5,i);
 };
-// Two state banks alternate. A new discrete request waits for a running fade to finish,
-// then changes only the inaudible bank; requests during a fade coalesce to the latest.
-fade(req) = (step ~ (_,_,_,_)) : (_,_,_,!) with {
-  step(a,b,w,d) = na,nb,nw,nd with {
-    ready = abs(w-d)<0.00001;
-    current = select2(d>0.5,a,b);
-    change = ready & (req!=current);
-    nd = select2(first,select2(change,d,1-d),0);
-    na = select2(first,select2(change & (d>0.5),a,req),req);
-    nb = select2(first,select2(change & (d<0.5),b,req),req);
-    moved = min(1,max(0,w+select2(nd>w,-1/(0.02*ma.SR),1/(0.02*ma.SR))));
-    nw = select2(first,select2(nd==w,moved,w),0);
+// Fade the additive band to neutral, switch only at zero, then fade back.
+// Requests arriving during the dip coalesce to the latest token.
+transition(req) = (step ~ (_, _)) with {
+  step(t,w) = nt,nw with {
+    nt = select2(first | (w<=0),t,req);
+    target = req==nt;
+    nw = select2(first,min(1,max(0,w+select2(target,-1,1)/(0.01*ma.SR))),1);
   };
 };
-hold(update,x) = loop ~ _ with { loop(y) = select2(update|first,y,x); };
-section(type,slope,f,q,db,k,token,x) = x + da + dbank with {
-  request = type+8*slope;
-  ta = request : fade : (_,!,!);
-  tb = request : fade : (!,_,!);
-  weight = request : fade : (!,!,_);
-  coeff(i) = stagecoef(type,slope,f,q,db,k,i);
-  ca(i) = hold(request==ta,coeff(i));
-  cb(i) = hold(request==tb,coeff(i));
-  bankActive(t) = select2(((int(t)%8)==3)|((int(t)%8)==4),k==0,k<int((order(int(t)/8)+1)/2));
-  da = enable(x : bank(ca(0),ca(1),ca(2),ca(3),ca(4)),(1-weight)*bankActive(ta));
-  dbank = enable(x : bank(cb(0),cb(1),cb(2),cb(3),cb(4)),weight*bankActive(tb));
+section(type,slope,update,f,q,db,k,x) = x + delta with {
+  coeff(i) = stagecoef(type,slope,f,q,db,k,i) : ba.sAndH(update | first);
+  delta = x : bank(coeff(0),coeff(1),coeff(2),coeff(3),coeff(4));
 };
 bank(cg,cr,cl,cb,ch,x) = delta with {
   g = smooth10(cg); r = smooth10(cr);
@@ -90,7 +79,7 @@ stagecoef(type,slope,f,q,db,k,i) = select2(i<2,residual,shape) with {
   active = select2(cut,k==0,k < int((n+1)/2));
   single = cut & odd & (k==0);
   j = k-odd;
-  butterq = 1/(2*cos(ma.PI*(2*max(0,j)+1)/(2*max(2,n))));
+  butterq = 1/(2*cos(ma.PI*(2*min(max(0,j),max(0,int(n/2)-1))+1)/(2*max(2,n))));
   stageq = select2(cut,q,butterq*q/0.7071067811865476);
   raw = pickcoef(type,f,stageq,db,i);
   singlecoef = (tan(ma.PI*min(0.49*ma.SR,f)/ma.SR),1,select2(type==4,1,0),1,select2(type==4,0,1)):ba.selectn(5,i);
@@ -100,8 +89,8 @@ stagecoef(type,slope,f,q,db,k,i) = select2(i<2,residual,shape) with {
   unit = (1,2*r,1):ba.selectn(3,max(0,i-2));
   residual = select2(neutral,shape-unit,0);
 };
-cascade(type,slope,f,q,db,x) = result-x with { result = x : seq(k,4,stage(type,slope,f,q,db,k)); };
-stage(type,slope,f,q,db,k,x) = section(type,slope,f,q,db,k,0,x);
+cascade4(type,slope,update,f,q,db,x) = result-x with { result = x : seq(k,4,section(type,slope,update,f,q,db,k)); };
+cascade1(type,slope,update,f,q,db,x) = (x : section(type,slope,update,f,q,db,0))-x;
 ${bands}
 output = hslider("output[unit:dB][plate:Output]", 0, -24, 24, 0.01);
 bypass = hslider("bypass[plate:Output]", 0, 0, 1, 1);

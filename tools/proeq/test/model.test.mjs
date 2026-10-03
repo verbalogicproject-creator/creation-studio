@@ -30,3 +30,15 @@ test("level matching ignores silence, bounds compensation, WAV is stereo IEEE fl
   const wav = encodeWav(new Float32Array([1, -1]), new Float32Array([.5, -.5]), 48000), view = new DataView(wav);
   assert.equal(wav.byteLength, 60); assert.equal(view.getUint16(20, true), 3); assert.equal(view.getFloat32(48, true), .5);
 });
+
+test("only end slots retain steep cuts; legacy presets clamp consistently", () => {
+  const state = defaults();
+  state.bands.forEach(b => { b.type = 3; b.slope = 5; });
+  const normalized = validateState(state);
+  for (const b of normalized.bands) {
+    const outer = b.id === 1 || b.id === 8;
+    assert.equal(b.slope, outer ? 5 : 1);
+    assert.equal(parameters(state)[`b${b.id}_slope`], b.slope);
+    assert.equal(sectionPlan(state.bands[b.id - 1]).length, outer ? 4 : 1);
+  }
+});

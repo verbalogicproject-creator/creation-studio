@@ -1,3 +1,4 @@
+import { maxSlope } from "./equations.mjs";
 import { History, defaults, TYPES, SLOPES, MODES, addBand, clamp, freqAt, xAt, gainAt, yAt, pinchQ, validateState } from "./model.mjs";
 import { response, bandResponse } from "./response.mjs";
 import { AudioHost } from "./audio.mjs";
@@ -47,6 +48,7 @@ function download(data, name, type) {
 }
 function renderControls() {
   const b = band(), state = history.state;
+  for (const option of $("slope").options) { option.hidden = Number(option.value) > maxSlope(b?.id); option.disabled = option.hidden; }
   $("band-count").textContent = `${state.bands.filter(b => b.used).length} / 8 bands`;
   $("graph-empty").style.display = state.bands.some(b => b.used) ? "none" : "flex";
   $("undo").disabled = !history.undoStack.length; $("redo").disabled = !history.redoStack.length;

@@ -1,3 +1,4 @@
+export const maxSlope = id => id === 1 || id === 8 ? 5 : 1;
 // Filter equations shared by the generated Faust source and the generated JS response model.
 // Matched designs adapted from Signalsmith Audio's MIT-licensed filters.h. See THIRD_PARTY.md.
 // Expressions intentionally use the same operations in both generated languages.

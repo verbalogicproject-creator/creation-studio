@@ -10,7 +10,8 @@
     "benchmark": "node scripts/benchmark.mjs",
     "compat": "node --import tsx scripts/compat.mjs",
     "audition": "node --import tsx scripts/audition.mjs",
-    "licence-audit": "node scripts/licence-audit.mjs"
+    "licence-audit": "node scripts/licence-audit.mjs",
+    "check-stage1": "node scripts/check-stage1.mjs"
   },
   "devDependencies": {
     "@grame/faustwasm": "0.18.5",
