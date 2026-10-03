@@ -32,7 +32,7 @@ The current plan is `docs/synth/plans/how-it-all-fits-2026-10-02.md` (approved b
 
 ## Unverified right now
 
-Pro EQ Stage 3 checkpoint: FX owner/insert operations and the React editor are implemented. Typecheck and web build pass; 28 editor/owner/shell tests and 63 FX-sheet/bay/wiring/response regression tests pass. Chrome at 412 × 900 passed insertion, band drag, one-step undo, frequency marking and page overflow checks. Spectrum is final master output only (the host has no pre tap). Stage 4 XY wiring and export sweep verification are next; three-instance headroom is still unqualified.
+Pro EQ Stages 3–4 checkpoint: FX owner/insert operations, the React editor and atomic XY-band recipe are implemented. Typecheck and web build pass; 28 editor/owner/shell tests, 63 FX-sheet/bay/wiring/response regression tests and 9 XY/host/export tests pass. Chrome at 412 × 900 passed insertion, band drag, one-step undo, frequency marking and page overflow checks. Spectrum is final master output only (the host has no pre tap). Handles show saved base values until B21. Full suite is running; final live XY/three-instance qualification and listening export remain.
 
 The page's switch to engine controls; a modulation block heard from the page; export on a real song; Acid against the user's TD-3 (recordings after the move); the user's report that a cable made "no change in sound" (not reproduced, LABS §53).
 

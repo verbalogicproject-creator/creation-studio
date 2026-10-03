@@ -12,6 +12,7 @@ import { createBandGesture } from "../proeq/gesture.ts";
 import { freqAt as frequencyAt, xAt as positionAt, yAt, type Point } from "../proeq/geometry.ts";
 import { addBand, bandParams, clamp, fromParams, maxSlope, MODES, SLOPES, TYPES, type Band } from "../proeq/model.ts";
 import { response } from "../proeq/response.ts";
+import { connectXyToBand } from "../proeq/xy.ts";
 import { FxKnob } from "./FxControls.tsx";
 import { Wire } from "./Wire.tsx";
 import "../proeq/proeq.css";
@@ -41,6 +42,7 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
   const [entry, setEntry] = useState<"freq" | "gain" | "q" | null>(null);
   const [spectrum, setSpectrum] = useState<{ data: Float32Array; sampleRate: number } | undefined>();
   const [fine, setFine] = useState(false);
+  const [connectionMessage, setConnectionMessage] = useState("");
   const svg = useRef<SVGSVGElement>(null);
   const shown = draft ? { ...saved, bands: saved.bands.map((b) => b.id === draft.id ? draft : b) } : saved;
   const band = shown.bands.find((b) => b.id === selected)!;
@@ -132,6 +134,7 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
       </g>)}
     </svg>
     <p className="cs-proeq__hint">{wiring ? "Tap a band, then Freq, Gain or Q to mark its socket." : "Drag frequency / gain · second finger: fine + pinch Q"}</p>
+    <p className="cs-proeq__hint">Handles show saved base values; cables can move the sound independently.</p>
     <p className="cs-proeq__hint" data-ctl={`${ctl}.spectrum.label`}>{owner.kind === "master" ? "Master output spectrum · after the complete master chain" : "Spectrum available on Master only"}</p>
     <div className="cs-proeq__bands">
       {saved.bands.filter((b) => b.used).map((b) => <button type="button" key={b.id} className={`cs-proeq__chip${selected === b.id ? " is-selected" : ""}${b.on ? "" : " is-off"}`} aria-pressed={selected === b.id} data-ctl={`${ctl}.band.${b.id}`} onClick={() => setSelected(b.id)} style={{ color: COLORS[b.id - 1] }}>{b.id}<span>{MODES[b.stereo]}</span></button>)}
@@ -142,6 +145,13 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
     </div>
     {band.used && <div className="cs-proeq__inspector" data-ctl={`${ctl}.inspector`}>
       <strong style={{ color: COLORS[selected - 1] }}>Band {selected}</strong>
+      <Key ctl={`${ctl}.band.${selected}.xy`} label="Connect XY to band" onClick={() => {
+        const s = synthStore.getState();
+        const result = connectXyToBand(s.song, ownerId, node, selected);
+        if ("problem" in result) setConnectionMessage(result.problem);
+        else if (s.edit(`Connect XY to Pro EQ band ${selected}`, result.commands)) setConnectionMessage("XY added in Macros · X frequency, Y gain");
+      }} />
+      {connectionMessage && <p className="cs-proeq__hint" role="status">{connectionMessage}</p>}
       {wiring && <div className="cs-proeq__sockets">{(["freq", "gain", "q"] as const).map((field) => <Wire key={field} target={target(`b${selected}_${field}`)}><button className="cs-proeq__socket cs-key" type="button" data-ctl={`${ctl}.band.${selected}.wire.${field}`}>{field === "freq" ? "Freq" : field === "gain" ? "Gain" : "Q"}</button></Wire>)}</div>}
       <div className="cs-proeq__knobs">{["on", "freq", "gain", "q"].map((field) => {
         const model = control(`b${selected}_${field}`, field === "freq" ? "Freq" : field === "gain" ? "Gain" : field === "q" ? "Q" : "On");
