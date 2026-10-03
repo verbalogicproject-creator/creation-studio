@@ -1,0 +1,6 @@
+.cs-hqfx { min-width: 0; max-width: 100%; }
+.cs-hqfx .cs-mx__sel { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.cs-hqfx .cs-mx__key { max-width: 100%; overflow-wrap: anywhere; }
+.cs-hqfx .cs-fx__row { flex-wrap: wrap; gap: 6px; }
+.cs-hqfx .cs-fx__sec { min-width: 0; }
+.cs-hqfx > ol { margin: 8px 0; }
