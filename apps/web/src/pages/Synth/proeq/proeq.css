@@ -1,0 +1,38 @@
+.cs-proeq { min-width: 0; padding: 12px; border: 1px solid #444650; border-radius: 8px; background: #202127; }
+.cs-proeq__legend, .cs-proeq__footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cs-proeq__legend { margin-bottom: 10px; }
+.cs-proeq__legend span { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #bbb; }
+.cs-proeq__mid, .cs-proeq__side { display: inline-block; width: 18px; border-top: 2px solid #edcf88; }
+.cs-proeq__side { border-color: #80c9cf; border-top-style: dashed; }
+.cs-proeq__graph { display: block; width: 100%; overflow: hidden; border-radius: 5px; touch-action: none; user-select: none; }
+.cs-proeq__bg { fill: #13151a; }
+.cs-proeq__grid { stroke: #30323b; stroke-width: .6; }
+.cs-proeq__grid.is-zero { stroke: #656773; }
+.cs-proeq__label { fill: #858895; font-size: 9px; pointer-events: none; }
+.cs-proeq__curve { fill: none; stroke: #edcf88; stroke-width: 2; pointer-events: none; }
+.cs-proeq__curve.is-side { stroke: #80c9cf; stroke-width: 1.5; stroke-dasharray: 5 3; }
+.cs-proeq__spectrum { fill: #729aac; opacity: .19; pointer-events: none; }
+.cs-proeq__hit { fill: transparent; }
+.cs-proeq__dot { fill: #24252c; stroke: currentColor; stroke-width: 2; }
+.cs-proeq__handle.is-selected .cs-proeq__dot { fill: currentColor; }
+.cs-proeq__handle.is-off { opacity: .5; }
+.cs-proeq__handle-socket { fill: #17181b; stroke: #d6c3ff; stroke-width: 1.5; pointer-events: none; }
+.cs-proeq__handle-socket.is-marked { fill: #d6c3ff; }
+.cs-proeq__handle:focus { outline: none; }
+.cs-proeq__handle:focus .cs-proeq__dot { stroke-width: 4; }
+.cs-proeq__number { fill: currentColor; font-size: 11px; font-weight: bold; pointer-events: none; }
+.cs-proeq__handle.is-selected .cs-proeq__number { fill: #17181b; }
+.cs-proeq__hint { font-size: 11px; line-height: 1.5; color: #a2a4af; margin: 6px 0; }
+.cs-proeq__bands { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.cs-proeq__chip { min-height: 44px; min-width: 44px; display: flex; align-items: center; gap: 6px; border: 1px solid #5b5e6c; border-radius: 5px; background: #282a33; padding: 6px 9px; font-weight: bold; }
+.cs-proeq__chip span { font-size: 10px; font-weight: normal; }
+.cs-proeq__chip.is-selected { border-color: currentColor; background: #393b45; }
+.cs-proeq__chip.is-off { opacity: .55; }
+.cs-proeq__inspector { border-top: 1px solid #40424c; padding-top: 10px; }
+.cs-proeq__knobs { display: flex; align-items: center; justify-content: space-around; gap: 8px; margin: 10px 0; }
+.cs-proeq__choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.cs-proeq__choices label { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 85px; font-size: 11px; color: #bcbfca; }
+.cs-proeq__choices select { min-height: 44px; max-width: 100%; border: 1px solid #626473; background: #2c2e38; color: #eee; padding: 6px; border-radius: 4px; }
+.cs-proeq__footer { margin-top: 12px; border-top: 1px solid #40424c; padding-top: 10px; }
+.cs-proeq__sockets { display: flex; gap: 8px; margin-top: 8px; }
+.cs-proeq__socket { min-height: 44px; min-width: 70px; background: #303440; border: 1px solid #8b91a7; color: #eee; border-radius: 5px; padding: 8px 18px; }
