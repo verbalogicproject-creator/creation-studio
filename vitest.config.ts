@@ -10,6 +10,7 @@ export default defineConfig({
     pool: "forks",
     fileParallelism: false,
     // Agent worktrees live under .claude/worktrees; never run their copies of the tests.
-    exclude: ["**/node_modules/**", "**/.claude/**", "**/dist/**"],
+    // The standalone Pro EQ uses node:test; run it with npm test --prefix tools/proeq.
+    exclude: ["**/node_modules/**", "**/.claude/**", "**/dist/**", "tools/proeq/test/**"],
   },
 });

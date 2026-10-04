@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// The view navigation at 360 and 412 px: the seven views scroll inside the nav when they do not fit, Sing stays outside the scroller, every key keeps 44 px.
+// Portrait views scroll inside the nav; Sing and Wire stay pinned, every key keeps 44 px.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
@@ -14,24 +14,26 @@ const rule = (selector: string) => {
   const at = flat.indexOf(`${selector}{`);
   return at < 0 ? "" : flat.slice(at, flat.indexOf("}", at));
 };
-const TOUCH = 44, SING = 62, SING_GAP = 4, NAV_PAD = 8;
-/** Does the row of views fit beside Sing in a viewport this wide, without scrolling? */
-const fits = (width: number) => VIEWS.length * TOUCH <= width - NAV_PAD - SING - SING_GAP;
+const TOUCH = 44, PINNED = 62, PINNED_GAP = 4, NAV_PAD = 8;
+/** Does the row fit beside both pinned keys without scrolling? */
+const fits = (width: number) => VIEWS.length * TOUCH <= width - NAV_PAD - 2 * (PINNED + PINNED_GAP);
 
 describe("the view navigation", () => {
   const m = renderToStaticMarkup(<ViewNav view="mod" onView={() => undefined} onSing={() => undefined} />);
-  it("has the seven views inside one scroller and Sing outside it, so Sing is never scrolled away", () => {
+  it("has all views inside one scroller and Sing and Wire outside it", () => {
     const views = m.slice(m.indexOf('data-ctl="nav.views"'), m.indexOf('data-ctl="nav.sing"'));
     for (const v of VIEWS) expect(views).toContain(`data-ctl="nav.${v.id}"`);
     expect(views).not.toContain("nav.sing");
     expect(m.indexOf('data-ctl="nav.sing"')).toBeGreaterThan(m.indexOf('data-ctl="nav.views"'));
+    expect(m.indexOf('data-ctl="wire.toggle"')).toBeGreaterThan(m.indexOf('data-ctl="nav.sing"'));
     expect(m.match(/data-ctl="nav\.[a-z]+"/g)).toHaveLength(VIEWS.length + 2);
     expect(m).toContain('aria-current="page"');
     expect(m).toContain('aria-label="Sing an idea"');
   });
-  it("at 360 px the views do not fit and scroll inside the nav; at 412 px they fit", () => {
+  it("scrolls views at 360 and 412 px without reducing touch targets; all fit at 500 px", () => {
     expect(fits(360)).toBe(false);
-    expect(fits(412)).toBe(true);
+    expect(fits(412)).toBe(false);
+    expect(fits(500)).toBe(true);
     const scroller = rule(".cs-nav__views");
     expect(scroller).toMatch(/overflow-x:auto/);
     expect(scroller).toMatch(/min-width:0/); // so the nav cannot widen the page

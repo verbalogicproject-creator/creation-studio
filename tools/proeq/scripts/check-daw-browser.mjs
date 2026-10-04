@@ -1,0 +1,71 @@
+// Run only against a disposable server: STUDIO_DATA=/tmp/... STUDIO_DAILY_USD=0 STUDIO_DEV_BRIDGE=1 npm start.
+// PROEQ_DISPOSABLE=1 node tools/proeq/scripts/check-daw-browser.mjs
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+if (process.env.PROEQ_DISPOSABLE !== '1') throw Error('Use a disposable studio server, then set PROEQ_DISPOSABLE=1.');
+const require = createRequire(process.env.PROEQ_PLAYWRIGHT_PACKAGE ?? '/root/pw/package.json');
+const { chromium } = require('playwright-core');
+const out = new URL('../artifacts/daw-browser/', import.meta.url); await mkdir(out, { recursive: true });
+const base = 'http://127.0.0.1:5174';
+const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 412, height: 900 }, isMobile: true, hasTouch: true });
+const errors = []; page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => { if (m.type() === 'error' && !/Wake Lock/.test(m.text())) errors.push(m.text()); });
+const ctl = id => page.locator(`[data-ctl="${id}"]`);
+const cmd = async (verb, args = {}) => {
+  const r = await fetch(`${base}/api/dev/bridge/command`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ verb, args }) });
+  const v = await r.json(); assert.equal(r.status, 200, JSON.stringify(v));
+  assert.equal(v.ok, true, JSON.stringify(v)); return v.result;
+};
+try {
+  await page.goto(`${base}/#synth`, { waitUntil: 'networkidle' });
+  await ctl('start.audio').tap(); await ctl('view.rack').waitFor({ timeout: 60000 });
+  await ctl('header.dev').tap(); await ctl('dev.agent').tap(); await page.waitForTimeout(1000); await ctl('dev.close').tap();
+  await ctl('nav.fx').tap(); await ctl('view.fx').waitFor();
+  await ctl('hqfx.owner.bass').tap(); await ctl('hqfx.add.proeq').tap();
+  await ctl('hqfx.bass.proeq.addband').tap();
+  const handle = page.locator('[data-band="1"]'); await handle.scrollIntoViewIfNeeded();
+  const before = await handle.getAttribute('aria-label'), box = await handle.boundingBox();
+  const stateBefore = await cmd('song.get');
+  await page.mouse.move(box.x + box.width/2, box.y + box.height/2); await page.mouse.down();
+  await page.mouse.move(box.x + box.width/2 + 35, box.y + box.height/2 - 20, { steps: 8 }); await page.mouse.up();
+  assert.notEqual(await handle.getAttribute('aria-label'), before);
+  assert.equal((await cmd('song.get')).undoDepth, stateBefore.undoDepth + 1);
+  await ctl('header.undo').tap(); assert.equal(await handle.getAttribute('aria-label'), before);
+  await ctl('wire.toggle').tap(); await handle.tap(); await ctl('hqfx.bass.proeq.band.1.wire.freq').tap();
+  assert.equal(await page.locator('.cs-proeq__handle-socket.is-marked').count(), 1);
+  await ctl('wire.toggle').tap();
+  await ctl('hqfx.bass.proeq.band.1.xy').tap();
+  const linked = await cmd('song.get'), pad = linked.song.surface.controls.find(c => c.type === 'xy');
+  assert.ok(pad); assert.equal(linked.song.connections.filter(c => c.source.kind === 'control' && c.source.ref === pad.id).length, 2);
+  await ctl('header.undo').tap(); assert.equal((await cmd('song.get')).song.surface.controls.some(c => c.id === pad.id), false);
+  await ctl('header.redo').tap();
+  for (const owner of ['kick', 'master']) { await ctl(`hqfx.owner.${owner}`).tap(); await ctl('hqfx.add.proeq').tap(); await ctl(`hqfx.${owner}.proeq.addband`).tap(); }
+  await page.waitForTimeout(2000);
+  const beforePlay = await cmd('engine.stats');
+  assert.ok(beforePlay.bufferedMs >= beforePlay.floorMs, 'Wait for the edited graph to refill before Play');
+  await cmd('transport.play'); await page.waitForTimeout(2000);
+  const startup = await cmd('engine.stats');
+  await page.waitForTimeout(20000);
+  const neutral = await cmd('engine.observe', { ms: 1500 }); assert.equal(neutral.verdict, 'sounding');
+  await ctl('nav.mod').tap();
+  const xy = ctl(`surface.${pad.id}.xy`); await xy.scrollIntoViewIfNeeded();
+  const rect = await xy.boundingBox();
+  await page.mouse.move(rect.x + rect.width*.3, rect.y + rect.height*.5); await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width*.35, rect.y + rect.height*.05, { steps: 8 }); await page.mouse.up();
+  const moved = (await cmd('song.get')).song.surface.controls.find(c => c.id === pad.id);
+  assert.ok(moved.value2 > .8);
+  const sounding = await cmd('engine.observe', { ms: 1500 }); assert.equal(sounding.verdict, 'sounding');
+  assert.ok(Math.abs(sounding.rmsDb - neutral.rmsDb) > .05, 'XY must change live audio');
+  const stats = await cmd('engine.stats');
+  const result = { passed: false, viewport: [412,900], instances: 3, beforePlay, startup, neutral, sounding, stats, errors };
+  await writeFile(new URL('result.json', out), JSON.stringify(result, null, 2));
+  assert.equal(stats.underruns, 0, JSON.stringify(stats));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.screenshot({ path: new URL('412px.png', out).pathname });
+  assert.deepEqual(errors, []);
+  result.passed = true;
+  await writeFile(new URL('result.json', out), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
+  await cmd('transport.stop');
+} finally { await browser.close(); }

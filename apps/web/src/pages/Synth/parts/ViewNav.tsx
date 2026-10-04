@@ -19,8 +19,8 @@ export const VIEWS: readonly { id: "rack" | "playlist" | "mixer" | "roll" | "dru
 export type ViewId = (typeof VIEWS)[number]["id"];
 
 /**
- * On a 360 px phone eight entries of 44 px do not fit beside a 62 px Sing key, so the seven views scroll sideways INSIDE the nav (the nav itself never
- * makes the page scroll) with a shadow at the edge that still has more behind it, the current view is scrolled into sight, and Sing stays pinned
+ * On portrait phones the eight views scroll sideways INSIDE the nav beside the pinned Sing and Wire keys (the nav itself never
+ * makes the page scroll) with a shadow at the edge that still has more behind it, and the current view is scrolled into sight.
  * outside the scroller, always visible. Every key stays 44 px or more. In the landscape rail and on a desktop the views lay out as before.
  */
 export function ViewNav({ view, onView, onSing }: { view: ViewId; onView: (id: ViewId) => void; onSing: () => void }) {

@@ -1,6 +1,6 @@
 # Pro EQ
 
-An independently built browser EQ and local audition player for Creation Studio. It does not modify or install into the DAW. This is a browser plugin artifact, not a native VST3 binary.
+An independently built browser EQ and local audition player for Creation Studio, also integrated as the DAW's Pro EQ module. The standalone build stays separate; the DAW generator shares its equations. Native VST3 packaging is deferred.
 
 Requires Node 22, npm 10+, and a browser supporting AudioWorklet and WebAssembly. Install and build from this directory:
 
@@ -52,3 +52,23 @@ PROEQ_PLAYWRIGHT_PATH=/root/pw/node_modules/playwright-core/index.mjs node scrip
 `audition` also needs the adjacent DAW checkout. It renders 24 original two-second sweep/cut examples into `artifacts/auditions/` through EngineCore: all six shapes on pink noise and a synthetic mix, plus every low/high-pass slope. The engine golden is kept in this project's `test/goldens.json`; update only deliberately with `UPDATE_GOLDENS=1 npm run compat` after reviewing the audio change.
 
 See [research.md](research.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [completion-report.md](completion-report.md) for evidence, attribution, performance, and limits. Public distribution licence remains the owner's decision.
+
+## DAW verification
+
+The integrated module uses the same equation source. Run the focused contracts with
+`flock /root/projects/.heavy.lock npm test -- packages/synth/test/proeq.test.ts apps/web/src/pages/Synth/proeq/xy.test.ts`.
+For the complete per-change gate, run `node tools/proeq/scripts/check-daw.mjs`
+from the repository root. It runs DSP/DAW contracts, typecheck, build and audit
+sequentially under separate locks, stops at the first failure and records a report.
+Add `--full` at a delivery checkpoint. Do not wrap the harness in another flock.
+Render a repeatable starter-song sweep with
+`flock /root/projects/.heavy.lock node --import tsx tools/proeq/scripts/daw-audition.ts`.
+Its WAV and song JSON go to ignored `tools/proeq/artifacts/daw-audition/`.
+
+For the live check, finish builds/tests and stop other studio servers first. Start
+`STUDIO_DATA=/tmp/proeq-browser-fresh STUDIO_DAILY_USD=0 STUDIO_DEV_BRIDGE=1 npm start`,
+then run `PROEQ_DISPOSABLE=1 node tools/proeq/scripts/check-daw-browser.mjs`.
+It uses Playwright from `/root/pw` (override `PROEQ_PLAYWRIGHT_PACKAGE` to another
+installed package.json), checks 412 px gestures/undo/wiring/XY audio and three EQs,
+and writes ignored screenshots/results. Use a fresh disposable data directory:
+the check intentionally edits its starter song. Run Chrome only when workers are idle.
