@@ -1,6 +1,6 @@
 # Handoff: the current state of the Synth tab (read this second, after CLAUDE.md / AGENTS.md)
 
-*Updated 2026-10-04 (Pro EQ integration delivery). Update this file whenever a phase lands; it is the one place that says where things stand.*
+*Updated 2026-10-05 (agenda after compaction; Pro EQ integrated). Update this file whenever a phase lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
@@ -21,6 +21,15 @@ The current plan is `docs/synth/plans/how-it-all-fits-2026-10-02.md` (approved b
 **Next, in order:** (1) finish B21, the page's handover to engine-owned controls; (3) phase 6 page part (a record key in the Macros tab → `recordedRide` → shape + automation pattern + block + cable to the control, one envelope); (4) an export button; (5) phase 7; (6) phase 8.
 
 **The handover rule (phase 3):** `transport.setEngineControls(true)` makes the engine apply control and macro cables. In the same change the page must push only each knob's own base value through slots (never the cabled result from `paramValue`) and send controls and macros with `transport.setControl` / `setMacro`; otherwise a cable applies twice. Offline render and export already have it on.
+
+## Next session agenda (2026-10-05, after compaction)
+
+1. **Codex starts** on this phone with `docs/synth/briefs/codex-implementation.md` (B21 → Pro Filter → export button), branch `codex/b21`. Claude reviews and merges its pushed branches.
+2. **Crystallise the Pro Filter** with the user (brief: `docs/synth/briefs/codex-b21-filter-export.md` §2: types LP/HP/BP/notch/peak, 12/24 dB, reso to self-oscillation, drive, stereo spread, mix/level, no internal LFO, XY recipe cutoff/reso). Open: a ladder or other characters, 36/48 dB, formant/comb modes, what psytrance sweeps need. Update the brief before Codex reaches step 2.
+3. **Crystallise the FM synth** (brief: `docs/synth/briefs/sonnet-sounds-fm.md` §2: two operators + feedback, index envelope, 6 voices). Open: stay two-operator or build ready for four operators/wavetables on the PC, which Sounds, the Wob growl link. Sonnet's second device: not the old repaired phone until its data is rescued; possibly the PC from Wednesday.
+4. Still open from earlier: Pro EQ steep slopes only on bands 1 and 8 (CPU) or on all bands; the user's ear check of `Download/proeq-daw-sweep.wav`.
+
+**Also today:** the old phone is repaired and charging; when charged, run `docs/handoff/rescue-prompt.md` on it (inventory, push code, irreplaceable data to the 128 GB stick, encrypted secrets, checksums), then this phone's backup. The PC (Ryzen, RTX 3060) arrives Wednesday 2026-10-07; the father's book (Dutch) arrives 2026-10-06: analyse the manuscript first (`~/projects/parents/book/feasibility-2026-10-04.md`).
 
 ## In progress
 
