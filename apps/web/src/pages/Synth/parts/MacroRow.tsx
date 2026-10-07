@@ -10,7 +10,7 @@ import { Knob } from "../controls/Knob.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
-import { driveLive } from "../live.ts";
+import { driveLive, touching } from "../live.ts";
 import { macroSource, macrosOf, macroValueCommand, renameMacroCommand, type MacroModel } from "../macros.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { CableSheet } from "./CableSheet.tsx";
@@ -33,7 +33,7 @@ export function MacroKnob({ channelId, macro, ctl, onLongPress }: { channelId: s
         const cmd = macroValueCommand(synthStore.getState().song, channelId, macro.id, v / 100);
         if (cmd !== undefined) synthStore.getState().edit(`${channelName(channelId)} ${macro.name}`, [cmd]);
       }}
-      onTouch={setTouched}
+      onTouch={touching([macroSource(channelId, macro.id)])}
     />
   );
 }

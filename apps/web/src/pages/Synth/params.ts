@@ -166,6 +166,9 @@ export function paramValue(song: Song, t: ParamTarget, ev: BayEval = bayOf(song)
   return base === undefined ? undefined : bayApplied(song, { kind: "instrument", channel: t.channel, param: t.param }, base, ev);
 }
 
+/** A target's OWN value: the knob's stored value (or the module's default) with no cable applied. This is what the page sends through a knob slot now that the engine applies the cables (audio.ts). */
+export const baseValue = (song: Song, t: ParamTarget): number | undefined => paramValue(song, t, { nodes: new Map(), driven: new Map() });
+
 /** Every target the Rack shows for a song: the engine binds a slot for each when audio starts. */
 export function rackTargets(song: Song): ParamTarget[] {
   const targets: ParamTarget[] = [];

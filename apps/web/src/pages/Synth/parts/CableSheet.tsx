@@ -22,7 +22,7 @@ import type { EntryPreset } from "../controls/NumberEntry.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { controlFor, taperOf, type ControlModel } from "../layouts.ts";
-import { driveLive } from "../live.ts";
+import { driveLive, touching } from "../live.ts";
 import { macroValueCommand, macrosOf } from "../macros.ts";
 import { loadModuleFacts, useModules, type ModuleParam } from "../modules.ts";
 import { synthStore, useSynth } from "../store.ts";
@@ -93,7 +93,7 @@ export function SourceKnob({ source, ctl }: { source: ConnectionSource; ctl: str
               : undefined;
         if (cmd !== undefined) synthStore.getState().edit(`${sourceName(song, source)} value`, [cmd]);
       }}
-      onTouch={setTouched}
+      onTouch={touching([source])}
     />
   );
 }
