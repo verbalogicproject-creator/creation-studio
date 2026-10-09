@@ -19,6 +19,7 @@ import { capOf, headNode, instrumentLabel } from "../params.ts";
 import { channelCap } from "../tracks.ts";
 import { useSynth } from "../store.ts";
 import { EnvelopeEditor, useInstrumentParams } from "./EnvelopeEditor.tsx";
+import { FmFlow } from "./FmFlow.tsx";
 import { MacroRow } from "./MacroRow.tsx";
 import { SampleBlock } from "./SampleBlock.tsx";
 import { SoundChip } from "./SoundSheet.tsx";
@@ -31,9 +32,9 @@ function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel
   const linkControl = link === undefined ? undefined : plate.controls.find((c) => c.param === link.param);
   const linked = link !== undefined && linkControl !== undefined && (params[link.param] ?? linkControl.native.default) >= 0.5;
   const controls = linked ? plate.controls.filter((c) => !link!.hides.includes(c.param)) : plate.controls;
-  const count = plate.envelope === undefined ? controls.length : 0;
+  const count = plate.envelope === undefined && plate.diagram === undefined ? controls.length : 0;
   return (
-    <section className={`cs-plate cs-pl${plate.envelope !== undefined || count >= 4 ? " cs-pl--wide" : ""}`} style={{ ["--n" as string]: count }} data-ctl={`panel.${channelId}.plate.${plate.id}`} aria-label={plate.title}>
+    <section className={`cs-plate cs-pl${plate.envelope !== undefined || plate.diagram !== undefined || count >= 4 ? " cs-pl--wide" : ""}`} style={{ ["--n" as string]: count }} data-ctl={`panel.${channelId}.plate.${plate.id}`} aria-label={plate.title}>
       <header className="cs-pl__head">
         <Tape size="s">{plate.title}</Tape>
         {plate.hint !== undefined && (
@@ -44,6 +45,8 @@ function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel
       </header>
       {plate.envelope !== undefined ? (
         <EnvelopeEditor channelId={channelId} model={plate.envelope} />
+      ) : plate.diagram === "fm" ? (
+        <FmFlow channelId={channelId} controls={plate.controls} cap={cap} />
       ) : (
         <div className="cs-pl__row">
           {controls.map((c) => (

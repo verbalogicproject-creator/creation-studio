@@ -61,6 +61,8 @@ export type PlateDef = {
   envelope?: EnvelopeStages;
   /** The plate collapses to one line while the switch `link.param` is on. */
   link?: PlateLink;
+  /** This plate is drawn as a diagram of its controls instead of a row (`fm`: the operator flow of the FM synth, parts/FmFlow.tsx). */
+  diagram?: "fm";
 };
 
 /**
@@ -418,26 +420,20 @@ export const FM_LAYOUT: LayoutMap = {
   ],
   plates: [
     {
-      id: "operators",
-      title: "Operators",
-      hint: "ratio 1/2 then whole numbers",
+      id: "flow",
+      title: "Flow",
+      hint: "M2 into M1 into C",
+      diagram: "fm",
       items: [
-        { param: "c_ratio", label: "C ratio", control: "stepper", choices: FM_RATIOS },
-        { param: "c_fine", label: "C fine" },
-        { param: "c_wave", label: "C wave", control: "steps", choices: FM_WAVES },
-        { param: "m1_ratio", label: "M1 ratio", control: "stepper", choices: FM_RATIOS },
-        { param: "m1_fine", label: "M1 fine" },
-        { param: "m1_wave", label: "M1 wave", control: "steps", choices: FM_WAVES },
-        { param: "m2_ratio", label: "M2 ratio", control: "stepper", choices: FM_RATIOS },
-        { param: "m2_fine", label: "M2 fine" },
-        { param: "m2_wave", label: "M2 wave", control: "steps", choices: FM_WAVES },
-      ],
-    },
-    {
-      id: "routing",
-      title: "Routing",
-      hint: "M2 to M1 up for a stack, M2 to C up for parallel",
-      items: [
+        { param: "c_ratio", label: "Ratio", control: "stepper", choices: FM_RATIOS },
+        { param: "c_fine", label: "Fine" },
+        { param: "c_wave", label: "Wave", control: "steps", choices: FM_WAVES },
+        { param: "m1_ratio", label: "Ratio", control: "stepper", choices: FM_RATIOS },
+        { param: "m1_fine", label: "Fine" },
+        { param: "m1_wave", label: "Wave", control: "steps", choices: FM_WAVES },
+        { param: "m2_ratio", label: "Ratio", control: "stepper", choices: FM_RATIOS },
+        { param: "m2_fine", label: "Fine" },
+        { param: "m2_wave", label: "Wave", control: "steps", choices: FM_WAVES },
         { param: "m1_index", label: "M1 to C" },
         { param: "m2_to_m1", label: "M2 to M1" },
         { param: "m2_to_c", label: "M2 to C" },
@@ -532,6 +528,7 @@ export type PlateModel = {
   controls: ControlModel[];
   envelope?: EnvelopeModel;
   link?: PlateLink;
+  diagram?: "fm";
 };
 
 export type PanelModel = { module: string; plates: PlateModel[]; /** True when the last plate is "More". */ hasMore: boolean; /** The Quick plate's controls (empty when the layout has none). */ quick: ControlModel[] };
@@ -599,7 +596,7 @@ export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = L
   const plates: PlateModel[] = [];
 
   for (const def of layout?.plates ?? []) {
-    const plate: PlateModel = { id: def.id, title: def.title, ...(def.hint === undefined ? {} : { hint: def.hint }), ...(def.link === undefined ? {} : { link: def.link }), controls: [] };
+    const plate: PlateModel = { id: def.id, title: def.title, ...(def.hint === undefined ? {} : { hint: def.hint }), ...(def.link === undefined ? {} : { link: def.link }), ...(def.diagram === undefined ? {} : { diagram: def.diagram }), controls: [] };
     if (def.envelope !== undefined) {
       const s = def.envelope;
       const attack = params.get(s.attack), decay = params.get(s.decay), sustain = params.get(s.sustain), release = params.get(s.release);
