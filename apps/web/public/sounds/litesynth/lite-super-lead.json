@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-super-lead",
+  "name": "Super lead",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.8,
+    "osc1_wave": 0,
+    "osc2_wave": 0,
+    "osc_mix": 0.5,
+    "osc2_detune": 22,
+    "filter_type": 0,
+    "cutoff": 6000,
+    "reso": 0.15,
+    "env_amount": 1500,
+    "env_link": 0,
+    "fenv_decay": 0.4,
+    "fenv_sustain": 0.5,
+    "sync": 0,
+    "attack": 0.01,
+    "decay": 0.3,
+    "sustain": 0.85,
+    "release": 0.25,
+    "level": -6.6
+  },
+  "tags": [
+    "lead",
+    "saw",
+    "wide",
+    "detuned"
+  ],
+  "description": "Two saws detuned wide and spread across the stereo field: a big open lead.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

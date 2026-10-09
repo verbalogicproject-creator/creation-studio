@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-hollow-lead",
+  "name": "Hollow lead",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.3,
+    "osc1_wave": 1,
+    "osc2_wave": 1,
+    "osc_mix": 0.5,
+    "osc2_detune": 4,
+    "pulse_width": 0.5,
+    "sub": 0.2,
+    "filter_type": 0,
+    "cutoff": 2200,
+    "reso": 0.2,
+    "env_amount": 800,
+    "env_link": 0,
+    "fenv_decay": 0.25,
+    "fenv_sustain": 0.5,
+    "sync": 0,
+    "attack": 0.008,
+    "decay": 0.2,
+    "sustain": 0.85,
+    "release": 0.15,
+    "level": -8.5
+  },
+  "tags": [
+    "lead",
+    "square",
+    "hollow"
+  ],
+  "description": "A hollow square lead, two pulses a few cents apart over a little sine sub.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

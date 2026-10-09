@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-psy-pluck",
+  "name": "Psy pluck",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.3,
+    "osc1_wave": 0,
+    "osc2_wave": 1,
+    "osc_mix": 0.5,
+    "osc2_detune": 6,
+    "pulse_width": 0.4,
+    "filter_type": 0,
+    "cutoff": 600,
+    "reso": 0.3,
+    "env_amount": 4000,
+    "env_link": 1,
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0,
+    "sync_decay": 0.25,
+    "sync_release": 0.1,
+    "sustain": 0,
+    "level": -4.7
+  },
+  "tags": [
+    "psy",
+    "pluck",
+    "tempo-locked"
+  ],
+  "description": "A short saw and pulse pluck that is gone inside one 1/16: for running 1/16 lines.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

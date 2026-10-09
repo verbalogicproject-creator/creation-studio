@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-reso-pluck",
+  "name": "Resonant pluck",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.3,
+    "osc1_wave": 0,
+    "osc2_wave": 0,
+    "osc_mix": 0.3,
+    "osc2_detune": 5,
+    "filter_type": 0,
+    "cutoff": 500,
+    "reso": 0.7,
+    "env_amount": 5000,
+    "env_link": 1,
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0,
+    "sync_decay": 0.35,
+    "sync_release": 0.15,
+    "sustain": 0,
+    "level": -3.6
+  },
+  "tags": [
+    "pluck",
+    "resonant",
+    "tempo-locked"
+  ],
+  "description": "A saw pluck with a high resonance that sweeps down fast: a squelchy short note.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}
