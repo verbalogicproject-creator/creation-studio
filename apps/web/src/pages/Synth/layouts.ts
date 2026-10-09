@@ -59,6 +59,8 @@ export type PlateDef = {
   items?: Item[];
   /** This plate is the envelope editor instead of a row of controls. */
   envelope?: EnvelopeStages;
+  /** This plate is ONE envelope editor with a tab key per envelope (the FM synth's amp, M1 and M2 depth): only the chosen one is drawn. */
+  tabs?: { label: string; envelope: EnvelopeStages }[];
   /** The plate collapses to one line while the switch `link.param` is on. */
   link?: PlateLink;
   /** This plate is drawn as a diagram of its controls instead of a row (`fm`: the operator flow of the FM synth, parts/FmFlow.tsx). */
@@ -440,9 +442,16 @@ export const FM_LAYOUT: LayoutMap = {
         { param: "feedback", label: "Feedback", percent: true },
       ],
     },
-    { id: "amp", title: "Amp envelope", envelope: { attack: "attack", decay: "decay", sustain: "sustain", release: "release" } },
-    { id: "m1env", title: "M1 envelope", hint: "the depth of M1", envelope: { attack: "m1_a", decay: "m1_d", sustain: "m1_s", release: "m1_r" } },
-    { id: "m2env", title: "M2 envelope", hint: "the depth of M2", envelope: { attack: "m2_a", decay: "m2_d", sustain: "m2_s", release: "m2_r" } },
+    {
+      id: "env",
+      title: "Envelopes",
+      hint: "amp, then the depth of M1 and of M2",
+      tabs: [
+        { label: "Amp", envelope: { attack: "attack", decay: "decay", sustain: "sustain", release: "release" } },
+        { label: "M1", envelope: { attack: "m1_a", decay: "m1_d", sustain: "m1_s", release: "m1_r" } },
+        { label: "M2", envelope: { attack: "m2_a", decay: "m2_d", sustain: "m2_s", release: "m2_r" } },
+      ],
+    },
     {
       id: "pitch",
       title: "Pitch",
@@ -527,6 +536,7 @@ export type PlateModel = {
   hint?: string;
   controls: ControlModel[];
   envelope?: EnvelopeModel;
+  tabs?: { label: string; envelope: EnvelopeModel }[];
   link?: PlateLink;
   diagram?: "fm";
 };
@@ -586,6 +596,33 @@ export const taperOf = (c: Pick<ControlModel, "taper" | "spec">): Taper => (c.ta
 /** The parameters the panel can offer at all: everything but the note-driven ones and buttons. */
 export const visibleParams = (facts: ModuleFacts): ModuleParam[] => facts.parameters.filter((p) => p.type !== "button" && p.type !== "meter" && p.hidden !== true && !NOTE_DRIVEN.includes(p.name) && !HOST_WRITTEN.includes(p.name));
 
+/** The envelope editor's model for one set of stage parameters, marking them placed; undefined when the module lacks an A, D, S or R (they then stay for "More"). */
+function envelopeModelOf(s: EnvelopeStages, params: Map<string, ModuleParam>, placed: Set<string>): EnvelopeModel | undefined {
+  const attack = params.get(s.attack), decay = params.get(s.decay), sustain = params.get(s.sustain), release = params.get(s.release);
+  const hold = s.hold === undefined ? undefined : params.get(s.hold);
+  if (attack === undefined || decay === undefined || sustain === undefined || release === undefined) return undefined;
+  const model: EnvelopeModel = {
+    params: {
+      attack: controlFor(attack, { param: attack.name, label: "A" }),
+      ...(hold === undefined ? {} : { hold: controlFor(hold, { param: hold.name, label: "H" }) }),
+      decay: controlFor(decay, { param: decay.name, label: "D" }),
+      sustain: controlFor(sustain, { param: sustain.name, label: "S", percent: true }),
+      release: controlFor(release, { param: release.name, label: "R" }),
+    },
+  };
+  for (const p of [attack, hold, decay, sustain, release]) if (p !== undefined) placed.add(p.name);
+  const sync = s.sync === undefined ? undefined : params.get(s.sync), syncDecay = s.syncDecay === undefined ? undefined : params.get(s.syncDecay), syncRelease = s.syncRelease === undefined ? undefined : params.get(s.syncRelease);
+  if (sync !== undefined && syncDecay !== undefined && syncRelease !== undefined) {
+    model.sync = {
+      on: controlFor(sync, { param: sync.name, label: "Sync", control: "switch" }),
+      decay: controlFor(syncDecay, { param: syncDecay.name, label: "D", percent: true }),
+      release: controlFor(syncRelease, { param: syncRelease.name, label: "R", percent: true }),
+    };
+    for (const p of [sync, syncDecay, syncRelease]) placed.add(p.name);
+  }
+  return model;
+}
+
 /**
  * Join a layout map to a module's parameter list. Items naming a parameter the module doesn't have are
  * skipped (the map may be ahead of the DSP); a parameter the map doesn't place goes on the last plate, "More".
@@ -598,31 +635,17 @@ export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = L
   for (const def of layout?.plates ?? []) {
     const plate: PlateModel = { id: def.id, title: def.title, ...(def.hint === undefined ? {} : { hint: def.hint }), ...(def.link === undefined ? {} : { link: def.link }), ...(def.diagram === undefined ? {} : { diagram: def.diagram }), controls: [] };
     if (def.envelope !== undefined) {
-      const s = def.envelope;
-      const attack = params.get(s.attack), decay = params.get(s.decay), sustain = params.get(s.sustain), release = params.get(s.release);
-      const hold = s.hold === undefined ? undefined : params.get(s.hold);
-      // An envelope needs at least A, D, S and R; a module without them leaves its parameters for "More".
-      if (attack !== undefined && decay !== undefined && sustain !== undefined && release !== undefined) {
-        const model: EnvelopeModel = {
-          params: {
-            attack: controlFor(attack, { param: attack.name, label: "A" }),
-            ...(hold === undefined ? {} : { hold: controlFor(hold, { param: hold.name, label: "H" }) }),
-            decay: controlFor(decay, { param: decay.name, label: "D" }),
-            sustain: controlFor(sustain, { param: sustain.name, label: "S", percent: true }),
-            release: controlFor(release, { param: release.name, label: "R" }),
-          },
-        };
-        for (const p of [attack, hold, decay, sustain, release]) if (p !== undefined) placed.add(p.name);
-        const sync = s.sync === undefined ? undefined : params.get(s.sync), syncDecay = s.syncDecay === undefined ? undefined : params.get(s.syncDecay), syncRelease = s.syncRelease === undefined ? undefined : params.get(s.syncRelease);
-        if (sync !== undefined && syncDecay !== undefined && syncRelease !== undefined) {
-          model.sync = {
-            on: controlFor(sync, { param: sync.name, label: "Sync", control: "switch" }),
-            decay: controlFor(syncDecay, { param: syncDecay.name, label: "D", percent: true }),
-            release: controlFor(syncRelease, { param: syncRelease.name, label: "R", percent: true }),
-          };
-          for (const p of [sync, syncDecay, syncRelease]) placed.add(p.name);
-        }
+      const model = envelopeModelOf(def.envelope, params, placed);
+      if (model !== undefined) {
         plate.envelope = model;
+        plates.push(plate);
+      }
+      continue;
+    }
+    if (def.tabs !== undefined) {
+      const tabs = def.tabs.flatMap((t) => { const envelope = envelopeModelOf(t.envelope, params, placed); return envelope === undefined ? [] : [{ label: t.label, envelope }]; });
+      if (tabs.length > 0) {
+        plate.tabs = tabs;
         plates.push(plate);
       }
       continue;
@@ -647,5 +670,6 @@ export function buildPanel(facts: ModuleFacts, layout: LayoutMap | undefined = L
 }
 
 /** Every parameter the panel shows, in plate order (for tests and the A/B snapshot). */
+const envelopeParams = (e: EnvelopeModel): string[] => [...Object.values(e.params).map((c) => c.param), ...(e.sync === undefined ? [] : [e.sync.on.param, e.sync.decay.param, e.sync.release.param])];
 export const panelParams = (panel: PanelModel): string[] =>
-  panel.plates.flatMap((p) => [...(p.envelope === undefined ? [] : [...Object.values(p.envelope.params).map((c) => c.param), ...(p.envelope.sync === undefined ? [] : [p.envelope.sync.on.param, p.envelope.sync.decay.param, p.envelope.sync.release.param])]), ...p.controls.map((c) => c.param)]);
+  panel.plates.flatMap((p) => [...(p.envelope === undefined ? [] : envelopeParams(p.envelope)), ...(p.tabs ?? []).flatMap((t) => envelopeParams(t.envelope)), ...p.controls.map((c) => c.param)]);

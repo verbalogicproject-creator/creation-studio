@@ -5,7 +5,7 @@
 // The header carries the way back to the Rack, the channel name, the module's measured cost, and the
 // preset A/B keys: two complete parameter sets held in this page's memory (nothing is saved), where
 // switching is one undoable edit.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useArm } from "./LiveLamp.tsx";
 import { initialAb, currentParams, resolveActive, runCopyAToB, runSwitch, slotsFor, useAb } from "../ab.ts";
 import { formatPercent } from "../budget.ts";
@@ -25,6 +25,24 @@ import { SampleBlock } from "./SampleBlock.tsx";
 import { SoundChip } from "./SoundSheet.tsx";
 import { ParamControl } from "./ParamControl.tsx";
 
+/** One envelope editor with a tab key per envelope; only the chosen envelope is drawn (its handles and keys are the ordinary editor's). */
+function TabbedEnvelope({ channelId, plate }: { channelId: string; plate: PlateModel }) {
+  const tabs = plate.tabs ?? [];
+  const [at, setAt] = useState(0);
+  const tab = tabs[Math.min(at, tabs.length - 1)];
+  if (tab === undefined) return null;
+  return (
+    <div className="cs-envtabs" data-ctl={`panel.${channelId}.plate.${plate.id}.tabs`}>
+      <div className="cs-seg" role="tablist" aria-label={plate.title}>
+        {tabs.map((t, i) => (
+          <Key key={t.label} ctl={`panel.${channelId}.plate.${plate.id}.tab.${t.label.toLowerCase()}`} toggle on={i === at} label={t.label} ariaLabel={`${t.label} envelope`} onClick={() => setAt(i)} />
+        ))}
+      </div>
+      <EnvelopeEditor key={tab.label} channelId={channelId} model={tab.envelope} />
+    </div>
+  );
+}
+
 function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel; cap: ReturnType<typeof capOf> }) {
   const params = useInstrumentParams(channelId);
   // A linked plate (the bass's filter envelope) collapses to one line while its switch is on: the parameters it hides follow something else.
@@ -32,9 +50,9 @@ function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel
   const linkControl = link === undefined ? undefined : plate.controls.find((c) => c.param === link.param);
   const linked = link !== undefined && linkControl !== undefined && (params[link.param] ?? linkControl.native.default) >= 0.5;
   const controls = linked ? plate.controls.filter((c) => !link!.hides.includes(c.param)) : plate.controls;
-  const count = plate.envelope === undefined && plate.diagram === undefined ? controls.length : 0;
+  const count = plate.envelope === undefined && plate.tabs === undefined && plate.diagram === undefined ? controls.length : 0;
   return (
-    <section className={`cs-plate cs-pl${plate.envelope !== undefined || plate.diagram !== undefined || count >= 4 ? " cs-pl--wide" : ""}`} style={{ ["--n" as string]: count }} data-ctl={`panel.${channelId}.plate.${plate.id}`} aria-label={plate.title}>
+    <section className={`cs-plate cs-pl${plate.envelope !== undefined || plate.tabs !== undefined || plate.diagram !== undefined || count >= 4 ? " cs-pl--wide" : ""}`} style={{ ["--n" as string]: count }} data-ctl={`panel.${channelId}.plate.${plate.id}`} aria-label={plate.title}>
       <header className="cs-pl__head">
         <Tape size="s">{plate.title}</Tape>
         {plate.hint !== undefined && (
@@ -45,6 +63,8 @@ function Plate({ channelId, plate, cap }: { channelId: string; plate: PlateModel
       </header>
       {plate.envelope !== undefined ? (
         <EnvelopeEditor channelId={channelId} model={plate.envelope} />
+      ) : plate.tabs !== undefined ? (
+        <TabbedEnvelope channelId={channelId} plate={plate} />
       ) : plate.diagram === "fm" ? (
         <FmFlow channelId={channelId} controls={plate.controls} cap={cap} />
       ) : (

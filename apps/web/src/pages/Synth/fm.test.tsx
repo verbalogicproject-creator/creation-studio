@@ -20,10 +20,13 @@ describe("the FM layout, held to its descriptor", () => {
     expect(panel.hasMore).toBe(false);
     expect(panelParams(panel).sort()).toEqual(visibleParams(facts).map((p) => p.name).sort());
   });
-  it("has the plates: Flow (the diagram), three envelopes, Pitch, Voice, LFO, Output", () => {
-    expect(panel.plates.map((p) => p.id)).toEqual(["flow", "amp", "m1env", "m2env", "pitch", "voice", "lfo", "output"]);
+  it("has the plates: Flow (the diagram), one tabbed Envelopes plate, Pitch, Voice, LFO, Output", () => {
+    expect(panel.plates.map((p) => p.id)).toEqual(["flow", "env", "pitch", "voice", "lfo", "output"]);
     expect(panel.plates[0]!.diagram).toBe("fm");
-    for (const id of ["amp", "m1env", "m2env"]) expect(Object.keys(panel.plates.find((p) => p.id === id)!.envelope!.params).sort()).toEqual(["attack", "decay", "release", "sustain"]);
+    const tabs = panel.plates.find((p) => p.id === "env")!.tabs!;
+    expect(tabs.map((t) => t.label)).toEqual(["Amp", "M1", "M2"]);
+    expect(tabs.map((t) => t.envelope.params.attack.param)).toEqual(["attack", "m1_a", "m2_a"]);
+    for (const t of tabs) expect(Object.keys(t.envelope.params).sort()).toEqual(["attack", "decay", "release", "sustain"]);
   });
   it("has the Quick knobs the user chose: M1 index, M2 into M1 and feedback, pitch envelope, tone, LFO amount, level", () => {
     expect(panel.quick.map((c) => c.param)).toEqual(["m1_index", "m2_to_m1", "feedback", "p_amount", "tone", "lfo_amount", "level"]);

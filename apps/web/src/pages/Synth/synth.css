@@ -817,3 +817,7 @@
 .cs-fm__linklabel { color: var(--cs-text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-stretch: 85%; }
 .cs-fm__knobs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-around; gap: 8px 6px; }
 .cs-fm__knobs .cs-knob { flex: 1 1 0; min-width: 72px; }
+
+/* One envelope editor with a tab key per envelope (FM synth) */
+.cs-envtabs { display: grid; gap: 8px; }
+.cs-envtabs .cs-seg { justify-self: start; }
