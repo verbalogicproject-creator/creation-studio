@@ -15,16 +15,84 @@ Read `AGENTS.md`, `HANDOFF.md`, `parallel-work.md`. Branch: `codex/b21`, then `c
 
 ## 2. The Pro Filter (the second High-quality FX)
 
-The filter is where psytrance lives: sweeps, resonant rises, band-pass breaks. Same pattern as the Pro EQ (`docs/synth/eq-completion-refinements.md` stages 2–4; contracts in `docs/synth/parametric-eq-SOT.md` §2): Faust module, registrations, layout, `HQ_FX = ["proeq", "profilter"]`, editor in the FX tab, compact row in Track FX, wiring sockets, an XY recipe.
+*Settled with the user, 2026-10-07.* The filter is where psytrance lives. It must do four jobs well:
 
-- **Module id `profilter`**, name "Pro Filter", stereo insert, zero latency, exact pass-through when `mix` is 0 (or bypassed).
-- **Ports:** `type` (low-pass, high-pass, band-pass, notch, peak), `slope` (12 / 24 dB), `cutoff` 20–20 000 Hz `[unit:Hz][scale:log]`, `reso` 0–1 (near 1 it self-oscillates, safely bounded), `drive` 0–24 dB `[unit:dB]` before the filter with a soft clip, `spread` −1..1 (left and right cutoffs pulled apart by up to an octave; a stereo sweep for free), `mix`, `level` `[unit:dB]`.
-- **The sound:** a TPT state-variable core like the Pro EQ (zero-delay feedback, stable under fast modulation); resonance gain compensation so a high `reso` does not drop the level badly; the drive and the self-oscillation must not explode (bound the state; test with `reso` 1 and full drive for 10 s).
-- **No LFO inside.** Movement comes from the patch bay: cables, macros, modulation blocks (a shape on the playlist). That is the design (CLAUDE.md: the song is the bus).
-- **XY recipe:** "Connect XY to filter": X → `cutoff`, Y → `reso`, one envelope (as the Pro EQ's band recipe).
-- **The editor:** the response curve drawn from the same equations as the DSP (as the Pro EQ does), a draggable cutoff/reso point, type and slope chips, drive/spread/mix knobs (`FxKnob`, so wiring mode works).
-- **Pass line:** under 1.5% of a phone core per instance by `measure.ts`; the curve matches the impulse response within 0.5 dB below the resonant peak; chunk-size parity; no NaN or runaway at extreme settings; licence audit passes.
-- **Demo for the user:** render the starter groove with a painted low-pass sweep and a band-pass break through `node/export.ts`, copy to `/storage/emulated/0/Download/profilter-sweep.wav`, `termux-open` it.
+1. **build-up high-pass sweeps** on a bus or the master: clean, steep, with no level jump;
+2. **acid lead squelch:** resonant, driven, modulated at 1/16 rate (on melodies; Acid is never bass);
+3. **pad and atmos sweeps:** slow and wide, with stereo spread;
+4. **band-pass breaks:** the whole groove narrowed to a telephone band, then opened.
+
+Same pattern as the Pro EQ (`docs/synth/eq-completion-refinements.md` stages 2–4; contracts in `docs/synth/parametric-eq-SOT.md` §2): a Faust module, the registrations, a layout, `HQ_FX = ["proeq", "profilter"]`, an editor in the FX tab, a compact row in Track FX, wiring sockets and an XY recipe. Two stages, each its own commit, measure and report. **Stage A ships first, and the user plays it before Stage B starts.**
+
+### Stage A: the core (Clean + Ladder)
+
+- **The module:** id `profilter`, name "Pro Filter".
+  - A stereo insert with zero latency.
+  - Exact pass-through when `mix` is 0, or when bypassed.
+- **Ports:**
+  - `character`: Clean or Ladder.
+  - `type`: low-pass, high-pass, band-pass, notch, peak.
+    - Ladder offers LP, HP and BP, from pole-mixing taps.
+    - Notch and peak are Clean only; the editor greys them out in Ladder.
+  - `slope`: 12 or 24 dB.
+  - `cutoff`: 20–20 000 Hz, `[unit:Hz][scale:log]`.
+  - `reso`: 0–1. Near 1 it self-oscillates, safely bounded.
+  - `drive`: 0–24 dB, `[unit:dB]`, before the filter, with a soft clip.
+  - `spread`: −1..1. Pulls the left and right cutoffs apart by up to an octave.
+  - `mix`.
+  - `level`: `[unit:dB]`.
+- **Clean:** a TPT state-variable core, as in the Pro EQ: zero-delay feedback, stable under fast modulation. It is transparent: the build-up and break filter.
+- **Ladder:** a zero-delay-feedback 4-pole ladder (TPT one-poles) with a `tanh`-style saturation in the feedback path. This is the thick, squelchy acid character.
+  - Its 12 dB slope is the 2-pole tap.
+  - **Bass compensation:** as `reso` rises, add back part of the input, so a resonant low-pass keeps its body.
+  - Any per-sample saturation stays inside `IMPORT_ALLOW`. Write a polynomial or rational soft clip if `tanh` would be a JS math call per sample.
+- **Level:** resonance gain compensation in both characters, so a high `reso` does not drop the level badly. A high-pass swept 20 Hz → 2 kHz on the master must not jump in level. Test it: the RMS of the passband part stays within a few dB, with no pinned number.
+- **Safety:** neither drive nor self-oscillation may explode. Bound the state. Test with `reso` 1 and full drive for 10 s in both characters, with a cable sweeping `cutoff` at 1/16 rate: no NaN, no runaway.
+- **Click-free switching:** a change of `character`, `type` or `slope` fades the wet signal out over about 10 ms, switches, then fades back in (the Pro EQ's Stage 1 method).
+- **No LFO inside.** Movement comes from the patch bay: cables, macros and modulation blocks (a shape on the playlist). That is the design (CLAUDE.md: the song is the bus).
+- **XY recipe:** "Connect XY to filter" connects X → `cutoff` and Y → `reso` in one envelope, like the Pro EQ's band recipe.
+- **The editor:** shows the response curve, drawn from the same equations as the DSP, as the Pro EQ does.
+  - A draggable point: cutoff along X, reso along Y.
+  - Chips for character, type and slope.
+  - Knobs for drive, spread, mix and level, all `FxKnob`, so wiring mode works.
+  - For Ladder, draw the linear model and label it "small-signal curve".
+- **Pass line:**
+  - under **2% of a phone core** per instance by `measure.ts` (both characters run every sample in Faust);
+  - the Clean curve matches the impulse response within 0.5 dB below the resonant peak, and Ladder within 1 dB at low drive;
+  - chunk-size parity, and live and offline output bit-identical;
+  - the licence audit passes.
+- **Demo for the user:** render the starter groove through `node/export.ts`:
+  - a Clean high-pass build-up;
+  - a Ladder squelch on the Acid track (a cable at 1/16);
+  - a band-pass break.
+  
+  Copy the render to `/storage/emulated/0/Download/profilter-sweep.wav` and `termux-open` it.
+
+### Stage B: Comb, Formant and Phaser as modes (after the user has played Stage A)
+
+The user chose one module for everything. The cost: in Faust every mode runs on every sample, so every Pro Filter instance pays for all of them.
+
+- **Ports:** `character` gains Comb, Formant and Phaser. Bump the module version; songs saved with Stage A load with the defaults.
+- **One XY drives every mode:** `cutoff` and `reso` mean something musical in each one.
+  - **Comb:**
+    - `cutoff` sets the comb pitch (delay = 1/cutoff, with fractional-delay interpolation, so sweeps are smooth);
+    - `reso` sets the feedback (bounded under 1);
+    - `type` low-pass gives positive feedback, high-pass gives negative (hollow).
+  - **Formant:**
+    - `cutoff` morphs the vowel position a → e → i → o → u across its log range;
+    - `reso` sets the formant sharpness;
+    - three parallel band-passes. Reuse the method of the existing Vowel module (`packages/synth-dsp/dsp/vowel.dsp`) and its tables (`packages/synth/src/vowels.ts`); do not write a second vowel table.
+    
+    The talking sweep is just a cutoff sweep.
+  - **Phaser:**
+    - six all-pass stages centred on `cutoff`;
+    - `reso` sets the feedback;
+    - `spread` offsets the left and right centres.
+    
+    There is no rate knob: movement comes from cables and shapes, as everywhere.
+- **Switching:** a change of mode crossfades, as in Stage A.
+- **Pass line:** under **3.5%** per instance in total. If it misses, report the number and stop. No hand-written kernel; splitting the modes back out is the user's call.
+- **Demo:** `profilter-modes.wav`, one bar per mode with the same cutoff sweep.
 
 ## 3. The export button
 
