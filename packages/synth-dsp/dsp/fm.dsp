@@ -117,7 +117,7 @@ cutMul = fmexp(2.0794415 * lfoC); // 2^(3 lfoC): +-3 octaves of the tone cutoff
 f = note * peMul * pitMul;
 
 // ---------- depth: key scaling and the anti-alias limit, velocity ----------
-AA_K = 2500;
+AA_K = 1800;
 vel = 1 - velIndex + velIndex * gain;
 depth = fmkeyscale(keyscale, 523.2511, AA_K, freq) * vel;
 

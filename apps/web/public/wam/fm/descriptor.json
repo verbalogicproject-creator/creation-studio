@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 6
   },
-  "sourceHash": "f2fcfaaf64438039",
+  "sourceHash": "214f2f7e3cc9c256",
   "imports": [
     "_expf",
     "_powf"
@@ -731,14 +731,14 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 1.795,
+    "percentOfCore": 1.803,
     "per": "voice",
     "runs": [
-      1.823,
-      1.799,
-      1.795,
-      1.789,
-      1.79
+      1.814,
+      1.808,
+      1.802,
+      1.803,
+      1.793
     ],
     "seconds": 20,
     "sampleRate": 48000,

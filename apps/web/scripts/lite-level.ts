@@ -14,13 +14,16 @@ import { psyTemplate } from "../src/pages/Synth/template.ts";
 
 const TARGET_DB = -8;
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = path.join(here, "../public/sounds/litesynth");
+const mod = process.argv[2] === "fm" ? "fm" : "litesynth"; // `fm` as the first argument levels the FM synth's Sounds instead (then: fm level|demo [outDir])
+if (process.argv[2] === "fm") process.argv.splice(2, 1);
+const dir = path.join(here, `../public/sounds/${mod}`);
+const chan = `${mod}1`, pat = mod === "fm" ? "fm1" : "lite1";
 const mode = process.argv[2] ?? "level";
 const out = process.argv[3] ?? path.join(here, "out/lite-level");
 fs.mkdirSync(out, { recursive: true });
 
 type Sound = { id: string; name: string; params: Record<string, number>; tags: string[] };
-const ORDER = ["bright-lead", "hollow-lead", "super-lead", "psy-pluck", "reso-pluck", "round-pluck", "warm-pad", "dark-pad", "evolving-pad", "bell-key", "organ-key", "tight-arp"].map((n) => `lite-${n}`); // the demo's order; the older stab and pad are not part of it
+const ORDER = mod === "fm" ? ["glass-pluck", "laser-blip", "metal-lead", "wide-lead", "bell", "epiano", "soft-pad", "dark-atmos", "test"].map((n) => `fm-${n}`) : ["bright-lead", "hollow-lead", "super-lead", "psy-pluck", "reso-pluck", "round-pluck", "warm-pad", "dark-pad", "evolving-pad", "bell-key", "organ-key", "tight-arp"].map((n) => `lite-${n}`); // the demo's order; the older stab and pad are not part of it
 const sounds = ORDER.map((id) => JSON.parse(fs.readFileSync(path.join(dir, `${id}.json`), "utf8")) as Sound);
 
 type Note = { id: string; pitch: number; start: number; duration: number; velocity: number; slide: boolean };
@@ -33,22 +36,22 @@ const seq = (pitches: number[], step: number, dur: number, beats: number): Note[
 // A minor, C4 = 60.
 function phrase(s: Sound): Note[] {
   const has = (t: string) => s.tags.includes(t);
-  if (has("pad")) return [[57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 55, 59]].flatMap((chord, bar) => chord.map((p, k) => note(bar * 3 + k + 1, p, bar * 4, 3.9)));
-  if (has("arp") || has("pluck")) return seq([57, 57, 60, 57, 64, 57, 60, 62], 0.25, 0.2, 16);
-  if (has("lead")) return [[69, 1], [72, 1], [71, 0.5], [69, 0.5], [67, 1], [64, 2], [67, 1], [69, 1], [72, 1], [76, 1], [74, 1], [72, 1], [69, 2], [64, 2]].reduce<{ t: number; notes: Note[] }>((a, [p, d], i) => ({ t: a.t + d!, notes: [...a.notes, note(i + 1, p!, a.t, d! * 0.95, i % 3 === 2)] }), { t: 0, notes: [] }).notes;
+  if (has("pad") || has("atmos")) return [[57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 55, 59]].flatMap((chord, bar) => chord.map((p, k) => note(bar * 3 + k + 1, p, bar * 4, 3.9)));
+  if (has("arp") || has("pluck") || has("blip")) return seq([57, 57, 60, 57, 64, 57, 60, 62], 0.25, 0.2, 16);
+  if (has("lead") || has("test")) return [[69, 1], [72, 1], [71, 0.5], [69, 0.5], [67, 1], [64, 2], [67, 1], [69, 1], [72, 1], [76, 1], [74, 1], [72, 1], [69, 2], [64, 2]].reduce<{ t: number; notes: Note[] }>((a, [p, d], i) => ({ t: a.t + d!, notes: [...a.notes, note(i + 1, p!, a.t, d! * 0.95, i % 3 === 2)] }), { t: 0, notes: [] }).notes;
   return seq([69, 72, 76, 72, 71, 67, 71, 74], 0.5, 0.45, 16); // keys
 }
 
 function renderSound(s: Sound, notes: Note[], beats: number, tag: string, volDb: number, level?: number): string {
   const base = psyTemplate();
-  let song = structuredClone(applyCommands(base, addTrackCommands(base, "litesynth")!).song);
-  for (const c of song.channels) c.mute = c.id !== "litesynth1";
-  const ch = song.channels.find((c) => c.id === "litesynth1")!;
+  let song = structuredClone(applyCommands(base, addTrackCommands(base, mod)!).song);
+  for (const c of song.channels) c.mute = c.id !== chan;
+  const ch = song.channels.find((c) => c.id === chan)!;
   ch.volDb = volDb;
   ch.instrument!.nodes[0]!.state.params = { ...s.params, ...(level !== undefined ? { level } : {}) };
-  song.patterns.find((p) => p.id === "lite1")!.notes = { litesynth1: notes };
-  song.patterns.find((p) => p.id === "lite1")!.lengthBeats = beats;
-  for (const l of song.lanes) for (const b of l.blocks) if (b.pattern === "lite1") b.length = beats;
+  song.patterns.find((p) => p.id === pat)!.notes = { [chan]: notes };
+  song.patterns.find((p) => p.id === pat)!.lengthBeats = beats;
+  for (const l of song.lanes) for (const b of l.blocks) if (b.pattern === pat) b.length = beats;
   for (const n of song.master.inserts.nodes) if (n.module.id === "limiter") n.bypass = true;
   const file = path.join(out, `${s.id}-${tag}.wav`);
   renderSongToFile(song, file, { from: 0, to: beats, tailSeconds: 2, format: "f32" });

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-epiano",
+  "name": "Electric piano",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m2_ratio": 14,
+    "m1_index": 2.2,
+    "m2_to_c": 0.4,
+    "m1_a": 0.001,
+    "m1_d": 0.4,
+    "m1_s": 0.15,
+    "m1_r": 0.3,
+    "m2_a": 0.001,
+    "m2_d": 0.05,
+    "m2_s": 0,
+    "m2_r": 0.05,
+    "attack": 0.002,
+    "decay": 1.8,
+    "sustain": 0.15,
+    "release": 0.35,
+    "vel_index": 0.8,
+    "keyscale": 0.4,
+    "level": -7.9
+  },
+  "tags": [
+    "keys",
+    "piano",
+    "tine"
+  ],
+  "description": "An electric piano: a soft body with a short bright tine on every key, brighter when played harder.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

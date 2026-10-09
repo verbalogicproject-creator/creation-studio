@@ -395,12 +395,107 @@ export const PROEQ_LAYOUT: LayoutMap = {
   ],
 };
 
+/** The FM synth's stepped parameters, in words (the DSP source documents the values). */
+export const FM_WAVES = ["Sine", "Half", "Abs", "Pulse"];
+export const FM_RATIOS = ["1/2", ...Array.from({ length: 16 }, (_, i) => String(i + 1))];
+export const FM_LFO_SHAPES = ["Sine", "Triangle", "Saw", "Square"];
+export const FM_LFO_TARGETS = ["Pitch", "M1 index", "Tone"];
+
+/**
+ * The FM synth: three operators (C, M1, M2), four routing depths (every one a port), an amp envelope and one for each modulator's depth, a pitch
+ * envelope, voice extras (mono glide, unison, key scale), the output tone and one LFO. Quick holds the knobs that shape the sound most.
+ */
+export const FM_LAYOUT: LayoutMap = {
+  module: "fm",
+  quick: [
+    { param: "m1_index", label: "M1 to C" },
+    { param: "m2_to_m1", label: "M2 to M1" },
+    { param: "feedback", label: "Feedback", percent: true },
+    { param: "p_amount", label: "Pitch env" },
+    { param: "tone", label: "Tone" },
+    { param: "lfo_amount", label: "LFO amount", percent: true },
+    { param: "level", label: "Level" },
+  ],
+  plates: [
+    {
+      id: "operators",
+      title: "Operators",
+      hint: "ratio 1/2 then whole numbers",
+      items: [
+        { param: "c_ratio", label: "C ratio", control: "stepper", choices: FM_RATIOS },
+        { param: "c_fine", label: "C fine" },
+        { param: "c_wave", label: "C wave", control: "steps", choices: FM_WAVES },
+        { param: "m1_ratio", label: "M1 ratio", control: "stepper", choices: FM_RATIOS },
+        { param: "m1_fine", label: "M1 fine" },
+        { param: "m1_wave", label: "M1 wave", control: "steps", choices: FM_WAVES },
+        { param: "m2_ratio", label: "M2 ratio", control: "stepper", choices: FM_RATIOS },
+        { param: "m2_fine", label: "M2 fine" },
+        { param: "m2_wave", label: "M2 wave", control: "steps", choices: FM_WAVES },
+      ],
+    },
+    {
+      id: "routing",
+      title: "Routing",
+      hint: "M2 to M1 up for a stack, M2 to C up for parallel",
+      items: [
+        { param: "m1_index", label: "M1 to C" },
+        { param: "m2_to_m1", label: "M2 to M1" },
+        { param: "m2_to_c", label: "M2 to C" },
+        { param: "feedback", label: "Feedback", percent: true },
+      ],
+    },
+    { id: "amp", title: "Amp envelope", envelope: { attack: "attack", decay: "decay", sustain: "sustain", release: "release" } },
+    { id: "m1env", title: "M1 envelope", hint: "the depth of M1", envelope: { attack: "m1_a", decay: "m1_d", sustain: "m1_s", release: "m1_r" } },
+    { id: "m2env", title: "M2 envelope", hint: "the depth of M2", envelope: { attack: "m2_a", decay: "m2_d", sustain: "m2_s", release: "m2_r" } },
+    {
+      id: "pitch",
+      title: "Pitch",
+      items: [
+        { param: "p_amount", label: "Pitch env" },
+        { param: "p_decay", label: "Pitch decay", taper: "log" },
+      ],
+    },
+    {
+      id: "voice",
+      title: "Voice",
+      items: [
+        { param: "mono", label: "Mono", control: "switch" },
+        { param: "glide", label: "Glide", taper: "log" },
+        { param: "unison", label: "Unison", control: "switch" },
+        { param: "detune", label: "Detune" },
+        { param: "width", label: "Width", percent: true },
+        { param: "keyscale", label: "Key scale", percent: true },
+        { param: "vel_index", label: "Velocity to index", percent: true },
+      ],
+    },
+    {
+      id: "lfo",
+      title: "LFO",
+      items: [
+        { param: "lfo_shape", label: "Shape", control: "steps", choices: FM_LFO_SHAPES },
+        { param: "lfo_target", label: "Target", control: "steps", choices: FM_LFO_TARGETS },
+        { param: "lfo_rate", label: "Rate" },
+        { param: "lfo_amount", label: "Amount", percent: true },
+      ],
+    },
+    {
+      id: "output",
+      title: "Output",
+      items: [
+        { param: "tone", label: "Tone" },
+        { param: "level", label: "Level" },
+      ],
+    },
+  ],
+};
+
 export const LAYOUTS: Record<string, LayoutMap> = {
   proeq: PROEQ_LAYOUT,
   kick: KICK_LAYOUT,
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,
   litesynth: LITESYNTH_LAYOUT,
+  fm: FM_LAYOUT,
   acid: ACID_LAYOUT,
   vowel: VOWEL_LAYOUT,
 };
