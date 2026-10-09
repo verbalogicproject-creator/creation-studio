@@ -9,6 +9,7 @@ import eqRaw from "../../../public/wam/eq3/descriptor.json?raw";
 import limiterRaw from "../../../public/wam/limiter/descriptor.json?raw";
 import { evaluateBay, targetKey } from "./bay.ts";
 import { parseDescriptor, setModuleFacts } from "./modules.ts";
+import { baseValue, paramValue } from "./params.ts";
 
 const RAW = { psybass: bassRaw, eq3: eqRaw, limiter: limiterRaw };
 const infos = new Map<string, ModuleInfo>();
@@ -48,6 +49,27 @@ const FIXTURES: Record<string, ReturnType<typeof song>> = {
 const ID: Record<string, [string, string]> = { "instrument:bass/cutoff": ["bass/inst", "cutoff"], "instrument:bass/reso": ["bass/inst", "reso"], "insert:bass/eq/mid_gain": ["bass/eq", "mid_gain"] };
 
 describe("the engine's control and macro cables agree with the page's evaluation", () => {
+  it("parameter slots retain the base while the engine applies an additive cable once", () => {
+    const s = FIXTURES["slider add with depth, exponential"]!;
+    const target = { kind: "instrument", channel: "bass", param: "cutoff" } as const;
+    const base = baseValue(s, target)!;
+    expect(base).toBe(400);
+    expect(paramValue(s, target)).not.toBe(base);
+    const rt = new BayRuntime(compileSong(s, infos).program.bay!, 48000);
+    const outputs = rt.tick({ stripPeak: () => 0, readParam: () => base }, 0);
+    expect(outputs.find((o) => o.key === "bass/inst" && o.param === "cutoff")?.value).toBeCloseTo(paramValue(s, target)!, 9);
+  });
+
+  it("a live macro move changes the applied value and restoring its base restores the result", () => {
+    const s = FIXTURES["macro to a parameter"]!;
+    const rt = new BayRuntime(compileSong(s, infos).program.bay!, 48000);
+    const read = () => rt.tick({ stripPeak: () => 0, readParam: () => 400 }, 0).find((o) => o.key === "bass/inst" && o.param === "cutoff")!.value;
+    const before = read();
+    rt.setNode("macro:bass/m2", 1);
+    expect(read()).not.toBe(before);
+    rt.setNode("macro:bass/m2", 0.6);
+    expect(read()).toBeCloseTo(before, 9);
+  });
   for (const [name, s] of Object.entries(FIXTURES)) {
     it(name, () => {
       const page = evaluateBay(s);

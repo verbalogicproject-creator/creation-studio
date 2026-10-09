@@ -484,6 +484,7 @@ function fakeHost() {
     panic: () => void calls.push("panic"),
     seek: (b) => void calls.push(`seek ${b}`),
     stats: () => ({ state: "idle" }),
+    appliedValue: async () => undefined,
     observe: async (ms) => ({ verdict: "silent", peakDb: null, rmsDb: null, underrunsBefore: 0, underrunsAfter: 0, positionBeat: 0, playing: false, contextState: "running", ms }),
     songGet: () => ({ revision: 0 }),
     songInspect: (from, to) => ({ from, to }),
@@ -496,6 +497,13 @@ function fakeHost() {
 }
 
 describe("the page-side verb handler", () => {
+  it("returns engine read-back and represents an unavailable parameter as null", async () => {
+    const { host } = fakeHost();
+    host.appliedValue = async (key, param) => key === "bass/inst" && param === "cutoff" ? 1234 : undefined;
+    const handle = createBridgeHandler(host);
+    expect(await handle({ id: "value", verb: "engine.applied", args: { key: "bass/inst", param: "cutoff" } })).toEqual({ id: "value", ok: true, result: { value: 1234 } });
+    expect(await handle({ id: "missing", verb: "engine.applied", args: { key: "missing", param: "cutoff" } })).toEqual({ id: "missing", ok: true, result: { value: null } });
+  });
   it("refuses a verb that is not on the list, before it touches the host", async () => {
     const { host, calls } = fakeHost();
     const handle = createBridgeHandler(host);
@@ -513,6 +521,7 @@ describe("the page-side verb handler", () => {
     const args: Record<string, object> = {
       "transport.seek": { beat: 8 },
       "engine.observe": { ms: 200 },
+      "engine.applied": { key: "bass/inst", param: "cutoff" },
       "song.inspect": { from: 0, to: 8 },
       "song.apply": { baseRevision: 0, idempotencyKey: "agent-key-0001", commands: [{ op: "set", field: "tempo", value: [{ beat: 0, bpm: 150 }] }] },
     };

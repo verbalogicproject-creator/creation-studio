@@ -77,7 +77,7 @@ describe("the verb list", () => {
   it("is exactly this list (adding a verb is a deliberate edit)", () => {
     expect([...BRIDGE_VERBS]).toEqual([
       "transport.play", "transport.stop", "transport.seek", "transport.panic",
-      "engine.stats", "engine.observe",
+      "engine.stats", "engine.applied", "engine.observe",
       "song.get", "song.inspect", "song.apply", "song.undo", "song.redo",
       "ui.controls",
     ]);
@@ -111,6 +111,10 @@ describe("the verb list", () => {
     expect(checkVerb("engine.observe", { ms: 50 }).ok).toBe(false);
     expect(checkVerb("engine.observe", { ms: 2001 }).ok).toBe(false);
     expect(checkVerb("engine.observe", { ms: 500 }).ok).toBe(true);
+    expect(checkVerb("engine.applied", { key: "bass/inst", param: "cutoff" }).ok).toBe(true);
+    expect(checkVerb("engine.applied", { key: "", param: "cutoff" }).ok).toBe(false);
+    expect(checkVerb("engine.applied", { key: "bass/inst" }).ok).toBe(false);
+    expect(checkVerb("engine.applied", { key: "bass/inst", param: "cutoff", value: 1 }).ok).toBe(false);
     expect(checkVerb("song.inspect", { from: 4, to: 2 }).ok).toBe(false);
     expect(checkVerb("song.inspect", { from: 0, to: 16 }).ok).toBe(true);
   });

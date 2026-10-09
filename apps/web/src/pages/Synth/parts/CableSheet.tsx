@@ -13,6 +13,7 @@
 // target by scope. "Crossfade two tracks" is a recipe that adds two cables (bay.ts crossfadeCommands).
 import { ALL_CURVES, tempoPresets, type Command, type Connection, type ConnectionSource, type Song } from "@creation-studio/synth";
 import { useEffect, useMemo, useState } from "react";
+import { useAppliedValue } from "../applied.ts";
 import { setTouched } from "../audio.ts";
 import { SCOPE_LABEL, addCable, connectionsFrom, crossfadeCommands, defaultReach, entryFor, insertNodesOf, offersCrossfade, optionGroups, reachCap, removeCable, setCable, sourceKey, sourceName, specForRow, targetCatalog, targetKey, type TargetEntry } from "../bay.ts";
 import { Key } from "../controls/Key.tsx";
@@ -69,6 +70,7 @@ function useSourceValue(source: ConnectionSource): number | undefined {
 /** The source's own knob: live values through the table while dragged, one command on release. */
 export function SourceKnob({ source, ctl }: { source: ConnectionSource; ctl: string }) {
   const value = useSourceValue(source);
+  const applied = useAppliedValue(source.kind === "control" || source.kind === "macro" ? "@node" : undefined, sourceKey(source));
   if (value === undefined) return null;
   const isPadLike = source.kind === "control" && ["pad", "toggle"].includes(synthStore.getState().song.surface.controls.find((c) => c.id === source.ref)?.type ?? "");
   if (isPadLike) return null;
@@ -77,7 +79,7 @@ export function SourceKnob({ source, ctl }: { source: ConnectionSource; ctl: str
       ctl={ctl}
       label={sourceName(synthStore.getState().song, source)}
       size="md"
-      value={value * 100}
+      value={(applied ?? value) * 100}
       spec={SOURCE_SPEC}
       onChange={(v) => driveLive(synthStore.getState().song, [{ source, value: v / 100 }])}
       onCommit={(v) => {

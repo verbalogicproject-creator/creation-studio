@@ -13,7 +13,8 @@ import { useRing } from "../bayui.ts";
 import { knobMenu } from "../contextmenus.ts";
 import { STRIP_FACTS } from "../bay.ts";
 import { controlFor, taperOf, type ControlModel } from "../layouts.ts";
-import { paramValue, sendGainDb, type ParamTarget } from "../params.ts";
+import { baseValue, sendGainDb, type ParamTarget } from "../params.ts";
+import { useAppliedValue } from "../applied.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { Wire } from "./Wire.tsx";
 
@@ -53,7 +54,9 @@ export function FxKnob(props: { owner: Owner; node: string; model: ControlModel;
 
 function FxKnobBody({ owner, node, model, ctl, size = "md" }: { owner: Owner; node: string; model: ControlModel; ctl: string; size?: "sm" | "md" }) {
   const target: ParamTarget = { kind: "insert", owner: ownerKey(owner), node, param: model.param };
-  const raw = useSynth((s) => paramValue(s.song, target)) ?? model.native.default;
+  const raw = useSynth((s) => baseValue(s.song, target)) ?? model.native.default;
+  const cabled = useSynth((s) => s.song.connections.some((c) => c.on && c.target.kind === "insert" && c.target.owner === ownerKey(owner) && c.target.node === node && c.target.param === model.param));
+  const applied = useAppliedValue(cabled ? `${ownerKey(owner)}/${node}` : undefined, model.param);
   const shown = raw * model.scale;
   const taper = useMemo(() => taperOf(model), [model]);
   const toSong = (v: number) => Number((v / model.scale).toFixed(6));
@@ -64,7 +67,7 @@ function FxKnobBody({ owner, node, model, ctl, size = "md" }: { owner: Owner; no
   };
   const live = (v: number) => liveParam(target, toSong(v));
   const cableTarget = { kind: "insert", owner: ownerKey(owner), node, param: model.param } as const;
-  const ring = useRing(cableTarget, model.scale, shown);
+  const ring = useRing(cableTarget, model.scale, applied === undefined ? shown : applied * model.scale);
   if (model.control === "switch") {
     const on = shown >= (model.spec.min + model.spec.max) / 2;
     return (

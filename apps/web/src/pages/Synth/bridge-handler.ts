@@ -34,6 +34,7 @@ export type BridgeHost = {
   panic(): void;
   seek(beat: number): void;
   stats(): unknown;
+  appliedValue(key: string, param: string): Promise<number | undefined>;
   observe(ms: number): Promise<Observation>;
   songGet(): unknown;
   songInspect(from: number, to: number): unknown;
@@ -98,6 +99,8 @@ export function createBridgeHandler(host: BridgeHost): (raw: unknown) => Promise
         return { ok: true };
       case "engine.stats":
         return host.stats();
+      case "engine.applied":
+        return { value: await host.appliedValue(args.key as string, args.param as string) ?? null };
       case "engine.observe":
         return host.observe(args.ms as number);
       case "song.get":

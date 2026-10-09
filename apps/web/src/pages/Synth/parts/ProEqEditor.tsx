@@ -6,6 +6,7 @@ import { controlFor, taperOf } from "../layouts.ts";
 import { insertParamsCommand, ownerKey, type Owner } from "../fx.ts";
 import { useModules, loadModuleFacts } from "../modules.ts";
 import { insertsOf } from "../params.ts";
+import { useAppliedValues } from "../applied.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { storedMarks, useWire } from "../wire.ts";
 import { createBandGesture } from "../proeq/gesture.ts";
@@ -37,6 +38,10 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
   const markedBand = (id: number) => (marks ?? storedMarks(songId)).some((m) => m.kind === "insert" && m.owner === ownerId && m.node === node && ["freq", "gain", "q"].some((field) => m.param === `b${id}_${field}`));
   const defaults = useMemo(() => Object.fromEntries((facts?.parameters ?? []).map((p) => [p.name, p.default])), [facts]);
   const saved = useMemo(() => fromParams(insert?.state.params ?? EMPTY, defaults), [insert?.state.params, defaults]);
+  const connections = useSynth((s) => s.song.connections);
+  const drivenParams = useMemo(() => [...new Set(connections.flatMap((c) => c.on && c.target.kind === "insert" && c.target.owner === ownerId && c.target.node === node ? [c.target.param] : []))], [connections, ownerId, node]);
+  const applied = useAppliedValues(insert?.bypass || drivenParams.length === 0 ? undefined : `${ownerId}/${node}`, drivenParams);
+  const sounding = useMemo(() => fromParams({ ...insert?.state.params, ...applied }, defaults), [insert?.state.params, applied, defaults]);
   const [selected, setSelected] = useState(1);
   const [draft, setDraft] = useState<Band | null>(null);
   const [entry, setEntry] = useState<"freq" | "gain" | "q" | null>(null);
@@ -44,7 +49,7 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
   const [fine, setFine] = useState(false);
   const [connectionMessage, setConnectionMessage] = useState("");
   const svg = useRef<SVGSVGElement>(null);
-  const shown = draft ? { ...saved, bands: saved.bands.map((b) => b.id === draft.id ? draft : b) } : saved;
+  const shown = draft ? { ...sounding, bands: sounding.bands.map((b) => b.id === draft.id ? draft : b) } : sounding;
   const band = shown.bands.find((b) => b.id === selected)!;
   const latest = useRef({ saved, wiring, fine }); latest.current = { saved, wiring, fine };
   const ctl = `hqfx.${ownerId}.${node}`;
@@ -134,7 +139,7 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
       </g>)}
     </svg>
     <p className="cs-proeq__hint">{wiring ? "Tap a band, then Freq, Gain or Q to mark its socket." : "Drag frequency / gain · second finger: fine + pinch Q"}</p>
-    <p className="cs-proeq__hint">Handles show saved base values; cables can move the sound independently.</p>
+    <p className="cs-proeq__hint">Handles follow engine values; drags edit the saved base. Display can lead playback by the audio buffer.</p>
     <p className="cs-proeq__hint" data-ctl={`${ctl}.spectrum.label`}>{owner.kind === "master" ? "Master output spectrum · after the complete master chain" : "Spectrum available on Master only"}</p>
     <div className="cs-proeq__bands">
       {saved.bands.filter((b) => b.used).map((b) => <button type="button" key={b.id} className={`cs-proeq__chip${selected === b.id ? " is-selected" : ""}${b.on ? "" : " is-off"}`} aria-pressed={selected === b.id} data-ctl={`${ctl}.band.${b.id}`} onClick={() => setSelected(b.id)} style={{ color: COLORS[b.id - 1] }}>{b.id}<span>{MODES[b.stereo]}</span></button>)}

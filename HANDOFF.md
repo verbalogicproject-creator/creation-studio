@@ -1,6 +1,6 @@
 # Handoff: the current state of the Synth tab (read this second, after CLAUDE.md / AGENTS.md)
 
-*Updated 2026-10-05 (agenda after compaction; Pro EQ integrated). Update this file whenever a phase lands; it is the one place that says where things stand.*
+*Updated 2026-10-09 (B21 implemented on `codex/b21`, final regression underway). Update this file whenever a phase lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
@@ -10,7 +10,7 @@ The current plan is `docs/synth/plans/how-it-all-fits-2026-10-02.md` (approved b
 |---|---|---|
 | 1 | Sound path: new-song defaults (Rolling bass, kick −3, bass −6, drums −15 dB), a default level per track kind | Done (LABS §54) |
 | 2 | Wiring mode (mark parameters, Marked list, tap-tap connect) | Done; checked in Chrome 2026-10-02 |
-| 3 | The engine owns control and macro cables (`packages/synth/src/engine/nodes.ts`) | Engine done; **the page has not switched over** (`transport.setEngineControls`, see "handover" below) |
+| 3 | The engine owns control and macro cables (`packages/synth/src/engine/nodes.ts`) | Page handover implemented on **`codex/b21`**, pending coordinator review/merge and the user's listening check; see `tools/b21/README.md` |
 | 4 | Modulation blocks (a shape with clock `blocks`, placed by automation patterns on lanes) | Schema and engine done |
 | 5 | The playlist (`apps/web/src/pages/Synth/parts/PlaylistView.tsx`) | Done; checked in Chrome 2026-10-02; lane mute in the schema, not yet in the page |
 | 6 | Modulation recorder | Pure part done (`packages/synth/src/ride.ts` `recordedRide`); **page part not built** |
@@ -18,7 +18,7 @@ The current plan is `docs/synth/plans/how-it-all-fits-2026-10-02.md` (approved b
 | 8 | Patch view (nodes, cables, orbs) | Not started (`wire.ts` has the reusable tap logic) |
 | 9 | Export | Engine and CLI done (`node/export.ts`, `midi/export.ts`, `studio song export`); **no export button in the app; never run on a real song** |
 
-**Next, in order:** (1) finish B21, the page's handover to engine-owned controls; (3) phase 6 page part (a record key in the Macros tab → `recordedRide` → shape + automation pattern + block + cable to the control, one envelope); (4) an export button; (5) phase 7; (6) phase 8.
+**Next, in order:** review/merge B21 from `codex/b21`; Codex's remaining brief is Pro Filter, then export. The broader page roadmap still includes phase 6 (a record key in the Macros tab → `recordedRide` → shape + automation pattern + block + cable to the control, one envelope), phase 7, and phase 8.
 
 **The handover rule (phase 3):** `transport.setEngineControls(true)` makes the engine apply control and macro cables. In the same change the page must push only each knob's own base value through slots (never the cabled result from `paramValue`) and send controls and macros with `transport.setControl` / `setMacro`; otherwise a cable applies twice. Offline render and export already have it on.
 
@@ -35,7 +35,7 @@ The current plan is `docs/synth/plans/how-it-all-fits-2026-10-02.md` (approved b
 
 - **Pro EQ integration delivered (2026-10-04):** the separate player remains in `tools/proeq/` (port 5180); the DAW now has the FX editor, channel/return/master inserts, wiring chips and XY-band recipe. DAW CPU **4.335% per instance**, zero added latency, 58 ports; bands 2–7 cut at 6/12 dB, 1/8 up to 48 dB. Full suite, standalone DSP tests, typecheck, build and licence audit pass. Three-instance 412 px starter-song check passed with zero underruns after graph settling; an earlier immediate-start run had one. Spectrum is final master output only and handles show base values until B21. See `tools/proeq/completion-report.md` and the verification commands in its README. The staged brief `docs/synth/eq-completion-refinements.md` is implemented with those explicit limits; native VST3 and insert taps remain deferred. **Next: B21**, as above. **Parallel work (2026-10-04):** two agents on two devices, rules in `docs/synth/briefs/parallel-work.md`; Codex brief `codex-b21-filter-export.md` (B21, Pro Filter, export button), Sonnet brief `sonnet-sounds-fm.md` (Lite Synth Sounds, FM synth).
 
-- **B21, the page's switch to engine-owned controls** (Worker B's worktree `.claude/worktrees/agent-a4cf6e6861b128c95`, branch `worktree-agent-a4cf6e6861b128c95`, commit `1adf8a3` "B21 WIP"): the session ended mid-task; files touched: `audio.ts`, `bay.ts`, `live.ts`, `params.ts`, `parts/CableSheet.tsx`, `parts/MacroRow.tsx`, `parts/SurfaceControls.tsx`. Unfinished and untested: resume from that commit with the brief in this file ("The handover rule") plus a bridge verb `engine.applied {key, param} → {value|null}` in `apps/server/src/bridge.ts`.
+- **B21 on `codex/b21` (2026-10-09):** merged the existing `1adf8a3` WIP and finished base-only parameter slots, control/macro/hold writes, engine read-back for knob rings, XY/control displays and Pro EQ handles, and the dev bridge's `engine.applied {key,param} → {value|null}`. Saved node values are tracked separately from live writes so an unrelated song edit does not reset a drag. Typecheck/build and sellable audit pass. Full regression checkpoint: 2,326 passed, 25 existing skips; the synchronization follow-up adds three tests and its focused run passes 66 tests. Initial 412 × 900 check: Acid slider/undo/redo and XY → EQ handle pass, zero underruns, no page errors. Extended browser check and final regression are being completed. `Download/b21-xy-sweep.wav` rendered through the offline engine (10.431 s, 24-bit/48 kHz, no export warnings) and opened; user listening remains. Repeatable scripts and ignored evidence are in `tools/b21/`. No schema/command/validator changes, no DSP changes or new CPU measurement, no push or merge into master.
 - **Checked in Chrome 2026-10-02:** wiring mode (sockets, drag does nothing, marks, Marked list, Connect to new slider) and the playlist (paint, inspector, Open to the roll, playback with 0 underruns).
 - **Pushed** to GitHub at `c2312db` (2026-10-02). **Backup:** the parents repo's private files verified (145 files, 0 differences); the studio data and SAG-synth pass did not finish before the session ended: run `~/projects/parents/scripts/backup-private.sh` again (in the background, two-hour limit; it resumes).
 - **Codex cold-start test** passed 15 of 15 (`docs/handoff/codex-coldstart-2026-10-02.md`); the user will run `/init` in Codex themselves, then the quiz (`docs/handoff/codex/quiz.md`) can be asked again.

@@ -15,6 +15,7 @@
 // counts playback time, which keeps running. The playhead asks the transport for songPosition(),
 // which maps that time back into the loop of the song the engine is playing.
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
+import type { ConnectionSource } from "@creation-studio/synth";
 import { create } from "zustand";
 import { LIVE_NO_INSTRUMENT, LIVE_NOTICE, armNext, liveFailed, playNote } from "./arming.ts";
 import type { AuditionCall } from "./audition.ts";
@@ -137,6 +138,7 @@ const onVisible = () => {
  * `setControl` / `setMacro`. Otherwise a cable would apply twice. What the page SHOWS (rings, panel values) is still the cabled result, from the shared nodes.ts.
  */
 const sentNodes = new Map<string, number>();
+const savedNodes = new Map<string, number>();
 const nodeArgs = (s: ConnectionSource): { id: string; axis: "x" | "y" | undefined; channel?: string } | undefined =>
   s.kind === "control" ? { id: s.ref, axis: s.axis === "y" ? "y" : "x" } : s.kind === "macro" ? { id: s.ref, axis: undefined, channel: s.channel } : undefined;
 
@@ -167,7 +169,10 @@ function pushNodes(song: SynthState["song"]) {
     const axes: [ConnectionSource, number][] = [[{ kind: "control", ref: c.id }, c.value], ...(c.type === "xy" ? [[{ kind: "control", ref: c.id, axis: "y" } as ConnectionSource, c.value2 ?? 0] as [ConnectionSource, number]] : [])];
     for (const [s, v] of axes) {
       seen.add(sourceKey(s));
-      if (sentNodes.get(sourceKey(s)) !== v) sendNode(s, v);
+      if (savedNodes.get(sourceKey(s)) !== v) {
+        savedNodes.set(sourceKey(s), v);
+        if (sentNodes.get(sourceKey(s)) !== v) sendNode(s, v);
+      }
     }
   }
   for (const ch of song.channels) {
@@ -175,10 +180,14 @@ function pushNodes(song: SynthState["song"]) {
     for (const m of macrosOf(song, ch.id)) {
       const s: ConnectionSource = { kind: "macro", channel: ch.id, ref: m.id };
       seen.add(sourceKey(s));
-      if (sentNodes.get(sourceKey(s)) !== m.value) sendNode(s, m.value);
+      if (savedNodes.get(sourceKey(s)) !== m.value) {
+        savedNodes.set(sourceKey(s), m.value);
+        if (sentNodes.get(sourceKey(s)) !== m.value) sendNode(s, m.value);
+      }
     }
   }
   for (const k of sentNodes.keys()) if (!seen.has(k)) sentNodes.delete(k);
+  for (const k of savedNodes.keys()) if (!seen.has(k)) savedNodes.delete(k);
 }
 
 function pushBound(song: SynthState["song"]) {
@@ -206,6 +215,10 @@ function syncEngine(song: SynthState["song"]) {
 
 function onSongChange(state: SynthState, previous: SynthState) {
   if (transport === undefined || state.song === previous.song) return;
+  if (state.song.id !== previous.song.id) {
+    savedNodes.clear();
+    sentNodes.clear();
+  }
   pushBound(state.song);
   syncEngine(state.song);
 }
@@ -288,6 +301,7 @@ export async function startAudio(): Promise<boolean> {
       slots.set(targetId(target), { id: t.bind(engineKey, target.param), target, last: baseValue(song, target) });
     }
     sentNodes.clear();
+    savedNodes.clear();
     unsubscribe = synthStore.subscribe(onSongChange);
     applyMonitor(useMonitor.getState());
     unsubscribeMonitor = useMonitor.subscribe(applyMonitor);
@@ -380,6 +394,12 @@ export function requireReady(): void {
   if (transport === undefined || useAudio.getState().status !== "ready") {
     throw new Error("The audio has not started. Tap Play once in the Synth tab (Chrome only starts sound after a tap), then try again.");
   }
+}
+
+/** The render engine's most recently applied value; it can be ahead of audible playback. */
+export async function appliedValue(key: string, param: string): Promise<number | undefined> {
+  if (transport === undefined) return undefined;
+  return transport.appliedValue(key, param);
 }
 
 /** Jump to a song beat. Live values survive a seek in the engine, so nothing needs re-sending first. */
