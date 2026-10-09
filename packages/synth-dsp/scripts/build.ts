@@ -27,6 +27,7 @@ import { LICENCE_EXTRAS, loadFaustLibs, moduleLicence } from "./licence.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outRoot = join(root, "../../apps/web/public/wam");
+const expandedDir = join(root, ".expanded"); // the .dsp files with their own libraries inlined (git-ignored)
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith("--"));
 const noMeasure = args.includes("--no-measure"), forceMeasure = args.includes("--measure");
@@ -50,7 +51,10 @@ const failures: string[] = [];
 
 for (const id of ids) {
   const src = join(root, "dsp", `${id}.dsp`);
-  const code = readFileSync(src, "utf8");
+  const rawCode = readFileSync(src, "utf8");
+  // Our own libraries (dsp/<name>.lib) are inlined where the .dsp imports them: the Faust compiler here has no cross-file import. The inlined
+  // text is what is hashed, compiled and scanned for licences (it is our code, so it is the least restrictive part).
+  const code = rawCode.replace(/^import\("(\w+\.lib)"\);[ \t]*$/gm, (whole, lib: string) => (lib === "stdfaust.lib" || !existsSync(join(root, "dsp", lib)) ? whole : `// ---- ${lib} (inlined) ----\n${readFileSync(join(root, "dsp", lib), "utf8")}\n// ---- end ${lib} ----`));
   const hash = createHash("sha256").update(code).digest("hex").slice(0, 16);
   const out = join(outRoot, id);
   const descPath = join(out, "descriptor.json");
@@ -63,12 +67,14 @@ for (const id of ids) {
     compiled = true;
     mkdirSync(out, { recursive: true });
     const t0 = Date.now();
-    await faust2wasmFiles(src, out, ["-ftz", "2"], poly);
+    const compileSrc = code === rawCode ? src : join(expandedDir, `${id}.dsp`);
+    if (code !== rawCode) { mkdirSync(expandedDir, { recursive: true }); writeFileSync(compileSrc, code); }
+    await faust2wasmFiles(compileSrc, out, ["-ftz", "2"], poly);
     // Effects compile with their own memory for WAM; the engine needs every module to import
     // env.memory so many instances share one WASM memory (see LABS.md, WASM memory ceiling).
     if (!poly) {
       const tmp = join(out, ".shared");
-      await faust2wasmFiles(src, tmp, ["-ftz", "2"], true);
+      await faust2wasmFiles(compileSrc, tmp, ["-ftz", "2"], true);
       copyFileSync(join(tmp, "dsp-module.wasm"), join(out, shared));
       rmSync(tmp, { recursive: true });
     }

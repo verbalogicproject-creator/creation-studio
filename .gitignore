@@ -5,3 +5,4 @@ dist/
 /data/
 *.tsbuildinfo
 apps/web/scripts/out/
+packages/synth-dsp/.expanded/
