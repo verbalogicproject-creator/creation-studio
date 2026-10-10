@@ -569,11 +569,11 @@ Final browser check proves atomic pad/cables undo/redo, live XY sound and three 
 
 `daw-audition.ts` exports the starter groove through the real engine with a master LP sweep over a painted block: 10.431 seconds, 24-bit 48 kHz WAV, no export warnings. Copied to `/storage/emulated/0/Download/proeq-daw-sweep.wav` and opened with `termux-open`; audible user confirmation remains. New `check-daw.mjs` runs focused checks/build/audit sequentially, `--full` adds the full suite, and `check-daw-browser.mjs` saves ignored viewport/audio/performance evidence using disposable data. Heavy jobs remain serialized. No schemas, B21 handover, native kernel or insert taps changed.
 
-## NN. Lite Synth factory Sounds: levels are a per-Sound number
+## 60. Lite Synth factory Sounds: levels are a per-Sound number
 
 The Lite Synth has twelve more factory Sounds (3 leads, 3 plucks, 3 pads, 3 keys/arps; `apps/web/scripts/make-sounds.mjs`). One note of each, alone, at a 0 dB fader and with the limiter bypassed, peaks at −8.0 dBFS (`apps/web/scripts/lite-level.ts level`). The `level` that gets there varies a lot with the patch: from −8.7 (organ, sine and triangle at full sustain) to −1.8 dB (the dark pad, closed at 500 Hz, which peaks at −16 dBFS at level −10). Plucks and the arp, whose tempo-locked envelope has sustain 0 and decays inside a 1/16, need −3 to −5.5 dB. So a new Sound cannot borrow another's `level`: measure it. The older Psy stab (−13.5 dBFS) and Soft pad (−10.9) were left as they are; they are about 3 to 5.5 dB quiet by the same rule. Measured on a phrase, not a single note, chords and fast lines can peak higher. `lite-level.ts demo` renders a 4-bar 145 BPM phrase per Sound into one WAV.
 
-## NN. The FM synth: three operators, four depth knobs, and what the build needed
+## 61. The FM synth: three operators, four depth knobs, and what the build needed
 
 `fm` (`packages/synth-dsp/dsp/fm.dsp`, voice in `fm.lib`): six voices, operators C, M1, M2 with the OPL waves (sine, half, abs, pulse-sine, all from one parabola sine), routing by `m1_index`, `m2_to_m1`, `m2_to_c` and M2 `feedback`, an ADSR for the amp and one for each modulator's depth, a pitch envelope, unison, key scale, velocity to index, a one-pole tone and one LFO (pitch, M1 index or tone). Measured 1.80 % of a phone core per voice with the unison copy always computed (target under 2.5 %); imports `_expf` and `_powf` only, both once per block.
 
