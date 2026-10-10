@@ -2,7 +2,7 @@
 flowchart LR
   subgraph clients["Clients"]
     web["Web app (React 19 PWA)<br/>Create · Studio · Voice · Edit<br/>Library · Projects · Costs"]
-    synthtab["Synth tab<br/>Rack · panels · Drum Kit · Mixer<br/>Track FX · Macros tab · Sound sheet<br/>picker · magic recipe · Dev panel + bridge"]
+    synthtab["Synth tab<br/>Rack · Playlist · Mixer · FX · Roll · Drums<br/>Patch · Macros · panels (FM Flow plate)<br/>Sound sheet · Forge · Sing · Wire mode<br/>picker · packs · Dev panel + bridge"]
     worker["Render Worker + AudioWorklet<br/>(SharedArrayBuffer ring, meters,<br/>parameter block)"]
     cli["CLI: studio / lyria"]
     mcp["MCP: creation-studio<br/>(Claude Code, Codex)"]
@@ -11,7 +11,7 @@ flowchart LR
 
   subgraph server["apps/server (Hono, 127.0.0.1:5174)"]
     api["/api: generate + SSE jobs, assets,<br/>labs, voice, edits, sfx, renders"]
-    synthapi["/api/songs (command envelopes, versions)<br/>/api/samples (upload, slice, process)<br/>/api/sounds (presets)"]
+    synthapi["/api/songs (command envelopes, versions,<br/>inspect, MIDI, WAV)<br/>/api/samples (upload, slice, process, chop)<br/>/api/sounds · /api/kits · /api/packs"]
     bridge["/api/dev/bridge (off by default,<br/>no spend verbs, Origin guard)"]
     rt["RealTime WebSocket relay + recorder"]
   end
@@ -19,13 +19,13 @@ flowchart LR
   subgraph pkgs["packages"]
     prompt["prompt<br/>spec → prompt, lint,<br/>rewrite, generateSmart"]
     labs["labs<br/>judge, describe, vary, search,<br/>score-video, section loops, beds"]
-    analysis["analysis<br/>essentia.js key/BPM,<br/>ffmpeg loudness/peak/tail,<br/>Python loops + MIDI"]
+    analysis["analysis<br/>own tempo/beat/key DSP,<br/>ffmpeg loudness/peak/tail,<br/>Python loops + MIDI"]
     voice["voice<br/>scene lines, takes, lock,<br/>build app audio"]
     image["image<br/>jobs, references, store:false"]
     edit["edit<br/>edit-list schema → ffmpeg<br/>filter_complex, sampler, SFX"]
     core["core<br/>config, library, ledger,<br/>ffmpeg, presets, models"]
-    synth["synth (pure core)<br/>schema: song · patch · Sound · bay<br/>commands + inverses · validate<br/>engine: core · compile · events<br/>Drum Kit · Sample Synth · modulators<br/>bay runtime · shared converter<br/>host: render-ahead · ring · meters<br/>sing: transcribe · rootOf"]
-    dsp["synth-dsp<br/>Faust .dsp → WASM + descriptor.json<br/>(imports, CPU, latency, licence)<br/>auditions"]
+    synth["synth (pure core)<br/>schema: song · patch · Sound · bay<br/>commands + inverses · validate · migrate<br/>engine: core · compile · events · nodes<br/>Drum Kit · Sample Synth · modulators<br/>bay runtime · shared converter<br/>host: render-ahead · ring · meters<br/>live input · record · note repeat<br/>midi · shapes · ride · sing<br/>node: render · export · store"]
+    dsp["synth-dsp<br/>Faust .dsp (+ our .lib, inlined) → WASM<br/>+ descriptor.json (imports, CPU,<br/>latency, licence) · auditions<br/>kick · psybass · acid · litesynth · fm<br/>eq3 · proeq · comp · limiter · delay<br/>zita · space · room · vowel"]
   end
 
   subgraph cloud["Cloud APIs (store:false)"]
@@ -47,7 +47,7 @@ flowchart LR
     static["apps/web/public<br/>wam/&lt;id&gt;/ modules · kits/ · sounds/ (factory)"]
   end
 
-  presets["presets/*.yaml<br/>27 cues, 6 packs"]
+  presets["presets/*.yaml<br/>27 cues, 5 packs"]
   story["parents: story/, mp3/,<br/>story-app/public"]
   backup["rclone crypt → Google Drive"]
 
@@ -61,6 +61,7 @@ flowchart LR
   synthapi --> synth
   synthapi --> edit
   mcp -->|synth_live_*| bridge
+  mcp -->|songs: create, apply, inspect| synth
   bridge --> synthtab
   dsp --> static
   synth --> dsp

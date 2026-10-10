@@ -1,6 +1,6 @@
 # Creation Studio
 
-A private, phone-first media studio: make music with every Lyria model, narrate with Gemini and OpenAI voices, generate images, score videos, and arrange it all on a DAW-style timeline. One library, one cost ledger, a CLI and an MCP server, so the same studio works from the browser, the shell, Claude Code and Codex.
+A private, phone-first media studio: make music with every Lyria model, narrate with Gemini and OpenAI voices, generate images, score videos, arrange it all on a DAW-style timeline, and build tracks in the **Synth** tab, a psytrance-first modular synth and DAW that runs on the phone. One library, one cost ledger, a CLI and an MCP server, so the same studio works from the browser, the shell, Claude Code and Codex.
 
 Built for **Arrivals**, an illustrated story ([`~/projects/parents`](../parents)), and general enough for anything else.
 
@@ -15,6 +15,7 @@ Built for **Arrivals**, an illustrated story ([`~/projects/parents`](../parents)
 | **Images** | Job files with labelled references, `store: false`, candidates with provenance. |
 | **Edit** | Tracks and clips (trim, split, move, fade, gain), time-stretch and pitch (Rubber Band), effects (trance-gate, gate, filter sweep, delay, compressor, bitcrush, reverb), undo/redo, cached renders, a 16-pad sampler with a step sequencer, Freesound SFX with automatic credits. |
 | **Library** | Search by sound (cross-modal embeddings), describe, "more like this", smart loops (repeated section, beat-snapped), audio → MIDI. |
+| **Synth** | A modular DAW on a shared-memory WASM engine with render-ahead playback. Instruments: Kick, Psy Bass (envelope locked to one 1/16), Acid, the Lite Synth, the FM synth (three operators, OPL waves, routing knobs, a Flow plate), the Drum Kit and the Sample Synth, each with factory Sounds. Effects: EQ3, Pro EQ, delay, compressor, limiter, reverbs, Vowel. Views: Rack, Playlist, Mixer, FX, piano roll, drum roll, Patch, Macros; the patch bay (any source to any parameter, with wiring mode), painted shapes, the Forge (a Lyria take → a playable note), Sing (voice → notes), sample packs indexed in place. Songs are command envelopes with undo and versions; export renders WAV, MP3, stems and MIDI. |
 | **Costs** | Ledger per call, daily budget, confirm threshold. |
 
 ## Setup
@@ -73,6 +74,9 @@ studio image scene-01 beat-3 --dry-run
 studio edit new "My mix" ; studio edit render <project-id>
 studio sfx search wind in trees
 studio cost
+studio song list ; studio song new "Idea" --bpm 145   # Synth songs (default: psy kick + rolling bass)
+studio song inspect <id> --from 0 --to 16 ; studio song apply <id> envelope.json
+studio song export <id>                    # WAV 24 bit (and optionally MP3, stems, MIDI) with a sidecar JSON
 studio licence-audit --profile sellable    # what each profile ships; fails on GPL/AGPL in the sellable profile
 npm run build -w packages/synth-dsp         # Faust → WASM with measured facts per module (imports, CPU, latency, licence)
 npm run bundle -w packages/synth            # the browser runtime bundles
@@ -89,16 +93,18 @@ claude mcp add --scope user creation-studio -- npx tsx ~/projects/creation-studi
 
 Tools: `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `cost_status`.
 
+Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision). The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
+
 ## Presets
 
-`presets/*.yaml` holds 27 cues in six packs: `general`, `parents` (Arrivals), `electronic`, `film`, `calm`. Each cue has a brief, a spec (genre, instruments, BPM, key, mood, sections, avoid), a model, an export profile and a loop flag. The judge checks takes against the cue's asked BPM and key.
+`presets/*.yaml` holds 27 cues in five packs: `general`, `parents` (Arrivals), `electronic`, `film`, `calm`. Each cue has a brief, a spec (genre, instruments, BPM, key, mood, sections, avoid), a model, an export profile and a loop flag. The judge checks takes against the cue's asked BPM and key.
 
 ## Development
 
 ```sh
-npm test              # vitest: edit renders, analysis matching, prompt lint
+npm test              # vitest (throwaway data folder): edit renders, analysis, prompt lint, the synth engine and every module, the Synth page
 npm run typecheck
-node ~/pw/studio-edit.mjs   # headless E2E of the Edit page (server must run)
+node ~/pw/studio-edit.mjs   # headless E2E of the Edit page (server must run); ~/pw/synth-*.mjs check the Synth tab at 412 × 900
 node ~/pw/mermaid-render.mjs architecture.mmd
 ```
 
@@ -106,4 +112,4 @@ See `architecture.mmd` for the structure and `LABS.md` for what building it reve
 
 ## Licences
 
-Private project. essentia.js is AGPL-3.0: fine for private use, check before any hosted release. Freesound sounds keep their per-sound Creative Commons licences; the Edit page lists the credits a mix needs.
+Private project. The shipped analysis uses our own tempo, beat and key DSP; essentia.js (AGPL-3.0) is only a dev dependency for reference checks. Every Synth module and asset records its licence, and `studio licence-audit --profile sellable` must pass; GPL code goes only into separate `packages/*-gpl/` packs or helper processes. Freesound sounds keep their per-sound Creative Commons licences; the Edit page lists the credits a mix needs.
