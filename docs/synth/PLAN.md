@@ -295,7 +295,7 @@ The promise: **"turn a clearly sung phrase into editable notes, with quick fixes
 |---|---|
 | Transport | Click-free parameters, adaptive buffer floor, live values that survive seek, value edits without rebuilds, tempo and loop edits while playing, samples loaded before ready, meters stamped to the audible frame, live note-on |
 | Safety | Origin/Host guard on all of `/api/*`, no spending GET routes, the agent bridge with three locks and no spend verb, the licence audit |
-| Instruments | Kick v2, Psy Bass v2 with the tempo-locked AHDSR and link, the Drum Kit (native sampler, starter kit), the Sample Synth (chromatic, sync envelope, `rootOf`), the Lite Synth in progress |
+| Instruments | Kick v2, Psy Bass v2 with the tempo-locked AHDSR and link, the Drum Kit (native sampler, starter kit), the Sample Synth (chromatic, sync envelope, `rootOf`), the Lite Synth (14 factory Sounds, LABS §60), Acid, the FM synth (3 operators, OPL waves, four routing depths, LFO, 9 Sounds, Flow plate; LABS §61) |
 | Effects | EQ3, delay, compressor, look-ahead limiter, Zita and Space reverbs, send on/off, duck on/off |
 | App | Design tokens and primitives, Rack, panels built from descriptors, envelope editor with sync mode, Track FX sheet, Lite mixer with meters, Drums view, sample picker (kit, library slices, upload), magic recipe, Quick plates, long-press menus, the Macros tab, the cable editor, the Sound sheet |
 | The patch bay | Schema, validation rules, one shared converter, engine-side sources (notes, meters, song motion, modulators), page-side sources (controls, macros), Sounds carrying cables |
@@ -390,7 +390,7 @@ From comparing honestly with FL Studio Mobile. The user's reading: this is the s
 |---|---|---|
 | **Arrangement** | The playlist: patterns as blocks on lanes, FL Studio model | after the notes cycle (B5 playlist) |
 | **Export** | A full song rendered to WAV/mp3, plus the FL Studio hand-off (stems, MIDI) | "first result" |
-| **Synths** | Subtractive with real Sounds, FM, then wavetables; Acid and the Wob as our own characters | the melody synth day (2026-10-02), `docs/future/notes-for-future.md` |
+| **Synths** | Subtractive with real Sounds, FM, then wavetables; Acid and the Wob as our own characters | Lite Synth Sounds and the FM synth done 2026-10-10 (LABS §60–§61); wavetables and the Wob (after 2026-10-23, on `fm.lib`) remain; `docs/future/notes-for-future.md` |
 | **Effects rack** | EQ, compressor, limiter, drive, delay, reverbs at production quality | PC week (proper EQ, overdrive, limiting) |
 
 Pro EQ standalone checkpoint (2026-10-03): implemented separately in `tools/proeq/`, including the MP3/WAV audition player and browser plugin artifact. See `tools/proeq/completion-report.md`. DAW integration remains pending by the owner's requested scope; the approximately 2% phone-core target is unmet, so integrated production qualification is not marked complete.

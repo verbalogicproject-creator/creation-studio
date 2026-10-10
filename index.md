@@ -22,20 +22,21 @@ All paths are relative to the repository root unless they start with `~`.
   2. Lyria + synth.
   3. The patch canvas + macros.
 
-## 2. Where it stands (2026-10-01)
+## 2. Where it stands (2026-10-10)
 
 - **Studio S0–S8 are done:** Create, Judge, RealTime Studio, Voice, Images, Edit (ffmpeg timeline, sampler, Freesound), Library (search by sound, loops, audio → MIDI), Costs.
 - **Synth: phase P1 (foundation) is closed; phase P2 (the Lite phone version) has its instruments and its note editors, and lacks arrangement and export.** The plan is `docs/synth/PLAN.md`; the findings are LABS §18–§51.
   - **On the phone today:**
     - *Engine:* a click-free render-ahead engine (shared-memory WASM, 0 dropouts); a **live input path** (the armed track's instrument on the audio thread: a played note answers within one audio block); the **patch bay** (any source to any parameter: surface controls, macros, note velocity, pitch and accent, meters, LFOs, painted shapes); songs saved with undo and versions.
-    - *Instruments:* Kick v2 and Psy Bass with an **AHDSR locked to one 1/16 at the song's tempo**; **Acid** (a one-voice acid bass with our own ladder filter, accent and slide; not tuned by ear yet); the Lite Synth (two oscillators, sub, filter, six voices); the **Drum Kit** (8 pads, mute, accent); the **Sample Synth**; an audio player for takes.
+    - *Instruments:* Kick v2 and Psy Bass with an **AHDSR locked to one 1/16 at the song's tempo**; **Acid** (a one-voice acid bass with our own ladder filter, accent and slide; not tuned by ear yet); the Lite Synth (two oscillators, sub, filter, six voices, 14 factory Sounds); the **FM synth** (three operators with the OPL waves, four routing depths as ports, per-modulator envelopes, pitch envelope, unison, LFO, 9 Sounds; a Flow plate that draws the routing live); the **Drum Kit** (8 pads, mute, accent); the **Sample Synth**; an audio player for takes.
     - *Sound sources:* the guided Lyria prompt designer and the **Forge** (a take → recipe → a 1/16 grab → a playable note); a kit file chopped into hits; **sample pack folders** indexed in place (a Packs tab in the picker, Fill the kit).
     - *Editors:* the **piano roll** (tools, short notes, slide and accent, double tap to delete; confirmed by the user's fingers); the **drum roll** (rows = drums incl. the kick, steps off / on / accent); the Macros canvas with the shape editor; panels with Quick plates and Sounds; a Lite mixer with live meters; effects (EQ3, delay, compressor, limiter, three reverbs).
     - *Built in the engine, not yet wired to the page:* recording played notes, note repeat, tap tempo, MIDI file import (for pack patterns), MIDI input parsing.
-  - **Verified how:** 1,991 tests (goldens per module, determinism across chunk sizes, no-jump tests, contract tests), typecheck, headless-Chrome checks of the merged views at 412 × 900, one paid end-to-end Generate → Forge → Grab, and the user's own phone tests. `studio licence-audit --profile sellable` passes.
+  - **Verified how:** 2,370 tests (2026-10-10) (goldens per module, determinism across chunk sizes, no-jump tests, contract tests), typecheck, headless-Chrome checks of the merged views at 412 × 900, one paid end-to-end Generate → Forge → Grab, and the user's own phone tests. `studio licence-audit --profile sellable` passes.
   - **How it is built:** the main Claude session coordinates (contracts, briefs, review, tests, merges, docs); two Sonnet workers implement in git worktrees (A: engine and sound; B: app and UI). The architecture rule is **the song is the bus; the connections table is the patch bay** (see `CLAUDE.md`).
   - **The yardstick** (PLAN.md): four gaps to a full mobile production app for psytrance producers: arrangement (the playlist), export, synths (FM, wavetables, more Sounds), a production-quality effects rack. The test is one full song exported from the app.
-  - **Next:** the melody synth day (Lite Synth Sounds, an FM synth), then cycle step 3 (keys, recording, finger drumming, tap tempo, Web MIDI, pack MIDI patterns into the drum roll), step 4 (the Patch view), the playlist and export: the "first result". Then PC day (Windows + WSL2, the Python stack, the FL Studio MCP experiment).
+  - **Since 2026-10-01:** the playlist, wiring mode, the Pro EQ in the DAW, the engine owning control and macro cables (B21), the Lite Synth Sounds and the FM synth. `HANDOFF.md` has the current state.
+  - **Next:** the Pro Filter and the export button (Codex), then cycle step 3 (keys, recording, finger drumming, tap tempo, Web MIDI, pack MIDI patterns into the drum roll), step 4 (the Patch view), the playlist and export: the "first result". Then PC day (Windows + WSL2, the Python stack, the FL Studio MCP experiment).
 - **Built so far for the synth:** `packages/synth/` (the pure core: schemas incl. `sound.ts` and `bay.ts`, commands with inverses, the engine with native units, the bay runtime, the transport, sing-to-notes, MIDI; server parts in `src/node/`), `packages/synth-dsp/` (Faust sources, a build that records imports, CPU, latency and licence per module, a licence scanner, audition scripts), `apps/web/src/pages/Synth/` (the tab), `apps/web/public/{wam,kits,sounds}/` (modules, the starter kit, factory Sounds), the server routes for songs, samples, Sounds, kits, sample packs and the agent bridge, the design sources in `docs/synth/design/`, and the reviews in `docs/synth/reviews/`.
 
 ## 3. Hard constraints (read before suggesting anything)
@@ -92,7 +93,7 @@ All paths are relative to the repository root unless they start with `~`.
 | `CLAUDE.md` | Working rules for AI agents in this repo (environment, commands, rules) |
 | `README.md` | Features, setup, CLI/MCP usage, presets |
 | `docs/synth/PLAN.md` | **The approved Synth plan:** user decisions, architecture, song model, module list, milestones M0–M12, risks, verification |
-| `LABS.md` | 34 findings: Lyria behaviour, safety filter, judge, RealTime, memory (§1–§17); the Synth engine, modules, the bridge, the patch bay and Sounds (§18–§34) |
+| `LABS.md` | 61 findings: Lyria behaviour, safety filter, judge, RealTime, memory (§1–§17); the Synth engine, modules, the bridge, the patch bay, Sounds, Acid, Pro EQ and the FM synth (§18–§61) |
 | `architecture.mmd` (+ `.svg`/`.png`) | How the packages, server, web app, cloud APIs, data folder and the parents repo connect |
 
 ### Synth research (the background to the plan)
@@ -106,7 +107,7 @@ All paths are relative to the repository root unless they start with `~`.
 ### Synth code (M1 spike, becomes M2–M3)
 | File | Role |
 |---|---|
-| `packages/synth-dsp/dsp/{kick,psybass,psybass-moog,zita,space,eq3,delay,comp,limiter}.dsp` | Faust modules (kick v2, Psy Bass v2 with the tempo-locked AHDSR, effects); each with a `descriptor.json` of measured facts under `apps/web/public/wam/<id>/` |
+| `packages/synth-dsp/dsp/{kick,psybass,litesynth,acid,fm,zita,space,room,eq3,proeq,delay,comp,limiter,vowel}.dsp` (+ `fm.lib`) | Faust modules (kick v2, Psy Bass v2 with the tempo-locked AHDSR, the Lite Synth, Acid, the FM synth with its shared voice library, effects); each with a `descriptor.json` of measured facts under `apps/web/public/wam/<id>/` |
 | `packages/synth/src/engine/{core,compile,events,sampler,samplesynth,modulators,bay,convert}.ts` | The engine: shared-memory core, graph compiler, note/duck events, the Drum Kit and Sample Synth native units, LFO/envelope-follower/random, the patch-bay runtime and the shared converter |
 | `packages/synth/src/schema/{song,patch,sound,bay}.ts` | The song format, patches, Sounds (presets), the patch bay (`connections`, `surface`) |
 | `apps/web/src/pages/Synth/` | The Synth tab: Rack, panels, Drum Kit, mixer, Track FX, Macros tab, Sound sheet, picker, magic recipe, bridge client |

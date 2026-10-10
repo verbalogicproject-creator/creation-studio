@@ -16,7 +16,7 @@ Use Node 22 and npm 10+. Commands:
 - `npm run typecheck`: check all packages.
 - `npm test`: run Vitest with disposable data and zero spending budget.
 - `npm run studio -- <cmd>`: CLI, including `song export`.
-- `npm run build -w packages/synth-dsp -- <id>`: compile Faust.
+- `npm run build -w packages/synth-dsp -- <id>`: compile Faust. Our own `dsp/<name>.lib` files (e.g. `fm.lib`) are inlined into a .dsp that imports them, before hashing, compiling and the licence scan (LABS §61); the expanded source goes to the git-ignored `packages/synth-dsp/.expanded/`.
 
 On the phone, wrap each heavy command with `flock /root/projects/.heavy.lock`; run one per call. Check environment guidance before relaxing limits.
 
