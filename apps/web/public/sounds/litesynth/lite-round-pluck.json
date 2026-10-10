@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-round-pluck",
+  "name": "Round pluck",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.3,
+    "osc1_wave": 2,
+    "osc2_wave": 3,
+    "osc_mix": 0.5,
+    "osc2_detune": 3,
+    "sub": 0.1,
+    "filter_type": 0,
+    "cutoff": 1500,
+    "reso": 0.1,
+    "env_amount": 1500,
+    "env_link": 1,
+    "sync": 1,
+    "attack": 0.002,
+    "hold": 0,
+    "sync_decay": 0.4,
+    "sync_release": 0.2,
+    "sustain": 0,
+    "level": -3.2
+  },
+  "tags": [
+    "pluck",
+    "soft",
+    "tempo-locked"
+  ],
+  "description": "A soft round pluck from a triangle and a sine; a gentle blip with no edge.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

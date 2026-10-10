@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-organ-key",
+  "name": "Organ key",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.3,
+    "osc1_wave": 3,
+    "osc2_wave": 2,
+    "osc_mix": 0.4,
+    "osc2_octave": 1,
+    "osc2_detune": 0,
+    "sub": 0.4,
+    "filter_type": 0,
+    "cutoff": 6000,
+    "reso": 0.05,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 0.006,
+    "decay": 0.1,
+    "sustain": 1,
+    "release": 0.08,
+    "level": -8.7
+  },
+  "tags": [
+    "keys",
+    "organ",
+    "sustained"
+  ],
+  "description": "An organ-ish key: sine, a triangle an octave up and a sub, held at full level.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

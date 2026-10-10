@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-warm-pad",
+  "name": "Warm pad",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.7,
+    "osc1_wave": 0,
+    "osc2_wave": 0,
+    "osc_mix": 0.5,
+    "osc2_detune": 12,
+    "filter_type": 0,
+    "cutoff": 1200,
+    "reso": 0.1,
+    "env_amount": 600,
+    "env_link": 0,
+    "fenv_attack": 1,
+    "fenv_decay": 1.5,
+    "fenv_sustain": 0.6,
+    "fenv_release": 1.5,
+    "sync": 0,
+    "attack": 1.2,
+    "decay": 1.5,
+    "sustain": 0.8,
+    "release": 1.8,
+    "level": -4.9
+  },
+  "tags": [
+    "pad",
+    "warm",
+    "slow"
+  ],
+  "description": "A slow warm pad: two detuned saws through a low-pass, a long attack and release.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}
