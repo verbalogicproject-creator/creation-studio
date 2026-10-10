@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-soft-pad",
+  "name": "Soft pad",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m2_ratio": 2,
+    "m2_fine": 7,
+    "m1_index": 1.2,
+    "m2_to_m1": 0.8,
+    "m1_a": 1.5,
+    "m1_d": 2,
+    "m1_s": 0.5,
+    "m1_r": 2,
+    "m2_a": 2,
+    "m2_d": 2,
+    "m2_s": 0.4,
+    "m2_r": 2,
+    "attack": 1.2,
+    "decay": 1.5,
+    "sustain": 0.85,
+    "release": 1.8,
+    "unison": 1,
+    "detune": 9,
+    "width": 0.9,
+    "tone": 7000,
+    "lfo_shape": 0,
+    "lfo_target": 1,
+    "lfo_rate": 0.25,
+    "lfo_amount": 0.3,
+    "level": -8
+  },
+  "tags": [
+    "pad",
+    "soft",
+    "evolving"
+  ],
+  "description": "A soft evolving pad: slow modulator envelopes and a slow LFO on the M1 index.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

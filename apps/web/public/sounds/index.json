@@ -416,6 +416,117 @@
       "file": "litesynth/lite-tight-arp.json"
     },
     {
+      "id": "fm-glass-pluck",
+      "name": "Glass pluck",
+      "module": "fm",
+      "tags": [
+        "pluck",
+        "psy",
+        "glass"
+      ],
+      "description": "A glassy pluck: M1 opens bright and closes inside a 1/16, for running 1/16 patterns.",
+      "file": "fm/fm-glass-pluck.json"
+    },
+    {
+      "id": "fm-laser-blip",
+      "name": "Laser blip",
+      "module": "fm",
+      "tags": [
+        "blip",
+        "percussive",
+        "pitch envelope"
+      ],
+      "description": "A percussive blip: the pitch falls two octaves in 60 ms from a bright start.",
+      "file": "fm/fm-laser-blip.json"
+    },
+    {
+      "id": "fm-metal-lead",
+      "name": "Metal lead",
+      "module": "fm",
+      "tags": [
+        "lead",
+        "metallic",
+        "stack",
+        "feedback"
+      ],
+      "description": "A metallic lead: M2 into M1 into C, with M2 feedback and a little vibrato.",
+      "file": "fm/fm-metal-lead.json"
+    },
+    {
+      "id": "fm-wide-lead",
+      "name": "Wide lead",
+      "module": "fm",
+      "tags": [
+        "lead",
+        "wide",
+        "mono",
+        "glide",
+        "unison"
+      ],
+      "description": "A wide mono lead: unison copies panned apart; slid notes glide.",
+      "file": "fm/fm-wide-lead.json"
+    },
+    {
+      "id": "fm-bell",
+      "name": "FM bell",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "keys",
+        "bright"
+      ],
+      "description": "A bell: M1 on a 3:1 ratio and a slightly out-of-tune M2 ring out and fade together.",
+      "file": "fm/fm-bell.json"
+    },
+    {
+      "id": "fm-epiano",
+      "name": "Electric piano",
+      "module": "fm",
+      "tags": [
+        "keys",
+        "piano",
+        "tine"
+      ],
+      "description": "An electric piano: a soft body with a short bright tine on every key, brighter when played harder.",
+      "file": "fm/fm-epiano.json"
+    },
+    {
+      "id": "fm-soft-pad",
+      "name": "Soft pad",
+      "module": "fm",
+      "tags": [
+        "pad",
+        "soft",
+        "evolving"
+      ],
+      "description": "A soft evolving pad: slow modulator envelopes and a slow LFO on the M1 index.",
+      "file": "fm/fm-soft-pad.json"
+    },
+    {
+      "id": "fm-dark-atmos",
+      "name": "Dark atmosphere",
+      "module": "fm",
+      "tags": [
+        "atmos",
+        "pad",
+        "dark",
+        "half-sine"
+      ],
+      "description": "A dark atmosphere from half-sine, pulse-sine and abs-sine operators, with the tone cutoff swept slowly.",
+      "file": "fm/fm-dark-atmos.json"
+    },
+    {
+      "id": "fm-test",
+      "name": "test",
+      "module": "fm",
+      "tags": [
+        "test",
+        "growl"
+      ],
+      "description": "A growly mid test sound for the future Wob; not a bass.",
+      "file": "fm/fm-test.json"
+    },
+    {
       "id": "drums-psy-starter",
       "name": "Psy starter",
       "module": "drumkit",

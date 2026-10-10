@@ -1,0 +1,76 @@
+// fm.lib: the shared FM voice parts of Creation Studio (our own code). fm.dsp uses it now; the future Wob (docs/future/wob-synth-draft.md
+// step 4) takes its growl source from the same operators. The build inlines `import("fm.lib");` into the .dsp before compiling
+// (packages/synth-dsp/scripts/build.ts), because the Faust compiler in this build has no cross-file import.
+//
+// Phase modulation, as the Yamaha OPL chips did it: an operator is a wave read at its own phase plus the modulator's output.
+// All phases are in cycles (1 = one turn), so an "index" of I radians is I / 2 pi cycles (`fmcyc`).
+//
+// The OPL wave set, built from one parabola sine with cheap math (no math-library import at all):
+//   0 sine, 1 half-sine (the positive half, then silence), 2 abs-sine (both halves positive), 3 pulse-sine (a quarter-sine pulse in
+//   each half-cycle, silence between).
+
+// x*x compiles to a powf call per sample in the wasm backend (LABS 25); this does not.
+sq(x) = x * min(1e30, max(-1e30, x));
+
+// A phase accumulator in cycles at frequency f; `snap` (a note-on edge) restarts it at 0, so every note starts the same way.
+fmphase(f, snap) = (*(1 - snap) : +(f / ma.SR) : ma.frac) ~ _;
+
+// The parabola sine of phase x in [0, 1): starts at 0 and rises; error below 0.1 % (the Lite Synth's sine).
+fmsine(x) = 0 - (0.225 * (b * abs(b) - b) + b)
+with { xs = 2 * x - 1; b = 4 * xs * (1 - abs(xs)); };
+
+// One of the four waves (w = 0..3, a stepped switch) at phase x in [0, 1).
+fmwave(w, x) = s * (w == 0) + max(0, s) * (w == 1) + abs(s) * ((w == 2) + (w == 3) * (ma.frac(2 * x) < 0.5))
+with { s = fmsine(x); };
+
+// A phase p that may be negative or above 1 (a phase plus a modulation of up to a few cycles) wrapped into [0, 1).
+fmwrap(p) = q - int(q) with { q = p + 16; };
+
+// Index in radians to cycles of phase.
+fmcyc(i) = i * 0.15915494;
+
+// exp(c) for |c| up to about 3, from the 4-term series of exp(c / 16) squared four times (error below 1e-5 at |c| <= 2.8). No expf call.
+fmexp(c) = sq(sq(sq(sq(1 + y + sq(y) * 0.5 + sq(y) * y / 6 + sq(sq(y)) / 24)))) with { y = c * 0.0625; };
+
+// A key follower for the modulation depth: full below `from` Hz, falling as from / f above it (blended by amount k in 0..1),
+// and the anti-alias limit min(1, lim / f) that always applies.
+fmkeyscale(k, from, lim, f) = (1 - k + k * min(1, from / f)) * min(1, lim / f);
+
+// An ADSR (attack, decay, sustain level, release, in seconds) from gate and the note-on edge `snap`. The attack is linear from the
+// current value (so a retrigger does not click), the decay is linear to the sustain, the release is linear from where the gate fell.
+// The Lite Synth's ahdsrI with no hold and no tempo lock.
+fmadsr(at, dt, sl, rt, snap, gate) = max(0, min(a, max(d, sl)) * (1 - r))
+with {
+  an = max(1, at * ma.SR);
+  dn = max(1, dt * ma.SR);
+  adelta = 1 / an;
+  ddelta = (1 - sl) * (1 / dn);
+  rdelta = 1 / max(1, rt * ma.SR);
+  rrate = 1 / max(an, 0.004 * ma.SR);
+  since = loop ~ _ with { loop(y) = select2(snap, min(1e7, y + 1), 0); };
+  holding = since < an;
+  a = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y + adelta), adelta); };
+  d = loop ~ _ with { loop(y) = select2(snap, select2(gate, y, y - ddelta * (1 - holding)), 1 + (an - 1) * ddelta); };
+  r = loop ~ _ with { loop(y) = select2(snap, select2(gate, min(1, y + rdelta), max(0, y - rrate)), 0); };
+};
+
+// The three-operator voice. Inputs are all signals or control values already smoothed by the caller.
+//   fC, f1, f2   the operators' frequencies in Hz (carrier, modulator 1, modulator 2)
+//   wC, w1, w2   their waves (0..3)
+//   i1           M1 -> C depth (radians, already scaled by its envelope)
+//   a21, a2c     M2 -> M1 and M2 -> C depth (radians, already scaled by M2's envelope)
+//   e1, e2       the two modulator envelopes (0..1)
+//   fb           M2 into itself (0..1; 1 is about 1.1 cycles of phase, 7 radians)
+//   snap         the note-on edge
+// Routing: M2 modulates M1 and C; M1 modulates C; M2 feeds back on itself with the mean of its last two outputs (stable at full feedback).
+fmvoice(fC, f1, f2, wC, w1, w2, i1, a21, a2c, e1, e2, fb, snap) = oc
+with {
+  p2 = fmphase(f2, snap);
+  o2 = loop ~ _ with { loop(prev) = fmwave(w2, fmwrap(p2 + fb * 0.55 * (prev + prev'))); };
+  o2e = o2 * e2;
+  p1 = fmphase(f1, snap);
+  o1 = fmwave(w1, fmwrap(p1 + fmcyc(a21) * o2e));
+  o1e = o1 * e1;
+  pc = fmphase(fC, snap);
+  oc = fmwave(wC, fmwrap(pc + fmcyc(i1) * o1e + fmcyc(a2c) * o2e));
+};

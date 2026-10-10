@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-test",
+  "name": "test",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m2_ratio": 2,
+    "m1_index": 6,
+    "m2_to_m1": 5,
+    "feedback": 0.8,
+    "m1_a": 0.005,
+    "m1_d": 0.3,
+    "m1_s": 0.8,
+    "m2_a": 0.005,
+    "m2_d": 0.3,
+    "m2_s": 0.8,
+    "attack": 0.005,
+    "decay": 0.3,
+    "sustain": 0.9,
+    "release": 0.2,
+    "mono": 1,
+    "tone": 5000,
+    "lfo_shape": 1,
+    "lfo_target": 1,
+    "lfo_rate": 4,
+    "lfo_amount": 0.6,
+    "level": -7.7
+  },
+  "tags": [
+    "test",
+    "growl"
+  ],
+  "description": "A growly mid test sound for the future Wob; not a bass.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

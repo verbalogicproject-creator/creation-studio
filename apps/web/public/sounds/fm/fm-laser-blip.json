@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-laser-blip",
+  "name": "Laser blip",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m1_index": 1.8,
+    "m1_a": 0.001,
+    "m1_d": 0.1,
+    "m1_s": 0,
+    "m1_r": 0.08,
+    "attack": 0.001,
+    "decay": 0.18,
+    "sustain": 0,
+    "release": 0.08,
+    "p_amount": 24,
+    "p_decay": 0.06,
+    "level": -7.9
+  },
+  "tags": [
+    "blip",
+    "percussive",
+    "pitch envelope"
+  ],
+  "description": "A percussive blip: the pitch falls two octaves in 60 ms from a bright start.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}
