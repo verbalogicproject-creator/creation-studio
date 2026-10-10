@@ -20,6 +20,7 @@ export const BRIDGE_ARGS = {
   "transport.seek": z.object({ beat: z.number().min(0).max(100_000) }).strict(),
   "transport.panic": none,
   "engine.stats": none,
+  "engine.applied": z.object({ key: z.string().min(1).max(240), param: z.string().min(1).max(240) }).strict(),
   /** Measure what is actually sounding for `ms` milliseconds. */
   "engine.observe": z.object({ ms: z.number().int().min(100).max(2000) }).strict(),
   "song.get": none,

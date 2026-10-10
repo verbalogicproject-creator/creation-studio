@@ -3,6 +3,7 @@
 // through the table (live.ts) while dragged, and ONE command that sets the macro's value when it is let go. The targets' own values are
 // derived, not stored (params.ts paramValue).
 import { useMemo, useState } from "react";
+import { useAppliedValue } from "../applied.ts";
 import { setTouched } from "../audio.ts";
 import { connectionsFrom } from "../bay.ts";
 import { Key } from "../controls/Key.tsx";
@@ -10,7 +11,7 @@ import { Knob } from "../controls/Knob.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
-import { driveLive } from "../live.ts";
+import { driveLive, touching } from "../live.ts";
 import { macroSource, macrosOf, macroValueCommand, renameMacroCommand, type MacroModel } from "../macros.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { CableSheet } from "./CableSheet.tsx";
@@ -20,12 +21,13 @@ const channelName = (id: string) => synthStore.getState().song.channels.find((c)
 
 /** The macro's knob: live values to every parameter its cables reach while dragged, one command on release. */
 export function MacroKnob({ channelId, macro, ctl, onLongPress }: { channelId: string; macro: MacroModel; ctl: string; onLongPress?: () => void }) {
+  const applied = useAppliedValue("@node", `macro:${channelId}/${macro.id}`);
   return (
     <Knob
       ctl={ctl}
       label={macro.name}
       size="md"
-      value={macro.value * 100}
+      value={(applied ?? macro.value) * 100}
       spec={MACRO_SPEC}
       onLongPress={onLongPress}
       onChange={(v) => driveLive(synthStore.getState().song, [{ source: macroSource(channelId, macro.id), value: v / 100 }])}
@@ -33,7 +35,7 @@ export function MacroKnob({ channelId, macro, ctl, onLongPress }: { channelId: s
         const cmd = macroValueCommand(synthStore.getState().song, channelId, macro.id, v / 100);
         if (cmd !== undefined) synthStore.getState().edit(`${channelName(channelId)} ${macro.name}`, [cmd]);
       }}
-      onTouch={setTouched}
+      onTouch={touching([macroSource(channelId, macro.id)])}
     />
   );
 }

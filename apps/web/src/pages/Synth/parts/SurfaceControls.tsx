@@ -4,6 +4,7 @@
 // pad that springs back commits nothing (it is 0 when let go, which is what the song already holds) and keeps the height of the hit as a velocity.
 import type { ConnectionSource, Shape, SurfaceControl } from "@creation-studio/synth";
 import { useRef, useState } from "react";
+import { useAppliedValue } from "../applied.ts";
 import { setTouched } from "../audio.ts";
 import type { CtxItem } from "../controls/ContextSheet.tsx";
 import { Fader } from "../controls/Fader.tsx";
@@ -13,7 +14,7 @@ import { linearTaper, type ParamSpec } from "../controls/logic.ts";
 import { isContextKey } from "../controls/longpress.ts";
 import { useLongPress } from "../controls/longpress.ts";
 import { XYPad } from "../controls/XYPad.tsx";
-import { driveLive } from "../live.ts";
+import { driveLive, touching } from "../live.ts";
 import { synthStore } from "../store.ts";
 import { CELL, GAP, controlValueCommand } from "../surface.ts";
 import { padVelocity } from "../xy.ts";
@@ -47,6 +48,7 @@ const live = (overrides: { source: ConnectionSource; value: number }[]) => drive
 const commit = (c: SurfaceControl, name: string, value: number, value2?: number) => synthStore.getState().edit(`${name} value`, [controlValueCommand(c.id, value, value2)]);
 
 export function SliderCell({ control: c, name, menu }: CellProps) {
+  const applied = useAppliedValue("@node", `control:${c.id}`);
   const horizontal = c.h === 1;
   return (
     <>
@@ -59,12 +61,12 @@ export function SliderCell({ control: c, name, menu }: CellProps) {
           height={Math.max(56, c.h * CELL + (c.h - 1) * GAP - 92)}
           scale={false}
           cap={capOfColour(c.colour)}
-          value={c.value * 100}
+          value={(applied ?? c.value) * 100}
           spec={SPEC}
           taper={linearTaper(SPEC)}
           onChange={(v) => live([{ source: sourceOf(c), value: v / 100 }])}
           onCommit={(v) => commit(c, name, v / 100)}
-          onTouch={setTouched}
+          onTouch={touching([sourceOf(c)])}
           menu={menu}
         />
       </div>
@@ -73,17 +75,18 @@ export function SliderCell({ control: c, name, menu }: CellProps) {
 }
 
 export function KnobCell({ control: c, name, menu }: CellProps) {
+  const applied = useAppliedValue("@node", `control:${c.id}`);
   return (
     <div className="cs-sfc__body">
       <Knob
         ctl={`surface.${c.id}.knob`}
         label={name}
         size="sm"
-        value={c.value * 100}
+        value={(applied ?? c.value) * 100}
         spec={SPEC}
         onChange={(v) => live([{ source: sourceOf(c), value: v / 100 }])}
         onCommit={(v) => commit(c, name, v / 100)}
-        onTouch={setTouched}
+        onTouch={touching([sourceOf(c)])}
         menu={menu}
       />
     </div>
@@ -91,13 +94,14 @@ export function KnobCell({ control: c, name, menu }: CellProps) {
 }
 
 export function XYCell({ control: c, name, openMenu, openValues }: CellProps) {
-  const y = c.value2 ?? 0;
+  const x = useAppliedValue("@node", `control:${c.id}`) ?? c.value;
+  const y = useAppliedValue("@node", `control:${c.id}/y`) ?? c.value2 ?? 0;
   const both = (v: { x: number; y: number }) => [{ source: sourceOf(c), value: v.x }, { source: sourceOf(c, "y"), value: v.y }];
   return (
     <>
       <span className="cs-sfc__name">{name}</span>
       <div className="cs-sfc__body">
-        <XYPad ctl={`surface.${c.id}.xy`} label={name} x={c.value} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={setTouched} onOpenValues={openValues} onLongPress={openMenu} />
+        <XYPad ctl={`surface.${c.id}.xy`} label={name} x={x} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={touching([sourceOf(c), sourceOf(c, "y")])} onOpenValues={openValues} onLongPress={openMenu} />
       </div>
     </>
   );
@@ -110,7 +114,7 @@ export function PadCell({ control: c, name, openMenu }: CellProps) {
   const source = sourceOf(c);
   const press = (on: boolean) => {
     setHeld(on);
-    setTouched(on);
+    touching([source])(on);
     live([{ source, value: on ? 1 : 0 }]);
   };
   const on = c.latch ? c.value >= 0.5 : held;

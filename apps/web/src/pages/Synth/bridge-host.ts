@@ -1,7 +1,7 @@
 // The real BridgeHost: the transport in audio.ts, the song store, and the page's DOM. This is the
 // only file that ties the bridge to the running tab; the logic around it is in bridge-handler.ts.
 import { inspectRegion } from "@creation-studio/synth";
-import { observe, panic, play, requireReady, seek, snapshot, stop, useAudio } from "./audio.ts";
+import { appliedValue, observe, panic, play, requireReady, seek, snapshot, stop, useAudio } from "./audio.ts";
 import type { BridgeHost } from "./bridge-handler.ts";
 import { synthStore } from "./store.ts";
 
@@ -42,6 +42,7 @@ export function createLiveHost(): BridgeHost {
     seek,
     stats: () => ({ audio: { status: useAudio.getState().status, playing: useAudio.getState().playing }, ...snapshot() }),
     observe,
+    appliedValue,
     songGet() {
       const s = store();
       return { revision: s.song.revision, savedRevision: s.savedRevision, unsent: s.pending.length, sync: s.sync, undoDepth: s.undoStack.length, redoDepth: s.redoStack.length, song: s.song };

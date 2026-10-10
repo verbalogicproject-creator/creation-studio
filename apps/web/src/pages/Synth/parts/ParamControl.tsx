@@ -15,7 +15,8 @@ import { Tape } from "../controls/Tape.tsx";
 import { taperOf, type ControlModel } from "../layouts.ts";
 import { knobMenu } from "../contextmenus.ts";
 import { useRing, type Ring } from "../bayui.ts";
-import { paramValue, type Cap } from "../params.ts";
+import { baseValue, type Cap } from "../params.ts";
+import { useAppliedValue } from "../applied.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { Wire } from "./Wire.tsx";
 
@@ -36,13 +37,16 @@ export type ParamControlProps = {
 
 /** The song's value of this parameter in the control's display units (percent × 100). */
 export function useShown(channelId: string, model: ControlModel): number {
-  const raw = useSynth((s) => paramValue(s.song, { kind: "instrument", channel: channelId, param: model.param }));
+  const raw = useSynth((s) => baseValue(s.song, { kind: "instrument", channel: channelId, param: model.param }));
   return (raw ?? model.native.default) * model.scale;
 }
 
 /** The reach of the cables on an instrument parameter (every source: the song's table), in the control's display units, for the knob's ring; undefined when it has none. */
 export function useModulation(channelId: string, model: ControlModel, shown: number): Ring | undefined {
-  return useRing({ kind: "instrument", channel: channelId, param: model.param }, model.scale, shown);
+  const key = useSynth((s) => { const node = s.song.channels.find((c) => c.id === channelId)?.instrument?.nodes[0]; return node ? `${channelId}/${node.id}` : undefined; });
+  const cabled = useSynth((s) => s.song.connections.some((c) => c.on && c.target.kind === "instrument" && c.target.channel === channelId && c.target.param === model.param));
+  const applied = useAppliedValue(cabled ? key : undefined, model.param);
+  return useRing({ kind: "instrument", channel: channelId, param: model.param }, model.scale, applied === undefined ? shown : applied * model.scale);
 }
 
 export function ParamControl(props: ParamControlProps) {

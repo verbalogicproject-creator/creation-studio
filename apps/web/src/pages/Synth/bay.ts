@@ -11,7 +11,7 @@
 //                 refused with the validator's own sentence; the crossfade recipe; deleting a control takes its cables along
 //
 // UNIT SPACE, add and set, invert, depth and summing are as in convert.ts.
-import { MACRO_SPEC, applyCommands, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
+import { MACRO_SPEC, applyCommands, evaluateNodes, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
 import { clamp01 } from "./controls/logic.ts";
 import { COMP_MAIN_ITEMS, DELAY_ITEMS, EQ_GAIN_ITEMS, LIMITER_ITEMS, REVERB_ITEMS, REVERB_LAYOUTS } from "./fxlayouts.ts";
 import { HOST_WRITTEN, LAYOUTS, NOTE_DRIVEN, VOWEL_LAYOUT, humanize, type Item } from "./layouts.ts";
@@ -223,21 +223,9 @@ function nodeValues(song: Song): Map<string, number> {
 export function evaluateBay(song: Song, overrides: readonly Override[] = []): BayEval {
   const rows = song.connections.filter((c) => c.on && isPageSource(c.source));
   if (rows.length === 0) return EMPTY;
-  const bases = nodeValues(song);
-  for (const o of overrides) bases.set(sourceKey(o.source), clamp01(o.value));
-  const out: BayEval = { nodes: new Map(), driven: new Map() };
-  // Controls and macros first: a cable into one of them changes the value it gives on.
-  const ids = [...bases.keys()];
-  const chain = rows.filter((c) => isNodeTarget(c.target));
-  const edges = chain.map((c) => ({ from: sourceKey(c.source), to: targetKey(c.target) })).filter((e) => bases.has(e.from) && bases.has(e.to));
-  const sorted = sortConnections(ids, edges);
-  if ("cycle" in sorted) out.cycle = sorted.cycle;
-  const order = "order" in sorted ? sorted.order : ids;
-  for (const id of order) {
-    const base = bases.get(id) ?? 0;
-    const inputs = "cycle" in sorted ? [] : chain.filter((c) => targetKey(c.target) === id && bases.has(sourceKey(c.source))).map((c) => ({ c: conv(c), source: out.nodes.get(sourceKey(c.source)) ?? 0 }));
-    out.nodes.set(id, resolve(MACRO_SPEC, base, inputs));
-  }
+  // Controls and macros first (a cable into one changes the value it gives on): the shared evaluation of nodes.ts, the same code the engine runs.
+  const ne = evaluateNodes(song, overrides);
+  const out: BayEval = { nodes: ne.nodes, driven: new Map(), ...(ne.cycle === undefined ? {} : { cycle: ne.cycle }) };
   // Then the parameters: each target sums its cables in unit space around its own knob.
   const groups = new Map<string, Connection[]>();
   for (const c of rows) {

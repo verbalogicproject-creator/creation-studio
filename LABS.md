@@ -584,3 +584,13 @@ The Lite Synth has twelve more factory Sounds (3 leads, 3 plucks, 3 pads, 3 keys
 - **The anti-alias limit.** The effective index is multiplied by min(1, 1800 / f). With all four depths at their maximum a top note still aliases heavily (they stack), so the limit protects a single stage at full index (C7 at `m1_index` 10 stays below the test bound), not every setting.
 - **A new FM track is louder than its Sound.** The sixteenth-note line overlaps itself through the release: one note at level −8 peaks −8 dBFS, the starter line −3.6 dBFS at a 0 dB fader, so the add-track fader is −4.5 dB (`apps/web/scripts/fm-track-level.ts`).
 - **The Flow plate.** A plate can be `diagram: "fm"` in the layout map: `parts/FmFlow.tsx` draws a map whose line widths follow the four depth knobs (live), then the operators as cards in signal order with each depth knob on its arrow. The controls are the same ports as on any plate.
+
+## 62. B21: page bases and engine-owned cables (2026-10-09)
+
+The page now enables engine control evaluation and sends each parameter's own base through its slot. Surface controls, XY axes and instrument macros send node values; holding a source yields its incoming cables to the hand. Instrument/effect knob gestures edit the base, while their rings show engine-applied values. XY dots, macro/source displays and Pro EQ handles read the engine too.
+
+Saved node values must be tracked separately from live writes: comparing a saved value with the last drag value resets an active gesture whenever an unrelated song edit arrives. Focused audio-session tests prove live values survive that edit, a parameter cable is never written through a page slot, and control/knob undo restores bases.
+
+The bridge's `engine.applied` exposes actual parameter and node read-back. Display polls only visible cabled parameter values, with one request per value in flight. Read-back is from the render cursor, so it can lead audible playback by the buffered audio; it is not an audible-frame observation. The extended 412 px browser check passed slider cutoff/undo/redo, base-knob editing under a cable and an XY-driven EQ handle with zero underruns and no page errors. Final full regression: **124 files, 2,329 tests passed, 25 existing skips**. Focused synchronization run: 66 passed. Typecheck/build and sellable audit pass. No DSP changed or CPU measurement was repeated.
+
+The engine export demo places a modulation block that drives an XY control, which drives Acid cutoff and a master Pro EQ band: 10.431 seconds, stereo 24-bit/48 kHz WAV, no export warnings, opened as `Download/b21-xy-sweep.wav`. User listening confirmation remains. Commands and ignored evidence live in `tools/b21/README.md`.
