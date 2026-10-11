@@ -1,5 +1,8 @@
 # Creation Studio: synth / DAW engine stack research
 
+> **Status (2026-10-11): Superseded by LABS §18.**
+> The WAM2 module recommendation was replaced by Creation Studio's own shared-memory WASM engine (`packages/synth/src/engine/core.ts`) running Faust-compiled modules in a render-ahead Worker with bit-identical offline rendering (LABS §18).
+
 Date: 2026-09-29. Scope: open-source engines and libraries for adding a **modular, VST-style** synth/DAW layer to Creation Studio (React 19 + Vite PWA, Hono/Node 22 server, ffmpeg render engine driven by a zod edit list, Tone.js planned for the sampler, Google Lyria for AI music). Target device: Android phone, Termux proot Ubuntu 26.04 arm64, 3.5 GB RAM, Chrome.
 
 Method: GitHub API (`gh api repos/...`) for stars, licence and last push; npm registry for version, licence and unpacked size; PyPI JSON for arm64 wheels; project docs and READMEs; web search for arXiv and for performance reports. Nothing was installed or benchmarked (memory limit). Anything marked **UNVERIFIED** comes from docs or reasoning, not from a test.
