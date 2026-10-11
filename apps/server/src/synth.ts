@@ -1,8 +1,10 @@
 // The Synth song routes, mounted at /api/songs (so the access guard in index.ts covers them).
 // All edits arrive as command envelopes and go through applyToSong, the one write path the CLI
 // and MCP use too. This file never builds a file path: the store does, from a checked id.
-import { Envelope, InvalidCommandError, StaleRevisionError, inspectRegion, type Problem } from "@creation-studio/synth";
-import { applyToSong, createSong, defaultExportDir, exportSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
+import { assetPath } from "@creation-studio/core";
+import { ensureWav } from "./samples.ts";
+import { Envelope, InvalidCommandError, StaleRevisionError, inspectRegion, sampleAssets, type Problem } from "@creation-studio/synth";
+import { builtinKitSample, applyToSong, createSong, defaultExportDir, exportSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
 import fs from "node:fs";
 import path from "node:path";
 import { Hono, type Context } from "hono";
@@ -146,7 +148,20 @@ songRoutes.post("/:id/export", async (c) => {
   if (!("song" in r)) return notFound(c, id.data);
   const o = body.data;
   try {
+    // Library samples (uploads, slices, Lyria takes): the engine decodes WAV bytes, so each id is resolved here; a failure is a warning, not a stop.
+    const samples = new Map<string, Uint8Array>(), missing: string[] = [];
+    for (const sid of sampleAssets(r.song)) {
+      if (builtinKitSample(sid) !== undefined) continue;
+      try {
+        const w = await ensureWav(sid);
+        if (w.asset === undefined) throw new Error(w.error);
+        samples.set(sid, fs.readFileSync(assetPath(w.asset)));
+      } catch {
+        missing.push(sid);
+      }
+    }
     const result = await exportSong(r.song, {
+      resolveSample: (sid) => samples.get(sid),
       ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
       ...(o.fromBar !== undefined ? { fromBar: o.fromBar } : {}), ...(o.toBar !== undefined ? { toBar: o.toBar } : {}),
       ...(o.tailSeconds !== undefined ? { tailSeconds: o.tailSeconds } : {}),
@@ -157,7 +172,7 @@ songRoutes.post("/:id/export", async (c) => {
       if (abs === undefined) return [];
       return [{ kind: f.kind, name: rel, ...(f.detail ? { detail: f.detail } : {}), bytes: fs.statSync(abs).size, url: `/api/songs/${encodeURIComponent(id.data)}/export/file?path=${encodeURIComponent(rel)}` }];
     });
-    return c.json({ seconds: result.seconds, from: result.from, to: result.to, peakDb: result.peakDb, truePeakDb: result.truePeakDb, mp3TruePeakDb: result.mp3TruePeakDb, warnings: result.warnings, files });
+    return c.json({ seconds: result.seconds, from: result.from, to: result.to, peakDb: result.peakDb, truePeakDb: result.truePeakDb, mp3TruePeakDb: result.mp3TruePeakDb, warnings: [...missing.map((m) => `missing sample ${m}`), ...result.warnings], files });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     return c.json({ error: message }, /^Nothing to export/.test(message) ? 422 : 500);

@@ -5,6 +5,10 @@ vi.mock("@creation-studio/synth/node", async (importActual) => {
   const actual = await importActual<typeof import("@creation-studio/synth/node")>();
   return { ...actual, exportSong: vi.fn(actual.exportSong) };
 });
+import fs from "node:fs";
+import path from "node:path";
+import { addAsset, dataDir } from "@creation-studio/core";
+import { encodeWav } from "@creation-studio/synth";
 import * as node from "@creation-studio/synth/node";
 import { songRoutes } from "../src/synth.ts";
 
@@ -45,7 +49,7 @@ describe("export routes", () => {
     expect(exportSong).toHaveBeenCalledTimes(1);
     const [s, o] = exportSong.mock.calls[0]!;
     expect(s.id).toBe(song.id);
-    expect(o).toEqual({ midi: true, fromBar: 2, toBar: 3, tailSeconds: 1 });
+    expect(o).toEqual({ midi: true, fromBar: 2, toBar: 3, tailSeconds: 1, resolveSample: expect.any(Function) });
   });
 
   it("exports a file, lists its size, and serves it only through the checked name", async () => {
@@ -72,5 +76,40 @@ describe("export routes", () => {
     expect(((await res.json()) as Reply).error).toBe("ffmpeg fell over");
     exportSong.mockRejectedValueOnce(new Error("Nothing to export: the song has no blocks in that range."));
     expect((await post(`/${song.id}/export`, { wav: true })).status).toBe(422);
+  });
+
+  // A song with only an audio channel playing one take from the library (8 beats at 120 bpm = 4 s).
+  async function takeSong(assetId: string) {
+    const song = node.createSong("Take export", { bpm: 120, template: "empty" });
+    const withTake = {
+      ...song,
+      channels: [{ id: "take", name: "Take", kind: "audio" }],
+      patterns: [{ id: "a1", kind: "audio", name: "take", lengthBeats: 8, asset: { id: assetId, provider: "test" }, srcIn: 0, loop: false, channel: "take" }],
+      lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "a1", start: 0, length: 8, offset: 0 }] }],
+    };
+    fs.writeFileSync(path.join(dataDir, "songs", `${song.id}.json`), JSON.stringify(withTake));
+    return song.id;
+  }
+
+  it("resolves a library WAV sample so the export is not silent", async () => {
+    const SR = 48000, tone = new Float32Array(SR * 2).map((_, i) => 0.5 * Math.sin((2 * Math.PI * 330 * i) / SR));
+    const asset = await addAsset({ model: "test", kind: "upload", title: "tone", prompt: "", audio: Buffer.from(encodeWav([tone], SR, { format: "s16" })), ext: "wav", mime: "audio/wav", parentId: null, meta: {} });
+    const id = await takeSong(asset.id);
+    const body = (await (await post(`/${id}/export`, { wav: true, tailSeconds: 0.2 })).json()) as Reply & { peakDb: number | null };
+    expect(body.warnings.filter((w) => /missing sample/.test(w))).toEqual([]);
+    expect(Number.isFinite(body.peakDb)).toBe(true);
+    const wav = body.files.find((f) => f.kind === "wav")!;
+    const decoded = node.loadSamples(["x"], () => new Uint8Array(fs.readFileSync(path.join(dataDir, "renders", id, wav.name))))["x"]!;
+    const ch = decoded.channels[0]!;
+    let peak = 0;
+    for (let k = 0; k < SR; k++) peak = Math.max(peak, Math.abs(ch[k]!));
+    expect(peak).toBeGreaterThan(0.05);
+  });
+
+  it("warns about a sample that is not in the library and still renders", async () => {
+    const id = await takeSong("no-such-asset");
+    const body = (await (await post(`/${id}/export`, { wav: true, tailSeconds: 0.1 })).json()) as Reply;
+    expect(body.warnings).toContain("missing sample no-such-asset");
+    expect(body.files.some((f) => f.kind === "wav")).toBe(true);
   });
 });

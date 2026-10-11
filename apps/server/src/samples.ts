@@ -151,22 +151,30 @@ sampleRoutes.post("/:id/chop", async (c) => {
 // ---------- convert a take to WAV ----------
 
 /** The engine decodes WAV only: give back a WAV asset for any take (the asset itself if it is one). */
-sampleRoutes.post("/:id/wav", async (c) => {
-  const id = AssetId.parse(c.req.param("id"));
+export type WavAnswer = { status: 200 | 201 | 404 | 415; error?: string; asset?: Asset; ref?: ReturnType<typeof refOf> };
+
+/** A WAV asset for any audio take (the asset itself if it is one): what POST /:id/wav answers, shared with the song export. */
+export async function ensureWav(id: string): Promise<WavAnswer> {
   const a = getAsset(id);
-  if (a === null) return c.json({ error: `There is no asset ${id}.` }, 404);
-  if (!a.mime.startsWith("audio/")) return c.json({ error: "That asset is not audio." }, 415);
-  if (a.mime === "audio/wav" || a.mime === "audio/x-wav") return c.json({ asset: a, ref: refOf(a, a.model) });
+  if (a === null) return { status: 404, error: `There is no asset ${id}.` };
+  if (!a.mime.startsWith("audio/")) return { status: 415, error: "That asset is not audio." };
+  if (a.mime === "audio/wav" || a.mime === "audio/x-wav") return { status: 200, asset: a, ref: refOf(a, a.model) };
   const existing = listAssets({ model: "wav", limit: 200 }).find((x) => x.parentId === id);
-  if (existing !== undefined) return c.json({ asset: existing, ref: refOf(existing, "wav", { parentAsset: id }) });
+  if (existing !== undefined) return { status: 200, asset: existing, ref: refOf(existing, "wav", { parentAsset: id }) };
   const out = scratch("wav");
   try {
     await toWav(assetPath(a), out);
     const made = await saveWav(out, { model: "wav", title: `${a.title} · wav`, prompt: `WAV copy of ${a.title}`, parentId: id, meta: { parentAsset: id } });
-    return c.json({ asset: made, ref: refOf(made, "wav", { parentAsset: id }) }, 201);
+    return { status: 201, asset: made, ref: refOf(made, "wav", { parentAsset: id }) };
   } finally {
     fs.rmSync(out, { force: true });
   }
+}
+
+sampleRoutes.post("/:id/wav", async (c) => {
+  const r = await ensureWav(AssetId.parse(c.req.param("id")));
+  if (r.error !== undefined) return c.json({ error: r.error }, r.status as 404 | 415);
+  return c.json({ asset: r.asset, ref: r.ref }, r.status as 200 | 201);
 });
 
 // ---------- magic ----------
