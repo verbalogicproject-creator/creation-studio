@@ -1503,7 +1503,6 @@ const CABLES = [
 let cableMode = 'focused';
 const cableSvg = $('#cables');
 for (const c of CABLES) {
-  $('#' + c.from).style.setProperty('--pc', c.color); $('#' + c.to).style.setProperty('--pc', c.color);
   const gEl = svgEl('g', {});
   gEl.innerHTML = `<path class="sheath" fill="none" stroke="#141a1f" stroke-width="6.5" stroke-linecap="round"/>
     <path class="core" fill="none" stroke="${c.color}" stroke-width="4" stroke-linecap="round"/>
@@ -1527,6 +1526,7 @@ function portPoint(id) {
 function drawCables() {
   cableSvg.classList.toggle('off', cableMode === 'off');
   for (const c of CABLES) {
+    for (const id of [c.from, c.to]) { const p = document.getElementById(id); if (p) p.style.setProperty('--pc', c.color); }
     const a = portPoint(c.from), b = portPoint(c.to);
     if (!a || !b) { c.g.style.display = 'none'; continue; }
     c.g.style.display = '';
