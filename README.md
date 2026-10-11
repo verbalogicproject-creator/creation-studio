@@ -1,6 +1,6 @@
 # Creation Studio
 
-A private, phone-first media studio: make music with every Lyria model, narrate with Gemini and OpenAI voices, generate images, score videos, arrange it all on a DAW-style timeline, and build tracks in the **Synth** tab, a psytrance-first modular synth and DAW that runs on the phone. One library, one cost ledger, a CLI and an MCP server, so the same studio works from the browser, the shell, Claude Code and Codex.
+A private media studio: make music with every Lyria model, narrate with Gemini and OpenAI voices, generate images, score videos, arrange it all on a DAW-style timeline, and build tracks in the **Synth** tab, a psytrance-first modular synth and DAW. One library, one cost ledger, a CLI and an MCP server, so the same studio works from the browser, the shell, Claude Code and Codex.
 
 Built for **Arrivals**, an illustrated story ([`~/projects/parents`](../parents)), and general enough for anything else.
 
