@@ -169,7 +169,9 @@ songRoutes.get("/:id/export/file", (c) => {
   const rel = c.req.query("path") ?? "";
   const abs = id.success ? exportFilePath(id.data, rel) : undefined;
   if (abs === undefined) return c.json({ error: "There is no such exported file." }, 404);
-  return new Response(fs.createReadStream(abs) as never, {
-    headers: { "Content-Type": MIME[path.extname(abs).toLowerCase()]!, "Content-Length": String(fs.statSync(abs).size), "Content-Disposition": `attachment; filename="${path.basename(abs)}"` },
+  // Read whole (an export is tens of MB at most): a streamed body crashed the server once when the client closed early.
+  const bytes = fs.readFileSync(abs);
+  return new Response(new Uint8Array(bytes), {
+    headers: { "Content-Type": MIME[path.extname(abs).toLowerCase()]!, "Content-Length": String(bytes.length), "Content-Disposition": `attachment; filename="${path.basename(abs)}"` },
   });
 });
