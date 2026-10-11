@@ -5,7 +5,7 @@
 - Grok's `strict` sandbox (Landlock) cannot read files in the main checkout, such as a `--prompt-file` brief.
 - A worker that cannot commit loses everything if it crashes.
 
-A local clone has its own `.git` inside the worker's folder: the worker can commit, the brief is inside its sandbox, and the main repo stays untouchable.
+A local clone has its own `.git` inside the worker's folder: the brief is inside its sandbox, the main repo stays untouchable, and Grok and agy can commit. **Codex cannot commit even in a clone** (verified 2026-10-11, designer `sol`): its `workspace-write` sandbox keeps any `.git` read-only. Tell Codex workers to leave their work uncommitted and list the commits they would make; the coordinator commits after reading the diff (`git -C ../cs-$T add -A && git -C ../cs-$T commit`).
 
 ## Set up (coordinator, before launch)
 

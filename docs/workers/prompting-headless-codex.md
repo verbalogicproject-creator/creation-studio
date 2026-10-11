@@ -88,7 +88,7 @@ If you re-read or re-edit the same files without progress, or a command is denie
 try one other approach, then stop and report.
 Today is 2026-10-11. Claim only what you read in the repo; say "not found" otherwise.
 <Read-only: read and search freely; do not build, run servers or edit files. Your final message IS the deliverable.>
-<Or clone: work only in <dir> (a local clone, docs/workers/clones.md); commit after every finished step; end each commit with
+<Or clone: work only in <dir> (a local clone, docs/workers/clones.md). Codex cannot commit (its sandbox keeps .git read-only): leave the work uncommitted and list in the report the commits you would make, each subject ending with
  "Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>"; never push.>
 
 ## Read first
