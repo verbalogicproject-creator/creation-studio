@@ -8,6 +8,20 @@ You are the **coordinator**: you plan, review, test and merge; Sonnet workers im
 
 The PC dual-boots **Linux** (Claude Code, the studio server, builds, the Python/GPU stack) and **Windows 11** (FL Studio, the sound card's ASIO driver, the MIDI keyboard). PLAN.md's older "Windows + WSL2" row is superseded by this; update it.
 
+## Getting the code (the user runs this before starting Claude)
+
+```bash
+gh auth login                      # once, if gh is not signed in yet
+mkdir -p ~/projects && cd ~/projects
+gh repo clone verbalogicproject-creator/creation-studio
+gh repo clone verbalogicproject-creator/arrivals parents
+gh repo clone verbalogicproject-creator/appfactory
+gh repo clone verbalogicproject-creator/SAG-synth
+cd creation-studio && git fetch --all   # brings codex/filter, sonnet/* too
+```
+
+Already cloned? Update instead: `cd ~/projects/<repo> && git pull --ff-only` (in each repo). The phone pushed last on 2026-10-11: creation-studio `master` at this file and `codex/filter` at `87b9216`; appfactory `main` at `0aa1427`; parents `main` has one commit (`4f9016d`) that the user pushes from the phone, so check `git log -1` there and pull again if it is missing.
+
 ## Step 0: migrate (do this first, report each item)
 
 1. Tools on Linux: git, gh, Node 22 + npm 10+, ffmpeg with `rubberband` and `ebur128` filters (`ffmpeg -filters | grep -E "rubberband|ebur128"`; if missing, install a static ffmpeg 7/8 build), uv, Chrome. Faust needs no system install (`@grame/faustwasm` comes through npm) unless you take direction D.
