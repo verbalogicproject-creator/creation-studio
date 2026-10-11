@@ -41,7 +41,7 @@ Pass the full slug to `--model`; the effort is part of the slug. `--effort` also
 ```json
 { "permissions": { "allow": ["command(npm)", "command(npx)", "command(git)", "write_file(apps/)", "write_file(packages/)", "write_file(docs/)"] } }
 ```
-(syntax from the continuumcode guide; verify on the first run). Check the JSON `status`, not only the exit code.
+(syntax verified 2026-10-11: `command(<program>)` entries load, the log shows them at start). The workspace also has to be in `trustedWorkspaces`. A command outside the list is soft-denied **and ends the run** with `status: SUCCESS` and stderr "no output produced — a tool required the \"command\" permission"; the agy log (`~/.gemini/antigravity-cli/log/cli-*.log`) says only `soft-denying tool confirmation "RunCommand"`, not which command. Resume with `agy -c -p "continue …"`, naming the allowed commands in the prompt. Editing `settings.json` needs the user's OK. Check the JSON `status`, not only the exit code.
 
 ## 3. Recipes
 
@@ -92,3 +92,4 @@ Use the skeleton in `prompting-headless-codex.md` §4 (task line, "infer scope a
 | Date | Model / effort | Task | Duration | Verdict |
 |---|---|---|---|---|
 | 2026-10-11 | gemini-3.8-flash-medium, `--mode plan --sandbox`, json | Smoke test: quote two CLAUDE.md rules | 12 s | Correct; JSON keys `status` (`SUCCESS`) and `response`; no files touched |
+| 2026-10-11 | gemini-3.8-flash-high, accept-edits, sandbox | P0.7 docs + P0.8 | 8.5 min to the first stop | 7 good doc commits, then stopped on a non-allowed command; resumed with `-c` |

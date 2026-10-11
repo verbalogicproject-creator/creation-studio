@@ -4,11 +4,13 @@
 
 Grok Build is xAI's terminal coding agent (announced 2026-05-25, early beta for SuperGrok and X Premium+ subscribers). Installed at `~/.grok/bin/grok`, linked as `~/.local/bin/grok`. Its installer also created `~/.local/bin/agent` → grok; remove that link if another tool needs the name `agent`. Config: `~/.grok/config.toml`. For scripts without a browser, auth can come from `GROK_CODE_XAI_API_KEY="xai-..."` (an API key bills the xAI account; the subscription sign-in uses the plan).
 
-## 1. Models (from `grok models`, signed in with grok.com, 2026-10-11)
+## 1. Models (from `grok models`, Pro account, 2026-10-11)
 
 | Model | Use it here for |
 |---|---|
-| `grok-4.7` (default, the only one this account lists) | Everything: reviews at `xhigh`, implementation at `high` |
+| `grok-4.7` (default) | Everything: reviews at `xhigh`, implementation at `high` |
+| `grok-4.7-build-fast` | Quick checks and smoke tests |
+| `grok-4.6`, `grok-4.5` | Older; comparison only |
 
 Guides mention `grok-build-0.1`; this account does not list it. Re-run `grok models` after `grok update`.
 
@@ -86,8 +88,13 @@ Use the same skeleton as `prompting-headless-codex.md` §4 (task line, "infer sc
 - Keep `bypassPermissions` / `--always-approve` for throwaway containers only; this PC holds `~/.codex/auth.json`, `~/.ssh`, and `.env`.
 - The beta changes quickly (`grok update`); re-check `grok --help` before relying on a flag.
 
+- **Headless permissions cancel the run (verified 2026-10-11).** Any tool call that would need approval ends the turn with `stopReason: "cancelled"` (`cancellation_category: permission_cancelled` in `~/.grok/sessions/<cwd>/<id>/events.jsonl`); `--permission-mode auto` and `dontAsk` do the same. `--allow "Bash(x *)"` rules match simple commands, but a compound command (`grep … | head`, `&&`, quotes with `\|`) is cancelled even when every part is allowed. Implementation runs therefore need either `--always-approve` inside `--sandbox strict` (requires the user's explicit OK each time) or another worker. Read-only reviews with file tools only are unaffected.
+- **The strict sandbox cannot read outside `--cwd`** (Landlock): `--prompt-file` from the main checkout fails with "Permission denied"; pass the brief inline with `-p "$(cat brief.md)"`. `rg` is not installed on this PC.
+- **Account:** the first sign-in used a Free-tier account and hit "free Grok Build usage limit" after a few runs; the Pro account (re-signed 2026-10-11) lists `grok-4.7`, `grok-4.7-build-fast`, `grok-4.6`, `grok-4.5`.
+
 ## 6. Run log
 
 | Date | Model / effort | Task | Duration | Verdict |
 |---|---|---|---|---|
 | 2026-10-11 | grok-4.7 / medium, `--sandbox read-only --permission-mode plan --no-subagents`, json | Smoke test: quote two CLAUDE.md rules | 10 s, 2 turns | Correct; JSON keys `text` (includes a one-line preamble), `stopReason`, `sessionId`, `num_turns`, `usage`, `total_cost_usd` (0.049 reported; whether a subscription sign-in is charged is unverified, so watch `grok usage`) |
+| 2026-10-11 | grok-4.7 / high, strict + acceptEdits + allow rules | P0.3/P0.5 (D3, D5) | 5 attempts, 15–106 s each | Failed on permissions every time (see §5); task moved to GPT-6.1 Sol. No files changed |
