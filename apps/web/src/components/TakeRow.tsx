@@ -1,5 +1,5 @@
 // One take in a list: play button, tape label, facts, waveform, rating and actions.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api, secs, type Asset, type Description, type Match, type Verdict } from '../api'
 import { usePlayer } from './player'
 import { Waveform } from './controls'
@@ -34,6 +34,9 @@ export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }
   const [task, setTask] = useState('')
   const [loopAudio] = useState(() => (typeof Audio === 'undefined' ? null : new Audio()))
   const [busy, setBusy] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const deleteBusy = useRef(false)
   const player = usePlayer()
   const [a, setA] = useState(asset)
   const isCurrent = player.current?.id === a.id
@@ -42,6 +45,21 @@ export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }
     const next = await api.update(a.id, patch)
     setA(next)
     onChange?.(next)
+  }
+  const remove = async () => {
+    if (deleteBusy.current || !confirm(`Delete "${a.title}"? The file is removed from the library.`)) return
+    deleteBusy.current = true
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await api.remove(a.id)
+      onChange?.(null)
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : String(e))
+    } finally {
+      deleteBusy.current = false
+      setDeleting(false)
+    }
   }
   return (
     <article className="take">
@@ -77,8 +95,9 @@ export function TakeRow({ asset, onChange, onExport, onMoreLike, verdict, best }
         {onMoreLike && <button className="btn ghost small" onClick={() => onMoreLike(a)}>More like this</button>}
         <button className="btn ghost small" disabled={!!task} onClick={async () => { setTask('Finding where the music repeats… (1–2 min)'); try { setLoopInfo(await api.smartLoop(a.id)) } catch (e) { alert((e as Error).message) } finally { setTask('') } }}>Find loop</button>
         <button className="btn ghost small" disabled={!!task} onClick={async () => { setTask('Transcribing to MIDI…'); try { setMidiInfo(await api.midi(a.id)) } catch (e) { alert((e as Error).message) } finally { setTask('') } }}>MIDI</button>
-        <button className="btn ghost small" onClick={async () => { if (confirm(`Delete "${a.title}"? The file is removed from the library.`)) { await api.remove(a.id); onChange?.(null) } }}>Delete</button>
+        <button className="btn ghost small" disabled={deleting} onClick={remove}>{deleting ? 'Deleting…' : 'Delete'}</button>
       </div>
+      {deleteError && <p className="notice error" role="alert">{deleteError}</p>}
       {task && <p className="lab-note dim">{task}</p>}
       {loopInfo && (
         <div className="lab-note">

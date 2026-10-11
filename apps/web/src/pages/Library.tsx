@@ -1,6 +1,6 @@
 // Library: every take, searchable, with export into any project folder.
-import { useEffect, useState } from 'react'
-import { api, type Asset } from '../api'
+import { useEffect, useRef, useState } from 'react'
+import { api, estimatedMoney, type Asset } from '../api'
 import { TakeRow } from '../components/TakeRow'
 
 const PROFILES = [
@@ -23,24 +23,59 @@ export default function Library() {
   const [bySound, setBySound] = useState(false)
   const [like, setLike] = useState<Asset | null>(null)
   const [pending, setPending] = useState<{ takes: number; usd: number } | null>(null)
-  const [indexing, setIndexing] = useState(0)
+  const [searchCost, setSearchCost] = useState<number | null>(null)
+  const [searching, setSearching] = useState(false)
+  const searchBusy = useRef(false)
+  const request = useRef(0)
+  const lastSearch = useRef<{ q?: string; like?: string }>({})
 
   useEffect(() => {
+    if (bySound || like) return
+    const current = ++request.current
+    let active = true
     const t = setTimeout(() => {
-      const bySoundRun = (query: { q?: string; like?: string }) =>
-        api.find({ ...query, ...(indexing ? { index: true } : {}) }).then((r) => {
-          setPending(r.pending)
-          return r.results.map((x) => x.asset).filter(Boolean)
-        })
-      const run = like
-        ? bySoundRun({ like: like.id })
-        : bySound && q.trim()
-          ? bySoundRun({ q })
-          : api.assets({ q, ...(kept ? { favorite: '1' } : {}) })
-      run.then(setAssets).catch((e) => setMsg(e.message))
-    }, bySound ? 600 : 200)
-    return () => clearTimeout(t)
-  }, [q, kept, bySound, like, indexing])
+      api.assets({ q, ...(kept ? { favorite: '1' } : {}) })
+        .then((xs) => { if (active && request.current === current) setAssets(xs) })
+        .catch((e) => { if (active && request.current === current) setMsg(e.message) })
+    }, 200)
+    return () => { active = false; clearTimeout(t) }
+  }, [q, kept, bySound, like])
+
+  useEffect(() => {
+    let active = true
+    setSearchCost(null)
+    if (!bySound || !q.trim()) return
+    const t = setTimeout(() => {
+      api.estimateAction('search', q).then((r) => { if (active) setSearchCost(r.usd) }).catch(() => {})
+    }, 200)
+    return () => { active = false; clearTimeout(t) }
+  }, [q, bySound])
+
+  const find = async (query: { q?: string; like?: string }, index = false) => {
+    if (searchBusy.current) return
+    searchBusy.current = true
+    setSearching(true)
+    setMsg('')
+    const current = ++request.current
+    lastSearch.current = query
+    try {
+      const r = await api.find({ ...query, ...(index ? { index: true } : {}) })
+      if (request.current !== current) return
+      setPending(r.pending)
+      setAssets(r.results.map((x) => x.asset).filter(Boolean))
+    } catch (e) {
+      if (request.current === current) setMsg((e as Error).message)
+    } finally {
+      searchBusy.current = false
+      setSearching(false)
+    }
+  }
+
+  const search = () => {
+    if (!q.trim() || searchBusy.current) return
+    setLike(null)
+    void find({ q })
+  }
 
   const doExport = async () => {
     if (!exporting) return
@@ -59,15 +94,16 @@ export default function Library() {
       <h2 className="page-title">Library</h2>
       <p className="lede">Every take you've made, with its prompt. Keep the good ones and export them into a project.</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <input className="input" style={{ flex: '1 1 220px' }} placeholder="Search titles, prompts, briefs" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the library" />
+        <input className="input" style={{ flex: '1 1 220px' }} placeholder="Search titles, prompts, briefs" value={q} onChange={(e) => { setQ(e.target.value); setLike(null) }} onKeyDown={(e) => { if (e.key === 'Enter' && bySound && !e.nativeEvent.isComposing) { e.preventDefault(); search() } }} aria-label="Search the library" />
         <button className="chip" aria-pressed={kept} onClick={() => setKept(!kept)}>Kept only</button>
         <button className="chip" aria-pressed={bySound} onClick={() => setBySound(!bySound)} title="Search by what the music sounds like">By sound</button>
+        {bySound && <button className="btn" disabled={!q.trim() || searching} onClick={search}>{searching ? 'Searching…' : `Search by sound${searchCost !== null ? ` (about ${estimatedMoney(searchCost)})` : ''}`}</button>}
       </div>
       {like && <p className="notice">Takes that sound like "{like.title}". <button className="btn ghost small" onClick={() => setLike(null)}>Show everything</button></p>}
       {(bySound || like) && pending && pending.takes > 0 && (
         <p className="notice">
           {pending.takes} newer {pending.takes === 1 ? 'take isn’t' : 'takes aren’t'} in the sound search yet.{' '}
-          <button className="btn ghost small" onClick={() => setIndexing(indexing + 1)}>Add them (about ${pending.usd.toFixed(2)})</button>
+          <button className="btn ghost small" disabled={searching} onClick={() => { setPending(null); void find(lastSearch.current, true) }}>Add them (about {estimatedMoney(pending.usd)})</button>
         </p>
       )}
 
@@ -93,7 +129,7 @@ export default function Library() {
 
       <div className="takes" style={{ marginTop: 16 }}>
         {assets?.map((a) => (
-          <TakeRow key={a.id} asset={a} onExport={setExporting} onMoreLike={setLike} onChange={(n) => setAssets((xs) => (n ? xs!.map((x) => (x.id === n.id ? n : x)) : xs!.filter((x) => x.id !== a.id)))} />
+          <TakeRow key={a.id} asset={a} onExport={setExporting} onMoreLike={(a) => { if (searchBusy.current) return; setLike(a); void find({ like: a.id }) }} onChange={(n) => setAssets((xs) => (n ? xs!.map((x) => (x.id === n.id ? n : x)) : xs!.filter((x) => x.id !== a.id)))} />
         ))}
       </div>
       {assets?.length === 0 && <p className="empty">{q || kept ? 'Nothing matches. Try other words, or turn off "Kept only".' : 'Nothing here yet. Describe some music on the Create page.'}</p>}

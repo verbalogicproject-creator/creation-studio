@@ -110,6 +110,7 @@ songRoutes.get("/:id/inspect", (c) => {
 // POST renders the SAVED song into <data>/renders/<song id>/ and answers with the files (name, kind, size, download url). It spends nothing.
 // GET /:id/export/file?path= only serves a finished file of that folder; it never renders. Names are checked segment by segment.
 const ExportBody = z.object({
+  revision: z.number().int().min(0).optional(),
   wav: z.boolean().default(false),
   mp3: z.boolean().default(false),
   stems: z.boolean().default(false),
@@ -147,6 +148,9 @@ songRoutes.post("/:id/export", async (c) => {
   const r = load(id.data);
   if (!("song" in r)) return notFound(c, id.data);
   const o = body.data;
+  if (o.revision !== undefined && o.revision !== r.song.revision) {
+    return c.json({ error: "stale", saved: r.song.revision, sent: o.revision }, 409);
+  }
   try {
     // Library samples (uploads, slices, Lyria takes): the engine decodes WAV bytes, so each id is resolved here; a failure is a warning, not a stop.
     const samples = new Map<string, Uint8Array>(), missing: string[] = [];
