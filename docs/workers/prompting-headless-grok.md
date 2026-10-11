@@ -54,15 +54,14 @@ grok --cwd "$PWD" --sandbox read-only --permission-mode plan \
 ```
 `plan` mode keeps it from editing; `read-only` also blocks network, so add nothing that needs the web, or use `--sandbox strict` + `--permission-mode plan` if it should search. With `--output-format json` the answer is in `text`, which can start with a one-line preamble ("I'll read …"): strip it, or ask the brief to begin the report with its `#` heading and cut everything before it.
 
-**B. Implementation in our own worktree.**
+**B. Implementation in a local clone** (set up as in `clones.md`; see §5 on headless permissions before choosing this).
 ```bash
-git worktree add ../cs-<task> -b grok/<task> master && (cd ../cs-<task> && npm ci)
 grok --cwd ../cs-<task> --sandbox strict --permission-mode acceptEdits \
   --allow "Bash(npm run *)" --allow "Bash(npx vitest *)" --allow "Bash(git add *)" --allow "Bash(git commit *)" \
   --deny "Bash(git push *)" --deny "Read(**/.env)" \
   -m grok-4.7 --reasoning-effort high --max-turns 300 \
   --rules "$(cat docs/workers/rules.txt)" \
-  --prompt-file docs/workers/briefs/<task>.md --output-format json \
+  -p "$(cat ../cs-<task>/docs/workers/briefs/<task>.md)" --output-format json \
   > /tmp/claude-1000/<task>.json 2> /tmp/claude-1000/<task>.log
 ```
 Rule syntax above follows the Claude-Code-style aliases the CLI advertises; **verify the exact rule grammar on the first run** (`grok inspect` shows the discovered configuration) and fix this recipe. `strict` blocks network, so `npm ci` must be done beforehand; commits write to the main repo's `.git/worktrees/`, which `strict` may block (same caveat as Codex: if so, commit for the worker).

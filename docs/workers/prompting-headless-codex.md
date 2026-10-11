@@ -55,13 +55,12 @@ codex exec -m gpt-6-astra -c model_reasoning_effort='"xhigh"' -c web_search='"li
 ```
 Screenshots: `node ~/pw/pc-desktop-shots.mjs <dir>` (server must be running).
 
-**B. Implementation in a worktree (Sol as a worker).**
+**B. Implementation in a local clone (Sol as a worker).** Set up the clone as in `clones.md`, then:
 ```bash
-git worktree add ../cs-<task> -b codex/<task> master && (cd ../cs-<task> && npm ci)
 codex exec -m gpt-6.1-sol -c model_reasoning_effort='"high"' \
-  -s workspace-write -C ../cs-<task> --add-dir "$PWD/.git" \
+  -s workspace-write -C ../cs-<task> \
   -o /tmp/claude-1000/<task>-report.md \
-  < docs/workers/briefs/<task>.md 2> /tmp/claude-1000/<task>.log
+  < ../cs-<task>/docs/workers/briefs/<task>.md 2> /tmp/claude-1000/<task>.log
 ```
 `workspace-write` blocks network by default (`[sandbox_workspace_write] network_access = false`), so `npm ci` must already be done. Tests, typecheck and build work offline.
 
@@ -123,7 +122,7 @@ Write plain, direct prose; lists only for parallel items; cite file paths for ev
 - Reasoning-effort values must be quoted for TOML: `-c model_reasoning_effort='"xhigh"'`.
 - Read-only means the model can't run `npm test`; ask it to say "not run" rather than guess.
 - A review's claims about the docs may be stale; it reads what is committed. Commit before launching.
-- **Commits from a worktree need the main `.git`:** a worktree's git data lives in `<main>/.git/worktrees/<name>`, outside `-C`. Without `--add-dir "<main>/.git"` the sandbox blocks `git commit`. (Unverified on this machine until the first Codex worker run; if it still fails, let the worker leave changes uncommitted and commit them yourself.)
+- **Use a clone, not a worktree (verified 2026-10-11):** in a worktree, commits fail even with `--add-dir <main>/.git` (the sandbox exposes it read-only; `index.lock` cannot be created). See `clones.md`. Old note: a worktree's git data lives in `<main>/.git/worktrees/<name>`, outside `-C`. Without `--add-dir "<main>/.git"` the sandbox blocks `git commit`. (Unverified on this machine until the first Codex worker run; if it still fails, let the worker leave changes uncommitted and commit them yourself.)
 - `--full-auto` is deprecated; use `-s workspace-write`.
 - Approval in `exec` is `never` (it doesn't prompt); the sandbox is the only fence. Keep secrets out of worktrees (`.env` is git-ignored, so new worktrees don't have it).
 

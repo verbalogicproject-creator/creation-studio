@@ -1,0 +1,50 @@
+# Worker sandboxes: one local clone per task (2026-10-11)
+
+**Why clones and not worktrees.** A worktree keeps its git data in the main repo (`<main>/.git/worktrees/<name>`), outside the worker's folder. That broke three workers on 2026-10-11:
+- Codex's `workspace-write` sandbox exposes that data read-only, so `git commit` fails (`index.lock`) even with `--add-dir <main>/.git`.
+- Grok's `strict` sandbox (Landlock) cannot read files in the main checkout, such as a `--prompt-file` brief.
+- A worker that cannot commit loses everything if it crashes.
+
+A local clone has its own `.git` inside the worker's folder: the worker can commit, the brief is inside its sandbox, and the main repo stays untouchable.
+
+## Set up (coordinator, before launch)
+
+Commit the brief to `master` first, so the clone contains it.
+
+```bash
+cd ~/Desktop/codex/my_project/creation-studio
+T=<task>; B=<codex|grok|agy>/$T            # e.g. T=p1-journal B=codex/p1-journal
+git clone -q . ../cs-$T && git -C ../cs-$T switch -q -c $B
+(cd ../cs-$T && npm ci --no-audit --no-fund)  # before launch: worker sandboxes block network
+cp -a ~/creation-studio-data/. ../cs-$T/data/ # only if the task runs a server (STUDIO_DATA=data, STUDIO_PORT=519x)
+```
+
+`git clone` of a local path hard-links the object files: it is fast and costs almost no disk. The clone's `origin` is the local main repo; workers never push (rules.txt), and their sandboxes cannot write there anyway.
+
+## Launch
+
+Point the tool at the clone, with the brief path inside the clone:
+- codex: `-C ../cs-$T < ../cs-$T/docs/workers/briefs/$T.md`. No `--add-dir` is needed.
+- grok: `--cwd ../cs-$T -p "$(cat ../cs-$T/docs/workers/briefs/$T.md)"`.
+- agy: `cd ../cs-$T && agy -p "$(cat docs/workers/briefs/$T.md)" …`.
+
+## Bring the work back (coordinator)
+
+```bash
+git -C ../cs-$T status --porcelain            # empty? if not, the worker left work uncommitted: commit it there
+git fetch ../cs-$T $B:$B                      # the branch now exists in the main repo
+git log --oneline master..$B && git diff master...$B --stat
+git merge --no-ff $B                          # after review and gates
+```
+
+## Clean up (after the merge)
+
+```bash
+git -C ../cs-$T status --porcelain && git branch --contains $(git -C ../cs-$T rev-parse HEAD)   # nothing unfetched
+rm -rf ../cs-$T && git branch -d $B
+```
+
+## Also
+
+- **Browsers:** workers do not open Chrome or Playwright; their sandboxes block it (Codex's crashed with `sandbox_host_linux.cc … Operation not permitted`). Chrome checks are the coordinator's, after the merge.
+- Worktrees made before 2026-10-11 (`cs-sol`, `cs-grok`) are finished as they are; the coordinator commits for them.

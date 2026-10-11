@@ -55,11 +55,10 @@ agy -p "$(cat docs/reviews/<name>-prompt.md)" --mode plan --sandbox \
   --output-format text > docs/reviews/<name>.md 2> /tmp/claude-1000/<name>.log
 ```
 
-**B. Implementation in our own worktree.**
+**B. Implementation in a local clone** (set up as in `clones.md`).
 ```bash
-git worktree add ../cs-<task> -b agy/<task> master && (cd ../cs-<task> && npm ci)
 cd ../cs-<task>
-agy -p "$(cat ../creation-studio/docs/workers/briefs/<task>.md)" --mode accept-edits --sandbox \
+agy -p "$(cat docs/workers/briefs/<task>.md)" --mode accept-edits --sandbox \
   --model gemini-3.8-flash-high --print-timeout 0 --disable-slash-commands \
   --output-format json > /tmp/claude-1000/<task>.json 2> /tmp/claude-1000/<task>.log
 python3 -c "import json;print(json.load(open('/tmp/claude-1000/<task>.json')).get('status'))"
