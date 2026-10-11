@@ -1,6 +1,7 @@
 # Acid: the acid line synth (design draft, 2026-10-01)
 
-Status: a draft from one question round with the user. Not scheduled; engine work for Worker A with listening rounds, after the light days.
+> **Status (2026-10-11): Built; remaining: TD-3 tuning.**
+> Rebuilt (task A14, LABS §52) with panel, descriptor v0.2.0, and factory Sounds in place. The TD-3 reference recording session and fine tuning against the user's hardware remains (INV-025).
 
 ## What it is for
 
@@ -8,13 +9,13 @@ The user's instrument for **psychedelic acid melodies and patterns**. Reference:
 
 ## Decisions (the user, 2026-10-01)
 
-| Topic | Decision |
-|---|---|
-| What must be right | The squelch (resonance at the edge of screaming), the distortion, the knob ride, and **the shape of the modulation: envelopes (ADSR) on the sound**. "I'm after the sound." |
-| Writing patterns | The piano roll and macros. No 303-style step view for now. |
-| Distortion | Built in, with types to choose from. |
-| Oscillator | A saw / square toggle. |
-| The module built on 2026-10-01 | Coordinator's suggestion, to be confirmed: **rework it into this synth**, by ear, keeping the name Acid. One instrument, not two half-instruments. |
+| Topic | Decision | Status |
+|---|---|---|
+| What must be right | The squelch (resonance at the edge of screaming), the distortion, the knob ride, and **the shape of the modulation: envelopes (ADSR) on the sound**. "I'm after the sound." | Done in rebuild (LABS §52) |
+| Writing patterns | The piano roll and macros. No 303-style step view for now. | Built |
+| Distortion | Built in, with types to choose from. | Done (dist_type, LABS §52) |
+| Oscillator | A saw / square toggle. | Built |
+| The module built on 2026-10-01 | Coordinator's suggestion, to be confirmed: **rework it into this synth**, by ear, keeping the name Acid. One instrument, not two half-instruments. | Done: reworked in A14 (LABS §52) |
 
 ## What the current module has
 
