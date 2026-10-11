@@ -1,6 +1,11 @@
 # Wob: a talking wobble bass (draft, 2026-10-01)
 
-A draft captured while the idea was fresh, from the user's description and two question rounds. **Not scheduled.** It is the foundation for a proper plan when its turn comes (after the first result). Related: insight T16 in `future-upgrades-emergent-insights.md`, the note in `notes-for-future.md`.
+> **Status (2026-10-11):**
+> - **Steps 1 & 2: Done (2026-10-02, LABS §52).** Vowel insert effect (`dsp/vowel.dsp`, `vowels.ts`) and three-letter syllable generator/picker built.
+> - **Steps 3–6: Blocked until after 2026-10-23** (user gate date for the parents anniversary project).
+> - Note: The syllable lives on the note (`Note.syllable`), not on a separate lane (decided 2026-10-02).
+
+A draft captured while the idea was fresh, from the user's description and two question rounds. Steps 1–2 are built; steps 3–6 are scheduled after 2026-10-23. Related: insight T16 in `future-upgrades-emergent-insights.md`, the note in `notes-for-future.md`.
 
 ## The idea, in the user's words
 
@@ -38,13 +43,13 @@ Starting formant values (adult male averages, Peterson & Barney 1952; to be tune
 
 ## Decisions (the user, 2026-10-01)
 
-| Topic | Decision |
-|---|---|
-| Channels | **Three layers, each in its own band.** Sub: clean and mono, never wobbled. Bass: the growl with the vowel filter. Mid: brighter, wider, may carry distortion and effects. Bass and mid wob; the sub does not. |
-| The low-end contract | **Built in and not switchable** (see below). "The difference between a wob machine and a wob bass instrument." |
-| The growl source | In order: a saw and pulse stack with drive (first), **FM** (second), **wavetables** (third; the user works with Serum in FL Studio), and a **sample** as the source (free with the Sample Synth). |
-| Writing the wobs | **Both:** a wob lane (syllable, rate, pitch offset per step) under the bassline, and a piano-roll note may carry its own syllable and override the lane. |
-| Picking a syllable | **Three letters, then a mouth pad to bend it:** the letters draw the path on a small pad (closed ↔ open, back ↔ front); its points can be dragged; a path can be saved as a word. |
+| Topic | Decision | Status |
+|---|---|---|
+| Channels | **Three layers, each in its own band.** Sub: clean and mono, never wobbled. Bass: the growl with the vowel filter. Mid: brighter, wider, may carry distortion and effects. Bass and mid wob; the sub does not. | Scheduled (Step 3) |
+| The low-end contract | **Built in and not switchable** (see below). "The difference between a wob machine and a wob bass instrument." | Scheduled (Step 3) |
+| The growl source | In order: a saw and pulse stack with drive (first), **FM** (second), **wavetables** (third; the user works with Serum in FL Studio), and a **sample** as the source (free with the Sample Synth). | Step 3 (saw/pulse), Step 4 (FM) |
+| Writing the wobs | **Superseded (2026-10-02):** Syllable lives on the note (`Note.syllable`), no wob lane. Ordinary notes in piano roll. | Superseded |
+| Picking a syllable | **Three letters, then a mouth pad to bend it:** the letters draw the path on a small pad (closed ↔ open, back ↔ front); its points can be dragged; a path can be saved as a word. | Done (Step 2, `parts/VowelSection.tsx`) |
 | Pitch offsets | **In piano semitones** per step. |
 | Rates | A **1/8, 1/16, 1/12 switcher** (1/12 = twelve wobs per bar, the triplet feel), per step and as a big control. |
 | Extra mouth sounds | "Extra flavour", later: **R** (the growl roll: "rawr", "wrr"), **noise bursts** ("ch", "sh", "ts"), **M / N** (the closed mouth). |
@@ -122,14 +127,14 @@ What we are missing, ranked, with a build order and six questions for the user: 
 
 **Decisions:** the syllable lives **on the note** (no wob lane; the "Writing the wobs" row above is superseded); growl source saw/pulse first, then a two-operator **FM on the phone** (also the melody FM synth), wavetables on the PC; the multiband ("Squash") **inside the Wob** on the bass and mid layers only; **steps 1 and 2 now, steps 3–6 after 2026-10-23**.
 
-| Step | What | Who | When |
-|---|---|---|---|
-| 1 | **Vowel**, an insert effect: three parallel band-passes, ports `f1` 200–1000 Hz, `f2` 500–2500 Hz, `mouth` 0.5–2, `bite` 0–1, `mix`, `level`; the vowel table as data in `packages/synth/src/vowels.ts` (Csound bass and tenor tables); an audition set that answers the three ear questions (table, start letter, glide) | Worker A (task A15-vowel, after A14) | now |
-| 2 | The **syllable generator** (`syllablePath`: three letters → a shape layer, y = formant 1, z = formant 2; the start letter stays about 25 ms) and the **three-letter picker** in the Vowel panel: Write makes a note-clock shape and its two cables in one envelope; Bend opens the shape editor | Worker B (task B15-syllables) | now |
-| 3 | Wob module v0: sub, growl, the vowel filter inside, mid layer, fixed crossover, mono with legato; the contract tests; ports no cable can reach (a descriptor flag read by the compiler and the validator) | Worker A, coordinator | after 2026-10-23 |
-| 4 | FM growl: two operators, whole-number ratios, locked to the sub | Worker A | after |
-| 5 | A syllable on each note: `Note.syllable`, a per-voice source, the note's length reaching the module, letters in the roll | coordinator, A, B | after |
-| 6 | Distortion kinds shared with Acid, the in-module Squash, the Wob Sound with macros and its mouth pad | A, B, coordinator | after |
+| Step | What | Who | When | Status |
+|---|---|---|---|---|
+| 1 | **Vowel**, an insert effect: three parallel band-passes, ports `f1` 200–1000 Hz, `f2` 500–2500 Hz, `mouth` 0.5–2, `bite` 0–1, `mix`, `level`; the vowel table as data in `packages/synth/src/vowels.ts` (Csound bass and tenor tables); an audition set that answers the three ear questions (table, start letter, glide) | Worker A (task A15-vowel, after A14) | now | **Done** (2026-10-02, LABS §52) |
+| 2 | The **syllable generator** (`syllablePath`: three letters → a shape layer, y = formant 1, z = formant 2; the start letter stays about 25 ms) and the **three-letter picker** in the Vowel panel: Write makes a note-clock shape and its two cables in one envelope; Bend opens the shape editor | Worker B (task B15-syllables) | now | **Done** (2026-10-02, LABS §52) |
+| 3 | Wob module v0: sub, growl, the vowel filter inside, mid layer, fixed crossover, mono with legato; the contract tests; ports no cable can reach (a descriptor flag read by the compiler and the validator) | Worker A, coordinator | after 2026-10-23 | Blocked (after 2026-10-23) |
+| 4 | FM growl: two operators, whole-number ratios, locked to the sub | Worker A | after | Blocked (after 2026-10-23) |
+| 5 | A syllable on each note: `Note.syllable`, a per-voice source, the note's length reaching the module, letters in the roll | coordinator, A, B | after | Blocked (after 2026-10-23) |
+| 6 | Distortion kinds shared with Acid, the in-module Squash, the Wob Sound with macros and its mouth pad | A, B, coordinator | after | Blocked (after 2026-10-23) |
 
 PC later: wavetables, a sample growl source, comparison with Serum by ear, the resample path.
 
