@@ -611,3 +611,30 @@ Tests (`packages/synth/test/profilter.test.ts`, helper `profilter-lab.ts` runs t
 **CPU** (`measure.ts`, Node 22 on the 16-thread PC, 5 alternating 20 s runs, medians): `proeq` 2.111 / 2.115 % of a core, `profilter` 0.962 % with three Newton steps and 0.799 / 0.798 % with two. The phone number is an estimate: profilter_pc x proeq_phone / proeq_pc = 0.799 x 4.335 / 2.113 = **1.64 %** of a phone core, under the 2 % line; the descriptor's `cpu` holds that estimate (its `device` field says so), not the PC numbers. The WIP's own phone figure was 2.297 %; it ran the 3-step solve. Measure again on the phone when it is next in hand. The estimate assumes the PC and phone cost scale alike for both modules, which is only roughly true (the WIP at 0.962 PC scaled to 2.19 %, the phone measured 2.297 %, 5 % apart).
 
 **Not verified:** how it sounds (the demo `~/Downloads/profilter-sweep.wav`, `apps/web/scripts/profilter-demo.ts`, was checked with band levels only: lows fall 50 dB under the build-up, the squelch bars are loud and moving, the break narrows to a band and opens); the Ladder at reso above 0.9 is loud by design (a bounded self-oscillation), the level knob is the remedy; no spectrum behind the curve; the page was checked headless at 412 px (add, chips, Notch and Peak greyed in Ladder, drag, Connect XY), not on a phone.
+
+## 64. Direction A: audio latency on the PC, PipeWire defaults (2026-10-11)
+
+Measured with `~/pw/pc-latency.mjs` in Google Chrome 155 (headless, Playwright `channel: "chrome"`), against the PC's PipeWire as installed. No system setting was changed. PipeWire: 48 kHz only, `clock.quantum` 1024 (21.3 ms), `min-quantum` 32, `max-quantum` 2048.
+
+**What Chrome reports for a 48 kHz `AudioContext`**, by latency hint:
+
+| `latencyHint` | `baseLatency` | `outputLatency` |
+|---|---|---|
+| `interactive` | 10.7 ms | 40 ms |
+| `balanced` | 10.0 ms | 40 ms |
+| `playback` (what `startAudio` uses) | 21.3 ms | 72 ms |
+
+**The engine while playing** (the dev sheet, `data-ctl="dev.*"`):
+- An empty new song for 30 s: 0 underruns, stall 0 ms, buffered 384 ms, ahead 400 ms, floor 200 ms, reported latency 72 ms.
+- A real saved song (`song-ee32fc1b`, revision 293: 5 instrument channels, 2 returns, 8 cables, 2 patterns) for 60 s: 0 underruns, stall 0 ms, buffered 405 ms, ahead 400 ms, floor 200 ms, reported latency 80 ms. The song's revision was unchanged afterwards.
+
+**What it means:**
+- The render-ahead policy (`host/ahead.ts`, `AHEAD_DEFAULTS.minMs` 200) is the phone's floor (§22). On this PC it never rose: the floor stayed at its minimum with no underrun. An edit therefore reaches the speakers about 400 ms later (ahead) plus 72–80 ms of output latency. Live notes take the live path (`engine/live.ts`), not the ahead ring.
+- `playback` costs 32 ms of output latency compared with `interactive` (72 vs 40 ms). For Phase 4 (recording, monitoring), the live path should use `interactive` (or a second context with it), and the ahead floor can drop on desktop-class machines.
+- Suggested next experiment (not done; needs the user's go, since it changes behaviour): a desktop profile with `minMs` 50–100 and `latencyHint: "interactive"`. Repeat this 60 s run, then a long-session load test (Phase 6), and keep the phone defaults for the future light version (Q2).
+
+**Not verified:**
+- Headed Chrome with a real output device the user listens to: headless Chrome still opens the PipeWire sink, but nobody heard it.
+- A loopback measurement of the true round trip: that is P4.5 (`calibrationMs`), which needs a cable or interface (Q6).
+- Load from the GUI while dragging and from other tabs.
+- Lower PipeWire quanta (a system change, left alone).
