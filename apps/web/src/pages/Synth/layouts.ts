@@ -399,6 +399,23 @@ export const PROEQ_LAYOUT: LayoutMap = {
   ],
 };
 
+/** The Pro Filter: Filter (character, type, slope, cutoff, reso), Tone (drive, spread), Output. Every port is placed. */
+export const PROFILTER_TYPES = ["Low-pass", "High-pass", "Band-pass", "Notch", "Peak"];
+export const PROFILTER_LAYOUT: LayoutMap = {
+  module: "profilter",
+  plates: [
+    { id: "filter", title: "Filter", items: [
+      { param: "character", label: "Character", control: "steps", choices: ["Clean", "Ladder"] },
+      { param: "type", label: "Type", control: "stepper", choices: PROFILTER_TYPES },
+      { param: "slope", label: "Slope", control: "steps", choices: ["12 dB", "24 dB"] },
+      { param: "cutoff", label: "Cutoff", taper: "log" },
+      { param: "reso", label: "Resonance", percent: true },
+    ] },
+    { id: "tone", title: "Tone", items: [{ param: "drive", label: "Drive" }, { param: "spread", label: "Spread" }] },
+    { id: "output", title: "Output", items: [{ param: "mix", label: "Mix", percent: true }, { param: "level", label: "Level" }] },
+  ],
+};
+
 /** The FM synth's stepped parameters, in words (the DSP source documents the values). */
 export const FM_WAVES = ["Sine", "Half", "Abs", "Pulse"];
 export const FM_RATIOS = ["1/2", ...Array.from({ length: 16 }, (_, i) => String(i + 1))];
@@ -496,6 +513,7 @@ export const FM_LAYOUT: LayoutMap = {
 
 export const LAYOUTS: Record<string, LayoutMap> = {
   proeq: PROEQ_LAYOUT,
+  profilter: PROFILTER_LAYOUT,
   kick: KICK_LAYOUT,
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,

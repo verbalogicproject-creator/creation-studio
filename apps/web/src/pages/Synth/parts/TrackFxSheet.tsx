@@ -1,4 +1,5 @@
 import { fromParams } from "../proeq/model.ts";
+import { CHARACTERS, TYPES, curve as filterCurve, fromParams as filterFromParams } from "../profilter/model.ts";
 import { response } from "../proeq/response.ts";
 import { useAudio } from "../audio.ts";
 import { addHqFx } from "../hqfx.ts";
@@ -28,7 +29,7 @@ import { Disclosure, FxKnob, InsertToggle, MeterPlace, SendControl } from "./FxC
 import { VowelSection } from "./VowelSection.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 
-const FX_MODULES = ["eq3", "comp", "room", "zita", "space", "delay", "limiter", "vowel", "proeq"];
+const FX_MODULES = ["eq3", "comp", "room", "zita", "space", "delay", "limiter", "vowel", "proeq", "profilter"];
 const DUCK_SPEC: ParamSpec = { min: 0, max: 24, unit: "dB", default: 3, step: 0.5, fineStep: 0.1, pageStep: 3, depth: true };
 
 /** The "add the Lite effects" offer, shown when the song lacks them. Also used by the mixer. */
@@ -204,6 +205,33 @@ function ProEqQuick({ channelId }: { channelId: string }) {
   </section>;
 }
 
+/** The compact Pro Filter row: on/off, a small response curve, Open in FX. */
+function ProFilterQuick({ channelId }: { channelId: string }) {
+  const nodes = useSynth(s => s.song.channels.find(c => c.id === channelId)?.inserts.nodes);
+  const sr = useAudio(s => s.sampleRate) ?? 48000;
+  const owner = { kind: "channel", id: channelId } as const;
+  const filters = nodes?.filter(n => n.module.id === "profilter") ?? [];
+  return <section className="cs-fx__sec" aria-label="Pro Filter" data-ctl="fx.profilter">
+    <h3 className="cs-fx__h"><Tape size="s">Pro Filter</Tape></h3>
+    {filters.map(n => {
+      const state = filterFromParams(n.state.params);
+      const path = n.bypass ? "" : filterCurve(state, sr).map((p, i) => `${i ? "L" : "M"}${(p.x * 240).toFixed(2)},${(64 * (1 - (Math.max(-48, Math.min(24, p.db)) + 48) / 72)).toFixed(2)}`).join(" ");
+      return <div key={n.id} className="cs-fx__row">
+        <InsertToggle owner={owner} node={n.id} ctl={`fx.profilter.${n.id}.on`} label="Pro Filter" />
+        <svg viewBox="0 0 240 64" style={{ width: "100%", maxWidth: 240, height: 64 }} role="img" aria-label={`Pro Filter ${CHARACTERS[state.character]} ${TYPES[state.type]} at ${Math.round(state.cutoff)} Hz`}>
+          <line x1="0" y1={64 * (1 - 48 / 72)} x2="240" y2={64 * (1 - 48 / 72)} stroke="currentColor" opacity=".2" />
+          {path && <path d={path} stroke="currentColor" fill="none" />}
+        </svg>
+        <Key ctl={`fx.profilter.${n.id}.open`} label="Open in FX" onClick={() => openHqFx(owner, n.id)} />
+      </div>;
+    })}
+    <Key ctl="fx.profilter.add" label="Add Pro Filter" onClick={() => {
+      const added = addHqFx(synthStore.getState().song, owner, "profilter");
+      if (added && synthStore.getState().edit("Add Pro Filter", added.commands)) openHqFx(owner, added.node);
+    }} />
+  </section>;
+}
+
 /** `facts` lets a test (or anything that already has the descriptors) pass them in; the sheet otherwise reads the loaded ones. */
 export function TrackFxContent({ channelId, facts }: { channelId: string; facts?: Record<string, ModuleFacts> }) {
   useEffect(() => void loadModuleFacts(FX_MODULES), []);
@@ -216,6 +244,7 @@ export function TrackFxContent({ channelId, facts }: { channelId: string; facts?
       <CompSection channelId={channelId} given={facts?.comp} />
       <VowelSection channelId={channelId} facts={facts?.vowel} />
       <ProEqQuick channelId={channelId} />
+      <ProFilterQuick channelId={channelId} />
       <p className="cs-fx__pc">
         <span className="cs-chip cs-chip--pc" data-ctl="fx.onpc">ON PC</span>
         <span>The full mixer with insert slots and groups is in the Full version.</span>

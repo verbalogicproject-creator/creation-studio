@@ -7,6 +7,7 @@ import { useHqFx } from "../hqfxui.ts";
 import { loadModuleFacts, useModules } from "../modules.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { ProEqEditor } from "./ProEqEditor.tsx";
+import { ProFilterEditor } from "./ProFilterEditor.tsx";
 import "../hqfx.css";
 
 export function HqFxView() {
@@ -46,5 +47,6 @@ export function HqFxView() {
     </ol>
     <p className="cs-fx__none">On removes the effect from the engine when off. Bypass keeps the effect running with dry output.</p>
     {selected?.module.id === "proeq" && <ProEqEditor owner={owner} node={selected.id} />}
+    {selected?.module.id === "profilter" && <ProFilterEditor owner={owner} node={selected.id} />}
   </section>;
 }
