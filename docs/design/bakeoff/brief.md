@@ -1,6 +1,6 @@
 # Design bake-off brief: the Creation Studio desktop workspace (2026-10-11)
 
-Three designers (GPT-6.1 Sol, Grok 4.7, Gemini 3.8) each build **one static HTML mockup** from this same brief. The user and the coordinator then compare the three and merge the best parts into the Phase 2 design. Work alone; do not look for the other mockups.
+Four designers (GPT-6.1 Sol, Grok 4.7, Gemini 3.8, Claude Opus 5.5) each build **one static HTML mockup** from this same brief. The user and the coordinator then compare the three and merge the best parts into the Phase 2 design. Work alone; do not look for the other mockups.
 
 ## 1. The subject, the audience, the job
 
@@ -97,7 +97,7 @@ Fonts today: Archivo Variable (UI) and Permanent Marker (tape). You may keep, re
 
 ## 7. Deliverables (in your own folder only)
 
-`docs/design/bakeoff/<your-id>/`, where `<your-id>` is `sol`, `grok` or `gemini`:
+`docs/design/bakeoff/<your-id>/`, where `<your-id>` is `sol`, `grok`, `gemini` or `claude`:
 
 1. **`index.html`**: one self-contained file. Inline CSS and JS. Fonts may come from Google Fonts. three.js only from the CDN above. No other network.
    - It renders correctly at 1920×1080 and 2560×1440.
@@ -125,6 +125,7 @@ Process (from the frontend-design guide):
 - **sol:** precision instrument. Machined surfaces, exact light, the calm of measuring equipment.
 - **grok:** the studio room. The console and furniture of a real recording studio at night: materials, warmth, depth.
 - **gemini:** the field recorder and tape. Worn, tactile hardware that has been used for years: legible, honest, a little rough.
+- **claude:** the patch bay. A modular synthesizer's panel logic: signal flow you can see, cables and modulation as first-class visual elements, every port honest about what it carries.
 
 ## 8. Rules
 
@@ -133,7 +134,10 @@ Process (from the frontend-design guide):
 - Commit your two files with your Co-Authored-By trailer; never push.
 - End with a short report: the files, the one bold idea, and what you would change with more time.
 
-## 9. How the three are judged (the coordinator's rubric, shared so you know)
+## 9. How the four are judged (the coordinator's rubric, shared so you know)
+
+The coordinator is also a contender (`claude`), so the four are shown to the user blind, as A–D, with the coordinator's scores; authorship is revealed after the user picks.
+
 
 1. **Subject fit:** could this only be a psytrance studio beside FL Studio, or could it be any dark app?
 2. **Hierarchy:** the music first, chrome second; the focused window is unmistakable; the mixer is readable at a glance.
