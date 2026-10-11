@@ -10,7 +10,24 @@
   - update `~/pw/synth-mixer.mjs` and `studio-loop.mjs`.
 - **The design bake-off is done.** The user chose the Sol × patch-bay hybrid. **Phase 2 builds `docs/design/workspace-spec.md`.**
 - **The plugin family (PF track, added 2026-10-11, late evening).** The plugins get their own design for when they become real VSTs: one family with a tint per plugin, and one web editor everywhere (studio window now, CLAP/VST3 webview later). Stitch's set is the inspiration only (`docs/design/plugins/reference/`). **PF1 and PF2 are done:** the user chose Claude's "glass and bezel" with Sol's band strip, number entry, set/applied readout and state matrix, with the tint on the bezel only. The spec is `docs/design/plugin-spec.md`. Coverage of every surface: `docs/design/coverage.md`.
-- **Next:** Phase 1 (P1.1 journal, P1.2 render jobs, P1.3 versions, **P1.4 `.csp`/`.cspz`**), and Phase 2 from the spec's build order, in parallel where files allow. Workers use one local clone each (`docs/workers/clones.md`).
+- **Next, before any building: the "how it all works" replan** (agreed with the user 2026-10-11; the user compacts first, then the plan is written in plan mode with AskUserQuestion, then reviewed by Astra, read-only, before approval). It supersedes `docs/synth/plans/how-it-all-fits-2026-10-02.md` and goes in `docs/reviews/how-it-works-<date>.md`, with six parts:
+  1. **One track, start to finish:** a 145 BPM psytrance tune in the new UI. Open or create a `.csp`; kick, rolling bass, Acid, Wob growl; arrange in the playlist; shape in plugin windows, with cables and macros; mix; export stems and MIDI to FL; reopen. Each step names the surface, the command envelope it sends and what the engine does.
+  2. **The data flow:**
+     - the song is the bus;
+     - windows and plugin faces are views (command envelopes, `ParamBridge`);
+     - the session owns the engine;
+     - cables and host automation share one parameter list (E19);
+     - undo, the journal (P1.1) and render jobs (P1.2) hang off the same commands;
+     - one analysis feed (T22).
+  3. **The boundaries:**
+     - the studio versus FL Studio;
+     - what becomes a VST and what stays studio-only;
+     - Lyria and Create, and how generated takes enter a song;
+     - the phone light version (later).
+  4. **One merged order of work:** Phases 1–6, the PF track and the Wob track, with their dependencies, worker clones and the parents deadline (2026-10-23). Phase 2 still follows the workspace spec's build order, and PF3/PF4 slot into its step 4.
+  5. **Proof that it works:** an ear gate at each milestone (a render in `~/Downloads/` the user approves), and the Phase 6 yardstick (one full project, exported, opened in FL).
+  6. **The risks:** CPU with many plugin windows open, latency, the webview inside a VST, the wrapper licence stack.
+- **After that replan is approved:** Phase 1 (P1.1 journal, P1.2 render jobs, P1.3 versions, **P1.4 `.csp`/`.cspz`**), and Phase 2 from the spec's build order, with PF3/PF4, in parallel where files allow. Workers use one local clone each (`docs/workers/clones.md`).
 
 ---
 
