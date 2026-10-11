@@ -16,7 +16,7 @@ Guidance for Claude Code in this repository.
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
 | `LABS.md` | Findings: the APIs (§1–§17: model ids, safety filter, adherence, judge, RealTime, memory) and the Synth engine (§18–§61: the shared-memory engine, click-free parameters, module costs and licences, the bridge, the tempo-locked bass, the Drum Kit, the patch bay, Sounds and their levels, Acid, Pro EQ, engine-owned cables, the FM synth). Check before "fixing" surprising behaviour |
 | `docs/reviews/implementation-plan-2026-10-11.md` | **The current plan** (Phases 0–6, open decisions), joining Astra's review and the verified docs inventory |
-| `docs/workers/` | How to task headless workers: `codex exec` (GPT-6 Astra/Sol/Luna, 5.6 Terra), `grok` (Grok Build), `agy` (Antigravity: Gemini, Claude, gpt-oss); shared `rules.txt` |
+| `docs/workers/` | How to task headless workers (see "Headless workers" below): `prompting-headless-codex.md`, `prompting-headless-grok.md`, `prompting-headless-antigravity.md`; shared `rules.txt`, `schemas/findings.json`, `briefs/` |
 | `docs/synth/PLAN.md` (+ `docs/synth/research/`, `docs/synth/design/`) | **Current work:** the unified plan for the Synth tab, a Lyria + DAW hybrid (Faust modules in a shared-memory engine with render-ahead Workers, playlist, mixer, export, later FL Studio plugins). It has the user decisions, roles and file ownership, phases P1–P5 with tasks, the licence switch and the roadmap |
 
 ## Environment (PC: Ubuntu 26.04 x86_64, Ryzen 7 5800XT, 15 GB RAM, RTX 3060; Windows 11 for FL Studio planned)
@@ -29,6 +29,22 @@ Guidance for Claude Code in this repository.
 - Workers' browser checks run their worktree's own server on another port (`STUDIO_PORT=519x`) with a copy of the data folder as `STUDIO_DATA`; 5174 is the coordinator's.
 - Audible results go to `~/Downloads/`; the user opens them.
 - To stop the server: `pkill -f "[t]sx src/index.ts"` (the bracket stops pkill killing its own shell).
+
+## Headless workers (codex, grok, agy)
+
+Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work headless. **Before tasking one, read its guide** in `docs/workers/`: models and efforts, the flags, copy-paste recipes (A read-only review, B worktree implementation, C structured triage, D follow-up), the prompt template, gotchas and a run log.
+
+| Tool | Guide | Models (2026-10-11) | Default picks |
+|---|---|---|---|
+| `codex exec` | `prompting-headless-codex.md` | `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, `gpt-reserve`, `gpt-5.6-terra` (no GPT-6 Terra) | Reviews: Astra `xhigh`; implementation: 6.1 Sol `high`; chores: Luna `medium`; second opinion: Terra `xhigh` |
+| `grok` | `prompting-headless-grok.md` | `grok-4.7` only | Reviews `xhigh`, implementation `high` |
+| `agy` (Antigravity) | `prompting-headless-antigravity.md` | `gemini-3.8-flash-*`, `gemini-3.1-pro-*`, `claude-opus/sonnet-5-5-*`, `gpt-oss-120b-medium` (effort is in the slug) | Reviews: `gemini-3.1-pro-high`; implementation: `gemini-3.8-flash-high` |
+
+- Write the brief to a file from the template in `prompting-headless-codex.md` §4 (all three guides share it); briefs go in `docs/workers/briefs/`, reviews in `docs/reviews/`. Pass `docs/workers/rules.txt` as the non-negotiables (grok: `--rules`).
+- Writers work only in a worktree `../cs-<task>` (branch `codex/`, `grok/` or `agy/<task>`) with `npm ci` done first: their sandboxes block network. Read-only runs use `-s read-only` (codex), `--sandbox read-only --permission-mode plan` (grok), `--mode plan --sandbox` (agy).
+- Never `danger-full-access`, `--always-approve`/`bypassPermissions` or `--dangerously-skip-permissions` on this PC.
+- Codex and grok runs use the user's subscription quota: name the model and effort to the user before a long `xhigh`/`max` run. Launch long runs in the background; check the result (codex exit + log, grok `stopReason`, agy `status` — `WAITING` means a soft-denied permission).
+- After a run: read the whole output or diff, verify the claims that would change a decision, re-run the gates on the merge, and add a row to the guide's run log.
 
 ## Commands
 
