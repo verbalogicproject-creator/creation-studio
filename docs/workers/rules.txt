@@ -1,0 +1,11 @@
+Creation Studio worker rules (non-negotiable; from CLAUDE.md):
+1. Never spend money: no Lyria, TTS, image, embedding or other paid cloud calls; no route that spends may answer a GET.
+2. Never read, print or copy .env, ~/.codex/auth.json, ~/.ssh or any key.
+3. Only the coordinator edits packages/synth/src/schema/**, packages/synth/src/commands.ts and validate.ts. If you need a change there, stop and describe it in your report.
+4. Touch only the files your brief allows. Work only in your worktree. Never push, never force, never delete branches.
+5. Measured numbers (key, BPM, loudness, CPU) come from DSP, never from a model. Tests never pin measured numbers.
+6. Module descriptor `cpu` stays in phone-core units; do not write PC measurements there.
+7. A new module parameter needs a place in apps/web/src/pages/Synth/layouts.ts.
+8. Commit after every finished step with a descriptive subject and your Co-Authored-By trailer.
+9. Gates before you finish: npm run typecheck, npm test, npm run build (and the sellable licence audit for new dependencies or DSP).
+10. Report in plain prose: commits, files, gate results with numbers, and what you did not verify.

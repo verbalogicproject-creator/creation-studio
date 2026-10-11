@@ -15,6 +15,8 @@ Guidance for Claude Code in this repository.
 | `README.md` | Setup, commands, CLI/MCP usage, presets |
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
 | `LABS.md` | Findings: the APIs (§1–§17: model ids, safety filter, adherence, judge, RealTime, memory) and the Synth engine (§18–§61: the shared-memory engine, click-free parameters, module costs and licences, the bridge, the tempo-locked bass, the Drum Kit, the patch bay, Sounds and their levels, Acid, Pro EQ, engine-owned cables, the FM synth). Check before "fixing" surprising behaviour |
+| `docs/reviews/implementation-plan-2026-10-11.md` | **The current plan** (Phases 0–6, open decisions), joining Astra's review and the verified docs inventory |
+| `docs/workers/` | How to task headless workers: `codex exec` (GPT-6 Astra/Sol/Luna, 5.6 Terra), `grok` (Grok Build), `agy` (Antigravity: Gemini, Claude, gpt-oss); shared `rules.txt` |
 | `docs/synth/PLAN.md` (+ `docs/synth/research/`, `docs/synth/design/`) | **Current work:** the unified plan for the Synth tab, a Lyria + DAW hybrid (Faust modules in a shared-memory engine with render-ahead Workers, playlist, mixer, export, later FL Studio plugins). It has the user decisions, roles and file ownership, phases P1–P5 with tasks, the licence switch and the roadmap |
 
 ## Environment (PC: Ubuntu 26.04 x86_64, Ryzen 7 5800XT, 15 GB RAM, RTX 3060; Windows 11 for FL Studio planned)

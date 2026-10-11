@@ -14,7 +14,7 @@
 
 **Commands.** `npm run typecheck` (0.5 s), `npm test` (~70 s, 130 files), `npm run build`, `npm start` (http://127.0.0.1:5174; stop with `pkill -f "[t]sx src/index.ts"`), `npx tsx packages/cli/src/index.ts licence-audit --profile sellable`. Desktop screenshots: `node ~/pw/pc-desktop-shots.mjs <dir>` (1920×1080, every tab and Synth view, cleans up its test song).
 
-**Workers available** (the coordinator plans, reviews, tests, merges; workers implement in their own worktree `../cs-<name>` with its own `npm ci`, own server port `STUDIO_PORT=519x`, and a copy of the data folder as `STUDIO_DATA`):
+**Workers available**: how-to guides for each headless CLI are in `docs/workers/` (`prompting-headless-codex.md`, `prompting-headless-grok.md`, `prompting-headless-antigravity.md`; shared `rules.txt`, `schemas/`, `briefs/`) (the coordinator plans, reviews, tests, merges; workers implement in their own worktree `../cs-<name>` with its own `npm ci`, own server port `STUDIO_PORT=519x`, and a copy of the data folder as `STUDIO_DATA`):
 
 | Worker | How to run | Use for | Notes |
 |---|---|---|---|

@@ -1,0 +1,93 @@
+# Prompting headless Grok Build (`grok`): a reusable worker workflow
+
+*Checked 2026-10-11 against the installed `grok 1.0.50 (c58f321264ba)` (`grok --help`) and xAI's docs ([CLI reference](https://docs.x.ai/build/cli/reference), [headless & scripting](https://docs.x.ai/build/cli/headless-scripting), [sandbox](https://docs.x.ai/build/features/sandbox), [overview](https://docs.x.ai/build/overview)). Not yet run for real: **the user must sign in once** (`grok` in a terminal, or `grok login`). Model names below are from third-party guides until `grok models` is run after sign-in; update §1 then.*
+
+Grok Build is xAI's terminal coding agent (announced 2026-05-25, early beta for SuperGrok and X Premium+ subscribers). Installed at `~/.grok/bin/grok`, linked as `~/.local/bin/grok`. Its installer also created `~/.local/bin/agent` → grok; remove that link if another tool needs the name `agent`. Config: `~/.grok/config.toml`. For scripts without a browser, auth can come from `GROK_CODE_XAI_API_KEY="xai-..."` (an API key bills the xAI account; the subscription sign-in uses the plan).
+
+## 1. Models
+
+| Model (verify with `grok models`) | Source | Use it here for |
+|---|---|---|
+| `grok-4.7` | Reported as the CLI default ([continuumcode guide](https://continuumcode.ai/guides/grok-cli/)) | General worker |
+| `grok-build-0.1` | Reported as xAI's purpose-built coding model, 256K context ([mer.vin](https://mer.vin/2026/05/grok-build-cli-xai-terminal-coding-agent-with-plan-mode-subagents-and-headless-ci/)) | Implementation in a worktree |
+| others | `grok models` lists what the account can reach | — |
+
+**Effort.** `--reasoning-effort <EFFORT>` (alias `--effort`). xAI documents the levels `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, but a model accepts only the ones it advertises. Start at `high` for implementation, `xhigh` for reviews.
+
+## 2. The flags that matter (from the installed `--help`)
+
+| Flag | Meaning |
+|---|---|
+| `-p, --single <PROMPT>` | One turn, prints the response, exits (headless) |
+| `--prompt-file <PATH>` | Headless prompt from a file (use this for briefs) |
+| `--prompt-json <JSON>` | Prompt as JSON content blocks (images etc.) |
+| `--output-format plain \| json \| streaming-json \| streaming-messages-json` | Headless output (default plain) |
+| `--json-schema <SCHEMA>` | Constrain the final answer (implies json) |
+| `-m, --model <MODEL>` / `--reasoning-effort <E>` | Model and effort |
+| `--cwd <DIR>` | Working directory |
+| `--worktree[=<NAME>]` / `--ref <REF>` | Start in a new git worktree (Grok-managed; see §5) |
+| `--sandbox <PROFILE>` (env `GROK_SANDBOX`) | `read-only` (writes only `~/.grok` and temp, **no network**), `strict` (writes CWD + `~/.grok` + temp, **no network**), `workspace` (writes CWD, network on), `devbox`, `off` |
+| `--permission-mode default \| acceptEdits \| auto \| dontAsk \| bypassPermissions \| plan` | Whether tool calls run without asking |
+| `--allow <RULE>` / `--deny <RULE>` / `--tools` / `--disallowed-tools` | Permission rules and tool lists (Claude-Code-style names: `--allowedTools` / `--disallowedTools` aliases) |
+| `--always-approve` (alias `--yolo`) | Approve everything: only together with a `strict` sandbox in a throwaway worktree |
+| `--max-turns <N>` | Bound the run |
+| `--rules <TEXT>` | Extra rules appended to the system prompt (good for our non-negotiables) |
+| `--disable-web-search` | No web tools |
+| `--no-subagents`, `--no-plan` | Keep it a single agent / no plan mode |
+| `-r, --resume [ID]`, `-c, --continue`, `-s, --session-id <UUID>` | Resume or name sessions |
+| `grok usage` | Token and cost usage of a session |
+
+**Permissions vs sandbox** (xAI): "Permissions gate whether a tool call runs; the sandbox limits what an approved call can do." For headless work use both: a sandbox profile and a permission mode.
+
+## 3. Recipes
+
+Assume `export PATH=~/.local/bin:$PATH`, run from `~/Desktop/codex/my_project/creation-studio`, and launch long runs in the background.
+
+**A. Read-only review or report.**
+```bash
+grok --cwd "$PWD" --sandbox read-only --permission-mode plan \
+  -m grok-4.7 --reasoning-effort xhigh --max-turns 200 \
+  --prompt-file docs/reviews/<name>-prompt.md --output-format plain \
+  > docs/reviews/<name>.md 2> /tmp/claude-1000/<name>.log
+```
+`plan` mode keeps it from editing; `read-only` also blocks network, so add nothing that needs the web, or use `--sandbox strict` + `--permission-mode plan` if it should search. Check that the output file holds only the report, not a preamble.
+
+**B. Implementation in our own worktree.**
+```bash
+git worktree add ../cs-<task> -b grok/<task> master && (cd ../cs-<task> && npm ci)
+grok --cwd ../cs-<task> --sandbox strict --permission-mode acceptEdits \
+  --allow "Bash(npm run *)" --allow "Bash(npx vitest *)" --allow "Bash(git add *)" --allow "Bash(git commit *)" \
+  --deny "Bash(git push *)" --deny "Read(**/.env)" \
+  -m grok-build-0.1 --reasoning-effort high --max-turns 300 \
+  --rules "$(cat docs/workers/rules.txt)" \
+  --prompt-file docs/workers/briefs/<task>.md --output-format json \
+  > /tmp/claude-1000/<task>.json 2> /tmp/claude-1000/<task>.log
+```
+Rule syntax above follows the Claude-Code-style aliases the CLI advertises; **verify the exact rule grammar on the first run** (`grok inspect` shows the discovered configuration) and fix this recipe. `strict` blocks network, so `npm ci` must be done beforehand; commits write to the main repo's `.git/worktrees/`, which `strict` may block (same caveat as Codex: if so, commit for the worker).
+
+**C. Structured triage.** `grok -p "<question>" --json-schema '<schema>' --sandbox read-only --cwd "$PWD"`.
+
+**D. Follow-up.** `grok --resume <SESSION_ID> -p "<follow-up>"` or `grok -c -p "…"` in the same `--cwd`.
+
+## 4. Prompt template
+
+Use the same skeleton as `prompting-headless-codex.md` §4 (task line, "infer scope and act without asking", read-first list, task with plan item id, the rules list, gates, report format), and in addition:
+
+- Put the non-negotiable rules in `--rules` as well as in the brief, so they sit in the system prompt.
+- Name the files the worker may touch; Grok spawns subagents by default (`--no-subagents` keeps a small task single-threaded and cheaper).
+- Ask for the commit trailer `Co-Authored-By: Grok Build <noreply@x.ai>`.
+- Ask for a final report in plain prose with file paths; with `--output-format json` the report is in the JSON result.
+
+## 5. Gotchas
+
+- `--worktree` makes Grok-managed worktrees; our convention is `../cs-<name>` with its own `npm ci` and server port. Prefer `--cwd ../cs-<name>` so the coordinator's tooling finds it.
+- Headless defaults: without a permission mode that allows edits, write tools may stop the run; check the JSON result for a waiting/denied state, not just the exit code.
+- `read-only` and `strict` block network: no `npm install`, no web search.
+- Keep `bypassPermissions` / `--always-approve` for throwaway containers only; this PC holds `~/.codex/auth.json`, `~/.ssh`, and `.env`.
+- The beta changes quickly (`grok update`); re-check `grok --help` before relying on a flag.
+
+## 6. Run log
+
+| Date | Model / effort | Task | Duration | Verdict |
+|---|---|---|---|---|
+| — | — | (first run pending sign-in) | — | — |

@@ -1,0 +1,134 @@
+# Prompting headless Codex (`codex exec`): a reusable worker workflow
+
+*Checked 2026-10-11 against the installed `codex-cli 0.162.1` (`codex exec --help`, `~/.codex/models_cache.json`) and OpenAI's docs ([non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode), [config sample](https://learn.chatgpt.com/docs/config-file/config-sample.md), [GPT-6 Astra guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md)). First used for real on 2026-10-11: Astra wrote `docs/reviews/full-report-astra.md` (838 lines, ~15 min, read-only).*
+
+Codex is signed in with the user's ChatGPT account (`codex login status` → "Logged in using ChatGPT"), so runs count against the ChatGPT plan's usage, not API dollars. Treat a long `xhigh`/`max` run as spending the user's quota: say which model and effort before launching anything big.
+
+## 1. Models (what this account offers, from `models_cache.json`)
+
+| Model | What OpenAI says | Efforts | Use it here for |
+|---|---|---|---|
+| `gpt-6-astra` | Frontier intelligence for the most demanding work | low … xhigh, max, ultra (default medium) | Whole-repo reviews, architecture, hard bugs, plans (`xhigh`) |
+| `gpt-6.1-sol` | Latest workhorse for coding and everyday work (released 2026-09-29; near Astra on agentic coding at about a fifth of the price) | low … max, ultra (default **low**); no `none`/`minimal` | **Default implementation worker** (`high`; `xhigh` for tricky DSP/engine work) |
+| `gpt-6-sol` | Previous-generation workhorse | low … ultra (default medium) | Fallback for 6.1 Sol |
+| `gpt-6-luna` | Fast and affordable for easier tasks | low … max | Doc edits, mechanical refactors, test fixture updates (`medium`) |
+| `gpt-reserve` | Fast, affordable agentic coding | low … max | Cheap scripted chores |
+| `gpt-5.6-terra` | Older balanced model for straightforward work | low … xhigh, max, ultra | "Terra xhigh": a balanced second opinion or a cheaper careful review. **There is no GPT-6 Terra**; the GPT-6 family is Astra, Sol, Luna |
+| `gpt-5.6-sol`, `gpt-5.6-luna`, `gpt-5.5` | Older generations | — | Only to compare behaviour |
+| `codex-auto-review` | Codex's approval reviewer | — | Not a worker |
+
+Every model also offers the `priority` service tier ("Fast": 2× speed, more usage). Re-check the list with: `python3 -c "import json;[print(m['slug']) for m in json.load(open('$HOME/.codex/models_cache.json'))['models']]"`.
+
+**Effort guidance.** `low`/`medium` for mechanical work; `high` for normal features; `xhigh` for reviews and engine/DSP work; `max`/`ultra` only when the user asks (they burn quota fast). Effort is set with `-c model_reasoning_effort='"xhigh"'` (the value is TOML, hence the inner quotes).
+
+## 2. The flags that matter
+
+| Flag | Meaning |
+|---|---|
+| `-m <model>` | Model slug from the table |
+| `-c key=value` | Any config override (TOML value): `model_reasoning_effort`, `web_search` (`"disabled" \| "cached" \| "indexed" \| "live"`), `model_verbosity` (`"low" \| "medium" \| "high"`) |
+| `-s read-only \| workspace-write \| danger-full-access` | Sandbox. **Default is read-only.** Never use `danger-full-access` here |
+| `-C <dir>` | Working root. Point it at a worktree (`../cs-<name>`) for writes |
+| `--add-dir <dir>` | Extra writable directory |
+| `-i <png>…` | Attach images (screenshots). Put `-i` **last**: it takes several values |
+| `-o <file>` | Write the final message to a file (written by the CLI, so it works in read-only) |
+| `--json` | JSONL event stream on stdout (for scripts) |
+| `--output-schema <file>` | Force the final answer into a JSON Schema |
+| `--ephemeral` | Don't save the session (then it can't be resumed) |
+| `--skip-git-repo-check` | Run outside a git repo |
+| prompt | From a file on stdin (`< prompt.md`); stdin piped together with an argument is appended as `<stdin>` |
+| `codex exec resume --last "<follow-up>"` / `resume <SESSION_ID>` | Continue the same session (the session id is printed at the top of the progress log) |
+
+Progress goes to **stderr**, only the final message to stdout: redirect stderr to a log you can `tail`.
+
+## 3. Recipes
+
+All recipes assume `export PATH=~/.local/bin:$PATH` and run from `~/Desktop/codex/my_project/creation-studio`. Run long ones with the Bash tool's `run_in_background: true`, and wait on the notification instead of polling.
+
+**A. Read-only review or report (the Astra recipe).**
+```bash
+codex exec -m gpt-6-astra -c model_reasoning_effort='"xhigh"' -c web_search='"live"' \
+  -s read-only -C "$PWD" \
+  -o "$PWD/docs/reviews/<name>.md" \
+  -i shots/*.png \
+  < docs/reviews/<name>-prompt.md > /tmp/claude-1000/<name>.out 2> /tmp/claude-1000/<name>.log
+```
+Screenshots: `node ~/pw/pc-desktop-shots.mjs <dir>` (server must be running).
+
+**B. Implementation in a worktree (Sol as a worker).**
+```bash
+git worktree add ../cs-<task> -b codex/<task> master && (cd ../cs-<task> && npm ci)
+codex exec -m gpt-6.1-sol -c model_reasoning_effort='"high"' \
+  -s workspace-write -C ../cs-<task> --add-dir "$PWD/.git" \
+  -o /tmp/claude-1000/<task>-report.md \
+  < docs/workers/briefs/<task>.md 2> /tmp/claude-1000/<task>.log
+```
+`workspace-write` blocks network by default (`[sandbox_workspace_write] network_access = false`), so `npm ci` must already be done. Tests, typecheck and build work offline.
+
+**C. Structured result (for scripts or a quick triage).**
+```bash
+codex exec -m gpt-6-luna -c model_reasoning_effort='"medium"' -s read-only -C "$PWD" \
+  --output-schema docs/workers/schemas/findings.json -o /tmp/claude-1000/findings.json < prompt.md
+```
+
+**D. Follow-up in the same session.** `codex exec resume --last "Now add section 9 on …"` (not with `--ephemeral`).
+
+**E. Second-opinion review of a diff.** `codex exec review` (see `codex exec review --help`) or recipe A with the prompt "Review `git diff master...<branch>` for correctness …", Astra or Terra at `xhigh`.
+
+## 4. Prompt template
+
+GPT-6 models follow written instructions closely, ask for clarification more than older models, and default to heavy lists and tables. OpenAI's guide recommends telling them to infer scope and act, to do the authorised work before asking, and to write plain prose. Keep the same skeleton for every brief:
+
+```markdown
+# Task: <one line>
+
+You are <a reviewer | an implementation worker> on Creation Studio (a private web DAW + media studio).
+Infer the scope from this brief and do the whole job without asking questions.
+<Read-only: read and search freely; do not build, run servers or edit files. Your final message IS the deliverable.>
+<Or worktree: work only in <dir>; commit after every finished step; end each commit with
+ "Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>"; never push.>
+
+## Read first
+CLAUDE.md, AGENTS.md, HANDOFF.md, docs/reviews/implementation-plan-2026-10-11.md, <task files>.
+
+## The task
+<What to build or review, the plan item id (P0.3, INV-nnn, A#n), acceptance criteria.>
+
+## Rules (from CLAUDE.md; non-negotiable)
+- Never spend money: no Lyria/TTS/image/embedding calls, no route that spends may answer a GET.
+- Only the coordinator edits packages/synth/src/schema/**, commands.ts, validate.ts: if you need a change there, stop and describe it.
+- Measured numbers come from DSP; tests never pin measured numbers.
+- Never print or read .env or ~/.codex/auth.json.
+- <task-specific ownership: the files you may touch>
+
+## Gates
+npm run typecheck; npm test; npm run build; licence-audit --profile sellable (implementation only).
+
+## Report
+<For a review: the sections, in order.> <For a worker: commits, files, gate numbers, anything unverified.>
+Write plain, direct prose; lists only for parallel items; cite file paths for every claim.
+```
+
+## 5. After the run (coordinator checklist)
+
+1. `exit=0`? Read the log tail for errors.
+2. Read the whole output (a report) or `git -C ../cs-<task> log --oneline master..` and the diff (a worker).
+3. Verify the 2–3 claims that would change a decision yourself (as done for Astra's D1–D5).
+4. Re-run the gates on the merge, not the worker's word.
+5. Record the model, effort, duration and quality in this file's log below, so model choice improves over time.
+
+## 6. Gotchas
+
+- `-i` is variadic: put it after `-o`, or the prompt file name can be swallowed. Feeding the prompt on stdin avoids the problem.
+- Reasoning-effort values must be quoted for TOML: `-c model_reasoning_effort='"xhigh"'`.
+- Read-only means the model can't run `npm test`; ask it to say "not run" rather than guess.
+- A review's claims about the docs may be stale; it reads what is committed. Commit before launching.
+- **Commits from a worktree need the main `.git`:** a worktree's git data lives in `<main>/.git/worktrees/<name>`, outside `-C`. Without `--add-dir "<main>/.git"` the sandbox blocks `git commit`. (Unverified on this machine until the first Codex worker run; if it still fails, let the worker leave changes uncommitted and commit them yourself.)
+- `--full-auto` is deprecated; use `-s workspace-write`.
+- Approval in `exec` is `never` (it doesn't prompt); the sandbox is the only fence. Keep secrets out of worktrees (`.env` is git-ignored, so new worktrees don't have it).
+
+## 7. Run log
+
+| Date | Model / effort | Task | Duration | Verdict |
+|---|---|---|---|---|
+| 2026-10-11 | gpt-6-astra / xhigh, web live, read-only, 21 screenshots | Full desktop DAW review | ~15 min | Excellent: 838 lines, file-cited; 3 of 3 checked spending/data claims were true |
