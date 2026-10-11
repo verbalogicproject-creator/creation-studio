@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pro Filter, plugin face (claude)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--page:#2E3235;--page-ink:#D8DDDC;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--page-ink);font-family:"Barlow Semi Condensed",system-ui,sans-serif;font-size:12px}
+.tools{display:flex;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid #3C4144;flex-wrap:wrap}
+.tools .grp{display:flex;gap:4px;align-items:center}
+.tools .lab{color:#AEB5B6;margin-right:4px}
+.tools button{font:inherit;color:#D8DDDC;background:#3A3F43;border:1px solid #4A5054;border-radius:2px;padding:3px 9px;cursor:pointer}
+.tools button[aria-pressed="true"]{background:#22272B;color:#E9BD67;border-color:#5a5040}
+.tools button:focus-visible{outline:2px solid #E9BD67;outline-offset:1px}
+.stage{display:grid;place-items:center;padding:32px 16px;min-height:calc(100vh - 48px);overflow:auto}
+
+/* ---------- the plugin root: its own tokens ---------- */
+.pf{
+  --pf-chassis:#26282B;--pf-plate:#313438;--pf-plate-hi:#3A3D41;--pf-glass:#191D1D;
+  --pf-legend:#E6D9BF;--pf-legend-dim:#B4AA96;--pf-trace:#EBBE6A;--pf-patina:#8FC2AE;--pf-fault:#F1A091;
+  --pf-tint:#6B5236;--pf-engrave:#F3E9D2;
+  --pf-seam:color-mix(in srgb,var(--pf-chassis) 70%,black);
+  --pf-hi:rgba(255,255,255,.07);
+  width:960px;height:600px;position:relative;flex:none;
+  font-family:"Barlow Semi Condensed",sans-serif;font-size:11px;color:var(--pf-legend);
+  font-variant-numeric:tabular-nums;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#2B2E31 0%,var(--pf-chassis) 30%,#222427 100%);
+  border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 0 rgba(0,0,0,.6),0 18px 40px -12px rgba(0,0,0,.55);
+  user-select:none;-webkit-user-select:none;
+}
+.pf[data-plugin="profilter"]{--pf-tint:#6E4231}
+.pf[data-plugin="grind"]{--pf-tint:#3E4A57}
+.pf[data-plugin="squash"]{--pf-tint:#55574F}
+.pf :focus-visible{outline:2px solid var(--pf-trace);outline-offset:2px}
+
+/* name strip */
+.strip{position:absolute;left:16px;right:16px;top:10px;height:32px;display:flex;align-items:center;gap:10px}
+.mark{height:28px;display:flex;align-items:center;padding:0 12px;border-radius:3px;
+  font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:20px;letter-spacing:.01em;color:var(--pf-engrave);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--pf-tint) 80%,white 14%),var(--pf-tint) 55%,color-mix(in srgb,var(--pf-tint) 75%,black));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.5);
+  text-shadow:0 -1px 0 rgba(0,0,0,.45)}
+.well{background:#1E2123;border-radius:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.35),0 1px 0 var(--pf-hi)}
+.preset{display:flex;align-items:center;height:28px;min-width:260px}
+.preset .name{flex:1;padding:0 8px;font-size:12px;color:var(--pf-legend);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preset .name.err{color:var(--pf-fault)}
+.btn{font:inherit;font-size:12px;color:var(--pf-legend);height:24px;min-width:24px;padding:0 8px;border:0;border-radius:2px;cursor:pointer;
+  background:linear-gradient(180deg,var(--pf-plate-hi),var(--pf-plate));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 0 rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35)}
+.btn:hover{background:linear-gradient(180deg,#43464A,#35383C)}
+.btn[aria-pressed="true"]{color:var(--pf-trace);background:#24272A;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 var(--pf-hi)}
+.btn:disabled{color:#7F7A6F;cursor:default}
+.preset .btn{height:28px;background:none;box-shadow:none;color:var(--pf-legend-dim)}
+.preset .btn:hover{color:var(--pf-legend)}
+.sp{flex:1}
+.ab{display:flex;gap:2px}
+
+/* bezel and glass */
+.bezel{position:absolute;border-radius:6px;padding:14px 14px 26px 34px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--pf-tint) 78%,white 16%) 0%,var(--pf-tint) 38%,color-mix(in srgb,var(--pf-tint) 70%,black) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.4),0 2px 3px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
+.bezel::before{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 2px)}
+.glass{position:relative;width:100%;height:100%;border-radius:3px;overflow:hidden;background:var(--pf-glass);cursor:crosshair;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.85),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.16)}
+.glass canvas,.glass svg{position:absolute;inset:0;width:100%;height:100%}
+.scale-x,.scale-y{position:absolute;color:var(--pf-engrave);font-size:11px;text-shadow:0 1px 0 rgba(0,0,0,.55);pointer-events:none}
+.scale-x{left:34px;right:14px;bottom:6px;height:14px}
+.scale-y{left:4px;top:14px;bottom:26px;width:26px}
+.scale-x span{position:absolute;transform:translateX(-50%)}
+.scale-y span{position:absolute;right:2px;transform:translateY(-50%)}
+.glass .msg{position:absolute;inset:0;display:none;place-items:center;font-size:14px;color:var(--pf-legend-dim);pointer-events:none}
+.pf.empty .glass .msg{display:grid}
+.flag{position:absolute;pointer-events:none;padding:3px 7px;border-radius:2px;background:rgba(25,29,29,.92);box-shadow:0 0 0 1px rgba(235,190,106,.45);font-size:12px;color:var(--pf-legend);white-space:nowrap}
+.flag b{font-weight:600;color:var(--pf-trace)}
+.big{position:absolute;right:14px;top:10px;font-size:28px;font-weight:500;color:var(--pf-legend);pointer-events:none;text-align:right;line-height:1}
+.big small{display:block;font-size:11px;color:var(--pf-legend-dim);margin-top:3px;font-weight:400}
+
+/* deck */
+.deck{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:8px;align-items:stretch}
+.plate{position:relative;border-radius:4px;padding:10px 12px 8px;display:flex;gap:14px;align-items:flex-start;
+  background:linear-gradient(180deg,var(--pf-plate-hi),var(--pf-plate) 40%,#2D3034);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 0 rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.3)}
+.col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.legend{font-size:11px;color:var(--pf-legend-dim);line-height:1}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;min-width:56px}
+.ctl .legend{display:flex;align-items:center;gap:4px}
+.val{font-size:12px;color:var(--pf-legend);border:0;background:none;font:inherit;font-size:12px;padding:1px 3px;border-radius:2px;cursor:text;min-width:52px;text-align:center}
+.val:hover{background:#1E2123}
+.val.live{color:var(--pf-patina)}
+input.entry{width:64px;font:inherit;font-size:12px;color:var(--pf-legend);text-align:center;border:0;outline:0;padding:1px 3px;border-radius:2px;background:#1A1D1F;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 0 0 1px var(--pf-trace)}
+
+/* knob */
+.knob{position:relative;cursor:ns-resize;border-radius:50%;touch-action:none}
+.knob svg{display:block;overflow:visible}
+.knob .cap{filter:drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.knob.disabled{opacity:.5;cursor:default}
+.knob:hover .rim{stroke:rgba(255,255,255,.22)}
+.port{position:relative;display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;
+  background:#1A1D1F;box-shadow:inset 0 0 0 1.5px var(--pf-patina),0 1px 0 var(--pf-hi)}
+.port.on{background:var(--pf-patina)}
+.pf[data-host="vst"] .port{display:none}
+
+/* segments and latch */
+.seg{display:flex;padding:2px;gap:2px;border-radius:2px;background:#1E2123;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 var(--pf-hi)}
+.seg.wrap{flex-wrap:wrap;width:var(--w,auto)}
+.seg button{font:inherit;font-size:12px;color:var(--pf-legend-dim);background:none;border:0;border-radius:2px;height:22px;padding:0 8px;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--pf-legend)}
+.seg button[aria-pressed="true"]{color:var(--pf-trace);background:linear-gradient(180deg,var(--pf-plate-hi),var(--pf-plate));box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 1px rgba(0,0,0,.6)}
+.pf.showplan .seg button.plan::after,.pf.showplan .legend.plan::after{content:"";display:inline-block;width:5px;height:5px;margin-left:4px;vertical-align:1px;border-radius:50%;box-shadow:inset 0 0 0 1.2px var(--pf-trace)}
+.latch{display:flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:var(--pf-legend-dim);background:none;border:0;padding:0;cursor:pointer}
+.latch i{width:18px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--pf-plate-hi),#2B2E31);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 1px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.35);position:relative}
+.latch[aria-pressed="true"]{color:var(--pf-legend)}
+.latch[aria-pressed="true"] i{background:#202325;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 var(--pf-hi)}
+.latch[aria-pressed="true"] i::after{content:"";position:absolute;left:5px;right:5px;top:6px;height:2px;border-radius:1px;background:var(--pf-trace)}
+
+/* meter */
+.meter{width:6px;border-radius:1px;background:#1A1D1F;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 var(--pf-hi);position:relative;overflow:hidden}
+.meter i{position:absolute;left:1px;right:1px;bottom:1px;background:var(--pf-legend-dim);border-radius:1px}
+.meter b{position:absolute;left:0;right:0;height:1px;background:var(--pf-trace)}
+
+.err-note{position:absolute;left:16px;right:16px;top:46px;height:24px;display:none;align-items:center;gap:8px;padding:0 10px;border-radius:2px;background:#2A2322;color:var(--pf-fault);font-size:12px;box-shadow:inset 0 0 0 1px rgba(241,160,145,.35)}
+.pf.error .err-note{display:flex}
+.err-note .btn{height:20px;margin-left:auto}
+.key{font-size:11px;color:var(--pf-legend-dim)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>
+// The family kit: knob, segments, latch, value entry, page tools. No framework; maps 1:1 to React components.
+const PF = (() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const A0 = -135, A1 = 135;
+  const polar = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
+  const arc = (r, d0, d1) => {
+    if (Math.abs(d1 - d0) < 0.01) d1 = d0 + 0.01;
+    const [x0, y0] = polar(r, d0), [x1, y1] = polar(r, d1);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(d1 - d0) > 180 ? 1 : 0} ${d1 > d0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  const fmtHz = (v) => v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 1 : 2)} kHz` : `${Math.round(v)} Hz`;
+  const fmtDb = (v) => `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(1)} dB`;
+  const fmtPct = (v) => `${Math.round(v * 100)} %`;
+  const fmtMs = (v) => v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${Math.round(v)} ms`;
+  const parseNum = (s) => { const m = String(s).replace("−", "-").match(/-?\d+(\.\d+)?/); if (!m) return NaN; let v = parseFloat(m[0]); if (/k/i.test(s)) v *= 1000; return v; };
+
+  /** One knob. o: {param,label,min,max,value,def,taper,fmt,size,bipolar,mod,onChange,disabled} */
+  function knob(parent, o) {
+    const size = o.size ?? 48, r = size / 2;
+    const toN = (v) => o.taper === "log" ? Math.log(v / o.min) / Math.log(o.max / o.min) : (v - o.min) / (o.max - o.min);
+    const fromN = (n) => o.taper === "log" ? o.min * Math.pow(o.max / o.min, n) : o.min + n * (o.max - o.min);
+    let value = o.value, live = null;
+    const wrap = document.createElement("div"); wrap.className = "ctl";
+    const leg = document.createElement("span"); leg.className = "legend";
+    const port = document.createElement("i"); port.className = "port" + (o.mod ? " on" : ""); port.dataset.port = o.param;
+    port.title = o.mod ? `${o.mod.source} → ${o.label}` : `Cable port: ${o.label}`;
+    leg.append(port, document.createTextNode(o.label)); if (o.plan) { leg.classList.add("plan"); leg.title = "Planned (Stage B+/C)"; }
+    const k = document.createElement("div"); k.className = "knob" + (o.disabled ? " disabled" : ""); k.tabIndex = o.disabled ? -1 : 0;
+    k.setAttribute("role", "slider"); k.setAttribute("aria-label", o.label);
+    const s = svg("svg", { width: size + 12, height: size + 12, viewBox: `${-r - 6} ${-r - 6} ${size + 12} ${size + 12}` });
+    const ticks = svg("g");
+    for (let i = 0; i <= 10; i++) { const d = A0 + i * 27, [x0, y0] = polar(r + 1, d), [x1, y1] = polar(r + (i % 5 === 0 ? 5 : 3), d); ticks.append(svg("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "#8a8377", "stroke-width": 1 })); }
+    const track = svg("path", { d: arc(r - 3, A0, A1), fill: "none", stroke: "#1A1D1F", "stroke-width": 3, "stroke-linecap": "round" });
+    const valArc = svg("path", { fill: "none", stroke: "var(--pf-trace)", "stroke-width": 2, "stroke-linecap": "round" });
+    const modArc = svg("path", { fill: "none", stroke: "var(--pf-patina)", "stroke-width": 2, "stroke-linecap": "butt", opacity: .9 });
+    const liveDot = svg("circle", { r: 2.2, fill: "var(--pf-patina)" });
+    const cr = r - 7;
+    const cap = svg("g", { class: "cap" });
+    const id = "g" + Math.random().toString(36).slice(2, 8);
+    const defs = svg("defs");
+    const g1 = svg("radialGradient", { id, cx: "35%", cy: "28%", r: "80%" });
+    g1.append(svg("stop", { offset: "0", "stop-color": "#55595E" }), svg("stop", { offset: ".55", "stop-color": "#35383C" }), svg("stop", { offset: "1", "stop-color": "#25282B" }));
+    defs.append(g1);
+    cap.append(svg("circle", { r: cr, fill: `url(#${id})` }), svg("circle", { class: "rim", r: cr - .5, fill: "none", stroke: "rgba(255,255,255,.12)", "stroke-width": 1 }), svg("circle", { r: cr * .62, fill: "none", stroke: "rgba(0,0,0,.28)", "stroke-width": 1 }));
+    const pointer = svg("line", { x1: 0, y1: -cr * .25, x2: 0, y2: -cr + 2, stroke: "var(--pf-legend)", "stroke-width": 2, "stroke-linecap": "round" });
+    cap.append(pointer);
+    s.append(defs, ticks, track, valArc, modArc, liveDot, cap);
+    k.append(s);
+    const val = document.createElement("button"); val.className = "val"; val.type = "button"; val.title = "Click to type a value";
+    wrap.append(leg, k, val); parent.append(wrap);
+    function draw() {
+      const n = clamp(toN(value), 0, 1), deg = A0 + n * 270;
+      const from = o.bipolar ? 0 : A0;
+      valArc.setAttribute("d", arc(r - 3, Math.min(from, deg), Math.max(from, deg)));
+      pointer.setAttribute("transform", `rotate(${deg})`);
+      if (o.mod) {
+        const d0 = A0 + clamp(toN(o.mod.lo), 0, 1) * 270, d1 = A0 + clamp(toN(o.mod.hi), 0, 1) * 270;
+        modArc.setAttribute("d", arc(r + 3.5, d0, d1)); modArc.style.display = "";
+      } else modArc.style.display = "none";
+      if (live != null) { const [x, y] = polar(r - 3, A0 + clamp(toN(live), 0, 1) * 270); liveDot.setAttribute("cx", x); liveDot.setAttribute("cy", y); liveDot.style.display = ""; }
+      else liveDot.style.display = "none";
+      const shown = live ?? value;
+      val.textContent = o.fmt(shown); val.classList.toggle("live", live != null);
+      k.setAttribute("aria-valuetext", o.fmt(value));
+    }
+    const set = (v, fire = true) => { value = clamp(v, o.min, o.max); draw(); if (fire) o.onChange?.(value); };
+    if (!o.disabled) {
+      let start = null;
+      k.addEventListener("pointerdown", (e) => { k.setPointerCapture(e.pointerId); start = { y: e.clientY, n: toN(value) }; k.focus(); e.preventDefault(); });
+      k.addEventListener("pointermove", (e) => { if (!start) return; const z = parseFloat(getComputedStyle(document.querySelector(".pf")).zoom) || 1; const dy = (start.y - e.clientY) / z; set(fromN(clamp(start.n + dy / (e.shiftKey ? 600 : 150), 0, 1))); });
+      k.addEventListener("pointerup", () => { start = null; });
+      k.addEventListener("dblclick", () => set(o.def));
+      k.addEventListener("wheel", (e) => { e.preventDefault(); set(fromN(clamp(toN(value) - Math.sign(e.deltaY) * (e.shiftKey ? .005 : .02), 0, 1))); }, { passive: false });
+      k.addEventListener("keydown", (e) => { const st = e.shiftKey ? .005 : .02; if (e.key === "ArrowUp" || e.key === "ArrowRight") { set(fromN(clamp(toN(value) + st, 0, 1))); e.preventDefault(); } if (e.key === "ArrowDown" || e.key === "ArrowLeft") { set(fromN(clamp(toN(value) - st, 0, 1))); e.preventDefault(); } });
+      val.addEventListener("click", () => entry(val, o.fmt(value), (t) => { const v = parseNum(t); if (!Number.isNaN(v)) set(v); }));
+    }
+    draw();
+    return { set, get: () => value, live: (v) => { live = v; draw(); }, el: wrap, setMod: (m) => { o.mod = m; port.classList.toggle("on", !!m); draw(); } };
+  }
+
+  /** Click a value to type it: Enter commits, Esc cancels. */
+  function entry(btn, text, commit) {
+    const inp = document.createElement("input"); inp.className = "entry"; inp.value = text; inp.setAttribute("aria-label", "Type a value");
+    btn.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const end = (ok) => { if (done) return; done = true; if (ok) commit(inp.value); inp.replaceWith(btn); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); });
+    inp.addEventListener("blur", () => end(true));
+    return inp;
+  }
+
+  /** A segment selector. items: [{label, plan?}] */
+  function seg(parent, items, active, onPick, cls = "") {
+    const el = document.createElement("div"); el.className = "seg " + cls; el.setAttribute("role", "group");
+    const btns = items.map((it, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = it.label ?? it;
+      if (it.plan) { b.classList.add("plan"); b.title = "Planned (Stage B+/C)"; }
+      b.setAttribute("aria-pressed", String(i === active));
+      b.addEventListener("click", () => { pick(i); onPick?.(i); });
+      el.append(b); return b;
+    });
+    const pick = (i) => btns.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    parent.append(el);
+    return { el, pick };
+  }
+
+  function latch(parent, label, on, onToggle) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "latch"; b.setAttribute("aria-pressed", String(on));
+    b.append(document.createElement("i"), document.createTextNode(label));
+    b.addEventListener("click", () => { on = !on; b.setAttribute("aria-pressed", String(on)); onToggle?.(on); });
+    parent.append(b); return b;
+  }
+
+  /** Page tools outside the face: scale, studio/VST mode, and a state switch. */
+  function tools(pf, states, onState, plan) {
+    const bar = document.querySelector(".tools");
+    const group = (label, items, pick) => {
+      const g = document.createElement("div"); g.className = "grp";
+      const l = document.createElement("span"); l.className = "lab"; l.textContent = label; g.append(l);
+      const bs = items.map((it, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = it; b.setAttribute("aria-pressed", String(i === 0)); b.addEventListener("click", () => { bs.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pick(i); }); g.append(b); return b; });
+      bar.append(g);
+    };
+    const scales = [1, 1.25, 1.5, 2];
+    group("Scale", ["100 %", "125 %", "150 %", "200 %"], (i) => { pf.style.zoom = scales[i]; window.dispatchEvent(new Event("pf-scale")); });
+    group("Host", ["Studio", "VST"], (i) => { pf.dataset.host = i ? "vst" : "studio"; });
+    if (plan) { pf.classList.add("showplan"); group("Planned controls", ["Marked", "Unmarked"], (i) => pf.classList.toggle("showplan", i === 0)); }
+    if (states) group("State", states, onState);
+  }
+
+  /** Canvas sized to its box at devicePixelRatio × zoom. */
+  function fitCanvas(c) {
+    const z = parseFloat(getComputedStyle(document.querySelector(".pf")).zoom) || 1;
+    const w = c.clientWidth, h = c.clientHeight, d = (devicePixelRatio || 1) * z;
+    if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+    const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return { g, w, h };
+  }
+
+  /** A plausible psytrance master spectrum (dB) at frequency f and time t: kick + rolling bass + hats. */
+  function fakeSpectrum(f, t) {
+    const beat = (t * 145 / 60) % 1, sixteenth = (t * 145 / 15) % 1;
+    const kick = Math.exp(-beat * 9) * 14 * Math.exp(-Math.pow(Math.log2(f / 55), 2) * 2.2);
+    const bass = (sixteenth > .25 ? 1 : .4) * 9 * Math.exp(-Math.pow(Math.log2(f / 110), 2) * 1.3);
+    const tilt = -4.5 * Math.log2(f / 100);
+    const hat = 8 * Math.exp(-Math.pow(Math.log2(f / 9000), 2) * 1.5) * (sixteenth < .3 ? 1 : .5);
+    const wob = 3 * Math.sin(t * 1.7 + f / 400) * Math.exp(-Math.pow(Math.log2(f / 1500), 2));
+    return -30 + Math.max(tilt, -40) * .6 + kick + bass + hat + wob;
+  }
+
+  return { svg, clamp, knob, seg, latch, tools, entry, fitCanvas, fakeSpectrum, fmtHz, fmtDb, fmtPct, fmtMs, reduce };
+})();
+</script>
+</head><body>
+<div class="tools" aria-label="Page tools (outside the plugin)"></div>
+<main class="stage">
+<style>
+.pf .bezel{left:16px;top:52px;width:612px;height:278px}
+.pf.error .bezel,.pf.error .side{top:76px;height:254px}
+.side{position:absolute;left:640px;right:16px;top:52px;height:278px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.side .sec{display:flex;flex-direction:column;gap:6px}
+.side .sec + .sec{border-top:1px solid var(--pf-seam);box-shadow:0 1px 0 var(--pf-hi) inset;padding-top:8px}
+.side .row{display:flex;align-items:center;gap:8px}
+.side .row .vl{width:14px}
+.mini{height:46px;position:relative}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.knobrow{display:flex;justify-content:space-between}
+.knobrow .ctl{min-width:44px}
+.deck{flex-direction:column}
+.deck .rowp{display:flex;gap:8px}
+.hint{font-size:11px;color:var(--pf-legend-dim)}
+.ptxt{font:500 11px "Barlow Semi Condensed";fill:var(--pf-legend-dim)}
+.vowel{font:600 13px "Barlow Semi Condensed";fill:var(--pf-legend)}
+</style>
+<div class="pf" data-plugin="profilter" data-host="studio" id="pf">
+  <div class="strip">
+    <div class="mark">Pro Filter</div>
+    <div class="preset well"><button class="btn" aria-label="Previous preset">‹</button><span class="name" id="pname">Acid squelch, ladder</span><button class="btn" aria-label="Next preset">›</button></div>
+    <div class="ab"><button class="btn" aria-pressed="true">A</button><button class="btn">B</button><button class="btn">Copy A to B</button></div>
+    <div class="sp"></div>
+    <button class="btn">Undo</button><button class="btn" disabled>Redo</button>
+  </div>
+  <div class="err-note" role="alert">This preset is from a newer Pro Filter. Update the plugin to open it. <button class="btn" id="dismiss">Keep current settings</button></div>
+  <div class="bezel">
+    <div class="glass" id="glass" aria-label="Filter response: drag the point to set cutoff and resonance">
+      <svg id="curve" preserveAspectRatio="none"></svg>
+      <div class="big" id="big"></div>
+    </div>
+    <div class="scale-y" id="sy"></div>
+    <div class="scale-x" id="sx"></div>
+  </div>
+  <div class="side plate">
+    <div class="sec">
+      <div class="row" style="justify-content:space-between"><span class="legend plan">Vowel pair</span><span class="hint" id="word">u, then a: says “wow”</span></div>
+      <div class="row"><span class="legend vl">A</span><div id="va"></div></div>
+      <div class="row"><span class="legend vl">B</span><div id="vb"></div></div>
+    </div>
+    <div class="sec" style="flex:1">
+      <div class="row" style="justify-content:space-between"><span class="legend plan">Note envelope</span><span class="hint">Starts on every note</span></div>
+      <div class="mini well"><svg id="adsr" viewBox="0 0 270 62" preserveAspectRatio="none"></svg></div>
+      <div class="knobrow" id="env"></div>
+    </div>
+  </div>
+  <div class="deck">
+    <div class="rowp">
+      <div class="plate" style="flex:1;gap:16px">
+        <div class="col"><span class="legend">Character</span><div id="char"></div><span class="legend" style="margin-top:4px">Slope, dB per octave</span><div id="slope"></div></div>
+        <div class="col"><span class="legend">Shape</span><div id="type"></div></div>
+        <div class="col"><span class="legend plan">Process</span><div id="mode"></div></div>
+        <div style="display:flex;gap:6px;margin-left:auto" id="main"></div>
+      </div>
+    </div>
+    <div class="rowp">
+      <div class="plate" id="drive" style="flex:1;justify-content:space-around"><div class="col"><span class="legend plan">Drive style</span><div id="style"></div><span class="legend plan" style="margin-top:4px">Drive sits</span><div id="prepost"></div></div></div>
+      <div class="plate" id="stereo" style="flex:.6;justify-content:space-around"></div>
+      <div class="plate" id="outp" style="flex:.6;justify-content:space-around"></div>
+    </div>
+  </div>
+</div>
+<script>
+const TYPES = [{ label: "Low-pass" }, { label: "High-pass" }, { label: "Band-pass" }, { label: "Notch" }, { label: "Peak" }, { label: "Comb", plan: 1 }, { label: "Formant", plan: 1 }, { label: "Phaser", plan: 1 }];
+const VOWELS = ["a", "e", "i", "o", "u"];
+const FORM = { a: [600, 1040, 2250], e: [400, 1620, 2400], i: [250, 1750, 2600], o: [400, 750, 2400], u: [350, 600, 2400] }; // packages/synth/src/vowels.ts (Csound bass)
+const WORDS = { "u-a": "u, then a: says “wow”", "i-e": "i, then e: says “yay”", "u-e": "u, then e: says “wew”", "i-a": "i, then a: says “ya”" };
+const S0 = { character: 1, type: 0, slope: 2, mode: 0, cutoff: 1420, reso: .62, drive: 8.5, style: 1, pre: 0, spread: .1, keep: 120, mix: 1, level: 0, va: 4, vb: 0, morph: .4, env: { a: 4, d: 180, s: .25, r: 120, depth: 2 } };
+let st = structuredClone(S0);
+const mod = { source: "LFO 1, 1/8", lo: 420, hi: 2600 };
+let live = null;
+const pf = document.getElementById("pf"), glass = document.getElementById("glass"), curve = document.getElementById("curve");
+const F0 = 20, F1 = 20000, TOP = 24, BOT = -36;
+const xOf = (f, w) => Math.log(f / F0) / Math.log(F1 / F0) * w, fOf = (x, w) => F0 * Math.pow(F1 / F0, x / w);
+const yOf = (db, h) => 10 + (TOP - db) / (TOP - BOT) * (h - 20);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// Magnitude in dB, from analog prototypes of each shape (the DSP's own maths lives in profilter/model.ts).
+function resp(f, s, fc) {
+  const Q = .55 + s.reso * (s.character ? 9 : 12), r = f / fc;
+  const den = (1 - r * r) ** 2 + (r / Q) ** 2;
+  const st2 = (m2) => 10 * Math.log10(m2) * (s.slope === 2 ? 2 : 1);
+  let db;
+  switch (s.type) {
+    case 0: db = s.slope === 0 ? -10 * Math.log10(1 + r * r) : st2(1 / den); if (s.character) db -= s.reso * 6 * (1 / (1 + r * r)); break;
+    case 1: db = s.slope === 0 ? -10 * Math.log10(1 + 1 / (r * r)) : st2(r ** 4 / den); break;
+    case 2: db = st2(((r / Q) ** 2) / den); break;
+    case 3: db = st2(((1 - r * r) ** 2 + 1e-6) / den); break;
+    case 4: { const g = 4 + s.reso * 14, A = 10 ** (g / 40), q = 1.4; db = 10 * Math.log10(((1 - r * r) ** 2 + (A * r / q) ** 2) / ((1 - r * r) ** 2 + (r / (A * q)) ** 2)); break; }
+    case 5: { const g = .3 + s.reso * .65, ph = 2 * Math.PI * f / fc; db = 20 * Math.log10(Math.hypot(1 + g * Math.cos(ph), g * Math.sin(ph)) / (1 + g)); break; }
+    case 6: { const A = FORM[VOWELS[s.va]], B = FORM[VOWELS[s.vb]]; let re = 0, im = 0;
+      [0, -7, -14].forEach((gdb, k) => { const fk = lerp(A[k], B[k], s.morph) * fc / 1000, q = 6 + s.reso * 10, rr = f / fk, d = (1 - rr * rr) ** 2 + (rr / q) ** 2, g = 10 ** (gdb / 20);
+        re += g * (rr / q) * (rr / q) / d; im += g * (rr / q) * (1 - rr * rr) / d; });
+      db = 20 * Math.log10(Math.hypot(re, im) + 1e-4); break; }
+    case 7: { db = 0; for (const k of [.5, 1, 2, 4]) { const rr = f / (fc * k), q = .7 + s.reso * 3; db += 10 * Math.log10((((1 - rr * rr) ** 2) + (rr / 3) ** 2 * 0 + 0.02 + (1 - s.reso * .9) * (rr / q) ** 2) / ((1 - rr * rr) ** 2 + (rr / q) ** 2)); } db *= .5; break; }
+  }
+  if (s.keep && s.type !== 1) { const wl = 1 / (1 + (f / s.keep) ** 4); db = 20 * Math.log10(wl + (1 - wl) * 10 ** (db / 20)); }
+  return Math.max(BOT - 6, Math.min(TOP + 6, db));
+}
+
+(() => {
+  const sx = document.getElementById("sx"), sy = document.getElementById("sy");
+  [[20, "20"], [50, "50"], [100, "100"], [200, "200"], [500, "500"], [1000, "1k"], [2000, "2k"], [5000, "5k"], [10000, "10k"], [20000, "20k"]].forEach(([f, t]) => { const s = document.createElement("span"); s.style.left = (xOf(f, 1) * 100) + "%"; s.textContent = t; sx.append(s); });
+  [24, 12, 0, -12, -24, -36].forEach((d) => { const s = document.createElement("span"); s.style.top = `calc(10px + (100% - 20px) * ${((TOP - d) / (TOP - BOT)).toFixed(4)})`; s.textContent = d > 0 ? "+" + d : d < 0 ? "−" + -d : "0"; sy.append(s); });
+})();
+
+function draw() {
+  const w = glass.clientWidth, h = glass.clientHeight, out = [];
+  curve.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) out.push(`<line x1="${xOf(f, w)}" x2="${xOf(f, w)}" y1="0" y2="${h}" stroke="rgba(230,217,191,${[100, 1000, 10000].includes(f) ? .1 : .05})"/>`);
+  for (const d of [12, -12, -24]) out.push(`<line x1="0" x2="${w}" y1="${yOf(d, h)}" y2="${yOf(d, h)}" stroke="rgba(230,217,191,.05)"/>`);
+  out.push(`<line x1="0" x2="${w}" y1="${yOf(0, h)}" y2="${yOf(0, h)}" stroke="rgba(230,217,191,.16)"/>`);
+  // Keep lows: everything left of the crossover passes untouched.
+  if (st.keep) { const xk = xOf(st.keep, w); out.push(`<rect x="0" y="0" width="${xk}" height="${h}" fill="rgba(230,217,191,.035)"/><line x1="${xk}" x2="${xk}" y1="0" y2="${h}" stroke="var(--pf-legend-dim)" stroke-dasharray="2 3"/><text class="ptxt" x="${xk - 6}" y="${h - 10}" text-anchor="end">Lows kept</text>`); }
+  // Modulation range of the cutoff (a cable from LFO 1).
+  const x0 = xOf(mod.lo, w), x1 = xOf(mod.hi, w);
+  out.push(`<rect x="${x0}" y="4" width="${x1 - x0}" height="3" rx="1.5" fill="var(--pf-patina)" opacity=".85"/>`);
+  const fc = live ?? st.cutoff, pts = [], set = [];
+  for (let x = 0; x <= w; x += 1.5) { const f = fOf(x, w); pts.push(`${x.toFixed(1)},${yOf(resp(f, st, fc), h).toFixed(1)}`); }
+  if (live != null) { for (let x = 0; x <= w; x += 3) set.push(`${x},${yOf(resp(fOf(x, w), st, st.cutoff), h).toFixed(1)}`); out.push(`<polyline points="${set.join(" ")}" fill="none" stroke="var(--pf-legend-dim)" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>`); }
+  out.push(`<path d="M0,${h} L${pts.join(" L")} L${w},${h}Z" fill="rgba(235,190,106,.09)"/>`);
+  out.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--pf-trace)" stroke-width="1.6" stroke-linejoin="round"/>`);
+  // The handle: set cutoff (amber) and, when a cable moves it, the live cutoff (verdigris).
+  const hx = xOf(st.cutoff, w), hy = Math.max(12, Math.min(h - 12, yOf(resp(st.cutoff, st, st.cutoff), h)));
+  out.push(`<g transform="translate(${hx},${hy})" style="cursor:grab" id="handle"><circle r="9" fill="var(--pf-trace)" stroke="#2a2116" stroke-width="1.2"/><circle r="3" fill="#2a2116"/></g>`);
+  if (live != null) out.push(`<circle cx="${xOf(live, w)}" cy="5.5" r="4" fill="var(--pf-patina)" stroke="#191D1D"/>`);
+  if (st.type === 6) { const lx = 12; out.push(`<text class="vowel" x="${lx}" y="22">${VOWELS[st.va]}</text><line x1="${lx + 14}" x2="${lx + 70}" y1="18" y2="18" stroke="var(--pf-legend-dim)"/><circle cx="${lx + 14 + 56 * st.morph}" cy="18" r="3.5" fill="var(--pf-trace)"/><text class="vowel" x="${lx + 76}" y="22">${VOWELS[st.vb]}</text>`); }
+  curve.innerHTML = out.join("");
+  document.getElementById("big").innerHTML = `${PF.fmtHz(fc)}<small>${TYPES[st.type].label}${st.type <= 2 ? ", " + ["Clean", "Ladder"][st.character].toLowerCase() : ""}, resonance ${Math.round(st.reso * 100)} %</small>`;
+}
+
+function drawEnv() {
+  const e = st.env, W = 270, H = 62, tot = e.a + e.d + 220 + e.r, sx = (t) => t / tot * (W - 8) + 4, y = (v) => H - 6 - v * (H - 14);
+  const p = [[0, 0], [e.a, 1], [e.a + e.d, e.s], [e.a + e.d + 220, e.s], [tot, 0]].map(([t, v]) => `${sx(t).toFixed(1)},${y(v).toFixed(1)}`);
+  document.getElementById("adsr").innerHTML = `<polyline points="${p.join(" ")}" fill="none" stroke="var(--pf-trace)" stroke-width="1.5" vector-effect="non-scaling-stroke"/><line x1="${sx(e.a + e.d + 220)}" x2="${sx(e.a + e.d + 220)}" y1="4" y2="${H - 4}" stroke="var(--pf-legend-dim)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`;
+}
+
+// Deck and side
+const charSeg = PF.seg(document.getElementById("char"), ["Clean", "Ladder"], st.character, (i) => { st.character = i; draw(); });
+const slopeSeg = PF.seg(document.getElementById("slope"), [{ label: "6", plan: 1 }, { label: "12" }, { label: "24" }], st.slope, (i) => { st.slope = i; draw(); });
+const typeSeg = PF.seg(document.getElementById("type"), TYPES, st.type, (i) => { st.type = i; draw(); }, "wrap"); typeSeg.el.style.setProperty("--w", "290px");
+const modeSeg = PF.seg(document.getElementById("mode"), ["Stereo", "Mid", "Side"], 0, (i) => { st.mode = i; });
+const main = document.getElementById("main");
+const kCut = PF.knob(main, { param: "cutoff", label: "Cutoff", min: 20, max: 20000, value: st.cutoff, def: 1000, taper: "log", fmt: PF.fmtHz, size: 56, mod, onChange: (v) => { st.cutoff = v; draw(); } });
+const kRes = PF.knob(main, { param: "reso", label: "Resonance", min: 0, max: 1, value: st.reso, def: .2, fmt: PF.fmtPct, size: 56, onChange: (v) => { st.reso = v; draw(); } });
+const styleSeg = PF.seg(document.getElementById("style"), ["Soft", "Warm", "Hard", "Fold"], st.style, (i) => { st.style = i; });
+PF.seg(document.getElementById("prepost"), ["Before filter", "After filter"], st.pre, (i) => { st.pre = i; });
+const drive = document.getElementById("drive");
+PF.knob(drive, { param: "drive", label: "Drive", min: 0, max: 24, value: st.drive, def: 0, fmt: PF.fmtDb, size: 44 });
+const stereo = document.getElementById("stereo");
+PF.knob(stereo, { param: "spread", label: "Spread", min: -1, max: 1, value: st.spread, def: 0, bipolar: true, fmt: (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(0)} %`, size: 44 });
+PF.knob(stereo, { param: "keep_lows", label: "Keep lows", plan: 1, min: 20, max: 500, value: st.keep, def: 20, taper: "log", fmt: (v) => v <= 20.5 ? "Off" : PF.fmtHz(v), size: 44, onChange: (v) => { st.keep = v <= 20.5 ? 0 : v; draw(); } });
+const outp = document.getElementById("outp");
+PF.knob(outp, { param: "mix", label: "Mix", min: 0, max: 1, value: st.mix, def: 1, fmt: PF.fmtPct, size: 44 });
+PF.knob(outp, { param: "level", label: "Level", min: -24, max: 12, value: st.level, def: 0, bipolar: true, fmt: PF.fmtDb, size: 44 });
+const word = () => { document.getElementById("word").textContent = WORDS[`${VOWELS[st.va]}-${VOWELS[st.vb]}`] ?? `${VOWELS[st.va]}, then ${VOWELS[st.vb]}`; };
+const vaSeg = PF.seg(document.getElementById("va"), VOWELS, st.va, (i) => { st.va = i; word(); draw(); });
+const vbSeg = PF.seg(document.getElementById("vb"), VOWELS, st.vb, (i) => { st.vb = i; word(); draw(); });
+const sideRowA = document.getElementById("va").parentElement;
+const kMorph = PF.knob(sideRowA.parentElement, { param: "vowel_morph", label: "Morph", plan: 1, min: 0, max: 1, value: st.morph, def: 0, fmt: PF.fmtPct, size: 40, onChange: (v) => { st.morph = v; draw(); } });
+// Put the morph knob beside the two vowel rows.
+(() => { const sec = sideRowA.parentElement, rows = document.createElement("div"); rows.style.cssText = "display:flex;align-items:center;gap:12px"; const col = document.createElement("div"); col.className = "col"; const ra = sec.children[1], rb = sec.children[2]; col.append(ra, rb); rows.append(col, kMorph.el); sec.append(rows); })();
+const envEl = document.getElementById("env");
+const envK = [["env_attack", "Attack", 0, 2000, "a", 2, PF.fmtMs, "log1"], ["env_decay", "Decay", 1, 4000, "d", 180, PF.fmtMs, "log"], ["env_sustain", "Sustain", 0, 1, "s", .5, PF.fmtPct], ["env_release", "Release", 1, 4000, "r", 120, PF.fmtMs, "log"], ["env_depth", "Depth", -4, 4, "depth", 0, (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)} oct`]];
+for (const [param, label, min, max, key, def, fmt, taper] of envK) PF.knob(envEl, { param, label, plan: 1, min: taper === "log1" ? 1 : min, max, value: Math.max(taper === "log1" ? 1 : min, st.env[key]), def, taper: taper ? "log" : "lin", bipolar: key === "depth", fmt, size: 36, onChange: (v) => { st.env[key] = v; drawEnv(); } });
+
+// Drag the handle: x = cutoff, y = resonance. Shift = fine. Double-click resets both.
+let drag = null;
+const local = (e) => { const r = glass.getBoundingClientRect(); return { x: (e.clientX - r.left) / (r.width / glass.clientWidth), y: (e.clientY - r.top) / (r.height / glass.clientHeight) }; };
+glass.addEventListener("pointerdown", (e) => { const p = local(e), w = glass.clientWidth; drag = { x: p.x, y: p.y, f: st.cutoff, r: st.reso }; if (!e.target.closest("#handle")) { st.cutoff = PF.clamp(fOf(p.x, w), 20, 20000); drag.f = st.cutoff; kCut.set(st.cutoff, false); draw(); } glass.setPointerCapture(e.pointerId); e.preventDefault(); });
+glass.addEventListener("pointermove", (e) => { if (!drag) return; const p = local(e), w = glass.clientWidth, h = glass.clientHeight, k = e.shiftKey ? .2 : 1; st.cutoff = PF.clamp(fOf(xOf(drag.f, w) + (p.x - drag.x) * k, w), 20, 20000); st.reso = PF.clamp(drag.r - (p.y - drag.y) * k / (h * .45), 0, 1); kCut.set(st.cutoff, false); kRes.set(st.reso, false); draw(); });
+glass.addEventListener("pointerup", () => { drag = null; });
+glass.addEventListener("dblclick", () => { st.cutoff = 1000; st.reso = .2; kCut.set(1000, false); kRes.set(.2, false); draw(); });
+
+const states = ["Low-pass, ladder", "Formant, wow", "Preset error"];
+PF.tools(pf, states, (i) => {
+  pf.classList.toggle("error", i === 2);
+  const n = document.getElementById("pname"); n.classList.toggle("err", i === 2);
+  n.textContent = i === 2 ? "Talk box (needs Pro Filter 0.4)" : i === 1 ? "Talk: wow" : "Acid squelch, ladder";
+  st = structuredClone(S0);
+  if (i === 1) Object.assign(st, { type: 6, character: 0, slope: 1, cutoff: 1000, reso: .55, drive: 6, style: 0, keep: 140 });
+  charSeg.pick(st.character); slopeSeg.pick(st.slope); typeSeg.pick(st.type); kCut.set(st.cutoff, false); kRes.set(st.reso, false); vaSeg.pick(st.va); vbSeg.pick(st.vb); kMorph.set(st.morph, false); word(); draw(); requestAnimationFrame(draw);
+}, true);
+document.getElementById("dismiss").addEventListener("click", () => pf.classList.remove("error"));
+window.addEventListener("pf-scale", draw);
+draw(); drawEnv();
+
+let last = 0;
+function frame(ts) {
+  if (!PF.reduce.matches && ts - last > 33 && !drag) {
+    last = ts; const ph = ((ts / 1000) * 145 / 30) % 1; // 1/8 at 145 BPM
+    const n = ph < .5 ? ph * 2 : 2 - ph * 2;
+    live = st.type === 6 ? null : mod.lo * Math.pow(mod.hi / mod.lo, n);
+    if (st.type === 6) { st.morph = .5 - .5 * Math.cos(ph * 2 * Math.PI); kMorph.live(st.morph); kCut.live(null); } else kCut.live(live);
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+
+</main>
+</body></html>

@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pro EQ, plugin face (claude)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--page:#2E3235;--page-ink:#D8DDDC;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--page-ink);font-family:"Barlow Semi Condensed",system-ui,sans-serif;font-size:12px}
+.tools{display:flex;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid #3C4144;flex-wrap:wrap}
+.tools .grp{display:flex;gap:4px;align-items:center}
+.tools .lab{color:#AEB5B6;margin-right:4px}
+.tools button{font:inherit;color:#D8DDDC;background:#3A3F43;border:1px solid #4A5054;border-radius:2px;padding:3px 9px;cursor:pointer}
+.tools button[aria-pressed="true"]{background:#22272B;color:#E9BD67;border-color:#5a5040}
+.tools button:focus-visible{outline:2px solid #E9BD67;outline-offset:1px}
+.stage{display:grid;place-items:center;padding:32px 16px;min-height:calc(100vh - 48px);overflow:auto}
+
+/* ---------- the plugin root: its own tokens ---------- */
+.pf{
+  --pf-chassis:#26282B;--pf-plate:#313438;--pf-plate-hi:#3A3D41;--pf-glass:#191D1D;
+  --pf-legend:#E6D9BF;--pf-legend-dim:#B4AA96;--pf-trace:#EBBE6A;--pf-patina:#8FC2AE;--pf-fault:#F1A091;
+  --pf-tint:#6B5236;--pf-engrave:#F3E9D2;
+  --pf-seam:color-mix(in srgb,var(--pf-chassis) 70%,black);
+  --pf-hi:rgba(255,255,255,.07);
+  width:960px;height:600px;position:relative;flex:none;
+  font-family:"Barlow Semi Condensed",sans-serif;font-size:11px;color:var(--pf-legend);
+  font-variant-numeric:tabular-nums;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#2B2E31 0%,var(--pf-chassis) 30%,#222427 100%);
+  border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 0 rgba(0,0,0,.6),0 18px 40px -12px rgba(0,0,0,.55);
+  user-select:none;-webkit-user-select:none;
+}
+.pf[data-plugin="profilter"]{--pf-tint:#6E4231}
+.pf[data-plugin="grind"]{--pf-tint:#3E4A57}
+.pf[data-plugin="squash"]{--pf-tint:#55574F}
+.pf :focus-visible{outline:2px solid var(--pf-trace);outline-offset:2px}
+
+/* name strip */
+.strip{position:absolute;left:16px;right:16px;top:10px;height:32px;display:flex;align-items:center;gap:10px}
+.mark{height:28px;display:flex;align-items:center;padding:0 12px;border-radius:3px;
+  font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:20px;letter-spacing:.01em;color:var(--pf-engrave);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--pf-tint) 80%,white 14%),var(--pf-tint) 55%,color-mix(in srgb,var(--pf-tint) 75%,black));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.5);
+  text-shadow:0 -1px 0 rgba(0,0,0,.45)}
+.well{background:#1E2123;border-radius:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.35),0 1px 0 var(--pf-hi)}
+.preset{display:flex;align-items:center;height:28px;min-width:260px}
+.preset .name{flex:1;padding:0 8px;font-size:12px;color:var(--pf-legend);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preset .name.err{color:var(--pf-fault)}
+.btn{font:inherit;font-size:12px;color:var(--pf-legend);height:24px;min-width:24px;padding:0 8px;border:0;border-radius:2px;cursor:pointer;
+  background:linear-gradient(180deg,var(--pf-plate-hi),var(--pf-plate));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 0 rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35)}
+.btn:hover{background:linear-gradient(180deg,#43464A,#35383C)}
+.btn[aria-pressed="true"]{color:var(--pf-trace);background:#24272A;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 var(--pf-hi)}
+.btn:disabled{color:#7F7A6F;cursor:default}
+.preset .btn{height:28px;background:none;box-shadow:none;color:var(--pf-legend-dim)}
+.preset .btn:hover{color:var(--pf-legend)}
+.sp{flex:1}
+.ab{display:flex;gap:2px}
+
+/* bezel and glass */
+.bezel{position:absolute;border-radius:6px;padding:14px 14px 26px 34px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--pf-tint) 78%,white 16%) 0%,var(--pf-tint) 38%,color-mix(in srgb,var(--pf-tint) 70%,black) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.4),0 2px 3px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
+.bezel::before{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 2px)}
+.glass{position:relative;width:100%;height:100%;border-radius:3px;overflow:hidden;background:var(--pf-glass);cursor:crosshair;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.85),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.16)}
+.glass canvas,.glass svg{position:absolute;inset:0;width:100%;height:100%}
+.scale-x,.scale-y{position:absolute;color:var(--pf-engrave);font-size:11px;text-shadow:0 1px 0 rgba(0,0,0,.55);pointer-events:none}
+.scale-x{left:34px;right:14px;bottom:6px;height:14px}
+.scale-y{left:4px;top:14px;bottom:26px;width:26px}
+.scale-x span{position:absolute;transform:translateX(-50%)}
+.scale-y span{position:absolute;right:2px;transform:translateY(-50%)}
+.glass .msg{position:absolute;inset:0;display:none;place-items:center;font-size:14px;color:var(--pf-legend-dim);pointer-events:none}
+.pf.empty .glass .msg{display:grid}
+.flag{position:absolute;pointer-events:none;padding:3px 7px;border-radius:2px;background:rgba(25,29,29,.92);box-shadow:0 0 0 1px rgba(235,190,106,.45);font-size:12px;color:var(--pf-legend);white-space:nowrap}
+.flag b{font-weight:600;color:var(--pf-trace)}
+.big{position:absolute;right:14px;top:10px;font-size:28px;font-weight:500;color:var(--pf-legend);pointer-events:none;text-align:right;line-height:1}
+.big small{display:block;font-size:11px;color:var(--pf-legend-dim);margin-top:3px;font-weight:400}
+
+/* deck */
+.deck{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:8px;align-items:stretch}
+.plate{position:relative;border-radius:4px;padding:10px 12px 8px;display:flex;gap:14px;align-items:flex-start;
+  background:linear-gradient(180deg,var(--pf-plate-hi),var(--pf-plate) 40%,#2D3034);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 0 rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.3)}
+.col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.legend{font-size:11px;color:var(--pf-legend-dim);line-height:1}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;min-width:56px}
+.ctl .legend{display:flex;align-items:center;gap:4px}
+.val{font-size:12px;color:var(--pf-legend);border:0;background:none;font:inherit;font-size:12px;padding:1px 3px;border-radius:2px;cursor:text;min-width:52px;text-align:center}
+.val:hover{background:#1E2123}
+.val.live{color:var(--pf-patina)}
+input.entry{width:64px;font:inherit;font-size:12px;color:var(--pf-legend);text-align:center;border:0;outline:0;padding:1px 3px;border-radius:2px;background:#1A1D1F;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 0 0 1px var(--pf-trace)}
+
+/* knob */
+.knob{position:relative;cursor:ns-resize;border-radius:50%;touch-action:none}
+.knob svg{display:block;overflow:visible}
+.knob .cap{filter:drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.knob.disabled{opacity:.5;cursor:default}
+.knob:hover .rim{stroke:rgba(255,255,255,.22)}
+.port{position:relative;display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;
+  background:#1A1D1F;box-shadow:inset 0 0 0 1.5px var(--pf-patina),0 1px 0 var(--pf-hi)}
+.port.on{background:var(--pf-patina)}
+.pf[data-host="vst"] .port{display:none}
+
+/* segments and latch */
+.seg{display:flex;padding:2px;gap:2px;border-radius:2px;background:#1E2123;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 var(--pf-hi)}
+.seg.wrap{flex-wrap:wrap;width:var(--w,auto)}
+.seg button{font:inherit;font-size:12px;color:var(--pf-legend-dim);background:none;border:0;border-radius:2px;height:22px;padding:0 8px;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--pf-legend)}
+.seg button[aria-pressed="true"]{color:var(--pf-trace);background:linear-gradient(180deg,var(--pf-plate-hi),var(--pf-plate));box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 1px rgba(0,0,0,.6)}
+.pf.showplan .seg button.plan::after,.pf.showplan .legend.plan::after{content:"";display:inline-block;width:5px;height:5px;margin-left:4px;vertical-align:1px;border-radius:50%;box-shadow:inset 0 0 0 1.2px var(--pf-trace)}
+.latch{display:flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:var(--pf-legend-dim);background:none;border:0;padding:0;cursor:pointer}
+.latch i{width:18px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--pf-plate-hi),#2B2E31);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 1px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.35);position:relative}
+.latch[aria-pressed="true"]{color:var(--pf-legend)}
+.latch[aria-pressed="true"] i{background:#202325;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 var(--pf-hi)}
+.latch[aria-pressed="true"] i::after{content:"";position:absolute;left:5px;right:5px;top:6px;height:2px;border-radius:1px;background:var(--pf-trace)}
+
+/* meter */
+.meter{width:6px;border-radius:1px;background:#1A1D1F;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 var(--pf-hi);position:relative;overflow:hidden}
+.meter i{position:absolute;left:1px;right:1px;bottom:1px;background:var(--pf-legend-dim);border-radius:1px}
+.meter b{position:absolute;left:0;right:0;height:1px;background:var(--pf-trace)}
+
+.err-note{position:absolute;left:16px;right:16px;top:46px;height:24px;display:none;align-items:center;gap:8px;padding:0 10px;border-radius:2px;background:#2A2322;color:var(--pf-fault);font-size:12px;box-shadow:inset 0 0 0 1px rgba(241,160,145,.35)}
+.pf.error .err-note{display:flex}
+.err-note .btn{height:20px;margin-left:auto}
+.key{font-size:11px;color:var(--pf-legend-dim)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>
+// The family kit: knob, segments, latch, value entry, page tools. No framework; maps 1:1 to React components.
+const PF = (() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const A0 = -135, A1 = 135;
+  const polar = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
+  const arc = (r, d0, d1) => {
+    if (Math.abs(d1 - d0) < 0.01) d1 = d0 + 0.01;
+    const [x0, y0] = polar(r, d0), [x1, y1] = polar(r, d1);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(d1 - d0) > 180 ? 1 : 0} ${d1 > d0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  const fmtHz = (v) => v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 1 : 2)} kHz` : `${Math.round(v)} Hz`;
+  const fmtDb = (v) => `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(1)} dB`;
+  const fmtPct = (v) => `${Math.round(v * 100)} %`;
+  const fmtMs = (v) => v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${Math.round(v)} ms`;
+  const parseNum = (s) => { const m = String(s).replace("−", "-").match(/-?\d+(\.\d+)?/); if (!m) return NaN; let v = parseFloat(m[0]); if (/k/i.test(s)) v *= 1000; return v; };
+
+  /** One knob. o: {param,label,min,max,value,def,taper,fmt,size,bipolar,mod,onChange,disabled} */
+  function knob(parent, o) {
+    const size = o.size ?? 48, r = size / 2;
+    const toN = (v) => o.taper === "log" ? Math.log(v / o.min) / Math.log(o.max / o.min) : (v - o.min) / (o.max - o.min);
+    const fromN = (n) => o.taper === "log" ? o.min * Math.pow(o.max / o.min, n) : o.min + n * (o.max - o.min);
+    let value = o.value, live = null;
+    const wrap = document.createElement("div"); wrap.className = "ctl";
+    const leg = document.createElement("span"); leg.className = "legend";
+    const port = document.createElement("i"); port.className = "port" + (o.mod ? " on" : ""); port.dataset.port = o.param;
+    port.title = o.mod ? `${o.mod.source} → ${o.label}` : `Cable port: ${o.label}`;
+    leg.append(port, document.createTextNode(o.label)); if (o.plan) { leg.classList.add("plan"); leg.title = "Planned (Stage B+/C)"; }
+    const k = document.createElement("div"); k.className = "knob" + (o.disabled ? " disabled" : ""); k.tabIndex = o.disabled ? -1 : 0;
+    k.setAttribute("role", "slider"); k.setAttribute("aria-label", o.label);
+    const s = svg("svg", { width: size + 12, height: size + 12, viewBox: `${-r - 6} ${-r - 6} ${size + 12} ${size + 12}` });
+    const ticks = svg("g");
+    for (let i = 0; i <= 10; i++) { const d = A0 + i * 27, [x0, y0] = polar(r + 1, d), [x1, y1] = polar(r + (i % 5 === 0 ? 5 : 3), d); ticks.append(svg("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "#8a8377", "stroke-width": 1 })); }
+    const track = svg("path", { d: arc(r - 3, A0, A1), fill: "none", stroke: "#1A1D1F", "stroke-width": 3, "stroke-linecap": "round" });
+    const valArc = svg("path", { fill: "none", stroke: "var(--pf-trace)", "stroke-width": 2, "stroke-linecap": "round" });
+    const modArc = svg("path", { fill: "none", stroke: "var(--pf-patina)", "stroke-width": 2, "stroke-linecap": "butt", opacity: .9 });
+    const liveDot = svg("circle", { r: 2.2, fill: "var(--pf-patina)" });
+    const cr = r - 7;
+    const cap = svg("g", { class: "cap" });
+    const id = "g" + Math.random().toString(36).slice(2, 8);
+    const defs = svg("defs");
+    const g1 = svg("radialGradient", { id, cx: "35%", cy: "28%", r: "80%" });
+    g1.append(svg("stop", { offset: "0", "stop-color": "#55595E" }), svg("stop", { offset: ".55", "stop-color": "#35383C" }), svg("stop", { offset: "1", "stop-color": "#25282B" }));
+    defs.append(g1);
+    cap.append(svg("circle", { r: cr, fill: `url(#${id})` }), svg("circle", { class: "rim", r: cr - .5, fill: "none", stroke: "rgba(255,255,255,.12)", "stroke-width": 1 }), svg("circle", { r: cr * .62, fill: "none", stroke: "rgba(0,0,0,.28)", "stroke-width": 1 }));
+    const pointer = svg("line", { x1: 0, y1: -cr * .25, x2: 0, y2: -cr + 2, stroke: "var(--pf-legend)", "stroke-width": 2, "stroke-linecap": "round" });
+    cap.append(pointer);
+    s.append(defs, ticks, track, valArc, modArc, liveDot, cap);
+    k.append(s);
+    const val = document.createElement("button"); val.className = "val"; val.type = "button"; val.title = "Click to type a value";
+    wrap.append(leg, k, val); parent.append(wrap);
+    function draw() {
+      const n = clamp(toN(value), 0, 1), deg = A0 + n * 270;
+      const from = o.bipolar ? 0 : A0;
+      valArc.setAttribute("d", arc(r - 3, Math.min(from, deg), Math.max(from, deg)));
+      pointer.setAttribute("transform", `rotate(${deg})`);
+      if (o.mod) {
+        const d0 = A0 + clamp(toN(o.mod.lo), 0, 1) * 270, d1 = A0 + clamp(toN(o.mod.hi), 0, 1) * 270;
+        modArc.setAttribute("d", arc(r + 3.5, d0, d1)); modArc.style.display = "";
+      } else modArc.style.display = "none";
+      if (live != null) { const [x, y] = polar(r - 3, A0 + clamp(toN(live), 0, 1) * 270); liveDot.setAttribute("cx", x); liveDot.setAttribute("cy", y); liveDot.style.display = ""; }
+      else liveDot.style.display = "none";
+      const shown = live ?? value;
+      val.textContent = o.fmt(shown); val.classList.toggle("live", live != null);
+      k.setAttribute("aria-valuetext", o.fmt(value));
+    }
+    const set = (v, fire = true) => { value = clamp(v, o.min, o.max); draw(); if (fire) o.onChange?.(value); };
+    if (!o.disabled) {
+      let start = null;
+      k.addEventListener("pointerdown", (e) => { k.setPointerCapture(e.pointerId); start = { y: e.clientY, n: toN(value) }; k.focus(); e.preventDefault(); });
+      k.addEventListener("pointermove", (e) => { if (!start) return; const z = parseFloat(getComputedStyle(document.querySelector(".pf")).zoom) || 1; const dy = (start.y - e.clientY) / z; set(fromN(clamp(start.n + dy / (e.shiftKey ? 600 : 150), 0, 1))); });
+      k.addEventListener("pointerup", () => { start = null; });
+      k.addEventListener("dblclick", () => set(o.def));
+      k.addEventListener("wheel", (e) => { e.preventDefault(); set(fromN(clamp(toN(value) - Math.sign(e.deltaY) * (e.shiftKey ? .005 : .02), 0, 1))); }, { passive: false });
+      k.addEventListener("keydown", (e) => { const st = e.shiftKey ? .005 : .02; if (e.key === "ArrowUp" || e.key === "ArrowRight") { set(fromN(clamp(toN(value) + st, 0, 1))); e.preventDefault(); } if (e.key === "ArrowDown" || e.key === "ArrowLeft") { set(fromN(clamp(toN(value) - st, 0, 1))); e.preventDefault(); } });
+      val.addEventListener("click", () => entry(val, o.fmt(value), (t) => { const v = parseNum(t); if (!Number.isNaN(v)) set(v); }));
+    }
+    draw();
+    return { set, get: () => value, live: (v) => { live = v; draw(); }, el: wrap, setMod: (m) => { o.mod = m; port.classList.toggle("on", !!m); draw(); } };
+  }
+
+  /** Click a value to type it: Enter commits, Esc cancels. */
+  function entry(btn, text, commit) {
+    const inp = document.createElement("input"); inp.className = "entry"; inp.value = text; inp.setAttribute("aria-label", "Type a value");
+    btn.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const end = (ok) => { if (done) return; done = true; if (ok) commit(inp.value); inp.replaceWith(btn); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); });
+    inp.addEventListener("blur", () => end(true));
+    return inp;
+  }
+
+  /** A segment selector. items: [{label, plan?}] */
+  function seg(parent, items, active, onPick, cls = "") {
+    const el = document.createElement("div"); el.className = "seg " + cls; el.setAttribute("role", "group");
+    const btns = items.map((it, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = it.label ?? it;
+      if (it.plan) { b.classList.add("plan"); b.title = "Planned (Stage B+/C)"; }
+      b.setAttribute("aria-pressed", String(i === active));
+      b.addEventListener("click", () => { pick(i); onPick?.(i); });
+      el.append(b); return b;
+    });
+    const pick = (i) => btns.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    parent.append(el);
+    return { el, pick };
+  }
+
+  function latch(parent, label, on, onToggle) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "latch"; b.setAttribute("aria-pressed", String(on));
+    b.append(document.createElement("i"), document.createTextNode(label));
+    b.addEventListener("click", () => { on = !on; b.setAttribute("aria-pressed", String(on)); onToggle?.(on); });
+    parent.append(b); return b;
+  }
+
+  /** Page tools outside the face: scale, studio/VST mode, and a state switch. */
+  function tools(pf, states, onState, plan) {
+    const bar = document.querySelector(".tools");
+    const group = (label, items, pick) => {
+      const g = document.createElement("div"); g.className = "grp";
+      const l = document.createElement("span"); l.className = "lab"; l.textContent = label; g.append(l);
+      const bs = items.map((it, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = it; b.setAttribute("aria-pressed", String(i === 0)); b.addEventListener("click", () => { bs.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pick(i); }); g.append(b); return b; });
+      bar.append(g);
+    };
+    const scales = [1, 1.25, 1.5, 2];
+    group("Scale", ["100 %", "125 %", "150 %", "200 %"], (i) => { pf.style.zoom = scales[i]; window.dispatchEvent(new Event("pf-scale")); });
+    group("Host", ["Studio", "VST"], (i) => { pf.dataset.host = i ? "vst" : "studio"; });
+    if (plan) { pf.classList.add("showplan"); group("Planned controls", ["Marked", "Unmarked"], (i) => pf.classList.toggle("showplan", i === 0)); }
+    if (states) group("State", states, onState);
+  }
+
+  /** Canvas sized to its box at devicePixelRatio × zoom. */
+  function fitCanvas(c) {
+    const z = parseFloat(getComputedStyle(document.querySelector(".pf")).zoom) || 1;
+    const w = c.clientWidth, h = c.clientHeight, d = (devicePixelRatio || 1) * z;
+    if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+    const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return { g, w, h };
+  }
+
+  /** A plausible psytrance master spectrum (dB) at frequency f and time t: kick + rolling bass + hats. */
+  function fakeSpectrum(f, t) {
+    const beat = (t * 145 / 60) % 1, sixteenth = (t * 145 / 15) % 1;
+    const kick = Math.exp(-beat * 9) * 14 * Math.exp(-Math.pow(Math.log2(f / 55), 2) * 2.2);
+    const bass = (sixteenth > .25 ? 1 : .4) * 9 * Math.exp(-Math.pow(Math.log2(f / 110), 2) * 1.3);
+    const tilt = -4.5 * Math.log2(f / 100);
+    const hat = 8 * Math.exp(-Math.pow(Math.log2(f / 9000), 2) * 1.5) * (sixteenth < .3 ? 1 : .5);
+    const wob = 3 * Math.sin(t * 1.7 + f / 400) * Math.exp(-Math.pow(Math.log2(f / 1500), 2));
+    return -30 + Math.max(tilt, -40) * .6 + kick + bass + hat + wob;
+  }
+
+  return { svg, clamp, knob, seg, latch, tools, entry, fitCanvas, fakeSpectrum, fmtHz, fmtDb, fmtPct, fmtMs, reduce };
+})();
+</script>
+</head><body>
+<div class="tools" aria-label="Page tools (outside the plugin)"></div>
+<main class="stage">
+<style>
+.pf .bezel{left:16px;right:16px;top:52px;height:372px}
+.pf.error .bezel{top:76px;height:348px}
+.bands{display:grid;grid-template-columns:repeat(8,26px);gap:3px}
+.bands button{font:inherit;font-size:12px;height:24px;border:0;border-radius:2px;cursor:pointer;color:var(--pf-legend-dim);background:#1E2123;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 var(--pf-hi);position:relative}
+.bands button.on{color:var(--pf-legend)}
+.bands button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:2px;border-radius:1px;background:var(--pf-legend-dim)}
+.bands button[aria-pressed="true"]{color:var(--pf-trace);background:linear-gradient(180deg,var(--pf-plate-hi),var(--pf-plate));box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 1px rgba(0,0,0,.6)}
+.bands button[aria-pressed="true"]::after{background:var(--pf-trace)}
+.node{cursor:grab}
+.node text{font:600 10px "Barlow Semi Condensed";fill:var(--pf-legend);pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.node.sel text{fill:#2a2116}
+.node.off{opacity:.35}
+.out{display:flex;gap:10px;align-items:flex-end}
+</style>
+<div class="pf" data-plugin="proeq" data-host="studio" id="pf">
+  <div class="strip">
+    <div class="mark">Pro EQ</div>
+    <div class="preset well"><button class="btn" aria-label="Previous preset">‹</button><span class="name" id="pname">Master: tidy lows, open top</span><button class="btn" aria-label="Next preset">›</button></div>
+    <div class="ab"><button class="btn" aria-pressed="true">A</button><button class="btn">B</button><button class="btn">Copy A to B</button></div>
+    <div class="sp"></div>
+    <button class="btn" aria-label="Undo">Undo</button><button class="btn" aria-label="Redo" disabled>Redo</button>
+  </div>
+  <div class="err-note" role="alert">This preset is from a newer Pro EQ. Update the plugin to open it. <button class="btn" id="dismiss">Keep current settings</button></div>
+  <div class="bezel">
+    <div class="glass" id="glass" aria-label="EQ curve: drag a band to set its frequency and gain; scroll to set Q; double-click to add a band">
+      <canvas id="spec"></canvas>
+      <svg id="curve" preserveAspectRatio="none"></svg>
+      <div class="big" id="big"></div>
+      <div class="msg">Double-click the curve to add a band</div>
+    </div>
+    <div class="scale-y" id="sy"></div>
+    <div class="scale-x" id="sx"></div>
+  </div>
+  <div class="deck">
+    <div class="plate"><div class="col"><span class="legend">Band</span><div class="bands" id="bands"></div><span class="legend" style="margin-top:4px">Shape</span><div id="type"></div></div></div>
+    <div class="plate" id="knobs" style="flex:1;justify-content:space-around"></div>
+    <div class="plate"><div class="col"><span class="legend">Slope, dB per octave</span><div id="slope"></div><span class="legend" style="margin-top:4px">Applies to</span><div id="domain"></div></div></div>
+    <div class="plate out" id="outp" style="flex-direction:column;align-items:stretch;gap:8px"><div id="outrow" style="display:flex;gap:10px;align-items:flex-end"><div style="display:flex;gap:3px;height:66px;margin-bottom:22px"><div class="meter" style="height:66px"><i id="mL" style="height:40%"></i><b id="pL" style="bottom:70%"></b></div><div class="meter" style="height:66px"><i id="mR" style="height:42%"></i><b id="pR" style="bottom:72%"></b></div></div></div><div id="bypass"></div></div>
+  </div>
+</div>
+<script>
+const TYPES = ["Bell", "Low shelf", "High shelf", "Low-pass", "High-pass", "Notch"];
+const SLOPES = [6, 12, 18, 24, 36, 48];
+const DOMAINS = ["Stereo", "Mid", "Side"];
+const example = () => [
+  { on: 1, type: 4, freq: 32, gain: 0, q: .71, slope: 3, stereo: 0 },
+  { on: 1, type: 1, freq: 95, gain: 1.2, q: .85, slope: 1, stereo: 1 },
+  { on: 1, type: 0, freq: 340, gain: -1.8, q: 2.1, slope: 1, stereo: 0 },
+  { on: 1, type: 0, freq: 3240, gain: 3.5, q: 1.4, slope: 1, stereo: 0 },
+  { on: 0, type: 0, freq: 1000, gain: 0, q: .71, slope: 1, stereo: 0 },
+  { on: 0, type: 0, freq: 1000, gain: 0, q: .71, slope: 1, stereo: 0 },
+  { on: 1, type: 2, freq: 11800, gain: 2, q: .9, slope: 1, stereo: 2 },
+  { on: 0, type: 3, freq: 18500, gain: 0, q: .71, slope: 3, stereo: 0 },
+];
+let bands = example(), sel = 3, output = 0, bypass = false;
+const mod = { band: 3, source: "Envelope follower 1", lo: 1, hi: 5 };
+const pf = document.getElementById("pf"), glass = document.getElementById("glass"), curve = document.getElementById("curve"), spec = document.getElementById("spec");
+const FS = 48000, DB = 18, F0 = 20, F1 = 20000;
+const xOf = (f, w) => Math.log(f / F0) / Math.log(F1 / F0) * w;
+const fOf = (x, w) => F0 * Math.pow(F1 / F0, x / w);
+const yOf = (db, h) => h / 2 - db / DB * (h / 2 - 12);
+const dbOf = (y, h) => (h / 2 - y) / (h / 2 - 12) * DB;
+
+// RBJ cookbook magnitudes; low/high-pass as Butterworth of the band's slope.
+function magDb(b, f) {
+  if (!b.on) return 0;
+  const r = f / b.freq;
+  if (b.type === 3 || b.type === 4) { const n = SLOPES[b.slope] / 6, x = b.type === 3 ? r : 1 / r; return -10 * Math.log10(1 + Math.pow(x, 2 * n)); }
+  const w0 = 2 * Math.PI * Math.min(b.freq, FS * .49) / FS, A = Math.pow(10, b.gain / 40), al = Math.sin(w0) / (2 * b.q), c = Math.cos(w0);
+  let b0, b1, b2, a0, a1, a2;
+  if (b.type === 0) { b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; }
+  else if (b.type === 5) { b0 = 1; b1 = -2 * c; b2 = 1; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+  else { const s = 2 * Math.sqrt(A) * al, lo = b.type === 1;
+    b0 = A * ((A + 1) + (lo ? -1 : 1) * (A - 1) * c + s); b1 = (lo ? 2 : -2) * A * ((A - 1) + (lo ? -1 : 1) * (A + 1) * c); b2 = A * ((A + 1) + (lo ? -1 : 1) * (A - 1) * c - s);
+    a0 = (A + 1) + (lo ? 1 : -1) * (A - 1) * c + s; a1 = (lo ? -2 : 2) * ((A - 1) + (lo ? 1 : -1) * (A + 1) * c); a2 = (A + 1) + (lo ? 1 : -1) * (A - 1) * c - s; }
+  const w = 2 * Math.PI * f / FS, cr = Math.cos(w), c2 = Math.cos(2 * w), sr = Math.sin(w), s2 = Math.sin(2 * w);
+  const nr = b0 + b1 * cr + b2 * c2, ni = -(b1 * sr + b2 * s2), dr = a0 + a1 * cr + a2 * c2, di = -(a1 * sr + a2 * s2);
+  return 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+}
+const total = (f, only) => bands.reduce((s, b, i) => s + ((only == null || b.stereo === only || (only === 0 && b.stereo !== 2)) ? magDb(b, f) : 0), 0);
+
+// Scales engraved in the bezel.
+(() => {
+  const sx = document.getElementById("sx"), sy = document.getElementById("sy");
+  [[20, "20"], [50, "50"], [100, "100"], [200, "200"], [500, "500"], [1000, "1k"], [2000, "2k"], [5000, "5k"], [10000, "10k"], [20000, "20k"]].forEach(([f, t]) => { const s = document.createElement("span"); s.style.left = (xOf(f, 1) * 100) + "%"; s.textContent = t; sx.append(s); });
+  [18, 12, 6, 0, -6, -12, -18].forEach((d) => { const s = document.createElement("span"); s.style.top = `calc(12px + (100% - 24px) * ${(0.5 - d / DB / 2).toFixed(4)})`; s.textContent = d > 0 ? "+" + d : d < 0 ? "−" + -d : "0"; sy.append(s); });
+})();
+
+let liveGain = null;
+function drawCurve() {
+  const w = glass.clientWidth, h = glass.clientHeight;
+  curve.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const parts = [];
+  // grid
+  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) parts.push(`<line x1="${xOf(f, w)}" x2="${xOf(f, w)}" y1="0" y2="${h}" stroke="rgba(230,217,191,${f === 100 || f === 1000 || f === 10000 ? .1 : .05})"/>`);
+  for (const d of [12, 6, -6, -12]) parts.push(`<line x1="0" x2="${w}" y1="${yOf(d, h)}" y2="${yOf(d, h)}" stroke="rgba(230,217,191,.05)"/>`);
+  parts.push(`<line x1="0" x2="${w}" y1="${yOf(0, h)}" y2="${yOf(0, h)}" stroke="rgba(230,217,191,.16)"/>`);
+  const eff = bands.map((b, i) => i === mod.band && liveGain != null ? { ...b, gain: liveGain } : b);
+  const saved = bands; bands = eff;
+  const pts = [], side = [];
+  for (let x = 0; x <= w; x += 2) { const f = fOf(x, w); pts.push(`${x},${yOf(total(f, 0), h).toFixed(1)}`); side.push(`${x},${yOf(total(f, 2), h).toFixed(1)}`); }
+  // selected band's own contribution
+  const sb = bands[sel], own = [];
+  if (sb.on) for (let x = 0; x <= w; x += 3) own.push(`${x},${yOf(magDb(sb, fOf(x, w)), h).toFixed(1)}`);
+  bands = saved;
+  if (!bypass) {
+    if (own.length) parts.push(`<path d="M0,${yOf(0, h)} L${own.join(" L")} L${w},${yOf(0, h)}Z" fill="rgba(235,190,106,.12)"/>`);
+    if (bands.some((b) => b.on && b.stereo === 2)) parts.push(`<polyline points="${side.join(" ")}" fill="none" stroke="var(--pf-legend-dim)" stroke-width="1.2" stroke-dasharray="4 3"/>`);
+    parts.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--pf-trace)" stroke-width="1.6" stroke-linejoin="round"/>`);
+  } else parts.push(`<line x1="0" x2="${w}" y1="${yOf(0, h)}" y2="${yOf(0, h)}" stroke="var(--pf-legend-dim)" stroke-width="1.4" stroke-dasharray="6 4"/>`);
+  bands.forEach((b, i) => {
+    if (!b.on) return;
+    const g = i === mod.band && liveGain != null ? liveGain : b.gain;
+    const x = xOf(b.freq, w), y = yOf(b.type <= 2 ? g : 0, h), s = i === sel;
+    if (i === mod.band) parts.push(`<line x1="${x}" x2="${x}" y1="${yOf(mod.hi, h)}" y2="${yOf(mod.lo, h)}" stroke="var(--pf-patina)" stroke-width="2"/>`);
+    parts.push(`<g class="node${s ? " sel" : ""}" data-i="${i}" transform="translate(${x},${y})"><circle r="8.5" fill="${s ? "var(--pf-trace)" : "#2A2E2F"}" stroke="${s ? "#2a2116" : "var(--pf-legend)"}" stroke-width="1.2"/><text>${i + 1}</text>${b.stereo ? `<text x="13" y="-9" style="fill:var(--pf-legend-dim);font-weight:400">${b.stereo === 1 ? "M" : "S"}</text>` : ""}</g>`);
+  });
+  curve.innerHTML = parts.join("");
+  const big = document.getElementById("big");
+  if (sb.on && !pf.classList.contains("empty")) big.innerHTML = `${PF.fmtHz(sb.freq)}<small>Band ${sel + 1}, ${TYPES[sb.type].toLowerCase()}${sb.type <= 2 ? ", " + PF.fmtDb(liveGain != null && sel === mod.band ? liveGain : sb.gain) : ""}${sb.type === 0 || sb.type === 5 ? ", Q " + sb.q.toFixed(2) : ""}${sb.stereo ? ", " + DOMAINS[sb.stereo].toLowerCase() : ""}</small>`;
+  else big.innerHTML = "";
+}
+
+function drawSpectrum(t) {
+  const { g, w, h } = PF.fitCanvas(spec);
+  g.clearRect(0, 0, w, h);
+  if (pf.classList.contains("empty") && false) return;
+  g.beginPath(); g.moveTo(0, h);
+  for (let x = 0; x <= w; x += 3) { const db = PF.fakeSpectrum(fOf(x, w), t); g.lineTo(x, h - (db + 72) / 72 * h * .9); }
+  g.lineTo(w, h); g.closePath();
+  g.fillStyle = "rgba(180,170,150,.065)"; g.fill();
+  g.strokeStyle = "rgba(180,170,150,.22)"; g.lineWidth = 1; g.stroke();
+}
+
+// Deck
+const bandsEl = document.getElementById("bands");
+const bandBtns = bands.map((_, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = i + 1; b.setAttribute("aria-label", `Band ${i + 1}`); b.addEventListener("click", () => select(i)); bandsEl.append(b); return b; });
+const typeSeg = PF.seg(document.getElementById("type"), TYPES, 0, (i) => { bands[sel].type = i; if (i >= 3 && i <= 4 && sel !== 0 && sel !== 7) bands[sel].slope = Math.min(bands[sel].slope, 1); syncDeck(); drawCurve(); }, "wrap");
+typeSeg.el.style.setProperty("--w", "244px");
+let slopeSeg, domainSeg;
+const knobsEl = document.getElementById("knobs");
+const kFreq = PF.knob(knobsEl, { param: "b4_freq", label: "Frequency", min: 10, max: 22000, value: 3240, def: 1000, taper: "log", fmt: PF.fmtHz, size: 52, onChange: (v) => { bands[sel].freq = v; drawCurve(); } });
+const kGain = PF.knob(knobsEl, { param: "b4_gain", label: "Gain", min: -24, max: 24, value: 3.5, def: 0, bipolar: true, fmt: PF.fmtDb, size: 52, onChange: (v) => { bands[sel].gain = v; drawCurve(); } });
+const kQ = PF.knob(knobsEl, { param: "b4_q", label: "Q", min: .1, max: 18, value: 1.4, def: .707, taper: "log", fmt: (v) => v.toFixed(2), size: 52, onChange: (v) => { bands[sel].q = v; drawCurve(); } });
+const slopeHost = document.getElementById("slope"), domainHost = document.getElementById("domain");
+function buildSlope() { slopeHost.innerHTML = ""; const allowed = sel === 0 || sel === 7 ? SLOPES : SLOPES.slice(0, 2); slopeSeg = PF.seg(slopeHost, allowed.map(String), Math.min(bands[sel].slope, allowed.length - 1), (i) => { bands[sel].slope = i; drawCurve(); }); const lp = bands[sel].type === 3 || bands[sel].type === 4; slopeSeg.el.querySelectorAll("button").forEach((b) => { b.disabled = !lp; if (!lp) { b.style.opacity = .45; b.title = "Slope applies to low-pass and high-pass shapes"; } }); }
+domainSeg = PF.seg(domainHost, DOMAINS, 0, (i) => { bands[sel].stereo = i; drawCurve(); });
+const outp = document.getElementById("outp");
+const kOut = PF.knob(outp, { param: "output", label: "Output", min: -24, max: 24, value: 0, def: 0, bipolar: true, fmt: PF.fmtDb, size: 52, onChange: (v) => { output = v; } });
+document.getElementById("outrow").prepend(kOut.el);
+PF.latch(document.getElementById("bypass"), "Bypass", false, (on) => { bypass = on; drawCurve(); });
+
+function syncDeck() {
+  const b = bands[sel];
+  bandBtns.forEach((x, i) => { x.setAttribute("aria-pressed", String(i === sel)); x.classList.toggle("on", !!bands[i].on); });
+  typeSeg.pick(b.type);
+  for (const [k, p] of [[kFreq, "freq"], [kGain, "gain"], [kQ, "q"]]) { k.el.querySelector(".port").dataset.port = `b${sel + 1}_${p}`; k.set(b[p], false); }
+  kGain.setMod(sel === mod.band ? { source: mod.source, lo: mod.lo, hi: mod.hi } : null);
+  if (sel !== mod.band) kGain.live(null);
+  domainSeg.pick(b.stereo); buildSlope();
+}
+function select(i) { sel = i; if (!bands[i].on) { bands[i].on = 1; pf.classList.remove("empty"); } syncDeck(); drawCurve(); }
+
+// Display gestures: drag a node (Shift = fine), wheel = Q, double-click empty = add band, double-click node = turn it off.
+let drag = null;
+const local = (e) => { const r = glass.getBoundingClientRect(), z = parseFloat(getComputedStyle(pf).zoom) || 1; return { x: (e.clientX - r.left * 1) / (r.width / glass.clientWidth) , y: (e.clientY - r.top) / (r.height / glass.clientHeight) }; };
+glass.addEventListener("pointerdown", (e) => {
+  const n = e.target.closest(".node"); if (!n) return;
+  const i = +n.dataset.i; select(i); const p = local(e);
+  drag = { i, x: p.x, y: p.y, f: bands[i].freq, g: bands[i].gain }; glass.setPointerCapture(e.pointerId); e.preventDefault();
+});
+glass.addEventListener("pointermove", (e) => {
+  if (!drag) return; const p = local(e), w = glass.clientWidth, h = glass.clientHeight, k = e.shiftKey ? .2 : 1, b = bands[drag.i];
+  b.freq = PF.clamp(fOf(xOf(drag.f, w) + (p.x - drag.x) * k, w), 10, 22000);
+  if (b.type <= 2) b.gain = PF.clamp(drag.g + (dbOf(p.y, h) - dbOf(drag.y, h)) * k, -24, 24);
+  kFreq.set(b.freq, false); kGain.set(b.gain, false); drawCurve();
+});
+glass.addEventListener("pointerup", () => { drag = null; });
+glass.addEventListener("wheel", (e) => { const b = bands[sel]; if (!b.on) return; e.preventDefault(); b.q = PF.clamp(b.q * (e.deltaY < 0 ? 1.08 : 1 / 1.08), .1, 18); kQ.set(b.q, false); drawCurve(); }, { passive: false });
+glass.addEventListener("dblclick", (e) => {
+  const n = e.target.closest(".node");
+  if (n) { const i = +n.dataset.i; bands[i].on = 0; if (!bands.some((b) => b.on)) pf.classList.add("empty"); syncDeck(); drawCurve(); return; }
+  const i = bands.findIndex((b) => !b.on); if (i < 0) return;
+  const p = local(e), w = glass.clientWidth, h = glass.clientHeight;
+  Object.assign(bands[i], { on: 1, type: 0, freq: fOf(p.x, w), gain: PF.clamp(dbOf(p.y, h), -24, 24), q: 1, stereo: 0 });
+  pf.classList.remove("empty"); select(i);
+});
+
+PF.tools(pf, ["Example", "No bands", "Preset error"], (i) => {
+  pf.classList.toggle("error", i === 2); pf.classList.toggle("empty", i === 1);
+  document.getElementById("pname").classList.toggle("err", i === 2);
+  document.getElementById("pname").textContent = i === 2 ? "Wide master (needs Pro EQ 0.3)" : i === 1 ? "Init" : "Master: tidy lows, open top";
+  bands = example(); if (i === 1) bands.forEach((b) => b.on = 0);
+  sel = 3; syncDeck(); drawCurve();
+});
+document.getElementById("dismiss").addEventListener("click", () => { pf.classList.remove("error"); });
+window.addEventListener("pf-scale", () => { drawCurve(); drawSpectrum(performance.now() / 1000); });
+
+syncDeck(); drawCurve(); drawSpectrum(0);
+let last = 0;
+function frame(ts) {
+  if (!PF.reduce.matches && ts - last > 33) {
+    last = ts; const t = ts / 1000;
+    drawSpectrum(t);
+    const env = Math.exp(-((t * 145 / 60) % 1) * 5); liveGain = mod.lo + (mod.hi - mod.lo) * env;
+    if (sel === mod.band && !drag) kGain.live(liveGain);
+    if (!drag) drawCurve();
+    const lv = .45 + .1 * env; document.getElementById("mL").style.height = (lv * 100) + "%"; document.getElementById("mR").style.height = ((lv - .02) * 100) + "%";
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+
+</main>
+</body></html>
