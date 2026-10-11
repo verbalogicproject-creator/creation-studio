@@ -18,7 +18,7 @@ Use Node 22 and npm 10+. Commands:
 - `npm run studio -- <cmd>`: CLI, including `song export`.
 - `npm run build -w packages/synth-dsp -- <id>`: compile Faust. Our own `dsp/<name>.lib` files (e.g. `fm.lib`) are inlined into a .dsp that imports them, before hashing, compiling and the licence scan (LABS §61); the expanded source goes to the git-ignored `packages/synth-dsp/.expanded/`.
 
-On the phone, wrap each heavy command with `flock /root/projects/.heavy.lock`; run one per call. Check environment guidance before relaxing limits.
+The project moved from the phone to a PC (see `CLAUDE.md` Environment); the phone's heavy-job lock is retired. Don't run several full test suites at once.
 
 ## Style & Testing
 Match existing TypeScript: two spaces, double quotes, semicolons; React components use PascalCase. No root formatter/linter script is configured. Tests use `*.test.ts`, commonly under `packages/*/test/`; no coverage threshold is configured. Test contracts and determinism, never pin measured CPU/levels. Update goldens deliberately with `UPDATE_GOLDENS=1`. Use Faust `sq()`, memoised/primitive zustand selectors, and register new parameters in Synth `layouts.ts`.
@@ -40,9 +40,9 @@ Never spend, push, delete user data, or change `.env` without explicit authoriza
 - Show anything audible: render offline with the engine, copy to `/storage/emulated/0/Download/...` (Android apps cannot read the proot home), then `termux-open <file>` the one main file and say where the rest are.
 - **Acid is a melody synth (their TD-3), never a bass.** The bass is the Psy Bass with the tempo-locked 1/16 method (LABS). The Wob is planned (`docs/future/wob-synth-draft.md`).
 - A separate project, `~/projects/parents` (a family story, the father's 80th birthday gift, celebration 2026-10-23), takes priority whenever the user calls it. It has its own `CLAUDE.md` guardrails (no cloning a relative's voice or face, never commit `story/refs/`).
-- Commit after every finished step (a Termux crash ends the session) with a descriptive subject; **the user runs every GitHub push.** Never commit sample-pack files or anything under `artifacts/`.
+- Commit after every finished step (a crash ends the session) with a descriptive subject; **the user runs every GitHub push.** Never commit sample-pack files or anything under `artifacts/`.
 
 ## Environment Notes
-- Termux proot Ubuntu, arm64, 3.5 GB RAM; memory is the ceiling. Run one studio server at a time (`pkill -f "[t]sx src/index.ts"` stops it). Never run headless Chrome beside a build.
+- PC: Ubuntu 26.04 x86_64, 15 GB RAM (details in `CLAUDE.md` Environment). The coordinator's studio server uses port 5174; workers use their own port and a copy of the data folder (`pkill -f "[t]sx src/index.ts"` stops all servers, so kill yours by PID).
 - Codex here runs without its background app server (`daemon_auto_start = false` in `~/.codex/config.toml`; the socket never appears in proot). If it still fails, use `codex --no-daemon`.
-- The move to a Ryzen + RTX 3060 PC is planned; when it happens, the environment section of `CLAUDE.md` is rewritten and the phone limits relax.
+- Module CPU in descriptors stays in phone-core units; see the CPU rule in `CLAUDE.md`.
