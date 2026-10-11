@@ -8,6 +8,7 @@ import { formatBpm, formatPosition } from "../format.ts";
 import { IconLoop, IconPanic, IconPause, IconPlay, IconRecord, IconStop, IconWarn } from "../controls/icons.tsx";
 import { Key } from "../controls/Key.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
+import { ExportSheet } from "./ExportSheet.tsx";
 import { NumberEntry } from "../controls/NumberEntry.tsx";
 import { synthStore, useSynth } from "../store.ts";
 
@@ -47,6 +48,7 @@ export function TransportBar() {
   const lost = useAudio((s) => s.underruns - s.acked);
   const engineErrors = useAudio((s) => s.engineErrors);
   const [tempoOpen, setTempoOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   return (
     <div className="cs-tp" role="group" aria-label="Transport">
@@ -74,6 +76,7 @@ export function TransportBar() {
         <Key ctl="transport.stop" square icon={<IconStop />} ariaLabel="Stop" title="Stop and return to the start" onClick={stop} />
         <Key ctl="transport.record" toggle lamp="tally" on={false} square disabled icon={<IconRecord />} ariaLabel="Record" title="Recording arrives with the recording phase" />
         <Key ctl="transport.loop" toggle on={loop} square icon={<IconLoop />} ariaLabel="Loop" title={loop ? "Loop on" : "Loop off"} onClick={() => synthStore.getState().setLoopEnabled(!loop)} />
+        <Key ctl="transport.export" label="Export" ariaLabel="Export the song as audio or MIDI" title="Export WAV, MP3, stems or MIDI" onClick={() => setExportOpen(true)} />
       </div>
       <Key ctl="transport.panic" variant="danger" icon={<IconPanic />} label="Panic" ariaLabel="Panic: stop all sound" className="cs-tp__panic" onClick={panic} />
       <span className="cs-sr" role="status">
@@ -84,6 +87,7 @@ export function TransportBar() {
           The sound engine reported an error: {engineErrors[0]} Press Panic, then reload the page.
         </div>
       )}
+      {exportOpen && <ExportSheet open onClose={() => setExportOpen(false)} />}
       <NumberEntry
         open={tempoOpen}
         ctl="transport.tempo"
