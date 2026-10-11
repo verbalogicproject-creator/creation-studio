@@ -252,12 +252,16 @@
     "percentOfCore": 1.639,
     "per": "instance",
     "runs": [
-      1.639
+      1.639,
+      1.637,
+      1.643,
+      1.635,
+      1.633
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "phone-equivalent estimate from a PC run (profilter 0.799 % / proeq 2.113 % of a PC core, times the phone Pro EQ 4.335 %)",
+    "device": "phone-equivalent estimate from a PC run, Node 22 (profilter 0.799 % and proeq 2.113 % of a PC core; times the phone Pro EQ 4.335 %)",
     "date": "2026-10-11",
     "method": "EngineCore in Node on the PC, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s, median; scaled to the phone by profilter_pc x 4.335 / proeq_pc (see LABS)"
   }
