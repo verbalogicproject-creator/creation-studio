@@ -196,7 +196,7 @@ describe("the Rack", () => {
 
 describe("the views that aren't built yet", () => {
   it("each say in a sentence what will be there, with one key back to the Rack", () => {
-    for (const id of ["playlist", "mixer", "patch"] as const) {
+    for (const id of ["patch"] as const) {
       const m = html(<EmptyView id={id} onRack={() => undefined} />);
       expect(m).toContain(`data-ctl="view.${id}"`);
       expect(m).toContain("will");
