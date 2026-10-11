@@ -37,7 +37,7 @@ Never spend, push, delete user data, or change `.env` without explicit authoriza
 - The user is the product owner and a psytrance producer; this DAW is built for psytrance producers. They read every report and push back when they know better: state facts, grade honestly, say plainly what is unverified. No flattery.
 - When a message ends with "explain your understanding", answer that first, then act.
 - They test by hand: say when it is **safe to test** (server built and running, what to try, what to listen for).
-- Show anything audible: render offline with the engine, copy to `/storage/emulated/0/Download/...` (Android apps cannot read the proot home), then `termux-open <file>` the one main file and say where the rest are.
+- Show anything audible: render offline with the engine; audible results go to `~/Downloads/`, and the user opens them.
 - **Acid is a melody synth (their TD-3), never a bass.** The bass is the Psy Bass with the tempo-locked 1/16 method (LABS). The Wob is planned (`docs/future/wob-synth-draft.md`).
 - A separate project, `~/projects/parents` (a family story, the father's 80th birthday gift, celebration 2026-10-23), takes priority whenever the user calls it. It has its own `CLAUDE.md` guardrails (no cloning a relative's voice or face, never commit `story/refs/`).
 - Commit after every finished step (a crash ends the session) with a descriptive subject; **the user runs every GitHub push.** Never commit sample-pack files or anything under `artifacts/`.
