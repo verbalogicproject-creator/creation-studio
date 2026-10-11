@@ -2,7 +2,9 @@
 // All edits arrive as command envelopes and go through applyToSong, the one write path the CLI
 // and MCP use too. This file never builds a file path: the store does, from a checked id.
 import { Envelope, InvalidCommandError, StaleRevisionError, inspectRegion, type Problem } from "@creation-studio/synth";
-import { applyToSong, createSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
+import { applyToSong, createSong, defaultExportDir, exportSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
+import fs from "node:fs";
+import path from "node:path";
 import { Hono, type Context } from "hono";
 import { z, ZodError } from "zod";
 
@@ -100,4 +102,74 @@ songRoutes.get("/:id/inspect", (c) => {
   if (!region.success) return c.json({ error: "Give ?from= and ?to= in beats (to after from).", problems: problemsOf(region.error) }, 422);
   const r = load(id.data);
   return "song" in r ? c.json(inspectRegion(r.song, region.data.from, region.data.to)) : notFound(c, id.data);
+});
+
+// ---------- Export (WAV 24 bit, MP3 320, stems, MIDI) ----------
+// POST renders the SAVED song into <data>/renders/<song id>/ and answers with the files (name, kind, size, download url). It spends nothing.
+// GET /:id/export/file?path= only serves a finished file of that folder; it never renders. Names are checked segment by segment.
+const ExportBody = z.object({
+  wav: z.boolean().default(false),
+  mp3: z.boolean().default(false),
+  stems: z.boolean().default(false),
+  midi: z.boolean().default(false),
+  fromBar: z.number().int().min(1).max(100000).optional(),
+  toBar: z.number().int().min(1).max(100000).optional(),
+  tailSeconds: z.number().min(0).max(30).optional(),
+}).refine((b) => b.wav || b.mp3 || b.stems || b.midi, "Choose at least one of wav, mp3, stems, midi.")
+  .refine((b) => b.fromBar === undefined || b.toBar === undefined || b.toBar >= b.fromBar, "toBar must not be before fromBar.");
+
+const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
+const MIME: Record<string, string> = { ".wav": "audio/wav", ".mp3": "audio/mpeg", ".mid": "audio/midi", ".json": "application/json", ".txt": "text/plain; charset=utf-8" };
+
+/** The absolute path of a finished export file given as `name` or `stems/name`, or undefined when it is not one. */
+function exportFilePath(id: string, rel: string): string | undefined {
+  const parts = rel.split("/");
+  if (parts.length > 2 || !parts.every((p) => SAFE_SEGMENT.test(p) && !p.includes(".."))) return undefined;
+  if (parts.length === 2 && parts[0] !== "stems") return undefined;
+  if (!(path.extname(parts[parts.length - 1]!).toLowerCase() in MIME)) return undefined;
+  const dir = defaultExportDir({ id }), file = path.join(dir, ...parts);
+  try {
+    const real = fs.realpathSync(file);
+    if (!real.startsWith(fs.realpathSync(dir) + path.sep) || !fs.statSync(real).isFile()) return undefined;
+    return real;
+  } catch {
+    return undefined;
+  }
+}
+
+songRoutes.post("/:id/export", async (c) => {
+  const id = SongId.safeParse(c.req.param("id"));
+  if (!id.success) return notFound(c, "that");
+  const body = ExportBody.safeParse(await c.req.json().catch(() => undefined));
+  if (!body.success) return c.json({ error: "Send {wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?} with at least one format.", problems: problemsOf(body.error) }, 422);
+  const r = load(id.data);
+  if (!("song" in r)) return notFound(c, id.data);
+  const o = body.data;
+  try {
+    const result = await exportSong(r.song, {
+      ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
+      ...(o.fromBar !== undefined ? { fromBar: o.fromBar } : {}), ...(o.toBar !== undefined ? { toBar: o.toBar } : {}),
+      ...(o.tailSeconds !== undefined ? { tailSeconds: o.tailSeconds } : {}),
+    });
+    const files = result.files.flatMap((f) => {
+      const rel = path.relative(result.dir, f.file).split(path.sep).join("/");
+      const abs = exportFilePath(id.data, rel);
+      if (abs === undefined) return [];
+      return [{ kind: f.kind, name: rel, ...(f.detail ? { detail: f.detail } : {}), bytes: fs.statSync(abs).size, url: `/api/songs/${encodeURIComponent(id.data)}/export/file?path=${encodeURIComponent(rel)}` }];
+    });
+    return c.json({ seconds: result.seconds, from: result.from, to: result.to, peakDb: result.peakDb, truePeakDb: result.truePeakDb, mp3TruePeakDb: result.mp3TruePeakDb, warnings: result.warnings, files });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    return c.json({ error: message }, /^Nothing to export/.test(message) ? 422 : 500);
+  }
+});
+
+songRoutes.get("/:id/export/file", (c) => {
+  const id = SongId.safeParse(c.req.param("id"));
+  const rel = c.req.query("path") ?? "";
+  const abs = id.success ? exportFilePath(id.data, rel) : undefined;
+  if (abs === undefined) return c.json({ error: "There is no such exported file." }, 404);
+  return new Response(fs.createReadStream(abs) as never, {
+    headers: { "Content-Type": MIME[path.extname(abs).toLowerCase()]!, "Content-Length": String(fs.statSync(abs).size), "Content-Disposition": `attachment; filename="${path.basename(abs)}"` },
+  });
 });
