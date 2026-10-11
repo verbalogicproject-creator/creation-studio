@@ -821,3 +821,13 @@
 /* One envelope editor with a tab key per envelope (FM synth) */
 .cs-envtabs { display: grid; gap: 8px; }
 .cs-envtabs .cs-seg { justify-self: start; }
+
+/* The Export sheet. */
+.cs-export { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
+.cs-export__formats { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-export__range { display: flex; flex-wrap: wrap; gap: 12px; }
+.cs-export__field { display: flex; flex-direction: column; gap: 4px; }
+.cs-export__field input { width: 92px; min-height: var(--cs-touch); padding: 0 8px; font: inherit; color: inherit; background: var(--cs-slate-deep); border: 1px solid var(--cs-text-dim); border-radius: var(--cs-radius-plate); }
+.cs-export__files { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.cs-export__files a { color: var(--cs-amber); word-break: break-all; }
+.cs-export p { margin: 0; }
