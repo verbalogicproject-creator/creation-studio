@@ -53,8 +53,8 @@
 
 | ID | Question | Recommendation | Unblocks |
 |---|---|---|---|
-| Q1 (A §8) | Replace FL Studio, or work beside it? | **Beside it first** (a psytrance sound/pattern/modulation studio that hands clean stems and MIDI to FL), keeping the door open | Scope of recording, comping, plugin hosting |
-| Q2 (INV-133) | Is the phone still a target? | **No for the DAW for now**; keep the installed PWA working but stop designing for portrait; retire "On PC" chips/Lite profile gating | Freeze, layouts, INV-011/012/038/064/065/091, direction C |
+| Q1 (A §8) | Replace FL Studio, or work beside it? | **ANSWERED 2026-10-11: beside FL Studio.** (Was: beside it first (a psytrance sound/pattern/modulation studio that hands clean stems and MIDI to FL), keeping the door open | Scope of recording, comping, plugin hosting |
+| Q2 (INV-133) | Is the phone still a target? | **ANSWERED 2026-10-11: yes, later, as a light version.** Design the desktop first; keep the Lite profile concept and the "On PC" chips as the future light version's boundary (do not delete them); phone work waits until after Phase 6 | Freeze, layouts, INV-011/012/038/064/065/091, direction C |
 | Q3 (INV-134) | Optional directions A–E | **A now** (a small measurement), **E after Phase 3** (Pro EQ as CLAP/VST3 for FL, needs Windows), **B later**, **C1 (installed PWA over LAN) only if Q2 says yes**, **D no** | INV-110/111/112/106/021 |
 | Q4 (A §8) | Live monitoring: reduced graph OK while playing, or full sends/buses/master? | Full graph for monitoring if latency allows; measure in direction A first | Phase 4 recording |
 | Q5 (A §8) | Pattern copies: which edits apply to all copies, which to one placement (fades, gain, transpose, warp)? | Placement-owned: fades, clip gain, source offset/slip; pattern-owned: notes, audio source, warp | Phase 5 clip editing schema |
