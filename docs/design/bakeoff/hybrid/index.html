@@ -1,0 +1,1619 @@
+<!doctype html>
+<!--
+  Psy Roll | Creation Studio | Hybrid: Sol x Patch bay
+  Base: "Sol, a calibrated workspace" (IBM Plex, graphite bench, eight-strip mixer, editable Pro EQ,
+  linked selection, scoped search, Edit notes layout, canvas master history).
+  Grafted from "The patch bay" (designer claude): song.connections drawn as physical cables between
+  windows, jacks whose nut shape tells the signal (round audio, hex modulation, square notes),
+  Cables All / Focused / Off (key C), repatching by dragging plugs, 16 px dot grid and nudge,
+  and live transport (Space) with moving playhead, step cursor, meters and kick-to-bass ducking.
+  The master history adds the patch bay's three.js lit surface (three 0.186.1 from jsDelivr) as
+  "Surface", beside Sol's canvas "Ridges" and "Flat"; all three draw the same synthetic data.
+  All values are synthetic snapshot data; no audio engine is involved.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#292D30">
+  <title>Psy Roll | Creation Studio | Sol × Patch bay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js" } }</script>
+  <style>
+    :root {
+      --bench: #292D30;
+      --face: #3A3F43;
+      --well: #22272B;
+      --paper: #E8ECEB;
+      --etched: #BCC4C7;
+      --pulse: #E9BD67;
+      --pitch: #8EB9D4;
+      --fault: #F1A091;
+      --kick: var(--pulse);
+      --bass: color-mix(in srgb, var(--pulse) 72%, var(--paper));
+      --acid: var(--pitch);
+      --drums: var(--etched);
+      --texture: color-mix(in srgb, var(--pitch) 58%, var(--pulse));
+      --shape: color-mix(in srgb, var(--pitch) 58%, var(--paper));
+      --edge: color-mix(in srgb, var(--etched) 28%, var(--well));
+      --lip: color-mix(in srgb, var(--etched) 42%, var(--face));
+      --key-face: color-mix(in srgb, var(--face) 82%, var(--paper));
+      --depth-rest: -1px -1px 0 rgb(232 236 235 / 9%), 3px 5px 10px rgb(0 0 0 / 34%);
+      --depth-focus: -1px -1px 0 rgb(232 236 235 / 15%), 6px 12px 24px rgb(0 0 0 / 48%);
+      --depth-drag: 8px 16px 32px rgb(0 0 0 / 54%);
+      --browser-width: 264px;
+      color-scheme: dark;
+      font-family: "IBM Plex Sans", sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100dvh; overflow: hidden; background: var(--bench); color: var(--paper); font-size: 12px; line-height: 1.35; }
+    button, input, select { font: inherit; font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button, input { color: inherit; }
+    button:disabled { cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--pitch); outline-offset: 2px;
+    }
+    .icon { width: 16px; height: 16px; display: block; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .key {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 10px;
+      border: 1px solid var(--lip); border-bottom-color: var(--well); border-right-color: var(--well); border-radius: 3px;
+      background: var(--face); color: var(--paper);
+      box-shadow: inset 0 1px 0 rgb(232 236 235 / 5%); font-weight: 500; white-space: nowrap;
+    }
+    .key:active { background: var(--well); box-shadow: inset 0 1px 3px rgb(0 0 0 / 40%); }
+    .key.active { background: var(--well); border-color: var(--edge); color: var(--pulse); box-shadow: inset 0 1px 3px rgb(0 0 0 / 25%); }
+    .key.icon-key { width: 30px; padding: 0; }
+    .key.quiet { background: var(--face); box-shadow: none; }
+    .key.small { height: 24px; padding: 0 8px; }
+    .key.panic { color: var(--fault); border-color: color-mix(in srgb, var(--fault) 60%, var(--face)); background: var(--face); }
+    .key.disabled { color: var(--etched); background: var(--face); }
+    .record-dot { width: 9px; height: 9px; border: 1px solid var(--fault); border-radius: 50%; background: color-mix(in srgb, var(--fault) 30%, var(--face)); }
+    .transport {
+      height: 58px; display: flex; align-items: center; gap: 18px; padding: 0 14px;
+      background: linear-gradient(150deg, color-mix(in srgb, var(--face) 90%, var(--paper)), var(--face) 65%);
+      border-bottom: 1px solid var(--well); box-shadow: inset 0 1px 0 rgb(232 236 235 / 13%); overflow-x: auto; position: relative; z-index: 100;
+    }
+    .song-identity { display: flex; align-items: center; min-width: 183px; }
+    .song-name { font-size: 18px; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; }
+    .studio-name { font-size: 12px; color: var(--etched); margin-top: 2px; }
+    .transport-keys { display: flex; gap: 3px; }
+    .transport-keys .key { height: 32px; width: 33px; }
+    .transport-keys .play { color: var(--pulse); }
+    .transport-divider { height: 30px; width: 1px; background: var(--well); box-shadow: 1px 0 0 rgb(232 236 235 / 7%); flex: 0 0 auto; }
+    .position { color: var(--paper); font-size: 24px; line-height: 1; letter-spacing: -.025em; font-weight: 500; padding: 4px 10px 5px; background: var(--well); border: 1px solid var(--edge); border-radius: 2px; box-shadow: inset 1px 2px 4px rgb(0 0 0 / 25%); }
+    .transport-value { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+    .transport-value .value { font-size: 18px; font-weight: 500; }
+    .dim { color: var(--etched); }
+    .load { display: grid; grid-template-columns: 44px 44px 45px; align-items: center; column-gap: 5px; row-gap: 3px; white-space: nowrap; }
+    .load strong { font-weight: 500; text-align: right; }
+    .load-track { height: 4px; background: var(--well); box-shadow: inset 0 1px 1px rgb(0 0 0 / 35%); }
+    .load-track i { display: block; height: 4px; background: var(--etched); }
+    .load-track.budget i { background: var(--pulse); }
+    .transport-spacer { flex: 1; }
+    .transport-actions { display: flex; align-items: center; gap: 8px; }
+    .saved { color: var(--etched); white-space: nowrap; padding: 0 8px; }
+    .window-rail {
+      height: 32px; display: flex; align-items: center; gap: 4px; padding: 0 14px; background: var(--bench);
+      background-image: repeating-linear-gradient(0deg, rgb(232 236 235 / 1.4%) 0 1px, transparent 1px 3px);
+      border-top: 1px solid rgb(232 236 235 / 6%); border-bottom: 1px solid var(--well); position: relative; z-index: 101;
+    }
+    .rail-label { color: var(--etched); margin-right: 10px; }
+    .launcher { height: 24px; display: inline-flex; gap: 6px; align-items: center; padding: 0 9px; border: 1px solid transparent; border-radius: 3px; color: var(--etched); background: transparent; white-space: nowrap; }
+    .launcher[aria-pressed="true"] { color: var(--paper); border-color: var(--edge); background: var(--face); box-shadow: inset 0 1px 0 rgb(232 236 235 / 8%); }
+    .launcher .icon { width: 14px; height: 14px; }
+    .rail-spacer { flex: 1; }
+    .rail-context { color: var(--etched); margin-right: 14px; white-space: nowrap; }
+    .layout-wrap { position: relative; }
+    .layout-menu { position: absolute; top: 29px; right: 0; width: 226px; padding: 6px; border: 1px solid var(--lip); border-radius: 5px; background: var(--face); box-shadow: 4px 10px 24px rgb(0 0 0 / 50%); }
+    .layout-menu[hidden] { display: none; }
+    .menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 30px; border: 0; border-radius: 2px; background: transparent; padding: 0 9px; color: var(--paper); text-align: left; }
+    .menu-item:hover, .menu-item:focus-visible { background: var(--well); }
+    .menu-shortcut { color: var(--etched); }
+    .menu-separator { height: 1px; background: var(--edge); margin: 5px 3px; }
+    .layout-form { padding: 6px; }
+    .layout-form label { display: block; margin-bottom: 6px; }
+    .layout-form input { width: 100%; height: 28px; padding: 3px 7px; border: 1px solid var(--lip); border-radius: 2px; background: var(--well); margin-bottom: 6px; }
+    .workbench { display: flex; height: calc(100dvh - 116px); min-height: 0; }
+    .browser { position: relative; flex: 0 0 var(--browser-width); width: var(--browser-width); background: var(--bench); border-right: 1px solid var(--well); box-shadow: inset -1px 0 0 rgb(232 236 235 / 9%); overflow: hidden; }
+    .browser-scroll { height: 100%; overflow-y: auto; padding: 0 10px 14px; }
+    .browser-heading { display: flex; align-items: center; gap: 7px; height: 38px; border-bottom: 1px solid var(--edge); font-size: 13px; font-weight: 500; }
+    .browser-heading .icon { width: 15px; height: 15px; color: var(--etched); }
+    .browser-heading .key { margin-left: auto; }
+    .browser-resizer { position: absolute; z-index: 10; top: 0; right: 0; bottom: 0; width: 5px; cursor: col-resize; background: transparent; }
+    .browser-resizer:hover, .browser-resizer:focus-visible { background: var(--pitch); }
+    .browser-section { border-bottom: 1px solid var(--edge); padding-bottom: 8px; }
+    .browser-section-title { display: flex; align-items: center; justify-content: space-between; padding-top: 9px; padding-bottom: 5px; font-size: 13px; font-weight: 500; }
+    .browser-section-title .icon { width: 12px; height: 12px; color: var(--etched); }
+    .project-line { display: flex; align-items: center; gap: 7px; padding: 3px 5px; }
+    .project-line .icon { color: var(--etched); width: 14px; height: 14px; }
+    .project-line .project-meta { margin-left: auto; color: var(--etched); }
+    .cable-line { color: var(--etched); padding: 2px 5px 2px 26px; white-space: nowrap; }
+    .library-item { position: relative; border: 1px solid transparent; border-radius: 3px; padding: 5px; min-width: 0; }
+    .library-item.previewing { border-color: var(--edge); background: var(--well); }
+    .item-name { font-weight: 500; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-right: 24px; }
+    .item-measurements { display: flex; gap: 12px; color: var(--etched); margin-top: 3px; font-size: 12px; }
+    .preview-button { position: absolute; top: 4px; right: 3px; width: 25px; height: 25px; padding: 4px; border: 1px solid var(--lip); border-radius: 3px; background: var(--face); color: var(--paper); visibility: hidden; }
+    .previewing .preview-button, .library-item:hover .preview-button, .library-item:focus-within .preview-button { visibility: visible; }
+    .preview-wave { height: 29px; width: 100%; display: block; margin-top: 7px; }
+    .local-search { display: flex; gap: 5px; margin: 7px 0; align-items: center; padding: 3px 6px; height: 28px; background: var(--well); border: 1px solid var(--edge); border-radius: 2px; box-shadow: inset 0 1px 3px rgb(0 0 0 / 25%); }
+    .local-search .icon { width: 14px; height: 14px; color: var(--etched); }
+    .search-input { min-width: 0; width: 100%; border: 0; background: transparent; height: 22px; padding: 0; }
+    .search-clear { width: 20px; height: 20px; padding: 2px; border: 0; background: transparent; color: var(--etched); }
+    .empty-state { padding: 3px 5px 2px; color: var(--etched); line-height: 1.5; }
+    .empty-state strong { color: var(--paper); font-weight: 500; display: block; margin-bottom: 3px; }
+    .empty-state .key { margin-top: 7px; }
+    .browser-subtitle { color: var(--etched); padding: 2px 5px 5px; }
+    .module-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: 0 5px; }
+    .module-list span { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .module-list i { width: 4px; height: 4px; border-radius: 1px; background: var(--etched); }
+    .effect-summary { color: var(--etched); line-height: 1.6; padding: 7px 5px 0; }
+    .take-source { display: inline-block; margin-top: 4px; color: var(--etched); }
+    .stage-scroller { flex: 1; min-width: 0; overflow: auto; background: var(--bench); }
+    .workspace { position: relative; width: 100%; height: 100%; min-width: 960px; min-height: 660px; isolation: isolate; }
+    .window { position: absolute; display: flex; flex-direction: column; background: var(--face); border: 1px solid var(--lip); border-right-color: var(--well); border-bottom-color: var(--well); border-radius: 6px; box-shadow: var(--depth-rest); overflow: hidden; min-width: 280px; }
+    .window.is-focused { border-color: var(--lip); box-shadow: var(--depth-focus); }
+    .window.is-dragging { box-shadow: var(--depth-drag); }
+    .window[hidden] { display: none; }
+    .window.is-minimised .window-body { display: none; }
+    .titlebar { height: 30px; flex: 0 0 30px; display: flex; align-items: center; gap: 7px; padding: 0 6px 0 10px; cursor: grab; user-select: none; touch-action: none; background: linear-gradient(145deg, color-mix(in srgb, var(--face) 93%, var(--paper)), var(--face)); border-bottom: 1px solid var(--well); box-shadow: inset 0 1px 0 rgb(232 236 235 / 8%); }
+    .is-focused .titlebar { background: color-mix(in srgb, var(--face) 91%, var(--paper)); box-shadow: inset 0 2px 0 var(--paper); }
+    .titlebar:active { cursor: grabbing; }
+    .titlebar > .icon { width: 14px; height: 14px; color: var(--etched); }
+    .window-title { font-size: 13px; font-weight: 500; margin: 0; white-space: nowrap; }
+    .window-context { color: var(--etched); margin-left: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .focus-indicator { display: none; width: 4px; height: 4px; background: var(--paper); border-radius: 50%; }
+    .is-focused .focus-indicator { display: block; }
+    .window-commands { display: flex; gap: 1px; margin-left: auto; flex: 0 0 auto; }
+    .window-command { width: 24px; height: 23px; padding: 4px; background: transparent; border: 1px solid transparent; border-radius: 3px; color: var(--etched); }
+    .window-command .icon { width: 14px; height: 14px; }
+    .window-command:hover { border-color: var(--edge); background: var(--well); color: var(--paper); }
+    .window-body { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+    .toolbar { flex: 0 0 30px; display: flex; gap: 5px; align-items: center; padding: 3px 8px; background: var(--face); border-bottom: 1px solid var(--well); }
+    .toolbar .key { height: 23px; }
+    .tool-separator { height: 18px; width: 1px; background: var(--edge); margin: 0 4px; }
+    .toolbar-spacer { flex: 1; }
+    .corner-grip { position: absolute; width: 10px; height: 10px; bottom: 3px; right: 3px; opacity: .6; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 2px, var(--etched) 2px 3px, transparent 3px 5px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+    .snap-guide { position: absolute; pointer-events: none; background: var(--pitch); z-index: 90; box-shadow: 0 0 0 1px rgb(142 185 212 / 20%); }
+    .snap-guide[hidden] { display: none; }
+    .playlist-window { left: 1%; top: 1.5%; width: 98%; height: 39%; z-index: 2; }
+    .rack-window { left: 1%; top: 42%; width: 25.3%; height: 23%; z-index: 3; }
+    .piano-window { left: 27.1%; top: 38%; width: 44.5%; height: 28.6%; z-index: 7; }
+    .eq-window { left: 72.6%; top: 41.4%; width: 26.4%; height: 25%; z-index: 5; }
+    .mixer-window { left: 1%; top: 66%; width: 98%; height: 32.5%; z-index: 4; }
+    .missing-alert { display: flex; align-items: center; gap: 7px; color: var(--fault); white-space: nowrap; }
+    .missing-alert .icon { width: 14px; height: 14px; }
+    .missing-alert .key { color: var(--paper); }
+    .arrangement { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--well); }
+    .ruler-row { display: grid; grid-template-columns: 146px 1fr; flex: 0 0 auto; }
+    .ruler-label { padding-left: 10px; display: flex; align-items: center; border-right: 1px solid var(--edge); color: var(--etched); }
+    .section-row { height: 24px; }
+    .section-markers { display: grid; grid-template-columns: 8fr 8fr 12fr 4fr; }
+    .section-marker { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--edge); padding-left: 8px; background: color-mix(in srgb, var(--well) 76%, var(--face)); font-weight: 500; }
+    .section-marker span { color: var(--etched); font-weight: 400; }
+    .section-marker.drop { background: color-mix(in srgb, var(--pulse) 10%, var(--well)); }
+    .bar-row { height: 26px; border-bottom: 1px solid var(--edge); }
+    .bar-ruler { position: relative; display: grid; grid-template-columns: repeat(32, 1fr); align-items: end; }
+    .bar-number { font-size: 11px; color: var(--etched); padding-left: 4px; height: 18px; border-left: 1px solid color-mix(in srgb, var(--edge) 65%, var(--well)); }
+    .bar-number.major { color: var(--paper); border-left-color: var(--etched); }
+    .loop-region { position: absolute; left: 50%; width: 37.5%; height: 5px; top: 0; background: color-mix(in srgb, var(--pulse) 38%, var(--well)); border-top: 2px solid var(--pulse); border-left: 2px solid var(--pulse); border-right: 2px solid var(--pulse); }
+    .arrangement-lanes { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .lane { display: flex; flex: 1; min-height: 31px; border-bottom: 1px solid var(--edge); }
+    .lane-name { flex: 0 0 146px; display: flex; align-items: center; gap: 9px; padding: 4px 8px 4px 10px; background: color-mix(in srgb, var(--well) 45%, var(--face)); border-right: 1px solid var(--edge); }
+    .track-tag { width: 3px; height: 24px; background: var(--track); border-radius: 1px; }
+    .lane-title { display: block; font-size: 13px; font-weight: 500; }
+    .lane-subtitle { display: block; color: var(--etched); margin-top: 1px; font-size: 12px; white-space: nowrap; }
+    .lane-track { flex: 1; position: relative; overflow: hidden; background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--edge) 35%, var(--well)) 0 1px, transparent 1px calc(100% / 32)), repeating-linear-gradient(90deg, var(--edge) 0 1px, transparent 1px 12.5%); }
+    .clip { position: absolute; top: 3px; bottom: 3px; border: 1px solid color-mix(in srgb, var(--track) 45%, var(--well)); border-top: 2px solid var(--track); background: color-mix(in srgb, var(--track) 31%, var(--well)); border-radius: 2px; overflow: hidden; cursor: grab; }
+    .clip.selected { outline: 1px solid var(--paper); outline-offset: -1px; background: color-mix(in srgb, var(--track) 37%, var(--well)); }
+    .clip.selected::before, .clip.selected::after { content: ""; position: absolute; z-index: 2; width: 5px; height: 5px; background: var(--paper); bottom: 1px; }
+    .clip.selected::before { left: 1px; }
+    .clip.selected::after { right: 1px; }
+    .clip-name { position: absolute; left: 4px; top: 1px; padding: 0 3px; font-weight: 500; font-size: 12px; z-index: 1; white-space: nowrap; background: color-mix(in srgb, var(--well) 90%, transparent); border-radius: 0 0 2px 0; }
+    .clip-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .clip.missing { border-color: var(--fault); color: var(--fault); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fault) 7%, var(--well)) 0 5px, var(--well) 5px 10px); }
+    .clip.missing .clip-name { top: 9px; }
+    .arrangement-playhead { position: absolute; left: calc(146px + (100% - 146px) * .515625); top: -26px; bottom: 0; width: 1px; background: var(--pulse); z-index: 3; pointer-events: none; }
+    .arrangement-playhead::before { content: ""; position: absolute; left: -4px; top: 6px; width: 9px; height: 7px; background: var(--pulse); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+    .playlist-footer { height: 24px; flex: 0 0 24px; display: flex; gap: 16px; align-items: center; padding: 0 10px; color: var(--etched); background: var(--face); }
+    .playlist-footer strong { color: var(--paper); font-weight: 500; }
+    .playlist-footer .footer-end { margin-left: auto; }
+    .rack-toolbar { height: 26px; flex: 0 0 26px; display: flex; align-items: center; padding: 0 10px; gap: 10px; border-bottom: 1px solid var(--well); }
+    .rack-toolbar .dim { margin-left: auto; }
+    .rack-rows { display: grid; grid-template-rows: repeat(5, minmax(24px, 1fr)); flex: 1; min-height: 120px; padding: 2px 8px; background: color-mix(in srgb, var(--well) 20%, var(--face)); }
+    .rack-row { display: grid; grid-template-columns: 9px 90px 1fr; align-items: center; gap: 5px; min-width: 0; }
+    .rack-lamp { width: 5px; height: 5px; background: var(--track); border-radius: 50%; }
+    .rack-name { font-weight: 500; white-space: nowrap; }
+    .step-bank { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+    .step { padding: 0; height: 16px; min-width: 0; background: var(--well); border: 1px solid var(--edge); border-radius: 2px; box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%); }
+    .step:nth-child(8n+5), .step:nth-child(8n+6), .step:nth-child(8n+7), .step:nth-child(8n+8) { background: color-mix(in srgb, var(--well) 75%, var(--etched)); }
+    .step.on { background: var(--track); border-color: var(--track); box-shadow: inset 0 1px 0 rgb(232 236 235 / 25%), 0 1px 1px rgb(0 0 0 / 20%); }
+    .pattern-mini { position: relative; height: 16px; border: 1px solid var(--edge); border-radius: 2px; background: var(--well); overflow: hidden; }
+    .pattern-mini svg { width: 100%; height: 100%; display: block; }
+    .macro-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 34px; flex: 0 0 34px; border-top: 1px solid var(--well); padding: 0 9px; }
+    .macro { display: flex; align-items: center; gap: 5px; }
+    .macro .knob-face { width: 20px; height: 20px; }
+    .macro-value { color: var(--etched); }
+    .knob-face { width: 22px; height: 22px; position: relative; padding: 0; flex: 0 0 auto; border: 2px solid var(--well); border-radius: 50%; background: radial-gradient(circle at 32% 25%, var(--paper), var(--etched) 37%, color-mix(in srgb, var(--face) 56%, var(--etched)) 80%); box-shadow: -1px -1px 0 var(--lip), 1px 2px 2px rgb(0 0 0 / 45%); }
+    .knob-face::after { content: ""; position: absolute; width: 2px; height: 6px; top: 2px; left: calc(50% - 1px); background: var(--well); transform-origin: 1px 7px; transform: rotate(var(--angle, 0deg)); }
+    .piano-toolbar { flex: 0 0 28px; padding: 2px 7px; }
+    .piano-toolbar .key { padding: 0 7px; }
+    .piano-ruler { display: grid; grid-template-columns: 54px 1fr; flex: 0 0 20px; background: var(--well); border-bottom: 1px solid var(--edge); }
+    .piano-bars { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .piano-bars span { color: var(--etched); padding-left: 5px; border-left: 1px solid var(--lip); font-size: 11px; }
+    .piano-note-area { flex: 1; display: grid; grid-template-columns: 54px 1fr; min-height: 112px; background: var(--well); }
+    .keyboard { display: grid; grid-template-rows: repeat(12, 1fr); border-right: 1px solid var(--lip); }
+    .piano-key { background: color-mix(in srgb, var(--etched) 80%, var(--face)); color: var(--well); font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: flex-end; padding-right: 5px; border-bottom: 1px solid var(--edge); }
+    .piano-key.black { background: var(--face); color: var(--paper); border-right: 8px solid var(--well); padding-right: 3px; }
+    .note-sheet { position: relative; min-width: 0; }
+    .note-sheet svg { display: block; width: 100%; height: 100%; }
+    .piano-local-head { position: absolute; top: 0; bottom: 0; width: 1px; left: 12.5%; background: var(--pulse); pointer-events: none; }
+    .velocity-area { display: grid; grid-template-columns: 54px 1fr; height: 43px; flex: 0 0 43px; background: var(--well); border-top: 1px solid var(--lip); border-bottom: 1px solid var(--well); }
+    .velocity-label { display: flex; align-items: center; color: var(--etched); padding: 0 4px; font-size: 12px; border-right: 1px solid var(--edge); }
+    .velocity-area svg { display: block; width: 100%; height: 100%; }
+    .piano-footer { display: flex; align-items: center; gap: 13px; height: 23px; flex: 0 0 23px; padding: 0 8px; color: var(--etched); }
+    .note-legend { display: inline-flex; align-items: center; gap: 5px; }
+    .accent-mark { width: 8px; height: 3px; background: var(--pulse); }
+    .slide-mark { width: 11px; height: 7px; border-top: 1px solid var(--pulse); transform: skewY(-24deg); }
+    .piano-footer .dim { margin-left: auto; }
+    .eq-toolbar { display: flex; align-items: center; height: 28px; flex: 0 0 28px; padding: 0 8px; gap: 7px; }
+    .eq-toolbar .key { height: 21px; padding: 0 7px; }
+    .eq-state { display: flex; align-items: center; gap: 5px; color: var(--paper); }
+    .eq-state input { accent-color: var(--pitch); margin: 0; width: 12px; height: 12px; }
+    .eq-source { margin-left: auto; color: var(--etched); font-size: 12px; }
+    .eq-plot { position: relative; margin: 0 8px; flex: 1; min-height: 100px; background: var(--well); border: 1px solid var(--edge); border-radius: 2px; box-shadow: inset 1px 2px 4px rgb(0 0 0 / 24%); }
+    .eq-plot canvas { display: block; width: 100%; height: 100%; }
+    .eq-bands { display: grid; grid-template-columns: repeat(8, 1fr); padding: 6px 8px 3px; gap: 3px; height: 41px; flex: 0 0 41px; }
+    .eq-band { background: var(--well); padding: 2px; min-width: 0; border: 1px solid var(--edge); border-radius: 2px; color: var(--etched); line-height: 1.25; }
+    .eq-band strong { display: block; font-weight: 500; color: var(--paper); }
+    .eq-band.selected { border-color: var(--pitch); color: var(--paper); }
+    .eq-footer { height: 23px; flex: 0 0 23px; display: flex; gap: 12px; padding: 0 9px; align-items: center; color: var(--etched); }
+    .eq-footer strong { font-weight: 500; color: var(--paper); }
+    .eq-footer .output { margin-left: auto; }
+    .mixer-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 18vw, 360px); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+    .strips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(116px, 1.14fr); min-height: 0; }
+    .channel-strip { display: grid; grid-template-rows: 26px 57px 32px 28px minmax(80px, 1fr) 24px; min-height: 0; min-width: 0; padding: 0 6px 5px; border-right: 1px solid var(--well); box-shadow: inset -1px 0 0 rgb(232 236 235 / 4%); background: linear-gradient(90deg, color-mix(in srgb, var(--face) 96%, var(--paper)), var(--face) 12%); }
+    .channel-strip.track-selected { background: color-mix(in srgb, var(--face) 92%, var(--paper)); }
+    .channel-strip.return-strip { background: color-mix(in srgb, var(--face) 55%, var(--bench)); }
+    .channel-strip.master-strip { position: sticky; right: 0; border-left: 3px solid var(--well); background: color-mix(in srgb, var(--face) 92%, var(--paper)); }
+    .channel-heading { height: 26px; flex: 0 0 26px; display: flex; align-items: center; justify-content: space-between; gap: 3px; border-top: 3px solid var(--track); font-size: 13px; font-weight: 500; }
+    .channel-peak { font-size: 12px; color: var(--etched); font-weight: 400; }
+    .insert-list { display: grid; grid-template-rows: repeat(3, 18px); flex: 0 0 54px; background: var(--well); border: 1px solid var(--edge); border-radius: 2px; margin-bottom: 3px; overflow: hidden; box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%); }
+    .insert { display: flex; gap: 6px; align-items: center; min-width: 0; background: transparent; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--edge) 70%, var(--well)); color: var(--paper); padding: 0 5px; text-align: left; font-size: 12px; }
+    .insert:last-child { border-bottom: 0; }
+    .insert-slot { color: var(--etched); width: 8px; }
+    .insert.empty { color: var(--etched); }
+    .insert.chosen { box-shadow: inset 2px 0 0 var(--pitch); }
+    .sends { display: grid; grid-template-rows: repeat(2, 16px); flex: 0 0 32px; }
+    .send { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--etched); }
+    .send-name { width: 32px; }
+    .send-rail { height: 3px; background: var(--well); flex: 1; border-radius: 1px; }
+    .send-rail i { display: block; height: 3px; background: var(--etched); }
+    .send-value { width: 32px; text-align: right; }
+    .pan-row { display: flex; align-items: center; justify-content: center; gap: 6px; height: 28px; flex: 0 0 28px; color: var(--etched); }
+    .pan-row .knob-face { width: 20px; height: 20px; }
+    .fader-zone { display: grid; grid-template-columns: 21px 30px 15px; grid-template-rows: minmax(0, 1fr); min-height: 0; justify-content: center; padding: 3px 0; gap: 9px; }
+    .fader-scale { position: relative; width: 21px; height: calc(100% - 16px); margin: 8px 0; font-size: 11px; text-align: right; color: var(--etched); }
+    .fader-scale span { position: absolute; left: 0; right: 0; transform: translateY(-50%); }
+    .fader { appearance: none; writing-mode: vertical-lr; direction: rtl; width: 30px; height: 100%; min-height: 0; min-width: 0; margin: 0; background: transparent; cursor: ns-resize; }
+    .fader::-webkit-slider-runnable-track { width: 4px; background: var(--well); border-radius: 2px; border-top: 1px solid rgb(0 0 0 / 50%); border-left: 1px solid rgb(0 0 0 / 50%); box-shadow: 1px 1px 0 var(--lip); }
+    .fader::-webkit-slider-thumb { appearance: none; width: 30px; height: 16px; margin-left: -13px; border: 1px solid var(--etched); border-bottom-color: var(--well); border-right-color: var(--well); border-radius: 3px; background: linear-gradient(0deg, var(--etched) 0 35%, var(--well) 35% 44%, var(--paper) 44% 49%, var(--etched) 49% 85%, var(--paper) 100%); box-shadow: 2px 3px 3px rgb(0 0 0 / 40%); }
+    .fader::-moz-range-track { width: 4px; height: 100%; background: var(--well); border-radius: 2px; }
+    .fader::-moz-range-thumb { width: 28px; height: 14px; border: 1px solid var(--etched); border-radius: 3px; background: linear-gradient(var(--paper), var(--etched) 38%, var(--well) 40% 49%, var(--etched) 51%); box-shadow: 2px 3px 3px rgb(0 0 0 / 40%); }
+    .stereo-meter { display: flex; gap: 2px; width: 15px; background: var(--well); padding: 2px; border: 1px solid var(--edge); box-shadow: inset 1px 1px 2px rgb(0 0 0 / 30%); }
+    .meter-column { position: relative; flex: 1; overflow: hidden; background: var(--well); }
+    .meter-fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--level); background: linear-gradient(to top, var(--texture), var(--pitch) 67%, var(--pulse) 87%); }
+    .meter-column::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 3px, var(--well) 3px 4px); }
+    .peak-hold { position: absolute; bottom: var(--peak); left: 0; right: 0; height: 1px; background: var(--paper); z-index: 1; }
+    .channel-bottom { display: flex; justify-content: space-between; align-items: center; height: 24px; flex: 0 0 24px; gap: 4px; }
+    .channel-value { color: var(--paper); font-weight: 500; white-space: nowrap; }
+    .mute-solo { display: flex; gap: 2px; }
+    .mute-solo .key { padding: 0; width: 22px; height: 20px; }
+    .analysis-bay { display: flex; flex-direction: column; padding: 8px 10px 7px; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--face) 72%, var(--well)); border-left: 1px solid var(--lip); }
+    .analysis-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 27px; flex: 0 0 27px; }
+    .analysis-title { font-size: 13px; font-weight: 500; }
+    .view-toggle { display: flex; gap: 2px; }
+    .view-toggle .key { height: 23px; padding: 0 7px; }
+    .view-toggle .key[aria-pressed="true"] { color: var(--paper); background: var(--well); border-color: var(--etched); }
+    .history-stage { position: relative; flex: 1; min-height: 0; height: 0; width: 100%; }
+    .history-plot { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: var(--well); border: 1px solid var(--edge); border-radius: 3px; cursor: ew-resize; }
+    .history-plot[hidden] { display: none; }
+    .surface-plot { background: radial-gradient(120% 90% at 28% 8%, color-mix(in srgb, var(--face) 55%, var(--well)), var(--well) 70%); cursor: grab; touch-action: none; }
+    .surface-plot:active { cursor: grabbing; }
+    .surface-axis { position: absolute; bottom: 5px; white-space: nowrap; font-size: 11px; color: var(--etched); pointer-events: none; }
+    .surface-axis[hidden], .surface-note[hidden] { display: none; }
+    .surface-note { position: absolute; left: 8px; right: 8px; top: 7px; color: var(--etched); pointer-events: none; }
+    .view-toggle .key[aria-disabled="true"] { color: var(--etched); opacity: .55; cursor: not-allowed; }
+    .history-meta { display: flex; justify-content: space-between; align-items: center; color: var(--etched); height: 24px; flex: 0 0 24px; }
+    .master-readings { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; padding-top: 6px; border-top: 1px solid var(--edge); }
+    .master-reading { display: flex; justify-content: space-between; gap: 5px; color: var(--etched); }
+    .master-reading strong { color: var(--paper); font-weight: 500; }
+    .statusbar { height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 13px; border-top: 1px solid var(--well); background: var(--bench); color: var(--etched); position: relative; z-index: 100; }
+    .status-hint { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status-fact { white-space: nowrap; }
+    .status-fact strong { color: var(--paper); font-weight: 500; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 1550px) {
+      .transport { gap: 10px; }
+      .song-identity { min-width: 150px; }
+      .studio-name { white-space: nowrap; }
+      .transport-actions { gap: 5px; }
+      .rail-context { display: none; }
+    }
+
+    /* Selection follows a channel; the white title seam marks keyboard/window focus. */
+    [hidden] { display: none !important; }
+    .track-select { appearance: none; color: var(--paper); font: inherit; text-align: left; cursor: pointer; border: 0; border-radius: 2px; background: transparent; padding: 0; }
+    .lane-name.track-select { padding: 4px 8px 4px 10px; background: color-mix(in srgb, var(--well) 45%, var(--face)); }
+    .lane.track-selected .lane-name, .rack-row.track-selected { box-shadow: inset 2px 0 var(--paper); background: color-mix(in srgb, var(--face) 92%, var(--paper)); }
+    .rack-row { padding: 0 4px; }
+    .channel-strip.track-selected .channel-heading { box-shadow: inset 0 -2px var(--paper); }
+    .owner-tag { padding: 2px 6px; border: 1px solid var(--edge); border-left: 3px solid var(--track, var(--acid)); border-radius: 2px; }
+    .owner-tag.track-selected { color: var(--paper); border-bottom-color: var(--paper); }
+    .clip { cursor: pointer; }
+    .clip.selected::before, .clip.selected::after { width: 6px; height: 6px; background: transparent; border-bottom: 2px solid var(--paper); }
+    .clip.selected::before { border-left: 2px solid var(--paper); }
+    .clip.selected::after { border-right: 2px solid var(--paper); }
+    .browser-tools { position: sticky; top: 0; z-index: 3; padding-bottom: 8px; background: var(--bench); border-bottom: 1px solid var(--edge); }
+    .search-scopes { display: flex; gap: 3px; }
+    .scope { flex: 1; padding: 4px 2px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--etched); }
+    .scope[aria-pressed="true"] { background: var(--well); color: var(--paper); border-color: var(--edge); }
+    .search-results { padding: 8px 0; }
+    .search-summary { color: var(--etched); margin: 0 5px 5px; }
+    .library-result, .effect-item { display: block; width: 100%; border: 1px solid transparent; border-radius: 2px; background: transparent; color: var(--paper); text-align: left; padding: 5px; }
+    .library-result[aria-pressed="true"], .effect-item[aria-pressed="true"] { background: var(--well); border-color: var(--etched); }
+    .effect-items { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 0 1px; }
+    .effect-item::before { content: "+"; color: var(--etched); margin-right: 7px; }
+    .empty-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .mixer-window { min-width: 920px; }
+    .mixer-options { display: flex; gap: 5px; margin-left: auto; }
+    .mixer-options .key { height: 22px; padding: 0 7px; }
+    .mixer-options .key[aria-expanded="true"] { background: var(--well); border-color: var(--etched); }
+    .mixer-options + .window-commands { margin-left: 3px; }
+    .mixer-window.compact-mixer .channel-strip { grid-template-rows: 26px 28px minmax(80px, 1fr) 24px; }
+    .compact-mixer .insert-list, .compact-mixer .sends { display: none; }
+    .mixer-body.history-hidden { grid-template-columns: minmax(0, 1fr); }
+    .mixer-body.history-hidden .analysis-bay { display: none; }
+    .mixer-body.stacked-history:not(.history-hidden) { grid-template-columns: 1fr; grid-template-rows: minmax(190px, .7fr) minmax(240px, 1fr); }
+    .stacked-history .analysis-bay { grid-row: 1; display: grid; grid-template-columns: 1fr 260px; grid-template-rows: 27px minmax(0, 1fr); gap: 6px 12px; }
+    .stacked-history .analysis-top { grid-column: 1 / -1; }
+    .stacked-history .history-stage { grid-row: 2; height: 100%; }
+    .stacked-history .history-meta { display: none; }
+    .stacked-history .master-readings { grid-row: 2; align-content: center; grid-template-columns: 1fr; }
+    .eq-window { min-width: 365px; }
+    .eq-controls { display: grid; grid-template-columns: 1.1fr 1fr .8fr 1.15fr; gap: 6px; padding: 5px 8px; flex: 0 0 54px; }
+    .eq-controls label { color: var(--etched); min-width: 0; }
+    .eq-controls input, .eq-controls select { display: block; margin-top: 3px; width: 100%; min-width: 0; height: 25px; padding: 2px 4px; background: var(--well); color: var(--paper); border: 1px solid var(--edge); border-radius: 2px; }
+    .eq-controls input:disabled { color: var(--etched); opacity: .6; }
+    select:focus-visible { outline: 2px solid var(--pitch); outline-offset: 2px; }
+    .eq-band.selected { border-color: var(--paper); }
+    .eq-plot { min-height: 80px; }
+    .eq-bands { height: 38px; flex-basis: 38px; padding-top: 4px; }
+    .eq-footer { height: 21px; flex-basis: 21px; }
+    .eq-bypassed .eq-plot { border-style: dashed; }
+    .eq-bypassed #eq-bypass { color: var(--pulse); }
+    .piano-window { min-width: 530px; }
+    .edit-layout .piano-note-area { min-height: 160px; }
+    .edit-layout .velocity-area { height: 64px; flex-basis: 64px; }
+    .window-resize { position: absolute; right: 0; bottom: 0; width: 13px; height: 13px; border: 0; background: transparent; cursor: nwse-resize; z-index: 4; touch-action: none; }
+    .window-resize::after { content: ""; position: absolute; inset: 3px; background: repeating-linear-gradient(135deg, transparent 0 2px, var(--etched) 2px 3px, transparent 3px 5px); clip-path: polygon(100% 0, 100% 100%, 0 100%); opacity: .6; }
+    .is-minimised .window-resize, .is-maximised .window-resize { display: none; }
+    @media (max-width: 1550px) {
+      .song-identity { min-width: 130px; }
+      .missing-alert span { max-width: 245px; overflow: hidden; text-overflow: ellipsis; }
+      :root { --browser-width: 240px; }
+    }
+    /* ---------- Hybrid: patch bay grafts ---------- */
+    .workspace { background-image: radial-gradient(circle at 1px 1px, rgb(232 236 235 / 7%) 1px, transparent 1.6px); background-size: 16px 16px; }
+    .port { --pc: #15191c; position: relative; display: inline-block; width: 16px; height: 16px; flex: 0 0 16px; padding: 0; border: 0; border-radius: 3px; background: none; cursor: crosshair; vertical-align: middle; touch-action: none; }
+    .port::before { content: ""; position: absolute; inset: 0; background: linear-gradient(145deg, var(--paper), var(--etched) 45%, color-mix(in srgb, var(--etched) 45%, var(--face))); box-shadow: 1px 1px 1px rgb(0 0 0 / 45%); }
+    .port.audio::before { border-radius: 50%; }
+    .port.mod::before { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+    .port.note::before { border-radius: 2px; inset: 1px; }
+    .port::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--pc); box-shadow: inset 0 1px 1px rgb(0 0 0 / 80%); }
+    .port.patched::after { box-shadow: inset 0 0 0 2px rgb(0 0 0 / 50%); }
+    .port.armed::after { background: var(--paper); }
+    .port.drop-ok { outline: 1px dashed var(--paper); outline-offset: 2px; }
+    .jack { display: inline-flex; align-items: center; gap: 5px; color: var(--etched); white-space: nowrap; font-size: 12px; }
+    .jack strong { color: var(--paper); font-weight: 500; }
+    .jack.out { padding: 1px 3px 1px 6px; border-radius: 3px; background: var(--well); border: 1px solid var(--edge); box-shadow: inset 0 1px 2px rgb(0 0 0 / 35%); }
+    .cables { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 9000; pointer-events: none; overflow: visible; }
+    .cables .hit { pointer-events: stroke; cursor: help; }
+    .cables circle { pointer-events: none; }
+    .cables g.cable { transition: opacity .16s linear; }
+    .cables g.cable.dim { opacity: .3; }
+    .cables g.cable.hot { opacity: 1; }
+    .cables.off g.cable:not(.hot) { display: none; }
+    .cable-modes { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; }
+    .cable-modes .rail-label { margin-right: 6px; }
+    .launcher[aria-checked="true"] { color: var(--paper); border-color: var(--edge); background: var(--face); box-shadow: inset 0 1px 0 rgb(232 236 235 / 8%); }
+    .rack-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .rack-label .jack.out { padding: 0 2px 0 4px; font-size: 11px; }
+    .rack-label .port, .mod-row .port, .lane-jack .port { width: 14px; height: 14px; flex-basis: 14px; }
+    .rack-label .port::after, .mod-row .port::after, .lane-jack .port::after { inset: 3.5px; }
+    .mod-row { display: flex; align-items: center; gap: 12px; height: 28px; flex: 0 0 28px; padding: 0 9px; border-top: 1px solid var(--well); background: color-mix(in srgb, var(--well) 20%, var(--face)); }
+    .mod-row .mod { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .mod-row .mod-name { font-weight: 500; }
+    .mod-row .mod-sub { color: var(--etched); }
+    .piano-toolbar { overflow: hidden; }
+    .piano-toolbar .jack { margin-left: 4px; }
+    .duck { margin-left: 4px; }
+    .duck strong { min-width: 22px; text-align: right; }
+    .channel-strip { container-type: inline-size; }
+    @container (max-width: 165px) { .pan-row:has(.duck) > span:not(.jack) { display: none; } }
+    .lane { position: relative; }
+    .lane-jack { position: absolute; left: 94px; top: 50%; transform: translateY(-50%); z-index: 2; padding: 0 2px 0 4px !important; font-size: 11px !important; }
+    .eq-footer .jack { margin-left: auto; }
+    .eq-footer .output { margin-left: 10px; }
+    .cable-line { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; text-align: left; font: inherit; color: var(--etched); padding: 2px 5px 2px 26px; border-radius: 2px; cursor: default; }
+    .cable-line:hover, .cable-line:focus-visible { background: var(--well); color: var(--paper); }
+    .cable-line i { width: 10px; height: 3px; border-radius: 1px; background: var(--c); flex: 0 0 10px; }
+    .cable-line.empty i { display: none; }
+    .step.now { outline: 1px solid var(--paper); outline-offset: -1px; }
+    .transport-keys .play[aria-pressed="true"] { background: var(--well); border-color: var(--edge); box-shadow: inset 0 1px 3px rgb(0 0 0 / 25%); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5 12 8l-7 4.5Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 16 16"><path d="M4 4h8v8H4Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-loop" viewBox="0 0 16 16"><path d="M3 6V4h10v3M11 2l2 2-2 2M13 10v2H3V9M5 14l-2-2 2-2"/></symbol>
+      <symbol id="i-metro" viewBox="0 0 16 16"><path d="m5 13 2-10h2l3 10ZM8 9l4-5M4 13h9"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 16 16"><path d="M5 4 2 7l3 3M2 7h7a4 4 0 0 1 0 8" transform="translate(0 -2)"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 16 16"><path d="m11 4 3 3-3 3M14 7H7a4 4 0 0 0 0 8" transform="translate(0 -2)"/></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8 3 3 7-7"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 16 16"><path d="M2 2h5v5H2ZM9 2h5v5H9ZM2 9h5v5H2ZM9 9h5v5H9Z"/></symbol>
+      <symbol id="i-playlist" viewBox="0 0 16 16"><path d="M2 3h12M2 8h12M2 13h12M4 3v10M8 5h4M6 10h4"/></symbol>
+      <symbol id="i-piano" viewBox="0 0 16 16"><path d="M2 3h12v10H2ZM5 3v10M8 3v10M11 3v10"/><path d="M4 3h2v5H4ZM10 3h2v5h-2Z" fill="currentColor"/></symbol>
+      <symbol id="i-mixer" viewBox="0 0 16 16"><path d="M3 2v12M8 2v12M13 2v12M1 5h4M6 10h4M11 6h4"/></symbol>
+      <symbol id="i-eq" viewBox="0 0 16 16"><path d="M2 12h12M2 8c2 0 2-5 4-5s2 7 4 7 2-3 4-3"/></symbol>
+      <symbol id="i-detach" viewBox="0 0 16 16"><path d="M8 3H3v10h10V8M9 2h5v5M14 2l-7 7"/></symbol>
+      <symbol id="i-minimise" viewBox="0 0 16 16"><path d="M3 11h10"/></symbol>
+      <symbol id="i-maximise" viewBox="0 0 16 16"><path d="M3 3h10v10H3Z"/></symbol>
+      <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+      <symbol id="i-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+      <symbol id="i-search" viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4"/><path d="m10 10 4 4"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4V3h5l2 2h5v8H2Z"/></symbol>
+      <symbol id="i-wave" viewBox="0 0 16 16"><path d="M2 6v4M5 3v10M8 5v6M11 2v12M14 6v4"/></symbol>
+      <symbol id="i-cable" viewBox="0 0 16 16"><path d="M2 3h4v4H2ZM10 9h4v4h-4ZM6 5h3v6h1"/></symbol>
+      <symbol id="i-warning" viewBox="0 0 16 16"><path d="m8 2 6 11H2ZM8 6v3M8 11h.01"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 16 16"><path d="m3 10 7-7 3 3-7 7H3ZM9 4l3 3"/></symbol>
+      <symbol id="i-cursor" viewBox="0 0 16 16"><path d="m3 2 9 7-4 1-2 4Z"/></symbol>
+      <symbol id="i-snap" viewBox="0 0 16 16"><path d="M4 3v7a4 4 0 0 0 8 0V3M4 6h3M9 6h3"/></symbol>
+      <symbol id="i-export" viewBox="0 0 16 16"><path d="M3 10v3h10v-3M8 10V2M5 5l3-3 3 3"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="transport" aria-label="Song transport">
+    <div class="song-identity">
+      <div><div class="song-name">Psy Roll</div><div class="studio-name">Creation Studio / Synth</div></div>
+    </div>
+    <div class="transport-keys">
+      <button class="key icon-key play" id="play-button" aria-pressed="false" aria-label="Play" title="Play / pause (Space)" data-hint="Play / pause. Space starts the arrangement from 017:3:01."><svg class="icon"><use href="#i-play"/></svg></button>
+      <button class="key icon-key" id="stop-button" aria-label="Stop" title="Stop" data-hint="Stop playback and return to the start of the loop."><svg class="icon"><use href="#i-stop"/></svg></button>
+      <span title="Recording comes later" data-hint="Record. Recording comes later."><button class="key icon-key disabled" disabled aria-label="Record: recording comes later"><span class="record-dot"></span></button></span>
+      <button class="key icon-key active" aria-label="Loop" aria-pressed="true" title="Loop bars 17–28" data-hint="Loop the Drop, bars 17–28. Drag either end of the loop strip to change it."><svg class="icon"><use href="#i-loop"/></svg></button>
+      <button class="key icon-key" aria-label="Metronome" aria-pressed="false" title="Metronome"><svg class="icon"><use href="#i-metro"/></svg></button>
+    </div>
+    <div class="transport-divider"></div>
+    <div class="position" id="position" aria-label="Position, bar 17 beat 3 tick 1">017:3:01</div>
+    <div class="transport-value"><span class="value">145.0</span><span class="dim">BPM</span></div>
+    <div class="transport-value"><span class="value">4/4</span></div>
+    <div class="transport-divider"></div>
+    <div class="load" title="Engine: actual render load. Budget: estimated cost in phone-core units, not current PC usage." data-hint="Engine is actual render load. Budget is the module estimate in phone-core units.">
+      <span class="dim">Engine</span><strong>8.4%</strong><span class="load-track"><i style="width: 8.4%"></i></span>
+      <span class="dim">Budget</span><strong>23.6%</strong><span class="load-track budget"><i style="width: 23.6%"></i></span>
+    </div>
+    <div class="transport-spacer"></div>
+    <div class="transport-actions">
+      <button class="key icon-key quiet" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="icon"><use href="#i-undo"/></svg></button>
+      <button class="key icon-key quiet" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg class="icon"><use href="#i-redo"/></svg></button>
+      <span class="saved">✓ Saved r294</span>
+      <button class="key" data-hint="Export stems and MIDI for FL Studio, using the same engine as live playback."><svg class="icon"><use href="#i-export"/></svg>Export stems</button>
+      <button class="key panic" data-hint="Panic. Silence all voices and clear effect tails.">Panic</button>
+    </div>
+  </header>
+
+  <nav class="window-rail" aria-label="Workspace windows">
+    <span class="rail-label">Windows</span>
+    <button class="launcher" data-open="playlist" aria-pressed="false"><svg class="icon"><use href="#i-playlist"/></svg>Playlist</button>
+    <button class="launcher" data-open="piano" aria-pressed="true"><svg class="icon"><use href="#i-piano"/></svg>Piano roll</button>
+    <button class="launcher" data-open="mixer" aria-pressed="false"><svg class="icon"><use href="#i-mixer"/></svg>Mixer</button>
+    <button class="launcher" data-open="rack" aria-pressed="false"><svg class="icon"><use href="#i-grid"/></svg>Channel rack</button>
+    <button class="launcher" data-open="eq" aria-pressed="false"><svg class="icon"><use href="#i-eq"/></svg>Pro EQ</button>
+    <span class="rail-spacer"></span>
+    <span class="rail-context">F♯ minor <span style="padding-left: 12px">32 bars</span></span>
+    <div class="cable-modes" role="radiogroup" aria-label="Patch cables" data-hint="Which patch cables to draw. Focused dims cables that do not touch the focused window. C cycles."><span class="rail-label"><svg class="icon" style="display:inline-block;vertical-align:-3px;width:14px;height:14px;margin-right:5px"><use href="#i-cable"/></svg>Cables</span><button class="launcher" role="radio" data-cables="all" aria-checked="false">All</button><button class="launcher" role="radio" data-cables="focused" aria-checked="true">Focused</button><button class="launcher" role="radio" data-cables="off" aria-checked="false">Off</button></div>
+    <button class="launcher" id="snap-toggle" aria-pressed="true" title="Snap window edges while dragging" data-hint="Snap aligns a dragged window to the workspace or another window's edge."><svg class="icon"><use href="#i-snap"/></svg>Snap</button>
+    <button class="launcher" id="tile-command" data-hint="Tile all open windows so their editing surfaces are fully visible."><svg class="icon"><use href="#i-grid"/></svg>Tile</button>
+    <div class="layout-wrap">
+      <button class="launcher" id="layouts-trigger" aria-expanded="false" aria-controls="layouts-menu">Layouts<svg class="icon"><use href="#i-down"/></svg></button>
+      <div class="layout-menu" id="layouts-menu" hidden aria-label="Saved workspace layouts">
+        <button class="menu-item" data-layout="Arrange"><span>Arrange</span><span class="menu-shortcut">Current</span></button>
+        <button class="menu-item" data-layout="Edit notes"><span>Edit notes</span></button>
+        <button class="menu-item" data-layout="Mix"><span>Mix</span></button>
+        <button class="menu-item" data-layout="Sound design"><span>Sound design</span></button>
+        <div class="menu-separator"></div>
+        <button class="menu-item" id="save-layout-trigger">Save current…</button>
+        <form class="layout-form" id="layout-form" hidden><label for="layout-name">Layout name</label><input id="layout-name" value="My arrangement" maxlength="32" required><button class="key small" type="submit">Save</button></form>
+      </div>
+    </div>
+  </nav>
+
+  <main class="workbench">
+    <aside class="browser" aria-label="Project and library browser">
+      <div class="browser-scroll">
+        <div class="browser-heading"><svg class="icon"><use href="#i-folder"/></svg>Browser<button class="key small icon-key quiet" title="Search library" aria-label="Search library" id="focus-search"><svg class="icon"><use href="#i-search"/></svg></button></div>
+        <div class="browser-tools">
+          <label class="local-search"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Search library</span><input class="search-input" id="library-search" placeholder="Search library" autocomplete="off"><button class="search-clear" title="Clear search" aria-label="Clear search" type="button"><svg class="icon"><use href="#i-close"/></svg></button></label>
+          <div class="search-scopes" role="group" aria-label="Search scope"><button class="scope" data-scope="All" aria-pressed="true">All</button><button class="scope" data-scope="Samples" aria-pressed="false">Samples</button><button class="scope" data-scope="Sounds" aria-pressed="false">Sounds</button><button class="scope" data-scope="Effects" aria-pressed="false">Effects</button></div>
+        </div>
+        <div class="search-results" id="library-results" hidden></div>
+        <span id="search-announcement" class="sr-only" aria-live="polite"></span>
+        <div id="browser-content">
+        <section class="browser-section">
+          <div class="browser-section-title">Project<svg class="icon"><use href="#i-down"/></svg></div>
+          <div class="project-line"><svg class="icon"><use href="#i-playlist"/></svg><strong style="font-weight: 500">Psy Roll</strong><span class="project-meta">32 bars</span></div>
+          <div class="project-line"><svg class="icon"><use href="#i-piano"/></svg>Acid Squelch<span class="project-meta">4 bars</span></div>
+          <div class="project-line"><svg class="icon"><use href="#i-cable"/></svg>Cables<span class="project-meta" id="cable-count">2</span></div>
+          <div id="cable-list"></div>
+        </section>
+        <section class="browser-section">
+          <div class="browser-section-title">Samples and packs<svg class="icon"><use href="#i-down"/></svg></div>
+          <div class="library-item" tabindex="0" data-hint="Drag kick_punchy_F#.wav into a sampler or a playlist lane.">
+            <div class="item-name" title="kick_punchy_F#.wav">kick_punchy_F#.wav</div><div class="item-measurements"><span>145 BPM</span><span>F♯</span><span>0.4 s</span></div>
+            <button class="preview-button" aria-label="Preview kick_punchy_F#.wav" title="Preview"><svg class="icon"><use href="#i-play"/></svg></button>
+          </div>
+          <div class="library-item previewing" tabindex="0" data-hint="Preview goa_texture_loop.wav. Drag it into the Texture lane to use it.">
+            <div class="item-name" title="goa_texture_loop.wav">goa_texture_loop.wav</div><div class="item-measurements"><span>145 BPM</span><span>F♯m</span><span>8 bars</span></div>
+            <button class="preview-button" aria-label="Preview goa_texture_loop.wav" title="Preview"><svg class="icon"><use href="#i-play"/></svg></button>
+            <svg class="preview-wave" id="browser-wave" viewBox="0 0 220 35" preserveAspectRatio="none" aria-label="Texture loop waveform"></svg>
+          </div>
+        </section>
+        <section class="browser-section">
+          <div class="browser-section-title">Sounds<svg class="icon"><use href="#i-down"/></svg></div>
+          <div class="browser-subtitle">Pinned for this song</div>
+          <div class="library-item" tabindex="0"><div class="item-name">Rolling Bass 1</div><div class="item-measurements"><span>145 BPM</span><span>F♯m</span><span>1 bar</span></div><button class="preview-button" title="Preview" aria-label="Preview Rolling Bass 1"><svg class="icon"><use href="#i-play"/></svg></button></div>
+          <div class="library-item" tabindex="0"><div class="item-name">Acid Squelch</div><div class="item-measurements"><span>145 BPM</span><span>F♯m</span><span>4 bars</span></div><button class="preview-button" title="Preview" aria-label="Preview Acid Squelch"><svg class="icon"><use href="#i-play"/></svg></button></div>
+
+        </section>
+        <section class="browser-section">
+          <div class="browser-section-title">Instruments and effects<svg class="icon"><use href="#i-down"/></svg></div>
+          <div class="module-list"><span><i></i>Kick</span><span><i></i>PsyBass</span><span><i></i>Acid</span><span><i></i>Drum Kit</span><span><i></i>Sample Synth</span><span><i></i>LiteSynth</span><span><i></i>FM</span></div>
+          <div class="browser-subtitle" style="padding-top: 10px">Effects</div><div class="effect-items" id="effect-items"></div>
+          <div class="effect-summary">LFO, Envelope Follower, Random</div>
+        </section>
+        <section class="browser-section" style="border-bottom: 0">
+          <div class="browser-section-title">Generated takes<svg class="icon"><use href="#i-down"/></svg></div>
+          <div class="library-item" tabindex="0"><div class="item-name">Psy dawn pad</div><span class="take-source">Lyria 3</span><div class="item-measurements"><span>145 BPM</span><span>F♯m</span><span>30 s</span></div><button class="preview-button" aria-label="Preview Psy dawn pad" title="Preview"><svg class="icon"><use href="#i-play"/></svg></button></div>
+        </section>
+        </div>
+      </div>
+      <div class="browser-resizer" id="browser-resizer" role="separator" aria-label="Resize browser" aria-orientation="vertical" aria-valuemin="240" aria-valuemax="320" aria-valuenow="264" tabindex="0" data-hint="Drag to resize the browser. Left and right arrows adjust its width."></div>
+    </aside>
+
+    <div class="stage-scroller">
+      <div class="workspace" id="workspace">
+        <section class="window playlist-window" data-window="playlist" aria-labelledby="playlist-title">
+          <div class="titlebar" tabindex="0" data-hint="Move Playlist. Drag the title bar; double-click to maximise."><svg class="icon"><use href="#i-playlist"/></svg><h2 class="window-title" id="playlist-title">Playlist</h2><span class="window-context">Psy Roll</span><span class="focus-indicator"></span><div class="window-commands"></div></div>
+          <div class="window-body">
+            <div class="toolbar"><button class="key icon-key active" aria-label="Select clips" title="Select (S)"><svg class="icon"><use href="#i-cursor"/></svg></button><button class="key icon-key" aria-label="Draw clips" title="Draw (P)"><svg class="icon"><use href="#i-edit"/></svg></button><span class="tool-separator"></span><button class="key small">Snap: bar<svg class="icon"><use href="#i-down"/></svg></button><button class="key small">Add to playlist</button><span class="toolbar-spacer"></span><div class="missing-alert" role="alert"><svg class="icon"><use href="#i-warning"/></svg><span>goa_rise.wav is missing. Locate the sample to restore it.</span><button class="key small" data-hint="Locate goa_rise.wav to reconnect the missing clip at bars 29–32.">Locate sample</button></div></div>
+            <div class="arrangement">
+              <div class="ruler-row section-row"><div class="ruler-label">Sections</div><div class="section-markers"><div class="section-marker">Intro<span>1–8</span></div><div class="section-marker">Build<span>9–16</span></div><div class="section-marker drop">Drop<span>17–28</span></div><div class="section-marker">Break<span>29–32</span></div></div></div>
+              <div class="ruler-row bar-row"><div class="ruler-label">Bars</div><div class="bar-ruler" id="bar-ruler"><div class="loop-region" title="Loop bars 17–28"></div></div></div>
+              <div class="arrangement-lanes" id="arrangement-lanes"><div class="arrangement-playhead" aria-label="Playhead at bar 17 beat 3"></div></div>
+            </div>
+            <div class="playlist-footer"><span><strong>Acid Squelch</strong> selected</span><span>17–20</span><span>4 bars</span><span class="footer-end">Loop 17–28</span></div>
+          </div><div class="corner-grip"></div>
+        </section>
+
+        <section class="window rack-window" data-window="rack" aria-labelledby="rack-title">
+          <div class="titlebar" tabindex="0" data-hint="Move Channel rack. Drag the title bar; double-click to maximise."><svg class="icon"><use href="#i-grid"/></svg><h2 class="window-title" id="rack-title">Channel rack</h2><span class="focus-indicator"></span><div class="window-commands"></div></div>
+          <div class="window-body"><div class="rack-toolbar"><span>Drop pattern</span><span class="dim">1 bar / 16 steps</span></div><div class="rack-rows" id="rack-rows"></div><div class="mod-row" aria-label="Modulators"><span class="mod"><span class="mod-name">LFO 1</span><span class="mod-sub">Sine, 1/2 bar</span><span class="jack out">Out<button class="port mod" id="p-lfo1" data-dir="out" data-kind="mod" data-colour="etched" data-label="LFO 1" aria-label="LFO 1 output, modulation" data-hint="LFO 1, output, modulation. Sine, one cycle per half bar, −1 to +1. Drag the plug to repatch."></button></span></span><span class="mod"><span class="mod-name">Random</span><span class="mod-sub">Hold, 1/16</span><span class="jack out">Out<button class="port mod" id="p-random" data-dir="out" data-kind="mod" data-colour="etched" data-label="Random" aria-label="Random output, modulation" data-hint="Random, output, modulation. A new value every sixteenth, −1 to +1. Drag from here to any hex input."></button></span></span></div><div class="macro-row"><div class="macro"><button class="knob-face" aria-label="Squelch, 64 percent" title="Squelch" style="--angle: 40deg"></button><span>Squelch</span><span class="macro-value">64%</span></div><div class="macro"><button class="knob-face" aria-label="Space, 22 percent" title="Space" style="--angle: -76deg"></button><span>Space</span><span class="macro-value">22%</span></div><div class="macro"><button class="knob-face" aria-label="Drive, 38 percent" title="Drive" style="--angle: -34deg"></button><span>Drive</span><span class="macro-value">38%</span></div></div></div><div class="corner-grip"></div>
+        </section>
+
+        <section class="window piano-window is-focused" data-window="piano" aria-labelledby="piano-title">
+          <div class="titlebar" tabindex="0" data-hint="Move Piano roll. Drag the title bar; double-click to maximise."><svg class="icon"><use href="#i-piano"/></svg><h2 class="window-title" id="piano-title">Piano roll</h2><span class="window-context owner-tag" data-track="Acid">Acid / Acid Squelch</span><span class="focus-indicator"></span><div class="window-commands"></div></div>
+          <div class="window-body">
+            <div class="toolbar piano-toolbar"><button class="key small" id="edit-notes-toggle" aria-pressed="false">Edit notes</button><button class="key icon-key active" title="Draw notes" aria-label="Draw notes"><svg class="icon"><use href="#i-edit"/></svg></button><button class="key icon-key" title="Select notes" aria-label="Select notes"><svg class="icon"><use href="#i-cursor"/></svg></button><span class="tool-separator"></span><button class="key small">Snap: 1/16<svg class="icon"><use href="#i-down"/></svg></button><span class="toolbar-spacer"></span><span class="jack"><button class="port mod" id="p-acid-cutoff" data-dir="in" data-kind="mod" data-label="Acid cutoff" aria-label="Acid cutoff input, modulation" data-hint="Acid cutoff, input, modulation. Range 40 Hz to 18 kHz; cables add to the knob."></button>Cutoff <strong>1.80 kHz</strong></span><span class="jack"><button class="port mod" id="p-acid-reso" data-dir="in" data-kind="mod" data-label="Acid resonance" aria-label="Acid resonance input, modulation" data-hint="Acid resonance, input, modulation. Range 0 to 100 %."></button>Reso <strong>72%</strong></span><span class="jack"><button class="port note" id="p-acid-notes" data-dir="in" data-kind="note" data-label="Acid notes" aria-label="Acid notes input" data-hint="Acid note input. Notes come from this pattern; patch a MIDI input here to play it live."></button>Notes</span><span class="tool-separator"></span><span class="dim">F♯ minor</span></div>
+            <div class="piano-ruler"><div></div><div class="piano-bars"><span>17</span><span>18</span><span>19</span><span>20</span></div></div>
+            <div class="piano-note-area"><div class="keyboard" id="piano-keyboard"></div><div class="note-sheet" data-hint="Acid is the melody. Highlighted accents and slide bridges shape this four-bar phrase."><svg id="piano-notes" viewBox="0 0 640 144" preserveAspectRatio="none" role="img" aria-label="Four-bar monophonic Acid melody with accents and slides"></svg><div class="piano-local-head"></div></div></div>
+            <div class="velocity-area"><div class="velocity-label">Velocity</div><svg id="piano-velocity" viewBox="0 0 640 42" preserveAspectRatio="none" role="img" aria-label="Note velocities, with higher amber bars for accented notes"></svg></div>
+            <div class="piano-footer"><span class="note-legend"><i class="accent-mark"></i>Accent</span><span class="note-legend"><i class="slide-mark"></i>Slide</span><span class="dim">4 bars / 64 sixteenths</span></div>
+          </div><div class="corner-grip"></div>
+        </section>
+
+        <section class="window eq-window" data-window="eq" aria-labelledby="eq-title">
+          <div class="titlebar" tabindex="0" data-hint="Move Pro EQ. Drag the title bar; double-click to maximise."><svg class="icon"><use href="#i-eq"/></svg><h2 class="window-title" id="eq-title">Pro EQ</h2><span class="window-context owner-tag" data-track="Acid">Acid</span><span class="focus-indicator"></span><div class="window-commands"></div></div>
+          <div class="window-body"><div class="eq-toolbar"><button class="key small" id="eq-bypass" aria-pressed="false">Bypass</button><span class="eq-source" title="Spectrum comes from final master output, not an Acid insert tap">Master output spectrum</span></div><div class="eq-plot"><canvas id="eq-canvas" role="img" aria-label="Eight-band equaliser curve over the master output spectrum, with band 5 selected"></canvas></div><div class="eq-bands" id="eq-bands"></div><div class="eq-controls" aria-label="Selected EQ band">
+              <label>Freq (Hz)<input id="eq-frequency" type="number" min="20" max="20000" step="1" value="1800"></label>
+              <label>Gain (dB)<input id="eq-gain" type="number" min="-12" max="12" step="0.1" value="2.6"></label>
+              <label>Q<input id="eq-q" type="number" min="0.1" max="18" step="0.1" value="1.2"></label>
+              <label>Type<select id="eq-type"><option>Bell</option><option>Low shelf</option><option>High shelf</option><option>High pass</option><option>Low pass</option></select></label>
+            </div><div class="eq-footer"><strong id="eq-band-label">Band 5</strong><span id="eq-state-label">Enabled</span><span class="jack"><button class="port mod" id="p-eq-gain" data-dir="in" data-kind="mod" data-label="Pro EQ band gain" aria-label="Selected band gain input, modulation" data-hint="Selected band gain, input, modulation. Range −12 to +12 dB."></button>Gain</span><span class="output">Out 0.0 dB</span></div></div><div class="corner-grip"></div>
+        </section>
+
+        <section class="window mixer-window" data-window="mixer" aria-labelledby="mixer-title">
+          <div class="titlebar" tabindex="0" data-hint="Move Mixer. Drag the title bar; double-click to maximise."><svg class="icon"><use href="#i-mixer"/></svg><h2 class="window-title" id="mixer-title">Mixer</h2><span class="window-context">All channels</span><span class="focus-indicator"></span><div class="mixer-options"><button class="key small" id="mixer-details" aria-expanded="true" aria-controls="mixer-strips">Details</button><button class="key small" id="mixer-history" aria-expanded="true" aria-controls="master-history">History</button></div><div class="window-commands"></div></div>
+          <div class="window-body mixer-body"><div class="strips" id="mixer-strips"></div><aside class="analysis-bay" id="master-history" aria-label="Master spectrum history"><div class="analysis-top"><span class="analysis-title">Master history</span><div class="view-toggle" role="group" aria-label="Spectrum view"><button class="key small" id="surface-toggle" aria-pressed="false" data-hint="Surface: the history as a lit aluminium surface (three.js). Drag to turn and tilt it; arrow keys work too.">Surface</button><button class="key small" id="history-toggle" aria-pressed="true" data-hint="Ridges: the same history as a stack of lit ridges, drawn without WebGL.">Ridges</button><button class="key small" id="flat-toggle" aria-pressed="false" data-hint="Flat: the same data as a conventional spectrum.">Flat</button></div></div><div class="history-stage"><canvas class="history-plot" id="history-canvas" tabindex="0" role="img" aria-label="Three-dimensional master spectrum history. Frequency from 40 Hz to 16 kHz, age from now to 2 seconds, level from minus 60 to 0 dB. Drag or use arrow keys to change the viewing angle." data-hint="Master history. Drag horizontally or use arrow keys to change its angle. Flat shows the same data without perspective."></canvas><canvas class="history-plot surface-plot" id="surface-canvas" tabindex="0" hidden role="img" aria-label="Lit three-dimensional surface of the master spectrum history. Frequency 40 Hz to 16 kHz left to right, the last 2 seconds back to front with now at the front, level upward. Drag or use arrow keys to turn it." data-hint="Surface. Frequency left to right, time back to front with now at the front, level up. Drag to turn and tilt; arrow keys work too."></canvas><span class="surface-axis" hidden style="left:9px">40 Hz</span><span class="surface-axis" hidden style="left:50%;transform:translateX(-50%)">630</span><span class="surface-axis" hidden style="right:9px">16k</span><span class="surface-note" id="surface-note" hidden></span></div><div class="history-meta"><span id="history-hint">Drag to turn</span><span>2 s history</span></div><div class="master-readings"><div class="master-reading"><span>Peak</span><strong>−2.1 dB</strong></div><div class="master-reading"><span>Limiter</span><strong>−0.4 dB</strong></div><div class="master-reading"><span>RMS</span><strong>−10.8 dB</strong></div><div class="master-reading"><span>Width</span><strong>108%</strong></div></div></aside></div><div class="corner-grip"></div>
+        </section>
+        <div class="snap-guide" id="snap-guide" hidden></div>
+        <svg class="cables" id="cables" aria-label="Patch cables"></svg>
+      </div>
+    </div>
+  </main>
+
+  <footer class="statusbar" aria-label="Audio and control status"><span class="status-hint" id="status-hint" aria-live="polite">Preview goa_texture_loop.wav. Drag it into the Texture lane to use it.</span><span class="status-fact"><strong>48 kHz</strong></span><span class="status-fact">Latency <strong>72 ms</strong></span><span class="status-fact">Underruns <strong>0</strong></span></footer>
+
+  <script>
+    "use strict";
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const workspace = $("#workspace");
+    const svgNS = "http://www.w3.org/2000/svg";
+    const colours = { well: "#22272B", face: "#3A3F43", paper: "#E8ECEB", etched: "#BCC4C7", pulse: "#E9BD67", pitch: "#8EB9D4", fault: "#F1A091" };
+    const clamp = (number, low, high) => Math.max(low, Math.min(high, number));
+    const fmt = (number) => number < 0 ? "−" + Math.abs(number).toFixed(1) : number.toFixed(1);
+    const svg = (name, attrs, parent) => {
+      const element = document.createElementNS(svgNS, name);
+      Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, String(value)));
+      if (parent) parent.append(element);
+      return element;
+    };
+    const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+    // A deterministic snapshot. The pitches are the melody; the bass has its own lane.
+    const melody = [
+      [0, 7, 1, 0], [2, 7, 1, 0], [3, 4, 3, 1, 1], [6, 0, 1, 1], [8, 5, 2, 0], [11, 7, 1, 0], [13, 9, 2, 1, 1], [15, 7, 1, 0],
+      [16, 7, 1, 1], [18, 5, 1, 0], [19, 4, 3, 0, 1], [22, 0, 2, 1], [25, 4, 1, 0], [27, 5, 2, 1, 1], [29, 7, 2, 0],
+      [32, 7, 1, 1], [34, 7, 1, 0], [35, 4, 3, 1, 1], [38, 0, 1, 1], [40, 2, 2, 0], [43, 4, 1, 0], [45, 5, 2, 1, 1], [47, 7, 1, 0],
+      [48, 7, 1, 1], [50, 5, 1, 0], [51, 4, 3, 0, 1], [54, 0, 2, 1], [57, 5, 1, 0], [59, 7, 2, 1, 1], [61, 9, 3, 0]
+    ];
+    function drawWave(parent, width, height, seed = 0, colour = "var(--texture)", opacity = 1) {
+      const middle = height / 2;
+      const top = [], bottom = [];
+      for (let x = 0; x <= width; x += 2) {
+        const envelope = .18 + .62 * Math.abs(Math.sin(x * .029 + seed)) + .14 * Math.sin(x * .091 + 2);
+        const noise = Math.abs(Math.sin(x * 2.317 + seed * 7) * Math.cos(x * .543 + 4));
+        const amplitude = Math.max(1, envelope * (.22 + .78 * noise) * middle * .88);
+        top.push(`${x},${middle - amplitude}`); bottom.unshift(`${x},${middle + amplitude}`);
+      }
+      svg("polygon", { points: [...top, ...bottom].join(" "), fill: colour, opacity }, parent);
+    }
+    drawWave($("#browser-wave"), 220, 35, 2);
+
+    const barRuler = $("#bar-ruler");
+    for (let bar = 1; bar <= 32; bar++) {
+      const number = document.createElement("span"); number.className = "bar-number" + ((bar - 1) % 4 === 0 ? " major" : ""); number.textContent = bar; barRuler.append(number);
+    }
+    const trackData = [
+      { name: "Kick", sub: "Four on the floor", colour: "kick", kind: "kick", clips: [1, 5, 9, 13, 17, 21, 25].map(start => ({ start, length: 4, name: "Kick" })) },
+      { name: "Psy Bass", sub: "Rolling 1/16", colour: "bass", kind: "bass", clips: [5, 9, 13, 17, 21, 25].map(start => ({ start, length: 4, name: "Rolling Bass 1" })) },
+      { name: "Acid", sub: "Acid Squelch", colour: "acid", kind: "acid", clips: [5, 9, 13, 17, 21, 25].map(start => ({ start, length: 4, name: "Acid Squelch", selected: start === 17 })) },
+      { name: "Drums", sub: "Drum Kit", colour: "drums", kind: "drums", clips: [5, 9, 13, 17, 21, 25].map(start => ({ start, length: 4, name: start === 13 || start === 25 ? "Hats + fill" : "Hats + clap" })) },
+      { name: "Texture", sub: "Sample Synth", colour: "texture", kind: "audio", clips: [{ start: 1, length: 8, name: "goa_texture_loop.wav" }, { start: 9, length: 8, name: "goa_texture_loop.wav" }, { start: 17, length: 8, name: "Psy dawn pad" }, { start: 25, length: 4, name: "Texture tail" }, { start: 29, length: 4, name: "Missing sample", missing: true }] },
+      { name: "Squelch", sub: "Shape lane", colour: "shape", kind: "shape", clips: [{ start: 9, length: 8, name: "Open cutoff" }, { start: 17, length: 12, name: "Squelch ride" }, { start: 29, length: 4, name: "Close" }] }
+    ];
+    let selectedTrack = "Acid";
+    function selectTrack(name) {
+      selectedTrack = name;
+      $$("[data-track]").forEach(element => {
+        const selected = element.dataset.track === name;
+        element.classList.toggle("track-selected", selected);
+        if (element.matches("button.track-select")) element.setAttribute("aria-pressed", String(selected));
+      });
+    }
+    function selectClip(clip, track, data) {
+      $$(".clip").forEach(item => { item.classList.toggle("selected", item === clip); item.setAttribute("aria-pressed", String(item === clip)); });
+      selectTrack(track.name);
+      $(".playlist-footer").innerHTML = `<span><strong></strong> selected</span><span>${data.start}–${data.start + data.length - 1}</span><span>${data.length} bars</span><span class="footer-end">Loop 17–28</span>`;
+      $(".playlist-footer strong").textContent = data.name;
+    }
+    function openNotes(data) {
+      applyLayout("Edit notes");
+      $$(".piano-bars span").forEach((label, index) => label.textContent = data.start + index);
+      // The roll's playhead follows the song position only inside this instance's four bars.
+      pianoStart = data.start; paintPosition();
+      $(".piano-window .window-context").textContent = `Acid / ${data.name}`;
+      $("#edit-notes-toggle").focus();
+    }
+    const lanes = $("#arrangement-lanes");
+    trackData.forEach(track => {
+      const lane = document.createElement("div"); lane.className = "lane"; lane.dataset.track = track.name; lane.style.setProperty("--track", `var(--${track.colour})`);
+      const name = document.createElement("button"); name.className = "lane-name track-select"; name.dataset.track = track.name; name.setAttribute("aria-label", `Select ${track.name}`); name.addEventListener("click", () => selectTrack(track.name)); name.innerHTML = `<i class="track-tag"></i><div><span class="lane-title">${track.name}</span><span class="lane-subtitle">${track.sub}</span></div>`;
+      const grid = document.createElement("div"); grid.className = "lane-track";
+      track.clips.forEach(data => {
+        const clip = document.createElement("div"); clip.className = "clip" + (data.selected ? " selected" : "") + (data.missing ? " missing" : "");
+        clip.style.left = (data.start - 1) / 32 * 100 + "%"; clip.style.width = `calc(${data.length / 32 * 100}% - 2px)`;
+        clip.tabIndex = 0; clip.setAttribute("role", "button"); clip.setAttribute("aria-label", `${data.name}, ${track.name}, bars ${data.start} to ${data.start + data.length - 1}`);
+        clip.setAttribute("aria-pressed", String(!!data.selected));
+        clip.addEventListener("click", () => selectClip(clip, track, data));
+        clip.addEventListener("keydown", event => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); selectClip(clip, track, data); } });
+        clip.dataset.hint = data.missing ? "goa_rise.wav is missing. Use Locate sample in the Playlist toolbar to restore it." : `${data.name}, bars ${data.start}–${data.start + data.length - 1}. Click to select.${track.kind === "acid" ? " Double-click or press Enter to edit notes." : ""}`;
+        const label = document.createElement("span"); label.className = "clip-name"; label.textContent = data.name; clip.append(label);
+        const drawing = svg("svg", { viewBox: "0 0 320 40", preserveAspectRatio: "none", class: "clip-svg", "aria-hidden": "true" }, clip);
+        const fill = `var(--${track.colour})`;
+        if (track.kind === "audio" && !data.missing) drawWave(drawing, 320, 40, data.start, fill, .64);
+        if (track.kind === "kick") for (let hit = 0; hit < 16; hit++) svg("path", { d: `M${hit * 20 + 4} 35l1-14 2 9 2 3h10`, fill: "none", stroke: fill, "stroke-width": 1.2, opacity: .9 }, drawing);
+        if (track.kind === "bass") for (let hit = 0; hit < 64; hit++) if (hit % 4 !== 0) svg("rect", { x: hit * 5 + 1, y: 25 + (hit % 3), width: 3.5, height: 3, fill, opacity: .9 }, drawing);
+        if (track.kind === "acid") melody.forEach(([step, pitch, length, accent]) => svg("rect", { x: step * 5 + .5, y: 21 + pitch * 1.2, width: Math.max(3, length * 5 - 1), height: 2.7, fill: accent ? "var(--paper)" : fill }, drawing));
+        if (track.kind === "drums") for (let hit = 0; hit < 32; hit++) { svg("rect", { x: hit * 10 + 2, y: 24, width: 3, height: 3, fill }, drawing); if (hit % 4 === 2) svg("rect", { x: hit * 10 + 1, y: 31, width: 5, height: 4, fill }, drawing); }
+        if (track.kind === "shape") {
+          const points = data.start === 9 ? "0,34 48,31 95,31 130,28 164,27 212,18 264,15 320,5" : data.start === 29 ? "0,7 45,14 90,21 152,30 320,34" : "0,32 30,10 52,27 80,9 106,28 136,7 160,28 190,12 220,27 248,5 272,27 304,13 320,23";
+          svg("polygon", { points: "0,40 " + points + " 320,40", fill, opacity: .12 }, drawing); svg("polyline", { points, fill: "none", stroke: fill, "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }, drawing);
+        }
+        if (track.kind === "acid") {
+          const open = () => { selectClip(clip, track, data); openNotes(data); };
+          clip.addEventListener("dblclick", open); clip.addEventListener("keydown", event => { if (event.key === "Enter") open(); });
+        }
+        grid.append(clip);
+      });
+      lane.append(name, grid);
+      if (track.kind === "shape") lane.insertAdjacentHTML("beforeend", `<span class="jack out lane-jack">Out<button class="port mod" id="p-shape" data-dir="out" data-kind="mod" data-colour="shape" data-label="Squelch shape" aria-label="Squelch shape output, modulation" data-hint="Squelch shape, output, modulation. Follows the shape clips along the song; drag from here to any hex input."></button></span>`);
+      lanes.append(lane);
+    });
+
+    trackData.slice(0, 5).forEach((track, index) => {
+      const row = document.createElement("div"); row.className = "rack-row"; row.dataset.track = track.name; row.style.setProperty("--track", `var(--${track.colour})`); row.innerHTML = `<span class="rack-lamp"></span><span class="rack-label"><button class="rack-name track-select" data-track="${track.name}" aria-label="Select ${track.name}">${track.name}</button>${index === 0 ? `<span class="jack out">Env<button class="port mod" id="p-kick-env" data-dir="out" data-kind="mod" data-colour="kick" data-label="Kick env" aria-label="Kick envelope output, modulation" data-hint="Kick envelope, output, modulation. Follows each kick hit, 0 to 1. Drag the plug to repatch."></button></span>` : ""}</span>`;
+      const bank = document.createElement("div");
+      if (index === 0 || index === 3) {
+        bank.className = "step-bank";
+        for (let step = 0; step < 16; step++) {
+          const on = index === 0 ? step % 4 === 0 : step % 2 === 0 || step === 15;
+          const key = document.createElement("button"); key.className = "step" + (on ? " on" : ""); key.setAttribute("aria-label", `${track.name} step ${step + 1}`); key.setAttribute("aria-pressed", String(on)); key.title = `${track.name}, step ${step + 1}`;
+          key.addEventListener("click", () => { key.classList.toggle("on"); key.setAttribute("aria-pressed", String(key.classList.contains("on"))); }); bank.append(key);
+        }
+      } else {
+        bank.className = "pattern-mini"; const drawing = svg("svg", { viewBox: "0 0 256 16", preserveAspectRatio: "none", "aria-hidden": "true" }, bank);
+        if (index === 1) for (let step = 0; step < 16; step++) { if (step % 4 !== 0) svg("rect", { x: step * 16 + 2, y: 6, width: 11, height: 4, fill: `var(--${track.colour})` }, drawing); }
+        if (index === 2) melody.slice(0, 8).forEach(([step, pitch, length]) => svg("rect", { x: step * 16 + 1, y: 3 + pitch * .9, width: length * 16 - 2, height: 2.2, fill: "var(--pitch)" }, drawing));
+        if (index === 4) drawWave(drawing, 256, 16, 4);
+      }
+      $(".rack-name", row).addEventListener("click", () => selectTrack(track.name));
+      row.append(bank); $("#rack-rows").append(row);
+    });
+
+    const pitches = ["C♯5", "C5", "B4", "A♯4", "A4", "G♯4", "G4", "F♯4", "F4", "E4", "D♯4", "D4"];
+    pitches.forEach((pitch, index) => { const key = document.createElement("div"); key.className = "piano-key" + (pitch.includes("♯") ? " black" : ""); key.textContent = [0, 4, 7, 9].includes(index) ? pitch : ""; $("#piano-keyboard").append(key); });
+    const noteSVG = $("#piano-notes"), velocitySVG = $("#piano-velocity");
+    for (let row = 0; row < 12; row++) {
+      if (pitches[row].includes("♯")) svg("rect", { x: 0, y: row * 12, width: 640, height: 12, fill: colours.face, opacity: .35 }, noteSVG);
+      svg("line", { x1: 0, y1: row * 12, x2: 640, y2: row * 12, stroke: colours.face, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, noteSVG);
+    }
+    for (let step = 0; step <= 64; step++) {
+      const major = step % 16 === 0, beat = step % 4 === 0;
+      [noteSVG, velocitySVG].forEach((drawing, index) => svg("line", { x1: step * 10, y1: 0, x2: step * 10, y2: index ? 42 : 144, stroke: major ? colours.etched : colours.face, opacity: major ? .5 : beat ? .7 : .28, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, drawing));
+    }
+    melody.forEach(([step, pitch, length, accent, slide], index) => {
+      const x = step * 10 + 1, y = pitch * 12 + 2, width = length * 10 - 2;
+      svg("rect", { x, y, width, height: 8, rx: 1, fill: colours.pitch, stroke: colours.paper, "stroke-opacity": .3, "stroke-width": .5 }, noteSVG);
+      if (accent) svg("line", { x1: x + 1, y1: y + 7, x2: x + width - 1, y2: y + 7, stroke: colours.pulse, "stroke-width": 2 }, noteSVG);
+      const next = melody[index + 1];
+      if (slide && next) {
+        const nextX = next[0] * 10 + 1, nextY = next[1] * 12 + 6;
+        svg("path", { d: `M${x + width - 2} ${y + 4}L${nextX + 3} ${nextY}`, fill: "none", stroke: colours.pulse, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, noteSVG);
+        svg("path", { d: `M${nextX} ${nextY - 2}l3 2-3 2`, fill: "none", stroke: colours.pulse, "stroke-width": 1 }, noteSVG);
+      }
+      const height = accent ? 35 : 17 + (index * 7 % 12);
+      svg("rect", { x: x + 1, y: 41 - height, width: 5, height, fill: accent ? colours.pulse : colours.pitch }, velocitySVG);
+      svg("circle", { cx: x + 3.5, cy: 41 - height, r: 2, fill: accent ? colours.pulse : colours.pitch }, velocitySVG);
+    });
+
+    const faderStops = [[0, -60], [22, -24], [42, -12], [62, -6], [82, 0], [100, 6]];
+    function faderDb(value) {
+      for (let index = 1; index < faderStops.length; index++) {
+        const [start, low] = faderStops[index - 1], [end, high] = faderStops[index];
+        if (value <= end) return low + (value - start) / (end - start) * (high - low);
+      }
+      return 6;
+    }
+    function faderPosition(db) {
+      for (let index = 1; index < faderStops.length; index++) {
+        const [start, low] = faderStops[index - 1], [end, high] = faderStops[index];
+        if (db <= high) return start + (db - low) / (high - low) * (end - start);
+      }
+      return 100;
+    }
+    const channelData = [
+      { name: "Kick", colour: "kick", volume: -3, peak: "−7.8", pan: "Center", angle: 0, inserts: ["Pro EQ", "Comp"], sends: [0, 0], meters: [76, 74] },
+      { name: "Psy Bass", colour: "bass", volume: -6, peak: "−9.2", pan: "Center", angle: 0, inserts: ["EQ3", "Comp"], sends: [0, 2], meters: [70, 72] },
+      { name: "Acid", colour: "acid", volume: -8, peak: "−12.4", pan: "8% R", angle: 12, inserts: ["Pro Filter", "Pro EQ", "Vowel"], sends: [14, 26], meters: [58, 65], selected: true },
+      { name: "Drums", colour: "drums", volume: -15, peak: "−18.1", pan: "Center", angle: 0, inserts: ["EQ3", "Comp"], sends: [8, 10], meters: [47, 44] },
+      { name: "Texture", colour: "texture", volume: -18, peak: "−20.6", pan: "16% L", angle: -24, inserts: ["Space", "EQ3"], sends: [45, 40], meters: [37, 42] },
+      { name: "Room", colour: "etched", volume: -12, peak: "−22.3", pan: "Center", angle: 0, inserts: ["Room", "EQ3"], sends: [null, 0], meters: [33, 37], return: true },
+      { name: "Delay", colour: "etched", volume: -14, peak: "−24.8", pan: "Center", angle: 0, inserts: ["Delay", "EQ3"], sends: [0, null], meters: [28, 31], return: true },
+      { name: "Master", colour: "paper", volume: 0, peak: "−2.1", pan: "Center", angle: 0, inserts: ["Limiter", "EQ3"], sends: [null, null], meters: [87, 89], master: true }
+    ];
+    channelData.forEach(channel => {
+      const strip = document.createElement("section"); strip.className = "channel-strip" + (channel.selected ? " track-selected" : "") + (channel.return ? " return-strip" : "") + (channel.master ? " master-strip" : ""); strip.dataset.track = channel.name; strip.style.setProperty("--track", `var(--${channel.colour})`); strip.setAttribute("aria-label", channel.name + (channel.return ? " return" : " channel"));
+      const heading = document.createElement("div"); heading.className = "channel-heading"; heading.innerHTML = `<button class="track-select" data-track="${channel.name}" aria-label="Select ${channel.name}" title="${channel.return ? "Return" : channel.master ? "Pinned master" : "Source channel"}">${channel.name}</button><span class="channel-peak" title="Stereo peak in dBFS">${channel.peak}</span>`; $(".track-select", heading).addEventListener("click", () => selectTrack(channel.name)); strip.append(heading);
+      const inserts = document.createElement("div"); inserts.className = "insert-list"; inserts.setAttribute("aria-label", channel.name + " inserts");
+      for (let slot = 0; slot < 3; slot++) {
+        const name = channel.inserts[slot]; const button = document.createElement("button"); button.className = "insert" + (!name ? " empty" : "") + (channel.selected && name === "Pro EQ" ? " chosen" : ""); button.innerHTML = `<span class="insert-slot">${slot + 1}</span><span>${name || "Add insert"}</span>`;
+        button.dataset.hint = name ? `Open ${name} on ${channel.name}.` : `Add an insert effect to ${channel.name}.`;
+        if (name === "Pro EQ") button.addEventListener("click", () => openEq(channel.name)); inserts.append(button);
+      }
+      strip.append(inserts);
+      const sends = document.createElement("div"); sends.className = "sends";
+      channel.sends.forEach((value, index) => { const send = document.createElement("div"); send.className = "send"; send.innerHTML = `<span class="send-name">${index ? "Delay" : "Room"}</span><span class="send-rail"><i style="width: ${value || 0}%"></i></span><span class="send-value">${value === null ? "Off" : value + "%"}</span>`; send.title = value === null ? "This send is unavailable" : `${channel.name} send to ${index ? "Delay" : "Room"}, ${value} percent`; sends.append(send); }); strip.append(sends);
+      const pan = document.createElement("div"); pan.className = "pan-row"; pan.innerHTML = `<button class="knob-face" style="--angle: ${channel.angle}deg" aria-label="${channel.name} pan ${channel.pan}" title="Pan ${channel.pan}"></button><span>${channel.pan}</span>` + (channel.name === "Psy Bass" ? `<span class="jack duck"><button class="port mod" id="p-bass-duck" data-dir="in" data-kind="mod" data-label="PsyBass duck" aria-label="Psy Bass duck input, modulation" data-hint="Psy Bass duck, input, modulation. A cable lowers the level by up to 24 dB; the number shows the ducking now."></button>Duck <strong id="duck-v">−9</strong></span>` : ""); strip.append(pan);
+      const faderZone = document.createElement("div"); faderZone.className = "fader-zone";
+      const scale = document.createElement("div"); scale.className = "fader-scale";
+      faderStops.forEach(([position, db]) => { const tick = document.createElement("span"); tick.style.top = 100 - position + "%"; tick.textContent = db > 0 ? "+" + db : db < 0 ? "−" + -db : "0"; scale.append(tick); }); faderZone.append(scale);
+      const fader = document.createElement("input"); fader.type = "range"; fader.className = "fader"; fader.min = "0"; fader.max = "100"; fader.step = ".01"; fader.value = String(faderPosition(channel.volume)); fader.setAttribute("aria-label", channel.name + " volume"); fader.setAttribute("aria-valuetext", fmt(channel.volume) + " dB"); fader.dataset.hint = `${channel.name} volume. Drag the cap or use arrow keys for 0.1 dB changes.`; faderZone.append(fader);
+      const meter = document.createElement("div"); meter.className = "stereo-meter"; meter.setAttribute("role", "img"); meter.setAttribute("aria-label", `${channel.name} stereo meter, peak ${channel.peak} dBFS`);
+      channel.meters.forEach((level, index) => { const column = document.createElement("div"); column.className = "meter-column"; column.innerHTML = `<span class="meter-fill" style="--level: ${level}%"></span><span class="peak-hold" style="--peak: ${Math.min(97, level + 7 + index)}%"></span>`; meter.append(column); }); faderZone.append(meter); strip.append(faderZone);
+      const bottom = document.createElement("div"); bottom.className = "channel-bottom"; bottom.innerHTML = `<output class="channel-value">${fmt(channel.volume)} dB</output><div class="mute-solo"><button class="key" aria-label="Mute ${channel.name}" aria-pressed="false" title="Mute">M</button><button class="key" aria-label="Solo ${channel.name}" aria-pressed="false" title="Solo">S</button></div>`;
+      fader.addEventListener("input", () => { const value = fmt(faderDb(Number(fader.value))) + " dB"; $("output", bottom).textContent = value; fader.setAttribute("aria-valuetext", value); });
+      fader.addEventListener("keydown", event => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) { event.preventDefault(); const change = ["ArrowUp", "ArrowRight"].includes(event.key) ? .1 : -.1; fader.value = String(faderPosition(clamp(faderDb(Number(fader.value)) + change, -60, 6))); fader.dispatchEvent(new Event("input")); } });
+      strip.append(bottom); $("#mixer-strips").append(strip);
+    });
+    // These editable curves are illustrative UI state, not a DSP response or live audio.
+    const initialBands = [
+      { frequency: 32, gain: 0, q: .7, type: "High pass" },
+      { frequency: 105, gain: 1.2, q: 1.1, type: "Bell" },
+      { frequency: 310, gain: 0, q: 1, type: "Bell" },
+      { frequency: 780, gain: -2.8, q: 1.8, type: "Bell" },
+      { frequency: 1800, gain: 2.6, q: 1.2, type: "Bell" },
+      { frequency: 4600, gain: 0, q: 1, type: "Bell" },
+      { frequency: 9800, gain: 0, q: 1, type: "Bell" },
+      { frequency: 18000, gain: -1.1, q: .7, type: "High shelf" }
+    ];
+    const eqStates = new Map();
+    let eqOwner = "Acid";
+    function eqState() {
+      if (!eqStates.has(eqOwner)) eqStates.set(eqOwner, { bands: initialBands.map(band => ({ ...band })), selected: 4, bypass: false });
+      return eqStates.get(eqOwner);
+    }
+    const shortFrequency = value => value >= 1000 ? `${Number((value / 1000).toFixed(1))}k` : String(value);
+    initialBands.forEach((_, index) => {
+      const button = document.createElement("button"); button.className = "eq-band";
+      button.addEventListener("click", () => { eqState().selected = index; syncEq(); });
+      $("#eq-bands").append(button);
+    });
+    function syncEq() {
+      const state = eqState(), band = state.bands[state.selected];
+      $$(".eq-band").forEach((button, index) => {
+        const item = state.bands[index];
+        button.innerHTML = `<strong>${index + 1}</strong>${shortFrequency(item.frequency)}`;
+        button.classList.toggle("selected", index === state.selected);
+        button.setAttribute("aria-pressed", String(index === state.selected));
+        button.setAttribute("aria-label", `Band ${index + 1}, ${item.frequency} Hz`);
+      });
+      $("#eq-frequency").value = band.frequency; $("#eq-gain").value = band.gain;
+      $("#eq-q").value = band.q; $("#eq-type").value = band.type;
+      $("#eq-gain").disabled = band.type.endsWith("pass");
+      $("#eq-band-label").textContent = `Band ${state.selected + 1}`;
+      $("#eq-state-label").textContent = state.bypass ? "Bypassed" : "Enabled";
+      $("#eq-bypass").setAttribute("aria-pressed", String(state.bypass));
+      $(".eq-window").classList.toggle("eq-bypassed", state.bypass);
+      $("#eq-canvas").setAttribute("aria-label", `Illustrative ${eqOwner} EQ response, ${state.bypass ? "bypassed" : `band ${state.selected + 1} selected`}. Synthetic master output spectrum.`);
+      drawEq();
+    }
+    function openEq(owner) {
+      eqOwner = owner; const tag = $(".eq-window .owner-tag");
+      tag.textContent = owner; tag.dataset.track = owner;
+      tag.style.setProperty("--track", `var(--${channelData.find(channel => channel.name === owner)?.colour || "acid"})`);
+      selectTrack(owner); syncEq(); restoreWindow($(".eq-window"));
+    }
+    ["frequency", "gain", "q"].forEach(key => {
+      const input = $(`#eq-${key}`);
+      input.addEventListener("change", () => {
+        if (input.value.trim() && Number.isFinite(input.valueAsNumber)) eqState().bands[eqState().selected][key] = clamp(input.valueAsNumber, Number(input.min), Number(input.max));
+        syncEq();
+      });
+    });
+    $("#eq-type").addEventListener("change", event => { eqState().bands[eqState().selected].type = event.target.value; syncEq(); });
+    $("#eq-bypass").addEventListener("click", () => { eqState().bypass = !eqState().bypass; syncEq(); });
+    function illustrativeGain(frequency) {
+      if (eqState().bypass) return 0;
+      return eqState().bands.reduce((gain, band) => {
+        const distance = Math.log2(frequency / band.frequency);
+        if (band.type === "High pass") return gain - 6 * Math.log2(1 + Math.pow(2, -distance * 2));
+        if (band.type === "Low pass") return gain - 6 * Math.log2(1 + Math.pow(2, distance * 2));
+        if (band.type === "Low shelf") return gain + band.gain / (1 + Math.exp(distance * band.q * 2));
+        if (band.type === "High shelf") return gain + band.gain / (1 + Math.exp(-distance * band.q * 2));
+        return gain + band.gain * Math.exp(-Math.pow(distance * band.q, 2));
+      }, 0);
+    }
+
+    function prepareCanvas(canvas) {
+      const bounds = canvas.getBoundingClientRect();
+      if (bounds.width < 1 || bounds.height < 1) return null;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(bounds.width * ratio); canvas.height = Math.round(bounds.height * ratio);
+      const context = canvas.getContext("2d"); if (!context) return null; context.setTransform(ratio, 0, 0, ratio, 0, 0); return { context, width: bounds.width, height: bounds.height };
+    }
+    // Fake log-frequency bins: rolling bass fundamental, harmonics and the Acid's upper movement.
+    function energy(bin, age) {
+      const bass = .47 * Math.exp(-Math.pow((bin - .12) / .065, 2));
+      const harmonics = .28 * Math.exp(-Math.pow((bin - .22) / .08, 2)) + .24 * Math.exp(-Math.pow((bin - .60) / .085, 2));
+      const high = .11 * Math.exp(-Math.pow((bin - .81) / .12, 2));
+      const beat = .70 + .25 * Math.sin(age * 1.31 + bin * 7);
+      const ripple = .035 * Math.sin(bin * 83 + age * .8) + .022 * Math.cos(bin * 132 - age * 1.8);
+      return clamp(.055 + (bass + harmonics + high) * beat + ripple, .02, .9);
+    }
+    function drawEq() {
+      const prepared = prepareCanvas($("#eq-canvas")); if (!prepared) return;
+      const { context: ctx, width: w, height: h } = prepared;
+      ctx.clearRect(0, 0, w, h); const left = 26, right = w - 12, top = 13, bottom = h - 20, plotW = right - left, plotH = bottom - top;
+      ctx.font = "11px 'IBM Plex Sans', sans-serif"; ctx.lineWidth = 1; ctx.fillStyle = colours.etched;
+      [-12, -6, 0, 6, 12].forEach(gain => { const y = top + (12 - gain) / 24 * plotH; ctx.strokeStyle = gain === 0 ? colours.etched : colours.face; ctx.globalAlpha = gain === 0 ? .45 : .8; ctx.beginPath(); ctx.moveTo(left, Math.round(y) + .5); ctx.lineTo(right, Math.round(y) + .5); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(gain > 0 ? "+" + gain : gain < 0 ? "−" + -gain : "0", 3, y + 3); });
+      const freqX = frequency => left + Math.log(frequency / 20) / Math.log(1000) * plotW;
+      [20, 100, 1000, 10000, 20000].forEach(frequency => { const x = freqX(frequency); ctx.strokeStyle = colours.face; ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, top); ctx.lineTo(Math.round(x) + .5, bottom); ctx.stroke(); ctx.textAlign = frequency === 20 ? "left" : frequency === 20000 ? "right" : "center"; ctx.fillStyle = colours.etched; ctx.fillText(frequency >= 1000 ? frequency / 1000 + "k" : String(frequency), x, h - 5); });
+      ctx.beginPath(); ctx.moveTo(left, bottom);
+      for (let i = 0; i <= 160; i++) { const bin = i / 160; ctx.lineTo(left + bin * plotW, bottom - energy(bin, 1 - clockAges) * plotH * .78); }
+      ctx.lineTo(right, bottom); ctx.closePath(); ctx.fillStyle = colours.etched; ctx.globalAlpha = .18; ctx.fill(); ctx.globalAlpha = 1;
+      const gainY = frequency => top + (12 - clamp(illustrativeGain(frequency), -12, 12)) / 24 * plotH;
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const t = i / 200, x = left + t * plotW, y = gainY(20 * Math.pow(1000, t)); if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.strokeStyle = eqState().bypass ? colours.etched : colours.pitch; ctx.lineWidth = 1.7; ctx.stroke();
+      if (!eqState().bypass) eqState().bands.forEach((band, index) => {
+        const x = freqX(band.frequency), y = gainY(band.frequency), selected = index === eqState().selected;
+        ctx.beginPath(); ctx.arc(x, y, selected ? 7 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = selected ? colours.paper : colours.well; ctx.fill(); ctx.strokeStyle = colours.pitch; ctx.lineWidth = 1.2; ctx.stroke();
+        if (selected) { ctx.fillStyle = colours.well; ctx.textAlign = "center"; ctx.font = "500 11px 'IBM Plex Sans', sans-serif"; ctx.fillText(String(index + 1), x, y + 3); }
+      });
+    }
+    const historyFrequencies = [40, 160, 630, 2500, 16000];
+    const historyBin = frequency => Math.log(frequency / 40) / Math.log(400);
+    let clockAges = 0; // grows while playing, so the history scrolls toward the back only when audio arrives
+    const historyEnergy = (bin, age) => energy(Math.log(40 * Math.pow(400, bin) / 20) / Math.log(1000), age - clockAges);
+    let historyMode = "3d", turn = 0, surface = null, surfaceFailed = false;
+    // Shared history buffer for the Surface view: T ages (back = 2 s ago, front = now) by F frequency bins.
+    const SURFACE_F = 64, SURFACE_T = 48, surfaceHeights = new Float32Array(SURFACE_F * SURFACE_T);
+    function fillSurfaceHeights() {
+      for (let row = 0; row < SURFACE_T; row++) {
+        const age = 13 * (1 - row / (SURFACE_T - 1));
+        for (let b = 0; b < SURFACE_F; b++) surfaceHeights[row * SURFACE_F + b] = historyEnergy(b / (SURFACE_F - 1), age);
+      }
+      return surfaceHeights;
+    }
+    function drawHistory() {
+      if (historyMode === "surface") { if (surface) surface.update(fillSurfaceHeights()); return; }
+      const prepared = prepareCanvas($("#history-canvas")); if (!prepared) return;
+      const { context: ctx, width: w, height: h } = prepared; ctx.clearRect(0, 0, w, h);
+      ctx.font = "11px 'IBM Plex Sans', sans-serif"; ctx.lineWidth = 1;
+      if (historyMode === "flat") {
+        const left = 30, right = w - 14, top = 16, bottom = h - 26;
+        [-60, -36, -12, 0].forEach(db => { const y = bottom - (db + 60) / 60 * (bottom - top); ctx.strokeStyle = colours.face; ctx.beginPath(); ctx.moveTo(left, y + .5); ctx.lineTo(right, y + .5); ctx.stroke(); ctx.fillStyle = colours.etched; ctx.textAlign = "left"; ctx.fillText(db < 0 ? "−" + -db : "0", 4, y + 3); });
+        const drawLine = (age, opacity, fill) => { ctx.beginPath(); ctx.moveTo(left, bottom); for (let i = 0; i <= 100; i++) ctx.lineTo(left + i / 100 * (right - left), bottom - historyEnergy(i / 100, age) * (bottom - top)); if (fill) { ctx.lineTo(right, bottom); ctx.closePath(); ctx.fillStyle = colours.pitch; ctx.globalAlpha = .15; ctx.fill(); } else { ctx.strokeStyle = colours.pitch; ctx.globalAlpha = opacity; ctx.stroke(); } ctx.globalAlpha = 1; };
+        drawLine(0, .8, true); [8, 5, 2, 0].forEach((age, index) => drawLine(age, .18 + index * .23, false));
+        ["40 Hz", "160", "630", "2.5k", "16k"].forEach((label, index) => { ctx.fillStyle = colours.etched; ctx.textAlign = index === 4 ? "right" : index === 0 ? "left" : "center"; ctx.fillText(label, left + historyBin(historyFrequencies[index]) * (right - left), h - 8); }); return;
+      }
+      const project = (bin, age, level) => {
+        const depth = age / 13;
+        return [w * .115 + bin * w * .68 + depth * w * (.19 + turn * .12), h * .77 - depth * h * .18 + bin * h * (.06 + turn * .05) - level * h * .54];
+      };
+      const line = (points, colour, opacity = 1) => { ctx.beginPath(); points.forEach((point, index) => index ? ctx.lineTo(...point) : ctx.moveTo(...point)); ctx.strokeStyle = colour; ctx.globalAlpha = opacity; ctx.stroke(); ctx.globalAlpha = 1; };
+      historyFrequencies.map(historyBin).forEach(bin => line([project(bin, 0, 0), project(bin, 13, 0)], colours.face));
+      [0, 4, 8, 13].forEach(age => line([project(0, age, 0), project(1, age, 0)], colours.face));
+      // Back to front gives the lower-left light an honest occlusion order.
+      for (let age = 13; age >= 0; age--) {
+        const ridge = []; for (let i = 0; i <= 64; i++) ridge.push(project(i / 64, age, historyEnergy(i / 64, age)));
+        ctx.beginPath(); ctx.moveTo(...project(0, age, 0)); ridge.forEach(point => ctx.lineTo(...point)); ctx.lineTo(...project(1, age, 0)); ctx.closePath();
+        ctx.fillStyle = colours.face; ctx.globalAlpha = .93; ctx.fill(); ctx.globalAlpha = 1;
+        line(ridge, age === 0 ? colours.paper : colours.pitch, age === 0 ? .95 : .29 + (13 - age) * .04);
+        if (age % 3 === 0) line(ridge.slice(6, 19), colours.pulse, .42);
+      }
+      line([project(0, 0, 0), project(1, 0, 0)], colours.etched, .8);
+      const origin = project(0, 13, 0); line([origin, project(0, 13, 1)], colours.etched, .55);
+      ctx.fillStyle = colours.etched; ctx.textAlign = "right"; ctx.fillText("0 dB", origin[0] - 6, project(0, 13, 1)[1] + 3); ctx.fillText("−30", origin[0] - 6, project(0, 13, .5)[1] + 3); ctx.fillText("−60", origin[0] - 6, origin[1] + 3);
+      ["40 Hz", "160", "630", "2.5k", "16k"].forEach((label, index) => { const point = project(historyBin(historyFrequencies[index]), 0, 0); ctx.textAlign = index === 0 ? "left" : "center"; ctx.fillText(label, point[0], point[1] + 18); });
+      ctx.textAlign = "right"; ctx.fillText("2 s", w - 9, h * .42); ctx.fillText("Now", w - 9, h * .85);
+    }
+    function setHistoryMode(mode) {
+      if (mode === "surface" && (surfaceFailed || !surface)) mode = "3d";
+      historyMode = mode;
+      [["#surface-toggle", "surface"], ["#history-toggle", "3d"], ["#flat-toggle", "flat"]].forEach(([id, value]) => $(id).setAttribute("aria-pressed", String(mode === value)));
+      $("#history-canvas").hidden = mode === "surface"; $("#surface-canvas").hidden = mode !== "surface";
+      $$(".surface-axis").forEach(label => label.hidden = mode !== "surface");
+      $("#history-hint").textContent = mode === "surface" ? "Drag to turn and tilt" : mode === "3d" ? "Drag to turn" : "Same data, flat view";
+      $("#history-canvas").style.cursor = mode === "3d" ? "ew-resize" : "default";
+      $("#history-canvas").setAttribute("aria-label", mode === "flat" ? "Flat master spectrum, 40 Hz to 16 kHz, minus 60 to 0 dB. Four historical curves show the same two seconds." : "Three-dimensional master spectrum history as ridges. Frequency, 2 seconds of age, and level. Drag or use arrow keys to change angle.");
+      drawHistory();
+    }
+    $("#surface-toggle").addEventListener("click", () => { if (surfaceFailed) { $("#status-hint").textContent = "Surface needs WebGL and the three.js download; showing Ridges instead."; return; } setHistoryMode("surface"); });
+    $("#history-toggle").addEventListener("click", () => setHistoryMode("3d")); $("#flat-toggle").addEventListener("click", () => setHistoryMode("flat"));
+    // Called by the three.js module once it has loaded (or failed). Until then, Ridges is shown.
+    window.hybridSurface = {
+      ready(api) { surface = api; if (historyMode === "3d") setHistoryMode("surface"); },
+      failed(reason) {
+        surfaceFailed = true; const button = $("#surface-toggle"); button.setAttribute("aria-disabled", "true"); button.title = "Unavailable: " + reason;
+        const note = $("#surface-note"); note.textContent = "The Surface view could not load (" + reason + "). Showing Ridges."; note.hidden = historyMode !== "surface";
+        if (historyMode === "surface") setHistoryMode("3d");
+        $("#status-hint").textContent = "The Surface view could not load (" + reason + "). Ridges and Flat show the same history.";
+      },
+      heights: fillSurfaceHeights, F: SURFACE_F, T: SURFACE_T, isActive: () => historyMode === "surface"
+    };
+    $("#history-canvas").addEventListener("pointerdown", event => {
+      if (historyMode !== "3d") return; const canvas = event.currentTarget, start = event.clientX, initial = turn; canvas.setPointerCapture(event.pointerId);
+      const move = e => { turn = clamp(initial + (e.clientX - start) / 180, -.6, .6); drawHistory(); };
+      const end = () => { canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", end); canvas.removeEventListener("pointercancel", end); };
+      canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+    });
+    $("#history-canvas").addEventListener("keydown", event => { if (historyMode === "3d" && ["ArrowLeft", "ArrowRight"].includes(event.key)) { event.preventDefault(); turn = clamp(turn + (event.key === "ArrowLeft" ? -.08 : .08), -.6, .6); drawHistory(); } });
+
+    // Window management is separate from all musical state.
+    const windows = $$("[data-window]"); let elevation = 10, snapEnabled = true;
+    const snapGuide = $("#snap-guide");
+    const presets = {
+      "Arrange": { playlist: [1, 1, 98, 36], rack: [1, 38, 23, 26], piano: [25, 35.5, 42, 30], eq: [68, 37, 31, 29], mixer: [1, 67, 98, 32] },
+      "Edit notes": { playlist: null, rack: [70, 35, 29, 26], piano: [1, 1, 68, 60], eq: [70, 1, 29, 33], mixer: [1, 63, 98, 36] },
+      "Mix": { playlist: [1, 1, 66, 39], rack: null, piano: null, eq: [68, 1, 31, 39], mixer: [1, 42, 98, 57] },
+      "Sound design": { playlist: null, rack: [1, 1, 35, 28], piano: [1, 31, 35, 30], eq: [37, 1, 62, 60], mixer: [1, 63, 98, 36] },
+      "Tile": { playlist: [1, 1, 98, 35], rack: [1, 37, 23, 29], piano: [25, 37, 42, 29], eq: [68, 37, 31, 29], mixer: [1, 67, 98, 32] }
+    };
+    const smallPresets = {
+      "Arrange": { playlist: [1, 1, 98, 46], rack: null, piano: null, eq: null, mixer: [1, 49, 98, 50] },
+      "Edit notes": { playlist: null, rack: null, piano: [1, 1, 98, 60], eq: null, mixer: [1, 63, 98, 36] },
+      "Mix": { playlist: null, rack: null, piano: null, eq: [48, 1, 51, 43], mixer: [1, 46, 98, 53] },
+      "Sound design": { playlist: null, rack: [1, 1, 39, 34], piano: null, eq: [41, 1, 58, 60], mixer: [1, 63, 98, 36] },
+      "Tile": { playlist: [1, 1, 98, 46], rack: null, piano: null, eq: null, mixer: [1, 49, 98, 50] }
+    };
+    let currentLayout = "Arrange", manuallyPositioned = false;
+    let historyPreference = null, detailsPreference = null;
+    const mixerWindow = $(".mixer-window");
+    function updateMixer() {
+      const compact = mixerWindow.clientHeight < 310 || (detailsPreference === null ? mixerWindow.clientHeight < 350 : !detailsPreference);
+      mixerWindow.classList.toggle("compact-mixer", compact);
+      $("#mixer-details").setAttribute("aria-expanded", String(!compact));
+      const historyVisible = (historyPreference === null ? mixerWindow.clientWidth >= 1250 : historyPreference) && (mixerWindow.clientWidth >= 1250 || mixerWindow.clientHeight >= 520);
+      $(".mixer-body").classList.toggle("history-hidden", !historyVisible);
+      $(".mixer-body").classList.toggle("stacked-history", historyVisible && mixerWindow.clientWidth < 1250);
+      $("#mixer-history").setAttribute("aria-expanded", String(historyVisible));
+    }
+    $("#mixer-details").addEventListener("click", () => {
+      detailsPreference = mixerWindow.classList.contains("compact-mixer");
+      if (detailsPreference && mixerWindow.clientHeight < 350) {
+        const bounds = rect(mixerWindow), height = Math.min(390, workspace.clientHeight - 16);
+        setRect(mixerWindow, { height, top: Math.max(8, Math.min(bounds.top, workspace.clientHeight - height - 8)) });
+        manuallyPositioned = true;
+      }
+      updateMixer();
+    });
+    $("#mixer-history").addEventListener("click", () => {
+      historyPreference = $(".mixer-body").classList.contains("history-hidden");
+      if (historyPreference && mixerWindow.clientWidth < 1250) {
+        // On a laptop the history sits above the strips, never squeezes out the master.
+        if (!mixerWindow.classList.contains("is-maximised")) maximiseWindow(mixerWindow);
+      }
+      updateMixer(); redraw();
+    });
+    $("#edit-notes-toggle").addEventListener("click", () => {
+      applyLayout(currentLayout === "Edit notes" ? "Arrange" : "Edit notes");
+    });
+    function focusWindow(window) {
+      if (!window) return; window.hidden = false;
+      windows.forEach(item => item.classList.toggle("is-focused", item === window)); window.style.zIndex = ++elevation;
+      $$("[data-open]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.open === window.dataset.window)));
+    }
+    function rect(window) { return { left: window.offsetLeft, top: window.offsetTop, width: window.offsetWidth, height: window.offsetHeight }; }
+    function setRect(window, value) { Object.entries(value).forEach(([name, number]) => window.style[name] = number + "px"); }
+    function restoreWindow(window) {
+      if (window.classList.contains("is-minimised")) { window.classList.remove("is-minimised"); window.style.height = window.dataset.oldHeight || ""; }
+      if (window.hidden) {
+        window.hidden = false;
+        const bounds = rect(window), minimum = window.dataset.window === "eq" ? 310 : window.dataset.window === "rack" ? 240 : 280;
+        setRect(window, { width: Math.min(Math.max(bounds.width, window.dataset.window === "piano" ? 650 : 420), workspace.clientWidth - 16), height: Math.min(Math.max(bounds.height, minimum), workspace.clientHeight - 16), left: 8, top: 8 });
+      }
+      window.hidden = false; focusWindow(window); redraw();
+    }
+    function maximiseWindow(window) {
+      if (window.classList.contains("is-minimised")) restoreWindow(window);
+      if (window.classList.contains("is-maximised")) { setRect(window, JSON.parse(window.dataset.restoreRect)); window.classList.remove("is-maximised"); }
+      else { window.dataset.restoreRect = JSON.stringify(rect(window)); window.classList.add("is-maximised"); setRect(window, { left: 8, top: 8, width: workspace.clientWidth - 16, height: workspace.clientHeight - 16 }); }
+      focusWindow(window); redraw();
+    }
+    windows.forEach(window => {
+      const commands = $(".window-commands", window);
+      [["detach", "Open in its own window"], ["minimise", "Minimise"], ["maximise", "Maximise"], ["close", "Close"]].forEach(([action, label]) => {
+        const button = document.createElement("button"); button.className = "window-command"; button.innerHTML = icon(action); button.title = label; button.setAttribute("aria-label", `${label}: ${$(".window-title", window).textContent}`); button.dataset.action = action;
+        button.addEventListener("click", () => {
+          if (action === "close") { window.dataset.lastRect = JSON.stringify(rect(window)); window.hidden = true; const next = windows.filter(item => !item.hidden).sort((a, b) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0))[0]; if (next) focusWindow(next); }
+          if (action === "minimise") { if (window.classList.contains("is-minimised")) restoreWindow(window); else { window.dataset.oldHeight = window.style.height || getComputedStyle(window).height; window.classList.add("is-minimised"); window.style.height = "30px"; } }
+          if (action === "maximise") maximiseWindow(window);
+        }); commands.append(button);
+      });
+      window.addEventListener("pointerdown", () => focusWindow(window));
+      window.addEventListener("focusin", () => focusWindow(window));
+      const grip = $(".corner-grip", window), resize = document.createElement("button");
+      resize.className = "window-resize"; resize.setAttribute("aria-label", `Resize ${$(".window-title", window).textContent}`);
+      resize.title = "Drag to resize; arrow keys resize by 8 px"; grip.replaceWith(resize);
+      const resizeTo = (width, height) => {
+        const bounds = rect(window), kind = window.dataset.window;
+        const minHeight = kind === "mixer" ? 240 : kind === "eq" ? 275 : kind === "rack" ? 220 : kind === "playlist" ? 315 : 260;
+        setRect(window, { width: clamp(width, parseFloat(getComputedStyle(window).minWidth), workspace.clientWidth - bounds.left - 4), height: clamp(height, minHeight, workspace.clientHeight - bounds.top - 4) });
+        manuallyPositioned = true; updateMixer(); redraw();
+      };
+      resize.addEventListener("keydown", event => {
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+        event.preventDefault(); const bounds = rect(window), step = event.shiftKey ? 32 : 8;
+        resizeTo(bounds.width + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), bounds.height + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0));
+      });
+      resize.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return; event.preventDefault(); resize.setPointerCapture(event.pointerId);
+        const start = rect(window), x = event.clientX, y = event.clientY;
+        const move = e => resizeTo(start.width + e.clientX - x, start.height + e.clientY - y);
+        const end = () => { resize.removeEventListener("pointermove", move); resize.removeEventListener("pointerup", end); resize.removeEventListener("pointercancel", end); };
+        resize.addEventListener("pointermove", move); resize.addEventListener("pointerup", end); resize.addEventListener("pointercancel", end);
+      });
+      const title = $(".titlebar", window);
+      title.addEventListener("dblclick", event => { if (!event.target.closest("button")) maximiseWindow(window); });
+      title.addEventListener("keydown", event => { if (event.target !== title) return; if (event.key === "Enter") maximiseWindow(window); if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) { event.preventDefault(); manuallyPositioned = true; const current = rect(window), distance = event.shiftKey ? 4 : 16; current.left = clamp(current.left + (event.key === "ArrowRight" ? distance : event.key === "ArrowLeft" ? -distance : 0), 0, workspace.clientWidth - current.width); current.top = clamp(current.top + (event.key === "ArrowDown" ? distance : event.key === "ArrowUp" ? -distance : 0), 0, workspace.clientHeight - current.height); setRect(window, current); } });
+      title.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || event.target.closest("button") || window.classList.contains("is-maximised")) return;
+        event.preventDefault(); manuallyPositioned = true; const start = rect(window), initialX = event.clientX, initialY = event.clientY; title.setPointerCapture(event.pointerId); window.classList.add("is-dragging");
+        const move = e => {
+          let x = clamp(start.left + e.clientX - initialX, 0, workspace.clientWidth - start.width), y = clamp(start.top + e.clientY - initialY, 0, workspace.clientHeight - start.height); snapGuide.hidden = true;
+          snapGuide.style.zIndex = String(elevation + 1);
+          if (snapEnabled) {
+            const candidatesX = [8, workspace.clientWidth - start.width - 8], candidatesY = [8, workspace.clientHeight - start.height - 8];
+            windows.filter(other => other !== window && !other.hidden).forEach(other => { const bounds = rect(other); candidatesX.push(bounds.left, bounds.left + bounds.width + 12, bounds.left - start.width - 12); candidatesY.push(bounds.top, bounds.top + bounds.height + 12, bounds.top - start.height - 12); });
+            const nearestX = candidatesX.filter(value => value >= 0 && value + start.width <= workspace.clientWidth).sort((a, b) => Math.abs(x - a) - Math.abs(x - b))[0];
+            const nearestY = candidatesY.filter(value => value >= 0 && value + start.height <= workspace.clientHeight).sort((a, b) => Math.abs(y - a) - Math.abs(y - b))[0];
+            if (Math.abs(x - nearestX) < 9) { x = nearestX; snapGuide.hidden = false; Object.assign(snapGuide.style, { left: x + "px", top: "8px", width: "2px", height: workspace.clientHeight - 16 + "px" }); }
+            else if (Math.abs(y - nearestY) < 9) { y = nearestY; snapGuide.hidden = false; Object.assign(snapGuide.style, { left: "8px", top: y + "px", width: workspace.clientWidth - 16 + "px", height: "2px" }); }
+          }
+          setRect(window, { left: x, top: y });
+        };
+        const end = () => { window.classList.remove("is-dragging"); snapGuide.hidden = true; title.removeEventListener("pointermove", move); title.removeEventListener("pointerup", end); title.removeEventListener("pointercancel", end); };
+        title.addEventListener("pointermove", move); title.addEventListener("pointerup", end); title.addEventListener("pointercancel", end);
+      });
+    });
+    $$("[data-open]").forEach(button => button.addEventListener("click", () => restoreWindow($(`[data-window='${button.dataset.open}']`))));
+    $("#snap-toggle").addEventListener("click", event => { snapEnabled = !snapEnabled; event.currentTarget.setAttribute("aria-pressed", String(snapEnabled)); });
+    function applyLayout(name) {
+      const layout = (workspace.clientWidth < 1250 && smallPresets[name]) || presets[name]; if (!layout) return;
+      currentLayout = name; manuallyPositioned = false; detailsPreference = null;
+      workspace.classList.toggle("edit-layout", name === "Edit notes");
+      $("#edit-notes-toggle").textContent = name === "Edit notes" ? "Back to Arrange" : "Edit notes";
+      $("#edit-notes-toggle").setAttribute("aria-pressed", String(name === "Edit notes"));
+      windows.forEach(window => {
+        const data = layout[window.dataset.window]; window.classList.remove("is-minimised", "is-maximised");
+        window.hidden = !data;
+        if (data) ["left", "top", "width", "height"].forEach((property, index) => window.style[property] = data[index] + "%");
+      });
+      $(".mixer-body").classList.remove("stacked-history");
+      const preferred = name === "Mix" ? "mixer" : name === "Sound design" ? "eq" : name === "Edit notes" || (name === "Arrange" && workspace.clientWidth >= 1250) ? "piano" : "playlist";
+      const preferredWindow = $(`[data-window='${preferred}']`);
+      focusWindow(preferredWindow.hidden ? windows.find(window => !window.hidden) : preferredWindow);
+      $$("[data-layout]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.layout === name));
+        $(".menu-shortcut", button)?.remove();
+        if (button.dataset.layout === name) { const label = document.createElement("span"); label.className = "menu-shortcut"; label.textContent = "Current"; button.append(label); }
+      });
+      $(".stage-scroller").scrollTo(0, 0); updateMixer(); redraw();
+    }
+    $("#tile-command").addEventListener("click", () => applyLayout("Tile"));
+    const menu = $("#layouts-menu"), menuTrigger = $("#layouts-trigger");
+    function closeMenu() { menu.hidden = true; menuTrigger.setAttribute("aria-expanded", "false"); }
+    menuTrigger.addEventListener("click", () => { menu.hidden = !menu.hidden; menuTrigger.setAttribute("aria-expanded", String(!menu.hidden)); if (!menu.hidden) $(".menu-item", menu).focus(); });
+    menu.addEventListener("click", event => { const button = event.target.closest("[data-layout]"); if (button) { applyLayout(button.dataset.layout); closeMenu(); menuTrigger.focus(); } });
+    document.addEventListener("pointerdown", event => { if (!event.target.closest(".layout-wrap")) closeMenu(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !menu.hidden) { closeMenu(); menuTrigger.focus(); } });
+    $("#save-layout-trigger").addEventListener("click", () => { $("#layout-form").hidden = false; $("#layout-name").focus(); });
+    $("#layout-form").addEventListener("submit", event => {
+      event.preventDefault(); const name = $("#layout-name").value.trim(); if (!name) return;
+      const layout = {}; windows.forEach(window => {
+        if (window.hidden) { layout[window.dataset.window] = null; return; }
+        const bounds = rect(window);
+        if (window.classList.contains("is-minimised") && window.dataset.oldHeight) bounds.height = window.dataset.oldHeight.endsWith("%") ? parseFloat(window.dataset.oldHeight) / 100 * workspace.clientHeight : parseFloat(window.dataset.oldHeight);
+        layout[window.dataset.window] = [bounds.left / workspace.clientWidth * 100, bounds.top / workspace.clientHeight * 100, bounds.width / workspace.clientWidth * 100, bounds.height / workspace.clientHeight * 100];
+      }); presets[name] = layout;
+      let button = $$("[data-layout]").find(item => item.dataset.layout === name); if (!button) { button = document.createElement("button"); button.className = "menu-item"; button.dataset.layout = name; const label = document.createElement("span"); label.textContent = name; button.append(label); menu.insertBefore(button, $(".menu-separator", menu)); }
+      $("#layout-form").hidden = true; $("#status-hint").textContent = `Saved layout “${name}” for this session.`; closeMenu(); menuTrigger.focus();
+    });
+
+    const browserResizer = $("#browser-resizer");
+    function setBrowserWidth(width) { const value = clamp(width, 240, 320); document.documentElement.style.setProperty("--browser-width", value + "px"); browserResizer.setAttribute("aria-valuenow", String(Math.round(value))); }
+    browserResizer.addEventListener("pointerdown", event => {
+      browserResizer.setPointerCapture(event.pointerId); const initial = $(".browser").offsetWidth, start = event.clientX;
+      const move = e => setBrowserWidth(initial + e.clientX - start); const end = () => { browserResizer.removeEventListener("pointermove", move); browserResizer.removeEventListener("pointerup", end); browserResizer.removeEventListener("pointercancel", end); redraw(); };
+      browserResizer.addEventListener("pointermove", move); browserResizer.addEventListener("pointerup", end); browserResizer.addEventListener("pointercancel", end);
+    });
+    browserResizer.addEventListener("keydown", event => { if (["ArrowLeft", "ArrowRight"].includes(event.key)) { event.preventDefault(); setBrowserWidth($(".browser").offsetWidth + (event.key === "ArrowLeft" ? -8 : 8)); redraw(); } });
+    const effects = ["EQ3", "Pro EQ", "Pro Filter", "Comp", "Limiter", "Delay", "Room", "Space", "Zita", "Vowel"];
+    const library = [
+      { name: "kick_punchy_F#.wav", scope: "Samples", detail: "145 BPM / F♯ / 0.4 s" },
+      { name: "goa_texture_loop.wav", scope: "Samples", detail: "145 BPM / F♯m / 8 bars" },
+      { name: "Psy dawn pad", scope: "Samples", detail: "Lyria 3 / 145 BPM / F♯m / 30 s" },
+      { name: "Rolling Bass 1", scope: "Sounds", detail: "145 BPM / F♯m / 1 bar" },
+      { name: "Acid Squelch", scope: "Sounds", detail: "145 BPM / F♯m / 4 bars" },
+      ...effects.map(name => ({ name, scope: "Effects", detail: "Insert effect" })),
+      ...["Kick", "Psy Bass", "Acid", "Drum Kit", "Sample Synth", "Lite Synth", "FM"].map(name => ({ name, scope: "Instruments", detail: "Instrument" })),
+      ...["LFO", "Envelope Follower", "Random"].map(name => ({ name, scope: "Modulators", detail: "Modulation source" }))
+    ];
+    function chooseLibraryItem(item, button) {
+      $$(".library-result, .effect-item").forEach(row => row.setAttribute("aria-pressed", String(row === button)));
+      if (item.name === "Pro EQ") {
+        // Only the two existing EQ owners are available in this design snapshot.
+        openEq(channelData.find(channel => channel.name === selectedTrack)?.inserts.includes("Pro EQ") ? selectedTrack : eqOwner);
+      }
+      $("#status-hint").textContent = `${item.name} selected. ${item.scope === "Effects" ? "Choose an insert slot in the DAW to use this effect." : item.detail}`;
+    }
+    effects.forEach(name => {
+      const item = library.find(item => item.scope === "Effects" && item.name === name);
+      const button = document.createElement("button"); button.className = "effect-item"; button.textContent = name;
+      button.setAttribute("aria-pressed", "false"); button.addEventListener("click", () => chooseLibraryItem(item, button));
+      $("#effect-items").append(button);
+    });
+    const search = $("#library-search"); let searchScope = "All";
+    function setScope(scope) {
+      searchScope = scope; $$("[data-scope]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.scope === scope))); updateSearch();
+    }
+    function updateSearch() {
+      const query = search.value.trim().toLowerCase(), results = $("#library-results");
+      const filtering = !!query || searchScope !== "All";
+      $("#browser-content").hidden = filtering; results.hidden = !filtering; results.replaceChildren();
+      if (!filtering) { $("#search-announcement").textContent = "Browsing the library."; return; }
+      const items = library.filter(item => (searchScope === "All" || item.scope === searchScope) && item.name.toLowerCase().includes(query));
+      const summary = document.createElement("p"); summary.className = "search-summary";
+      summary.textContent = `${items.length} ${items.length === 1 ? "result" : "results"} / ${searchScope}`; results.append(summary);
+      $("#search-announcement").textContent = summary.textContent;
+      items.forEach(item => {
+        const row = document.createElement("button"); row.className = "library-result"; row.setAttribute("aria-pressed", "false");
+        const title = document.createElement("div"); title.className = "item-name"; title.textContent = item.name;
+        const metadata = document.createElement("div"); metadata.className = "item-measurements"; metadata.textContent = `${item.scope} / ${item.detail}`;
+        row.append(title, metadata); row.addEventListener("click", () => chooseLibraryItem(item, row)); results.append(row);
+      });
+      if (!items.length) {
+        const empty = document.createElement("div"); empty.className = "empty-state";
+        const title = document.createElement("strong"); title.textContent = `No ${searchScope === "All" ? "items" : searchScope.toLowerCase()} match “${search.value.trim()}”.`;
+        const help = document.createElement("div"); help.textContent = searchScope === "Sounds" ? "Looking for a one-shot or loop? Try Samples." : "Try a shorter name, change the scope, or clear the search.";
+        const actions = document.createElement("div"); actions.className = "empty-actions";
+        if (searchScope !== "Samples" && searchScope !== "All") { const samples = document.createElement("button"); samples.className = "key small"; samples.textContent = "Search samples"; samples.addEventListener("click", () => { setScope("Samples"); search.focus(); }); actions.append(samples); }
+        const clear = document.createElement("button"); clear.className = "key small"; clear.textContent = "Clear search"; clear.addEventListener("click", clearSearch); actions.append(clear);
+        empty.append(title, help, actions); results.append(empty);
+      }
+    }
+    function clearSearch() { search.value = ""; updateSearch(); search.focus(); }
+    search.addEventListener("input", updateSearch); $(".search-clear").addEventListener("click", clearSearch);
+    $$("[data-scope]").forEach(button => button.addEventListener("click", () => setScope(button.dataset.scope)));
+    $("#focus-search").addEventListener("click", () => { search.focus(); search.select(); });
+    function showControlHint(event) {
+      const control = event.target.closest("[data-hint], button, input, [tabindex]");
+      if (control) {
+        const hint = control.dataset.hint || control.getAttribute("aria-label") || control.title || control.placeholder || control.textContent.trim();
+        if (hint) $("#status-hint").textContent = hint;
+      }
+    }
+    document.addEventListener("pointerover", showControlHint);
+    document.addEventListener("focusin", showControlHint);
+    $$(".mute-solo .key").forEach(button => button.addEventListener("click", () => { const active = button.getAttribute("aria-pressed") !== "true"; button.setAttribute("aria-pressed", String(active)); button.classList.toggle("active", active); }));
+    function redraw() { drawEq(); drawHistory(); }
+    const observer = new ResizeObserver(() => { updateMixer(); redraw(); });
+    observer.observe($(".eq-plot")); observer.observe($(".analysis-bay")); observer.observe(mixerWindow);
+    let compactWorkspace = workspace.clientWidth < 1250;
+    const workspaceObserver = new ResizeObserver(() => {
+      const compact = workspace.clientWidth < 1250;
+      if (compact !== compactWorkspace && !manuallyPositioned) applyLayout(currentLayout);
+      compactWorkspace = compact;
+      browserResizer.setAttribute("aria-valuenow", String($(".browser").offsetWidth));
+      updateMixer(); redraw();
+    });
+    workspaceObserver.observe(workspace);
+    window.addEventListener("resize", redraw);
+    if (document.fonts) document.fonts.ready.then(redraw);
+    selectTrack("Acid"); syncEq(); updateSearch(); applyLayout("Arrange");
+
+    /* ================= Patch bay graft: cables are real ================= */
+    // song.connections. A cable takes the colour of its source; the jack's nut shape tells the signal.
+    const connections = [
+      { from: "p-lfo1", to: "p-acid-cutoff", detail: "Depth +38%." },
+      { from: "p-kick-env", to: "p-bass-duck", detail: "Depth −100%, release 90 ms." }
+    ];
+    const cableSvg = $("#cables");
+    let cableMode = "focused", cablesDirty = true, armedPort = null, hotCable = null;
+    const portById = id => document.getElementById(id);
+    const portColour = port => `var(--${port.dataset.colour || "etched"})`;
+    const cableName = c => `${portById(c.from).dataset.label} → ${portById(c.to).dataset.label}`;
+    const hasCable = (port) => connections.some(c => c.from === port.id || c.to === port.id);
+    function cableGroup(colour, temp) {
+      const g = svg("g", { class: temp ? "temp" : "cable" }, cableSvg);
+      const sheath = svg("path", { fill: "none", stroke: "#15191c", "stroke-width": 6.5, "stroke-linecap": "round" }, g);
+      const core = svg("path", { fill: "none", "stroke-width": 4, "stroke-linecap": "round" }, g); core.style.stroke = colour;
+      // One light, upper left: the sheen sits on the cable's upper-left side.
+      const sheen = svg("path", { fill: "none", stroke: "rgb(232 236 235 / 38%)", "stroke-width": 1, "stroke-linecap": "round", transform: "translate(-0.8 -1.2)" }, g);
+      const plugs = [0, 1].map(() => { const p = svg("circle", { r: 6.5, stroke: "#15191c", "stroke-width": 2 }, g); p.style.fill = colour; const s = svg("circle", { r: 2, fill: "rgb(232 236 235 / 55%)" }, g); return [p, s]; });
+      const hit = temp ? null : svg("path", { class: "hit", fill: "none", stroke: "transparent", "stroke-width": 12 }, g);
+      return { g, paths: [sheath, core, sheen, hit].filter(Boolean), plugs };
+    }
+    function portPoint(port) {
+      const win = port.closest(".window"); if (!win || win.hidden) return null;
+      // A minimised window keeps its cables, plugged into its title-bar icon.
+      const target = win.classList.contains("is-minimised") ? $(".titlebar > .icon", win) : port;
+      const box = target.getBoundingClientRect(), ws = workspace.getBoundingClientRect(), wb = win.getBoundingClientRect();
+      if (!box.width && !box.height) return null;
+      const x = clamp(box.left + box.width / 2, wb.left + 6, wb.right - 6), y = clamp(box.top + box.height / 2, wb.top + 6, wb.bottom - 6);
+      return { x: x - ws.left, y: y - ws.top, win };
+    }
+    function cablePath(a, b) {
+      const sag = 30 + Math.hypot(b.x - a.x, b.y - a.y) * .2;
+      return `M${a.x.toFixed(1)},${a.y.toFixed(1)} C${(a.x + (b.x - a.x) * .2).toFixed(1)},${(a.y + sag).toFixed(1)} ${(b.x - (b.x - a.x) * .2).toFixed(1)},${(b.y + sag).toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+    }
+    function placeCable(view, a, b) {
+      const d = cablePath(a, b); view.paths.forEach(path => path.setAttribute("d", d));
+      [a, b].forEach((point, index) => { const [plug, shine] = view.plugs[index]; plug.setAttribute("cx", point.x); plug.setAttribute("cy", point.y); shine.setAttribute("cx", point.x - 1.5); shine.setAttribute("cy", point.y - 1.5); });
+    }
+    function buildCables() {
+      $$("g.cable", cableSvg).forEach(g => g.remove());
+      $$(".port").forEach(port => { port.classList.remove("patched"); port.style.removeProperty("--pc"); });
+      connections.forEach(c => {
+        const source = portById(c.from), colour = portColour(source);
+        c.view = cableGroup(colour, false); c.view.g.dataset.from = c.from; c.view.g.dataset.to = c.to;
+        const title = svg("title", {}, c.view.paths[3]); title.textContent = cableName(c);
+        c.view.paths[3].addEventListener("pointerenter", () => { $("#status-hint").textContent = `${cableName(c)}. ${c.detail} Drag either plug to repatch; right-click a jack to unplug.`; });
+        [c.from, c.to].forEach(id => { const port = portById(id); port.classList.add("patched"); port.style.setProperty("--pc", colour); });
+      });
+      // The browser's project list is the same song.connections, as text.
+      const list = $("#cable-list"); list.replaceChildren(); $("#cable-count").textContent = String(connections.length);
+      connections.forEach(c => {
+        const row = document.createElement("button"); row.className = "cable-line"; row.style.setProperty("--c", portColour(portById(c.from)));
+        row.innerHTML = "<i></i><span></span>"; $("span", row).textContent = cableName(c);
+        row.dataset.hint = `${cableName(c)}. ${c.detail} Hover to trace it across the workspace.`;
+        const trace = on => { hotCable = on ? c : null; cablesDirty = true; };
+        row.addEventListener("pointerenter", () => trace(true)); row.addEventListener("pointerleave", () => trace(false));
+        row.addEventListener("focus", () => trace(true)); row.addEventListener("blur", () => trace(false));
+        list.append(row);
+      });
+      if (!connections.length) { const none = document.createElement("div"); none.className = "cable-line empty"; none.textContent = "No cables. Drag from an Out jack."; list.append(none); }
+      cablesDirty = true;
+    }
+    function drawCables() {
+      cableSvg.classList.toggle("off", cableMode === "off");
+      const focused = $(".window.is-focused");
+      connections.forEach(c => {
+        const a = portPoint(portById(c.from)), b = portPoint(portById(c.to));
+        if (!a || !b) { c.view.g.style.display = "none"; return; }
+        c.view.g.style.display = ""; placeCable(c.view, a, b);
+        const touches = focused && (a.win === focused || b.win === focused);
+        c.view.g.classList.toggle("dim", cableMode === "focused" && !touches);
+        c.view.g.classList.toggle("hot", hotCable === c);
+      });
+    }
+    function setCableMode(mode) {
+      cableMode = mode;
+      $$("[data-cables]").forEach(button => button.setAttribute("aria-checked", String(button.dataset.cables === mode)));
+      $("#status-hint").textContent = mode === "all" ? "Cables: all at full strength." : mode === "focused" ? "Cables: full strength only where they touch the focused window." : "Cables hidden. Hover a cable in the browser to trace it.";
+      cablesDirty = true;
+    }
+    $$("[data-cables]").forEach(button => button.addEventListener("click", () => setCableMode(button.dataset.cables)));
+
+    // Patching: one Out and one In of the same kind. Dragging a patched plug pulls it out.
+    const canConnect = (a, b) => a && b && a !== b && a.dataset.kind === b.dataset.kind && a.dataset.dir !== b.dataset.dir;
+    function connect(a, b) {
+      const [from, to] = a.dataset.dir === "out" ? [a, b] : [b, a];
+      if (connections.some(c => c.from === from.id && c.to === to.id)) { $("#status-hint").textContent = `${from.dataset.label} is already patched to ${to.dataset.label}.`; return; }
+      connections.push({ from: from.id, to: to.id, detail: "Depth +50%." }); buildCables();
+      $("#status-hint").textContent = `Patched ${from.dataset.label} → ${to.dataset.label}. Depth +50%.`;
+    }
+    function unplug(port) {
+      const removed = connections.filter(c => c.from === port.id || c.to === port.id); if (!removed.length) return;
+      removed.forEach(c => connections.splice(connections.indexOf(c), 1)); buildCables();
+      $("#status-hint").textContent = `Unplugged ${removed.map(cableName).join(", ")}.`;
+    }
+    function arm(port) {
+      if (armedPort && armedPort !== port && canConnect(armedPort, port)) { const from = armedPort; disarm(); connect(from, port); return; }
+      if (armedPort === port) { disarm(); $("#status-hint").textContent = "Patching cancelled."; return; }
+      disarm(); armedPort = port; port.classList.add("armed");
+      $("#status-hint").textContent = `${port.dataset.label} picked up. Choose a${port.dataset.dir === "out" ? "n input" : "n output"} with the same nut shape; Escape cancels.`;
+    }
+    function disarm() { if (armedPort) armedPort.classList.remove("armed"); armedPort = null; }
+    $$(".port").forEach(port => {
+      port.addEventListener("click", event => { if (event.detail === 0) arm(port); }); // keyboard: Enter / Space
+      port.addEventListener("keydown", event => { if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); unplug(port); } });
+      port.addEventListener("contextmenu", event => { event.preventDefault(); unplug(port); });
+      port.addEventListener("pointerdown", event => startPortDrag(port, event));
+    });
+    function startPortDrag(port, event) {
+        if (event.button !== 0) return; event.preventDefault(); event.stopPropagation();
+        port.closest(".window") && focusWindow(port.closest(".window"));
+        // Pulling a patched plug: the cable stays in the other jack and follows the pointer.
+        let anchor = port, pulled = null;
+        const existing = [...connections].reverse().find(c => c.from === port.id || c.to === port.id);
+        const startX = event.clientX, startY = event.clientY; let moved = false, temp = null, over = null;
+        port.setPointerCapture(event.pointerId);
+        const move = e => {
+          if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 5) return;
+          if (!moved) {
+            moved = true; disarm();
+            if (existing) { pulled = existing; connections.splice(connections.indexOf(existing), 1); anchor = portById(existing.from === port.id ? existing.to : existing.from); buildCables(); }
+            temp = cableGroup(portColour(anchor.dataset.dir === "out" ? anchor : port.dataset.dir === "out" ? port : anchor), true);
+          }
+          const ws = workspace.getBoundingClientRect(), a = portPoint(anchor);
+          over?.classList.remove("drop-ok");
+          const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".port");
+          over = canConnect(anchor, target) ? target : null; over?.classList.add("drop-ok");
+          const end = over ? portPoint(over) : { x: e.clientX - ws.left, y: e.clientY - ws.top };
+          if (a) placeCable(temp, a, end);
+        };
+        const up = () => {
+          port.removeEventListener("pointermove", move); port.removeEventListener("pointerup", up); port.removeEventListener("pointercancel", up);
+          temp?.g.remove(); over?.classList.remove("drop-ok");
+          if (!moved) { arm(port); return; }
+          if (over) connect(anchor, over);
+          else if (pulled) $("#status-hint").textContent = `Unplugged ${portById(pulled.from).dataset.label} → ${portById(pulled.to).dataset.label}.`;
+          else $("#status-hint").textContent = "Drop the plug on a jack with the same nut shape: hex for modulation, square for notes, round for audio.";
+          cablesDirty = true;
+        };
+        port.addEventListener("pointermove", move); port.addEventListener("pointerup", up); port.addEventListener("pointercancel", up);
+    }
+    // The cable's plug sits on top of its jack: grabbing the plug end pulls that jack's cable.
+    cableSvg.addEventListener("pointerdown", event => {
+      const g = event.target.closest("g.cable"); if (!g) return;
+      const ws = workspace.getBoundingClientRect(), x = event.clientX - ws.left, y = event.clientY - ws.top;
+      const ends = [g.dataset.from, g.dataset.to].map(id => ({ port: portById(id), point: portPoint(portById(id)) })).filter(end => end.point);
+      const nearest = ends.sort((a, b) => Math.hypot(a.point.x - x, a.point.y - y) - Math.hypot(b.point.x - x, b.point.y - y))[0];
+      if (nearest && Math.hypot(nearest.point.x - x, nearest.point.y - y) < 14) startPortDrag(nearest.port, event);
+    });
+    cableSvg.addEventListener("contextmenu", event => {
+      const g = event.target.closest("g.cable"); if (!g) return; event.preventDefault();
+      const c = connections.find(item => item.from === g.dataset.from && item.to === g.dataset.to); if (!c) return;
+      connections.splice(connections.indexOf(c), 1); buildCables(); $("#status-hint").textContent = `Unplugged ${cableName(c)}.`;
+    });
+    // Redraw cables whenever a window moves, resizes, minimises, closes or changes focus.
+    const cableWatch = new MutationObserver(() => { cablesDirty = true; });
+    windows.forEach(win => cableWatch.observe(win, { attributes: true, attributeFilter: ["style", "class", "hidden"] }));
+    cableWatch.observe($(".mixer-body"), { attributes: true, attributeFilter: ["class"] });
+    const cableResize = new ResizeObserver(() => { cablesDirty = true; });
+    [workspace, $("#mixer-strips"), $(".piano-toolbar"), $("#rack-rows")].forEach(element => cableResize.observe(element));
+    buildCables();
+
+    /* ================= Patch bay graft: live transport ================= */
+    const BPS = 145 / 60, LOOP = [64, 112]; // the Drop, bars 17–28, in beats
+    let playing = false, beat = 66, pianoStart = 17, everPlayed = false, lastFrame = performance.now(), slowClock = 0;
+    const playButton = $("#play-button"), positionEl = $("#position");
+    const meterTargets = { "Kick": "kick", "Psy Bass": "bass", "Acid": "acid", "Drums": "drums", "Texture": "texture", "Room": "room", "Delay": "delay", "Master": "master" };
+    const meters = $$(".channel-strip").map(strip => ({ name: strip.dataset.track, peakText: $(".channel-peak", strip), columns: $$(".meter-column", strip).map(column => ({ fill: $(".meter-fill", column), hold: $(".peak-hold", column), v: 0, pk: 0, wait: 0 })) }));
+    const linked = (from, to) => connections.some(c => c.from === from && c.to === to);
+    function levelsAt(b) {
+      const p = ((b % 1) + 1) % 1, s16 = ((b * 4) % 1 + 1) % 1, quarter = Math.floor(p * 4);
+      const kick = .94 * Math.exp(-p * 7);
+      // The bass only ducks while the Kick env cable is actually plugged into its duck jack.
+      const duck = linked("p-kick-env", "p-bass-duck") ? Math.exp(-p * 5) : 0;
+      const bass = quarter > 0 ? .82 * Math.exp(-s16 * 4) * (1 - .7 * duck) + .1 : .12 + .7 * (1 - duck) * Math.exp(-s16 * 4);
+      const lfo = linked("p-lfo1", "p-acid-cutoff") ? .16 * Math.sin(b * Math.PI) : 0;
+      const acid = .52 + lfo + .06 * Math.sin(b * 11);
+      const drums = quarter === 2 ? .7 * Math.exp(-s16 * 7) + .25 : .3 + .2 * Math.exp(-s16 * 9);
+      const texture = .38 + .04 * Math.sin(b * 3), room = .3 + .15 * acid, delay = .28 + .18 * Math.abs(Math.sin(b * Math.PI * .75)) * acid;
+      return { kick, bass, acid, drums, texture, room, delay, master: Math.min(.95, .62 + .3 * kick + .12 * bass), duck };
+    }
+    function paintPosition() {
+      const bar = Math.floor(beat / 4) + 1, beatInBar = Math.floor(beat % 4) + 1, sixteenth = Math.floor((beat * 4) % 4) + 1;
+      positionEl.textContent = `${String(bar).padStart(3, "0")}:${beatInBar}:${String(sixteenth).padStart(2, "0")}`;
+      positionEl.setAttribute("aria-label", `Position, bar ${bar} beat ${beatInBar} tick ${sixteenth}`);
+      $(".arrangement-playhead").style.left = `calc(146px + (100% - 146px) * ${beat / 128})`;
+      const local = (beat - (pianoStart - 1) * 4) / 16, head = $(".piano-local-head");
+      head.hidden = local < 0 || local >= 1; head.style.left = local * 100 + "%";
+      const step = Math.floor(beat * 4) % 16;
+      $$(".step-bank").forEach(bank => [...bank.children].forEach((key, index) => key.classList.toggle("now", playing && index === step)));
+    }
+    function paintMeters(dt) {
+      const levels = levelsAt(beat);
+      meters.forEach(meter => {
+        const target = playing ? levels[meterTargets[meter.name]] : 0;
+        meter.columns.forEach((column, side) => {
+          const goal = target * (side ? .96 : 1);
+          column.v = goal > column.v ? goal : Math.max(goal, column.v - dt * 1.6);
+          if (column.v >= column.pk) { column.pk = column.v; column.wait = 1.2; } else if ((column.wait -= dt) < 0) column.pk = Math.max(column.v, column.pk - dt * .5);
+          column.fill.style.setProperty("--level", (column.v * 100).toFixed(1) + "%");
+          column.hold.style.setProperty("--peak", Math.min(97, column.pk * 100).toFixed(1) + "%");
+        });
+        const peak = meter.columns[0].pk;
+        meter.peakText.textContent = peak < .02 ? "−∞" : fmt(-(100 - peak * 100) / 3);
+      });
+      const duckValue = $("#duck-v"); if (duckValue) { const amount = playing ? Math.round(levels.duck * 18) : 0; duckValue.textContent = amount ? "−" + amount : "0"; }
+    }
+    function setPlaying(value) {
+      playing = value; if (value) everPlayed = true;
+      playButton.setAttribute("aria-pressed", String(value)); playButton.setAttribute("aria-label", value ? "Pause" : "Play");
+      playButton.innerHTML = value ? '<svg class="icon" viewBox="0 0 16 16"><path d="M5 3.5v9M11 3.5v9" stroke-width="2.4"/></svg>' : icon("play");
+      paintPosition();
+    }
+    playButton.addEventListener("click", () => setPlaying(!playing));
+    $("#stop-button").addEventListener("click", () => { setPlaying(false); beat = LOOP[0]; paintPosition(); });
+    document.addEventListener("keydown", event => {
+      if (event.target.closest("input, select, textarea")) return;
+      if (event.key === "Escape" && armedPort) { disarm(); $("#status-hint").textContent = "Patching cancelled."; }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if ((event.key === "c" || event.key === "C")) { const order = ["all", "focused", "off"]; setCableMode(order[(order.indexOf(cableMode) + 1) % 3]); }
+      if (event.key === " " && !event.target.closest("button, [role='button'], canvas")) { event.preventDefault(); setPlaying(!playing); }
+    });
+    function frame(now) {
+      const dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now;
+      if (playing) {
+        beat += dt * BPS; if (beat >= LOOP[1]) beat = LOOP[0] + (beat - LOOP[1]);
+        clockAges += dt * 6.5; slowClock += dt;
+        paintPosition();
+        if (slowClock >= .1) { slowClock = 0; redraw(); } // the history only moves when audio arrives
+      }
+      if (everPlayed) paintMeters(dt);
+      if (cablesDirty) { cablesDirty = false; drawCables(); }
+      requestAnimationFrame(frame);
+    }
+    paintPosition(); requestAnimationFrame(frame);
+  </script>
+  <script type="module">
+    // Patch bay graft: the master history as one lit aluminium mesh. Same light as the knobs (upper left),
+    // still unless dragged, amber only on the newest slice. Rendered on demand, never on its own.
+    const bridge = window.hybridSurface;
+    const canvas = document.getElementById("surface-canvas");
+    try {
+      const THREE = await import("three");
+      const probe = document.createElement("canvas");
+      if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("no WebGL");
+      const { F, T } = bridge;
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, 1, .1, 50);
+      camera.position.set(0, 2.05, 3.25); camera.lookAt(0, .12, .15);
+      const geometry = new THREE.PlaneGeometry(2.6, 2.0, F - 1, T - 1); geometry.rotateX(-Math.PI / 2);
+      const material = new THREE.MeshStandardMaterial({ color: 0xa9b1b4, roughness: .62, metalness: .18, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geometry, material);
+      const lineGeometry = new THREE.BufferGeometry(), linePoints = new Float32Array(F * 3);
+      lineGeometry.setAttribute("position", new THREE.BufferAttribute(linePoints, 3));
+      const newest = new THREE.Line(lineGeometry, new THREE.LineBasicMaterial({ color: 0xe9bd67 }));
+      const group = new THREE.Group(); group.add(mesh, newest); group.rotation.y = -.32; scene.add(group);
+      const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(-2.2, 3.2, 1.6); scene.add(sun);
+      scene.add(new THREE.HemisphereLight(0xe8eceb, 0x22272b, .7));
+      const position = geometry.attributes.position;
+      let last = null;
+      function resize() {
+        const box = canvas.getBoundingClientRect(); if (!box.width || !box.height) return false;
+        renderer.setSize(box.width, box.height, false); camera.aspect = box.width / box.height; camera.updateProjectionMatrix(); return true;
+      }
+      function update(heights) {
+        last = heights; if (canvas.hidden || !resize()) return;
+        for (let row = 0; row < T; row++) for (let b = 0; b < F; b++) position.setY(row * F + b, heights[row * F + b] * .62);
+        position.needsUpdate = true; geometry.computeVertexNormals();
+        for (let b = 0; b < F; b++) { const i = (T - 1) * F + b; linePoints[b * 3] = position.getX(i); linePoints[b * 3 + 1] = position.getY(i) + .006; linePoints[b * 3 + 2] = position.getZ(i); }
+        lineGeometry.attributes.position.needsUpdate = true;
+        renderer.render(scene, camera);
+        // Frequency labels follow the front (newest) edge of the mesh, wherever it is turned.
+        const box = canvas.getBoundingClientRect();
+        axisLabels.forEach(([label, bin]) => {
+          const point = new THREE.Vector3(-1.3 + 2.6 * bin, 0, 1.0); group.localToWorld(point); point.project(camera);
+          label.style.left = Math.min(box.width - 18, Math.max(20, (point.x + 1) / 2 * box.width)) + "px";
+          label.style.top = Math.min(box.height - 17, Math.max(4, (1 - point.y) / 2 * box.height + 8)) + "px";
+        });
+      }
+      // 40 Hz, 630 Hz and 16 kHz on the history's log axis (40 Hz to 16 kHz).
+      const axisLabels = [...document.querySelectorAll(".surface-axis")].map((label, index) => {
+        label.style.right = "auto"; label.style.bottom = "auto"; label.style.transform = "translateX(-50%)";
+        return [label, [0, Math.log(630 / 40) / Math.log(400), 1][index]];
+      });
+      const rerender = () => update(last || bridge.heights());
+      let drag = null;
+      canvas.addEventListener("pointerdown", event => { drag = { x: event.clientX, y: event.clientY, ry: group.rotation.y, rx: group.rotation.x }; canvas.setPointerCapture(event.pointerId); });
+      canvas.addEventListener("pointermove", event => {
+        if (!drag) return;
+        group.rotation.y = Math.max(-1.2, Math.min(1.2, drag.ry + (event.clientX - drag.x) * .008));
+        group.rotation.x = Math.max(-.3, Math.min(.5, drag.rx + (event.clientY - drag.y) * .004)); rerender();
+      });
+      const end = () => { drag = null; };
+      canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+      canvas.addEventListener("keydown", event => {
+        const turns = { ArrowLeft: [0, -.08], ArrowRight: [0, .08], ArrowUp: [-.05, 0], ArrowDown: [.05, 0] }[event.key]; if (!turns) return;
+        event.preventDefault();
+        group.rotation.x = Math.max(-.3, Math.min(.5, group.rotation.x + turns[0])); group.rotation.y = Math.max(-1.2, Math.min(1.2, group.rotation.y + turns[1])); rerender();
+      });
+      new ResizeObserver(() => { if (bridge.isActive()) rerender(); }).observe(canvas.parentElement);
+      canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); bridge.failed("the WebGL context was lost"); });
+      bridge.ready({ update });
+    } catch (error) {
+      bridge.failed(String(error?.message || error).includes("WebGL") ? "no WebGL" : "three.js did not load");
+    }
+  </script>
+</body>
+</html>

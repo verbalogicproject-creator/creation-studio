@@ -2,7 +2,14 @@
 
 *Written 2026-10-11 by the Opus coordinator on the PC, `master` at `60450f0` + this file. It joins two inputs: Astra's review (`docs/reviews/full-report-astra.md`, GPT-6 Astra via `codex exec`, xhigh, read-only, 838 lines; items cited as **A#n** = its section 7 rank) and the docs inventory (`docs/reviews/docs-inventory.md`, 141 items checked against the code; cited as **INV-nnn**). Every item below names its sources, so nothing is dropped. Where the two disagree, or a claim mattered, the coordinator checked the code itself (marked **verified**).*
 
-**Status: a proposal. Nothing in Phases 0–6 has started. The user approves the order and answers the decisions in §3 first.**
+**Status (updated 2026-10-11, evening):**
+- **Phase 0 is done** and merged: D1–D5, LABS §64 latency, the docs refresh and EmptyView. The gates were 140 files and 2,513 tests passing.
+- **Leftovers:**
+  - `packages/core/src/export.ts` still writes SynthID into export sidecars;
+  - re-render `b21-xy-sweep.wav` and `proeq-daw-sweep.wav` for the user;
+  - update `~/pw/synth-mixer.mjs` and `studio-loop.mjs`.
+- **The design bake-off is done.** The user chose the Sol × patch-bay hybrid. **Phase 2 builds `docs/design/workspace-spec.md`.**
+- **Next:** Phase 1 (P1.1 journal, P1.2 render jobs, P1.3 versions, **P1.4 `.csp`/`.cspz`**), and Phase 2 from the spec's build order, in parallel where files allow. Workers use one local clone each (`docs/workers/clones.md`).
 
 ---
 
@@ -93,7 +100,7 @@ Principle (Astra §7, inventory "critical path"): **finish one full piece in the
 | P1.3 Versions list and restore in the page | INV-060 | Server routes exist |
 | P1.4 **Project files: `.csp` and `.cspz`** (the user's request, 2026-10-11; like FL's `.flp` and zipped loop package). **`.csp`** is pretty-printed JSON: a header (`format: "creation-studio-project"`, `formatVersion`, app version, saved time), the song (its own `schemaVersion`), the user Sounds and kits it uses (inlined so it opens elsewhere), an optional `workspace` (window layout, filled after Phase 2), and a **media manifest** (library id, sha256, title, duration, licence, provenance source) for every asset the song uses. No undo history. **`.cspz`** ("Collect and save") is a zip of the `.csp` plus the media files, read back by importing the media into the library and remapping ids. **Open:** zod and `validate.ts`, schema migration, open as a new song or replace; missing media is relinked by sha256 from the library, otherwise listed in a "Missing media" panel, never silent. **Surfaces:** server routes (download a `.csp` or `.cspz`; POST to import), CLI `studio song save <id> <file>` / `studio song open <file>`, an MCP tool, a Save and Open key on today's transport; the File menu and drag-and-drop onto the window come with the redesign (P2.2). Free: no spend anywhere | User, 2026-10-11; overlaps P5.8 (P5.8 keeps duplicate, relink UI, the FL package) | **The coordinator writes the format schema first** (`packages/synth/src/schema/project.ts`, its version and migration rules); a worker builds the routes, CLI, zip and tests in its own clone. Zip library: permissive, works in Node and the browser (e.g. `fflate`, MIT; confirm with the licence audit) |
 
-### Phase 2: the desktop workspace (L; needs a short design pass first, see Q1/Q2)
+### Phase 2: the desktop workspace (L; design chosen 2026-10-11: build `docs/design/workspace-spec.md`)
 
 | Item | Sources |
 |---|---|

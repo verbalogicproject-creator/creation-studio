@@ -28,7 +28,11 @@ The long-range plan is `docs/reviews/implementation-plan-2026-10-11.md` (superse
 
 See `docs/reviews/implementation-plan-2026-10-11.md` §4 and §8 for the full plan.
 1. **Completed 2026-10-11:** PC migration (Step 0), Export route and sheet (`POST /api/songs/:id/export`, `df471ea`), Pro Filter Stage A Clean+Ladder (`23d7fa8`; user listened to `~/Downloads/profilter-sweep.wav` and approved Stage A). 2,452 tests pass (130 test files, 25 skipped).
-2. **Phase 0 in progress (three headless workers, one worktree each):** GPT-6.1 Sol on D4/D1/D2 and the page half of D3 (`../cs-sol`); a second Sol on D3/D5 (`../cs-grok`, moved from Grok after headless permission failures); Gemini 3.8 Flash via agy on P0.7 docs and the EmptyView text (merged); the coordinator did P0.6 (direction A, LABS §64). Next: the design bake-off (`docs/design/bakeoff/brief.md`).
+2. **Phase 0 done, bake-off done (2026-10-11):**
+   - **Phase 0:** D1–D5 merged; latency is in LABS §64.
+   - **Bake-off:** four designs (Sol, Grok, Gemini, Claude). The user chose the **Sol × patch-bay hybrid**, so Phase 2 builds `docs/design/workspace-spec.md`; the reference mockup is `docs/design/bakeoff/hybrid/index.html`.
+   - **Next:** Phase 1 including `.csp`/`.cspz` (P1.4), then Phase 2 per the spec's build order.
+   - **Workers:** one local clone each (`docs/workers/clones.md`). Codex cannot commit, so the coordinator commits for it.
 3. **Decisions answered by the user:**
    - Q1: Beside FL Studio.
    - Q2: Phone later, as a light version.
