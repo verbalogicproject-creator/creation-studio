@@ -32,8 +32,17 @@ Fonts today: Archivo Variable (UI) and Permanent Marker (tape). You may keep, re
   - gradient washes;
   - tracked-out ALL-CAPS eyebrow labels above everything (today's UI does this: fix it);
   - meta strings joined with middle dots;
-  - a monospace face for small labels;
-  - `→` appended to buttons.
+  - a monospace face for small labels (use tabular figures of the UI face for numbers instead);
+  - `→` appended to buttons;
+  - labels built as "WORD — fragment";
+  - a tinted near-black (`#0B0B0B`, `#111`) standing in for a designed dark;
+  - one border-radius and one shadow on everything regardless of hierarchy;
+  - a broadsheet look of hairline rules and zero radius used as decoration.
+- **What the eye meets first is the music, not the chrome.** The most characteristic things in this world are clips on a timeline, waveforms, notes, meters moving and a playhead. Give them the colour, contrast and detail; the frames around them recede.
+- **Typography:** one family, or two clearly distinct ones, chosen for this product, not a default (not Inter, Roboto, SF/system UI, or Archivo used plainly). Set a real scale (for example 11/12/13/15/18 px at 1080p) with deliberate weights. Labels are in sentence case. Numbers (positions, BPM, dB, Hz) use tabular figures so they don't jitter.
+- **Structure is information.** Borders, dividers, numbering and labels must each say something. Bar numbers are a real sequence; "01 / 02 / 03" on panels is not.
+- **Words:** plain verbs, sentence case, the user's vocabulary ("Save", "Export stems", "Add to playlist"), and an action keeps its name through the flow. Show one empty state (a browser search with no results: say what to try) and one error (a missing sample in the playlist: say what happened and how to fix it).
+- **Motion:** only what answers an action (a window opening, a snap highlight) or carries information (the playhead, meters, the 3D view). No entrance animations, no hover transitions on every element.
 - **Professional DAW density.** Small but legible type (body ≥ 12 px at 1080p), 1 px precision on grids and meters, nothing sized for a thumb. Every control looks clickable and draggable without hover.
 - **Colour has jobs.** Track identity, selection, play/record state, clip and warning. Keep the chrome neutral so that the colours of the clips and meters carry the information.
 - **Accessible:** visible keyboard focus, contrast ≥ 4.5:1 for text, and `prefers-reduced-motion` respected.
@@ -106,10 +115,16 @@ Fonts today: Archivo Variable (UI) and Permanent Marker (tape). You may keep, re
    - **How it maps to React components:** windows, panels, controls, tokens as CSS variables.
 
 Process (from the frontend-design guide):
-1. Write the token system and layout concept first.
-2. Review them against this brief, and revise anything that reads as a default you would produce for any similar page.
-3. Then build.
-4. Before finishing, look at your work critically and remove one accessory.
+1. Write the token system and layout concept first, in `DESIGN.md`.
+2. Review them against this brief. Ask: "Would I produce this for any dark DAW or dashboard?" Revise every part that would be the same. **Record the revision in `DESIGN.md`** as "First plan → changed to → because", at least three entries.
+3. Then build. Watch CSS specificity: no type selectors fighting class selectors over padding and margin.
+4. Before finishing, look at your work critically and remove one accessory. Name it in the report.
+5. The floor, without announcing it: visible keyboard focus, `prefers-reduced-motion`, text contrast ≥ 4.5:1, and nothing broken at 1280×800 (it may scroll).
+
+**Your starting lens** (each designer has a different one, so the three proposals diverge; interpret it freely and never copy a brand):
+- **sol:** precision instrument. Machined surfaces, exact light, the calm of measuring equipment.
+- **grok:** the studio room. The console and furniture of a real recording studio at night: materials, warmth, depth.
+- **gemini:** the field recorder and tape. Worn, tactile hardware that has been used for years: legible, honest, a little rough.
 
 ## 8. Rules
 
@@ -117,3 +132,14 @@ Process (from the frontend-design guide):
 - No external images. Draw waveforms, meters and curves with SVG or canvas.
 - Commit your two files with your Co-Authored-By trailer; never push.
 - End with a short report: the files, the one bold idea, and what you would change with more time.
+
+## 9. How the three are judged (the coordinator's rubric, shared so you know)
+
+1. **Subject fit:** could this only be a psytrance studio beside FL Studio, or could it be any dark app?
+2. **Hierarchy:** the music first, chrome second; the focused window is unmistakable; the mixer is readable at a glance.
+3. **Density and precision** for long mouse sessions at 1080p and 1440p.
+4. **Depth:** one consistent light; elevation means something; the 3D view earns its place and has a flat fallback.
+5. **Type and words:** a deliberate scale, tabular numbers, sentence case, plain verbs, a useful empty state and error.
+6. **Tells avoided** (§3), and the honesty of the "First plan → changed to" record.
+7. **Buildability:** tokens map cleanly to CSS variables and React components; nothing needs a heavy library.
+8. **The one bold idea:** is there one, and is everything around it quiet?
