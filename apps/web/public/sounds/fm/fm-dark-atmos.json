@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-dark-atmos",
+  "name": "Dark atmosphere",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_wave": 1,
+    "m1_wave": 3,
+    "m2_wave": 2,
+    "c_ratio": 1,
+    "m1_ratio": 3,
+    "m2_ratio": 1,
+    "m2_fine": -9,
+    "m1_index": 2.5,
+    "m2_to_m1": 2,
+    "feedback": 0.5,
+    "m1_a": 2,
+    "m1_d": 3,
+    "m1_s": 0.6,
+    "m2_a": 2,
+    "m2_d": 3,
+    "m2_s": 0.5,
+    "attack": 2,
+    "decay": 2,
+    "sustain": 0.9,
+    "release": 2.5,
+    "unison": 1,
+    "detune": 18,
+    "width": 1,
+    "tone": 2200,
+    "lfo_shape": 0,
+    "lfo_target": 2,
+    "lfo_rate": 0.08,
+    "lfo_amount": 0.5,
+    "level": -3.8
+  },
+  "tags": [
+    "atmos",
+    "pad",
+    "dark",
+    "half-sine"
+  ],
+  "description": "A dark atmosphere from half-sine, pulse-sine and abs-sine operators, with the tone cutoff swept slowly.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

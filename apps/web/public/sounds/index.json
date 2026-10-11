@@ -271,6 +271,262 @@
       "file": "litesynth/lite-soft-pad.json"
     },
     {
+      "id": "lite-bright-lead",
+      "name": "Bright lead",
+      "module": "litesynth",
+      "tags": [
+        "lead",
+        "saw",
+        "glide"
+      ],
+      "description": "A bright saw lead through an open low-pass; glide carries slid notes.",
+      "file": "litesynth/lite-bright-lead.json"
+    },
+    {
+      "id": "lite-hollow-lead",
+      "name": "Hollow lead",
+      "module": "litesynth",
+      "tags": [
+        "lead",
+        "square",
+        "hollow"
+      ],
+      "description": "A hollow square lead, two pulses a few cents apart over a little sine sub.",
+      "file": "litesynth/lite-hollow-lead.json"
+    },
+    {
+      "id": "lite-super-lead",
+      "name": "Super lead",
+      "module": "litesynth",
+      "tags": [
+        "lead",
+        "saw",
+        "wide",
+        "detuned"
+      ],
+      "description": "Two saws detuned wide and spread across the stereo field: a big open lead.",
+      "file": "litesynth/lite-super-lead.json"
+    },
+    {
+      "id": "lite-psy-pluck",
+      "name": "Psy pluck",
+      "module": "litesynth",
+      "tags": [
+        "psy",
+        "pluck",
+        "tempo-locked"
+      ],
+      "description": "A short saw and pulse pluck that is gone inside one 1/16: for running 1/16 lines.",
+      "file": "litesynth/lite-psy-pluck.json"
+    },
+    {
+      "id": "lite-reso-pluck",
+      "name": "Resonant pluck",
+      "module": "litesynth",
+      "tags": [
+        "pluck",
+        "resonant",
+        "tempo-locked"
+      ],
+      "description": "A saw pluck with a high resonance that sweeps down fast: a squelchy short note.",
+      "file": "litesynth/lite-reso-pluck.json"
+    },
+    {
+      "id": "lite-round-pluck",
+      "name": "Round pluck",
+      "module": "litesynth",
+      "tags": [
+        "pluck",
+        "soft",
+        "tempo-locked"
+      ],
+      "description": "A soft round pluck from a triangle and a sine; a gentle blip with no edge.",
+      "file": "litesynth/lite-round-pluck.json"
+    },
+    {
+      "id": "lite-warm-pad",
+      "name": "Warm pad",
+      "module": "litesynth",
+      "tags": [
+        "pad",
+        "warm",
+        "slow"
+      ],
+      "description": "A slow warm pad: two detuned saws through a low-pass, a long attack and release.",
+      "file": "litesynth/lite-warm-pad.json"
+    },
+    {
+      "id": "lite-dark-pad",
+      "name": "Dark pad",
+      "module": "litesynth",
+      "tags": [
+        "pad",
+        "dark",
+        "filtered"
+      ],
+      "description": "A dark pad: a saw and a triangle an octave down behind a closed low-pass.",
+      "file": "litesynth/lite-dark-pad.json"
+    },
+    {
+      "id": "lite-evolving-pad",
+      "name": "Evolving pad",
+      "module": "litesynth",
+      "tags": [
+        "pad",
+        "evolving",
+        "lfo"
+      ],
+      "description": "A pad whose cutoff is swept by a slow LFO, so the colour keeps moving.",
+      "file": "litesynth/lite-evolving-pad.json"
+    },
+    {
+      "id": "lite-bell-key",
+      "name": "Bell key",
+      "module": "litesynth",
+      "tags": [
+        "keys",
+        "bell",
+        "bright"
+      ],
+      "description": "A bell-ish key: two sines a double octave apart with a slight detune, ringing out.",
+      "file": "litesynth/lite-bell-key.json"
+    },
+    {
+      "id": "lite-organ-key",
+      "name": "Organ key",
+      "module": "litesynth",
+      "tags": [
+        "keys",
+        "organ",
+        "sustained"
+      ],
+      "description": "An organ-ish key: sine, a triangle an octave up and a sub, held at full level.",
+      "file": "litesynth/lite-organ-key.json"
+    },
+    {
+      "id": "lite-tight-arp",
+      "name": "Tight arp",
+      "module": "litesynth",
+      "tags": [
+        "psy",
+        "arp",
+        "tempo-locked"
+      ],
+      "description": "A tight arp note, shorter than a 1/16 at 145 BPM, with a quick filter snap.",
+      "file": "litesynth/lite-tight-arp.json"
+    },
+    {
+      "id": "fm-glass-pluck",
+      "name": "Glass pluck",
+      "module": "fm",
+      "tags": [
+        "pluck",
+        "psy",
+        "glass"
+      ],
+      "description": "A glassy pluck: M1 opens bright and closes inside a 1/16, for running 1/16 patterns.",
+      "file": "fm/fm-glass-pluck.json"
+    },
+    {
+      "id": "fm-laser-blip",
+      "name": "Laser blip",
+      "module": "fm",
+      "tags": [
+        "blip",
+        "percussive",
+        "pitch envelope"
+      ],
+      "description": "A percussive blip: the pitch falls two octaves in 60 ms from a bright start.",
+      "file": "fm/fm-laser-blip.json"
+    },
+    {
+      "id": "fm-metal-lead",
+      "name": "Metal lead",
+      "module": "fm",
+      "tags": [
+        "lead",
+        "metallic",
+        "stack",
+        "feedback"
+      ],
+      "description": "A metallic lead: M2 into M1 into C, with M2 feedback and a little vibrato.",
+      "file": "fm/fm-metal-lead.json"
+    },
+    {
+      "id": "fm-wide-lead",
+      "name": "Wide lead",
+      "module": "fm",
+      "tags": [
+        "lead",
+        "wide",
+        "mono",
+        "glide",
+        "unison"
+      ],
+      "description": "A wide mono lead: unison copies panned apart; slid notes glide.",
+      "file": "fm/fm-wide-lead.json"
+    },
+    {
+      "id": "fm-bell",
+      "name": "FM bell",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "keys",
+        "bright"
+      ],
+      "description": "A bell: M1 on a 3:1 ratio and a slightly out-of-tune M2 ring out and fade together.",
+      "file": "fm/fm-bell.json"
+    },
+    {
+      "id": "fm-epiano",
+      "name": "Electric piano",
+      "module": "fm",
+      "tags": [
+        "keys",
+        "piano",
+        "tine"
+      ],
+      "description": "An electric piano: a soft body with a short bright tine on every key, brighter when played harder.",
+      "file": "fm/fm-epiano.json"
+    },
+    {
+      "id": "fm-soft-pad",
+      "name": "Soft pad",
+      "module": "fm",
+      "tags": [
+        "pad",
+        "soft",
+        "evolving"
+      ],
+      "description": "A soft evolving pad: slow modulator envelopes and a slow LFO on the M1 index.",
+      "file": "fm/fm-soft-pad.json"
+    },
+    {
+      "id": "fm-dark-atmos",
+      "name": "Dark atmosphere",
+      "module": "fm",
+      "tags": [
+        "atmos",
+        "pad",
+        "dark",
+        "half-sine"
+      ],
+      "description": "A dark atmosphere from half-sine, pulse-sine and abs-sine operators, with the tone cutoff swept slowly.",
+      "file": "fm/fm-dark-atmos.json"
+    },
+    {
+      "id": "fm-test",
+      "name": "test",
+      "module": "fm",
+      "tags": [
+        "test",
+        "growl"
+      ],
+      "description": "A growly mid test sound for the future Wob; not a bass.",
+      "file": "fm/fm-test.json"
+    },
+    {
       "id": "drums-psy-starter",
       "name": "Psy starter",
       "module": "drumkit",

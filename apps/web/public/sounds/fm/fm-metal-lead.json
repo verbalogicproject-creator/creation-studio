@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-metal-lead",
+  "name": "Metal lead",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 2,
+    "m2_ratio": 3,
+    "m1_index": 4,
+    "m2_to_m1": 3,
+    "feedback": 0.35,
+    "m1_a": 0.005,
+    "m1_d": 0.4,
+    "m1_s": 0.7,
+    "m2_a": 0.005,
+    "m2_d": 0.4,
+    "m2_s": 0.6,
+    "attack": 0.005,
+    "decay": 0.3,
+    "sustain": 0.8,
+    "release": 0.2,
+    "keyscale": 0.5,
+    "lfo_shape": 0,
+    "lfo_target": 0,
+    "lfo_rate": 5.5,
+    "lfo_amount": 0.12,
+    "level": -7.9
+  },
+  "tags": [
+    "lead",
+    "metallic",
+    "stack",
+    "feedback"
+  ],
+  "description": "A metallic lead: M2 into M1 into C, with M2 feedback and a little vibrato.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-wide-lead",
+  "name": "Wide lead",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m2_ratio": 2,
+    "m1_index": 2.2,
+    "m2_to_c": 0.5,
+    "feedback": 0.15,
+    "m1_a": 0.005,
+    "m1_d": 0.5,
+    "m1_s": 0.6,
+    "attack": 0.008,
+    "decay": 0.3,
+    "sustain": 0.85,
+    "release": 0.25,
+    "mono": 1,
+    "glide": 0.08,
+    "unison": 1,
+    "detune": 14,
+    "width": 0.8,
+    "level": -7.9
+  },
+  "tags": [
+    "lead",
+    "wide",
+    "mono",
+    "glide",
+    "unison"
+  ],
+  "description": "A wide mono lead: unison copies panned apart; slid notes glide.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

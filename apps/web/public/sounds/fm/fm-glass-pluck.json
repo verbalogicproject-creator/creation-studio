@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "fm-glass-pluck",
+  "name": "Glass pluck",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 4,
+    "m1_index": 3.5,
+    "m1_a": 0.001,
+    "m1_d": 0.12,
+    "m1_s": 0.05,
+    "m1_r": 0.1,
+    "attack": 0.001,
+    "decay": 0.22,
+    "sustain": 0,
+    "release": 0.1,
+    "keyscale": 0.3,
+    "tone": 14000,
+    "level": -8
+  },
+  "tags": [
+    "pluck",
+    "psy",
+    "glass"
+  ],
+  "description": "A glassy pluck: M1 opens bright and closes inside a 1/16, for running 1/16 patterns.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}

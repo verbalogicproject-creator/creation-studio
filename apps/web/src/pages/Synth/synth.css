@@ -800,3 +800,24 @@
   .cs-roll__back { display: inline-flex; }
   .cs-roll__stage { height: clamp(170px, calc(100dvh - 150px), 420px); }
 }
+
+/* FM synth: the Flow plate (parts/FmFlow.tsx) */
+.cs-fm { display: grid; gap: 6px; }
+.cs-fm__map { display: block; width: 100%; height: auto; max-height: 120px; color: var(--cs-amber); }
+.cs-fm__map path { stroke: currentColor; }
+.cs-fm__map .cs-fm__off { stroke: var(--cs-alu-dim); color: var(--cs-alu-dim); }
+.cs-fm__node { fill: var(--cs-well); stroke: var(--cs-alu-dim); stroke-width: 1.5; }
+.cs-fm__label { fill: var(--cs-text); font-size: 13px; font-weight: 800; font-stretch: 85%; }
+.cs-fm__card { padding: 8px 8px 10px; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-plate); }
+.cs-fm__cardhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cs-fm__role { color: var(--cs-text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-stretch: 85%; }
+.cs-fm__ops { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: 10px 6px; }
+.cs-fm__link { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 8px; padding: 2px 4px; }
+.cs-fm__arrow { color: var(--cs-amber); font-size: 22px; font-weight: 800; line-height: 1; }
+.cs-fm__linklabel { color: var(--cs-text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-stretch: 85%; }
+.cs-fm__knobs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-around; gap: 8px 6px; }
+.cs-fm__knobs .cs-knob { flex: 1 1 0; min-width: 72px; }
+
+/* One envelope editor with a tab key per envelope (FM synth) */
+.cs-envtabs { display: grid; gap: 8px; }
+.cs-envtabs .cs-seg { justify-self: start; }

@@ -26,6 +26,10 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: the one-pole glide coefficients exp(-1/(tau*SR)) (the 10 ms parameter glide, and the slide time), recomputed once per block",
     _powf: "control rate only: 10^(dB/20) for the level, once per block. The squares in the Pade tan, the pulse, the sub sine and the drive use sq(x), which does not call powf",
   },
+  fm: {
+    _expf: "control rate: the glide and slide coefficients exp(-1/(tau*SR)), the pitch-envelope and ADSR timing, once per block. The per-sample exponentials (pitch envelope, LFO depth, tone filter) use fmexp in fm.lib, a series, not expf",
+    _powf: "control rate only: 10^(dB/20) for the level, 2^(cents/1200) for the operators' fine tuning and the unison detune, once per block. The squares use sq(x), which does not call powf",
+  },
   litesynth: {
     _expf: "control rate: the glide and slide coefficients exp(-1/(tau*SR)), the S&H smoother, and the key-tracking factor exp(key_track * ln(note/C4)), recomputed once per block",
     _logf: "control rate: ln(note / C4) for key tracking and ln(note / A4) for the pan spread, from the note's frequency slider, once per block",

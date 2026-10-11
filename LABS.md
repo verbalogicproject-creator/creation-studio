@@ -569,7 +569,23 @@ Final browser check proves atomic pad/cables undo/redo, live XY sound and three 
 
 `daw-audition.ts` exports the starter groove through the real engine with a master LP sweep over a painted block: 10.431 seconds, 24-bit 48 kHz WAV, no export warnings. Copied to `/storage/emulated/0/Download/proeq-daw-sweep.wav` and opened with `termux-open`; audible user confirmation remains. New `check-daw.mjs` runs focused checks/build/audit sequentially, `--full` adds the full suite, and `check-daw-browser.mjs` saves ignored viewport/audio/performance evidence using disposable data. Heavy jobs remain serialized. No schemas, B21 handover, native kernel or insert taps changed.
 
-## NN. B21: page bases and engine-owned cables (2026-10-09)
+## 60. Lite Synth factory Sounds: levels are a per-Sound number
+
+The Lite Synth has twelve more factory Sounds (3 leads, 3 plucks, 3 pads, 3 keys/arps; `apps/web/scripts/make-sounds.mjs`). One note of each, alone, at a 0 dB fader and with the limiter bypassed, peaks at −8.0 dBFS (`apps/web/scripts/lite-level.ts level`). The `level` that gets there varies a lot with the patch: from −8.7 (organ, sine and triangle at full sustain) to −1.8 dB (the dark pad, closed at 500 Hz, which peaks at −16 dBFS at level −10). Plucks and the arp, whose tempo-locked envelope has sustain 0 and decays inside a 1/16, need −3 to −5.5 dB. So a new Sound cannot borrow another's `level`: measure it. The older Psy stab (−13.5 dBFS) and Soft pad (−10.9) were left as they are; they are about 3 to 5.5 dB quiet by the same rule. Measured on a phrase, not a single note, chords and fast lines can peak higher. `lite-level.ts demo` renders a 4-bar 145 BPM phrase per Sound into one WAV.
+
+## 61. The FM synth: three operators, four depth knobs, and what the build needed
+
+`fm` (`packages/synth-dsp/dsp/fm.dsp`, voice in `fm.lib`): six voices, operators C, M1, M2 with the OPL waves (sine, half, abs, pulse-sine, all from one parabola sine), routing by `m1_index`, `m2_to_m1`, `m2_to_c` and M2 `feedback`, an ADSR for the amp and one for each modulator's depth, a pitch envelope, unison, key scale, velocity to index, a one-pole tone and one LFO (pitch, M1 index or tone). Measured 1.80 % of a phone core per voice with the unison copy always computed (target under 2.5 %); imports `_expf` and `_powf` only, both once per block.
+
+- **A local `.lib` needs an inline step.** The Faust compiler in this build has no cross-file import, so `build.ts` replaces `import("x.lib");` with the file's text before hashing, compiling and scanning licences (`packages/synth-dsp/.expanded/`, git-ignored). The inlined library is our own code in the licence record.
+- **Smooth after the power function, not before.** `ba.semi2ratio(glide(cents) / 100)` ran `powf` three times per sample; `glide(ba.semi2ratio(cents / 100))` runs it once per block (`count-imports.ts`: 3.008 calls per frame down to 0.031).
+- **No expf or powf per sample.** The pitch envelope, the LFO depths and the tone filter use `fmexp`, the 4-term series of exp(c/16) squared four times (error below 1e-5 for |c| up to 2.8).
+- **Mono in a six-voice module needs no engine change.** The engine's `slide` event moves a held voice to the new pitch without a gate edge; `mono` only makes the module glide over `glide` on that event. It does not cut earlier notes that are not slid.
+- **The anti-alias limit.** The effective index is multiplied by min(1, 1800 / f). With all four depths at their maximum a top note still aliases heavily (they stack), so the limit protects a single stage at full index (C7 at `m1_index` 10 stays below the test bound), not every setting.
+- **A new FM track is louder than its Sound.** The sixteenth-note line overlaps itself through the release: one note at level −8 peaks −8 dBFS, the starter line −3.6 dBFS at a 0 dB fader, so the add-track fader is −4.5 dB (`apps/web/scripts/fm-track-level.ts`).
+- **The Flow plate.** A plate can be `diagram: "fm"` in the layout map: `parts/FmFlow.tsx` draws a map whose line widths follow the four depth knobs (live), then the operators as cards in signal order with each depth knob on its arrow. The controls are the same ports as on any plate.
+
+## 62. B21: page bases and engine-owned cables (2026-10-09)
 
 The page now enables engine control evaluation and sends each parameter's own base through its slot. Surface controls, XY axes and instrument macros send node values; holding a source yields its incoming cables to the hand. Instrument/effect knob gestures edit the base, while their rings show engine-applied values. XY dots, macro/source displays and Pro EQ handles read the engine too.
 

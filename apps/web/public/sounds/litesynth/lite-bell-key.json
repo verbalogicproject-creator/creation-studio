@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "lite-bell-key",
+  "name": "Bell key",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "key_track": 0.4,
+    "pan_spread": 0.3,
+    "osc1_wave": 3,
+    "osc2_wave": 3,
+    "osc_mix": 0.35,
+    "osc2_octave": 2,
+    "osc2_detune": 14,
+    "filter_type": 0,
+    "cutoff": 8000,
+    "reso": 0.1,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 0.002,
+    "decay": 1.4,
+    "sustain": 0,
+    "release": 0.9,
+    "level": -7.1
+  },
+  "tags": [
+    "keys",
+    "bell",
+    "bright"
+  ],
+  "description": "A bell-ish key: two sines a double octave apart with a slight detune, ringing out.",
+  "origin": "factory",
+  "created": "2026-09-30"
+}
