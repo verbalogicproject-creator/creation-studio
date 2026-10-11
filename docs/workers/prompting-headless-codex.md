@@ -147,3 +147,4 @@ Do not ask the model for an upfront plan or progress messages: OpenAI's Codex gu
 | Date | Model / effort | Task | Duration | Verdict |
 |---|---|---|---|---|
 | 2026-10-11 | gpt-6-astra / xhigh, web live, read-only, 21 screenshots | Full desktop DAW review | ~15 min | Excellent: 838 lines, file-cited; 3 of 3 checked spending/data claims were true |
+| 2026-10-11 | gpt-6.1-sol / xhigh, workspace-write, local clone | Plugin family bake-off entry (Pro EQ, Pro Filter, kit, DESIGN.md) | ~25 min | Good: 0 page errors, sharp at 200 %, complete state matrix and parameter coverage; brief tells slipped through (middle dots, 15 native selects); four parts adopted into the spec. Left uncommitted as told |
