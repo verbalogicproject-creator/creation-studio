@@ -1,5 +1,7 @@
 # Handoff: the current state of the Synth tab (read this second, after CLAUDE.md / AGENTS.md)
 
+> **2026-10-11: start with `docs/reviews/implementation-plan-2026-10-11.md`.** It joins Astra's review and the verified docs inventory into one ordered plan (Phases 0–6), lists the user's open decisions and the stale docs below. Status lines further down are partly out of date until P0.7.
+
 *Updated 2026-10-10 (Sonnet's Sounds and FM synth and Codex's B21 merged; master pushed at `3a32e47`). Update this file whenever a phase lands; it is the one place that says where things stand.*
 
 ## Where the work is
