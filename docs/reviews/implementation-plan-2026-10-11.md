@@ -55,7 +55,7 @@
 |---|---|---|---|
 | Q1 (A §8) | Replace FL Studio, or work beside it? | **ANSWERED 2026-10-11: beside FL Studio.** (Was: beside it first (a psytrance sound/pattern/modulation studio that hands clean stems and MIDI to FL), keeping the door open | Scope of recording, comping, plugin hosting |
 | Q2 (INV-133) | Is the phone still a target? | **ANSWERED 2026-10-11: yes, later, as a light version.** Design the desktop first; keep the Lite profile concept and the "On PC" chips as the future light version's boundary (do not delete them); phone work waits until after Phase 6 | Freeze, layouts, INV-011/012/038/064/065/091, direction C |
-| Q3 (INV-134) | Optional directions A–E | **A now** (a small measurement), **E after Phase 3** (Pro EQ as CLAP/VST3 for FL, needs Windows), **B later**, **C1 (installed PWA over LAN) only if Q2 says yes**, **D no** | INV-110/111/112/106/021 |
+| Q3 (INV-134) | Optional directions A–E | **ANSWERED 2026-10-11: A now (done, LABS §64), E after Phase 3.** Was: **A now** (a small measurement), **E after Phase 3** (Pro EQ as CLAP/VST3 for FL, needs Windows), **B later**, **C1 (installed PWA over LAN) only if Q2 says yes**, **D no** | INV-110/111/112/106/021 |
 | Q4 (A §8) | Live monitoring: reduced graph OK while playing, or full sends/buses/master? | Full graph for monitoring if latency allows; measure in direction A first | Phase 4 recording |
 | Q5 (A §8) | Pattern copies: which edits apply to all copies, which to one placement (fades, gain, transpose, warp)? | Placement-owned: fades, clip gain, source offset/slip; pattern-owned: notes, audio source, warp | Phase 5 clip editing schema |
 | Q6 | Name the recording hardware: sound card, MIDI keyboard, buffer | User to list | Phase 4 |
@@ -109,10 +109,22 @@ Principle (Astra §7, inventory "critical path"): **finish one full piece in the
 | P3.1 Playlist lane mute and reorder | INV-046 |
 | P3.2 Pack MIDI patterns into the drum roll (the reader now exists) | INV-055 |
 | P3.3 Release report in the export result and sheet; WAV 16/32f and 44.1 kHz options | INV-098, INV-097 |
-| P3.4 Pro Filter Stage B: Comb, Formant (shares `vowel` via a `.lib`), Phaser; < 3.5 % phone-equivalent | INV-042, INV-019, Q7 |
+| P3.4 Pro Filter **Stage B+** (one module version bump): Comb, Formant (shares `vowel` via a `.lib`), Phaser; plus slope 6 dB, a Stereo/Mid/Side mode port, and a vowel-pair A→B morph (WOW2-style, reuses the Vowel tables). UI: chips and knobs in today's `ProFilterEditor` only. Measure the total against < 3.5 % phone-equivalent (extras estimated at 0.6–0.8 % headroom, unverified) | INV-042, INV-019, Q7; gap analysis 2026-10-11 (below) |
+| P3.4c Pro Filter **Stage C**. **Engine and patch bay** (benefits every module, independent of the redesign): (1) a note-triggered ADSR/decay modulator in `modulators.ts` (note retrigger, accent → depth), (2) Envelope Follower upgrades: a detector band and a transient trigger mode that retriggers LFOs and shapes, (3) one-click recipes like Connect XY ("Kick ducks the filter", "Acid squelch", "Talk"). **DSP, measured together:** (4) drive `style` (3–4 rational curves) and pre/post, (6) a "Keep lows" LR4 crossover port. **Either stage:** (8) a spectrum behind the curve (reuse the Pro EQ analyser path) | Gap analysis 2026-10-11 |
 | P3.5 FM panel ghost curves | INV-034 |
 | P3.6 Transport CPU readout from real telemetry (render time vs audio time, buffer depth, underruns), clearly separate from the descriptor budget | A#13, INV-020 |
 | P3.7 Duck "Reduction" readout | INV-066 |
+
+**Pro Filter gap analysis (2026-10-11), against Polyverse Filterverse, FabFilter Volcano 3, Soundtoys FilterFreak 1/2, Cableguys FilterShaper XL / Core 3 and Sugar Bytes WOW 2.**
+- **Where the gaps are.** The filter core (LP/HP/BP/Notch/Peak, bounded resonance, spread, click-free switching) matches those plugins. The gaps are in modulation (note envelopes, transient triggers, step/drawn shapes), drive character, slopes and M/S, a low-keep crossover, and visual feedback.
+- **Wait for the Phase 2 redesign (P2.2/P2.4), so the UI is built once:**
+  - a modulation panel with on-knob modulation rings;
+  - a step grid and drawable shape editor docked in the filter window;
+  - a dual-filter routing view with parallel chains. Parallel needs a schema decision, owned by the coordinator. Never double the filter inside one module: CPU.
+  - the size of the spectrum/scope panel.
+- **Later or low priority:** audio-rate cutoff FM; oversampling (part of the Eco/HQ decision); key tracking on bus inserts (check what the `note` pitch source means on a bus first).
+- **Licences:** write the DSP from published methods (Zavalishin TPT/ZDF, RBJ biquads, Linkwitz-Riley). No Surge XT or Vital code (GPL-3).
+- **Unverified:** the Filterverse type count; FilterShaper naming; WOW2 sidechain; all CPU estimates.
 
 ### Phase 4: recording (L; after Q4, Q6 and P0.6)
 
