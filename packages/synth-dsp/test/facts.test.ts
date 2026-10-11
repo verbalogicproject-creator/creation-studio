@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, LATENCY_PROBE, measureLatency, parameterList, staleAllowed, unlistedImports, type FaustMetaJson } from "../scripts/facts.ts";
-import { effectiveLicence, FAUST_LGPL, moduleLicence, OWN, rank, scanLibraryUse, STK } from "../scripts/licence.ts";
+import { effectiveLicence, FAUST_LGPL, loadFaustLibs, moduleLicence, OWN, rank, scanLibraryUse, STK } from "../scripts/licence.ts";
 import { collectModules, classify } from "../../cli/src/licence-audit.ts";
 import { wamDir } from "../../synth/src/node/faust.ts";
 
@@ -73,6 +73,17 @@ const FAKE = new Map<string, string>([
     "mystery(x) = x;",
   ].join("\n")],
 ]);
+
+describe("licence scan on the real Faust libraries", () => {
+  // The guard behind the build's GPL failure: an OTT or Squash written with compressors.lib's gain
+  // functions must be caught. (The research of 2026-10-11 found them marked GPL-3.0-only.)
+  it("rates compressors.lib's RMS and peak gains as GPL, so the build refuses them", () => {
+    const libs = loadFaustLibs();
+    const use = (fn: string) => moduleLicence(`import("stdfaust.lib");\nprocess = co.${fn}(4, -20, 0.01, 0.1);`, libs, [], []).licence;
+    expect(rank(use("RMS_compression_gain_mono"))).toBeGreaterThanOrEqual(rank("GPL-3.0-only"));
+    expect(rank(use("peak_compression_gain_mono"))).toBeGreaterThanOrEqual(rank("GPL-3.0-only"));
+  });
+});
 
 describe("licence scan", () => {
   it("takes a function's licence from its section header, following calls into other libraries", () => {

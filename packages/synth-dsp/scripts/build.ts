@@ -23,7 +23,7 @@ import faust2wasmFiles from "@grame/faustwasm/src/faust2wasmFiles.js";
 import { createRequire } from "node:module";
 import { copyFileSync, rmSync } from "node:fs";
 import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, LATENCY_PROBE, measureLatency, parameterList, staleAllowed, type FaustMetaJson } from "./facts.ts";
-import { LICENCE_EXTRAS, loadFaustLibs, moduleLicence } from "./licence.ts";
+import { LICENCE_EXTRAS, loadFaustLibs, moduleLicence, rank } from "./licence.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outRoot = join(root, "../../apps/web/public/wam");
@@ -103,6 +103,12 @@ for (const id of ids) {
   if (licenceDetail.licence === "unknown") {
     const who = [...licenceDetail.functions.filter((f) => f.licence === "unknown").map((f) => f.fn), ...licenceDetail.derived.filter((d) => d.licence === "unknown").map((d) => `${d.fn} (copied into the .dsp)`)];
     console.warn(`${id}: licence is UNKNOWN because no declaration was found for: ${who.join(", ")}. See licenceDetail.notes in its descriptor.json.`);
+  }
+  // Shipped modules stay permissive: a GPL or AGPL library function (for example the RMS and peak
+  // gains in Faust's compressors.lib, GPL-3.0-only) fails the build here, not only the sellable audit.
+  if (rank(licenceDetail.licence) >= rank("GPL-3.0-only")) {
+    const gpl = licenceDetail.functions.filter((f) => rank(f.licence) >= rank("GPL-3.0-only")).map((f) => `${f.fn} (${f.licence}, ${f.declaredAt})`);
+    failures.push(`${id}: uses GPL or AGPL library code, which a shipped module may not: ${gpl.join(", ")}. Write it ourselves or move it to a packages/*-gpl pack.`);
   }
 
   const descriptor: Record<string, unknown> = {
