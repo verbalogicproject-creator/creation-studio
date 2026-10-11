@@ -1,11 +1,15 @@
 # Codex cold-start test (2026-10-02)
 
+> **Status (2026-10-11): Complete.**
+> - `/init` was run in Codex; `AGENTS.md` is created and maintained.
+> - The PC migration is complete; `CLAUDE.md` and `AGENTS.md` environment sections updated for Ubuntu 26.04.
+
 Can a different vendor's agent (OpenAI Codex, `codex-cli 0.159.2`, logged in with ChatGPT) pick up this project from the repository alone? Method from the user: ask it questions cold; its wrong or missing answers are what the docs lack.
 
 ## Commands
 
 ```
-codex exec -C /root/projects/creation-studio -s read-only --ephemeral -o docs/handoff/codex/round0.md "<cold preamble> + docs/handoff/codex/quiz.md"
+codex exec -C ~/Desktop/codex/my_project/creation-studio -s read-only --ephemeral -o docs/handoff/codex/round0.md "<cold preamble> + docs/handoff/codex/quiz.md"
 codex exec … -o docs/handoff/codex/round0b.md "<cold preamble> + questions 4, 12, 13"
 ```
 
@@ -27,7 +31,7 @@ Read-only sandbox, no session saved, no file list or hints given. `git status` a
 
 **15 of 15 from the repository alone, with a different vendor's model and no hints.** The project carries its own awareness. The one missing piece was a single "where we stand" file, now `HANDOFF.md`; keeping it current at every merge is what keeps this true.
 
-## Still to do
+## Post-test status (2026-10-11)
 
-- The user runs `/init` in an interactive Codex session to make its `AGENTS.md`; then the quiz is asked again (`docs/handoff/codex/quiz.md`) to confirm `AGENTS.md` points at the right files.
-- On the PC: rewrite `CLAUDE.md`'s environment section (the phone rules relax).
+- `/init` was run in Codex; `AGENTS.md` is present and active.
+- On the PC: `CLAUDE.md` and `AGENTS.md` environment sections were rewritten for Ubuntu 26.04 PC; phone heavy lock is retired.

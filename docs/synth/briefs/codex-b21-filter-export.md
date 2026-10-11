@@ -1,6 +1,11 @@
 # Brief: Codex (phone): B21, then the Pro Filter, then the export button
 
-Read `AGENTS.md`, `HANDOFF.md`, `parallel-work.md`. Branch: `codex/b21`, then `codex/filter`, then `codex/export` (each from the latest `origin/master` once the previous one is merged). Commit and push the branch after each step.
+> **Status (2026-10-11): B21, Pro Filter Stage A, and Export are merged.**
+> - **B21:** merged (`3a32e47`, 2026-10-10; LABS §62).
+> - **Pro Filter Stage A:** merged (`23d7fa8`, 2026-10-11; LABS §63). User listened to `~/Downloads/profilter-sweep.wav` and approved Stage A. Stage B (Comb, Formant, Phaser) is unblocked for Phase 3.
+> - **Export button & route:** merged (`df471ea`, 2026-10-11; real route is `POST /api/songs/:id/export`).
+
+Read `AGENTS.md`, `HANDOFF.md`, `docs/archive/parallel-work.md`. Branch: `codex/b21`, then `codex/filter`, then `codex/export` (each from the latest `origin/master` once the previous one is merged). Commit and push the branch after each step.
 
 ## 1. B21: the page hands control and macro cables to the engine
 
@@ -66,7 +71,7 @@ Same pattern as the Pro EQ (`docs/synth/eq-completion-refinements.md` stages 2�
   - a Ladder squelch on the Acid track (a cable at 1/16);
   - a band-pass break.
   
-  Copy the render to `/storage/emulated/0/Download/profilter-sweep.wav` and `termux-open` it.
+  Copy the render to `~/Downloads/profilter-sweep.wav` for the user to open.
 
 ### Stage B: Comb, Formant and Phaser as modes (after the user has played Stage A)
 
@@ -98,7 +103,7 @@ The user chose one module for everything. The cost: in Faust every mode runs on 
 
 The engine and CLI are done (`packages/synth/src/node/export.ts`, `studio song export`). Add the app side:
 
-- A server route `POST /api/synth/songs/:id/export` (behind the Origin/Host guard; it spends nothing) that runs `exportSong` and writes to the data folder's renders; options WAV 24-bit / MP3 320 / stems / MIDI, from–to bars, tail.
+- A server route `POST /api/songs/:id/export` (behind the Origin/Host guard; it spends nothing) that runs `exportSong` and writes to the data folder's renders; options WAV 24-bit / MP3 320 / stems / MIDI, from–to bars, tail.
 - An **Export** key in the transport or song menu with those options and a progress state; on finish, a download link and the file size.
 - Tests: the route rejects GET, the options reach `exportSong`, a failed render shows its error.
 - **The yardstick:** export one full song from the app and play it in VLC; tell the user.

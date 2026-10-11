@@ -1,5 +1,22 @@
 # Pro EQ: completion refinements (CPU fix + full DAW integration)
 
+> **Status (2026-10-11): Delivered 2026-10-04 (LABS §55–59).**
+> - Pro EQ CPU fix (single bank, frozen smoother) and full DAW integration delivered.
+> - Registered `wam/proeq` has 58 ports, zero latency, 4.335% phone core per instance.
+> - High-quality FX tab (`HqFxView.tsx`), response curve, wiring chips, and XY macro recipe landed.
+> - B21 engine-owned controls handover merged 2026-10-11 (LABS §62).
+> - Slopes: 6/12 dB on bands 2–7, 6–48 dB on bands 1/8. Steep slopes on all bands remains an open user decision (INV-135).
+
+## Decisions taken (2026-10-04 / 2026-10-11)
+
+| Topic | Decision | Status |
+|---|---|---|
+| Architecture | Ported to DAW as `wam/proeq` with 58 ports; 4.335% phone core per instance. | Delivered (2026-10-04, LABS §55–59) |
+| FX Tab | High-quality FX tab (`HqFxView.tsx`) with target strip and insert manager. | Delivered |
+| Slopes | 6/12 dB on bands 2–7; 6–48 dB on bands 1 and 8. | Built (open decision for all bands, INV-135) |
+| Wiring & Macros | Handles open Freq / Gain / Q chips; atomic XY frequency/gain recipe. | Delivered |
+| Page Handover (B21) | Engine owns control and macro cables; live curve read-back. | Merged (2026-10-11, LABS §62) |
+
 Brief for the next Codex session, 2026-10-03. Read `AGENTS.md`, `HANDOFF.md`, then this file. The host contracts with file and line are in `docs/synth/parametric-eq-SOT.md` §2. Do not repeat its research; it is right.
 
 **The goal:** the Pro EQ from `tools/proeq/` becomes a real DAW effect. You can insert it on any channel, return or master; it plays in the engine live and offline; you edit it in a new **High-quality FX** tab with its draggable curve and spectrum; and every band parameter is a patch-bay port reachable by cables, macros, painted shapes and wiring mode. The Pro EQ is the first module of that tab; the tab is built for more (a pro compressor, a saturator, a limiter later).

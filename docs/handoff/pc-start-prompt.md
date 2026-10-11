@@ -2,17 +2,22 @@
 
 *Written 2026-10-11 on the phone, the last session before the move. For an Opus coordinator in Claude Code on the PC. Research facts below were checked on the web on 2026-10-11; re-check anything marked "unverified" before building on it.*
 
+> **Status (2026-10-11):**
+> - **Step 0: Done (2026-10-11).** PC migrated to Ubuntu 26.04; tools installed, tests passing (2,452 tests), MCP registered, CLAUDE.md and AGENTS.md updated.
+> - **Step 1: Done (2026-10-11).** Pro Filter Stage A merged (`23d7fa8`) and approved by user; Export route & button merged (`df471ea`, `POST /api/songs/:id/export`). Active plan is `docs/reviews/implementation-plan-2026-10-11.md`.
+> - **Step 2 (Directions):** User decisions taken 2026-10-11: Direction A now (P0.6), Direction E after Phase 3, Direction B later, Direction C later (light phone version), Direction D no.
+
 ## Who you are and what to read
 
 You are the **coordinator**: you plan, review, test and merge; Sonnet workers implement in their own worktrees (see `CLAUDE.md` "Synth work is coordinated" and `docs/synth/PLAN.md`). Read in this order: `CLAUDE.md`, `HANDOFF.md`, this file, then `docs/synth/PLAN.md` (P5 is the FL/plugin phase).
 
-The PC dual-boots **Linux** (Claude Code, the studio server, builds, the Python/GPU stack) and **Windows 11** (FL Studio, the sound card's ASIO driver, the MIDI keyboard). PLAN.md's older "Windows + WSL2" row is superseded by this; update it.
+The PC runs **Ubuntu 26.04 Linux** (Ryzen 7 5800XT, 16 threads, 15 GB RAM, RTX 3060). Repos live in `~/Desktop/codex/my_project/`. Windows 11 for FL Studio plugins (direction E) is planned later.
 
 ## Getting the code (the user runs this before starting Claude)
 
 ```bash
 gh auth login                      # once, if gh is not signed in yet
-mkdir -p ~/projects && cd ~/projects
+mkdir -p ~/Desktop/codex/my_project && cd ~/Desktop/codex/my_project
 gh repo clone verbalogicproject-creator/creation-studio
 gh repo clone verbalogicproject-creator/arrivals parents
 gh repo clone verbalogicproject-creator/appfactory
@@ -20,22 +25,22 @@ gh repo clone verbalogicproject-creator/SAG-synth
 cd creation-studio && git fetch --all   # brings codex/filter, sonnet/* too
 ```
 
-Already cloned? Update instead: `cd ~/projects/<repo> && git pull --ff-only` (in each repo). The phone pushed last on 2026-10-11: creation-studio `master` at this file and `codex/filter` at `87b9216`; appfactory `main` at `0aa1427`; parents `main` has one commit (`4f9016d`) that the user pushes from the phone, so check `git log -1` there and pull again if it is missing.
+Already cloned? Update instead: `cd ~/Desktop/codex/my_project/<repo> && git pull --ff-only` (in each repo).
 
-## Step 0: migrate (do this first, report each item)
+## Step 0: migrate [Done: 2026-10-11]
 
-1. Tools on Linux: git, gh, Node 22 + npm 10+, ffmpeg with `rubberband` and `ebur128` filters (`ffmpeg -filters | grep -E "rubberband|ebur128"`; if missing, install a static ffmpeg 7/8 build), uv, Chrome. Faust needs no system install (`@grame/faustwasm` comes through npm) unless you take direction D.
-2. `npm ci`, then `npm run typecheck`, `npm test`, `npm run build`, `npm start`; open http://127.0.0.1:5174 and confirm the Synth tab reports cross-origin isolation (the server sends COOP `same-origin` + COEP `credentialless`, `apps/server/src/app.ts`).
-3. Secrets and data the user carries by hand or restores from the encrypted rclone remote (`~/projects/parents/scripts/backup-private.sh` describes it): `.env` (Gemini, OpenAI, Freesound id + key; never print them), `~/creation-studio-data`, the `~/pw/*.mjs` Chrome test scripts (+ `npm i` there), and the Claude memory files (copy into this project's `~/.claude/projects/<path-key>/memory/`).
-4. Register the MCP server: `claude mcp add -s user creation-studio ~/projects/creation-studio/packages/mcp/bin/studio-mcp`.
-5. Update `CLAUDE.md`'s Environment section for the PC and retire the phone-only rules (3.5 GB ceiling, `flock` one-heavy-job lock, "no Chrome beside a build", 1× screenshots). Keep every other rule.
-6. Fix `HANDOFF.md`: B21 is merged into master (it says "pending merge"). Run the full suite and the `~/pw` Chrome checks; record the numbers.
+1. Tools on Linux: git, gh, Node 22 + npm 10+, ffmpeg with `rubberband` and `ebur128` filters, uv, Chrome.
+2. `npm ci`, typecheck, 2,452 tests pass, build OK, start on http://127.0.0.1:5174 with cross-origin isolation.
+3. Secrets, data in `~/creation-studio-data`, Playwright scripts in `~/pw/`.
+4. MCP server registered.
+5. `CLAUDE.md` Environment updated; phone heavy-lock retired.
+6. `HANDOFF.md` updated. Full suite 130 files / 2,452 tests pass, 25 skipped.
 
-## Step 1: the agenda already decided
+## Step 1: the agenda already decided [Done: 2026-10-11]
 
-1. **Pro Filter** on branch `codex/filter` (pushed 2026-10-11; commit `87b9216` is unfinished: `profilter.dsp`, equations, built module, facts entry; no panel layout, tests or CPU check yet). Brief: `docs/synth/briefs/codex-b21-filter-export.md` §2. Merge `origin/master` first.
-2. **Export button** in the app (engine and CLI exist; never run on a real song).
-3. Then the page roadmap: phase 6 (modulation recorder page), 7 (keys, record, Web MIDI), 8 (patch view).
+1. **Pro Filter Stage A:** merged (`23d7fa8`, 2026-10-11; LABS §63). User listened to `~/Downloads/profilter-sweep.wav` and approved Stage A. Stage B (Comb, Formant, Phaser) is unblocked for Phase 3.
+2. **Export button:** merged (`df471ea`, 2026-10-11; `POST /api/songs/:id/export`).
+3. Next roadmap items are organized into Phases 0–6 in `docs/reviews/implementation-plan-2026-10-11.md`.
 
 ## Step 2: optional directions (the user picks; ask before starting any)
 

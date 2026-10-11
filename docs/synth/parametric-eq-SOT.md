@@ -6,7 +6,7 @@
 
 **2026-10-03 scope update:** the owner requested a separately built plugin-style EQ with no DAW source changes and a standalone MP3 player, then authorized implementation. The browser build now lives in `tools/proeq/`; see its `completion-report.md`, `README.md`, and `research.md`. This overrides the installation steps below for this delivery. Eight stable slots, ±24 dB, Q 0.1–18, all six listed shapes, 6/12/18/24/36/48 cuts, per-band M/S, momentary listen, pre/post Worker spectrum, graph/inspector touch UI, A/B, local presets, one-shot level match, and float WAV passage export are implemented. Native VST3 and DAW integration are deferred. Existing-engine audio parity is verified, but the approximately 2% phone CPU target is unmet (about 27% for eight active bands); three-instance full-song headroom is not qualified. The original integrated definition of done in §9 remains a future checkpoint, not a claim of this standalone delivery.
 
-**2026-10-04 integration update: integration has landed.** The authorized staged brief (`eq-completion-refinements.md`) delivers the FX tab, channel/return/master inserts, React response editor, wiring chips and atomic XY frequency/gain recipe. Single-bank/frozen-smoother DSP uses 6/12 dB cuts in bands 2–7 and up to 48 dB in 1/8; registered `wam/proeq` has 58 ports, zero added latency and DAW CPU 4.335% per instance. Full suite: 2,323 passes, 25 existing skips; typecheck, web build, sellable audit and 14 standalone tests pass. Actual export spectra verify a painted filter sweep. Chrome 412 px verifies drag/undo/wiring/XY sound and three EQs with zero underruns after graph settling. First immediate-start run had one underrun, retained as a limitation. Spectrum is final master output only, not pre/post; curve handles show saved base values until B21. See `tools/proeq/completion-report.md` for evidence and the separately approved work needed for insert analysis taps.
+**2026-10-04 integration update: integration has landed.** The authorized staged brief (`eq-completion-refinements.md`) delivers the FX tab, channel/return/master inserts, React response editor, wiring chips and atomic XY frequency/gain recipe. Single-bank/frozen-smoother DSP uses 6/12 dB cuts in bands 2–7 and up to 48 dB in 1/8; registered `wam/proeq` has 58 ports, zero added latency and DAW CPU 4.335% per instance. Full suite: 2,323 passes, 25 existing skips; typecheck, web build, sellable audit and 14 standalone tests pass. Actual export spectra verify a painted filter sweep. Chrome 412 px verifies drag/undo/wiring/XY sound and three EQs with zero underruns after graph settling. First immediate-start run had one underrun, retained as a limitation. Spectrum is final master output only, not pre/post; curve handles show saved base values until B21 (B21 engine-owned controls merged 2026-10-11, LABS §62). See `tools/proeq/completion-report.md` for evidence and the separately approved work needed for insert analysis taps.
 
 You are a cold-started engineer (human or AI) asked to **research, plan and build a professional parametric EQ** for this DAW. This file is meant to be enough to start: what the host is, the exact contracts a new effect must meet to plug in, what is already decided, what is open, the rules that bind you, and what "done" means. You do not need to ask anyone how the studio works; you need to read the files this document points at.
 
@@ -122,7 +122,24 @@ You are a cold-started engineer (human or AI) asked to **research, plan and buil
 - Reference costs (descriptors, per instance, % of one phone core): EQ3 0.41, compressor 0.54, delay 0.39, limiter 0.42 (latency 96 samples), Room reverb 1.42, Vowel 0.54. A typical Lite song costs about 9.4 % of one core (LABS §27).
 - A target to propose and measure: an eight-band Pro EQ under about 2 % of a phone core with zero latency in its default mode. Report actual numbers; never pin them in tests.
 
-## 5. Open questions (research and propose; the owner decides the ones marked ★)
+## 5. Decisions taken and open questions
+
+The ★ questions have been resolved through implementation (delivered 2026-10-04, LABS §55–59; B21 merged 2026-10-11, LABS §62), with the slopes decision remaining open for user choice:
+
+| Question / Topic | Decision Taken | Status |
+|---|---|---|
+| 1. ★ Bands count | **Eight stable bands** (slots). | Decided & built |
+| 2. Filter design | **Single-bank SVF with frozen smoother** (Signalsmith MIT) generated from `equations.mjs`. | Decided & built |
+| 3. ★ Cut slopes | **6/12 dB on bands 2–7; 6–48 dB on bands 1 and 8.** User decision on steep slopes across all bands remains open (INV-135). | Built (slopes open, INV-135) |
+| 4. ★ Spectrum | **Final master output only** via WebAudio `AnalyserNode`; per-insert spectrum deferred (INV-013). | Decided & built |
+| 5. Width | **Q (0.1–18)**, log-tapered. | Decided & built |
+| 6. ★ Gain range | **±24 dB**, no auto-gain. | Decided & built |
+| 7. Band type changes | **Click-free via 10 ms delta fade** to neutral. | Decided & built |
+| 8. ★ Wiring mode | **Curve handles open Freq / Gain / Q chips**; atomic "Connect XY to band" recipe (two cables). | Decided & built |
+| 9. Stereo | **Linked stereo** in the DAW module (`proeq`); M/S in standalone tool only. | Decided & built |
+| 10. Engine & B21 | **DAW integration delivered 2026-10-04** (58 ports, 4.335% phone core, zero latency). **B21 handover merged 2026-10-11** (LABS §62). | Built & merged |
+
+### Original research questions (historical)
 
 1. ★ Six or eight bands (or variable with a fixed maximum)?
 2. Which filter design gives accurate shapes to 20 kHz at 48 kHz within the phone budget, with a permissive licence? Cite sources, tag each claim MEASURED / MODEL / FOLKLORE as `docs/synth/research/acid-303-research-2026-10-02.md` does, and check licences.

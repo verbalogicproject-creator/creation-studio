@@ -1,6 +1,6 @@
 # Brief: Sonnet (second device): Lite Synth Sounds, then the FM synth
 
-Read `CLAUDE.md` (or `AGENTS.md`), `HANDOFF.md`, `parallel-work.md`. Clone or pull `https://github.com/verbalogicproject-creator/creation-studio`, `npm install`, then branch `sonnet/sounds`, later `sonnet/fm` (from the latest `origin/master`). Push your branch after each finished step. **This device may not be a phone:** check `CLAUDE.md`'s environment section and use the heavy lock only if it exists here.
+Read `CLAUDE.md` (or `AGENTS.md`), `HANDOFF.md`, `docs/archive/parallel-work.md`. Clone or pull `https://github.com/verbalogicproject-creator/creation-studio`, `npm install`, then branch `sonnet/sounds`, later `sonnet/fm` (from the latest `origin/master`). Push your branch after each finished step. **This device may not be a phone:** check `CLAUDE.md`'s environment section and use the heavy lock only if it exists here.
 
 Context: the user is a psytrance producer; melodies need plain synths, not only Lyria and the Forge. Acid is the melody/pattern synth (their TD-3), **never a bass**; the bass is the Psy Bass. No artist names in Sound names or descriptions.
 

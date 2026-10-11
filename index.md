@@ -8,7 +8,7 @@ All paths are relative to the repository root unless they start with `~`.
 
 ## 1. Vision
 
-**Creation Studio** is one private, phone-first media studio. It makes **music** (all Google Lyria models), **voice** (Gemini and OpenAI TTS), **images** (Nano Banana) and **video scores**, and arranges them on a DAW-style timeline. Everything shares one library, one cost ledger, one CLI (`studio`) and one MCP server (`creation-studio`), so the same studio works from the browser, the shell, Claude Code and Codex.
+**Creation Studio** is one private media studio. It makes **music** (all Google Lyria models), **voice** (Gemini and OpenAI TTS), **images** (Nano Banana) and **video scores**, and arranges them on a DAW-style timeline. Everything shares one library, one cost ledger, one CLI (`studio`) and one MCP server (`creation-studio`), so the same studio works from the browser, the shell, Claude Code and Codex.
 
 - **First client:** *Arrivals*, an illustrated family story in `~/projects/parents`. That repo keeps the story files and calls the studio for all of its media.
 - **Current big goal:** a **Synth tab**, a modular synth and DAW inside the studio. It is a **Lyria + DAW hybrid**:
@@ -22,31 +22,32 @@ All paths are relative to the repository root unless they start with `~`.
   2. Lyria + synth.
   3. The patch canvas + macros.
 
-## 2. Where it stands (2026-10-10)
+## 2. Where it stands (2026-10-11)
 
 - **Studio S0–S8 are done:** Create, Judge, RealTime Studio, Voice, Images, Edit (ffmpeg timeline, sampler, Freesound), Library (search by sound, loops, audio → MIDI), Costs.
-- **Synth: phase P1 (foundation) is closed; phase P2 (the Lite phone version) has its instruments and its note editors, and lacks arrangement and export.** The plan is `docs/synth/PLAN.md`; the findings are LABS §18–§51.
-  - **On the phone today:**
+- **Synth:** Moved from the phone to an Ubuntu PC on 2026-10-11. Instruments, note editors, playlist and export are built; desktop GUI (FL-style floating windows beside FL Studio) is planned. The plan is `docs/reviews/implementation-plan-2026-10-11.md` and `docs/synth/PLAN.md`; the findings are LABS §18–§63.
+  - **In the DAW today:**
     - *Engine:* a click-free render-ahead engine (shared-memory WASM, 0 dropouts); a **live input path** (the armed track's instrument on the audio thread: a played note answers within one audio block); the **patch bay** (any source to any parameter: surface controls, macros, note velocity, pitch and accent, meters, LFOs, painted shapes); songs saved with undo and versions.
     - *Instruments:* Kick v2 and Psy Bass with an **AHDSR locked to one 1/16 at the song's tempo**; **Acid** (a one-voice acid bass with our own ladder filter, accent and slide; not tuned by ear yet); the Lite Synth (two oscillators, sub, filter, six voices, 14 factory Sounds); the **FM synth** (three operators with the OPL waves, four routing depths as ports, per-modulator envelopes, pitch envelope, unison, LFO, 9 Sounds; a Flow plate that draws the routing live); the **Drum Kit** (8 pads, mute, accent); the **Sample Synth**; an audio player for takes.
     - *Sound sources:* the guided Lyria prompt designer and the **Forge** (a take → recipe → a 1/16 grab → a playable note); a kit file chopped into hits; **sample pack folders** indexed in place (a Packs tab in the picker, Fill the kit).
-    - *Editors:* the **piano roll** (tools, short notes, slide and accent, double tap to delete; confirmed by the user's fingers); the **drum roll** (rows = drums incl. the kick, steps off / on / accent); the Macros canvas with the shape editor; panels with Quick plates and Sounds; a Lite mixer with live meters; effects (EQ3, delay, compressor, limiter, three reverbs).
+    - *Editors & views:* the **playlist** (paint, move, resize, duplicate, blocks); the **piano roll** (tools, short notes, slide and accent, double tap to delete; confirmed by the user's fingers); the **drum roll** (rows = drums incl. the kick, steps off / on / accent); the Macros canvas with the shape editor; panels with Quick plates and Sounds; a mixer with live meters; effects (EQ3, Pro EQ, Pro Filter Clean+Ladder, delay, compressor, limiter, three reverbs, Vowel).
+    - *Export:* `POST /api/songs/:id/export` and Export sheet (WAV 24/48, MP3 320, stems, MIDI, bar range, tail).
     - *Built in the engine, not yet wired to the page:* recording played notes, note repeat, tap tempo, MIDI file import (for pack patterns), MIDI input parsing.
-  - **Verified how:** 2,370 tests (2026-10-10) (goldens per module, determinism across chunk sizes, no-jump tests, contract tests), typecheck, headless-Chrome checks of the merged views at 412 × 900, one paid end-to-end Generate → Forge → Grab, and the user's own phone tests. `studio licence-audit --profile sellable` passes.
-  - **How it is built:** the main Claude session coordinates (contracts, briefs, review, tests, merges, docs); two Sonnet workers implement in git worktrees (A: engine and sound; B: app and UI). The architecture rule is **the song is the bus; the connections table is the patch bay** (see `CLAUDE.md`).
-  - **The yardstick** (PLAN.md): four gaps to a full mobile production app for psytrance producers: arrangement (the playlist), export, synths (FM, wavetables, more Sounds), a production-quality effects rack. The test is one full song exported from the app.
-  - **Since 2026-10-01:** the playlist, wiring mode, the Pro EQ in the DAW, the engine owning control and macro cables (B21), the Lite Synth Sounds and the FM synth. `HANDOFF.md` has the current state.
-  - **Next:** the Pro Filter and the export button (Codex), then cycle step 3 (keys, recording, finger drumming, tap tempo, Web MIDI, pack MIDI patterns into the drum roll), step 4 (the Patch view), the playlist and export: the "first result". Then PC day (Windows + WSL2, the Python stack, the FL Studio MCP experiment).
+  - **Verified how:** 2,452 tests pass (130 test files, 25 skipped, 2026-10-11) (goldens per module, determinism across chunk sizes, no-jump tests, contract tests), typecheck clean, headless browser checks, one paid end-to-end Generate → Forge → Grab, and user listening tests (`profilter-sweep.wav` approved 2026-10-11). `studio licence-audit --profile sellable` passes.
+  - **How it is built:** the main session coordinates (contracts, briefs, review, tests, merges, docs); workers are Sonnet subagents, `codex exec`, `grok` and `agy` (`docs/workers/`). The architecture rule is **the song is the bus; the connections table is the patch bay** (see `CLAUDE.md`).
+  - **The yardstick** (PLAN.md): four gaps to a full production app for psytrance producers: arrangement (the playlist, built), export (built), synths (FM done, wavetables/Wob planned), a production-quality effects rack (Pro EQ and Pro Filter Stage A done). The test is one full song exported from the app.
+  - **Since 2026-10-01:** the playlist, wiring mode, Pro EQ in the DAW, engine-owned control/macro cables (B21), Lite Synth Sounds, FM synth, Pro Filter Stage A, and export. `HANDOFF.md` has the current state.
+  - **Next:** Pro Filter Stage A and the export route are done (merged 2026-10-11, user approved Stage A). Next: Phase 0/1 data safety and hygiene, Phase 2 desktop workspace (FL-style floating windows beside FL Studio), cycle step 3 (keys, recording, finger drumming, tap tempo, Web MIDI, pack MIDI patterns into the drum roll), step 4 (Patch view), Pro Filter Stage B.
 - **Built so far for the synth:** `packages/synth/` (the pure core: schemas incl. `sound.ts` and `bay.ts`, commands with inverses, the engine with native units, the bay runtime, the transport, sing-to-notes, MIDI; server parts in `src/node/`), `packages/synth-dsp/` (Faust sources, a build that records imports, CPU, latency and licence per module, a licence scanner, audition scripts), `apps/web/src/pages/Synth/` (the tab), `apps/web/public/{wam,kits,sounds}/` (modules, the starter kit, factory Sounds), the server routes for songs, samples, Sounds, kits, sample packs and the agent bridge, the design sources in `docs/synth/design/`, and the reviews in `docs/synth/reviews/`.
 
 ## 3. Hard constraints (read before suggesting anything)
 
-- **Device:** an Android phone. The studio runs in Termux → proot Ubuntu, arm64, **3.5 GB RAM** shared with everything else. The UI is phone Chrome at 412 px wide.
-- **Memory is the ceiling:**
-  - Run one studio server at a time.
-  - Never run several servers plus headless Chrome together; Termux has been killed for it.
+- **Device:** Ubuntu 26.04 PC (Ryzen 7 5800XT, 16 threads, 15 GB RAM, RTX 3060; migrated 2026-10-11). Repos in `~/Desktop/codex/my_project/`. The phone is a future target as a light version.
+- **Resource management:**
+  - Run one studio server at a time (port 5174; workers use separate ports like 519x).
+  - Heavy jobs remain serialized; do not run multiple full test suites concurrently.
   - Faust compiles run one at a time.
-  - Suggestions that need Docker, native builds, big ML models or desktop tooling don't fit.
+  - Suggestions that need Docker, native builds, or big ML models need explicit approval.
 - **Node 22 through `tsx`, npm 10+, ffmpeg 8** (rubberband, ebur128 and more).
   - Python helpers run through `uv` and are optional: PyMusicLooper, Basic Pitch on onnxruntime.
 - **Money:**
@@ -79,10 +80,10 @@ All paths are relative to the repository root unless they start with `~`.
 ## 5. Known open problems
 
 - **CPU per voice:** PsyBass costs 2.5% of a core per voice, because its Moog filter calls `tan` through a JS import twice per sample. A TPT filter with a Padé `tan` measured 2.8× cheaper; it goes into M3 after a listening check.
-- **Android pauses the render Worker** for seconds at a time (seen on the phone: one second at 9.6× load). Planned response: a bigger ahead buffer while only playing, an "audio lost" indicator, and Freeze.
+- **Android pauses the render Worker** for seconds at a time (seen on the phone: one second at 9.6× load); phone-specific pause handling waits until the light phone version.
 - **One instance can't be split across Workers yet**, so 2–3 Workers didn't beat 1 in tests.
 - **COOP/COEP app-wide** (M4) has to be checked against everything the app loads.
-- **Eco/HQ quality modes** and the live-vs-offline golden test are still to do.
+- **Eco/HQ quality modes** remain open; the live-vs-offline bit-identity test is done (LABS §62/§63).
 
 ## 6. File map
 
@@ -93,7 +94,7 @@ All paths are relative to the repository root unless they start with `~`.
 | `CLAUDE.md` | Working rules for AI agents in this repo (environment, commands, rules) |
 | `README.md` | Features, setup, CLI/MCP usage, presets |
 | `docs/synth/PLAN.md` | **The approved Synth plan:** user decisions, architecture, song model, module list, milestones M0–M12, risks, verification |
-| `LABS.md` | 61 findings: Lyria behaviour, safety filter, judge, RealTime, memory (§1–§17); the Synth engine, modules, the bridge, the patch bay, Sounds, Acid, Pro EQ and the FM synth (§18–§61) |
+| `LABS.md` | 63 findings: Lyria behaviour, safety filter, judge, RealTime, memory (§1–§17); the Synth engine, modules, the bridge, the patch bay, Sounds, Acid, Pro EQ, the FM synth, B21 engine handover and Pro Filter Stage A (§18–§63) |
 | `architecture.mmd` (+ `.svg`/`.png`) | How the packages, server, web app, cloud APIs, data folder and the parents repo connect |
 
 ### Synth research (the background to the plan)
@@ -151,7 +152,7 @@ All paths are relative to the repository root unless they start with `~`.
 You are reviewing a project that has a finished studio, an approved plan for a modular Synth tab, and a working engine spike. **Read-only:**
 - Do not edit files.
 - Do not install packages.
-- Do not call paid APIs or start servers or Chrome (the phone's memory can't take it).
+- Do not call paid APIs or start servers or Chrome without authorization.
 
 Read §1–6 above, then `docs/synth/PLAN.md`, `LABS.md`, the four research reports and the synth runtime files. Open other files as needed.
 
@@ -159,13 +160,13 @@ Find what we have **missed or could do better**, across the whole plan and the r
 
 1. **Gaps:** things the plan needs but doesn't mention. Examples of the kind: tempo changes and automation lanes, latency compensation, undo across engine state, song-format migration, crash recovery, accessibility, tests we lack.
 2. **Architecture risks:** in the shared-memory engine and render-ahead design (parameter changes while rendering ahead, seek and loop, live input mixed with render-ahead, Worker pauses on Android, determinism, memory growth, splitting instances across Workers).
-3. **Optimisations:** CPU on the phone (DSP, WASM, SIMD, control rate, voice management), memory, bundle size, battery.
+3. **Optimisations:** CPU efficiency (DSP, WASM, SIMD, control rate, voice management), memory, bundle size, battery.
 4. **Upgrades and enhancements:** libraries, techniques or features that fit the constraints in §3 and the vision in §1, including better use of Lyria (RealTime, Lyria → MIDI, stems), sound quality, workflow, and the MCP/CLI side.
 5. **Order and scope:** milestones that should be split, merged, reordered or cut; the smallest path to each of the three first results.
 6. **Anything that contradicts** a constraint in §3 or a decision in §4. Say so if you think a decision is wrong, with evidence.
 7. **Killer features we haven't thought of:** a few bold upgrades that would make this a real **AI-integrated DAW that produces high-quality, release-grade music**, not a toy. Think about what only this combination can do (Lyria + Gemini judge/describe + DSP analysis + local synth engine + one library + MCP, so Claude and Codex can drive the studio). For each one, give the user value, a rough design on our stack, and the cost in effort and in API money.
 8. **New ways to use Lyria:** integrations beyond "generate a take, drop it in as an audio block". For example: RealTime steered by the song's own sections or macros, prompts made from the arrangement, Lyria as a texture or fill generator locked to the grid, call-and-response with the local synths, using takes as sample sources, iterating with the judge. Check them against what LABS.md says Lyria can and can't do (weak adherence, length not controllable by prompt, no pseudo-stems), and say which ideas survive those limits.
-9. **Sound quality:** what stands between the current design and professional-sounding output (mixing and mastering chain, loudness targets, oversampling, dither, sample-rate handling, reference-track matching), and the cheapest steps on this phone.
+9. **Sound quality:** what stands between the current design and professional-sounding output (mixing and mastering chain, loudness targets, oversampling, dither, sample-rate handling, reference-track matching), and the cheapest steps.
 
 **Output format:** one Markdown report.
 - **Top 10**: the ten most valuable points, ranked.
@@ -180,7 +181,7 @@ Find what we have **missed or could do better**, across the whole plan and the r
 ### How to run this review
 
 ```bash
-cd ~/projects/creation-studio
+cd ~/Desktop/codex/my_project/creation-studio
 codex exec --model gpt-6-astra -s read-only --ephemeral \
   -o docs/synth/reviews/astra-$(date +%F).md \
   "Read index.md and carry out its Review brief (section 7). Your final message is the full report."
