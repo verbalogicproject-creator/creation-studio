@@ -42,6 +42,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _sinf: "control rate: matched response correction at the design frequency, once per block",
     _tanf: "control rate: TPT frequency warp and shelf bandwidth correction, once per block",
   },
+  profilter: {
+    _expf: "init: 10 ms coefficient and parameter glide poles",
+    _powf: "control rate: drive/level dB gains and stereo cutoff ratio; sample squares use sq",
+    _tanf: "control rate: stereo TPT frequency warp before coefficient smoothing",
+  },
   eq3: {
     _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",

@@ -1,0 +1,268 @@
+{
+  "identifier": "studio.synth.profilter",
+  "name": "Pro Filter",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "bce742a45259bbfb",
+  "imports": [
+    "_expf",
+    "_powf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_expf": "init: 10 ms coefficient and parameter glide poles",
+    "_powf": "control rate: drive/level dB gains and stereo cutoff ratio; sample squares use sq",
+    "_tanf": "control rate: stereo TPT frequency warp before coefficient smoothing"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "parameters": [
+    {
+      "address": "/Pro_Filter/character",
+      "name": "character",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 40,
+      "plate": "Filter",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/cutoff",
+      "name": "cutoff",
+      "type": "hslider",
+      "min": 20,
+      "max": 20000,
+      "default": 1000,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 72,
+      "plate": "Filter",
+      "taper": "log"
+    },
+    {
+      "address": "/Pro_Filter/drive",
+      "name": "drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 88,
+      "plate": "Tone",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Filter/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 192,
+      "plate": "Output",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Filter/mix",
+      "name": "mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 0,
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/reso",
+      "name": "reso",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 108,
+      "plate": "Filter",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/slope",
+      "name": "slope",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 1,
+      "curve": "lin",
+      "index": 36,
+      "plate": "Filter",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/spread",
+      "name": "spread",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 76,
+      "plate": "Tone",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/type",
+      "name": "type",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 44,
+      "plate": "Filter",
+      "taper": "lin"
+    }
+  ],
+  "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+  "licenceDetail": {
+    "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.selectn",
+        "file": "basics.lib",
+        "line": 2258,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::pick",
+        "file": "basics.lib",
+        "line": 1097,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::pickN",
+        "file": "basics.lib",
+        "line": 1137,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::selectnX",
+        "file": "basics.lib",
+        "line": 2289,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::selector",
+        "file": "basics.lib",
+        "line": 2181,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.selectn, basics::pick, basics::pickN, basics::selectnX, basics::selector. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 1.639,
+    "per": "instance",
+    "runs": [
+      1.639,
+      1.637,
+      1.643,
+      1.635,
+      1.633
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "phone-equivalent estimate from a PC run, Node 22 (profilter 0.799 % and proeq 2.113 % of a PC core; times the phone Pro EQ 4.335 %)",
+    "date": "2026-10-11",
+    "method": "EngineCore in Node on the PC, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s, median; scaled to the phone by profilter_pc x 4.335 / proeq_pc (see LABS)"
+  }
+}

@@ -1,0 +1,5 @@
+.cs-pf__chips { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.cs-pf__row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-pf__row .cs-proeq__chip { min-height: 44px; flex: 1 1 auto; justify-content: center; }
+.cs-pf__row .cs-proeq__chip:disabled { opacity: .35; text-decoration: line-through; }
+.cs-pf__xy { margin: 6px 0; }

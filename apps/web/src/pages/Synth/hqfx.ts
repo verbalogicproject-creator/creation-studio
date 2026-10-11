@@ -2,8 +2,8 @@
 import type { Command, Patch, Song } from "@creation-studio/synth";
 import { MASTER, ownerKey, type Owner } from "./fx.ts";
 
-export const HQ_FX: readonly string[] = ["proeq"];
-export const hqFxLabel = (module: string) => module === "proeq" ? "Pro EQ" : module;
+export const HQ_FX: readonly string[] = ["proeq", "profilter"];
+export const hqFxLabel = (module: string) => module === "proeq" ? "Pro EQ" : module === "profilter" ? "Pro Filter" : module;
 export function hqOwners(song: Song): { owner: Owner; name: string }[] {
   return [...song.channels.map((c) => ({ owner: { kind: "channel", id: c.id } as Owner, name: c.name })),
     ...song.buses.filter((b) => b.kind === "return").map((b) => ({ owner: { kind: "bus", id: b.id } as Owner, name: `${b.name} · Return` })),
