@@ -82,9 +82,13 @@ GPT-6 models follow written instructions closely, ask for clarification more tha
 # Task: <one line>
 
 You are <a reviewer | an implementation worker> on Creation Studio (a private web DAW + media studio).
-Infer the scope from this brief and do the whole job without asking questions.
+Infer the scope from this brief and do the whole job without asking questions. Make reasonable
+assumptions; end with a finished edit or a named blocker plus one targeted question.
+If you re-read or re-edit the same files without progress, or a command is denied, do not retry it:
+try one other approach, then stop and report.
+Today is 2026-10-11. Claim only what you read in the repo; say "not found" otherwise.
 <Read-only: read and search freely; do not build, run servers or edit files. Your final message IS the deliverable.>
-<Or worktree: work only in <dir>; commit after every finished step; end each commit with
+<Or clone: work only in <dir> (a local clone, docs/workers/clones.md); commit after every finished step; end each commit with
  "Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>"; never push.>
 
 ## Read first
@@ -99,14 +103,25 @@ CLAUDE.md, AGENTS.md, HANDOFF.md, docs/reviews/implementation-plan-2026-10-11.md
 - Measured numbers come from DSP; tests never pin measured numbers.
 - Never print or read .env or ~/.codex/auth.json.
 - <task-specific ownership: the files you may touch>
+- Do not open a browser; say which checks need one.
+
+## Quality
+- Follow the codebase's existing patterns; search for an existing helper before adding one.
+- No broad try/catch, no success-shaped fallbacks (returning something that looks fine after a failure), no silent early returns, no `as any`.
+- Never revert changes you did not make; no `git commit --amend`, no `git reset --hard`, no `git checkout --`.
 
 ## Gates
 npm run typecheck; npm test; npm run build; licence-audit --profile sellable (implementation only).
 
 ## Report
-<For a review: the sections, in order.> <For a worker: commits, files, gate numbers, anything unverified.>
-Write plain, direct prose; lists only for parallel items; cite file paths for every claim.
+For each plan id: Done, Blocked (the reason and one question) or Cancelled; never promise later work.
+<For a review: findings first, by severity, then open questions, then a short summary; say so if there are no findings.>
+<For a worker: commits, files, gate numbers, anything unverified.>
+Write plain, direct prose; lists only for parallel items; cite `path:line` (no line ranges) for every claim.
+Example: "P0.4 Done: the export route answers 409 on a stale revision (apps/server/src/synth.ts:151); gates: typecheck clean, 134 files / 2,486 tests pass."
 ```
+
+Do not ask the model for an upfront plan or progress messages: OpenAI's Codex guide warns this can end the run early (`docs/prompting/codex.md`, "Autonomy and persistence"). Design briefs add: "this brief overrides generic frontend advice; in-app work keeps the `styles.css` tokens and the codebase's patterns".
 
 ## 5. After the run (coordinator checklist)
 
@@ -115,6 +130,7 @@ Write plain, direct prose; lists only for parallel items; cite file paths for ev
 3. Verify the 2–3 claims that would change a decision yourself (as done for Astra's D1–D5).
 4. Re-run the gates on the merge, not the worker's word.
 5. Record the model, effort, duration and quality in this file's log below, so model choice improves over time.
+6. After a weak run, `codex exec resume --last "What in the brief slowed you down or misled you? Suggest exact changes."` and fold the useful answers into this template (metaprompting, `docs/prompting/codex.md`).
 
 ## 6. Gotchas
 

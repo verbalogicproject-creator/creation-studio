@@ -74,7 +74,10 @@ If the run ends `WAITING`, a permission was soft-denied: read the stderr note, a
 Use the skeleton in `prompting-headless-codex.md` §4 (task line, "infer scope and act without asking", read-first list, task with plan item id, the rules list, gates, report format), and:
 
 - `AGENTS.md` is loaded automatically; still restate the non-negotiable rules in the brief.
-- Gemini models do best with the instructions stated plainly and the deliverable named once at the end; keep long context (files to read) first and the task and output format last.
+- **Order for Gemini** (Google's guide, `docs/prompting/gemini.md`, "Gemini 3" section): role, the critical rules and the report format at the very top; the read-first files and other long context in the middle; the specific task last, opening with "Based on the files above, …". Use one structure style (Markdown headings) throughout, and include one example report block.
+- State the date ("Today is 2026-10-11") and ground it: "claim only what you read; say 'not found' otherwise".
+- Say that a denied command must not be retried: try one other approach, then stop and report (a soft-denied command ends the run anyway, §2).
+- Do not ask it to show a plan first; for a hard bug add "think very hard before editing".
 - Ask for the commit trailer `Co-Authored-By: Antigravity (<model>) <noreply@google.com>`.
 - Pass long briefs through `"$(cat file)"`; with `--disable-slash-commands`, a leading `/` in the brief is not treated as a command.
 

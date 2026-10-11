@@ -75,6 +75,7 @@ Rule syntax above follows the Claude-Code-style aliases the CLI advertises; **ve
 Use the same skeleton as `prompting-headless-codex.md` §4 (task line, "infer scope and act without asking", read-first list, task with plan item id, the rules list, gates, report format), and in addition:
 
 - Put the non-negotiable rules in `--rules` as well as in the brief, so they sit in the system prompt.
+- Include the codex skeleton's stop rule (a denied command must not be retried; it cancels the run here, §5) and the Quality section.
 - Name the files the worker may touch; Grok spawns subagents by default (`--no-subagents` keeps a small task single-threaded and cheaper).
 - Ask for the commit trailer `Co-Authored-By: Grok Build <noreply@x.ai>`.
 - Ask for a final report in plain prose with file paths; with `--output-format json` the report is in the JSON result.
