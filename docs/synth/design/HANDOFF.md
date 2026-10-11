@@ -1,6 +1,6 @@
 # Synth tab design handoff (source for M4)
 
-**Source:** Claude design, repo `verbalogicproject-creator/Design`, branch `claude/synth-tab-mobile-design-dw83mm`, pinned at commit **`615e2cc`** (the first version was `d00335ea55`; the Lite add-on of 2026-09-29 added 19 screens and `specs/lite.md`) (folder `creation-studio-design/`). About 60 screens as PNG + static HTML, `tokens/tokens.{json,css}` (prefix `--cs-`), `specs/components.md`, `specs/structure.md`, `specs/open-questions.md`. Google Stitch is making a second design; M4 starts with a comparison of the two.
+**Source:** Claude design, repo `verbalogicproject-creator/Design`, branch `claude/synth-tab-mobile-design-dw83mm`, pinned at commit **`615e2cc`** (the first version was `d00335ea55`; the Lite add-on of 2026-09-29 added 19 screens and `specs/lite.md`) (folder `creation-studio-design/`). About 60 screens as PNG + static HTML, `tokens/tokens.{json,css}` (prefix `--cs-`), `specs/components.md`, `specs/structure.md`, `specs/open-questions.md`.
 
 **Where the files are:**
 - In this repo: [`claude/tokens/`](claude/tokens/), [`claude/specs/`](claude/specs/) (components, structure, token notes, open questions) and [`claude/screens-INDEX.md`](claude/screens-INDEX.md).
