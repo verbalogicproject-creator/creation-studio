@@ -163,9 +163,31 @@ One representative psytrance project: full arrangement (Kick, tempo-locked Psy B
 5. Patch view (INV-050): only executable graphs editable (A §8); decide xyflow vs custom.
 6. Analysis views, then optional 3D (A §5): layered patch view, spectrum history, stereo-field history, modulation trajectory, performance surface. three.js / @react-three/fiber / drei (MIT), postprocessing (zlib); lazy-loaded, < 2 ms main thread per frame, flat fallback.
 7. Direction B Electron shell (INV-111); direction C1 installed PWA over LAN if Q2 = yes (INV-112).
-8. Wob steps 3–6 after 2026-10-23 (INV-028–031); Sing page (INV-056); harmony lane and pattern players (INV-072); PC analysis service with the RTX 3060 (INV-073); multi-provider music (INV-083, after Q11).
+8. Wob steps 3–6: now the **Wob track** below; Sing page (INV-056); harmony lane and pattern players (INV-072); PC analysis service with the RTX 3060 (INV-073); multi-provider music (INV-083, after Q11).
 
 ---
+
+### Wob track: growl and wobble bass (added 2026-10-11; research `docs/synth/research/wob-growl-research-2026-10-11.md`)
+
+The Wob plan approved on 2026-10-02 (`docs/future/wob-synth-draft.md`) stands. Steps 1–2 are done (Vowel, syllable generator). The research adds what the chain needs beyond a wavetable oscillator: distortion, OTT, a note envelope, resampling, and licence-safe content.
+
+| When | Item | Worker (own worktree) | Depends on |
+|---|---|---|---|
+| Now to 10-23 | Decisions only: INV-136 (wavetable importer only, or an editor too) and INV-137 (bass or tenor table, start letter, glide); hear the research's word paths on the existing Vowel | User + coordinator | — |
+| Phase 3 (with P3.4/P3.4c) | W-a: LFO `sync` gains 1/32 and 1/1; check that `sync` can take a cable | Sonnet or Sol `high` (`../cs-mod`) | Coordinator if the schema changes |
+| Phase 3 | W-b: the "Talk" recipe (a syllable shape plus cables to Vowel, or to the Pro Filter Formant/morph pair) | Same worker as P3.4c recipes | P3.4 Stage B+ |
+| After 10-23, beside Phase 2 | W3: Wob v0 (sub, growl, built-in vowel filter sharing the Formant `.lib`, mid layer, fixed crossover, mono legato, contract tests); un-cablable ports flag (INV-017) | Sol 6.1 `xhigh` (`../cs-wob`); coordinator writes the flag and schema first | Stage B+ `.lib` |
+| After W3 | W4: FM growl (two operators, whole-number ratios, locked to the sub); a 12–24 st pitch "zap" envelope | Sol (`../cs-wob`) | W3 |
+| After W3, parallel | W6a: **Grind** distortion insert (soft, hard, fold, bitcrush, rectify, pre/post tone, 2× oversampled; shares code with Acid) | Second Sol or Sonnet (`../cs-grind`) | — |
+| After W6a | W6b: **OTT**: 3-band LR4 up/down compressor, written by us (not Faust `compressors.lib`, GPL), as Squash inside the Wob and as a bus insert; shares the Stage C crossover | Sol | Stage C crossover |
+| After the Phase 2 redesign | W5: `Note.syllable`, a per-voice source, letters in the roll; the mouth pad; the Wob Sound with Growl, Bite, Mouth macros | Coordinator (schema first), then Grok 4.7 interactive or Sonnet (UI) | P2.2 windows |
+| After the redesign (PC) | W7: wavetable oscillator (mip-mapped 2048-sample frames, position, warp bend/sync/FM, unison on the mid layer only) and its editor per INV-136 | Sol `xhigh` | INV-136 |
+| With W7 | W8: content. A table generator script (additive, formant, FM, PWM, folded: our licence), AKWF-derived tables (CC0, credited), a Serum `clm` importer for the user's own tables (licence "user-owned"), 6–10 growl Sounds (wow/yay/yow/wew, riddim square, FM growl) | Gemini 3.8 Flash (`../cs-tables`, script and importer); Sounds tuned with the user | W7 |
+| After W7 | W9: resample: "bounce selection to sample", then slice into the Sample Synth | Sonnet or Sol | P1.2 render jobs |
+
+- **Never ship:** Vital factory content (redistribution prohibited), Surge third-party tables (GPL or unclear), Galbanum (commercial), or "free" packs without an open licence. These are user imports only.
+- **Reviews:** Astra at `high`, read-only, on each merged Wob step (the user's choice, 2026-10-11).
+- **Ear gate:** every step ends with a render in `~/Downloads/` that the user approves.
 
 ## 5. How to run each phase (coordination)
 
