@@ -18,10 +18,10 @@ The user asked (2026-10-11) that the new frontend keep synths, macros and everyt
 | **Pro EQ, Pro Filter** | `ProEqEditor.tsx`, `ProFilterEditor.tsx` | **Plugin family** | PF4 |
 | Lite effects (EQ3, Comp, Limiter, Delay, Room, Space, Zita, Vowel) | `FxControls.tsx`, `VowelSection.tsx` | Workspace rack panel | Candidates for later plugin faces; Vowel may fold into the Pro Filter's Formant mode |
 | Grind, Squash (planned) | — | Plugin family | PF5 with W6a and W6b |
-| **Instruments:** Acid, PsyBass, Kick, FM, LiteSynth, Sample Synth, Drum Kit | `InstrumentPanel.tsx`, `FmFlow.tsx`, `DrumKitPanel.tsx`, `HitsPanel.tsx`, `SampleBlock.tsx` | **Gap: instrument face** | VSTi candidates. The Claude kit sketches a shared instrument tint and an Acid face; decide in PF2. Until then, the rack panel in the workspace style |
+| **Instruments:** Acid, PsyBass, Kick, FM, LiteSynth, Sample Synth, Drum Kit | `InstrumentPanel.tsx`, `FmFlow.tsx`, `DrumKitPanel.tsx`, `HitsPanel.tsx`, `SampleBlock.tsx` | **Plugin family, instrument face** (smoked tint `#4E4A5E`) | VSTi candidates. The face layout is designed when the first instrument moves (`plugin-spec.md` §5); until then, the rack panel in the workspace style |
 | Wob (planned) | — | Plugin family, instrument face | W3; PF5 |
-| **Macros** | `MacroRow.tsx`, `MacrosView.tsx` | **Gap** | Use the plugin kit's knob and the verdigris cable count (Claude kit), or workspace knobs. Decide in PF2 so knobs look the same everywhere |
-| **Modulators:** LFO, Envelope follower, Random; note ADSR (planned) | `ModulatorPanel.tsx`, `EnvelopeEditor.tsx` | **Gap** | A small glass for the shape, synced rates, and cable count. Same decision as macros |
+| **Macros** | `MacroRow.tsx`, `MacrosView.tsx` | Workspace panel with the plugin kit's `Knob` | Decided in PF2 (`plugin-spec.md` §5): the same knob everywhere, and a patina cable count |
+| **Modulators:** LFO, Envelope follower, Random; note ADSR (planned) | `ModulatorPanel.tsx`, `EnvelopeEditor.tsx` | Workspace panel with the plugin kit | Decided in PF2: a small glass for the shape, synced rates, and a cable count |
 | Shapes, automation, the XY pad | `ShapeEditor.tsx`, `controls/XYPad.tsx` | Workspace window | The shape editor docks beside the Pro Filter (gap analysis) |
 | Cables: the cable layer, the cable sheet, wiring mode | `Wire.tsx`, `CableSheet.tsx`, `MarkedSheet.tsx` | Workspace (spec §3) | Ports on plugin faces via `data-port` |
 | Sounds and presets | `SoundSheet.tsx`, `MagicSheet.tsx` | Workspace browser, plus the plugin preset strip | One preset list per plugin; a Sound applies through `apply_sound` |

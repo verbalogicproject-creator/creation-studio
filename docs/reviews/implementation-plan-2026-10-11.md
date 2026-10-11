@@ -9,7 +9,7 @@
   - re-render `b21-xy-sweep.wav` and `proeq-daw-sweep.wav` for the user;
   - update `~/pw/synth-mixer.mjs` and `studio-loop.mjs`.
 - **The design bake-off is done.** The user chose the Sol × patch-bay hybrid. **Phase 2 builds `docs/design/workspace-spec.md`.**
-- **The plugin family (PF track, added 2026-10-11, late evening).** The plugins get their own design for when they become real VSTs: one family with a tint per plugin, and one web editor everywhere (studio window now, CLAP/VST3 webview later). Stitch's set is the inspiration only (`docs/design/plugins/reference/`). A Sol vs Claude bake-off runs beside Phase 2 (`docs/design/plugins/brief.md`). Coverage of every surface: `docs/design/coverage.md`.
+- **The plugin family (PF track, added 2026-10-11, late evening).** The plugins get their own design for when they become real VSTs: one family with a tint per plugin, and one web editor everywhere (studio window now, CLAP/VST3 webview later). Stitch's set is the inspiration only (`docs/design/plugins/reference/`). **PF1 and PF2 are done:** the user chose Claude's "glass and bezel" with Sol's band strip, number entry, set/applied readout and state matrix, with the tint on the bezel only. The spec is `docs/design/plugin-spec.md`. Coverage of every surface: `docs/design/coverage.md`.
 - **Next:** Phase 1 (P1.1 journal, P1.2 render jobs, P1.3 versions, **P1.4 `.csp`/`.cspz`**), and Phase 2 from the spec's build order, in parallel where files allow. Workers use one local clone each (`docs/workers/clones.md`).
 
 ---
@@ -224,7 +224,7 @@ The Wob plan approved on 2026-10-02 (`docs/future/wob-synth-draft.md`) stands. S
 
 | Item | What | Who | Depends on |
 |---|---|---|---|
-| PF0 | Reference (`docs/design/plugins/reference/`) and brief (`docs/design/plugins/brief.md`) | Coordinator | — (done) |
+| PF0 (done) | Reference (`docs/design/plugins/reference/`) and brief (`docs/design/plugins/brief.md`) | Coordinator | — (done) |
 | PF1 | The bake-off: `docs/design/plugins/{sol,claude}/` (Pro EQ, Pro Filter in its Stage B+/C target state, kit sheet); one fix pass for runtime errors only; `comparison.md`; blind A/B for the user | Sol 6.1 `xhigh` (`../cs-plug-sol`) and the coordinator | PF0 |
 | PF2 | `docs/design/plugin-spec.md` from the user's pick or hybrid; also the gaps listed in `docs/design/coverage.md` (instrument face, macro and modulator panels) | Coordinator, with the user | PF1 |
 | PF3 | **Editor architecture.** New `packages/plugin-ui/`: `bridge.ts` (`ParamBridge`: `spec`, `get`/`set`, `begin`/`end` around a gesture (one undo in the studio, a host automation gesture in a VST), `subscribe` with set and live values, `analysis` (T22), presets and A/B, `scale`); `kit/` (knob, segments, latch, number entry, meter, preset strip, glass); scoped CSS under a `.pf` root. The curve maths moves from `apps/web/src/pages/Synth/proeq/` and `profilter/` (`model.ts`, `response.ts`, `geometry.ts`) into the package; the old editors import it. Studio adapter `apps/web/src/pages/Synth/pluginbridge.ts` over `insertParamsCommand` (`fx.ts`), `liveParam`/`setTouched` (`audio.ts`), `useAppliedValues` (`applied.ts`) and `useModules` facts. A VST adapter as an interface and a mock only. A shared contract test for both adapters; a boundary test (nothing in `packages/plugin-ui` imports `apps/web` or a store) | Coordinator writes the bridge and its tests; a worker builds the kit | PF2 |
