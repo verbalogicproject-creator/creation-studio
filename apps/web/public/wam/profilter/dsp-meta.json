@@ -17,7 +17,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 268,
+    "size": 276,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -115,10 +115,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider7",
+                    "varname": "fHslider6",
                     "shortname": "drive",
                     "address": "/Pro_Filter/drive",
-                    "index": 100,
+                    "index": 88,
                     "meta": [
                         {
                             "plate": "Tone"
@@ -138,7 +138,7 @@
                     "varname": "fHslider8",
                     "shortname": "level",
                     "address": "/Pro_Filter/level",
-                    "index": 184,
+                    "index": 192,
                     "meta": [
                         {
                             "plate": "Output"
@@ -172,10 +172,10 @@
                 {
                     "type": "hslider",
                     "label": "reso",
-                    "varname": "fHslider6",
+                    "varname": "fHslider7",
                     "shortname": "reso",
                     "address": "/Pro_Filter/reso",
-                    "index": 88,
+                    "index": 108,
                     "meta": [
                         {
                             "plate": "Filter"
