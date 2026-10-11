@@ -135,7 +135,7 @@ export async function render(input: Project, opts: { toLibrary?: boolean } = {})
   }
   let asset: Asset | undefined;
   if (opts.toLibrary) {
-    asset = await addAsset({ model: "creation-studio/edit", kind: "render", title: p.title, prompt: `Arrangement "${p.title}" (${p.tracks.length} tracks)`, audio: fs.readFileSync(file), ext: "wav", mime: "audio/wav", project: "edits", cue: p.id, meta: { editList: p, renderHash: renderHash(p) } });
+    asset = await addAsset({ source: "render", parentId: p.tracks.filter((t) => !t.mute).flatMap((t) => t.clips)[0]?.sourceId ?? null, parentIds: [...new Set(p.tracks.filter((t) => !t.mute).flatMap((t) => t.clips.map((c) => c.sourceId)))], model: "creation-studio/edit", kind: "render", title: p.title, prompt: `Arrangement "${p.title}" (${p.tracks.length} tracks)`, audio: fs.readFileSync(file), ext: "wav", mime: "audio/wav", project: "edits", cue: p.id, meta: { editList: p, renderHash: renderHash(p) } });
   }
   return { file, cached, asset, length: c.length };
 }

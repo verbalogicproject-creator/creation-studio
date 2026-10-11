@@ -11,6 +11,8 @@ const envFile = process.env.STUDIO_ENV ?? path.join(repoRoot, ".env");
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 export const dataDir = process.env.STUDIO_DATA ?? path.join(os.homedir(), "creation-studio-data");
+/** The story repository whose takes must survive library cleanup. An absent repo is skipped. */
+export const parentsDir = () => process.env.STUDIO_PARENTS_DIR ?? path.resolve(repoRoot, "../parents");
 export const assetsDir = path.join(dataDir, "assets");
 export const dbFile = path.join(dataDir, "library.sqlite");
 export const presetsDir = process.env.STUDIO_PRESETS ?? path.join(repoRoot, "presets");

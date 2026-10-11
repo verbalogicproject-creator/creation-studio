@@ -358,6 +358,7 @@ packRoutes.post("/:id/use", async (c) => {
     const claims = nameClaims(parts[parts.length - 1]!);
     const licence = `pack: ${p.name}, terms unknown`;
     const asset = await addAsset({
+      source: "pack",
       model: "pack",
       kind: "derived",
       title: name,
