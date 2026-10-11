@@ -80,5 +80,6 @@ Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work
 - **A new module parameter needs a place in its panel:** when a descriptor gains a parameter, add it to the module's layout map (`apps/web/src/pages/Synth/layouts.ts`) or mark it hidden; otherwise it lands on a "More" plate and the panel tests fail.
 - **Sample packs are indexed in place, never copied or committed:** a pack sample enters the library only when it is used; pack files never go into git (their licence is the pack's, usually unknown).
 - **Licences:** shipped code stays permissive. GPL code goes only into `packages/*-gpl/` packs or separate helper processes, and every module and asset records its licence.
+- **A module parameter name is also its plugin parameter ID** (the plugin family, PF track): hosts use it for automation. Once a plugin ships, never rename a parameter; change it through descriptor versioning.
 - **Emergent insights and third knowledge:** when building reveals an unplanned connection, optimisation or feature, or when two components together make a new third feature that belongs to neither, log it in `docs/future/future-upgrades-emergent-insights.md` (where it came from, what it gives, why it is cheap now). Log only what really emerged; never force it.
 - The user runs GitHub pushes.

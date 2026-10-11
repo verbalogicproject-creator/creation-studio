@@ -32,6 +32,7 @@ See `docs/reviews/implementation-plan-2026-10-11.md` §4 and §8 for the full pl
    - **Phase 0:** D1–D5 merged; latency is in LABS §64.
    - **Bake-off:** four designs (Sol, Grok, Gemini, Claude). The user chose the **Sol × patch-bay hybrid**, so Phase 2 builds `docs/design/workspace-spec.md`; the reference mockup is `docs/design/bakeoff/hybrid/index.html`.
    - **Next:** Phase 1 including `.csp`/`.cspz` (P1.4), then Phase 2 per the spec's build order.
+   - **Plugin family (PF track, 2026-10-11):** the plugins get their own design for future VSTs, with one web editor in the studio and in a CLAP/VST3 webview. A Sol vs Claude bake-off runs beside Phase 2 (`docs/design/plugins/brief.md`). Every surface's design home is in `docs/design/coverage.md`.
    - **Workers:** one local clone each (`docs/workers/clones.md`). Codex cannot commit, so the coordinator commits for it.
 3. **Decisions answered by the user:**
    - Q1: Beside FL Studio.

@@ -49,6 +49,7 @@ This spec is what Phase 2 (P2.1–P2.5 in `docs/reviews/implementation-plan-2026
   - **Tile.**
   - **Layouts:** Arrange, Mix, Sound design, Save current…
   - **Detach** opens the window in its own browser window, for a second monitor. It needs engine wiring and comes last (§6).
+  - **Plugin windows (added 2026-10-11):** an effect editor of the plugin line opens in a `PluginFrame`. That is this window chrome around a plugin face with a fixed base size, and resizing snaps to 100, 125, 150 or 200 %. Inside the frame, the face uses the plugin family's own tokens (`docs/design/plugins/`), scoped under `.pf`, so the two systems never mix. See `docs/design/coverage.md` for which surfaces are plugin faces.
 - **Session:** the song session owns the engine and the transport (P2.1). Windows are views; the window layout lives in its own workspace store (persisted, and written into `.csp` as `workspace`, P1.4) and never copies song data.
 - **The input contract (P2.3):**
   - mouse: click, Ctrl and Shift selection, box select; double-click opens, never deletes; right-click menus; Esc; wheel and zoom;
@@ -69,6 +70,7 @@ Each row of `song.connections` is drawn as a cable between the ports of the wind
 
 - Hovering over any cable or port brings that cable to 100 % in every mode except Off.
 - The chosen mode is a per-viewer preference, kept in the workspace store.
+- **Ports on plugin faces:** a plugin face marks each parameter's port with `data-port="<param>"`. The cable layer anchors cables there exactly as on rack panels. The face hides its ports in VST mode.
 
 ## 4. The 3D view
 
@@ -91,7 +93,7 @@ Each row of `song.connections` is drawn as a cable between the ports of the wind
 1. **Tokens and type:** CSS variables and IBM Plex Sans, with the old tokens kept as aliases.
 2. **The session owns the engine (P2.1),** so playback survives a page change.
 3. **The window manager:** the workspace store, snap, Tile, layouts, the browser and status bar.
-4. **Windows:** Playlist, Piano roll, Channel rack, Mixer (P2.4), Pro EQ. Each moves today's view into a window, without rewriting its logic.
+4. **Windows:** Playlist, Piano roll, Channel rack, Mixer (P2.4), Pro EQ. Each moves today's view into a window, without rewriting its logic. Effect editors go into the `PluginFrame`; the new Pro EQ and Pro Filter faces replace today's editors when PF4 lands (PF track in the plan).
 5. **The cable layer,** with §3 and §5.1.
 6. **The 3D history (§4).**
 7. **Detach to a second window.**

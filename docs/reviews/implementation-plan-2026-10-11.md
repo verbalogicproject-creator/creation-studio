@@ -9,6 +9,7 @@
   - re-render `b21-xy-sweep.wav` and `proeq-daw-sweep.wav` for the user;
   - update `~/pw/synth-mixer.mjs` and `studio-loop.mjs`.
 - **The design bake-off is done.** The user chose the Sol × patch-bay hybrid. **Phase 2 builds `docs/design/workspace-spec.md`.**
+- **The plugin family (PF track, added 2026-10-11, late evening).** The plugins get their own design for when they become real VSTs: one family with a tint per plugin, and one web editor everywhere (studio window now, CLAP/VST3 webview later). Stitch's set is the inspiration only (`docs/design/plugins/reference/`). A Sol vs Claude bake-off runs beside Phase 2 (`docs/design/plugins/brief.md`). Coverage of every surface: `docs/design/coverage.md`.
 - **Next:** Phase 1 (P1.1 journal, P1.2 render jobs, P1.3 versions, **P1.4 `.csp`/`.cspz`**), and Phase 2 from the spec's build order, in parallel where files allow. Workers use one local clone each (`docs/workers/clones.md`).
 
 ---
@@ -110,6 +111,12 @@ Principle (Astra §7, inventory "critical path"): **finish one full piece in the
 | P2.4 Full mixer: all strips at once, pinned master, sends/groups/sidechain visible, one device chain in signal order (merge "Lite" and "High-quality" FX into one chain view), stereo meters | A#8, INV-057, INV-066 |
 | P2.5 Routing correctness before groups go live: bus-path latency compensation (verify INV-015 first) | A#8 |
 
+**Plugin faces in Phase 2 (decided 2026-10-11).**
+- Step 4's effect windows host a `PluginFrame`: the workspace window chrome around a plugin face. The face has a fixed base size, and resizing the window snaps to 100, 125, 150 or 200 %.
+- Today's editors sit in the frame until PF4 lands; then the Pro EQ and Pro Filter windows show the new faces.
+- The cable layer (spec §3) reads port anchors (`data-port`) from plugin faces as well as from rack panels.
+- Only the plugin line (effects, and later the instruments) gets plugin faces. Generic module panels, macros and modulators stay in the workspace rack style unless `docs/design/coverage.md` says otherwise.
+
 ### Phase 3: finish what exists (S–M each; parallel workers, can overlap Phase 2)
 
 | Item | Sources |
@@ -117,7 +124,7 @@ Principle (Astra §7, inventory "critical path"): **finish one full piece in the
 | P3.1 Playlist lane mute and reorder | INV-046 |
 | P3.2 Pack MIDI patterns into the drum roll (the reader now exists) | INV-055 |
 | P3.3 Release report in the export result and sheet; WAV 16/32f and 44.1 kHz options | INV-098, INV-097 |
-| P3.4 Pro Filter **Stage B+** (one module version bump): Comb, Formant (shares `vowel` via a `.lib`), Phaser; plus slope 6 dB, a Stereo/Mid/Side mode port, and a vowel-pair A→B morph (WOW2-style, reuses the Vowel tables). UI: chips and knobs in today's `ProFilterEditor` only. Measure the total against < 3.5 % phone-equivalent (extras estimated at 0.6–0.8 % headroom, unverified) | INV-042, INV-019, Q7; gap analysis 2026-10-11 (below) |
+| P3.4 Pro Filter **Stage B+** (one module version bump): Comb, Formant (shares `vowel` via a `.lib`), Phaser; plus slope 6 dB, a Stereo/Mid/Side mode port, and a vowel-pair A→B morph (WOW2-style, reuses the Vowel tables). **UI (changed 2026-10-11):** the DSP can start any time, but its controls go into the new Pro Filter face (PF4), not into today's `ProFilterEditor`; the bake-off faces already draw the target state. Measure the total against < 3.5 % phone-equivalent (extras estimated at 0.6–0.8 % headroom, unverified) | INV-042, INV-019, Q7; gap analysis 2026-10-11 (below) |
 | P3.4c Pro Filter **Stage C**. **Engine and patch bay** (benefits every module, independent of the redesign): (1) a note-triggered ADSR/decay modulator in `modulators.ts` (note retrigger, accent → depth), (2) Envelope Follower upgrades: a detector band and a transient trigger mode that retriggers LFOs and shapes, (3) one-click recipes like Connect XY ("Kick ducks the filter", "Acid squelch", "Talk"). **DSP, measured together:** (4) drive `style` (3–4 rational curves) and pre/post, (6) a "Keep lows" LR4 crossover port. **Either stage:** (8) a spectrum behind the curve (reuse the Pro EQ analyser path) | Gap analysis 2026-10-11 |
 | P3.5 FM panel ghost curves | INV-034 |
 | P3.6 Transport CPU readout from real telemetry (render time vs audio time, buffer depth, underruns), clearly separate from the descriptor budget | A#13, INV-020 |
@@ -164,7 +171,15 @@ One representative psytrance project: full arrangement (Kick, tempo-locked Psy B
 
 ### Later (ordered; each needs the user's go)
 
-1. Direction E: Pro EQ → `faust2clap` → CLAP, VST3 via clap-wrapper, tested in FL (INV-106; PCS E; A#20). Needs Windows and a native Faust install.
+1. Direction E, **rewritten 2026-10-11 for the plugin family:**
+   - **DSP:** Faust's C++ output.
+   - **UI:** the same editor bundle as the studio (`packages/plugin-ui`, PF3) in a webview.
+   - **Order:** a **Linux spike** first, after PF4 and during Phase 3: Pro EQ as a CLAP with a webview editor, loaded in a Linux host. Then VST3, Windows and FL Studio (INV-106; PCS E; A#20). Needs a native Faust install.
+   - **Licence check of the wrapper stack before the spike (unverified):**
+     - clap-wrapper (MIT?) and choc's WebView (ISC?);
+     - the VST3 SDK (reported MIT since 2025);
+     - iPlug2 as an alternative (zlib-style?);
+     - avoid JUCE (AGPL or commercial).
 2. Pitch-preserving warp (signalsmith-stretch, MIT) (INV-008, A#15).
 3. Audio recording, punch, take lanes and comping (A#16–17).
 4. Freeze/consolidate with dependency-aware invalidation (INV-011, A#18).
@@ -193,9 +208,31 @@ The Wob plan approved on 2026-10-02 (`docs/future/wob-synth-draft.md`) stands. S
 | With W7 | W8: content. A table generator script (additive, formant, FM, PWM, folded: our licence), AKWF-derived tables (CC0, credited), a Serum `clm` importer for the user's own tables (licence "user-owned"), 6–10 growl Sounds (wow/yay/yow/wew, riddim square, FM growl) | Gemini 3.8 Flash (`../cs-tables`, script and importer); Sounds tuned with the user | W7 |
 | After W7 | W9: resample: "bounce selection to sample", then slice into the Sample Synth | Sonnet or Sol | P1.2 render jobs |
 
+- **Plugin faces:** Grind (W6a) and Squash/OTT (W6b) get faces from the plugin family (PF5); the Wob gets an instrument face. Stitch's Super Distortion and multiband compressor drawings map straight onto them (T23).
 - **Never ship:** Vital factory content (redistribution prohibited), Surge third-party tables (GPL or unclear), Galbanum (commercial), or "free" packs without an open licence. These are user imports only.
 - **Reviews:** Astra at `high`, read-only, on each merged Wob step (the user's choice, 2026-10-11).
 - **Ear gate:** every step ends with a render in `~/Downloads/` that the user approves.
+
+### PF track: the plugin family (added 2026-10-11; runs beside Phase 2)
+
+**The user's decisions:**
+- A 2-way bake-off, Sol vs Claude.
+- One family: a shared chassis, kit and display, with a tint per plugin.
+- **One web editor everywhere:** the studio window now, a CLAP/VST3 webview later.
+- The bake-off runs beside Phase 2 steps 1–3, so each editor is built once.
+- Drop the Stitch "Aurelia" name; Stitch is inspiration only.
+
+| Item | What | Who | Depends on |
+|---|---|---|---|
+| PF0 | Reference (`docs/design/plugins/reference/`) and brief (`docs/design/plugins/brief.md`) | Coordinator | — (done) |
+| PF1 | The bake-off: `docs/design/plugins/{sol,claude}/` (Pro EQ, Pro Filter in its Stage B+/C target state, kit sheet); one fix pass for runtime errors only; `comparison.md`; blind A/B for the user | Sol 6.1 `xhigh` (`../cs-plug-sol`) and the coordinator | PF0 |
+| PF2 | `docs/design/plugin-spec.md` from the user's pick or hybrid; also the gaps listed in `docs/design/coverage.md` (instrument face, macro and modulator panels) | Coordinator, with the user | PF1 |
+| PF3 | **Editor architecture.** New `packages/plugin-ui/`: `bridge.ts` (`ParamBridge`: `spec`, `get`/`set`, `begin`/`end` around a gesture (one undo in the studio, a host automation gesture in a VST), `subscribe` with set and live values, `analysis` (T22), presets and A/B, `scale`); `kit/` (knob, segments, latch, number entry, meter, preset strip, glass); scoped CSS under a `.pf` root. The curve maths moves from `apps/web/src/pages/Synth/proeq/` and `profilter/` (`model.ts`, `response.ts`, `geometry.ts`) into the package; the old editors import it. Studio adapter `apps/web/src/pages/Synth/pluginbridge.ts` over `insertParamsCommand` (`fx.ts`), `liveParam`/`setTouched` (`audio.ts`), `useAppliedValues` (`applied.ts`) and `useModules` facts. A VST adapter as an interface and a mock only. A shared contract test for both adapters; a boundary test (nothing in `packages/plugin-ui` imports `apps/web` or a store) | Coordinator writes the bridge and its tests; a worker builds the kit | PF2 |
+| PF4 | Pro EQ and Pro Filter faces in the package, mounted in Phase 2 step 4's `PluginFrame`. Stage B+/C controls appear as their DSP lands (P3.4, P3.4c) | Worker in a clone (Sol `high` or Sonnet) | PF3, Phase 2 step 4 |
+| PF5 | Grind and Squash faces; the Wob instrument face | With W6a, W6b and W3 | PF4 |
+| PF-E | Direction E spike (Later #1) | Coordinator + worker | PF4 |
+
+**Rule (new):** a module parameter name is also its plugin parameter ID, which hosts use for automation. Once a plugin ships it is never renamed; changes go through descriptor versioning (E19).
 
 ## 5. How to run each phase (coordination)
 
