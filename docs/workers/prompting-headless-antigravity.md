@@ -1,20 +1,21 @@
 # Prompting headless Antigravity CLI (`agy`): a reusable worker workflow
 
-*Checked 2026-10-11 against the installed `agy 1.3.3` (`agy --help`) and guides ([continuumcode](https://continuumcode.ai/guides/antigravity-cli/), [computingforgeeks install](https://computingforgeeks.com/install-antigravity-cli-linux-macos-windows/), [codeagentswarm](https://www.codeagentswarm.com/en/guides/how-to-use-antigravity-cli)). Not yet run for real: **the user must sign in once** (`agy` in a terminal; Google account). `agy models` refuses before sign-in, so the model list below is from guides; replace it with the real output after sign-in.*
+*Checked 2026-10-11 against the installed `agy 1.3.3` (`agy --help`, `agy models` after sign-in) and guides ([continuumcode](https://continuumcode.ai/guides/antigravity-cli/), [computingforgeeks install](https://computingforgeeks.com/install-antigravity-cli-linux-macos-windows/), [codeagentswarm](https://www.codeagentswarm.com/en/guides/how-to-use-antigravity-cli)). Signed in by the user on 2026-10-11.*
 
 Antigravity CLI is Google's terminal agent (the successor of Gemini CLI). Installed at `~/.local/bin/agy` by `curl -fsSL https://antigravity.google/cli/install.sh | bash` (the installer verifies a checksum). Settings: `~/.gemini/antigravity-cli/` (`settings.json`); MCP: `~/.gemini/config/mcp_config.json` or `.agents/mcp_config.json`; workspace context files: `GEMINI.md` and **`AGENTS.md`** (ours is read automatically).
 
-## 1. Models
+## 1. Models (from `agy models`, signed in, 2026-10-11)
 
-| Model (verify with `agy models`) | Notes | Use it here for |
+| Slug | Name | Use it here for |
 |---|---|---|
-| `gemini-3.8-flash` (`-low`/`-medium`/`-high` slugs) | Newest Flash; effort is baked into the slug, or set with `--effort` | Fast implementation, docs, mechanical edits (`low`/`medium`), normal features (`high`) |
-| `gemini-3.7-flash`, `gemini-3.6-flash` | Older Flash | Fallback |
-| `gemini-3.1-pro` | Gemini's strongest reasoning model in the list | Reviews, plans, hard bugs (`xhigh`) |
-| `claude-opus-5-5`, `claude-sonnet-5-5` (thinking variants) | Anthropic models served inside Antigravity (plan-dependent) | A Claude second opinion from a different harness |
-| `gpt-oss-120b` | Open-weights OpenAI model | Cheap checks |
+| `gemini-3.8-flash-high` / `-medium` / `-low` | Gemini 3.8 Flash | Fast implementation (`high`), docs and mechanical edits (`medium`/`low`) |
+| `gemini-3.7-flash-*`, `gemini-3.6-flash-*` | Older Flash (high/medium/low) | Fallback |
+| `gemini-3.1-pro-high` / `-low` | Gemini 3.1 Pro (no medium) | Reviews, plans, hard bugs (`high`) |
+| `claude-opus-5-5-high` / `-medium` / `-low` | Claude Opus 5.5 | A strong second opinion from another harness (same model family as the coordinator) |
+| `claude-sonnet-5-5-high` / `-medium` / `-low` | Claude Sonnet 5.5 | Implementation worker, like our Sonnet subagents |
+| `gpt-oss-120b-medium` | GPT-OSS 120B | Cheap checks |
 
-Sources disagree on which Claude versions appear (4.6 in an August list, 5.5 in later ones); the account's own `agy models` output is the truth.
+Pass the full slug to `--model`; the effort is part of the slug. `--effort` also exists; when both are given, check which wins on the first run (the slug is the safe choice).
 
 **Effort.** The installed help says `--effort low|medium|high|xhigh|max` (one guide lists only low/medium/high; the installed CLI wins). "Low effort on mechanical edits is dramatically faster; high effort on a genuinely hard bug is a different tool."
 
@@ -50,7 +51,7 @@ Sources disagree on which Claude versions appear (4.6 in an August list, 5.5 in 
 ```bash
 cd ~/Desktop/codex/my_project/creation-studio
 agy -p "$(cat docs/reviews/<name>-prompt.md)" --mode plan --sandbox \
-  --model gemini-3.1-pro --effort xhigh --print-timeout 0 --disable-slash-commands \
+  --model gemini-3.1-pro-high --print-timeout 0 --disable-slash-commands \
   --output-format text > docs/reviews/<name>.md 2> /tmp/claude-1000/<name>.log
 ```
 
@@ -59,7 +60,7 @@ agy -p "$(cat docs/reviews/<name>-prompt.md)" --mode plan --sandbox \
 git worktree add ../cs-<task> -b agy/<task> master && (cd ../cs-<task> && npm ci)
 cd ../cs-<task>
 agy -p "$(cat ../creation-studio/docs/workers/briefs/<task>.md)" --mode accept-edits --sandbox \
-  --model gemini-3.8-flash --effort high --print-timeout 0 --disable-slash-commands \
+  --model gemini-3.8-flash-high --print-timeout 0 --disable-slash-commands \
   --output-format json > /tmp/claude-1000/<task>.json 2> /tmp/claude-1000/<task>.log
 python3 -c "import json;print(json.load(open('/tmp/claude-1000/<task>.json')).get('status'))"
 ```
@@ -90,4 +91,4 @@ Use the skeleton in `prompting-headless-codex.md` §4 (task line, "infer scope a
 
 | Date | Model / effort | Task | Duration | Verdict |
 |---|---|---|---|---|
-| — | — | (first run pending sign-in) | — | — |
+| 2026-10-11 | gemini-3.8-flash-medium, `--mode plan --sandbox`, json | Smoke test: quote two CLAUDE.md rules | 12 s | Correct; JSON keys `status` (`SUCCESS`) and `response`; no files touched |

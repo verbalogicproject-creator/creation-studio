@@ -1,16 +1,16 @@
 # Prompting headless Grok Build (`grok`): a reusable worker workflow
 
-*Checked 2026-10-11 against the installed `grok 1.0.50 (c58f321264ba)` (`grok --help`) and xAI's docs ([CLI reference](https://docs.x.ai/build/cli/reference), [headless & scripting](https://docs.x.ai/build/cli/headless-scripting), [sandbox](https://docs.x.ai/build/features/sandbox), [overview](https://docs.x.ai/build/overview)). Not yet run for real: **the user must sign in once** (`grok` in a terminal, or `grok login`). Model names below are from third-party guides until `grok models` is run after sign-in; update §1 then.*
+*Checked 2026-10-11 against the installed `grok 1.0.50 (c58f321264ba)` (`grok --help`) and xAI's docs ([CLI reference](https://docs.x.ai/build/cli/reference), [headless & scripting](https://docs.x.ai/build/cli/headless-scripting), [sandbox](https://docs.x.ai/build/features/sandbox), [overview](https://docs.x.ai/build/overview)). Signed in by the user on 2026-10-11 (grok.com account).*
 
 Grok Build is xAI's terminal coding agent (announced 2026-05-25, early beta for SuperGrok and X Premium+ subscribers). Installed at `~/.grok/bin/grok`, linked as `~/.local/bin/grok`. Its installer also created `~/.local/bin/agent` → grok; remove that link if another tool needs the name `agent`. Config: `~/.grok/config.toml`. For scripts without a browser, auth can come from `GROK_CODE_XAI_API_KEY="xai-..."` (an API key bills the xAI account; the subscription sign-in uses the plan).
 
-## 1. Models
+## 1. Models (from `grok models`, signed in with grok.com, 2026-10-11)
 
-| Model (verify with `grok models`) | Source | Use it here for |
-|---|---|---|
-| `grok-4.7` | Reported as the CLI default ([continuumcode guide](https://continuumcode.ai/guides/grok-cli/)) | General worker |
-| `grok-build-0.1` | Reported as xAI's purpose-built coding model, 256K context ([mer.vin](https://mer.vin/2026/05/grok-build-cli-xai-terminal-coding-agent-with-plan-mode-subagents-and-headless-ci/)) | Implementation in a worktree |
-| others | `grok models` lists what the account can reach | — |
+| Model | Use it here for |
+|---|---|
+| `grok-4.7` (default, the only one this account lists) | Everything: reviews at `xhigh`, implementation at `high` |
+
+Guides mention `grok-build-0.1`; this account does not list it. Re-run `grok models` after `grok update`.
 
 **Effort.** `--reasoning-effort <EFFORT>` (alias `--effort`). xAI documents the levels `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, but a model accepts only the ones it advertises. Start at `high` for implementation, `xhigh` for reviews.
 
@@ -50,7 +50,7 @@ grok --cwd "$PWD" --sandbox read-only --permission-mode plan \
   --prompt-file docs/reviews/<name>-prompt.md --output-format plain \
   > docs/reviews/<name>.md 2> /tmp/claude-1000/<name>.log
 ```
-`plan` mode keeps it from editing; `read-only` also blocks network, so add nothing that needs the web, or use `--sandbox strict` + `--permission-mode plan` if it should search. Check that the output file holds only the report, not a preamble.
+`plan` mode keeps it from editing; `read-only` also blocks network, so add nothing that needs the web, or use `--sandbox strict` + `--permission-mode plan` if it should search. With `--output-format json` the answer is in `text`, which can start with a one-line preamble ("I'll read …"): strip it, or ask the brief to begin the report with its `#` heading and cut everything before it.
 
 **B. Implementation in our own worktree.**
 ```bash
@@ -58,7 +58,7 @@ git worktree add ../cs-<task> -b grok/<task> master && (cd ../cs-<task> && npm c
 grok --cwd ../cs-<task> --sandbox strict --permission-mode acceptEdits \
   --allow "Bash(npm run *)" --allow "Bash(npx vitest *)" --allow "Bash(git add *)" --allow "Bash(git commit *)" \
   --deny "Bash(git push *)" --deny "Read(**/.env)" \
-  -m grok-build-0.1 --reasoning-effort high --max-turns 300 \
+  -m grok-4.7 --reasoning-effort high --max-turns 300 \
   --rules "$(cat docs/workers/rules.txt)" \
   --prompt-file docs/workers/briefs/<task>.md --output-format json \
   > /tmp/claude-1000/<task>.json 2> /tmp/claude-1000/<task>.log
@@ -90,4 +90,4 @@ Use the same skeleton as `prompting-headless-codex.md` §4 (task line, "infer sc
 
 | Date | Model / effort | Task | Duration | Verdict |
 |---|---|---|---|---|
-| — | — | (first run pending sign-in) | — | — |
+| 2026-10-11 | grok-4.7 / medium, `--sandbox read-only --permission-mode plan --no-subagents`, json | Smoke test: quote two CLAUDE.md rules | 10 s, 2 turns | Correct; JSON keys `text` (includes a one-line preamble), `stopReason`, `sessionId`, `num_turns`, `usage`, `total_cost_usd` (0.049 reported; whether a subscription sign-in is charged is unverified, so watch `grok usage`) |
