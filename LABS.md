@@ -610,4 +610,7 @@ Tests (`packages/synth/test/profilter.test.ts`, helper `profilter-lab.ts` runs t
 
 **CPU** (`measure.ts`, Node 22 on the 16-thread PC, 5 alternating 20 s runs, medians): `proeq` 2.111 / 2.115 % of a core, `profilter` 0.962 % with three Newton steps and 0.799 / 0.798 % with two. The phone number is an estimate: profilter_pc x proeq_phone / proeq_pc = 0.799 x 4.335 / 2.113 = **1.64 %** of a phone core, under the 2 % line; the descriptor's `cpu` holds that estimate (its `device` field says so), not the PC numbers. The WIP's own phone figure was 2.297 %; it ran the 3-step solve. Measure again on the phone when it is next in hand. The estimate assumes the PC and phone cost scale alike for both modules, which is only roughly true (the WIP at 0.962 PC scaled to 2.19 %, the phone measured 2.297 %, 5 % apart).
 
-**Not verified:** how it sounds (the demo `~/Downloads/profilter-sweep.wav`, `apps/web/scripts/profilter-demo.ts`, was checked with band levels only: lows fall 50 dB under the build-up, the squelch bars are loud and moving, the break narrows to a band and opens); the Ladder at reso above 0.9 is loud by design (a bounded self-oscillation), the level knob is the remedy; no spectrum behind the curve; the page was checked headless at 412 px (add, chips, Notch and Peak greyed in Ladder, drag, Connect XY), not on a phone.
+**Not verified:** the Ladder at reso above 0.9 is loud by design (a bounded self-oscillation), the level knob is the remedy; no spectrum behind the curve; the page was checked headless at 412 px (add, chips, Notch and Peak greyed in Ladder, drag, Connect XY), not on a phone.
+
+**User approval (2026-10-11):** The user listened to `~/Downloads/profilter-sweep.wav` and approved Stage A.
+
