@@ -29,8 +29,8 @@ export const sampleRoutes = new Hono();
 /** The reference the page stores on a pad for an asset this module made. */
 const refOf = (a: Asset, provider: string, extra: Record<string, unknown> = {}) => ({ id: a.id, provider, licence: (a.meta.licence as string | undefined) ?? undefined, ...extra });
 
-async function saveWav(file: string, n: { model: string; title: string; prompt: string; parentId?: string | null; meta?: Record<string, unknown> }) {
-  return addAsset({ model: n.model, kind: "derived", title: n.title, prompt: n.prompt, audio: fs.readFileSync(file), ext: "wav", mime: "audio/wav", parentId: n.parentId ?? null, meta: n.meta ?? {} });
+async function saveWav(file: string, n: { source: "upload" | "slice" | "process"; model: string; title: string; prompt: string; parentId?: string | null; meta?: Record<string, unknown> }) {
+  return addAsset({ source: n.source, model: n.model, kind: "derived", title: n.title, prompt: n.prompt, audio: fs.readFileSync(file), ext: "wav", mime: "audio/wav", parentId: n.parentId ?? null, meta: n.meta ?? {} });
 }
 
 /** A short random name for a temporary file. */
@@ -60,7 +60,7 @@ sampleRoutes.post("/upload", async (c) => {
     if (info === undefined || !(info.duration > 0) || info.channels < 1) return c.json({ error: "That file is not audio that can be read. Try a WAV, MP3, FLAC or OGG file." }, 415);
     if (info.duration > MAX_SAMPLE_SECONDS) return c.json({ error: `That sound is ${Math.round(info.duration)} seconds long. A pad sample should be short: cut it under ${MAX_SAMPLE_SECONDS} seconds first.` }, 413);
     await toWav(input, output);
-    const asset = await saveWav(output, { model: "upload", title: filename, prompt: `Uploaded sample ${filename}`, meta: { upload: { filename, bytes: bytes.length, source: info } } });
+    const asset = await saveWav(output, { source: "upload", model: "upload", title: filename, prompt: `Uploaded sample ${filename}`, meta: { upload: { filename, bytes: bytes.length, source: info } } });
     return c.json({ asset, ref: refOf(asset, "upload", { licence: "yours" }) }, 201);
   } catch (e) {
     return c.json({ error: `That file could not be converted: ${(e as Error).message.slice(0, 200)}` }, 415);
@@ -86,7 +86,7 @@ sampleRoutes.post("/:id/slices", async (c) => {
     const out = scratch("wav");
     try {
       await cutToWav(assetPath(take), s.start, s.end, out);
-      made.push(await saveWav(out, { model: "slice", title: `${take.title} · slice ${s.index + 1}`, prompt: `Slice ${s.index + 1} of ${take.title} (${s.start.toFixed(3)} to ${s.end.toFixed(3)} s, ${body.grid})`, parentId: id, meta: { slice: { index: s.index, start: s.start, end: s.end, grid: body.grid, parentAsset: id }, licence: take.meta.licence } }));
+      made.push(await saveWav(out, { source: "slice", model: "slice", title: `${take.title} · slice ${s.index + 1}`, prompt: `Slice ${s.index + 1} of ${take.title} (${s.start.toFixed(3)} to ${s.end.toFixed(3)} s, ${body.grid})`, parentId: id, meta: { slice: { index: s.index, start: s.start, end: s.end, grid: body.grid, parentAsset: id }, licence: take.meta.licence } }));
     } finally {
       fs.rmSync(out, { force: true });
     }
@@ -140,7 +140,7 @@ sampleRoutes.post("/:id/chop", async (c) => {
     try {
       await cutHitToWav(assetPath(take), h.start, h.end, out);
       const chop: Chopped & { peakDb: number; parentAsset: string } = { index: h.index, start: h.start, end: h.end, guess: g.type, confidence: g.confidence, options, peakDb: h.peakDb, parentAsset: id };
-      made.push(await saveWav(out, { model: "chop", title: `${base} · hit ${h.index + 1} (${g.type}?)`, prompt: `Hit ${h.index + 1} of ${take.title} (${h.start.toFixed(3)} to ${h.end.toFixed(3)} s), guessed ${g.type}`, parentId: id, meta: { chop, licence } }));
+      made.push(await saveWav(out, { source: "slice", model: "chop", title: `${base} · hit ${h.index + 1} (${g.type}?)`, prompt: `Hit ${h.index + 1} of ${take.title} (${h.start.toFixed(3)} to ${h.end.toFixed(3)} s), guessed ${g.type}`, parentId: id, meta: { chop, licence } }));
     } finally {
       fs.rmSync(out, { force: true });
     }
@@ -164,7 +164,7 @@ export async function ensureWav(id: string): Promise<WavAnswer> {
   const out = scratch("wav");
   try {
     await toWav(assetPath(a), out);
-    const made = await saveWav(out, { model: "wav", title: `${a.title} · wav`, prompt: `WAV copy of ${a.title}`, parentId: id, meta: { parentAsset: id } });
+    const made = await saveWav(out, { source: "process", model: "wav", title: `${a.title} · wav`, prompt: `WAV copy of ${a.title}`, parentId: id, meta: { parentAsset: id } });
     return { status: 201, asset: made, ref: refOf(made, "wav", { parentAsset: id }) };
   } finally {
     fs.rmSync(out, { force: true });
@@ -229,7 +229,7 @@ sampleRoutes.post("/process", async (c) => {
   try {
     const made = await processSample(src.file, body.recipe, out);
     const parentId = KIT.test(src.id) ? null : src.id;
-    const asset = await saveWav(out, { model: "magic", title: body.title ?? `${src.title} · magic`, prompt: `Processed ${src.id}: ${JSON.stringify(body.recipe)}`, parentId, meta: { ...(body.meta ?? {}), recipe: body.recipe, parentAsset: src.id, licence: src.licence } });
+    const asset = await saveWav(out, { source: "process", model: "magic", title: body.title ?? `${src.title} · magic`, prompt: `Processed ${src.id}: ${JSON.stringify(body.recipe)}`, parentId, meta: { ...(body.meta ?? {}), recipe: body.recipe, parentAsset: src.id, licence: src.licence } });
     return c.json({ asset, ref: { id: asset.id, provider: "magic", licence: src.licence, parentAsset: src.id }, seconds: made.seconds }, 201);
   } finally {
     fs.rmSync(out, { force: true });

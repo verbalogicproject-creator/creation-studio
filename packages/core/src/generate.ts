@@ -113,6 +113,7 @@ export async function generate(req: GenerateRequest, onProgress: Progress = () =
       const asset = await withRetry(() => billedCall({ model: m.id, usd: m.usdPerCall, note: req.cue ?? req.preset ?? undefined }, async () => {
         const out = await once(req);
         return addAsset({
+          source: "lyria",
           model: m.id, kind: m.kind, title: req.title ?? req.prompt.slice(0, 60), prompt: req.prompt, audio: out.audio, ext: out.ext, mime: out.mime,
           project: req.project, preset: req.preset, cue: req.cue, brief: req.brief, lyrics: out.lyrics, structure: out.structure,
           tags: req.tags, parentId: req.parentId, cost: m.usdPerCall ?? 0,

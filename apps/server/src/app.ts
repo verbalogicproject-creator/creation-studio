@@ -123,7 +123,16 @@ app.get("/api/assets/:id", (c) => {
 });
 
 app.patch("/api/assets/:id", async (c) => c.json(updateAsset(c.req.param("id"), await c.req.json())));
-app.delete("/api/assets/:id", (c) => (deleteAsset(c.req.param("id")), c.json({ ok: true })));
+app.delete("/api/assets/:id", async (c) => {
+  try {
+    deleteAsset(c.req.param("id"));
+    return c.json({ ok: true });
+  } catch (e) {
+    const { AssetInUseError } = await import("@creation-studio/core");
+    if (e instanceof AssetInUseError) return c.json({ error: "in_use", refs: e.refs }, 409);
+    throw e;
+  }
+});
 
 // Audio with HTTP range support, so the browser can seek.
 app.get("/api/assets/:id/audio", (c) => {

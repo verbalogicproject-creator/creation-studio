@@ -38,6 +38,7 @@ export async function importSfx(hit: SfxHit, project?: string): Promise<Asset> {
   const r = await fetch(`${hit.preview}?token=${key()}`);
   if (!r.ok) throw new Error(`Download failed (${r.status})`);
   return addAsset({
+    source: "sfx", licence: hit.license,
     model: "freesound", kind: "sfx", title: hit.name, prompt: `Freesound #${hit.id}: ${hit.name}`, audio: Buffer.from(await r.arrayBuffer()), ext: "mp3", mime: "audio/mpeg",
     project, tags: hit.tags, meta: { freesoundId: hit.id, license: hit.license, author: hit.username, source: hit.url },
   });

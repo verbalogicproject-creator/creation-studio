@@ -290,7 +290,7 @@ async function renderRealtimeNow(r: RtRender): Promise<Asset> {
   fs.writeFileSync(tmp, Buffer.concat(chunks).subarray(0, target));
   const flac = tmp.replace(/\.pcm$/, ".flac");
   await pcmToFile(tmp, flac);
-  const asset = await addAsset({ model: "lyria-realtime-exp", kind: "realtime", title: r.title ?? r.prompts.map((p) => p.text).join(" + "), prompt: JSON.stringify(r.prompts), audio: fs.readFileSync(flac), ext: "flac", mime: "audio/flac", project: r.project, meta: { config: r.config, lab: "headless-realtime" } });
+  const asset = await addAsset({ source: "realtime", model: "lyria-realtime-exp", kind: "realtime", title: r.title ?? r.prompts.map((p) => p.text).join(" + "), prompt: JSON.stringify(r.prompts), audio: fs.readFileSync(flac), ext: "flac", mime: "audio/flac", project: r.project, meta: { config: r.config, lab: "headless-realtime" } });
   fs.rmSync(tmp, { force: true });
   fs.rmSync(flac, { force: true });
   return asset;

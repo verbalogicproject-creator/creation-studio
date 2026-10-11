@@ -57,6 +57,7 @@ export function realtimeSocket(_c: Context): WSEvents {
     const flac = tmp.replace(/\.pcm$/, ".flac");
     await pcmToFile(tmp, flac, 48000, 2);
     const asset = await addAsset({
+      source: "realtime",
       model: "lyria-realtime-exp", kind: "realtime", title: recordMeta.title ?? "RealTime take", audio: fs.readFileSync(flac), ext: "flac", mime: "audio/flac",
       prompt: JSON.stringify(recordMeta.prompts), project: recordMeta.project ?? null, meta: { config: recordMeta.config, recordedSeconds: recordBytes / BYTES_PER_SECOND },
     });
