@@ -16,7 +16,7 @@ const exportSong = vi.mocked(node.exportSong);
 const post = (path: string, body: unknown) => songRoutes.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 async function newSong() {
   const res = await post("/", { title: "Export route test", bpm: 140, template: "psy" });
-  return (await res.json()) as { id: string };
+  return (await res.json()) as { id: string; revision: number };
 }
 type Reply = { error?: string; files: { kind: string; name: string; bytes: number; url: string }[]; warnings: string[] };
 
@@ -50,6 +50,22 @@ describe("export routes", () => {
     const [s, o] = exportSong.mock.calls[0]!;
     expect(s.id).toBe(song.id);
     expect(o).toEqual({ midi: true, fromBar: 2, toBar: 3, tailSeconds: 1, resolveSample: expect.any(Function) });
+  });
+
+  it("renders only the requested saved revision, while accepting older clients without one", async () => {
+    const song = await newSong();
+    await node.applyToSong(song.id, { baseRevision: song.revision, idempotencyKey: `rename-${song.id}`, commands: [{ op: "set", field: "title", value: "Latest title" }], source: "ui" });
+    const saved = node.getSong(song.id).revision;
+    for (const sent of [saved - 1, saved + 1].filter((n) => n >= 0)) {
+      const res = await post(`/${song.id}/export`, { midi: true, revision: sent });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "stale", saved, sent });
+    }
+    expect(exportSong).not.toHaveBeenCalled();
+    expect((await post(`/${song.id}/export`, { midi: true, revision: 0.5 })).status).toBe(422);
+    expect((await post(`/${song.id}/export`, { midi: true, revision: saved })).status).toBe(200);
+    expect(exportSong.mock.calls[0]![0].revision).toBe(saved);
+    expect((await post(`/${song.id}/export`, { midi: true })).status).toBe(200);
   });
 
   it("exports a file, lists its size, and serves it only through the checked name", async () => {

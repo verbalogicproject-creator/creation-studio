@@ -1,6 +1,6 @@
 // The Export dialog's client: POST /api/songs/:id/export renders the saved song and lists the files; the finished files are plain links.
 // `fetchImpl` is injectable so the logic is tested in Node with no server.
-export type ExportOptions = { wav: boolean; mp3: boolean; stems: boolean; midi: boolean; fromBar?: number; toBar?: number; tailSeconds: number };
+export type ExportOptions = { wav: boolean; mp3: boolean; stems: boolean; midi: boolean; fromBar?: number; toBar?: number; tailSeconds: number; revision?: number };
 export type ExportedFile = { kind: string; name: string; detail?: string; bytes: number; url: string };
 export type ExportReply = { seconds: number; peakDb: number | null; truePeakDb: number | null; warnings: string[]; files: ExportedFile[] };
 export type ExportFetch = (input: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
@@ -8,6 +8,7 @@ export type ExportFetch = (input: string, init: { method: string; headers: Recor
 /** The request body: only the formats that are on, and the bar range when it was typed. */
 export function exportBody(o: ExportOptions): Record<string, unknown> {
   return {
+    ...(o.revision !== undefined ? { revision: o.revision } : {}),
     ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
     ...(o.fromBar !== undefined ? { fromBar: o.fromBar } : {}), ...(o.toBar !== undefined ? { toBar: o.toBar } : {}), tailSeconds: o.tailSeconds,
   };
@@ -26,6 +27,12 @@ export function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+export class StaleExportError extends Error {
+  constructor() {
+    super("The song changed. Save, then export again.");
+  }
+}
+
 /** Render. Rejects with an Error whose message is the server's own words (a failed render shows its error). */
 export async function runExport(songId: string, o: ExportOptions, fetchImpl: ExportFetch = (i, init) => globalThis.fetch(i, init)): Promise<ExportReply> {
   const problem = exportProblem(o);
@@ -37,6 +44,7 @@ export async function runExport(songId: string, o: ExportOptions, fetchImpl: Exp
     throw new Error(`The studio server could not be reached: ${e instanceof Error ? e.message : String(e)}`);
   }
   const body = (await res.json().catch(() => undefined)) as Partial<ExportReply> & { error?: string } | undefined;
+  if (res.status === 409 && body?.error === "stale") throw new StaleExportError();
   if (!res.ok) throw new Error(typeof body?.error === "string" ? body.error : `The studio server answered ${res.status}.`);
   if (!Array.isArray(body?.files)) throw new Error("The studio server's answer was not understood.");
   return body as ExportReply;

@@ -1,7 +1,7 @@
 // Create: describe the music → Gemini writes interpretations → pick one (or write your own)
 // → see the cost → generate takes → compare them A/B at the same position.
 import { useEffect, useState } from 'react'
-import { api, money, type Asset, type JobEvent, type Lint, type ModelsResponse, type Pack, type Variant, type Verdict } from '../api'
+import { api, estimatedMoney, money, type Asset, type JobEvent, type Lint, type ModelsResponse, type Pack, type Variant, type Verdict } from '../api'
 import { CAPS } from '../components/controls'
 import { usePlayer } from '../components/player'
 import { TakeRow } from '../components/TakeRow'
@@ -23,6 +23,8 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
   const [loop, setLoop] = useState(false)
   const [variants, setVariants] = useState<Variant[] | null>(null)
   const [thinking, setThinking] = useState(false)
+  const [promptCost, setPromptCost] = useState<{ brief: string; pack: string; usd: number } | null>(null)
+  const [costFailed, setCostFailed] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [lints, setLints] = useState<Lint[]>([])
   const [takes, setTakes] = useState(2)
@@ -52,6 +54,18 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
   }, [])
 
   useEffect(() => {
+    let active = true
+    setCostFailed(false)
+    if (!brief.trim()) return
+    const t = setTimeout(() => {
+      api.estimateAction('prompt', brief, pack || undefined)
+        .then((r) => { if (active) setPromptCost({ brief, pack, usd: r.usd }) })
+        .catch(() => { if (active) setCostFailed(true) })
+    }, 200)
+    return () => { active = false; clearTimeout(t) }
+  }, [brief, pack])
+
+  useEffect(() => {
     if (!draft) return
     const t = setTimeout(() => {
       api.lint(draft.prompt, model).then(setLints).catch(() => {})
@@ -62,6 +76,7 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
 
   const usable = (id: string) => !models?.discovery || models.discovery.usable.includes(id)
   const choices = (models?.models ?? []).filter((m) => m.kind !== 'realtime' && usable(m.id))
+  const promptUsd = promptCost?.brief === brief && promptCost.pack === pack ? promptCost.usd : null
 
   const write = async () => {
     setError('')
@@ -102,7 +117,7 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
   return (
     <main>
       <h2 className="page-title">Describe the music</h2>
-      <p className="lede">Say what it's for and how it should feel. Gemini turns it into prompts Lyria understands; nothing is charged until you generate.</p>
+      <p className="lede">Say what it's for and how it should feel. Write prompts uses Gemini and costs money. Generating music costs extra. You can write your own prompt for free.</p>
 
       <textarea className="brief" rows={2} value={brief} onChange={(e) => setBrief(e.target.value)}
         placeholder="A warm morning bed under a voice, acoustic, never busy…" aria-label="Describe the music" />
@@ -126,7 +141,7 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
       </div>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
-        <button className="btn" disabled={!brief.trim() || thinking} onClick={write}>{thinking ? 'Writing prompts…' : 'Write prompts'}</button>
+        <button className="btn" disabled={!brief.trim() || thinking || promptUsd === null} onClick={write}>{thinking ? 'Writing prompts…' : `Write prompts${promptUsd !== null ? ` (about ${estimatedMoney(promptUsd)})` : brief.trim() ? costFailed ? ' (cost unavailable)' : ' (checking cost…)' : ''}`}</button>
         <button className="btn ghost" onClick={() => setDraft({ prompt: brief || '', title: 'Untitled', brief })}>Write my own prompt</button>
       </div>
 

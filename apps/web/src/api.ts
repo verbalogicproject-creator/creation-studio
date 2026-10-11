@@ -26,6 +26,14 @@ export type JudgeResult = { cards: Verdict[]; revised: { prompt: string; why: st
 export type Description = { summary: string; genre: string; instruments: string[]; bpm: number; key: string; structure: string; texture: string; prompt: string }
 export type JobEvent = { type: 'start' | 'take' | 'error' | 'note' | 'done'; take?: number; asset?: Asset; message?: string }
 
+export type AssetRef = { kind: 'song' | 'version' | 'sound' | 'kit' | 'edit' | 'parents'; id: string; label: string }
+export class AssetInUseError extends Error {
+  constructor(public refs: AssetRef[]) {
+    super(`Used by: ${refs.map((ref) => `${ref.kind} "${ref.label}"`).join(', ')}. Remove these uses before deleting the asset.`)
+    this.name = 'AssetInUseError'
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const r = await fetch(`/api${path}`, {
     ...init,
@@ -33,7 +41,10 @@ async function call<T>(path: string, init?: RequestInit & { json?: unknown }): P
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
   })
   const data = await r.json().catch(() => ({ error: `The studio server answered ${r.status}.` }))
-  if (!r.ok) throw new Error(data.error ?? r.statusText)
+  if (!r.ok) {
+    if (r.status === 409 && data.error === 'in_use' && Array.isArray(data.refs)) throw new AssetInUseError(data.refs)
+    throw new Error(data.error ?? r.statusText)
+  }
   return data as T
 }
 
@@ -43,6 +54,7 @@ export const api = {
   craft: (b: { brief: string; variants?: number; model: string; pack?: string; loop?: boolean }) => call<Variant[]>('/prompt/craft', { method: 'POST', json: b }),
   lint: (prompt: string, model: string) => call<Lint[]>('/prompt/lint', { method: 'POST', json: { prompt, model } }),
   estimate: (model: string, takes: number) => call<Estimate>('/estimate', { method: 'POST', json: { model, takes } }),
+  estimateAction: (operation: 'prompt' | 'search', text: string, pack?: string) => call<Estimate>('/estimate', { method: 'POST', json: { operation, text, ...(pack ? { pack } : {}) } }),
   generate: (b: Record<string, unknown>) => call<{ job: string }>('/generate', { method: 'POST', json: b }),
   assets: (q: Record<string, string> = {}) => call<Asset[]>(`/assets?${new URLSearchParams(q)}`),
   update: (id: string, patch: Partial<Asset>) => call<Asset>(`/assets/${id}`, { method: 'PATCH', json: patch }),
@@ -71,4 +83,6 @@ export const api = {
 }
 
 export const money = (usd: number) => `$${usd.toFixed(2)}`
+/** Keep small billed amounts visible instead of rounding them to $0.00. */
+export const estimatedMoney = (usd: number) => usd > 0 && usd < 0.0001 ? '<$0.0001' : `$${usd.toFixed(usd < 0.01 ? 4 : 2)}`
 export const secs = (s: number | null) => (s == null ? '' : s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : `${Math.round(s)} s`)

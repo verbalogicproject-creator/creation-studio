@@ -10,9 +10,9 @@ import { Hono, type Context, type Next } from "hono";
 import { streamSSE } from "hono/streaming";
 import {
   assetPath, budget, deleteAsset, discoverModels, estimate, exportAsset, getAsset, ledgerSummary, listAssets, makeLoop,
-  dataDir, MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, updateAsset,
+  dataDir, embeddingUsd, MODELS, packs, peaks, PROFILES, projects, repoRoot, SCALES, tokenUsd, updateAsset,
 } from "@creation-studio/core";
-import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime } from "@creation-studio/prompt";
+import { craftSpecs, cuePrompt, lint, renderPrompt, renderRealtime, TEXT_MODEL } from "@creation-studio/prompt";
 import { describe as describeTake, indexLibrary, judge, pendingIndex, revisePrompt, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 import { credits, deleteProject, getProject, importSfx, listProjects, newProject, redo, render, saveProject, searchSfx, slices, undo, type Project } from "@creation-studio/edit";
 import { jobStream, startJob } from "./jobs.ts";
@@ -77,8 +77,22 @@ app.post("/api/prompt/lint", async (c) => {
 });
 
 app.post("/api/estimate", async (c) => {
-  const b = await c.req.json<{ model: string; takes?: number }>();
-  const e = estimate(b.model, b.takes ?? 1);
+  const b = await c.req.json<{ model?: string; takes?: number; operation?: "prompt" | "search"; text?: string; pack?: string }>();
+  let e;
+  if (b.operation === "prompt" || b.operation === "search") {
+    const model = b.operation === "prompt" ? TEXT_MODEL : "gemini-embedding-2";
+    const rules = b.pack ? packs().find((p) => p.pack === b.pack)?.rules?.guidance ?? "" : "";
+    // Prompt writing reserves 8,000 output tokens. Allow for its guide, schema and project rules;
+    // the billed call settles the actual token usage. Search uses the embedding call's token estimate.
+    const usd = b.operation === "prompt"
+      ? tokenUsd(model, { input: Math.ceil(((b.text ?? "").length + rules.length) / 3) + 1000, output: 8000 })
+      : embeddingUsd(model, { textTokens: Math.ceil((b.text ?? "").length / 3) + 10 });
+    if (usd === null) return c.json({ error: `The price of ${model} is unknown.` }, 422);
+    e = { model, calls: 1, usd, unknownPrice: false };
+  } else {
+    if (typeof b.model !== "string") return c.json({ error: "Choose a model or a prompt/search estimate." }, 422);
+    e = estimate(b.model, b.takes ?? 1);
+  }
   const s = ledgerSummary();
   return c.json({ ...e, needsConfirm: e.usd > budget.confirmAboveUsd, leftToday: Math.max(0, s.dailyCap - s.today) });
 });

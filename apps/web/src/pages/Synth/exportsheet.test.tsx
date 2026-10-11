@@ -1,8 +1,10 @@
 // The Export sheet: its request body, its working / done / failed states, and the client's use of the server's own error words.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { exportBody, exportProblem, formatBytes, runExport, type ExportOptions, type ExportReply } from "./exportApi.ts";
-import { ExportView } from "./parts/ExportSheet.tsx";
+import { exportBody, exportProblem, formatBytes, runExport, StaleExportError, type ExportFetch, type ExportOptions, type ExportReply } from "./exportApi.ts";
+import { ExportView, waitForExportSave } from "./parts/ExportSheet.tsx";
+import { createSynthStore } from "./store.ts";
+import { psyTemplate } from "./template.ts";
 
 const html = (n: React.ReactElement) => renderToStaticMarkup(n);
 const base: ExportOptions = { wav: true, mp3: false, stems: false, midi: false, tailSeconds: 2 };
@@ -17,6 +19,7 @@ const reply: ExportReply = { seconds: 12.5, peakDb: -3, truePeakDb: -2.5, warnin
 describe("export options", () => {
   it("sends only the formats that are on, the bars typed, and the tail", () => {
     expect(exportBody(base)).toEqual({ wav: true, tailSeconds: 2 });
+    expect(exportBody({ ...base, revision: 7 })).toEqual({ wav: true, tailSeconds: 2, revision: 7 });
     expect(exportBody({ ...base, wav: false, mp3: true, midi: true, fromBar: 3, toBar: 9, tailSeconds: 0 })).toEqual({ mp3: true, midi: true, fromBar: 3, toBar: 9, tailSeconds: 0 });
   });
   it("names the problems before anything is sent", () => {
@@ -29,7 +32,7 @@ describe("export options", () => {
 
 describe("the client", () => {
   it("posts to the song's export route and returns the reply", async () => {
-    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, json: async () => reply }));
+    const fetchImpl = vi.fn<ExportFetch>(async () => ({ ok: true, status: 200, json: async () => reply }));
     expect(await runExport("song-1", base, fetchImpl)).toEqual(reply);
     expect(fetchImpl).toHaveBeenCalledWith("/api/songs/song-1/export", expect.objectContaining({ method: "POST", body: JSON.stringify({ wav: true, tailSeconds: 2 }) }));
   });
@@ -37,6 +40,52 @@ describe("the client", () => {
     await expect(runExport("s", base, async () => ({ ok: false, status: 500, json: async () => ({ error: "ffmpeg fell over" }) }))).rejects.toThrow("ffmpeg fell over");
     await expect(runExport("s", base, async () => { throw new Error("offline"); })).rejects.toThrow(/could not be reached: offline/);
     await expect(runExport("s", { ...base, wav: false }, vi.fn())).rejects.toThrow(/at least one/);
+  });
+  it("explains a revision conflict and preserves its type for the retry action", async () => {
+    await expect(runExport("s", { ...base, revision: 3 }, async () => ({ ok: false, status: 409, json: async () => ({ error: "stale", saved: 4, sent: 3 }) }))).rejects.toBeInstanceOf(StaleExportError);
+    expect(view({ kind: "failed", message: new StaleExportError().message, stale: true })).toContain("Save, then export");
+  });
+});
+
+describe("save before export", () => {
+  function setup() {
+    const store = createSynthStore(psyTemplate());
+    store.getState().loadSong(store.getState().song, { sync: "server" });
+    store.getState().edit("Rename", [{ op: "set", field: "title", value: "Latest title" }]);
+    return store;
+  }
+  it("waits for queued edits to be acknowledged and sends that revision", async () => {
+    const store = setup();
+    const fetchImpl = vi.fn<ExportFetch>(async () => ({ ok: true, status: 200, json: async () => reply }));
+    const exportAfterSave = waitForExportSave(store.getState().song.id, store).then((revision) => runExport(store.getState().song.id, { ...base, revision }, fetchImpl));
+    await Promise.resolve();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    store.getState().edit("Rename again", [{ op: "set", field: "title", value: "Even newer title" }]);
+    const [first, second] = store.getState().pending;
+    store.getState().acknowledge(first!.idempotencyKey, 1);
+    await Promise.resolve();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    store.getState().acknowledge(second!.idempotencyKey, 2);
+    await exportAfterSave;
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1].body).revision).toBe(2);
+  });
+  it("refuses an offline song or a failed save", async () => {
+    const store = createSynthStore(psyTemplate());
+    await expect(waitForExportSave(store.getState().song.id, store)).rejects.toThrow(/Reconnect/);
+    const failed = setup();
+    const waiting = waitForExportSave(failed.getState().song.id, failed);
+    failed.getState().setSaving(false, true);
+    await expect(waiting).rejects.toThrow(/could not be saved/);
+  });
+  it("offers save, then export while edits are unsaved, and locks controls while saving", () => {
+    expect(view({ kind: "idle" }, base, true)).toContain("Save, then export");
+    expect(tagOf(view({ kind: "saving" }), "export.go")).toContain("disabled");
+  });
+  it("stops if sync replaces the song after a conflict instead of acknowledging the edit", async () => {
+    const store = setup();
+    const waiting = waitForExportSave(store.getState().song.id, store);
+    store.getState().loadSong({ ...store.getState().song, revision: 3, title: "Changed elsewhere" }, { sync: "server" });
+    await expect(waiting).rejects.toThrow(/changed while saving/);
   });
 });
 
