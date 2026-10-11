@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control kit · Sol proposal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&display=swap');
+*{box-sizing:border-box}
+body{margin:0;background:#242729;color:#F0E5D1;font-family:Barlow,Arial,sans-serif;font-size:13px;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #A5CAD0;outline-offset:3px}
+button:disabled,select:disabled,input:disabled{cursor:default}
+button{border:0}
+a{color:#E8BA72}
+.page{width:max-content;min-width:100%;padding:30px 36px 36px}
+.pagebar{display:flex;justify-content:center;align-items:center;gap:18px;margin:0 auto 22px;height:38px}
+.pagebar label{display:flex;gap:8px;align-items:center;color:#C7BBA8;font-size:12px}
+.pagebar select{border:1px solid #777268;border-radius:3px;background:#282B2D;padding:6px 10px}
+.pagebar input{accent-color:#A5CAD0}
+.pagebar .note{border-left:1px solid #777268;padding-left:18px;color:#C7BBA8;font-size:12px}
+.stage{position:relative;margin:0 auto;width:920px;height:600px}
+.pf{--chassis:#282B2D;--well:#191E20;--ink:#F0E5D1;--legend:#C7BBA8;--signal:#E8BA72;--cable:#A5CAD0;--fault:#F0AAA0;--edge:#777268;--material:#48433A;position:absolute;left:0;top:0;width:920px;height:600px;background:var(--material);color:var(--ink);border:1px solid var(--edge);border-right-color:#15191b;border-bottom-color:#15191b;border-radius:6px;box-shadow:inset 2px 2px 0 #ffffff0d,2px 4px 0 #161a1b,8px 14px 24px #0005;transform-origin:top left;overflow:hidden}
+.pf.filter{--material:#304A4C}
+.pf :is(button,input,select){font-family:Barlow,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.pf :is(button,input,select,[tabindex]):focus-visible{outline:2px solid var(--cable);outline-offset:3px}
+.pf button:hover:not(:disabled),.pf select:hover:not(:disabled){border-color:var(--legend)}
+.pf button:active:not(:disabled){box-shadow:inset 2px 2px 4px #0008;transform:translateY(1px)}
+.pf button:disabled,.pf select:disabled,.pf input:disabled{color:var(--legend);border-style:dashed;background:var(--chassis)}
+.pf .header{height:76px;padding:16px 20px;display:flex;align-items:center;gap:12px}
+.pf .mark{flex:1;min-width:190px;border-left:3px solid var(--signal);padding-left:12px}
+.pf .mark h1{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-size:32px;line-height:32px;font-weight:600;margin:0;letter-spacing:-.4px}
+.pf .mark p{font-size:11px;color:var(--legend);margin:2px 0 0}
+.pf .preset{width:230px;display:flex;align-items:center;gap:7px}
+.pf .preset>span{color:var(--legend);font-size:11px}
+.pf select{min-height:27px;background:var(--chassis);color:var(--ink);border:1px solid var(--edge);border-radius:2px;padding:3px 8px;box-shadow:inset 1px 1px 0 #ffffff0b}
+.pf .preset select{width:184px;height:31px}
+.pf .segments{display:inline-flex;border:1px solid var(--edge);border-radius:2px;overflow:visible;background:var(--well)}
+.pf .segments button{height:27px;min-width:30px;padding:0 10px;color:var(--legend);background:var(--chassis);border-right:1px solid var(--edge)}
+.pf .segments button:last-child{border-right:0}
+.pf .segments button[aria-pressed=true]{background:var(--signal);color:var(--well);box-shadow:inset 1px 1px 0 #ffffff40;font-weight:600}
+.pf .history{display:flex;gap:4px}
+.pf .key{height:29px;min-width:30px;padding:0 9px;border:1px solid var(--edge);border-radius:2px;background:var(--chassis);box-shadow:inset 1px 1px 0 #ffffff0b,1px 2px 1px #0003}
+.pf .key svg{width:16px;height:16px;vertical-align:middle;stroke:currentColor;stroke-width:1.7;fill:none}
+.pf .latch{position:relative;display:inline-flex;align-items:center;gap:8px}
+.pf .latch .key{font-size:12px}
+.pf .latch .key::before{content:'';display:inline-block;width:6px;height:6px;border:1px solid var(--legend);border-radius:50%;margin-right:7px}
+.pf .latch .key[aria-pressed=true]::before{background:var(--signal);border-color:var(--signal)}
+.pf .port{width:9px;height:9px;flex:none;display:inline-block;background:var(--material);border:1px solid var(--cable);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);vertical-align:middle;box-shadow:inset 0 0 0 2px var(--material)}
+.pf.vst .port,.pf.vst [data-port].graph-port{visibility:hidden}
+.pf.vst .port{pointer-events:none}
+.pf .port.hot{background:var(--cable)}
+.pf .display{position:relative;margin:0 20px;background:var(--well);border:1px solid #101416;border-right-color:#73726a;border-bottom-color:#73726a;border-radius:3px;box-shadow:inset 3px 4px 7px #0007;overflow:hidden}
+.pf .eq-display{height:280px}
+.pf .filter-display{height:228px}
+.pf .display-meta{height:31px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;color:var(--legend);font-size:12px;border-bottom:1px solid #ffffff0d}
+.pf .display-meta strong{color:var(--ink);font-weight:500}
+.pf .plot-legend{display:flex;align-items:center;gap:13px;font-size:11px}
+.pf .plot-legend span{display:flex;align-items:center;gap:5px}
+.pf .sample-line{width:15px;border-top:2px solid var(--signal);display:inline-block}
+.pf .sample-line.mid{border-top-style:dashed}
+.pf .sample-line.side{border-top-style:dotted}
+.pf .graph{width:100%;display:block;touch-action:none;user-select:none;overflow:hidden}
+.pf .graph .grid{stroke:var(--legend);stroke-opacity:.12;stroke-width:1}
+.pf .graph .zero{stroke:var(--legend);stroke-opacity:.38}
+.pf .graph text{font-family:Barlow,Arial,sans-serif;font-size:11px;fill:var(--legend);font-variant-numeric:tabular-nums}
+.pf .graph .response{fill:none;stroke:var(--signal);stroke-width:2.1;stroke-linejoin:round}
+.pf .graph .spectrum{fill:var(--legend);fill-opacity:.10;stroke:var(--legend);stroke-opacity:.3;stroke-width:1}
+.pf .graph .node{cursor:grab;fill:var(--well);stroke:var(--signal);stroke-width:1.5}
+.pf .graph .node:active{cursor:grabbing}
+.pf .graph .node.selected{fill:var(--signal);stroke:var(--ink)}
+.pf .graph .node-label{pointer-events:none;fill:var(--ink);font-size:11px;font-weight:600}
+.pf .graph .node-label.selected{fill:var(--well)}
+.pf .graph .cable-range{stroke:var(--cable);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
+.pf .graph .applied-point{fill:var(--cable);stroke:var(--well);stroke-width:2;pointer-events:none}
+.pf .graph .set-point{fill:var(--well);stroke:var(--signal);stroke-width:2}
+.pf .graph .bubble{fill:var(--chassis);stroke:var(--edge);stroke-width:.8}
+.pf .graph .bubble-text{fill:var(--ink);font-size:13px;font-weight:500}
+.pf .graph .empty-text{fill:var(--ink);font-size:20px}
+.pf .graph .empty-help{fill:var(--legend);font-size:12px}
+.pf .band-rail{margin:12px 20px 0;height:62px;display:grid;grid-template-columns:repeat(8,1fr);background:var(--chassis);border:1px solid var(--edge);border-radius:2px;box-shadow:inset 2px 2px 4px #0005}
+.pf .band-slot{position:relative;border-right:1px solid var(--edge)}
+.pf .band-slot:last-child{border-right:0}
+.pf .band-key{display:block;width:100%;height:100%;padding:7px 9px;text-align:left;background:transparent;color:var(--legend);border-top:2px solid transparent}
+.pf .band-key[aria-pressed=true]{border-top-color:var(--signal);background:var(--material);color:var(--ink)}
+.pf .band-top{display:flex;align-items:center;gap:10px;height:18px}
+.pf .band-top b{font-weight:600;font-size:13px}
+.pf .band-top svg{width:32px;height:15px;stroke:currentColor;stroke-width:1.3;fill:none}
+.pf .band-reading{font-size:12px;display:block;margin-top:2px}
+.pf .band-mode{font-size:11px;color:var(--legend);position:absolute;right:7px;bottom:8px}
+.pf .band-enable{position:absolute;right:7px;top:9px;width:14px;height:14px;background:transparent;border:1px solid var(--legend);border-radius:50%;padding:0}
+.pf .band-enable[aria-pressed=true]{border-color:var(--signal);background:var(--signal);box-shadow:inset 0 0 0 3px var(--chassis)}
+.pf .band-slot .port{position:absolute;right:27px;top:12px}
+.pf .deck{position:relative;margin:12px 20px 0;border-top:1px solid #ffffff26;box-shadow:0 -1px 0 #0006;display:grid;padding-top:11px}
+.pf .eq-deck{grid-template-columns:156px 306px 238px 1fr;column-gap:13px;height:146px}
+.pf .group{position:relative;min-width:0}
+.pf .group+.group{border-left:1px solid #ffffff20;padding-left:15px}
+.pf .group-title{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pf .field{display:flex;align-items:center;gap:7px;margin:7px 0;color:var(--legend);font-size:11px}
+.pf .field>label{min-width:31px}
+.pf .field select{min-width:0;flex:1;font-size:12px}
+.pf .field .port{margin-left:0}
+.pf .knob-row{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.pf .knob{position:relative;text-align:center;min-width:70px;display:flex;flex-direction:column;align-items:center}
+.pf .knob-label{font-size:12px;color:var(--legend);line-height:16px;height:18px;display:flex;align-items:center;justify-content:center;gap:7px}
+.pf .dial{position:relative;width:68px;height:68px;border-radius:50%;cursor:ns-resize;touch-action:none;user-select:none}
+.pf .dial.small{width:42px;height:42px}
+.pf .dial svg{width:100%;height:100%;overflow:visible;display:block}
+.pf .dial .tick{stroke:var(--edge);stroke-width:1}
+.pf .dial .track{fill:none;stroke:var(--edge);stroke-width:2;stroke-opacity:.5}
+.pf .dial .base-arc{fill:none;stroke:var(--signal);stroke-width:2.5;stroke-linecap:round}
+.pf .dial .mod-arc{fill:none;stroke:var(--cable);stroke-width:2;stroke-dasharray:2 2}
+.pf .dial .cap{fill:url(#cap);stroke:#777268;stroke-width:.65;filter:none}
+.pf .dial .rim{fill:var(--chassis);stroke:#101416;stroke-width:1.2}
+.pf .dial .index{stroke:var(--signal);stroke-width:2.5;stroke-linecap:round}
+.pf .dial .live-index{fill:var(--cable);stroke:var(--well);stroke-width:.6}
+.pf .dial:hover .rim{stroke:var(--legend)}
+.pf .dial[aria-disabled=true]{cursor:default}
+.pf .dial[aria-disabled=true] .index,.pf .dial[aria-disabled=true] .base-arc{stroke:var(--legend)}
+.pf .dial[aria-disabled=true] .rim{stroke-dasharray:2 2}
+.pf .value{background:var(--well);border:1px solid transparent;border-top-color:#0008;box-shadow:0 1px 0 #ffffff12;color:var(--ink);border-radius:2px;text-align:center;width:90px;font-size:16px;line-height:22px;height:24px;padding:0 3px;margin-top:3px}
+.pf .value:focus{border-color:var(--cable);outline:0;box-shadow:0 0 0 1px var(--cable)}
+.pf .value[aria-invalid=true]{border-color:var(--fault);color:var(--fault)}
+.pf .small-knob .value{width:70px;font-size:13px;height:22px;line-height:20px}
+.pf .live-reading{font-size:11px;color:var(--cable);line-height:15px;height:15px;white-space:nowrap}
+.pf .live-reading:empty{display:none}
+.pf .eq-deck .small-knob{padding-top:0}
+.pf .eq-deck .small-knob .dial{margin:13px 0}
+.pf .mode-group{padding-top:8px}
+.pf .mode-group .segments{width:100%;display:flex}
+.pf .mode-group .segments button{flex:1;font-size:12px;min-width:0;padding:0 8px}
+.pf .mode-group p{margin:10px 0 0;color:var(--legend);font-size:11px;line-height:16px}
+.pf .output-group{display:flex;align-items:flex-start;gap:12px;justify-content:center}
+.pf .meter{width:22px;height:95px;padding:5px;background:var(--well);border:1px solid #111619;border-bottom-color:var(--edge);display:flex;gap:3px;align-items:flex-end;margin-top:8px}
+.pf .meter i{width:4px;display:block;background:var(--signal);height:56%;position:relative}
+.pf .meter i::after{content:'';position:absolute;left:0;right:0;top:-5px;height:2px;background:var(--ink)}
+.pf .footer{position:absolute;bottom:8px;left:20px;right:20px;display:flex;justify-content:space-between;color:var(--legend);font-size:11px;pointer-events:none}
+.pf .filter-deck{margin-top:12px;grid-template-columns:282px 237px 1fr;column-gap:15px;height:138px;padding-top:10px}
+.pf .filter-deck .knob-row{gap:6px}
+.pf .filter-deck .large-knob .value{width:95px}
+.pf .filter-deck .small-knob .dial{margin:13px 0}
+.pf .filter-deck .shape-group .field{margin:0 0 4px}
+.pf .shape-group .segments button{font-size:12px;padding:0 6px}
+.pf .shape-group .seg-field{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+.pf .seg-label{color:var(--legend);font-size:11px;display:flex;gap:6px;align-items:center}
+.pf .tone-group{display:grid;grid-template-columns:82px 1fr;gap:6px 10px}
+.pf .tone-options .field{margin:0 0 6px}
+.pf .tone-group #drive-knob{grid-row:1 / 3}
+.pf .mix-row{grid-column:2;display:flex;gap:8px;margin-top:-3px}
+.pf .mix-row .knob{flex-direction:row;flex-wrap:wrap;width:104px;min-width:0;justify-content:flex-start;gap:0 5px}
+.pf .mix-row .knob-label{width:100%;justify-content:flex-start}
+.pf .mix-row .dial.small{width:42px;height:42px;margin:0}
+.pf .mix-row .value{width:57px;margin:0;font-size:12px}
+.pf .mix-row .live-reading{display:none}
+.pf .secondary-deck{margin-top:9px;grid-template-columns:237px 128px 1fr;column-gap:16px;height:113px;padding-top:8px}
+.pf .vowel-block .vowel-pair{display:flex;align-items:center;gap:6px}
+.pf .vowel-block .vowel-pair label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pf .vowel-block select{width:46px;text-align:center;padding:3px}
+.pf .vowel-block .vowel-body{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pf .vowel-body .pair-label{margin:8px 0 7px;font-size:11px;color:var(--legend)}
+.pf .vowel-body .small-knob .knob-label{height:16px}
+.pf .vowel-block .vowel-note{font-size:11px;margin:7px 0 0;color:var(--legend)}
+.pf .keep-group .knob{align-items:flex-start}
+.pf .keep-group .value{width:78px}
+.pf .keep-group .knob-label{font-size:11px}
+.pf .envelope-group .group-title{margin:0 0 4px}
+.pf .env-curve{width:100px;height:16px;margin-left:auto;fill:none;stroke:var(--signal);stroke-width:1.5}
+.pf .env-knobs{display:flex;justify-content:space-between;gap:3px}
+.pf .env-knobs .knob{min-width:64px}
+.pf .env-knobs .knob-label{font-size:11px}
+.pf .env-knobs .value{width:63px;font-size:12px;height:21px}
+.pf .preset-error{display:none;position:absolute;top:44px;left:24px;right:24px;padding:13px 16px;color:var(--ink);background:var(--chassis);border:1px solid var(--fault);border-left:4px solid var(--fault);box-shadow:2px 4px 0 #0005;z-index:5}
+.pf .preset-error strong{display:block;font-weight:600;color:var(--fault);font-size:13px;margin-bottom:4px}
+.pf .preset-error p{font-size:13px;line-height:19px;margin:0;padding-right:20px}
+.pf .preset-error button{position:absolute;right:9px;top:10px;background:transparent;color:var(--ink);font-size:20px;width:25px;height:25px}
+.pf.error .preset-error{display:block}
+.status{height:20px;max-width:920px;text-align:center;margin:15px auto 0;color:#C7BBA8;font-size:12px}
+.pf .tip{color:var(--legend)}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.sheet{width:max-content;min-width:100%;padding:32px 36px 48px}
+.sheet-intro{width:1240px;margin:0 auto 24px;display:flex;justify-content:space-between;align-items:end}
+.sheet-intro h1{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-size:32px;margin:0;font-weight:600}
+.sheet-intro p{margin:5px 0 0;color:#C7BBA8;font-size:13px}
+.sheet-intro .aside{text-align:right;font-size:12px;line-height:20px}
+.kit.pf{position:relative;width:1240px;height:auto;margin:auto;overflow:visible;transform:none;padding:24px;--material:#383C3C}
+.kit h2{font-size:20px;font-weight:500;margin:0 0 14px}
+.kit .section-note{color:var(--legend);font-size:12px;margin:0 0 20px}
+.kit-section+.kit-section{border-top:1px solid var(--edge);margin-top:28px;padding-top:24px}
+.pf .state-table{border-collapse:collapse;width:100%;table-layout:fixed}
+.pf .state-table th:first-child{width:145px}
+.pf .state-table th{font-size:12px;color:var(--legend);font-weight:500;text-align:center;padding:0 4px 12px}
+.pf .state-table th:first-child{text-align:left}
+.pf .state-table td{border-top:1px solid #ffffff1c;text-align:center;height:128px;padding:13px 8px;vertical-align:middle}
+.pf .state-table .rowlabel{font-size:13px;text-align:left;line-height:21px;color:var(--ink)}
+.pf .rowlabel small{display:block;font-size:11px;color:var(--legend);line-height:17px}
+.kit-cell{position:relative;display:flex;align-items:center;justify-content:center;min-height:85px}
+.kit-cell>.knob{margin:0 auto}
+.kit-cell .live-reading{height:15px}
+.kit-cell.state-hover .dial .rim{stroke:var(--legend)}
+.kit-cell.state-hover :is(.key,.segments,.value){border-color:var(--legend)}
+.kit-cell.state-focus :is(.dial,.segments,.key,.value,.meter,.mini-preset){outline:2px solid var(--cable);outline-offset:3px}
+.kit-cell.state-active .dial .cap{fill:#242729}
+.kit-cell.state-active .dial{transform:translateY(1px)}
+.kit-cell.state-active :is(.key,.value,.mini-preset){box-shadow:inset 2px 2px 4px #0008;transform:translateY(1px)}
+.kit-cell.state-disabled .dial{cursor:default}
+.kit-cell.state-disabled .dial .index,.kit-cell.state-disabled .dial .base-arc{stroke:var(--legend)}
+.kit-cell.state-disabled .dial .rim{stroke-dasharray:2 2}
+.kit-cell.state-disabled :is(.key,.value,.segments,.meter,.mini-preset){border-style:dashed;color:var(--legend)}
+.kit-cell .knob .port{margin-left:3px}
+.kit-cell .segments{max-width:142px}
+.kit-cell .segments button{font-size:12px;padding:0 8px;min-width:40px}
+.kit-cell .kit-under{position:absolute;bottom:-1px;font-size:11px;color:var(--legend)}
+.kit-cell .meter{height:70px;margin-top:0}
+.kit-cell .meter-readout{font-size:13px;margin-left:9px}
+.kit-cell .meter-range{position:absolute;width:12px;border-top:1px dashed var(--cable);border-bottom:1px dashed var(--cable);height:23px;bottom:24px;left:4px}
+.kit-cell .meter{position:relative}
+.kit-cell .mini-preset{width:146px;background:var(--chassis);border:1px solid var(--edge);border-radius:2px;padding:8px}
+.pf .mini-preset>select{width:128px;font-size:12px;padding:3px;margin-bottom:7px}
+.pf .mini-preset .segments button{min-width:62px}
+.kit-cell .latch{gap:7px}
+.kit-cell .value{width:110px}
+.kit-cell .small-knob .value{width:82px}
+.pf .token-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:14px}
+.pf .swatch{height:54px;border:1px solid var(--edge);box-shadow:inset 1px 1px 0 #ffffff22;margin-bottom:8px}
+.pf .token-name{font-size:13px;margin:0 0 3px}
+.pf .token-value{font-size:12px;color:var(--legend);margin:0}
+.pf .type-layout{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:26px}
+.pf .type-layout>div+div{border-left:1px solid var(--edge);padding-left:26px}
+.pf .type-name{font-size:12px;color:var(--legend);margin:0 0 12px}
+.pf .type-product{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-size:32px;line-height:38px;font-weight:600;margin:0 0 6px}
+.pf .type-values{font-size:20px;margin:0 0 8px}
+.pf .type-step{display:flex;align-items:baseline;justify-content:space-between;margin:7px 0}
+.pf .type-step span:last-child{font-size:11px;color:var(--legend)}
+.pf .material-stack{display:flex;gap:7px;margin-top:14px}
+.pf .material-stack i{width:55px;height:24px;border-top:1px solid var(--legend);border-left:1px solid var(--legend);border-right:1px solid var(--well);border-bottom:1px solid var(--well);box-shadow:2px 3px 0 #0004}
+.pf .family-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.pf .thumb-card{margin:0;text-align:center}
+.pf .thumbnail{display:block;width:230px;height:150px;margin:0 auto;border-radius:2px;box-shadow:2px 4px 0 #161a1b,5px 7px 12px #0005}
+.pf .thumb-card figcaption{text-align:left;width:230px;margin:11px auto 0;font-size:16px}
+.pf .thumb-card figcaption span{display:block;color:var(--legend);font-size:12px;margin-top:3px}
+.kit-footer{font-size:12px;color:#C7BBA8;width:1240px;margin:22px auto 0;line-height:19px}
+.kit-cell .knob-label{font-size:12px}
+.kit-cell .value:disabled{background:var(--well);color:var(--legend)}
+
+</style>
+</head>
+<body>
+<main class="sheet">
+<header class="sheet-intro">
+<div>
+<h1>One chassis. Four materials.</h1>
+<p>Control kit · Sol · 11 October 2026</p>
+</div>
+<p class="aside">Fixed state specimens, drawn at 100%<br>Family thumbnails at 25% · vector throughout</p>
+</header>
+<article class="pf kit">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#4A4D4C"/>
+<stop offset=".2" stop-color="#383B3B"/>
+<stop offset="1" stop-color="#242729"/>
+</linearGradient>
+</defs>
+</svg>
+<section class="kit-section">
+<h2>The hand learns it once.</h2>
+<p class="section-note">Amber is the set value. Blue-green shows the applied value and cable range. Disabled controls keep readable legends and their last settings.</p>
+<table class="state-table">
+<thead>
+<tr>
+<th>Component</th>
+<th scope="col">Rest</th>
+<th scope="col">Hover</th>
+<th scope="col">Focus</th>
+<th scope="col">Active</th>
+<th scope="col">Modulated</th>
+<th scope="col">Disabled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="rowlabel">Rotary · 68 px<small>Primary move</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<div class="knob large-knob">
+<div class="knob-label">Frequency<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+<div class="dial" role="slider" tabindex="0" aria-label="Frequency, rest" aria-valuemin="10" aria-valuemax="22000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Frequency value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<div class="knob large-knob">
+<div class="knob-label">Frequency<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+<div class="dial" role="slider" tabindex="0" aria-label="Frequency, hover" aria-valuemin="10" aria-valuemax="22000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Frequency value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<div class="knob large-knob">
+<div class="knob-label">Frequency<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+<div class="dial" role="slider" tabindex="0" aria-label="Frequency, focus" aria-valuemin="10" aria-valuemax="22000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Frequency value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<div class="knob large-knob">
+<div class="knob-label">Frequency<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+<div class="dial" role="slider" tabindex="0" aria-label="Frequency, active" aria-valuemin="10" aria-valuemax="22000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 1 1 57.21,18.34"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M43.95,27.29 L51.41,22.26"/>
+</svg>
+</div>
+<input class="value" aria-label="Frequency value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<div class="knob large-knob">
+<div class="knob-label">Frequency<span class="port hot" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+<div class="dial" role="slider" tabindex="0" aria-label="Frequency, modulated" aria-valuemin="10" aria-valuemax="22000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<path class="mod-arc" d="M20.48,5.00 A32,32 0 0 1 63.00,20.48"/>
+<circle class="live-index" cx="54.064910287889646" cy="15.933473628310828" r="2.3"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Frequency value" value="3.24 kHz" >
+<div class="live-reading">Live 4.10 kHz</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<div class="knob large-knob">
+<div class="knob-label">Frequency<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+<div class="dial" role="slider" tabindex="-1" aria-label="Frequency, disabled" aria-valuemin="10" aria-valuemax="22000" aria-valuenow="3240" aria-disabled="true">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Frequency value" value="3.24 kHz" disabled>
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class="rowlabel">Rotary · 42 px<small>Supporting move</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<div class="knob small-knob">
+<div class="knob-label">Cutoff<span class="port" data-port="cutoff" aria-hidden="true">
+</span>
+</div>
+<div class="dial small" role="slider" tabindex="0" aria-label="Cutoff, rest" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Cutoff value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<div class="knob small-knob">
+<div class="knob-label">Cutoff<span class="port" data-port="cutoff" aria-hidden="true">
+</span>
+</div>
+<div class="dial small" role="slider" tabindex="0" aria-label="Cutoff, hover" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Cutoff value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<div class="knob small-knob">
+<div class="knob-label">Cutoff<span class="port" data-port="cutoff" aria-hidden="true">
+</span>
+</div>
+<div class="dial small" role="slider" tabindex="0" aria-label="Cutoff, focus" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Cutoff value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<div class="knob small-knob">
+<div class="knob-label">Cutoff<span class="port" data-port="cutoff" aria-hidden="true">
+</span>
+</div>
+<div class="dial small" role="slider" tabindex="0" aria-label="Cutoff, active" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 1 1 57.21,18.34"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M43.95,27.29 L51.41,22.26"/>
+</svg>
+</div>
+<input class="value" aria-label="Cutoff value" value="3.24 kHz" >
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<div class="knob small-knob">
+<div class="knob-label">Cutoff<span class="port hot" data-port="cutoff" aria-hidden="true">
+</span>
+</div>
+<div class="dial small" role="slider" tabindex="0" aria-label="Cutoff, modulated" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3240" aria-disabled="false">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<path class="mod-arc" d="M20.48,5.00 A32,32 0 0 1 63.00,20.48"/>
+<circle class="live-index" cx="54.064910287889646" cy="15.933473628310828" r="2.3"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Cutoff value" value="3.24 kHz" >
+<div class="live-reading">Live 4.10 kHz</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<div class="knob small-knob">
+<div class="knob-label">Cutoff<span class="port" data-port="cutoff" aria-hidden="true">
+</span>
+</div>
+<div class="dial small" role="slider" tabindex="-1" aria-label="Cutoff, disabled" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3240" aria-disabled="true">
+<svg viewBox="0 0 68 68" aria-hidden="true">
+<path class="tick" d="M12.79,55.21 L10.67,57.33"/>
+<path class="tick" d="M5.47,43.27 L2.62,44.20"/>
+<path class="tick" d="M4.37,29.31 L1.41,28.84"/>
+<path class="tick" d="M9.73,16.37 L7.30,14.60"/>
+<path class="tick" d="M20.38,7.27 L19.02,4.60"/>
+<path class="tick" d="M34.00,4.00 L34.00,1.00"/>
+<path class="tick" d="M47.62,7.27 L48.98,4.60"/>
+<path class="tick" d="M58.27,16.37 L60.70,14.60"/>
+<path class="tick" d="M63.63,29.31 L66.59,28.84"/>
+<path class="tick" d="M62.53,43.27 L65.38,44.20"/>
+<path class="tick" d="M55.21,55.21 L57.33,57.33"/>
+<path class="track" d="M14.20,53.80 A28,28 0 1 1 53.80,53.80"/>
+<path class="base-arc" d="M14.20,53.80 A28,28 0 0 1 44.49,8.04"/>
+<circle class="rim" cx="34" cy="35" r="24"/>
+<circle class="cap" cx="33" cy="33" r="21"/>
+<path class="index" d="M38.50,22.87 L41.87,14.53"/>
+</svg>
+</div>
+<input class="value" aria-label="Cutoff value" value="3.24 kHz" disabled>
+<div class="live-reading">
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class="rowlabel">Segment selector<small>Real discrete parameter</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<div class="segments" aria-label="Channel mode, rest">
+<button aria-pressed="true" >Stereo</button>
+<button aria-pressed="false" >Mid</button>
+<button aria-pressed="false" >Side</button>
+</div>
+<span class="port" data-port="b4_stereo" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<div class="segments" aria-label="Channel mode, hover">
+<button aria-pressed="true" >Stereo</button>
+<button aria-pressed="false" >Mid</button>
+<button aria-pressed="false" >Side</button>
+</div>
+<span class="port" data-port="b4_stereo" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<div class="segments" aria-label="Channel mode, focus">
+<button aria-pressed="true" >Stereo</button>
+<button aria-pressed="false" >Mid</button>
+<button aria-pressed="false" >Side</button>
+</div>
+<span class="port" data-port="b4_stereo" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<div class="segments" aria-label="Channel mode, active">
+<button aria-pressed="false" >Stereo</button>
+<button aria-pressed="false" >Mid</button>
+<button aria-pressed="true" >Side</button>
+</div>
+<span class="port" data-port="b4_stereo" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<div class="segments" aria-label="Channel mode, modulated">
+<button aria-pressed="true" >Stereo</button>
+<button aria-pressed="false" >Mid</button>
+<button aria-pressed="false" >Side</button>
+</div>
+<span class="port hot" data-port="b4_stereo" aria-hidden="true">
+</span>
+<span class="kit-under">Set Stereo · Live Mid</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<div class="segments" aria-label="Channel mode, disabled">
+<button aria-pressed="true" disabled>Stereo</button>
+<button aria-pressed="false" disabled>Mid</button>
+<button aria-pressed="false" disabled>Side</button>
+</div>
+<span class="port" data-port="b4_stereo" aria-hidden="true">
+</span>
+</div>
+</td>
+</tr>
+<tr>
+<td class="rowlabel">Latching key<small>Band on/off</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<span class="latch">
+<button class="key" aria-pressed="false" >On</button>
+<span class="port" data-port="b4_on" aria-hidden="true">
+</span>
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<span class="latch">
+<button class="key" aria-pressed="false" >On</button>
+<span class="port" data-port="b4_on" aria-hidden="true">
+</span>
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<span class="latch">
+<button class="key" aria-pressed="false" >On</button>
+<span class="port" data-port="b4_on" aria-hidden="true">
+</span>
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<span class="latch">
+<button class="key" aria-pressed="true" >On</button>
+<span class="port" data-port="b4_on" aria-hidden="true">
+</span>
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<span class="latch">
+<button class="key" aria-pressed="false" >On</button>
+<span class="port hot" data-port="b4_on" aria-hidden="true">
+</span>
+</span>
+<span class="kit-under">Set Off · Live On</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<span class="latch">
+<button class="key" aria-pressed="false" disabled>On</button>
+<span class="port" data-port="b4_on" aria-hidden="true">
+</span>
+</span>
+</div>
+</td>
+</tr>
+<tr>
+<td class="rowlabel">Number entry<small>Type 3.24k, then Enter</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<input class="value" aria-label="Frequency entry, rest" value="3.24 kHz" >
+<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<input class="value" aria-label="Frequency entry, hover" value="3.24 kHz" >
+<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<input class="value" aria-label="Frequency entry, focus" value="3.24k" >
+<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<input class="value" aria-label="Frequency entry, active" value="3.24k" >
+<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<input class="value" aria-label="Frequency entry, modulated" value="3.24 kHz" >
+<span class="port hot" data-port="b4_freq" aria-hidden="true">
+</span>
+<span class="kit-under">Live 4.10 kHz</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<input class="value" aria-label="Frequency entry, disabled" value="3.24 kHz" disabled>
+<span class="port" data-port="b4_freq" aria-hidden="true">
+</span>
+</div>
+</td>
+</tr>
+<tr>
+<td class="rowlabel">Signal meter<small>Analysis, never a port</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<div class="meter" role="meter" aria-label="Illustrative signal level, rest" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-12">
+<i style="height:58%">
+</i>
+<i style="height:65%">
+</i>
+</div>
+<span class="meter-readout">−12 dB</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<div class="meter" role="meter" aria-label="Illustrative signal level, hover" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-12">
+<i style="height:58%">
+</i>
+<i style="height:65%">
+</i>
+</div>
+<span class="meter-readout">−12 dB</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<div class="meter" role="meter" aria-label="Illustrative signal level, focus" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-12">
+<i style="height:58%">
+</i>
+<i style="height:65%">
+</i>
+</div>
+<span class="meter-readout">−12 dB</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<div class="meter" role="meter" aria-label="Illustrative signal level, active" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-12">
+<i style="height:80%">
+</i>
+<i style="height:73%">
+</i>
+</div>
+<span class="meter-readout">−12 dB</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<div class="meter" role="meter" aria-label="Illustrative signal level, modulated" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-12">
+<i style="height:58%">
+</i>
+<i style="height:65%">
+</i>
+<span class="meter-range">
+</span>
+</div>
+<span class="meter-readout">−12 dB</span>
+<span class="kit-under">Analysis feed · read only</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<div class="meter" role="meter" aria-label="Illustrative signal level, disabled" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-12">
+<i style="height:58%">
+</i>
+<i style="height:65%">
+</i>
+</div>
+<span class="meter-readout">−12 dB</span>
+</div>
+</td>
+</tr>
+<tr>
+<td class="rowlabel">Preset strip + A/B<small>Two independent snapshots</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<div class="mini-preset">
+<select aria-label="Preset, rest" >
+<option>Low-end &amp; air</option>
+<option>Flat</option>
+</select>
+<div class="segments" aria-label="Compare">
+<button aria-pressed="true" >A</button>
+<button aria-pressed="false" >B</button>
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<div class="mini-preset">
+<select aria-label="Preset, hover" >
+<option>Low-end &amp; air</option>
+<option>Flat</option>
+</select>
+<div class="segments" aria-label="Compare">
+<button aria-pressed="true" >A</button>
+<button aria-pressed="false" >B</button>
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<div class="mini-preset">
+<select aria-label="Preset, focus" >
+<option>Low-end &amp; air</option>
+<option>Flat</option>
+</select>
+<div class="segments" aria-label="Compare">
+<button aria-pressed="true" >A</button>
+<button aria-pressed="false" >B</button>
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<div class="mini-preset">
+<select aria-label="Preset, active" >
+<option>Low-end &amp; air</option>
+<option>Flat</option>
+</select>
+<div class="segments" aria-label="Compare">
+<button aria-pressed="false" >A</button>
+<button aria-pressed="true" >B</button>
+</div>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<div class="mini-preset">
+<select aria-label="Preset, modulated" >
+<option>Low-end &amp; air</option>
+<option>Flat</option>
+</select>
+<div class="segments" aria-label="Compare">
+<button aria-pressed="true" >A</button>
+<button aria-pressed="false" >B</button>
+</div>
+</div>
+<span class="kit-under">Host action · no cable</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<div class="mini-preset">
+<select aria-label="Preset, disabled" disabled>
+<option>Low-end &amp; air</option>
+<option>Flat</option>
+</select>
+<div class="segments" aria-label="Compare">
+<button aria-pressed="true" disabled>A</button>
+<button aria-pressed="false" disabled>B</button>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<tr>
+<td class="rowlabel">Undo / redo<small>One step per gesture</small>
+</td>
+<td>
+<div class="kit-cell state-rest">
+<div class="history">
+<button class="key" aria-label="Undo, rest" >↶</button>
+<button class="key" aria-label="Redo, rest" >↷</button>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-hover">
+<div class="history">
+<button class="key" aria-label="Undo, hover" >↶</button>
+<button class="key" aria-label="Redo, hover" >↷</button>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-focus">
+<div class="history">
+<button class="key" aria-label="Undo, focus" >↶</button>
+<button class="key" aria-label="Redo, focus" >↷</button>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-active">
+<div class="history">
+<button class="key" aria-label="Undo, active" >↶</button>
+<button class="key" aria-label="Redo, active" >↷</button>
+</div>
+</div>
+</td>
+<td>
+<div class="kit-cell state-modulated">
+<div class="history">
+<button class="key" aria-label="Undo, modulated" >↶</button>
+<button class="key" aria-label="Redo, modulated" >↷</button>
+</div>
+<span class="kit-under">Host action · no cable</span>
+</div>
+</td>
+<td>
+<div class="kit-cell state-disabled">
+<div class="history">
+<button class="key" aria-label="Undo, disabled" disabled>↶</button>
+<button class="key" aria-label="Redo, disabled" disabled>↷</button>
+</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="kit-section">
+<h2>Material and signal</h2>
+<p class="section-note">Eight family tokens. Four material tints below. Edge is a machining colour, never a text colour.</p>
+<div class="token-grid">
+<div>
+<div class="swatch" style="background:#282B2D">
+</div>
+<p class="token-name">Chassis</p>
+<p class="token-value">#282B2D</p>
+</div>
+<div>
+<div class="swatch" style="background:#191E20">
+</div>
+<p class="token-name">Well</p>
+<p class="token-value">#191E20</p>
+</div>
+<div>
+<div class="swatch" style="background:#F0E5D1">
+</div>
+<p class="token-name">Ink</p>
+<p class="token-value">#F0E5D1</p>
+</div>
+<div>
+<div class="swatch" style="background:#C7BBA8">
+</div>
+<p class="token-name">Legend</p>
+<p class="token-value">#C7BBA8</p>
+</div>
+<div>
+<div class="swatch" style="background:#E8BA72">
+</div>
+<p class="token-name">Signal</p>
+<p class="token-value">#E8BA72</p>
+</div>
+<div>
+<div class="swatch" style="background:#A5CAD0">
+</div>
+<p class="token-name">Cable</p>
+<p class="token-value">#A5CAD0</p>
+</div>
+<div>
+<div class="swatch" style="background:#F0AAA0">
+</div>
+<p class="token-name">Fault</p>
+<p class="token-value">#F0AAA0</p>
+</div>
+<div>
+<div class="swatch" style="background:#777268">
+</div>
+<p class="token-name">Edge</p>
+<p class="token-value">#777268</p>
+</div>
+</div>
+</section>
+<section class="kit-section">
+<h2>Type and construction</h2>
+<div class="type-layout">
+<div>
+<p class="type-name">Barlow Condensed · model name · 600</p>
+<p class="type-product">Pro EQ &nbsp; Pro Filter</p>
+<p class="type-name">32 px / 32 px · wordmark slot only</p>
+<div class="material-stack">
+<i style="background:#48433A">
+</i>
+<i style="background:#304A4C">
+</i>
+<i style="background:#553D39">
+</i>
+<i style="background:#3D4056">
+</i>
+</div>
+<p class="type-name" style="margin-top:12px">One light: pale top-left lip, dark lower-right edge.</p>
+</div>
+<div>
+<p class="type-name">Barlow · tabular values · 500</p>
+<p class="type-values">3.24 kHz &nbsp; +3.5 dB &nbsp; 1.40</p>
+<div class="type-step">
+<span style="font-size:16px">1.42 kHz &nbsp; −1.0 dB</span>
+<span>16 px · value</span>
+</div>
+<div class="type-step">
+<span style="font-size:13px">Stereo &nbsp; Mid &nbsp; Side</span>
+<span>13 px · key</span>
+</div>
+<div class="type-step">
+<span style="font-size:12px">Cutoff &nbsp; Resonance &nbsp; Keep lows</span>
+<span>12 px · legend</span>
+</div>
+<div class="type-step">
+<span style="font-size:11px">20 &nbsp; 100 &nbsp; 1k &nbsp; 10k &nbsp; 20k</span>
+<span>11 px · scale</span>
+</div>
+</div>
+<div>
+<p class="type-name">Spacing and construction</p>
+<p style="font-size:13px;line-height:22px;margin:0">4 px unit · 8 px control gap<br>16 px group gutter · 20 px face inset<br>2 px keys · 6 px chassis corners<br>68 / 42 px rotary controls<br>920 × 600 px face<br>100 / 125 / 150 / 200% as one object</p>
+</div>
+</div>
+</section>
+<section class="kit-section">
+<h2>Four faces, one line</h2>
+<p class="section-note">920 × 600 px faces drawn at exactly 25%. Grind and Squash are planned layout thumbnails, with only the brief's named controls.</p>
+<div class="family-grid">
+<figure class="thumb-card">
+<svg class="thumbnail" viewBox="0 0 920 600" role="img" aria-label="Pro EQ, quarter-size family face">
+<rect x="1" y="1" width="918" height="598" rx="6" fill="#48433A" stroke="#777268" stroke-width="2"/>
+<path d="M5 595V5H915" fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+<rect x="20" y="76" width="880" height="280" rx="3" fill="#191E20" stroke="#101416" stroke-width="2"/>
+<path d="M21 355H899V77" fill="none" stroke="#777268"/>
+<rect x="22" y="24" width="3" height="32" fill="#E8BA72"/>
+<text x="39" y="51" fill="#F0E5D1" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-size="32" font-weight="600">Pro EQ</text>
+<rect x="501" y="24" width="204" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="514" y="44" fill="#C7BBA8" font-size="13">Low-end &amp; air</text>
+<rect x="719" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="751" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="793" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="831" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="727" y="44" fill="#E8BA72" font-size="13">A</text>
+<text x="758" y="44" fill="#C7BBA8" font-size="13">B</text>
+<path d="M72 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M216 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M360 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M504 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M648 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M792 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 137H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 204H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 271H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 329H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 325L78 303 93 309 110 270 123 287 147 248 164 280 189 217 208 229 240 204 267 265 290 246 327 261 356 229 386 256 411 235 449 261 485 217 526 211 547 171 570 185 603 228 630 239 655 217 680 261 705 256 729 290 753 277 779 300 804 287 838 310 870 307V329H58Z" fill="#C7BBA8" fill-opacity=".11"/>
+<path d="M58 317C92 281 115 179 155 189S233 211 280 211 309 229 351 218 465 192 555 198 593 151 658 167 747 217 786 193 835 181 870 178" fill="none" stroke="#E8BA72" stroke-width="3"/>
+<circle cx="117" cy="205" r="9" fill="#191E20" stroke="#E8BA72" stroke-width="2"/>
+<circle cx="200" cy="199" r="9" fill="#191E20" stroke="#E8BA72" stroke-width="2"/>
+<circle cx="351" cy="218" r="9" fill="#191E20" stroke="#E8BA72" stroke-width="2"/>
+<circle cx="658" cy="167" r="9" fill="#E8BA72" stroke="#E8BA72" stroke-width="2"/>
+<circle cx="836" cy="178" r="9" fill="#191E20" stroke="#E8BA72" stroke-width="2"/>
+<rect x="20" y="368" width="880" height="62" fill="#282B2D" stroke="#777268"/>
+<path d="M20 369V429" stroke="#777268"/>
+<text x="30" y="390" fill="#C7BBA8" font-size="13">1</text>
+<path d="M54 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M130 369V429" stroke="#777268"/>
+<text x="140" y="390" fill="#C7BBA8" font-size="13">2</text>
+<path d="M164 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M240 369V429" stroke="#777268"/>
+<text x="250" y="390" fill="#C7BBA8" font-size="13">3</text>
+<path d="M274 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M350 369V429" stroke="#777268"/>
+<text x="360" y="390" fill="#C7BBA8" font-size="13">4</text>
+<path d="M384 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M460 369V429" stroke="#777268"/>
+<text x="470" y="390" fill="#C7BBA8" font-size="13">5</text>
+<path d="M494 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M570 369V429" stroke="#777268"/>
+<text x="580" y="390" fill="#C7BBA8" font-size="13">6</text>
+<path d="M604 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M680 369V429" stroke="#777268"/>
+<text x="690" y="390" fill="#C7BBA8" font-size="13">7</text>
+<path d="M714 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M790 369V429" stroke="#777268"/>
+<text x="800" y="390" fill="#C7BBA8" font-size="13">8</text>
+<path d="M824 402h16q10-24 20 0h18" fill="none" stroke="#C7BBA8"/>
+<path d="M350 369H460" stroke="#E8BA72" stroke-width="3"/>
+<text x="32" y="469" fill="#F0E5D1" font-size="16">Band 4</text>
+<rect x="31" y="484" width="117" height="28" fill="#282B2D" stroke="#777268"/>
+<text x="41" y="504" fill="#C7BBA8" font-size="13">Bell</text>
+<circle cx="232" cy="500" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="231" cy="497" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M235 492l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="232" y="545" text-anchor="middle" fill="#C7BBA8" font-size="13">Frequency</text>
+<circle cx="337" cy="500" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="336" cy="497" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M340 492l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="337" y="545" text-anchor="middle" fill="#C7BBA8" font-size="13">Gain</text>
+<circle cx="431" cy="500" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="430" cy="497" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M434 492l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="431" y="545" text-anchor="middle" fill="#C7BBA8" font-size="13">Q</text>
+<circle cx="787" cy="500" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="786" cy="497" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M790 492l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="787" y="545" text-anchor="middle" fill="#C7BBA8" font-size="13">Output</text>
+<path d="M20 445H900" stroke="#ffffff" stroke-opacity=".2"/>
+</svg>
+<figcaption>Pro EQ<span>Warm nickel · #48433A</span>
+</figcaption>
+</figure>
+<figure class="thumb-card">
+<svg class="thumbnail" viewBox="0 0 920 600" role="img" aria-label="Pro Filter, quarter-size family face">
+<rect x="1" y="1" width="918" height="598" rx="6" fill="#304A4C" stroke="#777268" stroke-width="2"/>
+<path d="M5 595V5H915" fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+<rect x="20" y="76" width="880" height="280" rx="3" fill="#191E20" stroke="#101416" stroke-width="2"/>
+<path d="M21 355H899V77" fill="none" stroke="#777268"/>
+<rect x="22" y="24" width="3" height="32" fill="#E8BA72"/>
+<text x="39" y="51" fill="#F0E5D1" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-size="32" font-weight="600">Pro Filter</text>
+<rect x="501" y="24" width="204" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="514" y="44" fill="#C7BBA8" font-size="13">Ladder movement</text>
+<rect x="719" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="751" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="793" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="831" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="727" y="44" fill="#E8BA72" font-size="13">A</text>
+<text x="758" y="44" fill="#C7BBA8" font-size="13">B</text>
+<path d="M72 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M216 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M360 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M504 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M648 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M792 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 137H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 204H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 271H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 329H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 325L78 303 93 309 110 270 123 287 147 248 164 280 189 217 208 229 240 204 267 265 290 246 327 261 356 229 386 256 411 235 449 261 485 217 526 211 547 171 570 185 603 228 630 239 655 217 680 261 705 256 729 290 753 277 779 300 804 287 838 310 870 307V329H58Z" fill="#C7BBA8" fill-opacity=".11"/>
+<rect x="58" y="111" width="194" height="218" fill="#E8BA72" fill-opacity=".05"/>
+<path d="M58 206H431C464 207 504 219 552 173S592 135 611 173 647 270 705 305 799 329 870 329" fill="none" stroke="#E8BA72" stroke-width="3"/>
+<rect x="503" y="177" width="160" height="28" fill="none" stroke="#A5CAD0" stroke-dasharray="5 5"/>
+<circle cx="583" cy="191" r="9" fill="#191E20" stroke="#E8BA72" stroke-width="2"/>
+<circle cx="633" cy="191" r="5" fill="#A5CAD0"/>
+<text x="362" y="390" fill="#C7BBA8" font-size="13">Character</text>
+<text x="362" y="422" fill="#F0E5D1" font-size="16">Ladder · Low-pass</text>
+<text x="362" y="454" fill="#C7BBA8" font-size="13">24 dB · Stereo</text>
+<text x="32" y="510" fill="#F0E5D1" font-size="16">Vowels u → a</text>
+<text x="442" y="510" fill="#F0E5D1" font-size="16">Note envelope</text>
+<path d="M445 558 470 519 525 546H764L832 558" fill="none" stroke="#E8BA72" stroke-width="2"/>
+<circle cx="72" cy="410" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="71" cy="407" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M75 402l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="72" y="455" text-anchor="middle" fill="#C7BBA8" font-size="13">Cutoff</text>
+<circle cx="177" cy="410" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="176" cy="407" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M180 402l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="177" y="455" text-anchor="middle" fill="#C7BBA8" font-size="13">Resonance</text>
+<circle cx="274" cy="410" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="273" cy="407" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M277 402l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="274" y="455" text-anchor="middle" fill="#C7BBA8" font-size="13">Spread</text>
+<circle cx="657" cy="410" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="656" cy="407" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M660 402l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="657" y="455" text-anchor="middle" fill="#C7BBA8" font-size="13">Drive</text>
+<circle cx="762" cy="410" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="761" cy="407" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M765 402l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="762" y="455" text-anchor="middle" fill="#C7BBA8" font-size="13">Mix</text>
+<circle cx="854" cy="410" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="853" cy="407" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M857 402l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="854" y="455" text-anchor="middle" fill="#C7BBA8" font-size="13">Level</text>
+<circle cx="187" cy="531" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="186" cy="528" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M190 523l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="187" y="576" text-anchor="middle" fill="#C7BBA8" font-size="13">Morph</text>
+<circle cx="322" cy="531" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="321" cy="528" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M325 523l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="322" y="576" text-anchor="middle" fill="#C7BBA8" font-size="13">Keep lows</text>
+<path d="M20 476H900" stroke="#ffffff" stroke-opacity=".2"/>
+</svg>
+<figcaption>Pro Filter<span>Petrol · #304A4C</span>
+</figcaption>
+</figure>
+<figure class="thumb-card">
+<svg class="thumbnail" viewBox="0 0 920 600" role="img" aria-label="Grind, quarter-size family face">
+<rect x="1" y="1" width="918" height="598" rx="6" fill="#553D39" stroke="#777268" stroke-width="2"/>
+<path d="M5 595V5H915" fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+<rect x="20" y="76" width="880" height="280" rx="3" fill="#191E20" stroke="#101416" stroke-width="2"/>
+<path d="M21 355H899V77" fill="none" stroke="#777268"/>
+<rect x="22" y="24" width="3" height="32" fill="#E8BA72"/>
+<text x="39" y="51" fill="#F0E5D1" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-size="32" font-weight="600">Grind</text>
+<rect x="501" y="24" width="204" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="514" y="44" fill="#C7BBA8" font-size="13">Fold</text>
+<rect x="719" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="751" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="793" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="831" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="727" y="44" fill="#E8BA72" font-size="13">A</text>
+<text x="758" y="44" fill="#C7BBA8" font-size="13">B</text>
+<path d="M72 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M216 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M360 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M504 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M648 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M792 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 137H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 204H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 271H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 329H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M146 298 754 134" stroke="#C7BBA8" stroke-opacity=".35" stroke-dasharray="5 5"/>
+<path d="M145 297 239 297 316 236 372 239 431 199 467 211 537 169 590 198 647 137 754 137" stroke="#E8BA72" fill="none" stroke-width="4"/>
+<text x="35" y="106" fill="#C7BBA8" font-size="13">Transfer</text>
+<text x="741" y="337" fill="#C7BBA8" font-size="13">In →</text>
+<rect x="32" y="386" width="115" height="33" fill="#282B2D" stroke="#777268"/>
+<text x="43" y="408" fill="#F0E5D1" font-size="15">Fold</text>
+<text x="33" y="443" fill="#C7BBA8" font-size="13">Soft · Hard</text>
+<text x="33" y="463" fill="#C7BBA8" font-size="13">Crush · Rectify</text>
+<circle cx="201" cy="465" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="200" cy="462" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M204 457l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="201" y="510" text-anchor="middle" fill="#C7BBA8" font-size="13">Drive</text>
+<circle cx="418" cy="465" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="417" cy="462" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M421 457l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="418" y="510" text-anchor="middle" fill="#C7BBA8" font-size="13">Pre tone</text>
+<circle cx="631" cy="465" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="630" cy="462" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M634 457l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="631" y="510" text-anchor="middle" fill="#C7BBA8" font-size="13">Post tone</text>
+<circle cx="814" cy="465" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="813" cy="462" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M817 457l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="814" y="510" text-anchor="middle" fill="#C7BBA8" font-size="13">Mix</text>
+</svg>
+<figcaption>Grind<span>Oxide · #553D39</span>
+</figcaption>
+</figure>
+<figure class="thumb-card">
+<svg class="thumbnail" viewBox="0 0 920 600" role="img" aria-label="Squash, quarter-size family face">
+<rect x="1" y="1" width="918" height="598" rx="6" fill="#3D4056" stroke="#777268" stroke-width="2"/>
+<path d="M5 595V5H915" fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+<rect x="20" y="76" width="880" height="280" rx="3" fill="#191E20" stroke="#101416" stroke-width="2"/>
+<path d="M21 355H899V77" fill="none" stroke="#777268"/>
+<rect x="22" y="24" width="3" height="32" fill="#E8BA72"/>
+<text x="39" y="51" fill="#F0E5D1" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" font-size="32" font-weight="600">Squash</text>
+<rect x="501" y="24" width="204" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="514" y="44" fill="#C7BBA8" font-size="13">Three bands</text>
+<rect x="719" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="751" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="793" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<rect x="831" y="24" width="27" height="28" rx="2" fill="#282B2D" stroke="#777268"/>
+<text x="727" y="44" fill="#E8BA72" font-size="13">A</text>
+<text x="758" y="44" fill="#C7BBA8" font-size="13">B</text>
+<path d="M72 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M216 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M360 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M504 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M648 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M792 111V330" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 137H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 204H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 271H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<path d="M58 329H870" stroke="#C7BBA8" stroke-opacity=".14"/>
+<rect x="58" y="136" width="209" height="193" fill="#E8BA72" fill-opacity="0.06"/>
+<path d="M58 128V329" stroke="#C7BBA8" stroke-dasharray="4 4"/>
+<path d="M74 210h177" stroke="#E8BA72" stroke-width="3"/>
+<text x="75" y="160" fill="#C7BBA8" font-size="15">Low</text>
+<path d="M162.5 210v-31m0 31v47" stroke="#E8BA72" stroke-width="6"/>
+<rect x="267" y="136" width="267" height="193" fill="#E8BA72" fill-opacity="0.1"/>
+<path d="M267 128V329" stroke="#C7BBA8" stroke-dasharray="4 4"/>
+<path d="M283 210h235" stroke="#E8BA72" stroke-width="3"/>
+<text x="284" y="160" fill="#C7BBA8" font-size="15">Mid</text>
+<path d="M400.5 210v-42m0 42v35" stroke="#E8BA72" stroke-width="6"/>
+<rect x="534" y="136" width="336" height="193" fill="#E8BA72" fill-opacity="0.07"/>
+<path d="M534 128V329" stroke="#C7BBA8" stroke-dasharray="4 4"/>
+<path d="M550 210h304" stroke="#E8BA72" stroke-width="3"/>
+<text x="551" y="160" fill="#C7BBA8" font-size="15">High</text>
+<path d="M702.0 210v-26m0 26v54" stroke="#E8BA72" stroke-width="6"/>
+<text x="36" y="537" fill="#C7BBA8" font-size="13">LR4 crossovers</text>
+<circle cx="99" cy="436" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="98" cy="433" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M102 428l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="99" y="481" text-anchor="middle" fill="#C7BBA8" font-size="13">Up</text>
+<circle cx="197" cy="436" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="196" cy="433" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M200 428l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="197" y="481" text-anchor="middle" fill="#C7BBA8" font-size="13">Down</text>
+<circle cx="360" cy="436" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="359" cy="433" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M363 428l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="360" y="481" text-anchor="middle" fill="#C7BBA8" font-size="13">Up</text>
+<circle cx="458" cy="436" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="457" cy="433" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M461 428l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="458" y="481" text-anchor="middle" fill="#C7BBA8" font-size="13">Down</text>
+<circle cx="616" cy="436" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="615" cy="433" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M619 428l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="616" y="481" text-anchor="middle" fill="#C7BBA8" font-size="13">Up</text>
+<circle cx="714" cy="436" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="713" cy="433" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M717 428l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="714" y="481" text-anchor="middle" fill="#C7BBA8" font-size="13">Down</text>
+<circle cx="813" cy="436" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="812" cy="433" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M816 428l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="813" y="481" text-anchor="middle" fill="#C7BBA8" font-size="13">Time</text>
+<circle cx="813" cy="529" r="26" fill="#282B2D" stroke="#101416" stroke-width="2"/>
+<circle cx="812" cy="526" r="22" fill="#383B3B" stroke="#777268"/>
+<path d="M816 521l8-10" stroke="#E8BA72" stroke-width="3" stroke-linecap="round"/>
+<text x="813" y="574" text-anchor="middle" fill="#C7BBA8" font-size="13">Mix</text>
+</svg>
+<figcaption>Squash<span>Indigo · #3D4056</span>
+</figcaption>
+</figure>
+</div>
+</section>
+</article>
+<p class="kit-footer">The six columns are frozen state examples. Presets, A/B and history are host actions: the modulation column leaves them unchanged and creates no fake cable target. Meters show an analysis feed; they are not parameters.<br>No vendor mark. No ornamental screws. No glow. The four materials do the identifying.</p>
+</main>
+</body>
+</html>
