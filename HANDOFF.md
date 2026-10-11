@@ -37,6 +37,10 @@ See `docs/reviews/implementation-plan-2026-10-11.md` §4 and §8 for the full pl
 4. **Re-renders for user's ear (Q10):** Re-render `b21-xy-sweep.wav` and `proeq-daw-sweep.wav` to `~/Downloads/`.
 5. **Outside the studio:** `~/projects/parents` (birthday celebration 2026-10-23) takes priority whenever the user calls it.
 
+## Sol design preview refinement (2026-10-11)
+
+The user approved six refinements to `docs/design/bakeoff/sol/index.html`: bounded/compact mixer controls, an enlarged Edit notes layout, linked track selection separate from window focus, scoped library search, editable illustrative EQ controls with one bypass state, and calmer chrome with collapsible history. Implemented in this design checkout; not integrated into the DAW. Chromium checks passed at 1920×1080, 2560×1440 and 1280×800 for all five layouts and the new interactions, with no page errors. See `docs/design/bakeoff/sol/DESIGN.md` for verification and remaining mockup boundaries. The proposed kick/bass comparison remains deferred pending engine data.
+
 ## In progress
 
 - **2026-10-11 on the PC:** the Export key and route (`sonnet/export`, library samples resolved) and Pro Filter Stage A (Clean + Ladder, `codex/filter`, LABS §63, CPU est. 1.64 % of a phone core) merged into master (`23d7fa8`); 2,452 tests pass. **The user heard `~/Downloads/profilter-sweep.wav` and approved Stage A**, so Stage B (Comb, Formant, Phaser) is unblocked; its order waits for the consolidated plan (Astra review `docs/reviews/full-report-astra.md` + the docs inventory `docs/reviews/docs-inventory.md`).

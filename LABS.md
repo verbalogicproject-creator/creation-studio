@@ -641,3 +641,10 @@ Measured with `~/pw/pc-latency.mjs` in Google Chrome 155 (headless, Playwright `
 - A loopback measurement of the true round trip: that is P4.5 (`calibrationMs`), which needs a cable or interface (Q6).
 - Load from the GUI while dragging and from other tabs.
 - Lower PipeWire quanta (a system change, left alone).
+
+
+## 65. Sol desktop mockup: mixer sizing and visual state (2026-10-11)
+
+A Chromium visual pass found that the original static Sol mockup clipped fader handles and mute/solo controls even at 1920×1080. Percentage-height vertical inputs in flex strips and an implicitly sized grid row let the history canvas force content taller than the mixer. Explicit channel rows, a `minmax(0, 1fr)` mixer row, and zero minimum height on the history bay bound both surfaces. Compact mode preserves faders, pan and mute/solo while Details can expand the inserts/sends. All eight channel controls fit in the tested Arrange/Edit notes/Mix/Sound design/Tile layouts at 1080p, 1440p and 1280×800.
+
+The preview now keeps three independent facts visible: track identity, selected track/clip, and focused window. Editor ownership stays independent of selection; opening Kick's EQ explicitly changes its owner and retains separate preview values. EQ response/history remain synthetic, with no DSP or audio changes. These are design-preview findings, not proof of DAW integration or real-session performance; see `docs/design/bakeoff/sol/DESIGN.md`.

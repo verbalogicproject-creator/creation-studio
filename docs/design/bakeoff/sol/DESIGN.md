@@ -11,25 +11,25 @@ Eight base colours; track variants and surface edges are mixtures of these, not 
 | `--bench` | `#292D30` | Neutral graphite workspace; the lowest plane |
 | `--face` | `#3A3F43` | Machined window frames and control faces |
 | `--well` | `#22272B` | Recessed timeline, graphs, fields and meter trenches |
-| `--paper` | `#E8ECEB` | Primary text, cap highlights and peak holds |
+| `--paper` | `#E8ECEB` | Primary text, selection corners, focused title seam, cap highlights and peak holds |
 | `--etched` | `#BCC4C7` | Secondary text and legible measurement scales |
 | `--pulse` | `#E9BD67` | Play state, playhead, loop limits and kick/bass identity |
-| `--pitch` | `#8EB9D4` | Acid identity, selected notes, selection outlines and keyboard focus |
+| `--pitch` | `#8EB9D4` | Acid identity, notes, EQ curve and keyboard focus |
 | `--fault` | `#F1A091` | Missing assets, clipping and the record/panic family |
 
 Clip faces mix 30–40% of a track colour into the well. Their bright top edges identify the part without turning the arrangement into a row of candy-coloured cards. Psy Bass uses a lighter pulse; Drums use etched aluminium; Texture mixes pitch and pulse into sage; shapes mix pitch and paper. Selection also has a double corner mark and an outline. Warning clips have diagonal hatching and explicit words. Colour never carries those states alone.
 
 **Type:** IBM Plex Sans, one family, weights 400/500/600. Its open counters, distinct figures and compact spacing suit measurements and instrument names. At 1080p: 12 px for body, metadata and secondary controls; 13 px for window and track names; 18 px for the song name; 24 px for transport position. Measurement ticks and piano-key annotations use 11 px. Every number uses the UI face with tabular figures. No marker face: a producer's names remain editable, but handwriting is removed from this precision-oriented direction.
 
-**Spacing:** a 4 px base, 8 px internal groups, 12–16 px window clearance. The browser starts at 264 px and resizes between 240 and 320 px. Window title bars are 30 px; ordinary keys 26–28 px; small window keys 24 px. The playlist has 32 equal bar columns, heavier lines every four bars, and distinct beat divisions inside the piano roll's 1/16 grid. Grid strokes and meter ticks stay 1 CSS px. Fader travel uses a piecewise dB law; its printed tick positions and displayed values use that same mapping. The mixer allocates seven strips, a separately pinned master strip, then an analysis bay; it never pages between channels.
+**Spacing:** a 4 px base, 8 px internal groups, 12–16 px window clearance. The browser starts at 264 px (240 px on smaller screens) and resizes between 240 and 320 px. Window title bars are 30 px; ordinary keys 26–28 px; small window keys 24 px. The playlist has 32 equal bar columns, heavier lines every four bars, and distinct beat divisions inside the piano roll's 1/16 grid. Grid strokes and meter ticks stay 1 CSS px. Fader travel uses a piecewise dB law; its printed tick positions and displayed values use that same mapping. The mixer allocates seven strips, a separately pinned master strip, then an analysis bay; it never pages between channels.
 
-**Elevation:** wells are inset by a dark top/left seam; controls have a 1 px upper lip and a short lower shadow. Resting windows cast a 5/10 px shadow. The focused window has a visible pitch-coloured focus seam and a 12/24 px shadow. A dragged window rises to 16/32 px. Menus sit above windows. Radii follow construction: 2 px for fields/clips, 3 px for keys, 6 px for window housings and circular knobs. There is no universal card treatment.
+**Elevation:** wells are inset by a dark top/left seam; controls have a 1 px upper lip and a short lower shadow. Resting windows cast a 5/10 px shadow. The focused window has a neutral paper-coloured title seam and a 12/24 px shadow. A dragged window rises to 16/32 px. Menus sit above windows. Radii follow construction: 2 px for fields/clips, 3 px for keys, 6 px for window housings and circular knobs. There is no universal card treatment.
 
 **Light:** upper left, roughly 10 o'clock. The upper and left edges catch light; lower and right edges fall into shadow. Knob faces, the transverse fader cap ridge and spectrum facets use the same direction. Linear gradients only describe material faces, never background washes. A very faint brushed finish is confined to the top rail.
 
 ## Layout concept
 
-The default saved layout is Arrange. Positions are relative to the workspace, so 1440p gains longer fader travel and larger editing surfaces rather than bigger controls. All five windows remain open. The piano roll is initially focused, opened from the selected Acid clip at the drop. Its frame overlaps the playlist's bottom edge and the mixer's upper lip. Small offsets retain the freedom of floating windows without sacrificing the complete arrangement or the simultaneous mix.
+The default saved layout is Arrange. Positions are relative to the workspace, so 1440p gains longer fader travel and larger editing surfaces rather than bigger controls. All five windows remain open at 1080p and 1440p. The piano roll is initially focused, opened from the selected Acid clip at the drop. Its frame overlaps the playlist's bottom edge; the mixer has its own clear space below. Small offsets retain the freedom of floating windows without sacrificing the complete arrangement or the simultaneous mix.
 
 ```text
 1920 × 1080
@@ -43,14 +43,14 @@ The default saved layout is Arrange. Positions are relative to the workspace, so
 │ Samples    │ │ Psy Bass     ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰                    │ │
 │ Sounds     │ │ Acid / Drums / Texture / Squelch         │ playhead      │ │
 │            │ └───────────────────┬───────────────────────┴───────────────┘ │
-│ Search     │                     │ Piano roll: Acid                       │
-│ empty      │ ┌ Channel rack ──┐  │ notes / slides / accents ┌ Pro EQ ───┐ │
+│            │                     │ Piano roll: Acid                       │
+│            │ ┌ Channel rack ──┐  │ notes / slides / accents ┌ Pro EQ ───┐ │
 │            │ │ step buttons   │  │ velocity                 │ 8 bands  │ │
 │ Instruments│ │ three macros   │  └──────────────────────────┤ spectrum │ │
 │ & effects  │ └────────────────┘                            └──────────┘ │
 │            │ ┌ Mixer ───────────────────────────────────────────────────┐ │
 │ Lyria takes│ │ Kick Bass Acid Drums Texture Room Delay │ Master │ History│ │
-│            │ │ inserts / sends / pan                   │Limiter│ 3D     │ │
+│            │ │ pan / Details toggle                    │       │ 3D     │ │
 │            │ │ eight stereo meters and faders          │       │ / Flat │ │
 │            │ └──────────────────────────────────────────────────────────┘ │
 ├────────────┴────────────────────────────────────────────────────────────────┤
@@ -60,14 +60,33 @@ The default saved layout is Arrange. Positions are relative to the workspace, so
 
 ```text
 2560 × 1440                              1280 × 800
-┌ browser ┬ larger playlist ────────┐    ┌ browser ┬ scrollable workspace ───┐
-│ fixed   │ more vertical lane room │    │ pinned  │ same legible controls  │
-│ density ├ rack ┬ piano ┬ EQ ──────┤    │         │ horizontal + vertical  │
-│         ├ full mixer ┬ history ───┤    │         │ access to every window │
+┌ browser ┬ larger playlist ────────┐    ┌ browser ┬ playlist ──────────────┐
+│ search  │ more vertical lane room │    │ search  │ all 32 bars            │
+│ scopes  ├ rack ┬ piano ┬ EQ ──────┤    │ scopes  ├────────────────────────┤
+│         ├ full mixer ┬ history ───┤    │         │ eight mixer strips     │
 └─────────┴────────────┴─────────────┘    └─────────┴────────────────────────┘
+
+Edit notes (double-click an Acid clip, Enter, or Layouts)
+┌ browser ┬ enlarged piano roll ────────┬ Pro EQ ──┐
+│         │ four bars, notes, velocity │ rack     │
+│         ├────────────────────────────┴──────────┤
+│         │ eight mixer strips / optional history│
+└─────────┴───────────────────────────────────────┘
+On a laptop, the roll spans the workspace above the mixer.
 ```
 
-Window positions, focus, minimise, maximise, close/reopen, edge snapping, Tile and the three layout presets work in the mockup. Save current… stores a named layout for this page session. The detach affordance is present on every title bar; actual multi-window audio ownership belongs to implementation. The pinned browser has a keyboard-operable resize separator. A minimum-size inner workspace scrolls at 1280 × 800. No typography is scaled down to fit.
+Window positions, pointer/keyboard resizing, focus, minimise, maximise, close/reopen, edge snapping, Tile and four named layout presets work in the mockup. Save current… stores geometry and hidden windows for this page session. The detach affordance remains a placeholder. The pinned browser has a keyboard-operable resize separator. Below 1250 px of workspace width, Arrange prioritises the playlist and mixer; the window launchers restore other editors. No typography is scaled down to fit.
+
+## Approved refinements (2026-10-11)
+
+1. **Mixer visibility:** explicit grid rows reserve pan, fader and mute/solo space. Compact mode hides inserts/sends when the window is short. Details expands the mixer enough to expose them. All eight channels remain available together. The history canvas has a bounded grid row so it cannot push the channel controls out of the window.
+2. **An editing layout:** double-clicking an Acid clip, or pressing Enter on it, opens Edit notes with that instance's bar numbers. The large roll retains the mixer; Back to Arrange restores the overview. Notes themselves remain a static drawing.
+3. **Selection and focus:** clicking a clip or a track name links the lane, rack row and mixer strip. White corner marks identify the selected clip. A white title seam identifies the focused window. Track-coloured owner tags identify the instrument/FX editor independently: focusing Acid's EQ after selecting Kick does not silently reassign it.
+4. **Library search:** a sticky search field filters All, Samples, Sounds or Effects. Empty Sounds results offer Search samples while retaining the query. Effects have selectable rows; Pro EQ opens an existing EQ owner. Catalog filtering is local snapshot data, not the user's library.
+5. **EQ controls:** every band has editable frequency, gain, Q and filter type. One Bypass button controls a clearly labelled bypass state and flat response. Values and selection are retained separately for the Kick and Acid EQs for the page session. The response is an illustrative drawing, not the real Pro EQ equations; the actual DSP and its single equation source are untouched. The spectrum stays labelled Master output spectrum.
+6. **Quieter surfaces:** minor grid strokes and button bevels recede. History is collapsible; the recovered width goes to the channel strips. On a laptop, opening History maximises the mixer and places the plot above all eight strips. Flat and 3D use the same synthetic data.
+
+The proposed kick/bass waveform comparison is deferred; it needs engine data and was outside these six refinements.
 
 ## Review before building
 
@@ -92,7 +111,7 @@ In React, use a lazy-loaded react-three-fiber implementation with the installed 
 - `DesktopWorkspace` owns the layout, stacking order, snap preview and window registry. `StudioWindow` owns the title bar, resize handle and four window commands. Persist geometry independently of the song.
 - `TransportBar`, `WindowLauncher`, `LayoutsMenu`, `LibraryBrowser` and `StatusBar` form the pinned shell. The budget tooltip explains phone-core estimates without mixing them with actual runtime load.
 - `PlaylistWindow` contains `SectionRuler`, `LoopRegion`, `TrackLane`, `PatternClip`, `WaveformClip`, `ShapeClip` and the missing-asset action. The selected block opens `AcidPianoRollWindow`, with note slides, accent marks and `VelocityLane`.
-- `ChannelRackWindow` reuses `StepButton` and a compact `MacroControl`. `MixerWindow` renders eight `ChannelStrip`s, `InsertList`, `SendControl`, `PanKnob`, `Fader`, `StereoMeter` and `MasterHistory`. `ProEqWindow` owns the curve/spectrum and eight-band strip.
+- `ChannelRackWindow` reuses `StepButton` and a compact `MacroControl`. `MixerWindow` renders eight `ChannelStrip`s, `InsertList`, `SendControl`, `PanKnob`, `Fader`, `StereoMeter` and `MasterHistory`. `ProEqWindow` owns the curve/spectrum, eight-band strip and selected-band controls. Reuse the real Pro EQ response equations when integrating; never carry the illustrative response into the DAW.
 - Move the eight base values, derived track colours, sizes, radii and four elevations into scoped `--sol-*` CSS variables. Use semantic control classes rather than type selectors that override spacing.
 - Every musical edit goes through command envelopes into the one song. Cables remain rows of `song.connections`; windows do not send parameter values to each other. All quantities in this HTML are illustrative snapshot data, including Engine/Budget, meter peaks, frequency history and browser measurements.
 
@@ -104,4 +123,10 @@ The first temptation was the familiar charcoal dashboard with generously padded 
 
 ## Verification boundary
 
-Validation is limited to source structure, JavaScript syntax, token contrast and layout arithmetic. No browser was opened, as requested; actual font rendering, pixel alignment, keyboard interaction and the 3D projection still need a visual pass by the coordinator. This is a silent static design study, not an implemented or measured audio engine.
+The refinement was rendered and checked in Playwright Chromium at **1920×1080, 2560×1440 and 1280×800**. Arrange, Edit notes, Mix, Sound design and Tile were checked at all three sizes. Geometry checks confirmed that all eight faders, volume readouts and mute/solo buttons stay within the mixer, and that the EQ controls and editor footers fit their windows.
+
+Interaction checks passed for clip-to-roll navigation and return, linked selection independent of window focus, scoped search and empty-state recovery, band frequency/gain/Q/type and bypass, per-owner EQ retention, fader keyboard increments, mute, history collapse/expand and Flat/3D, close/reopen/minimise, pointer dragging/resizing, keyboard resizing, the browser separator and saved layouts with hidden windows. No page JavaScript errors occurred. Inline JavaScript syntax and `git diff --check` also pass.
+
+This is a silent HTML design study. Playback, real note editing, sample repair, effect insertion, export and detach are not implemented. Measurements, curves and spectrum history are synthetic. No audio engine, app bundle or DSP changed, so there is no audible render or CPU measurement to validate. Hand testing and real production-session ergonomics remain the user's next check.
+
+Open `index.html` directly, or run `python3 -m http.server 5197 --bind 127.0.0.1 --directory docs/design/bakeoff/sol` from the repository and visit `http://127.0.0.1:5197/`.
