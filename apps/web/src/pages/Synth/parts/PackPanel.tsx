@@ -11,9 +11,11 @@ import { forgetSample, ensureSample } from "../samples.ts";
 import { OfflineError, saveKit } from "../samplesApi.ts";
 import { synthStore } from "../store.ts";
 import {
-  DEFAULT_PACK_PATH, addPack, dirLabel, displayName, fetchPackFiles, fetchPacks, groupFolders, fillFromPackCommand, forgetPack, packFileUrl, packFillPlan, padSampleOfPack, rowFacts, sizeText, takePackFile,
-  type PackFile, type PackFillItem, type PackPage, type PackSummary,
+  DEFAULT_PACK_PATH, addPack, dirLabel, displayName, fetchPackFiles, fetchPackMidi, fetchPacks, groupFolders, fillFromPackCommand, forgetPack, packFileUrl, packFillPlan, padSampleOfPack, rowFacts, sizeText, takePackFile,
+  type PackFile, type PackFillItem, type PackMidiFile, type PackPage, type PackSummary,
 } from "../packs.ts";
+import { drumPatternPlan, loadDrumPatternCommands, patternName, previewHits, previewPattern, readPackMidi } from "../packmidi.ts";
+import { auditionNote } from "../audio.ts";
 import { setPadsCommand } from "../chopkit.ts";
 
 const PAGE = 50;
@@ -56,6 +58,14 @@ export type PackPanelProps = {
   filling: boolean;
   onSave: () => void;
   message?: string;
+  /** The pack's MIDI files (drum patterns), when read; the one being heard; the last load's words (what it made, and the notes that are not drum notes). */
+  midiFiles?: PackMidiFile[];
+  midiPlaying?: string;
+  onMidiPreview?: (f: PackMidiFile) => void;
+  onMidiLoad?: (f: PackMidiFile) => void;
+  midiBusy?: string;
+  midiMessage?: string;
+  midiUnmapped?: string[];
 };
 
 function FileRow({ desktop = false, f, n, pad, playing, busy, onPlay, onUse, onForge }: { desktop?: boolean; f: PackFile; n: number; pad: number; playing: boolean; busy: boolean; onPlay: () => void; onUse: () => void; onForge: () => void }) {
@@ -140,7 +150,7 @@ export function PackPanelView(p: PackPanelProps) {
         <>
           <p className="cs-fx__none" data-ctl="picker.pack.summary">
             {pack.files} samples{p.desktop ? ", " : " · "}{sizeText(pack.bytes)}
-            {pack.midi > 0 ? `${p.desktop ? ", " : " · "}${pack.midi} MIDI patterns (for the drum roll, later)` : ""}
+            {pack.midi > 0 ? `${p.desktop ? ", " : " · "}${pack.midi} MIDI patterns (drum patterns, below)` : ""}
           </p>
 
           <section className="cs-hits__fill" aria-label="Fill the kit from this pack" data-ctl="picker.pack.fill">
@@ -168,6 +178,39 @@ export function PackPanelView(p: PackPanelProps) {
               </p>
             )}
           </section>
+
+          {pack.midi > 0 && (
+            <section className="cs-hits__fill" aria-label="Drum patterns from this pack" data-ctl="picker.pack.midi">
+              <h3 className="cs-hits__head">Drum patterns</h3>
+              <p className="cs-fx__none">Load puts a pattern on the drum roll as a new pattern (one undo step). Notes are mapped by General MIDI drum notes onto the kick and the kit&apos;s 8 pads; other notes play as perc and are listed. Hear plays it on the kit without changing the song.</p>
+              {p.midiFiles === undefined ? (
+                <p className="cs-fx__none" role="status">Looking for the patterns…</p>
+              ) : (
+                <ul className="cs-srows" aria-label="Drum patterns" data-ctl="picker.pack.midi.files">
+                  {p.midiFiles.map((m, i) => (
+                    <li key={m.path} className="cs-srow" data-ctl={`picker.pack.midi.file.${i + 1}`}>
+                      <div className="cs-srow__pick">
+                        <span className="cs-srow__name">{patternName(m.path)}</span>
+                        <span className="cs-srow__meta">{m.path.includes("/") ? m.path.split("/").slice(0, -1).join(" / ") : ""}</span>
+                      </div>
+                      <div className="cs-srow__acts">
+                        <Key ctl={`picker.pack.midi.hear.${i + 1}`} variant="ghost" label={p.midiPlaying === m.path ? "Stop" : "Hear"} ariaLabel={`${p.midiPlaying === m.path ? "Stop" : "Hear"} the pattern ${patternName(m.path)} on the kit`} disabled={p.onMidiPreview === undefined} onClick={() => p.onMidiPreview?.(m)} />
+                        <Key ctl={`picker.pack.midi.load.${i + 1}`} variant="ghost" label={p.midiBusy === m.path ? "Working…" : "Load"} ariaLabel={`Load the pattern ${patternName(m.path)} as a new pattern`} disabled={p.midiBusy !== undefined || p.onMidiLoad === undefined} onClick={() => p.onMidiLoad?.(m)} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {p.midiMessage !== undefined && (
+                <p className="cs-fx__none" role="status" data-ctl="picker.pack.midi.message">{p.midiMessage}</p>
+              )}
+              {(p.midiUnmapped ?? []).length > 0 && (
+                <ul className="cs-hits__plan" data-ctl="picker.pack.midi.unmapped" aria-label="Notes that are not drum notes">
+                  {p.midiUnmapped!.map((u) => <li key={u}>{u}</li>)}
+                </ul>
+              )}
+            </section>
+          )}
 
           <div className="cs-seg cs-seg--wrap" role="group" aria-label="Folders in the pack" data-ctl="picker.pack.dirs">
             {tops.map((d, i) => (
@@ -239,6 +282,13 @@ export function PackTab({ desktop = false, open, channelId, pad, onClose, play, 
   const [filling, setFilling] = useState(false);
   const [message, setMessage] = useState<string | undefined>(undefined);
   const seq = useRef(0);
+  const [midiFiles, setMidiFiles] = useState<PackMidiFile[] | undefined>(undefined);
+  const [midiPlaying, setMidiPlaying] = useState<string | undefined>(undefined);
+  const [midiBusy, setMidiBusy] = useState<string | undefined>(undefined);
+  const [midiMessage, setMidiMessage] = useState<string | undefined>(undefined);
+  const [midiUnmapped, setMidiUnmapped] = useState<string[]>([]);
+  const stopPreview = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => stopPreview.current?.(), []);
 
   const fail = (e: unknown) => {
     setError(e instanceof Error ? e.message : String(e));
@@ -263,6 +313,22 @@ export function PackTab({ desktop = false, open, channelId, pad, onClose, play, 
       void refresh();
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A pack with MIDI files: its drum patterns are listed (read in place, nothing is copied).
+  useEffect(() => {
+    stopPreview.current?.();
+    setMidiFiles(undefined);
+    setMidiPlaying(undefined);
+    setMidiMessage(undefined);
+    setMidiUnmapped([]);
+    const mine = packs.find((x) => x.id === packId);
+    if (packId === undefined || mine === undefined || mine.midi === 0) return;
+    let live = true;
+    void fetchPackMidi(packId).then((r) => live && setMidiFiles(r.files), (e: unknown) => live && fail(e));
+    return () => {
+      live = false;
+    };
+  }, [packId, packs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A pack picked: its folders are shown, and the fill plan's pools are read (the files of each type, up to 200).
   useEffect(() => {
@@ -381,6 +447,47 @@ export function PackTab({ desktop = false, open, channelId, pad, onClose, play, 
       setMessage(e instanceof Error ? e.message : String(e));
     }
   };
+  const midiPlan = async (f: PackMidiFile) => {
+    const file = await readPackMidi(packId!, f.path);
+    const plan = drumPatternPlan(synthStore.getState().song, file);
+    if (plan === undefined) throw new Error("This song has no Drum Kit track for the pads. Add one first.");
+    return plan;
+  };
+  const midiPreview = async (f: PackMidiFile) => {
+    if (packId === undefined) return;
+    stopPreview.current?.();
+    if (midiPlaying === f.path) {
+      setMidiPlaying(undefined);
+      return;
+    }
+    setError(undefined);
+    try {
+      const plan = await midiPlan(f);
+      const song = synthStore.getState().song;
+      setMidiUnmapped(plan.unmappedText);
+      setMidiPlaying(f.path);
+      stopPreview.current = previewPattern(previewHits(song, channelId, plan), song.tempo[0]?.bpm ?? 140, plan.pattern.lengthBeats, (h) => void auditionNote(h.channel, h.pitch, Math.round(h.velocity * 127), 250, h.accent), undefined, () => setMidiPlaying(undefined));
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const midiLoad = async (f: PackMidiFile) => {
+    if (packId === undefined) return;
+    setMidiBusy(f.path);
+    setError(undefined);
+    try {
+      const plan = await midiPlan(f);
+      const made = loadDrumPatternCommands(synthStore.getState().song, channelId, plan, patternName(f.path));
+      if (made === undefined) throw new Error("The selected track is not in the song.");
+      const ok = synthStore.getState().edit(`Load the drum pattern ${patternName(f.path)}`, made.commands);
+      setMidiUnmapped(plan.unmappedText);
+      setMidiMessage(ok ? `Loaded ${patternName(f.path)} as a new pattern: ${plan.hits} hits${made.skippedKick > 0 ? `, ${made.skippedKick} kick hits left out (the song has no kick track)` : ""}${plan.unmappedText.length > 0 ? `, ${plan.unmappedText.length} kinds of notes played as perc (listed below)` : ""}.` : "The song did not accept the pattern.");
+    } catch (e) {
+      fail(e);
+    } finally {
+      setMidiBusy(undefined);
+    }
+  };
   const add = async () => {
     setAdding(true);
     setError(undefined);
@@ -448,6 +555,13 @@ export function PackTab({ desktop = false, open, channelId, pad, onClose, play, 
       filling={filling}
       onSave={() => void save()}
       message={message}
+      midiFiles={midiFiles}
+      midiPlaying={midiPlaying}
+      onMidiPreview={(f) => void midiPreview(f)}
+      onMidiLoad={(f) => void midiLoad(f)}
+      midiBusy={midiBusy}
+      midiMessage={midiMessage}
+      midiUnmapped={midiUnmapped}
     />
   );
 }

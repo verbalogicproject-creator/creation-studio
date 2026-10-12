@@ -179,11 +179,21 @@ describe("the Packs tab", () => {
     expect(tagOf(html(<PackPanelView {...base} adding />), "picker.pack.add")).toContain("disabled");
     expect(tagOf(html(<PackPanelView {...base} />), "picker.pack.add")).not.toContain("disabled");
   });
-  it("shows the pack's folders with their counts, and says the MIDI patterns are for the drum roll, later", () => {
+  it("lists the pack's drum patterns with Hear and Load, and the notes that are not drum notes", () => {
+    const files = [{ path: "HAT PATTERNS/pattern 1.mid", name: "pattern 1.mid", bytes: 400 }];
+    const m = html(<PackPanelView {...base} midiFiles={files} midiMessage="Loaded pattern 1" midiUnmapped={["note 20 (G#0) × 1, played as perc"]} onMidiLoad={() => undefined} onMidiPreview={() => undefined} />);
+    expect(m).toContain("pattern 1");
+    expect(tagOf(m, "picker.pack.midi.load.1")).not.toContain("disabled");
+    expect(has(m, "picker.pack.midi.hear.1")).toBe(true);
+    expect(m).toContain("note 20");
+    expect(has(m, "picker.pack.midi")).toBe(true);
+    expect(has(html(<PackPanelView {...base} packs={[{ ...pack, midi: 0 }]} />), "picker.pack.midi")).toBe(false);
+  });
+  it("shows the pack's folders with their counts, and says the MIDI patterns are drum patterns to load", () => {
     const m = html(<PackPanelView {...base} />);
     expect(tagOf(m, `picker.pack.pick.${pack.id}`)).toContain('aria-pressed="true"');
     expect(m).toContain("928 samples");
-    expect(m).toContain("29 MIDI patterns (for the drum roll, later)");
+    expect(m).toContain("29 MIDI patterns (drum patterns, below)");
     expect(m).toContain("808 (40)");
     expect(m).toContain("FOLEY (365)");
     expect(m).toContain("KICKS (60)");
