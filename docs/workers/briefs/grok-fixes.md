@@ -1,7 +1,7 @@
-# Task: the rest of Grok's SG-wave review (2026-10-12): two-round pricing, the Psy FX sequencer tick, findings and eval. Sol `high`, clone `../cs-gfix`
+# Task: the rest of Grok's SG-wave review (2026-10-12): two-round pricing, the Psy FX sequencer tick, findings and eval. Sonnet (was Sol), clone `../cs-gfix`
 
 You are an implementation worker on Creation Studio, a private psytrance DAW. Read `docs/reviews/grok-wave-oct12.md` whole. The coordinator already fixed its Major 1 (cloud packing now uses the provider's budget; the receipt carries `budget`) and Major 3 (a billed but unusable reply settles to its usage; missing usage keeps the reservation; provider errors are redacted). Fix the rest; verify each claim against the code first and say if one does not hold.
-- **Where:** only `../cs-gfix` (branch `codex/gfix`). **Commits:** list them ("Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>"); never push. **Gaps:** never stop for one; report only to the `-o` file.
+- **Where:** only `../cs-gfix` (branch `claude/gfix`). **Commit** after each fix ("Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"); never push. **Gaps:** never stop for one; report only to the `-o` file.
 
 ## Fix
 
