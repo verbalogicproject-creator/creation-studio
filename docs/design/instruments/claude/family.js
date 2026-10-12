@@ -201,3 +201,33 @@ const PF = (() => {
 
   return { el, clamp, bridge, knob, seg, latch, keys, ratio, handle, glyph, wavePath, voice, noteName, scaleButtons, format, norm, denorm };
 })();
+
+/* Tabs for a face's deck. Keyboard: arrows move, Home and End jump (the WAI-ARIA tabs pattern). The chosen tab is kept
+   per face in this browser. `marks()` refreshes each tab's patina dot (a cabled control inside) and its route count. */
+PF.tabs = (root, { counts = {} } = {}) => {
+  const tabs = [...root.querySelectorAll('[role="tab"]')], key = `pf-tab:${root.closest("[data-plugin]")?.dataset.plugin ?? "face"}`;
+  const panel = (t) => root.querySelector(`[role="tabpanel"][data-panel="${t.dataset.tab}"]`);
+  const pick = (t, focus = false) => {
+    for (const x of tabs) { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; panel(x).hidden = !on; }
+    if (focus) t.focus();
+    try { localStorage.setItem(key, t.dataset.tab); } catch { /* the choice still holds for this page */ }
+  };
+  root.addEventListener("click", (e) => { const t = e.target.closest('[role="tab"]'); if (t) pick(t); });
+  root.addEventListener("keydown", (e) => {
+    const i = tabs.indexOf(e.target); if (i < 0) return;
+    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return; e.preventDefault(); pick(tabs[(j + tabs.length) % tabs.length], true);
+  });
+  let saved; try { saved = localStorage.getItem(key); } catch { saved = null; }
+  pick(tabs.find((t) => t.dataset.tab === saved) ?? tabs[0]);
+  const marks = () => {
+    for (const t of tabs) {
+      const live = panel(t).querySelector(".pf-port.is-cabled") !== null;
+      let dot = t.querySelector(".live"); if (live && !dot) { dot = document.createElement("i"); dot.className = "live"; dot.setAttribute("aria-hidden", "true"); t.append(dot); } else if (!live && dot) dot.remove();
+      const n = counts[t.dataset.tab]?.(); let c = t.querySelector(".count");
+      if (n) { if (!c) { c = document.createElement("span"); c.className = "count"; t.append(c); } c.textContent = String(n); c.setAttribute("aria-label", `${n} on`); } else c?.remove();
+    }
+  };
+  marks();
+  return { marks, pick: (id) => pick(tabs.find((t) => t.dataset.tab === id)) };
+};

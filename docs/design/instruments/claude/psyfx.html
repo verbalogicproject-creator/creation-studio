@@ -32,7 +32,25 @@
   .src b { font: 600 13px/1 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend); }
   .chain { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; width: 100%; }
   .stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 6px; }
-  .stage + .stage::before { content: ""; position: absolute; left: -7px; top: 34px; width: 12px; height: 2px; background: #ffffff30; }
+  .stage + .stage::before { content: ""; position: absolute; left: -7px; top: 17px; width: 12px; height: 2px; background: #ffffff30; }
+  .stage { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-content: start; gap: 6px 4px; }
+  .stage > b, .stage > .seg, .stage > .pf-seg { grid-column: 1 / -1; }
+  /* Every tab is as tall as the tallest (Effects), so switching tabs never moves the keys. */
+  .pf-tabpanels > [role="tabpanel"] > .pf-deck > .pf-plate { min-height: 350px; }
+  .stage .seg { flex-wrap: nowrap; }
+  .stage > :has(.seg) { grid-column: 1 / -1; }
+  .stage .seg button { min-width: 0; padding: 0 7px; }
+  .pf-rail .pf-plate > .pf-col, .pf-rail .pf-plate > div { justify-self: center; }
+  .seqtop { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; width: 100%; }
+  .seqgrid { position: relative; display: grid; gap: 3px; width: 100%; height: 112px; padding: 6px; background: var(--pf-glass); border-radius: 2px; box-shadow: inset 2px 3px 6px #000c; touch-action: none; cursor: ns-resize; }
+  .seqgrid .cell { position: relative; border-radius: 1px; background: #ffffff08; }
+  .seqgrid .cell:nth-child(4n+1) { background: #ffffff10; }
+  .seqgrid .bar { position: absolute; left: 0; right: 0; background: var(--pf-trace); border-radius: 1px; }
+  .seqgrid .cell.is-rest .bar { opacity: .18; }
+  .seqgrid .mid { position: absolute; left: 6px; right: 6px; top: 50%; height: 1px; background: #ffffff26; pointer-events: none; }
+  .seqgrid .head { position: absolute; top: 2px; bottom: 2px; width: 2px; background: var(--pf-patina); pointer-events: none; transition: left .05s linear; }
+  .seqread { font-size: 11px; color: var(--pf-legend-dim); width: 100%; display: flex; justify-content: space-between; }
+  @media (prefers-reduced-motion: reduce) { .seqgrid .head { display: none; } }
   .stage b { font: 600 14px/1 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend); }
   .stage.is-off b, .stage.is-off .k { opacity: .45; }
   .mx { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; width: 100%; }
@@ -68,15 +86,24 @@
         <div class="key" id="key"></div>
       </div>
     </div>
-    <div class="pf-deck" id="sources"></div>
-    <div class="pf-deck pair" style="margin-top:0">
-      <section class="pf-plate" aria-label="Filter" id="filter"></section>
-      <section class="pf-plate" aria-label="Output" id="out"></section>
-    </div>
-    <div class="pf-deck" style="margin-top:0"><section class="pf-plate" aria-label="Effects chain" id="chain"></section></div>
-    <div class="pf-deck pair" style="margin-top:0">
-      <section class="pf-plate" aria-label="LFOs" id="lfos"></section>
-      <section class="pf-plate" aria-label="Modulation routes" id="matrix"></section>
+    <div class="pf-tabbed" id="tabbed">
+      <div class="pf-tabbar" role="tablist" aria-label="Psy FX sections">
+        <button class="pf-tab" role="tab" data-tab="noise">Sources</button>
+        <button class="pf-tab" role="tab" data-tab="filter">Filter</button>
+        <button class="pf-tab" role="tab" data-tab="fx">Effects</button>
+        <button class="pf-tab" role="tab" data-tab="seq">Sequencer</button>
+        <button class="pf-tab" role="tab" data-tab="mod">Modulation</button>
+      </div>
+      <div class="pf-tabbody">
+        <div class="pf-tabpanels">
+          <div role="tabpanel" data-panel="noise" aria-label="Sources"><div class="pf-deck" id="sources"></div></div>
+          <div role="tabpanel" data-panel="filter" aria-label="Filter"><div class="pf-deck"><section class="pf-plate" aria-label="Filter" id="filter"></section></div></div>
+          <div role="tabpanel" data-panel="fx" aria-label="Effects"><div class="pf-deck"><section class="pf-plate" aria-label="Effects chain" id="chain"></section></div></div>
+          <div role="tabpanel" data-panel="seq" aria-label="Sequencer"><div class="pf-deck"><section class="pf-plate" aria-label="Step sequencer" id="seq"></section></div></div>
+          <div role="tabpanel" data-panel="mod" aria-label="Modulation"><div class="pf-deck pair"><section class="pf-plate" aria-label="LFOs" id="lfos"></section><section class="pf-plate" aria-label="Modulation routes" id="matrix"></section></div></div>
+        </div>
+        <aside class="pf-rail" aria-label="Time and output"><section class="pf-plate" id="out"></section></aside>
+      </div>
     </div>
     <div id="keys"></div>
   </div>
@@ -87,7 +114,7 @@
 // ---------- the parameters (FX1's names, ranges and defaults) ----------
 const MODES = ["Riser", "Downlifter", "Zap", "Impact", "Texture"];
 const SYNC = ["Free", "1/4", "Dotted 1/4", "1/8", "Dotted 1/8", "1/16", "Dotted 1/16", "1/8 triplet", "1/4 triplet", "1/2", "1/16 triplet"];
-const SOURCES = ["LFO 1", "LFO 2", "Velocity", "The sweep's progress", "Random per note"];
+const SOURCES = ["LFO 1", "LFO 2", "Velocity", "The sweep's progress", "Random per note", "Step sequencer"];
 const DESTS = ["Pitch", "Cutoff", "Resonance", "FX depth", "Pan", "Level", "Ring frequency", "Noise density"];
 const b = PF.bridge([
   ["mode", 0, 4, 0, { label: "Mode" }], ["length", 0.0625, 16, 4, { label: "Length", curve: "log" }], ["zap_ms", 5, 2000, 180, { label: "Zap and impact length (ms)", curve: "log", step: 1 }], ["release", 0.004, 4, 0.15, { label: "Release", unit: "s", curve: "log" }],
@@ -105,7 +132,8 @@ const b = PF.bridge([
   ["tail_mode", 0, 1, 0, { label: "Last stage" }], ["fx_rate", 0.03, 20, 0.22, { label: "Rate (Hz)", curve: "log" }], ["fx_sync", 0, 10, 0, { label: "Sync" }], ["feedback", -0.95, 0.95, 0.35, { label: "Feedback", percent: true }],
   ["shift_hz", -2500, 2500, 140, { label: "Shift", unit: "Hz" }], ["comb_hz", 20, 8000, 180, { label: "Comb", unit: "Hz", curve: "log" }], ["vox_mouth", 0.5, 2, 1, { label: "Mouth" }], ["vox_bite", 0, 1, 0.3, { label: "Bite", percent: true }],
   ["lfo1_rate", 0.03, 30, 0.25, { label: "Rate (Hz)", curve: "log" }], ["lfo2_rate", 0.03, 30, 0.13, { label: "Rate (Hz)", curve: "log" }], ["lfo1_sync", 0, 10, 0, { label: "Sync" }], ["lfo2_sync", 0, 10, 5, { label: "Sync" }], ["lfo1_shape", 0, 4, 0, { label: "Shape" }], ["lfo2_shape", 0, 4, 4, { label: "Shape" }],
-  ...[[0, 1, 0.3], [1, 3, 0.4], [3, 2, 0.5], [0, 0, 0]].flatMap(([s, d, a], i) => [[`mod${i + 1}_source`, 0, 4, s, { label: "Source" }], [`mod${i + 1}_dest`, 0, 7, d, { label: "Destination" }], [`mod${i + 1}_amount`, -1, 1, a, { label: "Amount", percent: true }]]),
+  ...[[0, 1, 0.3], [1, 3, 0.4], [3, 2, 0.5], [0, 0, 0]].flatMap(([s, d, a], i) => [[`mod${i + 1}_source`, 0, 5, s, { label: "Source" }], [`mod${i + 1}_dest`, 0, 7, d, { label: "Destination" }], [`mod${i + 1}_amount`, -1, 1, a, { label: "Amount", percent: true }]]),
+  ["seq_on", 0, 1, 1, { label: "Sequencer" }], ["seq_steps", 0, 2, 0, { label: "Steps" }], ["seq_rate", 0, 4, 1, { label: "Step length" }], ["seq_swing", 0, 0.75, 0.12, { label: "Swing", percent: true }], ["seq_edit", 0, 1e9, 0, { label: "Pattern edits" }],
   ["width", 0, 2, 1, { label: "Width", percent: true }], ["level", -40, 6, -12, { label: "Level", unit: "dB", step: 0.1 }],
 ], document.getElementById("steps"));
 // The length parameter is in bars; the zap length is shown in ms.
@@ -184,26 +212,27 @@ const lenKeys = LENGTHS.map((v) => { const k = PF.el("button", { role: "radio", 
 
 // ---------- sources ----------
 const srcDeck = document.getElementById("sources");
-const srcPlate = PF.el("section", { class: "pf-plate", "aria-label": "Sources" }, srcDeck); PF.el("span", { class: "plate-name", text: "Sources" }, srcPlate);
-const col = (title) => { const c = PF.el("div", { class: "src" }, srcPlate); PF.el("b", { text: title }, c); const r = PF.el("div", { class: "pf-row" }, c); return [c, r]; };
+const srcPlate = PF.el("section", { class: "pf-plate", "aria-label": "Sources" }, srcDeck), srcPlate2 = srcPlate;
+const col = (title, plate = srcPlate) => { const c = PF.el("div", { class: "src" }, plate); PF.el("b", { text: title }, c); const r = PF.el("div", { class: "pf-row" }, c); return [c, r]; };
 { const [, r] = col("Noise"); PF.knob(r, b, "white"); PF.knob(r, b, "pink"); PF.knob(r, b, "crackle"); PF.knob(r, b, "noise_density"); }
 { const [c, r] = col("Tone"); PF.knob(r, b, "tone"); PF.seg(c, b, "tone_shape", ["Sine", "Triangle", "Saw"], { glyphs: ["sine", "triangle", "saw"], label: "Shape", compact: true }); }
-{ const [c, r] = col("Ring"); PF.knob(r, b, "ring"); PF.knob(r, b, "ring_ratio"); PF.knob(r, b, "ring_hz"); PF.seg(c, b, "ring_mode", ["The note", "Fixed Hz"], { label: "Ring follows" }); }
-{ const [, r] = col("Sub"); PF.knob(r, b, "sub"); PF.knob(r, b, "sub_drop"); PF.knob(r, b, "sub_decay"); }
+{ const [c, r] = col("Ring", srcPlate2); PF.knob(r, b, "ring"); PF.knob(r, b, "ring_ratio"); PF.knob(r, b, "ring_hz"); PF.seg(c, b, "ring_mode", ["The note", "Fixed Hz"], { label: "Ring follows" }); }
+{ const [, r] = col("Sub", srcPlate2); PF.knob(r, b, "sub"); PF.knob(r, b, "sub_drop"); PF.knob(r, b, "sub_decay"); }
 
 // ---------- filter and output ----------
 const fl = document.getElementById("filter"); PF.el("span", { class: "plate-name", text: "Filter" }, fl); PF.el("span", { class: "plate-note", text: "Its cutoff is the Filter curve" }, fl);
 PF.seg(fl, b, "filter_mode", ["Low pass", "High pass", "Band pass", "Notch", "Peak", "Ladder", "Comb", "Vox", "Phaser"], { label: "Filter" });
 PF.knob(fl, b, "reso", { size: "L", mod: { depth: 0.12, t: 0 } }); PF.knob(fl, b, "drive"); PF.knob(fl, b, "keytrack");
-const out = document.getElementById("out"); PF.el("span", { class: "plate-name", text: "Time and output" }, out); const zapK = PF.knob(out, b, "zap_ms", { label: "Zap and impact length (ms)" }) ?? out.querySelector(".k:last-child"); PF.knob(out, b, "release"); PF.knob(out, b, "width"); PF.knob(out, b, "level", { size: "L" });
+const out = document.getElementById("out"); PF.el("span", { class: "plate-name", text: "Time and output" }, out); const zapK = PF.knob(out, b, "zap_ms", { label: "Zap length" }) ?? out.querySelector(".k:last-child"); PF.knob(out, b, "release"); PF.knob(out, b, "width"); PF.knob(out, b, "level", { size: "L" });
 
 // ---------- the effects chain, in signal order ----------
 const ch = document.getElementById("chain"); PF.el("span", { class: "plate-name", text: "Effects, in order" }, ch); PF.el("span", { class: "plate-note", text: "Each amount is scaled by the FX depth curve; at 0 a stage passes the sound through" }, ch);
 const chain = PF.el("div", { class: "chain" }, ch);
 const stages = [["phaser", "Phaser", ["fx_rate", "feedback"]], ["flanger", "Flanger", []], ["chorus", "Chorus", []], ["shifter", "Shifter", ["shift_hz"]], ["comb_vox", "Comb or vox", ["comb_hz", "vox_mouth", "vox_bite"]]].map(([p, name, extra]) => {
-  const el = PF.el("div", { class: "stage" }, chain); PF.el("b", { text: name }, el); PF.knob(el, b, p, { size: "L", label: "Amount", mod: p === "phaser" ? { depth: 0.2, t: 1 } : undefined });
+  const el = PF.el("div", { class: "stage" }, chain); PF.el("b", { text: name }, el); PF.knob(el, b, p, { label: "Amount", mod: p === "phaser" ? { depth: 0.2, t: 1 } : undefined });
   for (const x of extra) PF.knob(el, b, x);
-  if (p === "comb_vox") PF.seg(el, b, "tail_mode", ["Comb", "Vox"], { label: "Last stage" });
+  // The last stage's title is its choice: the Comb or Vox switch replaces the heading, saving a row.
+  if (p === "comb_vox") { const t = el.querySelector("b"); const sw = PF.seg(el, b, "tail_mode", ["Comb", "Vox"], { compact: true }); el.insertBefore(sw?.parentElement?.classList?.contains("stage") ? sw : el.lastElementChild, t); t.remove(); }
   if (p === "phaser") PF.seg(el, b, "fx_sync", ["Free", "1/4", "1/8", "1/16"].concat([]), { label: "Sync", compact: true });
   return { el, p };
 });
@@ -237,7 +266,52 @@ const slotDraw = [1, 2, 3, 4].map((i) => {
   return () => { const a = b.get(`mod${i}_amount`), off = a === 0; src.textContent = SOURCES[Math.round(b.get(`mod${i}_source`))]; dst.textContent = DESTS[Math.round(b.get(`mod${i}_dest`))]; src.classList.toggle("is-off", off); dst.classList.toggle("is-off", off); bar.style.left = `${50 + Math.min(0, a) * 50}%`; bar.style.width = `${Math.abs(a) * 50}%`; dv.textContent = off ? "Off" : `${a > 0 ? "+" : "−"}${Math.abs(Math.round(a * 100))} %`; dep.setAttribute("aria-valuenow", String(Math.round(a * 100))); };
 });
 
+// ---------- the step sequencer (FX2): five lanes over 16 to 64 seqSteps, played from each note's start ----------
+const seqPlate = document.getElementById("seq");
+const seqTopRow = PF.el("div", { class: "seqtop" }, seqPlate);
+PF.seg(seqTopRow, b, "seq_on", ["Off", "On"], { label: "Sequencer" });
+PF.seg(seqTopRow, b, "seq_steps", ["16", "32", "64"], { label: "Steps", compact: true });
+PF.seg(seqTopRow, b, "seq_rate", ["1/32", "1/16", "1/8", "1/16T", "1/8T"], { label: "Step length", compact: true });
+PF.knob(seqTopRow, b, "seq_swing");
+const SEQ_LANES = [["pitch", "Pitch", -24, 24, " st"], ["filter", "Filter", 0, 1, "%"], ["gate", "Gate", 0, 1, "%"], ["fx", "FX depth", 0, 1, "%"], ["prob", "Chance", 0, 1, "%"]];
+let seqLane = "pitch";
+const seqLaneSeg = PF.el("div", { class: "seg", role: "radiogroup", "aria-label": "Lane" }, seqTopRow);
+const seqLaneKeys = SEQ_LANES.map(([id, label]) => { const k = PF.el("button", { role: "radio", text: label }, seqLaneSeg); k.addEventListener("click", () => { seqLane = id; drawSeq(); }); return [id, k]; });
+// A psy riser pattern: an octave staircase, an opening filter, gated sixteenths with a rest every fourth.
+const seqPat = Object.fromEntries(SEQ_LANES.map(([id]) => [id, Array.from({ length: 64 }, (_, i) => ({ pitch: [0, 0, 7, 12][i % 4] + 12 * Math.floor((i % 16) / 8), filter: (i % 16) / 15, gate: i % 4 === 3 ? 0 : 0.8, fx: (i % 8) / 7, prob: i % 2 ? 0.7 : 1 })[id])]));
+const seqGrid = PF.el("div", { class: "seqgrid", role: "group", "aria-label": "Steps: drag up or down to set the seqLane's values" }, seqPlate);
+const seqRead = PF.el("div", { class: "seqread" }, seqPlate); const seqReadL = PF.el("span", {}, seqRead), seqReadR = PF.el("span", {}, seqRead);
+const seqSteps = () => [16, 32, 64][Math.round(b.get("seq_steps"))];
+const seqLaneOf = () => SEQ_LANES.find((l) => l[0] === seqLane);
+function drawSeq() {
+  for (const [id, k] of seqLaneKeys) k.setAttribute("aria-checked", String(id === seqLane));
+  const n = seqSteps(), [, label, lo, hi, unit] = seqLaneOf();
+  seqGrid.style.gridTemplateColumns = `repeat(${n}, 1fr)`; seqGrid.replaceChildren();
+  if (lo < 0) PF.el("i", { class: "mid" }, seqGrid);
+  for (let i = 0; i < n; i++) {
+    const v = seqPat[seqLane][i], cell = PF.el("div", { class: `cell${seqPat.gate[i] === 0 ? " is-rest" : ""}` }, seqGrid), bar = PF.el("i", { class: "bar" }, cell);
+    const f = (v - lo) / (hi - lo), z = lo < 0 ? 0.5 : 0;
+    bar.style.bottom = `${Math.min(f, z) * 100}%`; bar.style.height = `${Math.max(Math.abs(f - z) * 100, 2)}%`;
+    if (seqLane === "prob") bar.style.opacity = String(0.35 + 0.65 * v);
+  }
+  seqHead = PF.el("i", { class: "head" }, seqGrid);
+  seqReadL.textContent = `${label}: drag across the steps; one drag is one undo step`;
+  seqReadR.textContent = b.get("seq_on") ? `${n} steps of ${["1/32", "1/16", "1/8", "1/16T", "1/8T"][Math.round(b.get("seq_rate"))]}, swing ${Math.round(b.get("seq_swing") * 100)} %` : "Off: the note plays its sweep only";
+}
+let seqHead, seqPainting = false;
+const seqStepAt = (e) => { const r = seqGrid.getBoundingClientRect(), n = seqSteps(); return [Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - 6) / ((r.width - 12) / n)))), 1 - Math.max(0, Math.min(1, (e.clientY - r.top - 6) / (r.height - 12)))]; };
+const seqPaint = (e) => { const [i, y] = seqStepAt(e), [, , lo, hi] = seqLaneOf(); let v = lo + y * (hi - lo); if (seqLane === "pitch") v = Math.round(v); seqPat[seqLane][i] = v; drawSeq(); };
+seqGrid.addEventListener("pointerdown", (e) => { seqGrid.setPointerCapture(e.pointerId); seqPainting = true; seqPaint(e); });
+seqGrid.addEventListener("pointermove", (e) => { if (seqPainting) seqPaint(e); });
+seqGrid.addEventListener("pointerup", () => { if (!seqPainting) return; seqPainting = false; b.set("seq_edit", b.get("seq_edit") + 1); });
+// The playhead runs only while a key is held, like the engine: seqSteps start with the note.
+let seqT0 = 0; addEventListener("keydown", () => { seqT0 ||= performance.now(); }); addEventListener("pointerdown", (e) => { if (e.target.closest("#keys")) seqT0 = performance.now(); });
+(function seqTick(now) { if (seqHead && seqT0 && b.get("seq_on")) { const n = seqSteps(), stepMs = 60000 / 145 * [0.125, 0.25, 0.5, 1 / 6, 1 / 3][Math.round(b.get("seq_rate"))], i = Math.floor((now - seqT0) / stepMs) % n; seqHead.style.left = `calc(6px + ${(i + 0.5) / n} * (100% - 12px))`; } requestAnimationFrame(seqTick); })(0);
+b.on(drawSeq); drawSeq();
+
 b.on(draw); draw();
+const tabs = PF.tabs(document.getElementById("tabbed"), { counts: { mod: () => document.querySelectorAll("#matrix .depth:not(.is-off)").length } });
+b.on(() => tabs.marks());
 
 // ---------- audition: noise and a tone through a sweeping filter, through WebAudio ----------
 let raf;

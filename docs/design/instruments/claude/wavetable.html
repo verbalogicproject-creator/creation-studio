@@ -63,6 +63,13 @@
   .dim { opacity: .48; }
   .pair > .pf-plate { flex: 1 1 0; min-width: 0; align-content: flex-start; }
   .pair > .pf-plate .seg { flex-wrap: wrap; }
+  /* Oscillator tab: the glass's Oscillator 1/2 switch picks which one is shown, laid out wide in one plate. */
+  #oscs .card:not(.is-on) { display: none; }
+  #oscs .card { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+  #oscs .card .seg button { min-width: 26px; padding: 0 6px; }
+  #oscs .card .who { width: 100%; }
+  #oscs .card.is-on::before { display: none; }
+  .pf-tabpanels .envbox { width: 300px; height: 150px; }
   @media (prefers-reduced-motion: reduce) { .live-frame { display: none; } }
 </style>
 </head>
@@ -84,25 +91,26 @@
         <div class="hear"><span class="title">What you hear: the frame, after the warp</span><svg id="hear" viewBox="0 0 300 300" aria-hidden="true"></svg><div class="big"><b id="hearbig"></b><span id="hearsub"></span></div></div>
       </div>
     </div>
-    <div class="pf-deck" id="oscs"></div>
-    <div class="pf-deck pair" style="margin-top:0">
-      <section class="pf-plate" aria-label="Sub and noise" id="subnoise"></section>
-      <section class="pf-plate" aria-label="Filter" id="filter"></section>
-    </div>
-    <div class="pf-deck pair" style="margin-top:0">
-      <section class="pf-plate" aria-label="Amp envelope" id="ampenv"></section>
-      <section class="pf-plate" aria-label="Mod envelope" id="modenv"></section>
-    </div>
-    <div class="pf-deck pair" style="margin-top:0">
-      <section class="pf-plate" aria-label="LFO 1" id="lfo1"></section>
-      <section class="pf-plate" aria-label="LFO 2" id="lfo2"></section>
-    </div>
-    <div class="pf-deck" style="margin-top:0">
-      <section class="pf-plate" aria-label="Modulation routes" id="matrix"></section>
-    </div>
-    <div class="pf-deck pair" style="margin-top:0">
-      <section class="pf-plate" aria-label="Voice" id="voice"></section>
-      <section class="pf-plate" aria-label="Macros and output" id="macros"></section>
+    <div class="pf-tabbed" id="tabbed">
+      <div class="pf-tabbar" role="tablist" aria-label="Wavetable sections">
+        <button class="pf-tab" role="tab" data-tab="osc">Oscillator</button>
+        <button class="pf-tab" role="tab" data-tab="tone">Sub and filter</button>
+        <button class="pf-tab" role="tab" data-tab="env">Envelopes</button>
+        <button class="pf-tab" role="tab" data-tab="lfo">LFOs</button>
+        <button class="pf-tab" role="tab" data-tab="routes">Routes</button>
+        <button class="pf-tab" role="tab" data-tab="voice">Voice</button>
+      </div>
+      <div class="pf-tabbody">
+        <div class="pf-tabpanels">
+          <div role="tabpanel" data-panel="osc" aria-label="Oscillator"><div class="pf-deck" id="oscs"></div></div>
+          <div role="tabpanel" data-panel="tone" aria-label="Sub and filter"><div class="pf-deck pair"><section class="pf-plate" aria-label="Sub and noise" id="subnoise"></section><section class="pf-plate" aria-label="Filter" id="filter"></section></div></div>
+          <div role="tabpanel" data-panel="env" aria-label="Envelopes"><div class="pf-deck pair"><section class="pf-plate" aria-label="Amp envelope" id="ampenv"></section><section class="pf-plate" aria-label="Mod envelope" id="modenv"></section></div></div>
+          <div role="tabpanel" data-panel="lfo" aria-label="LFOs"><div class="pf-deck pair"><section class="pf-plate" aria-label="LFO 1" id="lfo1"></section><section class="pf-plate" aria-label="LFO 2" id="lfo2"></section></div></div>
+          <div role="tabpanel" data-panel="routes" aria-label="Modulation routes"><div class="pf-deck"><section class="pf-plate" aria-label="Modulation routes" id="matrix"></section></div></div>
+          <div role="tabpanel" data-panel="voice" aria-label="Voice"><div class="pf-deck"><section class="pf-plate" aria-label="Voice" id="voice"></section></div></div>
+        </div>
+        <aside class="pf-rail" aria-label="Macros and output"><section class="pf-plate" id="macros"></section></aside>
+      </div>
     </div>
     <div id="keys"></div>
   </div>
@@ -377,6 +385,10 @@ function drawAll() {
   box.setAttribute("aria-valuenow", String(Math.round(b.get(`osc${sel}_pos`) * 100))); box.setAttribute("aria-valuetext", `Oscillator ${sel}, frame ${Math.round(b.get(`osc${sel}_pos`) * (FRAMES - 1)) + 1} of ${FRAMES}`);
 }
 b.on(drawAll); drawAll();
+// The deck's tabs; picking an oscillator on the glass brings its controls up.
+const tabs = PF.tabs(document.getElementById("tabbed"), { counts: { routes: () => document.querySelectorAll("#matrix .depth:not(.is-off)").length } });
+b.on(() => tabs.marks());
+document.getElementById("oscpick").addEventListener("click", () => tabs.pick("osc"));
 
 // The live frame: where the routes move position right now (a sketch of LFO 1 and LFO 2 on a timer; still under reduced motion).
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
