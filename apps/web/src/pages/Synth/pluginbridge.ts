@@ -3,9 +3,11 @@
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
 // are read back from the render engine only for the parameters a cable moves, only while someone listens. Every face,
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
-import { addressKey, nodeAt, type ModulePreset, type ModuleSpec, type NodeAddress, type Song } from "@creation-studio/synth";
-import type { ParamBridge, ParamValue, PresetSummary } from "@creation-studio/plugin-ui";
-import { appliedValue, liveParam, setTouched, useAudio, watchSpectrum } from "./audio.ts";
+import { addressKey, nodeAt, snapBeat, type Command, type ModulePreset, type ModuleSpec, type NodeAddress, type Song } from "@creation-studio/synth";
+import type { ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary } from "@creation-studio/plugin-ui";
+import { appliedValue, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
+import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
+import { collOf, defaultPattern, freshIds, midiPattern, midiPatterns, SHORT_SHARE, TICK } from "./roll.ts";
 import { headNode, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
@@ -17,6 +19,9 @@ export type BridgeEngine = {
   ready(): boolean;
   /** The analysis feed of an engine unit (T22); absent in tests that don't need it. */
   spectrum?(key: string): { read(): Float32Array | undefined; stop(): void } | undefined;
+  /** Hear a note of a channel's instrument (audition); absent in tests that don't need it. */
+  noteOn?(channel: string, note: number, velocity: number, accent: boolean): void;
+  noteOff?(channel: string, note: number): void;
 };
 
 export const studioEngine: BridgeEngine = {
@@ -25,7 +30,20 @@ export const studioEngine: BridgeEngine = {
   applied: appliedValue,
   ready: () => useAudio.getState().status === "ready",
   spectrum: watchSpectrum,
+  noteOn: (channel, note, velocity, accent) => { void pressNote(channel, note, velocity, accent); },
+  noteOff: releaseNote,
 };
+
+/** The pattern a channel's face shows: the first MIDI pattern the playlist plays that has notes for it, else any with notes, else the page's default pattern (so a first note can be added). */
+export function patternOfChannel(song: Song, channelId: string): string | undefined {
+  const has = (id: string | undefined) => (midiPattern(song, id)?.notes[channelId]?.length ?? 0) > 0;
+  for (const lane of song.lanes) for (const b of lane.blocks) if (has(b.pattern)) return b.pattern;
+  return midiPatterns(song).find((p) => has(p.id))?.id ?? defaultPattern(song);
+}
+
+const STEP = 0.25;
+const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+const obj = (v: unknown): Record<string, unknown> | undefined => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : undefined);
 
 export type StudioBridgeDeps = {
   store?: SynthStore;
@@ -89,6 +107,73 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     return store.getState().edit(label, [{ op: "set_params", address, params }]);
   };
 
+  const channelId = address.patch === "instrument" && address.owner.kind === "channel" ? address.owner.id : undefined;
+  const patternView = (): PatternView | undefined => {
+    if (channelId === undefined) return undefined;
+    const song = store.getState().song;
+    const p = midiPattern(song, patternOfChannel(song, channelId));
+    if (p === undefined) return undefined;
+    return { id: p.id, name: p.name, lengthBeats: p.lengthBeats, steps: Math.round(p.lengthBeats / STEP), notes: (p.notes[channelId] ?? []).map((n) => ({ id: n.id, pitch: n.pitch, start: n.start, duration: n.duration, velocity: n.velocity, slide: n.slide ?? false, accent: n.accent ?? false })) };
+  };
+  const patternListeners = new Set<() => void>();
+  const offPatterns = channelId === undefined ? () => undefined : store.subscribe((s, prev) => {
+    if (s.song === prev.song || (s.song.patterns === prev.song.patterns && s.song.lanes === prev.song.lanes)) return;
+    for (const f of [...patternListeners]) f();
+  });
+
+  /** One undo step of note edits on this channel's pattern. */
+  const editNotes = (label: string, build: (pattern: string, channel: string, notes: readonly { id: string; pitch: number; start: number }[]) => Command[] | undefined): boolean => {
+    if (channelId === undefined) return false;
+    const song = store.getState().song;
+    const pid = patternOfChannel(song, channelId);
+    const p = midiPattern(song, pid);
+    if (pid === undefined || p === undefined) return false;
+    const commands = build(pid, channelId, p.notes[channelId] ?? []);
+    return commands !== undefined && commands.length > 0 && store.getState().edit(label, commands);
+  };
+  const noteAction = (name: string, payload: unknown): boolean => {
+    const a = obj(payload);
+    if (a === undefined) return false;
+    if (name === "note-toggle") {
+      const { step, pitch } = a;
+      if (!isInt(pitch, 0, 127) || !isInt(step, 0, 4095)) return false;
+      return editNotes(`${spec.name} step ${step + 1}`, (pid, ch, notes) => {
+        const p = midiPattern(store.getState().song, pid)!;
+        if (step >= Math.round(p.lengthBeats / STEP)) return undefined;
+        const start = snapBeat(step * STEP);
+        const hit = notes.filter((n) => n.pitch === pitch && Math.abs(n.start - start) < TICK / 2);
+        if (hit.length > 0) return hit.map((n) => ({ op: "remove" as const, coll: collOf({ pattern: pid, channel: ch }), id: n.id }));
+        const [id] = freshIds(notes.map((n) => n.id), 1);
+        return [{ op: "add" as const, coll: collOf({ pattern: pid, channel: ch }), item: { id: id!, pitch, start, duration: snapBeat(STEP * SHORT_SHARE), velocity: 0.8, slide: false, accent: false } }];
+      });
+    }
+    const { id } = a;
+    if (typeof id !== "string") return false;
+    const patch = name === "note-accent" && typeof a.on === "boolean" ? { accent: a.on } : name === "note-slide" && typeof a.on === "boolean" ? { slide: a.on } : name === "note-pitch" && isInt(a.pitch, 0, 127) ? { pitch: a.pitch } : undefined;
+    if (patch === undefined) return false;
+    return editNotes(`${spec.name} ${name.slice(5)}`, (pid, ch, notes) => (notes.some((n) => n.id === id) ? [{ op: "update_notes", pattern: pid, channel: ch, notes: [{ id, ...patch }] }] : undefined));
+  };
+
+  const padAction = (name: string, payload: unknown): boolean => {
+    const a = obj(payload);
+    if (a === undefined || channelId === undefined || spec.id !== "drumkit") return false;
+    const song = store.getState().song;
+    let cmd;
+    if (name === "pad-sample") {
+      const asset = typeof a.asset === "string" ? { id: a.asset } : obj(a.asset);
+      if (!isInt(a.pad, 1, 8) || asset === undefined || typeof asset.id !== "string" || asset.id === "") return false;
+      const sample: PadSample = { asset: asset as PadSample["asset"], ...(typeof a.name === "string" ? { name: a.name.slice(0, 40) } : {}) };
+      cmd = setPadCommand(song, channelId, a.pad, sample);
+    } else if (name === "pad-clear") {
+      if (!isInt(a.pad, 1, 8)) return false;
+      cmd = setPadCommand(song, channelId, a.pad, null);
+    } else {
+      if (!isInt(a.from, 1, 8) || !isInt(a.to, 1, 8)) return false;
+      cmd = copyPadCommand(song, channelId, a.from, a.to);
+    }
+    return cmd !== undefined && store.getState().edit(`${spec.name} ${name}`, [cmd]);
+  };
+
   // Song changes (this bridge's commits, undo, an agent, a preset) reach subscribers as the parameters whose base moved.
   let last = node()?.state.params;
   const offSong = store.subscribe((s, prev) => {
@@ -118,6 +203,14 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     }
     emit(changed);
     if (polling) timer = setTimeout(() => void poll(), deps.pollMs ?? 100);
+  };
+
+  const audition = channelId !== undefined && engine.noteOn !== undefined && engine.noteOff !== undefined
+    ? { noteOn: (note: number, velocity = 100, accent = false) => engine.noteOn!(channelId, note, velocity, accent), noteOff: (note: number) => engine.noteOff!(channelId, note) }
+    : undefined;
+  const context: PatternContext | undefined = channelId === undefined ? undefined : {
+    pattern: patternView,
+    subscribe(fn) { patternListeners.add(fn); return () => { patternListeners.delete(fn); }; },
   };
 
   const bridge: ParamBridge = {
@@ -170,8 +263,13 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       };
     },
     set(p, v) { const g = bridge.begin([p]); g.set(p, v); return g.commit(); },
-    // Data actions (pads, samples, sources) arrive with the faces that need them; until then every action is refused.
-    action: () => false,
+    // Data actions: pattern notes (instruments) and Drum Kit pads, each one undo step. `pad-name` and `pad-recipe` stay refused
+    // (the Sound recipe flow lives in the phone panel), and so does every unknown name.
+    action(name, payload) {
+      if (name === "note-toggle" || name === "note-accent" || name === "note-slide" || name === "note-pitch") return noteAction(name, payload);
+      if (name === "pad-sample" || name === "pad-copy" || name === "pad-clear") return padAction(name, payload);
+      return false;
+    },
     subscribe(f) {
       listeners.add(f);
       if (!polling) { polling = true; void poll(); }
@@ -198,16 +296,18 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         }
       },
     },
-    capabilities: { audition: false, media: false, analysis: engine.spectrum !== undefined, presets: deps.presets !== undefined },
+    capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined, presets: deps.presets !== undefined },
     // The node's own unit key: an insert's `<owner>/<node>`, an instrument's `<channel>/<node>` (engineTargetOf).
     ...(engine.spectrum ? { analysis: { watch: () => { const t = engineTargetOf(store.getState().song, address, ""); return t ? engine.spectrum!(t.key) : undefined; } } } : {}),
+    ...(audition ? { audition } : {}),
+    ...(context ? { context } : {}),
     scale: deps.scale ?? 1,
   };
 
   return {
     bridge,
     /** Stop listening to the song and the engine (the face's window closed). */
-    dispose() { offSong(); polling = false; clearTimeout(timer); listeners.clear(); },
+    dispose() { offSong(); offPatterns(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
     /** For tests and the contract: stand in for a cable's applied value. */
     moveApplied(p: string, v: number | undefined) { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); },
   };
