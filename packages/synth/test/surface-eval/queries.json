@@ -1,0 +1,27 @@
+[
+  {
+    "id": "example-sidechain", "request": "Sidechain Bass from Kick", "fixture": "psy",
+    "author": "coordinator", "independent": false,
+    "expect": { "outcome": "call", "must_retrieve": ["module::comp", "port::comp/key", "op::set_key", "finding::sidechain-backwards-passes-validator"], "must_cite": ["op::set_key", "port::comp/key"], "forbidden": ["module::imaginary-compressor"] }
+  },
+  {
+    "id": "example-unknown", "request": "Quuxatron nebulizer", "fixture": "psy",
+    "author": "coordinator", "independent": false,
+    "expect": { "outcome": "clarify", "forbidden": ["module::quuxatron"] }
+  },
+  {
+    "id": "example-noop", "request": "Write a new melody for Bass", "fixture": "psy",
+    "author": "coordinator", "independent": false,
+    "expect": { "outcome": "noop", "must_retrieve": ["module::psybass"] }
+  },
+  {
+    "id": "example-withheld", "request": "Add Quuxatron as an insert on Bass", "fixture": "psy",
+    "author": "coordinator", "independent": false,
+    "expect": { "outcome": "withheld", "must_retrieve": ["module::psybass"] }
+  },
+  {
+    "id": "example-problem", "request": "", "fixture": "psy",
+    "author": "coordinator", "independent": false,
+    "expect": { "outcome": "problem" }
+  }
+]

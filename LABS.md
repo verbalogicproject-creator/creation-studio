@@ -1119,3 +1119,21 @@ Lane/seed edits update the running engine without rebuilding or losing a held FX
 Reproduce: extract the baseline's `apps/web/public/wam/psyfx/{dsp-module.wasm,dsp-meta.json}` into a scratch directory, then run `node --import tsx packages/synth-dsp/scripts/audition-psyfxseq.ts --cpu --baseline-dir <directory>`. Raw runs are in ignored `auditions/psyfxseq-cpu.json`. Soloed offline A/B files are `auditions/psyfxseq-on.wav` and `auditions/psyfxseq-off.wav` (3.510 s, stereo float/48 kHz, eight beats at 145 BPM), peak −20.17 and −19.41 dBFS. These are for listening, not pinned measurements.
 
 The new 16-step audio golden was deliberately created with `UPDATE_GOLDENS=1`; its SHA-256 matches chunks 37/100/128/4096. Focused tests verify normal finite output, exact rest/probability-zero silence after the slew, all three sources in all four slots, bounded held-note step discontinuities, tempo/loop/export offset handling, live playback at a rest and loop wrap, held-note preservation during a lane edit, parser clamps/defaults, seeded probability and one-step bridge undo/redo. Human listening and the FX3 face remain coordinator checks; no browser or persistent server was started in this worker.
+
+## 84. SG5: evaluation scaffolding cannot establish model quality (2026-10-12, worker branch)
+
+The harness separates model-free retrieval/evidence/packing assertions from
+live proposals. Five coordinator-written queries cover the result shapes;
+none is independent user evidence. Qualification requires at least 20 distinct
+independent user-written requests, passing expectations and no degraded
+component. A model without observed responses, or one that fails even once,
+prevents qualification. Token usage is taken from provider replies, with null
+when absent; character estimates are not tokenizer measurements.
+
+The naive variant restores the pre-SG2 likely-module details and whole module
+list through the injected chat seam. Both variants retain current host gates,
+so this compares prompts, not legacy ungated behavior. Frozen song fixtures
+are copied in memory and never applied or saved as songs. Cloud evaluation
+confirms the prices-table estimate for two rounds before chat, checks the daily
+budget, and retains the provider's per-call reservation. Tests inject every chat;
+no live run or spend was made. Model quality and live A/B are NOT_ESTABLISHED.
