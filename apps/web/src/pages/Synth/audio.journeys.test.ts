@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const fake = vi.hoisted(() => ({
   keys: { channels: { bass: { instrument: "bass/inst", strip: "bass/strip" } }, buses: {}, master: "master/strip" },
-  bind: vi.fn(() => 1), setParam: vi.fn(), setControl: vi.fn(), setMacro: vi.fn(), setSong: vi.fn(), setMaster: vi.fn(),
+  bind: vi.fn(() => 1), setParam: vi.fn(), setControl: vi.fn(), setMacro: vi.fn(), setSong: vi.fn(), setMaster: vi.fn(), setMono: vi.fn(),
   stop: vi.fn(), play: vi.fn(), seek: vi.fn(), panic: vi.fn(), destroy: vi.fn(), arm: vi.fn(), noteOn: vi.fn(() => true), noteOff: vi.fn(),
   armed: null as string | null,
   live: { armed: null as string | null, mode: "light" as "light" | "shared", workletArmed: false, monitoring: false, quanta: 0, overruns: 0, disarms: 0 },
   stats: vi.fn(), songPosition: () => 0,
   node: { context: undefined as unknown, connect: vi.fn(), disconnect: vi.fn() },
+  output: { context: undefined as unknown, connect: vi.fn(), disconnect: vi.fn() },
 }));
 vi.mock("@creation-studio/synth/browser", () => ({ createTransport: vi.fn(async () => fake) }));
 vi.mock("./support.ts", () => ({ checkSupport: () => [], explainAudioError: (e: unknown) => ({ title: String(e), fix: "" }) }));
@@ -26,7 +27,7 @@ beforeEach(async () => {
   vi.stubGlobal("navigator", {}); vi.stubGlobal("location", { href: "http://127.0.0.1:5174" });
   vi.stubGlobal("AudioContext", class {
     state = "running"; sampleRate = 48000; baseLatency = 0.01;
-    constructor() { fake.node.context = this; }
+    constructor() { fake.node.context = this; fake.output.context = this; }
     resume = async () => undefined; close = async () => undefined;
     createChannelSplitter = () => ({ connect: vi.fn(), disconnect: vi.fn() });
     createAnalyser = () => ({ fftSize: 2048, disconnect: vi.fn(), getFloatTimeDomainData: (data: Float32Array) => data.fill(0) });
@@ -36,6 +37,11 @@ beforeEach(async () => {
 });
 afterEach(() => { disposeAudio(); director.clear(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe("audio journey integration", () => {
+  it("attaches the director tap to the final output limiter", () => {
+    expect(fake.output.connect).toHaveBeenCalledOnce();
+    expect(fake.node.connect).not.toHaveBeenCalled();
+    expect(fake.setMono).toHaveBeenCalledWith(false);
+  });
   it("reports a silent worklet, not just an accepted noteOn", async () => {
     useLive.setState({ wanted: "bass" }); await syncArm();
     expect(await pressNote("bass", 60)).toBe(true);

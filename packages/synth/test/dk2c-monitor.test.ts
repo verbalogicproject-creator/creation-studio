@@ -1,7 +1,7 @@
 // DK2 C, shared monitoring (LABS §66, option A): an armed track's live notes play in the song's own engine, through its whole graph and
 // the master, at a short render-ahead. Driven the way the Worker and the player run: RenderAhead.step and playerQuantum on shared views.
 import { describe, expect, it } from "vitest";
-import { createShared, FLAG, LIVE_NOTE, MONITOR_AHEAD, playerQuantum, RenderAhead, RING, Song, views, load } from "../src/index.ts";
+import { compileSong, createShared, FLAG, LIVE_NOTE, MONITOR_AHEAD, playerQuantum, RenderAhead, RING, Song, views, load } from "../src/index.ts";
 import { installedModules, loadModules } from "../src/node/index.ts";
 
 const SR = 48000, Q = 128;
@@ -72,6 +72,28 @@ describe("shared monitoring", () => {
     const out = run(ra, v, 400, (i) => { if (i === 0) ra.liveEvent(LIVE_NOTE.ON, 45, 127); });
     expect(peak(out)).toBeGreaterThan(0.1);
     expect(20 * Math.log10(peak(out))).toBeLessThanOrEqual(-6 + 0.1);
+  });
+
+  it.each([0, 12])("holds the final ceiling with a hot song, a held shared note, post-limiter EQ and master gain %s dB", (masterDb) => {
+    const hot = song(-1);
+    hot.master.volDb = masterDb;
+    hot.master.inserts.nodes.push(node("boost", "eq3", { low_gain: 12, mid_gain: 12, high_gain: 12 }) as typeof hot.master.inserts.nodes[number]);
+    hot.master.inserts.edges = [
+      { id: "a", kind: "audio", from: { node: "in", port: "out" }, to: { node: "lim", port: "in" }, delaySamples: 0 },
+      { id: "b", kind: "audio", from: { node: "lim", port: "out" }, to: { node: "boost", port: "in" }, delaySamples: 0 },
+      { id: "c", kind: "audio", from: { node: "boost", port: "out" }, to: { node: "out", port: "in" }, delaySamples: 0 },
+    ];
+    hot.patterns.push({ id: "p", name: "Song notes", kind: "midi", lengthBeats: 4, notes: { bass: [{ id: "n", pitch: 33, start: 0, duration: 3, velocity: 1, slide: false, accent: false }] } });
+    hot.lanes.push({ id: "l", name: "Song", muted: false, blocks: [{ id: "b", pattern: "p", start: 0, length: 16, offset: 0, muted: false }] });
+    const v = views(createShared(65536));
+    const ra = new RenderAhead(v, { song: hot, modules, infos, sampleRate: SR, chunk: Q, now: () => 0 });
+    Atomics.store(v.flags, FLAG.PLAYING, 1);
+    ra.monitor("bass");
+    const out = run(ra, v, 1500, (i) => { if (i === 0) ra.liveEvent(LIVE_NOTE.ON, 45, 127); });
+    expect(peak(out)).toBeGreaterThan(0.1);
+    expect(peak(out)).toBeLessThanOrEqual(10 ** (-1 / 20) * (1 + 1e-6));
+    const c = compileSong(hot, infos);
+    expect(c.program.units.at(-1)).toMatchObject({ kind: "effect", type: "limiter", out: c.program.output });
   });
 
   it("repeats a held note on the song's grid, and disarming stops every note", () => {

@@ -18,6 +18,7 @@ import { isModType, seedOf, type ModPlan } from "./modulators.ts";
 import { wavetableData } from "./wavetable.ts";
 import { parsePsyfxSeq, SEQ_RATES, type PsyfxSeqPlan } from "./psyfxseq.ts";
 import { synthData } from "./samplesynth.ts";
+import { OUTPUT_CEILING_DB, OUTPUT_LIMITER_KEY } from "./output.ts";
 
 /** What the compiler needs to know about a module type (from its descriptor and Faust metadata). */
 export type ModuleInfo = {
@@ -439,7 +440,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
   const soloed = song.channels.some((c) => c.solo);
   const busBuf = new Map(song.buses.map((b) => [b.id, buf()]));
   const masterIn = buf();
-  const output = buf();
+  let output = buf();
 
   // Key taps: a buffer per (owner, tap) some node keys from, filled when that owner runs (always before its readers).
   const taps = new Map<string, number>();
@@ -585,15 +586,26 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
 
   const master = graph("master", song.master.inserts, masterIn, keyOf);
   units.push(...master.units, { kind: "clear", buf: output }, { kind: "strip", key: "master/strip", in: master.out, out: output, gainDb: song.master.volDb, ...(song.master.pan ? { pan: song.master.pan } : {}), ...(song.master.mute ? { mute: true } : {}) });
+  // An insert limiter cannot protect EQ, graph sums or the fader after it. Preserve the musical
+  // graph and add an output guard for songs that ask for master limiting (bypass still works).
+  let outputLatency = 0;
+  const protectOutput = master.units.some((u) => u.kind === "effect" && u.type === "limiter");
+  if (protectOutput) {
+    const limited = buf();
+    units.push({ kind: "effect", key: OUTPUT_LIMITER_KEY, type: "limiter", in: [output], out: limited });
+    params[OUTPUT_LIMITER_KEY] = { ceiling: OUTPUT_CEILING_DB };
+    output = limited;
+    outputLatency = info("limiter").latencySamples;
+  }
 
   const bay = bayPlan(song, units, params, channels, modules);
   return {
-    program: { buffers, units, output, params, ...(bay ? { bay } : {}),
+    program: { buffers, units, output, params, ...(protectOutput ? { outputStrip: "master/strip" } : {}), ...(bay ? { bay } : {}),
       ...(units.some((u) => u.kind === "instrument" && u.seq) ? { seqClock: { tempo: song.tempo, loop: song.loop } } : {}) },
     types: [...types],
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
     // export can start the file at the beat.
-    channels, buses, master: "master/strip", ducks, latency: (latIn.get(MASTER) ?? maxLatency) + master.latency, masterLatency: master.latency,
+    channels, buses, master: "master/strip", ducks, latency: (latIn.get(MASTER) ?? maxLatency) + master.latency + outputLatency, masterLatency: master.latency + outputLatency,
   };
 }
 

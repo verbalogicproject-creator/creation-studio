@@ -267,7 +267,7 @@ function renderSong(song: Song, seconds: number, beat0 = 0) {
 describe("the Lite chain in the engine", () => {
   it("compiles eq, comp, sends, two return buses and a master limiter, and renders finite audio under the ceiling", () => {
     const { out, compiled, core } = renderSong(liteSong(), 3);
-    expect(compiled.latency).toBe(96); // the master limiter's look-ahead is counted for export
+    expect(compiled.latency).toBe(2 * installedModules().get("limiter")!.latencySamples); // insert + final output guard
     expect(out[0]!.every(Number.isFinite)).toBe(true);
     expect(peak(out[0]!)).toBeGreaterThan(0.05);
     expect(Math.max(peak(out[0]!), peak(out[1]!))).toBeLessThanOrEqual(10 ** (-1 / 20) * (1 + 1e-6));
