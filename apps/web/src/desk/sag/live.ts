@@ -27,15 +27,22 @@ export type SagRect = ReturnType<typeof box>;
 export type SagRow = { id: string; window: string | null; name: string; value: string | null; drawn: boolean; visible: boolean; rect: SagRect; interactiveRect: SagRect };
 const interactive = 'button, input, textarea, [role="slider"], [role="switch"], [role="radiogroup"], [role="option"], [tabindex]';
 
+/** An SVG stroke (a straight cable's hit path) is clickable across its width, which its bounding box leaves out: add half the stroke on each side. */
+function stroked(el: Element, style: CSSStyleDeclaration, r: SagRect): SagRect {
+  if (!("getScreenCTM" in el) || style.stroke === "none" || !["path", "line", "polyline"].includes(el.tagName)) return r;
+  const half = (parseFloat(style.strokeWidth) || 0) / 2 * Math.abs((el as SVGGraphicsElement).getScreenCTM()?.a ?? 1);
+  return { x: r.x - half, y: r.y - half, width: r.width + 2 * half, height: r.height + 2 * half };
+}
+
 /** Measures the element carrying the identity, never infers layout from declarations. */
 export function listSurface(doc: Document, filter?: string): SagRow[] {
   return [...doc.querySelectorAll<HTMLElement>("[data-sag-id]")].filter((el) => !filter || el.dataset.sagId!.includes(filter)).map((el) => {
-    const rect = box(el.getBoundingClientRect()), style = doc.defaultView!.getComputedStyle(el);
+    const style = doc.defaultView!.getComputedStyle(el), rect = stroked(el, style, box(el.getBoundingClientRect()));
     const drawn = el.getClientRects().length > 0 && style.visibility !== "hidden" && style.display !== "none" && !el.closest("[hidden], .is-minimised, .is-detached");
     const visible = drawn && rect.width > 0 && rect.height > 0 && rect.x + rect.width > 0 && rect.y + rect.height > 0 && rect.x < doc.defaultView!.innerWidth && rect.y < doc.defaultView!.innerHeight;
     const hit = el.matches(interactive) ? el : el.querySelector<HTMLElement>(interactive) ?? el;
     const window = el.closest(".desk-window")?.querySelector<HTMLElement>(".desk-titlebar[data-sag-id]")?.dataset.sagId ?? null;
-    return { id: el.dataset.sagId!, window, name: el.getAttribute("aria-label") ?? el.textContent?.replace(/\s+/g, " ").trim().slice(0, 160) ?? "", value: el.getAttribute("aria-valuetext") ?? el.getAttribute("aria-valuenow") ?? el.getAttribute("aria-checked") ?? el.getAttribute("aria-pressed") ?? el.querySelector('[aria-checked="true"]')?.textContent?.trim() ?? (el.tagName === "INPUT" ? (el as HTMLInputElement).value : null), drawn, visible, rect, interactiveRect: box(hit.getBoundingClientRect()) };
+    return { id: el.dataset.sagId!, window, name: el.getAttribute("aria-label") ?? el.textContent?.replace(/\s+/g, " ").trim().slice(0, 160) ?? "", value: el.getAttribute("aria-valuetext") ?? el.getAttribute("aria-valuenow") ?? el.getAttribute("aria-checked") ?? el.getAttribute("aria-pressed") ?? el.querySelector('[aria-checked="true"]')?.textContent?.trim() ?? (el.tagName === "INPUT" ? (el as HTMLInputElement).value : null), drawn, visible, rect, interactiveRect: hit === el ? rect : box(hit.getBoundingClientRect()) };
   });
 }
 

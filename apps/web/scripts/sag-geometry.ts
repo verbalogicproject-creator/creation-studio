@@ -33,6 +33,9 @@ page.on("pageerror", (error: Error) => failures.push(`Page error: ${error.messag
 const seen = new Set<string>();
 const cleanupCommands: Command[] = [];
 let revision: number | undefined;
+// Assigned once the page is open; the cleanup in `finally` uses it too.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let request: (verb: string, args?: object) => Promise<any> = async () => { throw new Error("The page never opened."); };
 
 try {
   const stored = await fetch(`${url.origin}/api/songs/${encodeURIComponent(checkSong)}`).then((r) => r.json());
@@ -54,7 +57,7 @@ try {
     if (state.id !== checkSong || state.name !== "Browser checks") throw new Error("Song changed during geometry. Stopping.");
   };
   // Existing controls only, unless the coordinator has explicitly enabled all three bridge locks.
-  const request = async (verb: string, args: object = {}) => {
+  request = async (verb: string, args: object = {}) => {
     await assertSong();
     const reply = await page.evaluate(async ({ verb, args }: { verb: string; args: object }) => {
       const response = await fetch("/api/dev/bridge/command", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ verb, args }) });
@@ -67,11 +70,15 @@ try {
     await assertSong();
     // Scroll each visible control into its real viewport before measuring it. Hidden controls stay hidden.
     const ids: string[] = await page.evaluate(({ windowId, onlyId }: { windowId?: string; onlyId?: string }) => window.__sag!.list().filter((r) => (!windowId || r.window === windowId) && (!onlyId || r.id === onlyId)).map((r) => r.id), { windowId, onlyId });
-    for (const id of new Set(ids)) {
-      await page.evaluate((id: string) => {
-        for (const el of document.querySelectorAll<HTMLElement>("[data-sag-id]")) if (el.dataset.sagId === id && el.getClientRects().length) el.scrollIntoView({ block: "nearest", inline: "nearest" });
-      }, id);
-      const snapshot = await page.evaluate((id: string) => ({ rows: window.__sag!.list().filter((r) => r.id === id), instances: window.__sag!.surface().instances }), id);
+    // An id drawn twice (an interim panel) is measured element by element, each scrolled into view on its own.
+    for (const id of new Set(ids)) for (let k = 0, count = 1; k < count; k++) {
+      const snapshot = await page.evaluate(({ id, k }: { id: string; k: number }) => {
+        const els = [...document.querySelectorAll<HTMLElement>("[data-sag-id]")].filter((el) => el.dataset.sagId === id);
+        if (els[k]?.getClientRects().length) els[k].scrollIntoView({ block: "nearest", inline: "nearest" });
+        const all = window.__sag!.list().filter((r) => r.id === id);
+        return { count: all.length, rows: all.slice(k, k + 1), instances: window.__sag!.surface().instances };
+      }, { id, k });
+      count = snapshot.count;
       for (const row of snapshot.rows) {
         const declared = knownIdentity(surface, row.id, snapshot.instances);
         rows.push({ ...row, seenOn: where, declared }); seen.add(row.id);
@@ -80,6 +87,8 @@ try {
     }
   };
   const closeWindows = async () => {
+    // A phone sheet (the Sounds sheet in an interim panel) covers the desk with its scrim: dismiss it first.
+    for (const scrim of await page.locator(".cs-scrim").all()) await scrim.click({ force: true, position: { x: 4, y: 4 } }).catch(() => undefined);
     for (const button of await page.locator('.desk-window:not([hidden]) .desk-window-actions button[aria-label^="Close "]').all()) await button.click();
   };
   await closeWindows();
@@ -135,12 +144,9 @@ finally {
   // current revision. Never overwrite the song with a snapshot or undo someone else's edit.
   if (cleanupCommands.length) {
     try {
-      const cleanup = await page.evaluate(async ({ commands, expectedSong }: { commands: Command[]; expectedSong: string }) => {
-        const call = async (verb: string, args: object) => (await (await fetch("/api/dev/bridge/command", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ verb, args }) })).json());
-        const state = await call("song.get", {});
-        if (!state.ok || state.result.song.title !== "Browser checks" || state.result.song.id !== expectedSong) return { ok: false };
-        return call("song.apply", { baseRevision: state.result.revision, idempotencyKey: `sag-cleanup-${crypto.randomUUID()}`, commands, label: "Remove SAG geometry fixtures" });
-      }, { commands: cleanupCommands, expectedSong: checkSong });
+      // Through `request`, which checks it is still the Browser checks song (an inline helper in page.evaluate breaks under tsx's __name).
+      const state = await request("song.get") as { revision: number };
+      const cleanup = await request("song.apply", { baseRevision: state.revision, idempotencyKey: `sag-cleanup-${crypto.randomUUID()}`, commands: cleanupCommands, label: "Remove SAG geometry fixtures" }).then(() => ({ ok: true }), () => ({ ok: false }));
       if (!cleanup.ok) failures.push("Fixture cleanup refused: coordinator must remove sag-* fixture nodes on Browser checks.");
     } catch (e) { failures.push(`Fixture cleanup: ${String(e)}`); }
   }
