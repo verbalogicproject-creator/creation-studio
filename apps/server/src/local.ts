@@ -29,7 +29,14 @@ localRoutes.post("/songs/:id/copilot", async (c) => {
   const id = c.req.param("id");
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(id)) return c.json({ error: "That is not a song id." }, 404);
   const body = CopilotBody.safeParse(await c.req.json().catch(() => undefined));
-  if (!body.success) return c.json({ error: "Send {request, baseRevision, context?}; the request must be 1–1200 characters." }, 422);
+  if (!body.success) {
+    // Name the real problem: a page newer than the server sends fields this server does not know yet.
+    const issue = body.error.issues[0];
+    const error = issue?.code === "unrecognized_keys" ? `This server does not accept ${issue.keys.join(", ")} yet. Restart the studio server, then reload the page.`
+      : issue?.path[0] === "request" ? "Write the request in 1–1200 characters."
+      : `Send {request, baseRevision, provider?, context?}: ${issue?.path.join(".") || "body"} is not valid.`;
+    return c.json({ error }, 422);
+  }
   let song;
   try { song = getSong(id); }
   catch (error) {
