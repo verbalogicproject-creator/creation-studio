@@ -7,3 +7,4 @@ import "./routing.tsx";
 import "./panels.tsx";
 import "./tools.tsx";
 import "./creative.tsx";
+import "./history.tsx";

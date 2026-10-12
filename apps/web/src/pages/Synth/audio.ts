@@ -405,6 +405,12 @@ export function watchSpectrum(key: string): { read(): Float32Array | undefined; 
   try { return transport.spectrum(key); } catch { return undefined; }
 }
 
+/** The analysis feed of the master strip (the History window): undefined when the audio is off. The caller stops it when done. */
+export function watchMasterSpectrum(): { read(): Float32Array | undefined; stop(): void } | undefined {
+  if (transport === undefined) return undefined;
+  return watchSpectrum(transport.keys.master);
+}
+
 /** The render engine's most recently applied value; it can be ahead of audible playback. */
 export async function appliedValue(key: string, param: string): Promise<number | undefined> {
   if (transport === undefined) return undefined;
