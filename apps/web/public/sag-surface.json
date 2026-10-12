@@ -1,11 +1,20 @@
 {
   "counts": {
-    "windows": 27,
-    "commands": 45,
+    "windows": 28,
+    "commands": 46,
     "modules": 31,
     "parameters": 634
   },
   "windows": [
+    {
+      "id": "w:ears",
+      "idPattern": "w:ears",
+      "type": "ears",
+      "name": "Ears",
+      "multi": false,
+      "status": "built",
+      "command": "c:window.ears"
+    },
     {
       "id": "w:glassbox",
       "idPattern": "w:glassbox",
@@ -251,6 +260,16 @@
     }
   ],
   "commands": [
+    {
+      "id": "c:window.ears",
+      "name": "Ears",
+      "words": [
+        "Ears",
+        "window ears"
+      ],
+      "menu": "Windows",
+      "keys": null
+    },
     {
       "id": "c:window.glassbox",
       "name": "Glassbox",
@@ -19472,6 +19491,47 @@
     }
   ],
   "auxiliary": {
+    "ears": {
+      "controls": [
+        {
+          "id": "c:ears.engine",
+          "name": "Engine source"
+        },
+        {
+          "id": "c:ears.microphone",
+          "name": "Microphone source"
+        },
+        {
+          "id": "c:ears.open-microphone",
+          "name": "Open microphone",
+          "userClick": true
+        },
+        {
+          "id": "c:ears.stop",
+          "name": "Stop listening"
+        },
+        {
+          "id": "c:ears.reset",
+          "name": "Reset loudness"
+        },
+        {
+          "id": "c:ears.identify",
+          "name": "Identify live audio"
+        },
+        {
+          "id": "c:ears.pitch",
+          "name": "Live pitch"
+        },
+        {
+          "id": "c:ears.loudness",
+          "name": "Live loudness"
+        },
+        {
+          "id": "c:ears.tempo",
+          "name": "Live tempo"
+        }
+      ]
+    },
     "glassbox": {
       "controls": [
         "c:glassbox.query",

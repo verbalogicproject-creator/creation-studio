@@ -7,7 +7,7 @@ import type { NodeAddress } from "@creation-studio/synth";
 
 export type WindowType =
   | "playlist" | "roll" | "steps" | "rack" | "mixer" | "routing" | "plugin" | "instrument" | "modulators" | "macros"
-  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "journeys" | "findings" | "glassbox";
+  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "journeys" | "findings" | "glassbox" | "ears";
 
 export type WindowDef = {
   type: WindowType;
@@ -27,6 +27,7 @@ export type WindowDef = {
 };
 
 export const WINDOWS: readonly WindowDef[] = [
+  { type: "ears", title: "Ears", multi: false, size: { w: 640, h: 660 }, command: "window.ears", wraps: [], stage: "DK5", status: "built" },
   { type: "glassbox", title: "Glassbox", multi: false, size: { w: 1080, h: 760 }, command: "window.glassbox", wraps: [], stage: "DK5", status: "built" },
   { type: "journeys", title: "Journeys", multi: false, size: { w: 780, h: 520 }, command: "window.journeys", wraps: [], stage: "DK5", status: "built" },
   { type: "findings", title: "Findings", multi: false, size: { w: 980, h: 640 }, command: "window.findings", wraps: [], stage: "DK5", status: "built" },

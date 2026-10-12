@@ -15,6 +15,7 @@ it("agrees with SAG on every geometry fixture's identities and semantic families
   instances.push({ address: "channel:bass/instrument/inst", module: "psybass" });
   const ids = [
     ...surface.commands.map((c) => c.id),
+    ...surface.auxiliary.ears.controls.map((c) => c.id),
     ...surface.modules.flatMap((m) => m.parameters.map((p) => p.idPattern)),
     "plate:acid/osc",
     ...surface.windows.flatMap((w) => [w.id, `${w.id}:fixture`, ...surface.auxiliary.window.actions.flatMap((a) => [sagIds.windowAction(a, w.type), sagIds.windowAction(a, w.type, "fixture")])]),

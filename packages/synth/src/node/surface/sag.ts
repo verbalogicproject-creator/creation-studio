@@ -8,7 +8,7 @@ export type SagDeclaration = {
   windows: { id: string; idPattern: string; type: string; name: string; multi: boolean; command: string; words?: string[] }[];
   commands: { id: string; name: string; words: string[] }[];
   modules: { id: string; name: string; words?: string[]; parameters: { name: string; words: string[]; idPattern: string; plates: { id: string; name: string }[] }[] }[];
-  auxiliary: { window: { actions: string[] }; face: { actions: string[] } };
+  auxiliary: { window: { actions: string[] }; face: { actions: string[] }; ears?: { controls: { id: string; name: string; userClick?: boolean }[] } };
   families: { browserSections: string[]; sourceKinds: string[] };
 };
 
@@ -36,6 +36,10 @@ export function addSagSurface(root: string, nodes: Node[], edges: Edge[]): void 
     ...(w.type === "samples" ? { sagFamilies: surface.families } : {}),
   });
   for (const c of surface.commands) add("command", c.id.slice(2), c.name, c.words, { sagId: c.id });
+  for (const control of surface.auxiliary.ears?.controls ?? []) {
+    const id = add("command", control.id.slice(2), control.name, ["Ears", control.name], { sagId: control.id, userClick: control.userClick ?? false });
+    edge("opens", id, "window::ears");
+  }
   for (const w of surface.windows) if (byId.has(`command::${w.command.slice(2)}`)) edge("opens", `command::${w.command.slice(2)}`, `window::${w.type}`);
   for (const m of surface.modules) {
     augment(`module::${m.id}`, m.words ?? [], `b:modules:${m.id}`);

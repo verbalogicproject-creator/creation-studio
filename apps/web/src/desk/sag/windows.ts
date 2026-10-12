@@ -4,7 +4,7 @@ import type { WindowType } from "../registry.ts";
  * New built windows must deliberately join this set or the refusal table.
  */
 export const AGENT_SAFE_WINDOWS: ReadonlySet<WindowType> = new Set<WindowType>([
-  "glassbox", "journeys", "copilot", "playlist", "roll", "steps", "rack", "mixer", "routing",
+  "ears", "glassbox", "journeys", "copilot", "playlist", "roll", "steps", "rack", "mixer", "routing",
   "plugin", "instrument", "modulators", "macros", "shape", "cables", "sounds",
   "samples", "magic", "forge", "export", "midi", "history", "project", "dev", "findings",
 ]);

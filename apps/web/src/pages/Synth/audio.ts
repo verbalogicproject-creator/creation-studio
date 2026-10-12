@@ -67,6 +67,10 @@ type Slot = { id: number; target: ParamTarget; last: number | undefined };
 
 let ctx: AudioContext | undefined;
 let transport: Transport | undefined;
+/** Raw master PCM branch for live ears. T22's log bands cannot recover pitch or K-weighted power. */
+export function masterAnalysisSource(): { context: AudioContext; source: AudioNode } | undefined {
+  return ctx && transport ? { context: ctx, source: transport.node } : undefined;
+}
 const stopListeners = new Set<() => void>();
 export function onAudioStop(fn: () => void) { stopListeners.add(fn); return () => { stopListeners.delete(fn); }; }
 const beforeStop = () => { for (const fn of [...stopListeners]) fn(); };

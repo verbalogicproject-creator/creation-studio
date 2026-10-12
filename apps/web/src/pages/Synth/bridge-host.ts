@@ -1,4 +1,5 @@
 import { liveSag } from "../../desk/sag/live.ts";
+import { liveReadings } from "../../desk/ears/state.ts";
 // The real BridgeHost: the transport in audio.ts, the song store, and the page's DOM. This is the
 // only file that ties the bridge to the running tab; the logic around it is in bridge-handler.ts.
 import { inspectRegion } from "@creation-studio/synth";
@@ -43,6 +44,7 @@ export function createLiveHost(): BridgeHost {
     seek,
     stats: () => ({ audio: { status: useAudio.getState().status, playing: useAudio.getState().playing }, ...snapshot() }),
     observe,
+    liveReadings,
     appliedValue,
     songGet() {
       const s = store();

@@ -36,6 +36,7 @@ export type BridgeHost = {
   stats(): unknown;
   appliedValue(key: string, param: string): Promise<number | undefined>;
   observe(ms: number): Promise<Observation>;
+  liveReadings?(): unknown;
   songGet(): unknown;
   songInspect(from: number, to: number): unknown;
   songApply(envelope: { baseRevision: number; idempotencyKey: string; commands: Command[]; label?: string }): Applied;
@@ -107,6 +108,9 @@ export function createBridgeHandler(host: BridgeHost): (raw: unknown) => Promise
         return { value: await host.appliedValue(args.key as string, args.param as string) ?? null };
       case "engine.observe":
         return host.observe(args.ms as number);
+      case "listen.live":
+        if (!host.liveReadings) throw new Error("Live ears unavailable.");
+        return host.liveReadings();
       case "song.get":
         return host.songGet();
       case "song.inspect":

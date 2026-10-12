@@ -77,7 +77,7 @@ describe("the verb list", () => {
   it("is exactly this list (adding a verb is a deliberate edit)", () => {
     expect([...BRIDGE_VERBS]).toEqual([
       "transport.play", "transport.stop", "transport.seek", "transport.panic",
-      "engine.stats", "engine.applied", "engine.observe",
+      "engine.stats", "engine.applied", "engine.observe", "listen.live",
       "song.get", "song.inspect", "song.apply", "song.undo", "song.redo",
       "ui.controls", "ui.surface", "ui.find", "ui.open", "ui.act",
     ]);

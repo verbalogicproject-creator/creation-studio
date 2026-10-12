@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: Apache-2.0
+import workletUrl from "./worklet.ts?worker&url";
+import { fingerprintLive } from "../../../../../packages/analysis/src/live/identify.ts";
+import { director } from "../../debug/director.ts";
+import { masterAnalysisSource } from "../../pages/Synth/audio.ts";
+import { liveReadings, useEars, type EarsSource } from "./state.ts";
+director.registerState("ears", liveReadings);
+
+export const MICROPHONE_EXPLANATION = "Click Open microphone. Chrome will ask to use your microphone. Allow it to see live readings. Nothing is recorded or sent out of this page. Identify sends only fingerprints to your local library.";
+const set = (state: Partial<ReturnType<typeof useEars.getState>>) => useEars.setState(state);
+type Session = { context: AudioContext; ownsContext: boolean; stream?: MediaStream; source: AudioNode; node?: AudioWorkletNode };
+let current: Session | undefined;
+let generation = 0;
+let sequence = 0;
+let journey: string | undefined;
+let cancelStart: (() => void) | undefined;
+let cancelIdentify: (() => void) | undefined;
+const pending = new Map<number, { resolve: (value: { pcm: Float32Array; sampleRate: number }) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+const modules = new WeakMap<AudioContext, Promise<void>>();
+function loadWorklet(context: AudioContext) {
+  let loading = modules.get(context);
+  if (!loading) {
+    loading = context.audioWorklet.addModule(workletUrl).catch((error: unknown) => { modules.delete(context); throw error; });
+    modules.set(context, loading);
+  }
+  return loading;
+}
+
+export function stopEars() {
+  generation++;
+  cancelStart?.(); cancelStart = undefined;
+  cancelIdentify?.(); cancelIdentify = undefined;
+  if (journey) { director.stage(journey, "result", null, "Listening cancelled"); director.end(journey); journey = undefined; }
+  const session = current; current = undefined;
+  if (session) {
+    session.stream?.getTracks().forEach((track) => track.stop());
+    if (session.node) { try { session.source.disconnect(session.node); } catch { /* Engine may already be disposed. */ } session.node.port.postMessage({ type: "stop" }); session.node.port.close(); session.node.disconnect(); }
+    if (session.ownsContext) { session.source.disconnect(); void session.context.close().catch(() => undefined); }
+  }
+  for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error("Listening stopped")); }
+  pending.clear();
+  set({ status: "off", readings: null, receivedAt: null, identifying: false, match: "", message: "Listening stopped" });
+}
+
+/** An engine tap is agent-safe; microphone requests require a trusted user click. */
+export async function startEars(source: EarsSource, userClick = false) {
+  if (source === "microphone" && !userClick) { set({ message: "Click Open microphone yourself to allow microphone access" }); return; }
+  stopEars();
+  const mine = generation;
+  set({ source, status: source === "microphone" ? "permission" : "starting", message: source === "microphone" ? "Waiting for Chrome permission" : "Connecting the master output" });
+  const id = director.begin("system", source === "microphone" ? "Open microphone" : "Listen to engine", { timeoutMs: 0 });
+  journey = id;
+  let stage = "permission";
+  try {
+    let session: Session;
+    if (source === "microphone") {
+      director.stage(id, "permission", null, "Chrome asks to use your microphone; waiting for your choice");
+      const context = new AudioContext({ latencyHint: "interactive" });
+      // Preserve the user activation before waiting on Chrome's permission prompt.
+      void context.resume().catch(() => undefined);
+      current = { context, ownsContext: true, source: context.createGain() };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+      if (mine !== generation) { stream.getTracks().forEach((t) => t.stop()); void context.close().catch(() => undefined); return; }
+      director.stage(id, "permission", true, "Microphone allowed"); stage = "stream";
+      current!.stream = stream; // Keep cleanup ownership even if creating the source fails.
+      session = { context, ownsContext: true, stream, source: context.createMediaStreamSource(stream) };
+      stream.getTracks().forEach((track) => { track.onended = () => { if (current === session) { stopEars(); set({ message: "Microphone disconnected" }); } }; });
+    } else {
+      director.stage(id, "permission", null, "Engine output requires no microphone permission"); stage = "stream";
+      const tap = masterAnalysisSource();
+      if (!tap) throw new Error("Start the audio engine to listen");
+      session = { ...tap, ownsContext: false };
+    }
+    current = session;
+    director.stage(id, "stream", true, source === "engine" ? "Master output tap" : "Microphone stream, processing disabled");
+    stage = "worklet"; set({ status: "starting", message: "Starting live analysis" });
+    await loadWorklet(session.context);
+    if (mine !== generation) return;
+    const node = new AudioWorkletNode(session.context, "al3-ears", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "max" });
+    session.node = node;
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Live analysis did not start")), 5000);
+      cancelStart = () => { clearTimeout(timer); reject(new Error("Listening cancelled")); };
+      node.onprocessorerror = () => { clearTimeout(timer); reject(new Error("Live analysis worklet failed")); if (mine === generation) { stopEars(); set({ status: "error", message: "Live analysis worklet failed" }); } };
+      node.port.onmessage = ({ data }) => {
+        if (mine !== generation) { clearTimeout(timer); reject(new Error("Listening cancelled")); return; }
+        if (data.type === "ready") { clearTimeout(timer); resolve(); }
+        if (data.type === "readings") set({ readings: data.readings, receivedAt: Date.now() });
+        if (data.type === "excerpt") { const p = pending.get(data.id); if (p) { clearTimeout(p.timer); pending.delete(data.id); p.resolve(data); } }
+      };
+      session.source.connect(node); node.connect(session.context.destination);
+    });
+    if (mine !== generation) return;
+    cancelStart = undefined;
+    director.stage(id, "worklet", true, "Live DSP running with silent output");
+    director.stage(id, "result", true, "Readings stay on this page"); director.end(id); journey = undefined;
+    set({ status: "running", message: source === "engine" ? "Listening to the master output" : "Microphone open, listening locally" });
+  } catch (e) {
+    if (mine !== generation) return;
+    const message = e instanceof Error ? e.message : String(e);
+    director.stage(id, stage, false, message); director.end(id); journey = undefined;
+    stopEars(); set({ status: "error", message });
+  }
+}
+
+export function resetEarsLoudness() { current?.node?.port.postMessage({ type: "reset" }); }
+export async function identifyEars() {
+  if (!current?.node || useEars.getState().identifying) return;
+  const node = current.node, mine = generation;
+  const id = director.begin("system", "Identify live audio", { timeoutMs: 0 });
+  const abort = new AbortController();
+  cancelIdentify = () => abort.abort();
+  const timeout = setTimeout(() => abort.abort(), 10000);
+  set({ identifying: true, match: "Identifying locally" });
+  let stage = "stream";
+  try {
+    director.stage(id, "permission", null, "Using the source already opened by you");
+    const requestId = ++sequence;
+    const { pcm, sampleRate } = await new Promise<{ pcm: Float32Array; sampleRate: number }>((resolve, reject) => {
+      const timer = setTimeout(() => { pending.delete(requestId); reject(new Error("No live excerpt returned")); }, 3000);
+      pending.set(requestId, { resolve, reject, timer }); node.port.postMessage({ type: "excerpt", id: requestId });
+    });
+    if (pcm.length < sampleRate) throw new Error("Listen for at least one second before identifying");
+    director.stage(id, "stream", true, `${(pcm.length / sampleRate).toFixed(1)} seconds in page memory`);
+    stage = "worklet";
+    const landmarks = await fingerprintLive(pcm, sampleRate);
+    if (mine !== generation) throw new Error("Listening stopped");
+    director.stage(id, "worklet", true, "Excerpt fingerprinted locally; audio stays on this page");
+    stage = "result";
+    const response = await fetch("/api/ears/identify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ landmarks }), signal: abort.signal });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error ?? "Identify failed");
+    const match = result.matches[0];
+    const seconds = match ? Math.max(0, Math.floor(match.offsetSeconds)) : 0;
+    const text = match ? `This is take ${match.takeId} at ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "No match";
+    director.stage(id, "result", true, text);
+    if (mine === generation) set({ match: text });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    director.stage(id, stage, false, message);
+    if (mine === generation) set({ match: message });
+  } finally { clearTimeout(timeout); director.end(id); if (mine === generation) { cancelIdentify = undefined; set({ identifying: false }); } }
+}
