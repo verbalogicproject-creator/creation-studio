@@ -17,7 +17,7 @@ Built for **Arrivals**, an illustrated story ([`~/projects/parents`](../parents)
 | **Library** | Search by sound (cross-modal embeddings), describe, "more like this", smart loops (repeated section, beat-snapped), audio → MIDI. |
 | **Synth** | A modular DAW on a shared-memory WASM engine with render-ahead playback. Instruments: Kick, Psy Bass (envelope locked to one 1/16), Acid, the Lite Synth, the FM synth (three operators, OPL waves, routing knobs), the **Wavetable** synth (two table oscillators with seven warps, 41 built-in tables plus 46 free AKWF tables, your own Serum/Vital tables by import, or any take turned into a table), **Psy FX** (risers, downlifters, zaps, impacts and textures from note-length sweeps), the Drum Kit (with per-pad outputs) and the Sample Synth, with 87 factory Sounds (bells, pads, plucks, lasers, psychedelic movement). Effects: EQ3, Pro EQ, Pro Filter, delay, a compressor with a sidechain key, limiter, reverbs, Vowel, Phaser, Flanger, Chorus and Shifter; every module has factory presets, and your own presets save beside them. Routing parts: Blend, Utility, Crossover, Mix. **Full modular routing:** any effect in any slot of any track, bus or the master, with parallel branches, feedback, sends between buses, sidechain keys from any track or bus, and latency compensation. Armed tracks are heard through the whole song (their effects, sends and master) at about 20 ms. Playback keeps going when you leave the page. Views: Rack, Playlist, Mixer, FX, piano roll, drum roll, Patch, Macros; the patch bay (any source to any parameter, with wiring mode), painted shapes, the Forge (a Lyria take → a playable note), Sing (voice → notes), sample packs indexed in place. Songs are command envelopes with undo, a crash-safe edit journal and named versions. Export runs as a cancellable job (WAV, MP3, stems, MIDI). Projects save as `.csp` (JSON) or `.cspz` (with media). |
 | **The desk** (the Synth tab on a desktop; `?desk=0` brings back the page) | 22 floating windows with snap, tile, layouts and Detach (a window in its own browser window): Playlist, Piano roll, Step sequencer, Channel rack, Mixer, Routing, a plugin face for every module (hand-made faces for Pro EQ, Pro Filter and the instruments), Modulators, Macros, Shape, Cables, Sounds, Samples and kits, Magic, Forge, the Lyria designer, Export, History (the mix's spectrum over time in 3D), the Copilot, Project and Dev. Cables are drawn across the desk; right-click any knob to modulate it, connect it to a macro, automate it, record a ride as automation, or learn a MIDI controller. **Wiring mode** (W) lights every port so you patch any source to any knob in two clicks or by keyboard. **Play and record:** a MIDI keyboard or the computer keys (K; piano layout from A), the Record key (R) with count-in and metronome, note repeat and tap tempo. A browser, a status bar with lamps, menus and a command palette (Ctrl+Shift+P). |
-| **Copilot** | A local model (Qwen3.5-9B on llama.cpp, free and offline) turns plain words into a reviewed list of routing edits: "put Pro Filter on the bass and sidechain it from the kick". You apply it in one undo step. |
+| **Copilot** | Plain words become a reviewed list of routing edits: "put Pro Filter on the bass and sidechain it from the kick". The prompt is grounded in a graph of the DAW's declared facts, each edit cites them, and a request that names nothing real gets a question instead of a guess. The model is local Qwen3.5-9B (free, offline) or, by your click, Claude Haiku 5.5 (paid). You apply the result in one undo step. |
 | **Costs** | Ledger per call, daily budget, confirm threshold. |
 
 ## Setup
@@ -47,6 +47,7 @@ uv venv ~/.venvs/basic-pitch --python 3.12 && \
 |---|---|---|
 | `GEMINI_API_KEY` | – | Lyria, TTS, judge, embeddings, images |
 | `OPENAI_API_KEY` | – | OpenAI voices |
+| `ANTHROPIC_API_KEY` | – | Claude Haiku 5.5 for the Copilot's paid option (optional; the local model needs no key) |
 | `FREESOUND_API_KEY` (or `STUDIO_FREESOUND_KEY`) | – | Sound-effect search (free key at freesound.org) |
 | `STUDIO_DATA` | `~/creation-studio-data` | Library, assets, edits, renders |
 | `STUDIO_PORT` / `STUDIO_HOST` | `5174` / `127.0.0.1` | Server address |
@@ -83,6 +84,14 @@ studio listen diff <a> <b>                      # two takes, files or songs diff
 studio song listen <song-id> --from-bar 5 --to-bar 12   # render those bars locally: measured beside what was written (inspect_region); free
 studio song list ; studio song new "Idea" --bpm 145   # Synth songs (default: psy kick + rolling bass)
 studio song copilot <id> "put Pro Filter on the bass" [--apply]   # the local model proposes routing edits; free
+studio surface check                    # the surface graph is current (no drift) and passes integrity; local, free
+studio surface show module::comp        # one node, its source lines, hash and admitted edges
+studio surface find sidechain key       # search the declared facts (weighted FTS5), with file and line
+studio surface relocate                 # move finding source lines to their unique exact quotes after LABS.md changes
+studio copilot eval --provider local    # the frozen Copilot queries, no edits applied; --provider cloud spends (asks first, or --yes); --naive runs the old whole-catalogue prompt for comparison
+studio desk find "filter cutoff"        # rank spoken words against the running desk's controls (needs STUDIO_DEV_BRIDGE=1 and Allow agent control)
+studio desk act <sag-id> '{"type":"set","value":1200}'   # act on a desk control by its SAG identity
+studio desk report                      # the director's collaborative report (journeys and where they broke)
 studio song inspect <id> --from 0 --to 16 ; studio song apply <id> envelope.json
 studio song commands [op]                 # command catalogue; --json includes JSON schemas
 studio song versions <id> ; studio song version <id> "Before edit"
@@ -110,6 +119,8 @@ claude mcp add --scope user creation-studio -- npx tsx ~/projects/creation-studi
 
 Tools: `list_module_presets` and `list_sounds` (factory and user presets/Sounds; free, for `apply_preset` / `apply_sound`), `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `listen_take`, `listen_diff`, `listen_region` and `spectrogram` (measured numbers, the A/B diff by bar, a song region measured beside what was written, and a spectrogram PNG; free), `cost_status`.
 
+Desk (SAG; only with `STUDIO_DEV_BRIDGE=1` and Allow agent control; free, no spend verb): `desk_surface` (declared controls joined to live identities, values and geometry), `desk_find` (words to controls), `desk_open` (open the window that hosts a control), `desk_act` (click, set a value in parameter units, press a key or note, a parameter menu item; returns a director journey) and `desk_report`.
+
 Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision), `save_project` and `open_project` (`.csp`/`.cspz`, free). Discovery: `command_schema` (optional `op`), `list_modules` (optional `category`), `module_spec {id}`. History: `song_versions`, `save_version`, `restore_version` (same song, new revision), `branch_song` (new song; saved revision required). The Copilot: `copilot_propose {id, request}` (a validated proposal from the local model; nothing is applied). Local synchronous export: `export_song {id, wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?}` (default WAV, bars from 1, inclusive end). Media: `missing_media {id}`, `relink_media {id, from, to}` (library sample ids). All are free. Render-job status and cancellation remain in the web server. The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
 
 ## Presets
@@ -127,6 +138,8 @@ node ~/pw/desk-reach.mjs    # the desk: every window opens with 0 page errors; d
 node ~/pw/desk-monitor.mjs  # live monitoring underruns
 node --import tsx packages/synth/scripts/bench-songs.ts <copy of songs/> 20   # the engine's cost per block on real songs
 node ~/pw/mermaid-render.mjs architecture.mmd
+npx tsx apps/web/scripts/sag-geometry.ts <url>   # the geometry sweep: every declared control measured and hit-tested (a bridge-on throwaway server)
+npx tsx apps/web/scripts/keys-gate.ts <url>      # every key of every instrument pressed through SAG and judged by its director journey (the Browser checks song; STUDIO_DEV_BRIDGE=1)
 ```
 
 See `architecture.mmd` for the structure and `LABS.md` for what building it revealed.
@@ -135,6 +148,15 @@ See `architecture.mmd` for the structure and `LABS.md` for what building it reve
 
 Private project. The shipped analysis uses our own tempo, beat and key DSP; essentia.js (AGPL-3.0) is only a dev dependency for reference checks. Every Synth module and asset records its licence, and `studio licence-audit --profile sellable` must pass; GPL code goes only into separate `packages/*-gpl/` packs or helper processes. Freesound sounds keep their per-sound Creative Commons licences; the Edit page lists the credits a mix needs.
 
+## Desk windows added by Track SG
+
+- **Glassbox** (Windows menu): search the surface graph with receipts, open a node (source file and lines, hash, edges by type, a one-hop drawing) and read the integrity report.
+- **Findings**: the admission review. Candidate findings sit beside their LABS excerpt with a status (established, directional, not established, refuted, convention). Reading is always allowed; admitting, rejecting and marking "checked here" write only when the server runs with `STUDIO_DEV_BRIDGE=1`.
+- **Copilot**: now the grounded Copilot (see below).
+- **Journeys**: the director's console, with eight DAW journeys (note, cc, gesture, command, cable, arm, engine, record) reported along their real paths.
+
+Every interactive control also carries a SAG identity (`data-sag-id`), so an agent can find and drive the desk by words: `window.__sag` in the page, the bridge verbs `ui.*`, the MCP `desk_*` tools and `studio desk`.
+
 ## Local model and Copilot (L1 and L2)
 
 The studio can use the separately started Qwen3.5-9B llama.cpp helper for free, offline routing proposals. In a terminal, run `~/Desktop/codex/my_project/ai-llm/scripts/serve-qwen.sh iq4` and leave it open. The desk's **Local model** lamp shows on, off or busy; clicking opens Copilot and shows the startup command. Request controls hide while the helper is down, with an explanation; health is checked every ten seconds. The browser calls the studio API, never port 8080.
@@ -142,3 +164,17 @@ The studio can use the separately started Qwen3.5-9B llama.cpp helper for free, 
 Open **Windows → Copilot**, describe an edit, choose **Propose**, review the command list, then **Apply** or **Discard**. Apply uses the song store in one undo step; a changed song or switched project refuses an old preview. Requests and their outcomes stay in session history when the window closes. Propose waits for the current song revision to save. For example: “Put Pro Filter on Acid and sidechain Pad from Kick.” Those tracks must exist.
 
 The routes are `GET /api/local/health`, `POST /api/local/chat` and `POST /api/songs/:id/copilot {request, baseRevision}`, all free and behind the studio's Origin and token guards; the provider reads `STUDIO_LOCAL_LLM` (default `http://127.0.0.1:8080`, loopback only, no redirects, no cloud fallback). The Copilot never writes a song: it returns a validated proposal or a question. CLI: `studio song copilot <id> "<request>" [--apply]`; MCP: `copilot_propose {id, request}`. Load the model on the GPU and not beside heavy work: see `CLAUDE.md` Environment and LABS §71. Technical notes and the worker's report: `docs/reviews/l1-l2-report.md`.
+
+
+### The grounded Copilot (Track SG)
+
+The Copilot no longer sends the whole module catalogue. `packages/synth/src/node/surface/` retrieves only the facts the request touches, deterministically (exact names first, then text, then one hop along the graph, merged by reciprocal rank fusion), and packs them into the prompt under a token budget. The Glassbox window and `studio surface` read the same graph. The graph is `packages/synth/surface-graph.json`: built with no model and no clock from the module catalogue, the command catalogue, presets and Sounds, the desk's SAG declarations, LABS.md and the admitted findings (`packages/synth/src/node/surface/findings.json`). It is committed and drift-gated: after a source change, `UPDATE_SURFACE_GRAPH=1` on the surface test regenerates it on purpose. The generic core (schema, integrity, canonical dump, FTS5, rank fusion, the evidence and citation gates) is `packages/glassbox`, which has no dependencies.
+
+Each ask goes through these steps:
+
+1. **Clarify before any model call.** If the request names nothing that exists, the host answers with a question and ranked candidates, and the model is never called (so a local model that is off does not matter here).
+2. **A packed, receipted prompt.** The window shows the receipt: which facts were retrieved, by which signal, and how much of the budget they use. The same request on the same song gives a byte-identical prompt.
+3. **Four outcomes.** A proposal (Apply or Discard), a question with candidates, a no-op with a fixed reason (`already_done`, `unsupported`, `out_of_scope`, `insufficient_evidence`), or a withheld proposal.
+4. **Derived cites and the citation gate.** The model writes no citations. The host derives them from the ids in each command (operation, module, parameter, port). A command that names something not in the graph is withheld after one repair attempt. Refusals name the finding behind them, for example LABS §71 for a sidechain that points the wrong way.
+
+**Providers.** The window has a switch. **Local** (Qwen3.5-9B) is the default and free. **Claude Haiku 5.5** (`packages/core/src/anthropic.ts`) needs `ANTHROPIC_API_KEY` in `.env`, is chosen per browser, and is sent only from your Propose click (POST only). It is paid per ask at $0.10 per million input tokens and $0.50 per million output tokens, about $0.001 an ask. The worst case is reserved in the ledger before the call and settled to the real token usage after; refusals are not billed. The key stays on the server. The CLI (`studio song copilot`) and MCP `copilot_propose` use the local model only. `studio copilot eval --provider cloud` also spends and asks first.
