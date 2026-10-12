@@ -1088,20 +1088,20 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 4.287,
+    "percentOfCore": 8.369,
     "per": "voice",
     "runs": [
-      4.297,
-      4.287,
-      4.285,
-      4.286,
-      4.403
+      8.375,
+      8.369,
+      8.369,
+      8.363,
+      8.358
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "x64, Node 22",
+    "device": "phone-core estimate from x64 PC against Pro EQ's 4.335% phone measurement",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, 4 held notes minus the same program asleep, divided by 4; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "method": "EngineCore, 4 held texture notes minus the same program asleep, divided by 4; five alternating 20 s runs after 2 s warm-up, median; PC × 4.335 / 2.101 (Pro EQ PC)"
   }
 }

@@ -72,15 +72,19 @@ export const AUDITIONS: { file: string; seconds: number; params: Record<string, 
 
 // Same warmed, held-minus-idle method as measure.ts, with an explicit sounding
 // texture and every effect on. A one-shot's gate can stay up after its sound ends.
-function measureProgram(code: ModuleCode, params: Record<string, number>): Cpu {
+function measureProgram(code: ModuleCode, params: Record<string, number>, dryCode?: ModuleCode): Cpu {
   const program = psyfxProgram(params, 4, code);
   const notes: EngineEvent[] = [48, 55, 60, 67].map((pitch) => ({ frame: 0, key: "i", midi: [0x90, pitch, 110] }));
-  const held = runner(program, notes), idle = runner(program, []), seconds = 20, reps = 5;
+  const held = runner(program, notes);
+  // Alternate isolated stages against a SOUNDING dry probe. Subtracting two
+  // separately measured medians made small stages disappear into timing drift.
+  const baseline = dryCode ? runner(psyfxProgram(params, 4, dryCode), notes) : runner(program, []);
+  const seconds = 20, reps = 5;
   const runs: number[] = [];
-  for (let i = 0; i < reps; i++) runs.push((held(seconds) - idle(seconds)) / (seconds * 1000) * 100 / 4);
+  for (let i = 0; i < reps; i++) runs.push((held(seconds) - baseline(seconds)) / (seconds * 1000) * 100 / 4);
   return { percentOfCore: median(runs), per: "voice", runs, seconds, sampleRate: SR, blockFrames: B,
     device: `${process.arch}, Node ${process.versions.node.split(".")[0]}`, date: new Date().toISOString().slice(0, 10),
-    method: "EngineCore, 4 held texture notes with all FX on minus the same program asleep, divided by 4; five alternating 20 s runs after 2 s warm-up, median" };
+    method: `EngineCore, 4 held texture notes minus ${dryCode ? "a sounding dry-chain probe" : "the same program asleep"}, divided by 4; five alternating 20 s runs after 2 s warm-up, median` };
 }
 
 async function cpuReport(stages: boolean) {
@@ -111,6 +115,8 @@ async function cpuReport(stages: boolean) {
       vox: "vxl_channel(600, 1040, vox_mouth, vox_bite, 1, 1, x)",
     };
     const stagePc: Record<string, number> = {};
+    const stageIncrementPc: Record<string, Cpu> = {};
+    let dryCode: ModuleCode | undefined;
     try {
       for (const [name, expression] of Object.entries(expressions)) {
         const probe = source.replace(/^chain\(side\) = .*;$/m, `chain(side, x) = ${expression};`);
@@ -119,13 +125,21 @@ async function cpuReport(stages: boolean) {
         await compile(file, dir, ["-ftz", "2"], true);
         const code = { module: new WebAssembly.Module(fs.readFileSync(path.join(dir, "dsp-module.wasm"))),
           meta: JSON.parse(fs.readFileSync(path.join(dir, "dsp-meta.json"), "utf8")) };
-        stagePc[name] = measureProgram(code, params).percentOfCore;
-        console.log(`CPU probe ${name}: ${stagePc[name]!.toFixed(3)}% PC per voice`);
+        const measured = measureProgram(code, params, dryCode);
+        if (name === "dry") {
+          dryCode = code;
+          stagePc[name] = measured.percentOfCore;
+        } else {
+          stageIncrementPc[name] = measured;
+          stagePc[name] = stagePc.dry! + measured.percentOfCore;
+        }
+        console.log(`CPU probe ${name}: ${measured.percentOfCore.toFixed(3)}% PC per voice${name === "dry" ? " (base)" : " (increment over sounding dry)"}`);
       }
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
     report.stagePc = stagePc;
-    report.stagePhoneIncrementPerVoice = Object.fromEntries(Object.entries(stagePc).filter(([name]) => name !== "dry")
-      .map(([name, pc]) => [name, phone(pc - stagePc.dry!)]));
+    report.stageIncrementPc = stageIncrementPc;
+    report.stagePhoneIncrementPerVoice = Object.fromEntries(Object.entries(stageIncrementPc)
+      .map(([name, measured]) => [name, phone(measured.percentOfCore)]));
   }
   const descriptorPath = path.join(wamDir, "psyfx/descriptor.json");
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));

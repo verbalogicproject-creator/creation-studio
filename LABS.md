@@ -813,3 +813,32 @@ The estimate needs a phone re-measure before it is treated as a device result. O
 
 - **Qwen3.5 stays the Copilot's model.** Omni is faster, but it gets meaning wrong in ways the structural validator can't catch.
 - **Improvement to consider:** a semantic check for "sidechain X from Y", so that the key source is the named Y and the compressor sits on X.
+
+## 72. FX1 Psy FX: four-voice cost, auditions and retained state (2026-10-12)
+
+`psyfx` v0.1.0 is a four-voice Faust instrument: white/pink/crackle noise, a sine/triangle/PolyBLEP-saw tone, ratio/fixed-Hz ring modulation and a centred impact sub. Five per-note curves drive pitch, cutoff, level, pan and FX depth. Riser/Downlifter use host tempo, Zap/Impact use milliseconds, and Texture loops a triangle. Two LFOs and four matrix slots modulate each voice. The shipped chain is phaser → flanger → chorus → shifter → comb/vox. No wavetable oscillator, DSP macros or factory Sounds are included in FX1.
+
+**CPU target missed.** On this x64 PC, Node 22, Pro EQ measured **2.101%** of one core per instance and Psy FX with all five FX amounts and depth at 1 measured **4.056082% per voice**, or **16.224327% for four held voices**. These are five alternating 20-second runs after a 2-second warm-up in EngineCore, at 48 kHz in 128-frame blocks. Psy FX is measured as four held Texture notes minus the same program asleep, divided by four; a one-shot would finish sounding during the benchmark. The descriptor records **8.369% per voice**, estimated in phone units by `psyfx_pc × 4.335 / 2.101`, giving **33.476% for four voices**, against the brief's roughly 8% target. This is a PC-relative estimate, not a new phone measurement. Pro EQ's descriptor was not changed.
+
+`node --max-old-space-size=512 --import tsx packages/synth-dsp/scripts/audition-psyfx.ts --cpu --stages` regenerates the files and CPU evidence in the ignored `auditions/` folder. Stage probes compile in temporary storage and retain the same sources and filter. Each stage alternates against a *sounding* dry-chain probe; subtracting separately measured medians produced negative apparent costs for small stages when timing drifted. The report retains all five paired runs. The following estimates describe isolated stereo stages per voice and are diagnostic, not an additive prediction of the compiled full chain.
+
+| Probe | PC % per voice | Phone % per voice | Phone % for four voices |
+|---|---:|---:|---:|
+| Sources + filter + output, FX chain removed | 2.058218 | 4.247 | 16.987 |
+| Phaser increment | 1.354238 | 2.794 | 11.177 |
+| Flanger increment | 0.308786 | 0.637 | 2.548 |
+| Chorus increment | 0.192268 | 0.397 | 1.587 |
+| Shifter increment | 0.171510 | 0.354 | 1.416 |
+| Comb increment | 0.061484 | 0.127 | 0.507 |
+| Vox increment | 0.177726 | 0.367 | 1.467 |
+
+The source/filter base alone exceeds the four-voice budget; the stereo phaser is the largest FX increment. All filter branches and both comb/vox tail branches retain their state and run continuously. Zero FX amounts are sample-equivalent to a separately compiled bypass, but do not eliminate their CPU cost. Meeting the target needs further DSP optimisation, not an output-gain change.
+
+**Auditions.** Seven solo stereo float WAVs at 145 BPM: a four-bar riser, two-bar downlifter, three zaps (90/240/650 ms), an impact and an eight-bar Texture note (a two-bar triangle repeated). Peak levels are **−17.53, −17.50, −16.16, −15.10, −14.58, −16.24 and −13.68 dBFS**, respectively, within the −20 to −12 dBFS aim. Whole-file stereo RMS, including tails and silence, is **−33.39, −32.73, −29.95, −28.54, −26.68, −31.48 and −33.03 dBFS**. These files use explicit audition trims; they do not change the instrument's −12 dB default. Listening quality awaits the coordinator's ear.
+
+**Implementation findings.**
+- Downlifter reverses only pairs still at their declared defaults; edited endpoints stay chronological. Curvature is a bounded rational exponential/logarithmic-like bend with exact endpoints, rather than a transcendental curve.
+- A wrapped phase inside feedback avoids float-accumulator precision loss during long textures. Curve outputs glide for 10 ms from their current value on retrigger, oscillator phase is retained, and early note-off releases from the current amplitude.
+- A fresh noise generator's first sample is nearly zero; random-per-note instead uses a deterministic frequency-seeded integer generator, advancing at every strike.
+- The multimode filter wires `mfl_ladder`'s implicit audio input explicitly because its named `x` argument is unused, and shares one SVF's three outputs. The FX0 libraries remain unchanged.
+- `count-imports.ts psyfx` finds three `pow` and three `tan` calls per 128-frame block and no post-init `exp` calls. Audio-rate pitch exponentials use a range-reduced polynomial; squared terms stay in WASM. Compilation uses `-ftz 2` for denormals. Offline tests cover finite/bounded extremes, sweep direction, tempo timing, exact dry/depth-zero bypass, early release, retriggers, deterministic modulation, layout coverage and cablable ports; no measured CPU or levels are pinned.
