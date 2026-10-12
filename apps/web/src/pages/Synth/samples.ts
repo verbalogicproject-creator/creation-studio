@@ -9,10 +9,15 @@ import { peaksOf } from "./drumkit.ts";
 /** `kit:<kit>/<sound>` names a built-in kit sound; anything else is a library asset. */
 export const KIT_ASSET = /^kit:([\w.-]+)\/([\w.-]+)$/;
 
-/** The URL a sample's audio comes from: the kit's file under /kits/, or the library asset's audio. */
+/** `wt:<pack>/<name>` names a shipped wavetable (a WAV of N frames of 2048 samples under /wavetables/). */
+export const WT_ASSET = /^wt:([\w.-]+)\/([\w.-]+)$/;
+
+/** The URL a sample's audio comes from: the kit's file under /kits/, a shipped wavetable under /wavetables/, or the library asset's audio. */
 export function sampleUrl(assetId: string): string {
   const m = KIT_ASSET.exec(assetId);
-  return m === null ? `/api/assets/${encodeURIComponent(assetId)}/audio` : `/kits/${m[1]}/${m[2]}.wav`;
+  if (m !== null) return `/kits/${m[1]}/${m[2]}.wav`;
+  const w = WT_ASSET.exec(assetId);
+  return w === null ? `/api/assets/${encodeURIComponent(assetId)}/audio` : `/wavetables/${w[1]}/${w[2]}.wav`;
 }
 
 export type SampleInfo = { peaks: number[]; seconds: number; rate: number };
@@ -72,10 +77,10 @@ export async function resolveSampleBytes(id: string, fetcher: (url: string) => P
 /**
  * For the transport: the WAV bytes of a sample. The engine's Worker decodes WAV only, so a library asset that is not WAV (a Lyria take is mp3) is
  * converted on the server first (`POST /api/samples/:id/wav` returns a cached WAV copy, or the asset itself when it is WAV) and that copy is fetched. A
- * built-in kit sound is WAV already. A failure marks the id missing (its region or pad stays silent, and says so).
+ * built-in kit sound or shipped wavetable is WAV already. A failure marks the id missing (its region or pad stays silent, and says so).
  */
 export async function resolveSampleWav(id: string, fetcher: (url: string, init?: RequestInit) => Promise<Response> = (u, i) => fetch(u, i)): Promise<Uint8Array | undefined> {
-  if (KIT_ASSET.test(id)) return resolveSampleBytes(id, fetcher);
+  if (KIT_ASSET.test(id) || WT_ASSET.test(id)) return resolveSampleBytes(id, fetcher);
   try {
     const res = await fetcher(`/api/samples/${encodeURIComponent(id)}/wav`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

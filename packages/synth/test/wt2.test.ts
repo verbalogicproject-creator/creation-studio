@@ -54,3 +54,17 @@ describe("WT2 asset tables", () => {
     expect(rms(odd[0])).toBeLessThan(1e-6);
   });
 });
+
+describe("WT2 built-in table ids", () => {
+  it("a wt: table is built-in media; a library table is carried and relinked", async () => {
+    const { mediaOf, remapAssets, isBuiltinMedia } = await import("../src/project.ts");
+    const { Song } = await import("../src/index.ts");
+    const song = Song.parse({ schemaVersion: 1, id: "s", title: "t", created: "x", updated: "x", seed: 1, tempo: [{ beat: 0, bpm: 145 }], channels: [{ id: "wt", name: "W", kind: "instrument", volDb: -6,
+      instrument: { nodes: [{ id: "inst", module: { id: "wavetable", version: "0.1.0" }, state: { params: {}, data: wavetableData({ data: { osc1Table: { kind: "asset", id: "wt:akwf/fm-1" }, osc2Table: { kind: "asset", id: "tbl-lib" } } }) } }] } }], patterns: [], lanes: [] });
+    expect(isBuiltinMedia("wt:akwf/fm-1")).toBe(true);
+    expect(isBuiltinMedia("tbl-lib")).toBe(false);
+    expect(mediaOf(song).map((m) => [m.id, m.source])).toEqual([["wt:akwf/fm-1", "builtin"], ["tbl-lib", "library"]]);
+    const moved = remapAssets(song, new Map([["tbl-lib", "tbl-new"], ["wt:akwf/fm-1", "nope"]]));
+    expect((moved.channels[0]!.instrument!.nodes[0]!.state.data as { osc2Table: { id: string } }).osc2Table.id).toBe("tbl-new");
+  });
+});
