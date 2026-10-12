@@ -3,7 +3,7 @@ import { compare, evidenceGate, queryTerms, rrf, type EvidenceResult, type Graph
 import { SqliteIndex } from "@creation-studio/glassbox/sqlite";
 import type { Song } from "../../schema/song.ts";
 import { contextSeeds, type CopilotContext } from "./context.ts";
-import { overlay } from "./overlay.ts";
+import { overlay, type PresetRef } from "./overlay.ts";
 import { surfaceSchema } from "./schema.ts";
 
 export type Hit = { id: string; name: string; type: string; signals: { exact: number; text: number; graph: number; context?: number }; rank: number; admitted: boolean };
@@ -24,8 +24,8 @@ export function eligible(n: Node, includeCandidates = false): boolean {
 
 /** `context` (SAG ids of what the user is looking at) only ranks: it never counts as evidence, so it cannot make a
  * request that names nothing pass the gate. */
-export function retrieve(graph: Graph, request: string, { song, includeCandidates = false, context }: { song?: Song; includeCandidates?: boolean; context?: CopilotContext } = {}): Retrieval {
-  const live = song ? overlay(graph, song) : graph;
+export function retrieve(graph: Graph, request: string, { song, includeCandidates = false, context, presets }: { song?: Song; includeCandidates?: boolean; context?: CopilotContext; presets?: readonly PresetRef[] } = {}): Retrieval {
+  const live = song ? overlay(graph, song, presets) : graph;
   const nodes = live.nodes.filter((n) => eligible(n, includeCandidates)), byId = new Map(nodes.map((n) => [n.id, n]));
   const namedTracks = new Set(nodes.filter((n) => n.type === "track" && [n.id, n.qualname, n.name, String((n.extra.owner as { id?: string }).id ?? "master")].some((v) => contains(request, v))).map((n) => n.id));
   const namedModules = new Set(nodes.filter((n) => n.type === "module" && n.extra.instance !== true && [n.id, n.qualname, n.name].some((v) => contains(request, v))).map((n) => n.qualname));
@@ -71,9 +71,49 @@ export function retrieve(graph: Graph, request: string, { song, includeCandidate
     return { id: n.id, name: n.name, type: n.type, signals: { exact: signal("exact"), text: signal("text"), graph: signal("graph"), ...(signal("context") ? { context: signal("context") } : {}) }, rank: h.score, admitted: n.admission === "admitted" };
   });
   // No lexical seeds is absence of evidence, but clarification can still offer song controls.
-  if (!hits.length) hits = nodes.filter((n) => n.extra.instance === true && n.type === "param" && (n.extra.caps as { editable?: boolean })?.editable)
-    .sort((a, b) => compare(a.id, b.id)).slice(0, 3).map((n) => ({ id: n.id, name: n.name, type: n.type, signals: { exact: 0, text: 0, graph: 0 }, rank: 0, admitted: n.admission === "admitted" }));
+  if (!hits.length) hits = candidates(live, nodes, request, context).map((c) => ({ id: c.id, name: c.name, type: "param", signals: { exact: 0, text: 0, graph: 0 }, rank: 0, admitted: true }));
   const evidence = evidenceGate({ query: requestTerms(request).join(" "), anchorIds: anchors,
     candidates: hits.filter((h) => h.rank > 0).map((h) => ({ id: h.id, text: evidenceText(byId.get(h.id)!), admission: byId.get(h.id)!.admission })) });
   return { hits, evidence };
+}
+
+const speedWords: Record<string, string[]> = { fast: ["rate", "speed", "hz"], slow: ["rate", "speed", "hz"], quick: ["rate", "speed", "hz"], speed: ["rate", "hz"], deep: ["depth", "amount"], shallow: ["depth", "amount"] };
+/** A crude word stem: enough to share "faster"/"fast" or "filters"/"filter"; never a guess at intent. */
+const stem = (w: string) => {
+  const t = w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return t.length > 4 ? t.replace(/(?:ing|est|er|ed|s)$/, "") : t;
+};
+/** No two equal words in a row, ignoring case: "Delay Delay feedback" becomes "Delay feedback". */
+export const plainWords = (text: string) => text.split(/\s+/).filter((w, i, all) => w && (i === 0 || w.toLowerCase() !== all[i - 1]!.toLowerCase())).join(" ");
+
+/**
+ * Clarify candidates when the request names nothing. Ranked by (a) what the user is looking at (the context seeds),
+ * (b) the song's modulators and LFO-like modules, rate and depth first, (c) word stems shared with the request; ties
+ * by id. Only editable parameters are offered; host-owned, note-driven and read-only ones never are.
+ */
+function candidates(live: Graph, nodes: Node[], request: string, context?: CopilotContext): { id: string; name: string }[] {
+  const byId = new Map(live.nodes.map((n) => [n.id, n]));
+  const looking = context ? new Set(contextSeeds(live, context)) : new Set<string>();
+  const wanted = new Set(requestTerms(request).flatMap((t) => [stem(t), ...(speedWords[stem(t)] ?? [])].map(stem)));
+  const instances = new Map(live.nodes.filter((n) => n.type === "module" && n.extra.instance === true).map((n) => [n.id, n]));
+  const owner = (p: Node) => live.edges.find((e) => e.type === "has_param" && e.tgt === p.id)?.src;
+  const rows = nodes.filter((n) => n.type === "param" && n.extra.instance === true && (n.extra.caps as { editable?: boolean; readOnly?: boolean; hostOwned?: boolean } | undefined)?.editable === true
+    && !(n.extra.caps as { readOnly?: boolean }).readOnly && !(n.extra.caps as { hostOwned?: boolean }).hostOwned).map((p) => {
+    const module = instances.get(owner(p) ?? ""), category = String(byId.get(`module::${p.extra.module}`)?.extra.category ?? "");
+    const generic = `param::${p.extra.module}#${p.extra.name}`, label = String(byId.get(generic)?.name ?? p.extra.name);
+    const lfoLike = category === "modulator" || ["lfo", "random", "envfollow"].includes(String(p.extra.module));
+    const rate = /^(rate|depth|amount|speed)/i.test(`${p.extra.name} ${label}`);
+    const seen = (module && looking.has(module.id)) || looking.has(p.id) || looking.has(generic) || looking.has(`module::${p.extra.module}`);
+    const words = new Set(queryTerms(`${p.extra.name} ${label} ${p.extra.module} ${byId.get(String(p.extra.track))?.name ?? ""}`.replace(/_/g, " ")).map(stem));
+    const shared = [...wanted].filter((w) => words.has(w)).length;
+    return { p, seen: seen ? 1 : 0, mod: lfoLike ? (rate ? 2 : 1) : 0, shared, label, lfoLike, module };
+  });
+  rows.sort((a, b) => b.seen - a.seen || b.mod - a.mod || b.shared - a.shared || compare(a.p.id, b.p.id));
+  return rows.slice(0, 3).map((r) => {
+    const track = String(byId.get(String(r.p.extra.track))?.name ?? ""), moduleName = String(byId.get(`module::${r.p.extra.module}`)?.name ?? r.p.extra.module);
+    // Several of one module on a track are told apart by their patch node id ("LFO lfo2 Rate on Bass").
+    const sameKind = rows.filter((o) => o.p.extra.track === r.p.extra.track && o.p.extra.module === r.p.extra.module && o.p.extra.name === r.p.extra.name).length > 1;
+    const node = sameKind ? String((r.p.extra.address as { node?: string } | undefined)?.node ?? "") : "";
+    return { id: r.p.id, name: plainWords(`${moduleName} ${node} ${r.label}${track ? ` on ${track}` : ""}`) };
+  });
 }

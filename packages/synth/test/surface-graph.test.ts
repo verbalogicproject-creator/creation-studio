@@ -46,7 +46,7 @@ describe("surface artifact", () => {
   it("has positive structure and exactly the loader facts, with resolvable source ranges", () => {
     expect(graph.nodes.length).toBeGreaterThan(0); expect(graph.edges.length).toBeGreaterThan(0);
     expect(new Set(graph.nodes.map((n) => n.id)).size).toBe(graph.nodes.length);
-    expect(graph.nodes.filter((n) => n.type === "module").map((n) => n.qualname).sort()).toEqual(modules.map((m) => m.id).sort());
+    expect(graph.nodes.filter((n) => n.type === "module" && n.extra.strip !== true).map((n) => n.qualname).sort()).toEqual(modules.map((m) => m.id).sort());
     for (const m of modules) {
       expect(graph.edges.some((e) => e.src === `module::${m.id}` && e.type === "in_category" && e.tgt === `category::${m.category}`)).toBe(true);
       expect(graph.nodes.filter((n) => n.type === "param" && n.extra.module === m.id).map((n) => n.qualname).sort()).toEqual(m.params.map((p) => `${m.id}#${p.name}`).sort());

@@ -5581,6 +5581,33 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "module::strip",
+      "tgt": "param::strip#pan",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::strip",
+      "tgt": "param::strip#sendLevel",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::strip",
+      "tgt": "param::strip#volDb",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "module::utility",
       "tgt": "param::utility#gain",
       "type": "has_param"
@@ -17042,11 +17069,11 @@
       "id": "file::packages/synth/src/node/copilot.ts",
       "lines": [
         1,
-        323
+        326
       ],
       "name": "packages/synth/src/node/copilot.ts",
       "qualname": "packages/synth/src/node/copilot.ts",
-      "source_hash": "sha256:ac1dca6f55c1e4c2152f4504648755f35726808c2b27bcba413f2ded9e66bbec",
+      "source_hash": "sha256:4bfa05ad04f4cac71c008c0b9c9d4abfa39d7f76b134611f4c47e947b6fc8609",
       "summary": "Copilot host contracts.",
       "tags": [],
       "type": "file"
@@ -17305,8 +17332,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            103,
-            103
+            104,
+            104
           ],
           "quote": "Acid is a melody synth, never the bass; Psy Bass is the bass.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17318,8 +17345,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-acid-not-bass",
       "lines": [
-        103,
-        103
+        104,
+        104
       ],
       "name": "copilot-acid-not-bass",
       "qualname": "copilot-acid-not-bass",
@@ -17336,8 +17363,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            105,
-            105
+            106,
+            106
           ],
           "quote": "add_insert without onEdge appends before out; otherwise use an existing edge id.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17349,8 +17376,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-insert-appends-before-out",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "name": "copilot-insert-appends-before-out",
       "qualname": "copilot-insert-appends-before-out",
@@ -17367,8 +17394,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            105,
-            105
+            106,
+            106
           ],
           "quote": "Keys need a module with a key input.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17380,8 +17407,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-keys-need-key-port",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "name": "copilot-keys-need-key-port",
       "qualname": "copilot-keys-need-key-port",
@@ -17398,8 +17425,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            106,
-            106
+            107,
+            107
           ],
           "quote": "Targets are parameters only; no structural targets, self-targets or cycles.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17411,8 +17438,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-no-structural-cable-targets",
       "lines": [
-        106,
-        106
+        107,
+        107
       ],
       "name": "copilot-no-structural-cable-targets",
       "qualname": "copilot-no-structural-cable-targets",
@@ -17429,8 +17456,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            104,
-            104
+            105,
+            105
           ],
           "quote": "Do not change notes, arrangement, structural data, samples or instrument modules.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17442,8 +17469,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-no-structural-edits",
       "lines": [
-        104,
-        104
+        105,
+        105
       ],
       "name": "copilot-no-structural-edits",
       "qualname": "copilot-no-structural-edits",
@@ -17460,8 +17487,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            105,
-            105
+            106,
+            106
           ],
           "quote": "Output null means master.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17473,8 +17500,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-output-null-master",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "name": "copilot-output-null-master",
       "qualname": "copilot-output-null-master",
@@ -17491,8 +17518,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            105,
-            105
+            106,
+            106
           ],
           "quote": "set_pad_output.channel is the receiving track, source names the kit track and pad (1..8).",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17504,8 +17531,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-pad-output-receiver",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "name": "copilot-pad-output-receiver",
       "qualname": "copilot-pad-output-receiver",
@@ -17522,8 +17549,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            104,
-            104
+            105,
+            105
           ],
           "quote": "Do not invent parameter names, exceed their ranges, or write host-owned, note-driven or read-only parameters.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17535,8 +17562,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-params-real-and-in-range",
       "lines": [
-        104,
-        104
+        105,
+        105
       ],
       "name": "copilot-params-real-and-in-range",
       "qualname": "copilot-params-real-and-in-range",
@@ -17553,8 +17580,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            105,
-            105
+            106,
+            106
           ],
           "quote": "Sends need an existing bus; create it first if requested.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17566,8 +17593,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sends-need-bus",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "name": "copilot-sends-need-bus",
       "qualname": "copilot-sends-need-bus",
@@ -17584,8 +17611,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            172,
-            172
+            175,
+            175
           ],
           "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71).",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17597,8 +17624,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sidechain-direction-check",
       "lines": [
-        172,
-        172
+        175,
+        175
       ],
       "name": "copilot-sidechain-direction-check",
       "qualname": "copilot-sidechain-direction-check",
@@ -17615,8 +17642,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            105,
-            105
+            106,
+            106
           ],
           "quote": "Sidechain: add a compressor if needed, then set_key on that node from the requested channel or bus.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17628,8 +17655,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sidechain-recipe",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "name": "copilot-sidechain-recipe",
       "qualname": "copilot-sidechain-recipe",
@@ -20767,6 +20794,30 @@
       "summary": "Space 3D: effect.",
       "tags": [
         "effect"
+      ],
+      "type": "module"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "category": "strip",
+        "id": "strip",
+        "name": "Mixer strip",
+        "strip": true,
+        "version": "1"
+      },
+      "file_path": "apps/web/src/desk/windows/mixer.tsx",
+      "id": "module::strip",
+      "lines": [
+        22,
+        22
+      ],
+      "name": "Mixer strip",
+      "qualname": "strip",
+      "source_hash": "sha256:4e4d2a7e5aaf9a8257a095ff67522a5436a8979e7db57d032078b5730461b070",
+      "summary": "Mixer strip: the level, pan and send level of a channel, bus or master.",
+      "tags": [
+        "strip"
       ],
       "type": "module"
     },
@@ -44238,6 +44289,116 @@
         "editable",
         "effect",
         "width"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "default": 0,
+        "label": "Pan",
+        "max": 1,
+        "min": -1,
+        "module": "strip",
+        "name": "pan"
+      },
+      "file_path": "apps/web/src/desk/windows/mixer.tsx",
+      "id": "param::strip#pan",
+      "lines": [
+        22,
+        22
+      ],
+      "name": "Pan",
+      "qualname": "strip#pan",
+      "source_hash": "sha256:65edf16365f45453eadcae7dcc089754d5790f63fb4ed4866a27ea65a2da7e5f",
+      "summary": "Mixer strip pan: -1..1.",
+      "tags": [
+        "cablable",
+        "editable",
+        "strip"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "default": -12,
+        "label": "Send level",
+        "max": 12,
+        "min": -96,
+        "module": "strip",
+        "name": "sendLevel",
+        "unit": "dB"
+      },
+      "file_path": "apps/web/src/desk/windows/mixer.tsx",
+      "id": "param::strip#sendLevel",
+      "lines": [
+        22,
+        22
+      ],
+      "name": "Send level",
+      "qualname": "strip#sendLevel",
+      "source_hash": "sha256:40c93505980e9bfded0cdc248c3d11c8352e82f83d0634d4e5642ea18b590134",
+      "summary": "Mixer strip sendLevel: -96..12 dB.",
+      "tags": [
+        "cablable",
+        "editable",
+        "strip"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "default": 0,
+        "label": "Volume",
+        "max": 6,
+        "min": -96,
+        "module": "strip",
+        "name": "volDb",
+        "unit": "dB"
+      },
+      "file_path": "apps/web/src/desk/windows/mixer.tsx",
+      "id": "param::strip#volDb",
+      "lines": [
+        22,
+        22
+      ],
+      "name": "Volume",
+      "qualname": "strip#volDb",
+      "source_hash": "sha256:5617544135eff6e5594df2b6c68c621af1ecec40e5e592ad20ce92b0dd469f48",
+      "summary": "Mixer strip volDb: -96..6 dB.",
+      "tags": [
+        "cablable",
+        "editable",
+        "strip"
       ],
       "type": "param"
     },

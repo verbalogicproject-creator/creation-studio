@@ -2,7 +2,8 @@
 import { z } from "zod";
 import { citationGate } from "@creation-studio/glassbox";
 import { citationWords, deriveCites, type CommandCites } from "./surface/cite.ts";
-import { overlay } from "./surface/overlay.ts";
+import { overlay, type PresetRef } from "./surface/overlay.ts";
+import { userPresets } from "./presets.ts";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { LocalChatInput, LocalReply } from "@creation-studio/core";
 import { applyCommands, Command } from "../commands.ts";
@@ -144,11 +145,13 @@ function surfaceGraph() {
   if (loaded?.mtime !== mtime) loaded = { mtime, graph: loadSurfaceGraph() };
   return loaded.graph;
 }
+/** Saved (user) presets as bare identities; their parameters and data never enter the prompt. */
+const savedPresets = (): PresetRef[] => userPresets().map((p) => ({ id: p.id, name: p.name, module: p.module.id }));
 export function buildCopilotContext(song: Song, request: string, context?: CopilotContext): { text: string; receipt: CopilotReceipt } | Clarify {
   const graph = surfaceGraph();
-  const retrieved = gate(graph, song, request, context);
+  const presets = savedPresets(), retrieved = gate(graph, song, request, context, presets);
   if ("kind" in retrieved) return retrieved;
-  const packed = pack(retrieved.hits, { tokens: COPILOT_PROMPT_BUDGET - request.length / 3, graph, song, request, rules: COPILOT_SYSTEM });
+  const packed = pack(retrieved.hits, { tokens: COPILOT_PROMPT_BUDGET - request.length / 3, graph, song, request, rules: COPILOT_SYSTEM, presets });
   return { text: packed.text, receipt: { hits: retrieved.hits, parts: packed.parts, packedIds: packed.packedIds, dropped: packed.dropped } };
 }
 
@@ -293,7 +296,7 @@ export async function propose(song: Song, request: string, chat: CopilotChat, { 
       const knownIds = new Set<string>(), structuralIds = new Set<string>();
       for (const draft of derived.snapshots) {
         try {
-          for (const n of overlay(graph, draft).nodes.filter((n) => n.admission === "admitted")) {
+          for (const n of overlay(graph, draft, savedPresets()).nodes.filter((n) => n.admission === "admitted")) {
             knownIds.add(n.id);
             if (n.type === "track" || n.type === "module" && (n.extra.instance === true || n.extra.songNode === true)) structuralIds.add(n.id);
           }
