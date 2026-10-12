@@ -57,6 +57,9 @@ export function snapRect(r: Rect, bench: Bench, others: readonly Rect[], edge: E
   return { rect, guides };
 }
 
+/** Windows that hold a plugin face: Tile places them but never stretches them past the size that fits the face. */
+const FACE_WINDOWS = new Set(["plugin", "instrument"]);
+
 export type LayoutResult = { windows: WindowState[]; problem?: string };
 /** Fill the bench by recursive partitions. Larger windows get first choice and more area.
  * If the minimum rectangles cannot fit, retain the layout and explain why; never overlap or shrink below minimum. */
@@ -85,7 +88,12 @@ export function tileWindows(windows: readonly WindowState[], bench: Bench): Layo
   };
   const fitted = partition(visible, { x: 0, y: 0, ...bench });
   if (fitted === undefined) return { windows: [...windows], problem: "These windows do not fit at their minimum sizes. Minimise some windows, then Tile again." };
-  return { windows: windows.map((w) => fitted.find((f) => f.id === w.id) ?? w) };
+  // A face window keeps its fitted size inside its slot: a face stretched into a larger window is mostly empty glass.
+  const keepFace = (f: WindowState): WindowState => {
+    const before = windows.find((w) => w.id === f.id)!;
+    return FACE_WINDOWS.has(f.type) ? { ...f, w: Math.min(f.w, before.w), h: Math.min(f.h, before.h) } : f;
+  };
+  return { windows: windows.map((w) => { const f = fitted.find((x) => x.id === w.id); return f ? keepFace(f) : w; }) };
 }
 
 export type BuiltinLayout = "arrange" | "mix" | "sound";

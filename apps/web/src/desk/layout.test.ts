@@ -30,6 +30,16 @@ describe("window geometry", () => {
   });
 });
 describe("Tile and layouts", () => {
+  it("places a face window in its slot without stretching it past its fitted size", () => {
+    const face = win("face", "plugin", 960, 795), mixer = win("mixer", "mixer", 1200, 700);
+    const result = tileWindows([face, mixer], { w: 2400, h: 1600 });
+    const placed = result.windows.find((w) => w.id === "face")!, mix = result.windows.find((w) => w.id === "mixer")!;
+    expect([placed.w, placed.h]).toEqual([960, 795]);
+    expect(mix.w * mix.h).toBeGreaterThan(1200 * 700);
+    // and a slot smaller than the face still shrinks it (scrolling beats overlapping)
+    const small = tileWindows([win("face", "plugin", 960, 795), win("m", "mixer", 1200, 700)], { w: 1200, h: 800 }).windows.find((w) => w.id === "face")!;
+    expect(small.w * small.h).toBeLessThan(960 * 795);
+  });
   it("fills the bench with no overlaps, gives the largest window first place and respects minima", () => {
     const result = tileWindows([win("small"), win("big", "mixer", 1200, 700), win("medium", "rack", 700, 500)], { w: 1400, h: 900 });
     expect(result.problem).toBeUndefined();

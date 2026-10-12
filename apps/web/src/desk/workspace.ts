@@ -7,6 +7,15 @@ import { WINDOWS, type WindowType, type OpenPlugin } from "./registry.ts";
 import { dockAfterReload } from "./detach.ts";
 import { builtinLayout, clampRect, tileWindows, type Bench, type BuiltinLayout, type Rect } from "./layout.ts";
 
+/**
+ * Face windows waiting to fit their face: a Plugin or Instrument window opens at the registry's size, then its frame
+ * measures the face and sets the height once (and again after a face-size change). Session-only: a saved or
+ * user-resized layout is never refitted on reload.
+ */
+const fitPending = new Set<string>();
+export const wantsFaceFit = (id: string): boolean => fitPending.has(id);
+export const faceFitted = (id: string): void => { fitPending.delete(id); };
+
 export type WorkspaceStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
 const browserStorage: WorkspaceStorage = {
   getItem(key) { try { return globalThis.localStorage?.getItem(key) ?? null; } catch { return null; } },
@@ -84,6 +93,7 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
       const offset = (get().windows.length % 8) * 24;
       const window = WindowState.parse({ id, type, ref, ...clampRect({ x: offset, y: offset, ...def.size }, get().bench), z: Math.max(0, ...get().windows.map((w) => w.z)) + 1 });
       set({ windows: [...get().windows, window], focused: id });
+      if (type === "plugin" || type === "instrument") fitPending.add(id);
       return id;
     },
     focus(id) {
@@ -100,7 +110,7 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
     detach(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, detached: true, minimised: false, maximised: false } : w), reopen: get().reopen.filter((r) => r !== id) }); },
     attach(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, detached: false } : w) }); },
     forgetReopen(id) { set({ reopen: get().reopen.filter((r) => r !== id) }); },
-    setScale(id, scale) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, scale } : w) }); },
+    setScale(id, scale) { fitPending.add(id); set({ windows: get().windows.map((w) => w.id === id ? { ...w, scale } : w) }); },
     geometry(id, rect) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, ...clampRect(rect, get().bench) } : w) }); },
     setBench(bench) { set({ bench, windows: get().windows.map((w) => clampRect(w, bench)) }); },
     browserWidthTo(width) { set({ browserWidth: Math.max(240, Math.min(264, width)) }); },

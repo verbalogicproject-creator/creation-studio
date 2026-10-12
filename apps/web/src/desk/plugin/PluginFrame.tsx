@@ -5,7 +5,7 @@ import { sagIds } from "../sag/ids.ts";
 // the frame's own controls: bypass for an insert, and the face scale. Modules get their kit face (AutoFace, or a custom
 // glass once registered); the five custom-glass modules and the Sample Synth (whose sample actions the bridge does not take
 // yet) show the editor the phone has for them until their face lands.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addressKey, allNodes, nodeAt, PLUGIN_SCALES, type NodeAddress, type Song, type WindowState } from "@creation-studio/synth";
 import { useSynth, synthStore } from "../../pages/Synth/store.ts";
 import { headNode, moduleLabel } from "../../pages/Synth/params.ts";
@@ -27,7 +27,7 @@ import "@fontsource/barlow-semi-condensed/400.css";
 import "@fontsource/barlow-semi-condensed/500.css";
 import "@fontsource/barlow-condensed/600.css";
 import { specOf } from "../catalog.ts";
-import { openPlugin, workspaceStore } from "../workspace.ts";
+import { faceFitted, openPlugin, wantsFaceFit, workspaceStore } from "../workspace.ts";
 import "./plugin.css";
 
 /** The node a window shows: a Plugin window's node, or an Instrument window's channel head. */
@@ -106,11 +106,26 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
   }) : undefined), [key, spec, presets]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => bound?.dispose(), [bound]);
   useEffect(() => bound && !w.minimised ? bindSagBridge(w.id, bound.agent) : undefined, [bound, w.id, w.minimised]);
+  const faceBox = useRef<HTMLDivElement>(null);
+  const scale = w.scale ?? 1;
+  // Fit the window to its face once the face has drawn: just after opening, and after a face-size change (the user's).
+  useEffect(() => {
+    if (!presets || w.minimised || !wantsFaceFit(w.id)) return;
+    if (w.maximised || w.detached) { faceFitted(w.id); return; }
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => {
+      const box = faceBox.current, content = box?.firstElementChild;
+      if (!box || !content) return;
+      const delta = Math.round(content.getBoundingClientRect().height - box.getBoundingClientRect().height);
+      const ws = workspaceStore.getState(), now = ws.windows.find((x) => x.id === w.id);
+      if (now && Math.abs(delta) > 2) ws.geometry(w.id, { x: now.x, y: now.y, w: now.w, h: now.h + delta });
+      faceFitted(w.id);
+    }); });
+    return () => cancelAnimationFrame(frame);
+  }, [presets, bound, scale, w.id, w.minimised, w.maximised, w.detached]);
   if (w.ref.kind === "song") return <Chooser song={song} />;
   // A minimised face is unmounted: its spectrum feed, frame loop and read-back poll stop, and its feed slot frees (DK4 review 4).
   if (w.minimised) return null;
   if (!address || !node || !module) return <p className="desk-plugin-pending">This module is no longer in the song.</p>;
-  const scale = w.scale ?? 1;
   const bypass = (on: boolean) => synthStore.getState().edit(`${moduleLabel(module)} ${on ? "bypass" : "on"}`, [{ op: "set_bypass", address, on }]);
   return <div className="desk-plugin" data-node={key} data-bridge-owner={w.id}>
     <div className="desk-plugin-strip">
@@ -120,6 +135,6 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
         {PLUGIN_SCALES.map((s) => <button key={s} type="button" role="radio" aria-checked={scale === s} onClick={() => workspaceStore.getState().setScale(w.id, s)}>{Math.round(s * 100)} %</button>)}
       </span>
     </div>
-    <div className="desk-plugin-face" style={{ zoom: scale }}>{!presets ? <p className="desk-plugin-pending">Loading…</p> : faceOf(song, address, module, bound?.bridge, history)}</div>
+    <div ref={faceBox} className="desk-plugin-face" style={{ zoom: scale }}>{!presets ? <p className="desk-plugin-pending">Loading…</p> : faceOf(song, address, module, bound?.bridge, history)}</div>
   </div>;
 }
