@@ -48,14 +48,14 @@ describe("desk performance flow", () => {
     expect(COMMANDS.find((c) => c.id === "transport.tap")?.keys).toBe("T");
     const html = renderToStaticMarkup(<MidiSection />); expect(html).not.toContain("<select"); expect(html).toContain("MIDI input"); expect(html).toContain("Count-in");
   });
-  it("owns shortcuts while Keys is on, leaves Space alone, suppresses repeats and releases the original pitch after octave shifts", () => {
+  it("takes only the note keys and Z/X while Keys is on (R, C and Ctrl shortcuts stay desk commands), leaves Space alone, suppresses repeats and releases the original pitch after octave shifts", () => {
     configure({ keys: true });
     expect(performanceKey(key("a"), true)).toBe(true); expect(pressNote).toHaveBeenCalledWith("bass", 48, 100);
     performanceKey(key("a", "a", true), true); expect(pressNote).toHaveBeenCalledTimes(1);
     performanceKey(key("x"), true); expect(usePerformance.getState().octave).toBe(5);
     performanceKey(key("a"), false); expect(releaseNote).toHaveBeenLastCalledWith("bass", 48);
-    expect(performanceKey(key(" "), true)).toBe(false); expect(performanceKey(key("c"), true)).toBe(true);
-    expect(performanceKey({ ...key("z"), ctrlKey: true }, true)).toBe(true);
+    expect(performanceKey(key(" "), true)).toBe(false); expect(performanceKey(key("c"), true)).toBe(false); expect(performanceKey(key("r"), true)).toBe(false);
+    expect(performanceKey({ ...key("z"), ctrlKey: true }, true)).toBe(false);
     performanceKey(key("Escape"), true); expect(usePerformance.getState().keys).toBe(false);
   });
   it("can arm a track directly in Project without an open piano roll", async () => {
@@ -109,5 +109,18 @@ describe("desk performance flow", () => {
     const request = vi.fn(async () => { throw new Error("Denied"); }); vi.stubGlobal("navigator", { requestMIDIAccess: request });
     expect(request).not.toHaveBeenCalled(); await connectMidi(); expect(usePerformance.getState().midi).toContain("Denied");
     vi.stubGlobal("navigator", {}); await connectMidi(); expect(usePerformance.getState().midi).toContain("unavailable");
+  });
+});
+
+describe("the track to arm when none is picked", () => {
+  it("prefers the focused window's track, then any open window's, then the first instrument track", async () => {
+    const { trackToArm } = await import("./controller.ts");
+    const { Song } = await import("@creation-studio/synth");
+    const { psyTemplate } = await import("../../pages/Synth/template.ts");
+    const song = Song.parse(psyTemplate());
+    const w = (id: string, ref: unknown, z: number) => ({ id, type: "roll", ref, x: 0, y: 0, w: 100, h: 100, z, minimised: false }) as never;
+    expect(trackToArm(song, [w("a", { kind: "channel", id: "bass" }, 1), w("b", { kind: "channel", id: "kick" }, 2)], "a")).toBe("bass");
+    expect(trackToArm(song, [w("a", { kind: "song" }, 1), w("b", { kind: "channel", id: "kick" }, 2)], "a")).toBe("kick");
+    expect(trackToArm(song, [], undefined)).toBe(song.channels.find((c) => c.kind === "instrument")!.id);
   });
 });

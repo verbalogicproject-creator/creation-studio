@@ -1,11 +1,13 @@
 import { Recorder, type Command, type RecordOptions, type Song } from "@creation-studio/synth";
 import { beatsPerBar, collOf, freshIds, midiPattern } from "../../pages/Synth/roll.ts";
 
-// Two chromatic octaves, with the remaining notes on the punctuation keys at each row's end.
-export const KEY_NOTES: Readonly<Record<string, number>> = Object.fromEntries([
-  ...["a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "\\"].map((key, i) => [key, i]),
-  ...["q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]"].map((key, i) => [key, i + 12]),
-]);
+// The piano layout DAWs use (Ableton, Bitwig): the home row is the white keys from C (A, S, D, F, G, H, J, then K, L, ;, ' for the
+// next octave) and the row above holds the black keys where they sit on a piano (W, E, T, Y, U, then O, P). R, Q and I play nothing,
+// so R stays the Record key while Keys is on; Z and X move the octave.
+export const KEY_NOTES: Readonly<Record<string, number>> = {
+  a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11,
+  k: 12, o: 13, l: 14, p: 15, ";": 16, "'": 17,
+};
 export function keyPitch(key: string, octave: number): number | undefined {
   const offset = KEY_NOTES[key.toLowerCase()];
   if (offset === undefined) return undefined;

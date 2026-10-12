@@ -5,10 +5,11 @@ import { psyTemplate } from "../../pages/Synth/template.ts";
 import { countInBeats, countInEnd, KEY_NOTES, keyPitch, MidiRouter, prepareTake } from "./model.ts";
 
 describe("performance input fixtures", () => {
-  it("maps two chromatic octaves, shifts by 12 and rejects unknown or out-of-range keys", () => {
-    expect(Object.values(KEY_NOTES).sort((a, b) => a - b)).toEqual(Array.from({ length: 24 }, (_, i) => i));
-    expect(keyPitch("A", 4)).toBe(48); expect(keyPitch("q", 4)).toBe(60); expect(keyPitch("p", 4)).toBe(69);
-    expect(keyPitch("a", 5)).toBe(60); expect(keyPitch("z", 4)).toBeUndefined(); expect(keyPitch("]", 9)).toBeUndefined();
+  it("maps the piano layout (home row white, the row above black), leaves R free, and rejects unknown or out-of-range keys", () => {
+    expect(Object.values(KEY_NOTES).sort((a, b) => a - b)).toEqual(Array.from({ length: 18 }, (_, i) => i));
+    expect(keyPitch("A", 4)).toBe(48); expect(keyPitch("w", 4)).toBe(49); expect(keyPitch("k", 4)).toBe(60); expect(keyPitch("p", 4)).toBe(63);
+    expect(keyPitch("r", 4)).toBeUndefined(); expect(keyPitch("q", 4)).toBeUndefined();
+    expect(keyPitch("a", 5)).toBe(60); expect(keyPitch("z", 4)).toBeUndefined(); expect(keyPitch("'", 10)).toBeUndefined();
   });
   it("routes velocity, note-on zero, sustain per channel, pitch bend and mod wheel", () => {
     const sink = { on: vi.fn(), off: vi.fn(), param: vi.fn(), cc: vi.fn(() => false) }, router = new MidiRouter(sink);

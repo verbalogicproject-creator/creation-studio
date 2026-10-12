@@ -2,6 +2,9 @@ import { create } from "zustand";
 import { fromUnit, specOf as conversionSpec, nodeAt, parseMidiMessage, REPEAT_TICKS, tapTempo, type NodeAddress, type RepeatRate } from "@creation-studio/synth";
 import { audioClock, liveParam, metronomeClick, noteRepeat, onAudioStop, pause, playbackBeat, play, positionBeat, pressNote, releaseNote, silenceMetronome, startAudio, syncArm, useAudio, useLive, wantArm, releaseArm } from "../../pages/Synth/audio.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
+import { dominantChannel } from "../../pages/Synth/playlist.ts";
+import { workspaceStore } from "../workspace.ts";
+import type { Song, WindowState } from "@creation-studio/synth";
 import { headNode } from "../../pages/Synth/params.ts";
 import { beatsPerBar } from "../../pages/Synth/roll.ts";
 import { engineTargetOf, studioBridge } from "../../pages/Synth/pluginbridge.ts";
@@ -33,12 +36,42 @@ const clickStep = () => 4 / (synthStore.getState().song.meter[0]?.denominator ??
 const rides = new Map<string, { ride: RestGesture; dispose(): void }>();
 const taps: number[] = [];
 let tapRest: ReturnType<typeof setTimeout> | undefined;
-const error = (message: string) => usePerformance.setState({ problem: message });
+// A problem shows in the MIDI section and on the desk's notice line, so it is seen with the Project window closed.
+const error = (message: string) => { usePerformance.setState({ problem: message }); synthStore.getState().setNotice(message); };
 const armed = () => useLive.getState().armed;
+
+/**
+ * The track to arm when the player has not picked one: the focused window's track (a channel window, a node on a channel,
+ * or a pattern's main channel), else any open window's, else the first instrument track. Playing or recording from the desk
+ * then works without first visiting Project, MIDI.
+ */
+export function trackToArm(song: Song, windows: readonly WindowState[], focused: string | undefined): string | undefined {
+  const instrument = (id: string | undefined) => id !== undefined && song.channels.some((c) => c.id === id && c.kind === "instrument" && c.instrument !== undefined) ? id : undefined;
+  const of = (w: WindowState | undefined) => {
+    const r = w?.ref;
+    if (!r) return undefined;
+    if (r.kind === "channel") return instrument(r.id);
+    if (r.kind === "node") return r.address.owner.kind === "channel" ? instrument(r.address.owner.id) : undefined;
+    if (r.kind === "pattern") { const pt = song.patterns.find((x) => x.id === r.id); return pt ? instrument(dominantChannel(song, pt)) : undefined; }
+    return undefined;
+  };
+  const byFocus = of(windows.find((w) => w.id === focused));
+  if (byFocus) return byFocus;
+  for (const w of [...windows].sort((a, b) => b.z - a.z)) { const c = of(w); if (c) return c; }
+  return song.channels.find((c) => c.kind === "instrument" && c.instrument !== undefined)?.id;
+}
+/** Arm the track the player means when none is armed or wanted; returns it. */
+function ensureArmed(): string | undefined {
+  const now = armed() ?? useLive.getState().wanted;
+  if (now) return now;
+  const ws = workspaceStore.getState(), pick = trackToArm(synthStore.getState().song, ws.windows, ws.focused);
+  if (pick) wantArm(pick);
+  return pick;
+}
 function noteOn(source: string, pitch: number, velocity: number) {
   noteOff(source);
-  const channel = armed() ?? useLive.getState().wanted;
-  if (!channel) { error("Arm an instrument track before playing keys or MIDI."); return; }
+  const channel = ensureArmed();
+  if (!channel) { error("Add an instrument track to play keys or MIDI."); return; }
   const note = { channel, pitch, velocity };
   held.set(source, note);
   // Multiple keys/devices holding the same pitch share one gate. Release only after the last source lifts.
@@ -119,6 +152,7 @@ export async function toggleRecord() {
   if (usePerformance.getState().recording !== "off") { finishRecord(); return; }
   const mine = ++request;
   usePerformance.setState({ recording: "starting", problem: "" });
+  ensureArmed();
   if (!await startAudio() || !await syncArm()) { if (mine === request) { usePerformance.setState({ recording: "off" }); error("Recording needs a running sound engine and an armed instrument track."); } return; }
   if (mine !== request || !active) return;
   const channel = armed();
@@ -168,13 +202,16 @@ export function performanceKey(event: Pick<KeyboardEvent, "key" | "code" | "ctrl
   if (!down) { if (held.has(source)) { noteOff(source); return true; } return false; }
   const s = usePerformance.getState();
   if (!s.keys || event.key === " ") return false;
+  if (event.key === "Escape") { event.preventDefault(); configure({ keys: false }); return true; }
+  // Only the note keys and Z/X belong to Keys; everything else (R to record, C for cables, Ctrl+Z to undo) stays a desk command.
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  const key = event.key.toLowerCase();
+  const octave = key === "z" || key === "x", pitch = octave ? undefined : keyPitch(key, s.octave);
+  if (!octave && pitch === undefined) return false;
   event.preventDefault();
   if (event.repeat) return true;
-  if (event.key === "Escape") { configure({ keys: false }); return true; }
-  if (event.ctrlKey || event.metaKey || event.altKey) return true;
-  const key = event.key.toLowerCase();
-  if (key === "z" || key === "x") configure({ octave: Math.max(0, Math.min(8, s.octave + (key === "z" ? -1 : 1))) });
-  else { const pitch = keyPitch(key, s.octave); if (pitch !== undefined) noteOn(source, pitch, s.velocity); }
+  if (octave) configure({ octave: Math.max(0, Math.min(8, s.octave + (key === "z" ? -1 : 1))) });
+  else noteOn(source, pitch!, s.velocity);
   return true;
 }
 function tick() {
