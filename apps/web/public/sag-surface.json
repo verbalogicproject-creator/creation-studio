@@ -1,7 +1,7 @@
 {
   "counts": {
-    "windows": 25,
-    "commands": 43,
+    "windows": 26,
+    "commands": 44,
     "modules": 31,
     "parameters": 626
   },
@@ -14,6 +14,15 @@
       "multi": false,
       "status": "built",
       "command": "c:window.journeys"
+    },
+    {
+      "id": "w:findings",
+      "idPattern": "w:findings",
+      "type": "findings",
+      "name": "Findings",
+      "multi": false,
+      "status": "built",
+      "command": "c:window.findings"
     },
     {
       "id": "w:copilot",
@@ -239,6 +248,16 @@
       "words": [
         "Journeys",
         "window journeys"
+      ],
+      "menu": "Windows",
+      "keys": null
+    },
+    {
+      "id": "c:window.findings",
+      "name": "Findings",
+      "words": [
+        "Findings",
+        "window findings"
       ],
       "menu": "Windows",
       "keys": null

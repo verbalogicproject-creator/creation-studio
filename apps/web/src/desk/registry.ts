@@ -7,7 +7,7 @@ import type { NodeAddress } from "@creation-studio/synth";
 
 export type WindowType =
   | "playlist" | "roll" | "steps" | "rack" | "mixer" | "routing" | "plugin" | "instrument" | "modulators" | "macros"
-  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "journeys";
+  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "journeys" | "findings";
 
 export type WindowDef = {
   type: WindowType;
@@ -28,6 +28,7 @@ export type WindowDef = {
 
 export const WINDOWS: readonly WindowDef[] = [
   { type: "journeys", title: "Journeys", multi: false, size: { w: 780, h: 520 }, command: "window.journeys", wraps: [], stage: "DK5", status: "built" },
+  { type: "findings", title: "Findings", multi: false, size: { w: 980, h: 640 }, command: "window.findings", wraps: [], stage: "DK5", status: "built" },
   { type: "copilot", title: "Copilot", multi: false, size: { w: 620, h: 600 }, command: "window.copilot", wraps: [], stage: "DK4", status: "built" },
   { type: "playlist", title: "Playlist", multi: false, size: { w: 1200, h: 520 }, command: "window.playlist", wraps: ["parts/PlaylistView.tsx"], stage: "DK3", status: "built" },
   { type: "roll", title: "Piano roll", multi: true, size: { w: 1100, h: 560 }, command: "window.roll", wraps: ["parts/RollView.tsx", "parts/RollGrid.tsx"], stage: "DK3", status: "built" },
