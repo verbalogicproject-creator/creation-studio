@@ -3,3 +3,6 @@ import "./project.tsx";
 import "./editors.tsx";
 import "./mixer.tsx";
 import "./plugins.tsx";
+import "./routing.tsx";
+import "./panels.tsx";
+import "./tools.tsx";
