@@ -101,6 +101,8 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
   }) : undefined), [key, spec, presets]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => bound?.dispose(), [bound]);
   if (w.ref.kind === "song") return <Chooser song={song} />;
+  // A minimised face is unmounted: its spectrum feed, frame loop and read-back poll stop, and its feed slot frees (DK4 review 4).
+  if (w.minimised) return null;
   if (!address || !node || !module) return <p className="desk-plugin-pending">This module is no longer in the song.</p>;
   const scale = w.scale ?? 1;
   const bypass = (on: boolean) => synthStore.getState().edit(`${moduleLabel(module)} ${on ? "bypass" : "on"}`, [{ op: "set_bypass", address, on }]);

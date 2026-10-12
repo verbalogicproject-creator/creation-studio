@@ -230,3 +230,20 @@ describe("preset library writes with injected fetch", () => {
     b.dispose();
   });
 });
+
+describe("DK4 review fixes", () => {
+  it("a disposed bridge cancels its open gestures: the engine returns to the base and touch is balanced", () => {
+    const store = createSynthStore(psyTemplate());
+    const s = spec("comp");
+    expect(store.getState().edit("add", [{ op: "add_insert", owner: { kind: "channel", id: "bass" }, patch: "inserts", node: { id: "fx1", module: { id: "comp", version: s.version }, params: {} } }])).toBe(true);
+    const rec = recorder();
+    const b = studioBridge({ owner: { kind: "channel", id: "bass" }, patch: "inserts", node: "fx1" }, s, { store, engine: rec.engine });
+    const p = s.params.find((x) => x.caps.editable && x.control === "continuous")!;
+    const g = b.bridge.begin([p.name]);
+    g.set(p.name, p.max);
+    expect(rec.touching()).toBe(1);
+    b.dispose();
+    expect(rec.touching()).toBe(0);
+    expect(rec.live.at(-1)?.value).toBe(p.default);
+  });
+});

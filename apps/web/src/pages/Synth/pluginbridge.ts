@@ -4,7 +4,7 @@
 // are read back from the render engine only for the parameters a cable moves, only while someone listens. Every face,
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
 import { PresetTag, addressKey, nodeAt, snapBeat, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
-import type { ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary } from "@creation-studio/plugin-ui";
+import type { Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary } from "@creation-studio/plugin-ui";
 import { appliedValue, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
 import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
 import { collOf, defaultPattern, freshIds, midiPattern, midiPatterns, SHORT_SHARE, TICK } from "./roll.ts";
@@ -95,6 +95,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const gesture = new Map<string, number>();
   const applied = new Map<string, number>();
   const listeners = new Set<(changed: readonly string[]) => void>();
+  const openGestures = new Set<Gesture>();
   const slots: { a?: Record<string, number>; b?: Record<string, number> } = {};
 
   const known = (p: string) => { const s = specs.get(p); if (!s) throw new Error(`${spec.name} has no parameter ${p}.`); return s; };
@@ -257,8 +258,8 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       for (const p of params) known(p);
       let open = true;
       engine.touch(true);
-      const close = () => { if (open) { open = false; engine.touch(false); } };
-      return {
+      const close = () => { if (open) { open = false; engine.touch(false); openGestures.delete(handle); } };
+      const handle: Gesture = {
         set(p, v) {
           if (!open || !params.includes(p) || !writable(p)) return;
           const s = specs.get(p)!;
@@ -284,6 +285,8 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           emit(params);
         },
       };
+      openGestures.add(handle);
+      return handle;
     },
     set(p, v) { const g = bridge.begin([p]); g.set(p, v); return g.commit(); },
     // Data actions: pattern notes (instruments) and Drum Kit pads, each one undo step. `pad-name` and `pad-recipe` stay refused
@@ -367,7 +370,8 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   return {
     bridge,
     /** Stop listening to the song and the engine (the face's window closed). */
-    dispose() { offSong(); offPatterns(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
+    // A face closed mid-drag: its open gestures are cancelled, so the engine returns to the song and render-ahead to normal (DK4 review 2).
+    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); offPatterns(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
     /** For tests and the contract: stand in for a cable's applied value. */
     moveApplied(p: string, v: number | undefined) { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); },
   };

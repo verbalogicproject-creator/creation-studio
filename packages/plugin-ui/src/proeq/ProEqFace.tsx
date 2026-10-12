@@ -126,7 +126,8 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
     if (b && e.altKey) { toggle(b.id, !b.on); return; }
     if (!gesture.active && !b?.used) return;
     e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
-    if (b) { setSelected(b.id); open.current = bridge.begin([`b${b.id}_freq`, `b${b.id}_gain`, `b${b.id}_q`]); }
+    // One bridge gesture per band drag: a second finger only pinches Q inside the open one (DK4 review 1).
+    if (b && !gesture.active) { open.current?.cancel(); setSelected(b.id); open.current = bridge.begin([`b${b.id}_freq`, `b${b.id}_gain`, `b${b.id}_q`]); }
     gesture.down(e.pointerId, point(e), b);
   };
   const finish = (e: PointerEvent<SVGSVGElement>, cancel: boolean) => { if (cancel) gesture.cancel(); else gesture.up(e.pointerId); };
