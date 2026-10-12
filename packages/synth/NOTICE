@@ -5,3 +5,11 @@ Files marked "Ported from SAG-synth" are derived from SAG-synth
 Copyright 2026 Eyal Nof, licensed under the Apache License, Version 2.0:
 http://www.apache.org/licenses/LICENSE-2.0
 Each such file says what was changed.
+
+signalsmith-stretch 1.3.2 (npm, the JS/WASM release of Signalsmith Stretch)
+Author: Geraint Luff (package.json), licence: MIT (package.json "license": "MIT").
+Source: https://signalsmith-audio.co.uk/code/stretch.git
+Used by src/engine/stretch.ts: the pitch-keeping time-stretch of audio blocks (INV-008). The library's worklet text is run
+in the engine's own scope (in Node from the installed package, in the browser bundles embedded by scripts/runtime-config.ts),
+with two start-up patches (synchronous WASM instantiation); its WASM is not modified. The package ships no separate licence
+file: the MIT licence is declared in its package.json. Keep this notice with any copy of the bundles.

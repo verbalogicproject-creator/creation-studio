@@ -27,7 +27,7 @@ describe("a take's mode and pitch (INV-008)", () => {
   });
   it("the pitch is whole semitones inside the range", () => {
     const s = song();
-    const shift = (n: number) => (setStretchCommand(s, take(s), { semitones: n }) as { patch: { stretch: { semitones: number } } }).patch.stretch.semitones;
+    const shift = (n: number) => (setStretchCommand(s, take(s), { semitones: n }) as unknown as { patch: { stretch: { semitones: number } } }).patch.stretch.semitones;
     expect(shift(2.6)).toBe(3);
     expect(shift(99)).toBe(PITCH_RANGE);
     expect(shift(-99)).toBe(-PITCH_RANGE);
