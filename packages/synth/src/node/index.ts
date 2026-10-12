@@ -8,3 +8,4 @@ export * from "./projectio.ts";
 export { commandSchema, commandCatalog, listModules, moduleInfo } from "./agent.ts";
 export * from "./presets.ts";
 export * from "./copilot.ts";
+export * from "./surface/context.ts";

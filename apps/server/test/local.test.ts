@@ -61,3 +61,24 @@ describe("local and Copilot routes behind the real app guards", () => {
     expect(await response.json()).toMatchObject({ problem: expect.stringContaining("serve-qwen.sh iq4") }); expect(getSong(song.id).revision).toBe(0);
   });
 });
+
+
+describe("Copilot context schema", () => {
+  it("accepts bounded optional context and rejects unknown keys at every object boundary", async () => {
+    const { CopilotBody } = await import("../src/local.ts");
+    const body = { request: "Filter", baseRevision: 0 };
+    expect(CopilotBody.safeParse(body).success).toBe(true);
+    expect(CopilotBody.safeParse({ ...body, context: { focusedWindow: "w:plugin", openWindows: Array(40).fill("w:mixer"), selection: Array(40).fill("x".repeat(240)) } }).success).toBe(true);
+    for (const extra of [
+      { unknown: true }, { context: { unknown: true } },
+      { context: { focusedWindow: "x".repeat(241) } },
+      { context: { openWindows: ["x".repeat(241)] } }, { context: { selection: ["x".repeat(241)] } },
+      { context: { openWindows: Array(41).fill("w:mixer") } }, { context: { selection: Array(41).fill("w:mixer") } },
+    ]) expect(CopilotBody.safeParse({ ...body, ...extra }).success).toBe(false);
+  });
+  it("accepts context on the route without modifying the song", async () => {
+    const song = createSong("Context transport");
+    const response = await call(`/api/songs/${song.id}/copilot`, { request: "Add Space", baseRevision: song.revision, context: { focusedWindow: "w:plugin", openWindows: ["w:mixer"] } });
+    expect(response.status).toBe(200); expect(local.chat).toHaveBeenCalled(); expect(getSong(song.id)).toEqual(song);
+  });
+});

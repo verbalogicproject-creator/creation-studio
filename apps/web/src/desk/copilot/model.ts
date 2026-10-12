@@ -1,3 +1,6 @@
+import { workspaceSnapshot } from "../workspace.ts";
+import { sagIds } from "../sag/ids.ts";
+import type { CopilotContext } from "@creation-studio/synth/node";
 import { cableJourney } from "../../debug/reporters.ts";
 import type { Command, NodeAddress, OwnerRef, Song } from "@creation-studio/synth";
 import { applyCommands, nodeAt, patchAt } from "@creation-studio/synth";
@@ -60,7 +63,11 @@ export function describeProposal(song: Song, commands: Command[]): string[] {
 function historyStatus(status: Entry["status"], detail?: string) {
   useCopilot.setState((s) => ({ history: s.history.map((entry, i) => i === s.history.length - 1 ? { ...entry, status, detail } : entry) }));
 }
-export async function proposeCurrent() {
+export function workspaceCopilotContext(): CopilotContext {
+  const workspace = workspaceSnapshot(), focused = workspace.windows.find((w) => w.id === workspace.focused);
+  return { ...(focused ? { focusedWindow: sagIds.window(focused.type) } : {}), openWindows: [...new Set(workspace.windows.map((w) => sagIds.window(w.type)))].slice(0, 40) };
+}
+export async function proposeCurrent(context: CopilotContext = workspaceCopilotContext()) {
   if (useCopilot.getState().busy) return;
   const editor = synthStore.getState(), request = useCopilot.getState().request.trim();
   if (!request) return;
@@ -70,7 +77,7 @@ export async function proposeCurrent() {
   useCopilot.setState((s) => ({ busy: true, problem: undefined, preview: undefined, history: [...s.history, { request, songId, status: "proposing" }] }));
   try {
     const provider = useCopilot.getState().provider;
-    const ask = () => localApi<Preview | { problem: string }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision, provider });
+    const ask = () => localApi<Preview | { problem: string }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision, provider, context });
     const result = provider === "cloud" ? await ask() : await withLocalBusy(ask);
     if ("problem" in result) { useCopilot.setState({ problem: result.problem }); historyStatus("problem", result.problem); }
     else if (synthStore.getState().song.id !== songId || synthStore.getState().song.revision !== baseRevision || result.baseRevision !== baseRevision) {

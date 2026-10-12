@@ -5,16 +5,18 @@ import { psyTemplate } from "../../pages/Synth/template.ts";
 import { createSynthStore, synthStore } from "../../pages/Synth/store.ts";
 import { CopilotContent, CopilotWindow } from "../windows/copilot.tsx";
 import { COMMANDS, WINDOWS } from "../registry.ts";
+import { workspaceStore } from "../workspace.ts";
 import { START_LOCAL, useLocalModel } from "./localModel.ts";
 import { applyPreview, describeCommand, discardPreview, proposeCurrent, useCopilot } from "./model.ts";
 
 const initial = synthStore.getState();
+const workspaceInitial = workspaceStore.getState();
 const commands = [{ op: "add_bus" as const, bus: { id: "space-new", name: "Space", kind: "return" as const } }];
 beforeEach(() => {
   useCopilot.setState({ request: "Add Space", provider: "local", preview: undefined, history: [], busy: false, problem: undefined }, true);
   useLocalModel.setState({ calls: 0, health: { state: "off", reason: "Model is down", start: START_LOCAL } }, true);
 });
-afterEach(() => { synthStore.setState(initial, true); vi.unstubAllGlobals(); });
+afterEach(() => { synthStore.setState(initial, true); workspaceStore.setState(workspaceInitial, true); vi.unstubAllGlobals(); });
 describe("desk Copilot", () => {
   it("is a single window with a Windows menu command and renders the down instructions", () => {
     expect(WINDOWS.find((w) => w.type === "copilot")).toMatchObject({ multi: false, status: "built" });
@@ -53,8 +55,11 @@ describe("desk Copilot", () => {
   it("uses the studio API and the saved revision, retaining a request after preview", async () => {
     const song = psyTemplate(); synthStore.getState().loadSong(song, { sync: "server" });
     const fetch = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/health") ? { state: "on", start: START_LOCAL } : { commands, explanation: "Add Space", baseRevision: song.revision }))); vi.stubGlobal("fetch", fetch);
+    workspaceStore.getState().load({ version: 1, windows: [], layouts: [], cableMode: "full", browserWidth: 240, snap: true });
+    workspaceStore.getState().open("mixer");
+    workspaceStore.getState().open("plugin");
     await proposeCurrent();
-    expect(fetch).toHaveBeenCalledWith(`/api/songs/${song.id}/copilot`, expect.objectContaining({ body: JSON.stringify({ request: "Add Space", baseRevision: song.revision, provider: "local" }) }));
+    expect(fetch).toHaveBeenCalledWith(`/api/songs/${song.id}/copilot`, expect.objectContaining({ body: JSON.stringify({ request: "Add Space", baseRevision: song.revision, provider: "local", context: { focusedWindow: "w:plugin", openWindows: ["w:mixer", "w:plugin"] } }) }));
     expect(useCopilot.getState().history[0]).toMatchObject({ status: "preview" }); expect(useCopilot.getState().preview?.songId).toBe(song.id);
   });
 });

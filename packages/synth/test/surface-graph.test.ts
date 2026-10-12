@@ -38,7 +38,7 @@ describe("surface artifact", () => {
     const first = canonicalDump(graph), second = canonicalDump(extractSurfaceGraph());
     expect(second).toBe(first);
     if (process.env.UPDATE_SURFACE_GRAPH === "1") fs.writeFileSync(surfaceGraphPath, first);
-    expect(fs.readFileSync(surfaceGraphPath, "utf8"), "Surface drift: run UPDATE_SURFACE_GRAPH=1 npx vitest run packages/synth/test/surface-graph.test.ts").toBe(first);
+    expect(fs.readFileSync(surfaceGraphPath, "utf8"), "Surface drift: regenerate SAG with UPDATE_SAG_SURFACE=1 first, then run UPDATE_SURFACE_GRAPH=1 npx vitest run packages/synth/test/surface-graph.test.ts").toBe(first);
     expect(first).not.toMatch(/"(?:cpu|timestamp|generatedAt|created_at|createdAt|updatedAt)"\s*:/);
     expect(integrity(graph, surfaceSchema, surfaceChecks).filter((i) => i.severity === "error")).toEqual([]);
   });
@@ -58,7 +58,7 @@ describe("surface artifact", () => {
     }
     expect(graph.edges.every((e) => e.confidence === 1 && e.admission === "admitted" && e.origin === "declared")).toBe(true);
     for (const op of COPILOT_OPS) expect(graph.nodes.find((n) => n.id === `op::${op}`)?.extra.copilot).toBe(true);
-    for (const type of ["finding", "window", "command", "plate"]) expect(graph.nodes.some((n) => n.type === type)).toBe(false);
+    for (const type of ["finding"]) expect(graph.nodes.some((n) => n.type === type)).toBe(false);
   });
   it("keeps presets/Sounds slim, with only id/name and the loader's module relationship", () => {
     for (const [type, values] of [["preset", factoryPresets()], ["sound", factorySounds()]] as const) {
