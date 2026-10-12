@@ -173,6 +173,9 @@
 .pf .pf-env-grid { stroke: #ffffff0f; }
 .pf .pf-env-fill { fill: color-mix(in srgb, var(--pf-trace) 13%, transparent); }
 .pf .pf-env-line { fill: none; stroke: var(--pf-trace); stroke-width: 2; }
+.pf .pf-env-ghost-line { fill: none; stroke: var(--pf-ghost, var(--pf-legend-dim)); stroke-width: 1.3; stroke-dasharray: 4 3; opacity: .55; pointer-events: none; }
+.pf .pf-env-ghost-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
+.pf .pf-env-ghost:hover .pf-env-ghost-line { opacity: .9; }
 .pf .pf-env-hit { fill: transparent; cursor: grab; }
 .pf .pf-env-dot { fill: var(--pf-glass); stroke: var(--pf-trace); stroke-width: 2; cursor: grab; }
 .pf .pf-env-handle:hover .pf-env-dot { fill: var(--pf-trace); }

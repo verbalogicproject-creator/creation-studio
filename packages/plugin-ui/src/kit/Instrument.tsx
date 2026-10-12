@@ -2,7 +2,7 @@ import { parameterAttributes, sagIds } from "./sag.ts";
 // The kit's instrument pieces (IF, `docs/design/instrument-spec.md`; the mockups in docs/design/instruments/claude): drawn
 // waveforms, the ratio drum, the audition key strip, the envelope graph and the step lane. Every edit goes through the
 // ParamBridge: a drag is one gesture (one undo step), a click or wheel notch one step, a lane edit one note action.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { Gesture, ParamBridge, PatternView } from "../bridge.ts";
 import { stateProps, useParam, type ForcedState } from "./state.ts";
 import { Port } from "./Port.tsx";
@@ -166,10 +166,21 @@ export function envelopeKey(bridge: ParamBridge, params: EnvelopeParams, which: 
  * Attack, (hold,) decay to sustain and release on a glass, with handles: attack, decay and sustain (separate handles),
  * release. Times sit on a square-root axis so a 2 ms attack and a 4 s release are both reachable. Each drag is one gesture.
  */
-export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title }: { bridge: ParamBridge; params: EnvelopeParams; width?: number; height?: number; title?: string }) {
+export type EnvelopeGhost = { params: EnvelopeParams; label: string; colour?: string; onSelect?: () => void };
+
+/** A faint, non-interactive trace behind the handles. Pure: no hooks, no focus, no drag; a click only calls `onSelect`. */
+export function GhostCurve({ d, label, colour, onSelect }: { d: string; label: string; colour?: string; onSelect?: () => void }) {
+  return <g className="pf-env-ghost" data-ghost={label} aria-hidden="true" {...(colour ? { style: { "--pf-ghost": colour } as CSSProperties } : {})}>
+    <path className="pf-env-ghost-line" d={d} />
+    <path className="pf-env-ghost-hit" d={d} {...(onSelect ? { onClick: onSelect } : {})} />
+  </g>;
+}
+
+export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title, ghosts }: { bridge: ParamBridge; params: EnvelopeParams; width?: number; height?: number; title?: string; ghosts?: EnvelopeGhost[] }) {
   const read = (n: string) => { const v = bridge.get(n); return v.gesture ?? v.base; };
   const [, setTick] = useState(0);
-  useEffect(() => bridge.subscribe((c) => { if (Object.values(params).some((n) => n && c.includes(n))) setTick((t) => t + 1); }), [bridge, params]);
+  const watched = [params, ...(ghosts ?? []).map((g) => g.params)].flatMap((p) => Object.values(p)).filter(Boolean).join("|");
+  useEffect(() => bridge.subscribe((c) => { if (watched.split("|").some((n) => n && c.includes(n))) setTick((t) => t + 1); }), [bridge, watched]);
   const spec = (n: string) => bridge.spec.params.find((p) => p.name === n)!;
   const L = 12, R = width - 12, T = 28, B = height - 22, HELD = 0.16;
   const span = Math.sqrt(spec(params.attack).max) + Math.sqrt(spec(params.decay).max) + Math.sqrt(spec(params.release).max) + (params.hold ? Math.sqrt(spec(params.hold).max) : 0);
@@ -178,7 +189,12 @@ export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title
   const a = read(params.attack), h = params.hold ? read(params.hold) : 0, d = read(params.decay), s = read(params.sustain), r = read(params.release);
   const xa = L + xs(a), xh = xa + xs(h), xd = xh + xs(d), xk = xd + (R - L) * HELD, xr = xk + xs(r);
   const y = (l: number) => B - l * (B - T);
-  const path = `M${L} ${B} L${xa} ${y(1)} L${xh} ${y(1)} C ${xh + (xd - xh) * 0.25} ${y(s)}, ${xd - 3} ${y(s)}, ${xd} ${y(s)} L${xk} ${y(s)} C ${xk + (xr - xk) * 0.25} ${B}, ${xr - 2} ${B}, ${xr} ${B}`;
+  const curve = (xa: number, xh: number, xd: number, s: number, xk: number, xr: number) => `M${L} ${B} L${xa} ${y(1)} L${xh} ${y(1)} C ${xh + (xd - xh) * 0.25} ${y(s)}, ${xd - 3} ${y(s)}, ${xd} ${y(s)} L${xk} ${y(s)} C ${xk + (xr - xk) * 0.25} ${B}, ${xr - 2} ${B}, ${xr} ${B}`;
+  const path = curve(xa, xh, xd, s, xk, xr);
+  const ghostPath = (g: EnvelopeParams) => {
+    const ga = L + xs(read(g.attack)), gh = ga + xs(g.hold ? read(g.hold) : 0), gd = gh + xs(read(g.decay)), gk = gd + (R - L) * HELD;
+    return curve(ga, gh, gd, read(g.sustain), gk, gk + xs(read(g.release)));
+  };
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ g: Gesture; which: "a" | "d" | "s" | "r" } | undefined>(undefined);
   const local = (e: { clientX: number; clientY: number }) => { const b = svg.current!.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * width, y: (e.clientY - b.top) / b.height * height }; };
@@ -205,6 +221,7 @@ export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title
   return (
     <svg ref={svg} className="pf-env" viewBox={`0 0 ${width} ${height}`} role="group" aria-label={title ?? "Envelope"} onPointerMove={move} onPointerUp={end} onPointerCancel={() => { drag.current?.g.cancel(); drag.current = undefined; }}>
       {[1, 2, 3].map((i) => <line key={i} className="pf-env-grid" x1={L} x2={R} y1={T + (B - T) * i / 4} y2={T + (B - T) * i / 4} />)}
+      {ghosts?.map((g) => <GhostCurve key={g.label} d={ghostPath(g.params)} label={g.label} {...(g.colour ? { colour: g.colour } : {})} {...(g.onSelect ? { onSelect: g.onSelect } : {})} />)}
       <path className="pf-env-fill" d={`${path} Z`} />
       <path className="pf-env-line" d={path} />
       {handle("a", xa, y(1), `Attack ${a.toFixed(3)} s`)}

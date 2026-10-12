@@ -141,7 +141,8 @@ export function FmFace({ bridge, host, history }: FaceProps) {
         <LinkMap bridge={bridge} selected={selected} onSelect={setSelected} />
         <section className="pf-fm-envelope" aria-label={operatorTitle(selected)}>
           <div className="pf-fm-envelope-title">{operatorTitle(selected)}</div>
-          <EnvelopeGraph bridge={bridge} params={env} title={`${operatorTitle(selected)} envelope`} width={330} height={206} />
+          <EnvelopeGraph bridge={bridge} params={env} title={`${operatorTitle(selected)} envelope`} width={330} height={206}
+            ghosts={(Object.keys(OPERATOR_INFO) as Operator[]).filter((o) => o !== selected).map((o) => ({ params: operatorEnvelope(o), label: `${OPERATOR_INFO[o].name} envelope`, onSelect: () => setSelected(o) }))} />
         </section>
       </div>
     </Glass>
