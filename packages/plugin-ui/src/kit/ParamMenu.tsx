@@ -27,7 +27,10 @@ function Menu({ bridge, param, at, close }: { bridge: ParamBridge; param: string
     ref.current?.querySelector<HTMLElement>("button:not([disabled])")?.focus();
     const outside = (e: PointerEvent) => { if (e.target instanceof doc.defaultView!.Node && !ref.current?.contains(e.target as Node)) close(); };
     doc.addEventListener("pointerdown", outside);
-    return () => { doc.removeEventListener("pointerdown", outside); if (at.opener.isConnected) at.opener.focus(); };
+    return () => { doc.removeEventListener("pointerdown", outside); // Give focus back to the control itself: the right-clicked element can be an unfocusable SVG part, and a desk with no
+      // focus inside it ignores Ctrl+Z.
+      const control = at.opener.closest<HTMLElement>('[role="slider"], [role="radio"], [role="switch"], button, [tabindex]') ?? at.opener.closest<HTMLElement>("[data-param]")?.querySelector<HTMLElement>('[role="slider"], [role="radio"], [role="switch"], button, [tabindex]');
+      if (control?.isConnected) control.focus(); };
   }, [at]);
   const view = at.opener.ownerDocument.defaultView!;
   return <div ref={ref} role="menu" aria-label={`${param} actions`} className="pf pf-menu" style={{ left: Math.max(0, Math.min(at.x, view.innerWidth - 280)), top: Math.max(0, Math.min(at.y, view.innerHeight - 440)) }} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} onKeyDown={(e) => {
