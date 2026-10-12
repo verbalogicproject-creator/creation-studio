@@ -315,6 +315,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     setMacro(channel: string, id: string, value: number) { writeParam(v, nodeSlot(NODE_KEY, `macro:${channel}/${id}`), Math.min(1, Math.max(0, value))); },
     /** A finger holds (true) or releases (false) a control: while held its own value wins over the cables into it (touch takes over). The engine side of the seam; the page calls it on touch start and end. */
     holdControl(id: string, axis: "x" | "y" | undefined, held: boolean) { writeParam(v, nodeSlot(HOLD_KEY, `control:${id}${axis === "y" ? "/y" : ""}`), held ? 1 : 0); },
+    /** A held instrument or insert parameter bypasses its incoming cables through the same live slot path. */
+    holdParam(key: string, param: string, held: boolean) { writeParam(v, nodeSlot(HOLD_KEY, `${key}\0${param}`), held ? 1 : 0); },
     holdMacro(channel: string, id: string, held: boolean) { writeParam(v, nodeSlot(HOLD_KEY, `macro:${channel}/${id}`), held ? 1 : 0); },
     /**
      * READ-BACK for checks: the value the running engine last applied to parameter `param` of unit `key` (a unit key of `keys`: "bass/inst",

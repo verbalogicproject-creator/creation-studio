@@ -12,7 +12,7 @@ vi.mock("../../pages/Synth/audio.ts", async () => {
     syncArm: vi.fn(async () => { useLive.setState({ armed: useLive.getState().wanted }); return true; }),
     wantArm: vi.fn((channel: string) => useLive.setState({ wanted: channel })), releaseArm: vi.fn(() => useLive.setState({ wanted: null, armed: null })),
     pressNote: vi.fn(async () => true), releaseNote: vi.fn(), liveParam: vi.fn(), noteRepeat: vi.fn(), metronomeClick: vi.fn(), silenceMetronome: vi.fn(),
-    setTouched: vi.fn(), appliedValue: vi.fn(async () => undefined), watchSpectrum: vi.fn(),
+    setTouched: vi.fn(), holdParam: vi.fn(), appliedValue: vi.fn(async () => undefined), watchSpectrum: vi.fn(),
     onAudioStop: (fn: () => void) => { clock.stops.add(fn); return () => clock.stops.delete(fn); },
   };
 });

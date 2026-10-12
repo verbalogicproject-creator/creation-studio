@@ -547,6 +547,10 @@ export function ackLost() {
 // ---------- live parameters ----------
 
 /** A live value from a control being dragged: straight to the engine, not to the song. */
+export function holdParam(key: string, param: string, held: boolean) {
+  transport?.holdParam(key, param, held);
+}
+
 export function liveParam(target: ParamTarget, value: number) {
   if (transport === undefined) return;
   const slot = slots.get(targetId(target)) ?? bindOnTouch(target);

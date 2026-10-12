@@ -98,7 +98,7 @@ export type BaySpec = { kind: "param"; facts: ParamFacts } | { kind: "strip"; pa
   /** A control or macro node (nodes.ts) as a target: its own resting value is the base, the cables into it move it, readers see the result. */
   | { kind: "node" };
 
-/** The reserved unit keys of the events that move the nodes from outside: `@node` (value of node `param`), `@hold` (1: a hand holds node `param`, 0: released). */
+/** Reserved live events: `@node` changes a node; `@hold` holds/releases a node key or a parameter target id (`unit\0param`). */
 export const NODE_KEY = "@node";
 export const HOLD_KEY = "@hold";
 /** The target id of a node (unit key `node`, param = the node key). */
@@ -147,7 +147,7 @@ export interface BaySink {
 export type BayOut = { key: string; param: string; value: number; ramp?: number };
 
 type NodeState = { /** The value as of the last block edge (what readers see). NaN before the first evaluation. */ value: number; /** The plan's resting value as of the last plan: a plan with another value is a song edit, which becomes the base. */ planValue: number; /** A hand holds the node: its own value wins over the cables into it. */ held: boolean };
-type TargetState = { node?: NodeState; plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean; /** The target this one carries (`follow`), and the targets that carry this one. */ leader?: TargetState; followers: TargetState[] };
+type TargetState = { held?: boolean; node?: NodeState; plan: BayTargetPlan; spec: ConnSpec; base: number; rows: RowState[]; dirty: boolean; applied: boolean; /** The target this one carries (`follow`), and the targets that carry this one. */ leader?: TargetState; followers: TargetState[] };
 type RowState = { plan: BayRowPlan; target: TargetState; /** A note-clock shape, or the instrument's own note velocity and pitch, into a parameter of that voiced instrument: each voice has its own value. */ perVoice?: boolean; /** The source as the row last saw it (NaN until there is one). */ src: number; /** The value it was last evaluated with. */ last: number; /** The smoothed source. */ smooth: number };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -210,7 +210,7 @@ export class BayRuntime {
       // A node's resting value: a plan with another value than the last plan is a song edit (it becomes the base); a live move (`setNode`) survives other edits.
       const node: NodeState | undefined = t.spec.kind === "node" ? { value: before?.node?.value ?? NaN, planValue: t.initial, held: before?.node?.held ?? false } : undefined;
       const base = before === undefined ? t.initial : node && before.node && before.node.planValue !== t.initial ? t.initial : before.base;
-      this.targets.set(t.id, { plan: t, spec: specOfTarget(t.spec), base, rows: [], dirty: true, applied: before?.applied ?? false, followers: [], ...(node ? { node } : {}) });
+      this.targets.set(t.id, { held: before?.held ?? false, plan: t, spec: specOfTarget(t.spec), base, rows: [], dirty: true, applied: before?.applied ?? false, followers: [], ...(node ? { node } : {}) });
     }
     this.nodeOrder = (plan.nodes ?? []).flatMap((n) => { const t = this.targets.get(nodeTargetId(n.key)); return t?.node ? [t] : []; });
     this.nodeReaders.clear();
@@ -312,6 +312,7 @@ export class BayRuntime {
   }
 
   private valueVoice(t: TargetState, onAbs: number, nowAbs: number, note?: { note: number; vel: number; accent?: boolean }): number | undefined {
+    if (t.held) return t.base + t.plan.offset;
     const inputs: { c: Converter; source: number }[] = [];
     for (const r of t.rows) {
       if (!r.plan.on) continue;
@@ -341,6 +342,7 @@ export class BayRuntime {
   }
 
   private value(t: TargetState): number | undefined {
+    if (t.held) return t.base;
     const inputs: { c: Converter; source: number }[] = [];
     for (const r of t.rows) if (r.plan.on && !Number.isNaN(r.src)) inputs.push({ c: r.plan.c, source: r.src });
     return inputs.length === 0 ? undefined : resolve(t.spec, t.base, inputs);
@@ -475,10 +477,15 @@ export class BayRuntime {
     t.dirty = true;
   }
 
-  /** The seam for "touch takes over": while a hand holds a node, its own value wins over the cables into it; on release the cables take it back at the next block edge. */
+  /** Touch takeover for nodes and parameter target ids: the live base wins while held; release resumes cables at the next block edge. */
   holdNode(key: string, held: boolean) {
     const t = this.targets.get(nodeTargetId(key));
-    if (!t?.node || t.node.held === held) return;
+    if (!t?.node) {
+      const parameter = this.targets.get(key);
+      if (parameter) { parameter.held = held; parameter.dirty = true; }
+      return;
+    }
+    if (t.node.held === held) return;
     t.node.held = held;
     t.dirty = true;
   }

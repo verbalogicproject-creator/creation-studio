@@ -211,3 +211,4 @@
 .pf-cable-count { color: var(--pf-patina); margin-left: 3px; }
 
 .pf-midi-badge { font-size: 10px; color: var(--pf-trace); border: 1px solid var(--pf-tint); border-radius: 3px; padding: 1px 3px; }
+.pf .pf-record-arc { fill: none; stroke: var(--pf-fault); stroke-width: 3; stroke-linecap: round; }

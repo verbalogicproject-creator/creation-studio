@@ -10,6 +10,7 @@ export type ParamValue = {
   base: number;
   /** Viewer-owned MIDI learn badge; absent in hosts without MIDI learn. */
   midiCC?: number;
+  automation?: { armed: boolean; playing: boolean };
   /** The value of an uncommitted drag, while a gesture is open. */
   gesture?: number;
   /** What the engine is applying now (a cable or the host moving it), when it differs from `base`. Never written back as the base. */
