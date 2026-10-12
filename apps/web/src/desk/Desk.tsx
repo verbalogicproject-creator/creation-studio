@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { TransportBar } from "../pages/Synth/parts/TransportBar.tsx";
+import { session, useSession } from "../pages/Synth/session.ts";
+import { COMMANDS, PINNED, WINDOWS } from "./registry.ts";
+import { useWorkspace, workspaceStore } from "./workspace.ts";
+import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
+import { Window } from "./Window.tsx";
+import { Browser } from "./Browser.tsx";
+import { StatusBar } from "./StatusBar.tsx";
+import { ContextMenu } from "./ContextMenu.tsx";
+import { Palette } from "./Palette.tsx";
+import type { Guide } from "./layout.ts";
+import "../pages/Synth/synth.css";
+import "./desk.css";
+
+const windowCommands = COMMANDS.filter((c) => WINDOWS.some((w) => w.status !== "hidden" && w.command === c.id));
+const menus = [...new Set(COMMANDS.map((c) => c.menu))];
+export default function Desk({ onBack }: { onBack(): void }) {
+  const root = useRef<HTMLDivElement>(null);
+  const bench = useRef<HTMLDivElement>(null);
+  const windows = useWorkspace((s) => s.windows);
+  const focused = useWorkspace((s) => s.focused);
+  const size = useWorkspace((s) => s.bench);
+  const width = useWorkspace((s) => s.browserWidth);
+  const cables = useWorkspace((s) => s.cableMode);
+  const snap = useWorkspace((s) => s.snap);
+  const layouts = useWorkspace((s) => s.layouts);
+  const problem = useWorkspace((s) => s.problem);
+  const songId = useSession("songId");
+  const title = useSession("title");
+  const notice = useSession("notice");
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const [palette, setPalette] = useState(false);
+  const [saveLayout, setSaveLayout] = useState(false);
+  const [layoutName, setLayoutName] = useState("");
+  const [menu, setMenu] = useState<string>();
+  const [context, setContext] = useState<{ x: number; y: number }>();
+  const [error, setError] = useState<string>();
+  const focusBench = useCallback(() => { workspaceStore.getState().focus(undefined); bench.current?.focus(); }, []);
+  const closeMenu = useCallback(() => setMenu(undefined), []);
+  const closeContext = useCallback(() => setContext(undefined), []);
+  const openPalette = useCallback(() => { setMenu(undefined); setContext(undefined); setPalette(true); }, []);
+  const openSave = useCallback(() => { setMenu(undefined); setContext(undefined); setSaveLayout(true); }, []);
+  const run = useCallback((id: string) => {
+    setError(undefined);
+    const result = runCommand(id, commandContext(openPalette, openSave));
+    if (result instanceof Promise) result.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, [openPalette, openSave]);
+  useEffect(() => { void session.open().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
+  useEffect(() => { workspaceStore.getState().switchSong(songId); }, [songId]);
+  useEffect(() => {
+    const element = bench.current;
+    if (!element) throw new Error("The desk needs a mounted bench.");
+    const measure = () => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) workspaceStore.getState().setBench({ w: Math.max(280, rect.width), h: Math.max(160, rect.height) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [width]);
+  useEffect(() => {
+    const element = root.current;
+    if (!element) throw new Error("The key map needs a mounted desk root.");
+    const keys = (e: KeyboardEvent) => handleDeskKey(e, element, commandContext(openPalette, openSave));
+    const failed = (e: Event) => { const detail: unknown = (e as CustomEvent<unknown>).detail; setError(detail instanceof Error ? detail.message : String(detail)); };
+    element.addEventListener("keydown", keys); element.addEventListener("desk-command-error", failed);
+    return () => { element.removeEventListener("keydown", keys); element.removeEventListener("desk-command-error", failed); };
+  }, [openPalette, openSave]);
+  return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1}>
+    <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
+      <button type="button" onClick={onBack} data-hint="Back to Creation Studio">Back</button><span className="desk-song-title">{title}</span><TransportBar />
+    </div>
+    <nav className="desk-windowbar" aria-label="Window bar">
+      {menus.map((group) => <div className="desk-menu-anchor" key={group}><button type="button" aria-haspopup="menu" aria-expanded={menu === group} onClick={() => setMenu(menu === group ? undefined : group)}>{group}</button>
+        {menu === group && <ContextMenu label={group} commands={group === "Windows" ? windowCommands : COMMANDS.filter((c) => c.menu === group)} onRun={run} onClose={closeMenu} />}
+      </div>)}
+      {WINDOWS.filter((w) => ["playlist", "roll", "rack", "mixer"].includes(w.type)).map((w) => <button type="button" key={w.type} aria-pressed={windows.some((win) => win.type === w.type && !win.minimised)} data-hint={`Show or minimise ${w.title}`} onClick={() => {
+        const current = windows.find((win) => win.type === w.type && !win.minimised);
+        if (current) workspaceStore.getState().minimise(current.id); else run(w.command);
+      }}>{w.title}</button>)}
+      <span className="desk-bar-spacer" />
+      <button type="button" onClick={() => run("view.cables")} data-hint="Cycle cable visibility: Full, Dim, Focused, Off">Cables: {cables[0].toUpperCase() + cables.slice(1)}</button>
+      <button type="button" aria-pressed={snap} onClick={() => run("view.snap")} data-hint="Snap window edges within 8 px">Snap</button>
+      <button type="button" onClick={() => run("view.tile")}>Tile</button>
+      <div className="desk-menu-anchor"><button type="button" aria-haspopup="menu" aria-expanded={menu === "Layouts"} onClick={() => setMenu(menu === "Layouts" ? undefined : "Layouts")}>Layouts</button>
+        {menu === "Layouts" && <ContextMenu label="Layouts" commands={[...COMMANDS.filter((c) => c.id.startsWith("view.layout.")), ...layouts.map((l) => ({ id: `saved:${l.name}`, label: l.name, menu: "Layouts" }))]} onRun={(id) => { if (id.startsWith("saved:")) workspaceStore.getState().applyLayout(id.slice(6)); else run(id); }} onClose={closeMenu} />}
+      </div>
+      {windows.filter((w) => w.minimised).map((w) => <button type="button" key={w.id} onClick={() => workspaceStore.getState().restore(w.id)} data-hint="Restore the minimised window">{WINDOWS.find((d) => d.type === w.type)?.title ?? w.type}</button>)}
+    </nav>
+    {(error || problem || notice) && <div className="desk-notice" role="alert">{error ?? problem ?? notice}</div>}
+    <main className="desk-workspace"><Browser /><div className="desk-bench-scroll"><div ref={bench} className="desk-bench" tabIndex={0} aria-label="Bench" onPointerDown={(e) => { if (e.target === e.currentTarget) focusBench(); }} onContextMenu={(e) => {
+      if (e.target !== e.currentTarget) return;
+      e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setContext({ x: Math.max(0, Math.min(e.clientX - r.left, size.w - 260)), y: Math.max(0, Math.min(e.clientY - r.top, size.h - 260)) });
+    }}>
+      {windows.map((w) => <Window key={w.id} window={w} bench={size} onGuides={setGuides} onBenchFocus={focusBench} />)}
+      {windows.length === 0 && <p className="desk-bench-empty">Open a window from Windows, or choose a layout.</p>}
+      {guides.map((g) => <div key={g.axis} className={`desk-guide desk-guide-${g.axis}`} style={g.axis === "x" ? { left: g.at } : { top: g.at }} />)}
+      {context && <ContextMenu label="Bench actions" commands={COMMANDS.filter((c) => c.menu === "View")} onRun={run} onClose={closeContext} x={context.x} y={context.y} />}
+      {palette && <Palette onRun={run} onClose={() => { setPalette(false); focusBench(); }} />}
+      {saveLayout && <div className="desk-overlay"><form className="desk-palette" role="dialog" aria-modal="true" aria-label="Save current layout" onSubmit={(e) => {
+        e.preventDefault(); workspaceStore.getState().saveLayout(layoutName); if (!workspaceStore.getState().problem) { setSaveLayout(false); setLayoutName(""); focusBench(); }
+      }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") { setSaveLayout(false); focusBench(); } }}>
+        <label htmlFor="desk-layout-name">Layout name</label><input autoFocus id="desk-layout-name" maxLength={60} required value={layoutName} onChange={(e) => setLayoutName(e.target.value)} />
+        <button type="submit">Save layout</button><button type="button" onClick={() => { setSaveLayout(false); focusBench(); }}>Cancel</button>
+      </form></div>}
+    </div></div></main>
+    <StatusBar root={root} />
+    <span className="desk-sr">{focused ? "Window focused" : "Bench focused"}</span>
+  </div>;
+}

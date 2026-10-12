@@ -9,9 +9,8 @@
 //           leaves one block
 //   Erase   a tap or a swipe removes the blocks the finger crosses, as one change
 // A drag begins only after `slop` pixels, so a tap is never a tiny drag.
-import { LANE_H, beatAtX, blockEnd, deleteBlocks, laneAtY, moveBlocks, paintBlocks, resizeBlocks, snapTo, xOfBeat, type PView, type Placed } from "./playlist.ts";
-import type { Pt } from "./roll.ts";
-import { toggleId } from "./roll.ts";
+import { LANE_H, beatAtX, blockEnd, deleteBlocks, laneAtY, moveBlocks, paintBlocks, resizeBlocks, xOfBeat, type PView, type Placed } from "./playlist.ts";
+import { beyondSlop, boxBounds, SLOP, DOUBLE_TAP_MS, GRIP, GRIP_MIN_WIDTH, snapGrid as snapTo, toggleId, type Pt } from "./grid.ts";
 import type { Song } from "@creation-studio/synth";
 
 export type Tool = "paint" | "select" | "erase";
@@ -43,11 +42,9 @@ export type GestureOutput = {
 
 export type Hit = { id: string; lane: string; part: "body" | "end" };
 
-export const SLOP = 6;
-export const DOUBLE_TAP_MS = 300;
+export { SLOP, DOUBLE_TAP_MS, GRIP, GRIP_MIN_WIDTH } from "./grid.ts";
 /** The width of the end grip, and the narrowest block that has one (a narrower block moves wherever it is grabbed). */
-export const GRIP = 22;
-export const GRIP_MIN_WIDTH = 44;
+
 
 /** The block under a point (the last one drawn wins where blocks overlap), and which part of it. */
 export function hitBlock(c: Pick<GestureContext, "blocks" | "lanes" | "view">, p: Pt): Hit | undefined {
@@ -65,8 +62,8 @@ export function hitBlock(c: Pick<GestureContext, "blocks" | "lanes" | "view">, p
 
 /** The blocks a box over the lanes touches. */
 export function blocksInBox(c: Pick<GestureContext, "blocks" | "lanes" | "view">, a: Pt, b: Pt): string[] {
-  const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
-  const l0 = laneAtY(Math.min(a.y, b.y), c.lanes.length), l1 = laneAtY(Math.max(a.y, b.y), c.lanes.length);
+  const { x0, x1, y0, y1 } = boxBounds(a, b);
+  const l0 = laneAtY(y0, c.lanes.length), l1 = laneAtY(y1, c.lanes.length);
   return c.blocks
     .filter((p) => {
       const i = c.lanes.indexOf(p.lane);
@@ -100,7 +97,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
   let state: State = { kind: "idle" };
   let lastTap: { id: string; at: Pt; t: number } | undefined;
   let lastPlaced: { ids: string[]; t: number } | undefined;
-  const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) > slop;
+  const far = (a: Pt, b: Pt) => beyondSlop(a, b, slop);
 
   const paintFor = (c: GestureContext, s: Extract<State, { kind: "paint" }>, to: number): Placed[] => (c.paint === undefined ? [] : paintBlocks(c.song, s.lane, c.paint, s.from, to, c.step));
   const compute = (c: GestureContext, s: Extract<State, { kind: "moving" | "resizing" }>, p: Pt): Placed[] => {

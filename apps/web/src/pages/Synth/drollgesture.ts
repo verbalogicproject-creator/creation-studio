@@ -6,9 +6,9 @@
 // `slop` pixels, so a tap is never a tiny drag. Every number comes from droll.ts. A second finger (the page's scroll by bar) cancels the gesture.
 import type { Note } from "@creation-studio/synth";
 import { cellState, nextState, setStep, setSteps, type DrumEdit, type DrumRow, type StepState } from "./droll.ts";
-import type { Pt } from "./roll.ts";
+import { beyondSlop, SLOP, type Pt } from "./grid.ts";
 
-export const DROLL_SLOP = 6;
+export const DROLL_SLOP = SLOP;
 
 export type DrollContext = {
   rows: DrumRow[];
@@ -55,7 +55,7 @@ export type DrollGesture = {
 
 export function createDrollGesture(getContext: () => DrollContext, out: DrollOutput, slop = DROLL_SLOP): DrollGesture {
   let state: State = { kind: "idle" };
-  const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) > slop;
+  const far = (a: Pt, b: Pt) => beyondSlop(a, b, slop);
 
   /** The edit that puts `steps` of a row into a state. */
   const edit = (c: DrollContext, rowIx: number, steps: readonly number[], to: StepState): DrumEdit[] => {
