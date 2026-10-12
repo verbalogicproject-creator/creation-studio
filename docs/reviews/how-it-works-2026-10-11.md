@@ -325,9 +325,17 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **INV-047 Playlist extras** | A sections row (add, rename, resize, delete), adaptive snap with a grid name, loop handle keys, pattern search | ✅ |
 | **INV-036 Kick and bass fit** | The kick's tail against the first bass note (30 to 120 Hz overlap, a verdict), measured offline on one rendered bar (`POST /api/songs/:id/fit`) and live from the analysis feed; a lamp on the bass strip | ✅ |
 | **INV-051 Modulation recorder** | Arm a macro or surface control, ride it while playing, the moves thinned in memory, one envelope per control on stop (punch over an existing take); a Rec key on each macro | ✅ |
-| **INV-044 Drive insert** | A Drive effect | Briefed (`docs/workers/briefs/inv044-drive.md`), not merged |
-| **INV-011 Track freeze** | Freeze a track to audio | Briefed (`docs/workers/briefs/inv011-freeze.md`), not merged |
-| **INV-016 Modulators everywhere** | Modulators in insert, bus and master patches, their parameters as cable targets | Briefed (`docs/workers/briefs/inv016-modulators-everywhere.md`), not merged |
+| **INV-044 Drive insert** | A Drive effect (Soft, Tube, Tape, Hard, Fold, Bit), presets | Second pass running (oversampling for the −60 dBc aliasing bar) |
+| **INV-011 Track freeze** | Render a track to an audio asset and play it through the strip; stale by hash; unfreeze one undo step; `Channel.frozen` | ✅ (a frozen four-voice Psy FX: 15.5 to 0.2 % of a PC core) |
+| **INV-016 Modulators everywhere** | Modulators in insert, bus and master patches, their parameters as cable targets; validation in `validate.ts` | ✅ |
+| **INV-015 Bus latency** | Keys from latent channels and buses aligned, stems and freeze aligned, the transport's latency figure | ✅ (LABS §100) |
+| **INV-013 Insert taps** | Up to four on-demand pre and post taps; Pro EQ and Pro Filter draw input and output | ✅ (LABS §98) |
+| **INV-008 Time-stretch** | Audio patterns follow the tempo with the pitch kept (`stretch.mode`, Signalsmith Stretch, MIT) | ✅ (about 2.2 % of a core per stretched block) |
+| **INV-043 Pro Compressor** | `procomp`: lookahead, auto release, keyed sidechain, transfer curve face, six presets | ✅ (1.94 % of a phone core; LABS §97) |
+| **INV-035 Perc** | Hats, shakers, rides, claps, snares, toms; 16 Sounds | ✅ (4.5 % for four voices, above the 2 % target: open; LABS §99) |
+| **Pro EQ listen** | Per-band listen (0.2.0), zero cost when off | ✅ |
+| **Voice feed** | The Wavetable face draws the live post-FM cycle; the Psy FX playhead follows the engine | ✅ (LABS §101) |
+| **SG1b** | 44 findings from LABS §72 to §95; 38 admitted, 6 candidates; evidence counts surface identity only | ✅ |
 
 **DK3 exit gates:**
 - `desk-reach.mjs`: every built window opens with 0 page errors.
@@ -476,7 +484,7 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
   - **WM, one wiring mode** (workspace-spec §3.1), done.
   - **Phase 4 brought forward:** P4.1 MIDI input and learn, P4.2 note recording with the Record key, count-in and metronome, P4.3 note repeat and tap tempo, P4.4 the modulation recorder with touch takeover, P4.6 the Record key: done (P4.5 latency calibration remains).
   - **Engine tracks:** WT0–WT2 and FX0–FX1 done; WT3 and FX3 faces designed for the user's look; RV0 done, RV1 running.
-- **Next:** FX3 (the Psy FX face) and FX4 (its Sounds) are building; then RV2 to RV4 after the user's ear on RV1, the keys gate passing, Phase 3 and the yardstick.
+- **Next:** Drive's second pass; RV2 to RV4 after the user's ear on RV1; Perc and Psy FX CPU; Chrome checks of today's UI; 20 user-written Copilot queries; the yardstick.
 
 ## 7. Contracts settled after Astra's review (DK0)
 
