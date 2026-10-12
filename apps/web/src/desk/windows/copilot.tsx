@@ -5,7 +5,7 @@ import { registerBody } from "../bodies.ts";
 import { useSynth } from "../../pages/Synth/store.ts";
 import { useLocalHealth, type Health } from "../copilot/localModel.ts";
 import { FactChip, openGlassbox, type FindingStatus } from "../copilot/parts.tsx";
-import { applyPreview, askClarifyCandidate, describeProposal, discardPreview, isClarify, isNoop, isProposal, isWithheld, proposeCurrent, setProvider, workspaceCopilotContext, useCopilot, type CopilotOutcome, type Provider } from "../copilot/model.ts";
+import { applyPreview, askClarifyCandidate, describeProposal, discardPreview, isClarify, isNoop, isProposal, isWithheld, priceKey, priceLabel, proposeCurrent, refreshPrice, setProvider, workspaceCopilotContext, useCopilot, type CopilotOutcome, type Provider } from "../copilot/model.ts";
 import "../copilot/copilot.css";
 
 const PARTS = [
@@ -56,6 +56,13 @@ export function CopilotContent({ health, state, song, saved }: { health: Health;
   }, [findingIds]);
   const finding = (id: string) => facts.find((item) => `finding::${item.id}` === id);
   const stale = state.preview && (state.preview.songId !== song.id || state.preview.baseRevision !== song.revision);
+  const priceNow = state.price?.key === priceKey(song.id, song.revision, state.request) ? state.price : undefined;
+  const askLabel = cloud ? `Ask, ${priceLabel(priceNow)}` : "Ask";
+  useEffect(() => {
+    if (!cloud || !state.request.trim() || !saved || state.busy) return;
+    const timer = setTimeout(() => void refreshPrice(workspaceCopilotContext()), 400);
+    return () => clearTimeout(timer);
+  }, [cloud, state.request, song.id, song.revision, saved, state.busy]);
   const askDisabled = state.busy || (!cloud && health.state !== "on") || !saved || !state.request.trim();
   const onProviderKey = (event: KeyboardEvent<HTMLButtonElement>, provider: Provider) => {
     if (!event.key.startsWith("Arrow")) return;
@@ -66,7 +73,7 @@ export function CopilotContent({ health, state, song, saved }: { health: Health;
     <form className="desk-copilot-ask" onSubmit={(event) => { event.preventDefault(); void proposeCurrent(workspaceCopilotContext()); }}>
       <label className="desk-sr" htmlFor="copilot-request">What should change</label>
       <input id="copilot-request" maxLength={1200} autoComplete="off" placeholder="Put a phaser on the acid and sidechain the pad from the kick" value={state.request} disabled={state.busy} onChange={(event) => useCopilot.setState({ request: event.target.value })} />
-      <button className="key" type="submit" disabled={askDisabled}>{state.busy ? "Asking…" : cloud ? "Ask, paid" : "Ask"}</button>
+      <button className="key" type="submit" disabled={askDisabled}>{state.busy ? "Asking…" : askLabel}</button>
     </form>
     <div className="desk-copilot-meta">
       <div className="desk-copilot-provider" role="radiogroup" aria-label="Model">
@@ -96,7 +103,7 @@ function Outcome({ outcome, song, stale, finding, lit, setLit }: { outcome: Copi
   if (isClarify(outcome)) return <Clarify outcome={outcome as ClarifyOutcome} />;
   if (isNoop(outcome)) return <Noop outcome={outcome as NoopOutcome} finding={finding} />;
   if (isWithheld(outcome)) return <Withheld outcome={outcome as WithheldOutcome} song={song} finding={finding} lit={lit} setLit={setLit} />;
-  if ("problem" in outcome) return <div className="desk-copilot-outcome" aria-live="polite"><h2>Could not propose a change</h2><div className="desk-copilot-reason">{outcome.problem}</div><div className="desk-copilot-actions"><button type="button" className="key" onClick={() => void proposeCurrent()}>Ask again</button><button type="button" className="key quiet" onClick={discardPreview}>Discard</button></div></div>;
+  if ("problem" in outcome) return <div className="desk-copilot-outcome" aria-live="polite"><h2>Could not propose a change</h2><div className="desk-copilot-reason">{outcome.problem}</div><div className="desk-copilot-actions"><AskAgain /><button type="button" className="key quiet" onClick={discardPreview}>Discard</button></div></div>;
   return null;
 }
 
@@ -109,12 +116,19 @@ function Proposal({ outcome, song, stale, finding, lit, setLit }: { outcome: Pro
   </div>;
 }
 
+/** Asking again repeats the same wording; on the cloud model its key says the price. */
+function AskAgain() {
+  const cloud = useCopilot((s) => s.provider === "cloud"), price = useCopilot((s) => s.price), request = useCopilot((s) => s.request), song = useSynth((s) => s.song);
+  const now = price?.key === priceKey(song.id, song.revision, request) ? price : undefined;
+  return <button type="button" className="key" onClick={() => void proposeCurrent(workspaceCopilotContext())}>{cloud ? `Ask again, ${priceLabel(now)}` : "Ask again"}</button>;
+}
+
 function Clarify({ outcome }: { outcome: ClarifyOutcome }) {
   return <div className="desk-copilot-outcome" aria-live="polite"><h2>Which one do you mean?</h2><p className="desk-copilot-dim">{outcome.problem}</p><div className="desk-copilot-candidates">
     {outcome.candidates.map((candidate) => <button key={candidate.id} type="button" onClick={() => void askClarifyCandidate(outcome.request, candidate)}>
       <span className={`desk-copilot-candidate-chip ${typeOf(candidate.id)}`}>{clarifiedLabel(candidate)}</span><span>{candidate.name}</span><span className="why">{candidateReason(candidate)}</span>
     </button>)}
-  </div><span className="desk-copilot-dim">Pick one to ask again with it named, or reword the request.</span></div>;
+  </div><span className="desk-copilot-dim">Pick one to ask again with it named (on the cloud model it goes into the request and the Ask key shows the price), or reword the request.</span></div>;
 }
 
 function Noop({ outcome, finding }: { outcome: NoopOutcome; finding(id: string): FindingFact | undefined }) {
@@ -129,7 +143,7 @@ function Withheld({ outcome, song, finding, lit, setLit }: { outcome: WithheldOu
   return <div className="desk-copilot-outcome" aria-live="polite"><h2>Proposal withheld</h2>
     <Steps commands={outcome.proposal.commands} lines={describeProposal(song, outcome.proposal.commands)} cites={outcome.cites} receipt={outcome.receipt} missing={missing} finding={finding} withheld lit={lit} setLit={setLit} />
     <div className="desk-copilot-reason">{outcome.problem}{outcome.findings?.map((id) => <Chip key={id} id={id} name={findingLabel(id, finding(id))} status={finding(id)?.status} lit={lit} setLit={setLit} />)}</div>
-    <div className="desk-copilot-actions"><button type="button" className="key" onClick={() => void proposeCurrent()}>Ask again</button><button type="button" className="key quiet" onClick={discardPreview}>Discard</button><span className="desk-copilot-dim">Nothing was applied.</span></div>
+    <div className="desk-copilot-actions"><AskAgain /><button type="button" className="key quiet" onClick={discardPreview}>Discard</button><span className="desk-copilot-dim">Nothing was applied.</span></div>
   </div>;
 }
 

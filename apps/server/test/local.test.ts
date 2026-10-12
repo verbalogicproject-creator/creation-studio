@@ -2,18 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const local = vi.hoisted(() => ({ health: vi.fn(), chat: vi.fn(), cloud: vi.fn() }));
 vi.mock("@creation-studio/core", async (actual) => ({ ...await actual<typeof import("@creation-studio/core")>(), localHealth: local.health, localChat: local.chat, cloudChat: local.cloud }));
 const { app } = await import("../src/app.ts");
+const { budget } = await import("@creation-studio/core");
 const { createSong, getSong, applyToSong } = await import("@creation-studio/synth/node");
 const DEVICE = { incoming: { socket: { remoteAddress: "127.0.0.1" } } };
 const call = (path: string, body?: unknown, origin?: string) => app.request(path, { method: body === undefined ? "GET" : "POST", headers: { host: "127.0.0.1:5174", ...(origin ? { origin } : {}), "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, DEVICE);
 beforeEach(() => {
-  vi.clearAllMocks(); local.health.mockResolvedValue({ state: "off", reason: "Model is down", start: "serve-qwen.sh iq4" });
+  budget.dailyUsd = 5; vi.clearAllMocks(); local.health.mockResolvedValue({ state: "off", reason: "Model is down", start: "serve-qwen.sh iq4" });
   local.chat.mockResolvedValue({ content: JSON.stringify({ commands: [{ op: "add_bus", bus: { id: "space-new", name: "Space", kind: "return" } }], explanation: "Add Space." }) });
 });
 describe("local and Copilot routes behind the real app guards", () => {
   it("routes provider cloud to Claude, keeps local the default, and refuses an unknown provider", async () => {
     const song = createSong("Provider", { template: "psy" });
     local.cloud.mockResolvedValue({ content: JSON.stringify({ commands: [{ op: "add_bus", bus: { id: "space-new", name: "Space", kind: "return" } }], explanation: "Add Space." }) });
-    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision, provider: "cloud" })).status).toBe(200);
+    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision, provider: "cloud" })).status).toBe(422); // no confirmed price: nothing is asked
+    expect(local.cloud).not.toHaveBeenCalled();
+    const priced = await (await call(`/api/songs/${song.id}/copilot/estimate`, { request: "Add a Space return", baseRevision: song.revision })).json() as { spends: boolean; usd: number };
+    expect(priced.spends).toBe(true); expect(priced.usd).toBeGreaterThan(0); expect(local.cloud).not.toHaveBeenCalled();
+    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision, provider: "cloud", confirmUsd: priced.usd / 2 })).status).toBe(409); // a price below the real one
+    expect(local.cloud).not.toHaveBeenCalled();
+    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision, provider: "cloud", confirmUsd: priced.usd })).status).toBe(200);
     expect(local.cloud).toHaveBeenCalledTimes(1); expect(local.chat).not.toHaveBeenCalled();
     expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision })).status).toBe(200);
     expect(local.chat).toHaveBeenCalledTimes(1); expect(local.cloud).toHaveBeenCalledTimes(1);

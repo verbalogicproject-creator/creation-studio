@@ -125,4 +125,18 @@ describe("desk Copilot", () => {
     expect(useCopilot.getState().outcome?.songId).toBe(current.id);
     expect(director.getState().journeys.at(-1)?.stages.map((stage) => stage.name)).toEqual(["retrieve", "gate", "model", "cite", "validate"]);
   });
+
+  it("a cloud ask shows its price first and sends only the price the user saw", async () => {
+    const current = psyTemplate(); synthStore.getState().loadSong(current, { sync: "server" });
+    const response = { ...success, songId: current.id, baseRevision: current.revision };
+    const fetch = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/estimate") ? { spends: true, usd: 0.0123 } : response))); vi.stubGlobal("fetch", fetch);
+    useCopilot.setState({ provider: "cloud", price: undefined });
+    expect(renderToStaticMarkup(<CopilotContent health={{ state: "on", start: START_LOCAL }} state={useCopilot.getState()} song={current} saved />)).toContain("Ask, pricing");
+    await proposeCurrent(); // no price seen yet: it fetches the estimate and asks nothing
+    expect(fetch).toHaveBeenCalledTimes(1); expect(String(fetch.mock.calls[0]![0])).toMatch(/\/copilot\/estimate$/);
+    expect(useCopilot.getState().outcome).toBeUndefined();
+    expect(renderToStaticMarkup(<CopilotContent health={{ state: "on", start: START_LOCAL }} state={useCopilot.getState()} song={current} saved />)).toContain("Ask, about $0.012");
+    await proposeCurrent();
+    expect(JSON.parse((fetch.mock.calls[1]![1] as { body: string }).body)).toMatchObject({ provider: "cloud", confirmUsd: 0.0123 });
+  });
 });
