@@ -135,6 +135,7 @@ function install() {
   if (installed) return;
   installed = true;
   useAudio.subscribe((s, prev) => { if (prev.playing && !s.playing) finishModRec(); });
+  synthStore.subscribe((s, prev) => { if (s.song.id !== prev.song.id) resetModRec(); });
 }
 
 /** For tests: forget every arm and take. */
