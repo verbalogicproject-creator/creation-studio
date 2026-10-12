@@ -1,9 +1,27 @@
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { Command } from "commander";
 import { afterEach, expect, it, vi } from "vitest";
-import { registerSurfaceTools } from "../src/surface-tools.ts";
+import { registerSurfaceTools, relocateFindings } from "../src/surface-tools.ts";
 import { surfaceGraphPath } from "@creation-studio/synth/surface";
 const originalExit = process.exitCode;
+it("relocates exact single/multiline quotes, preserving current and ambiguous evidence", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "surface-relocate-"));
+  try {
+    fs.writeFileSync(path.join(root, "source.ts"), "new line\nunique\nfirst\nsecond\nrepeat\nrepeat\n");
+    const finding = (id: string, quote: string, lines: number[]) => ({ id, admission: "admitted", evidence: { source: "source.ts#section", quote, lines } });
+    const input = [finding("moved", "unique", [1, 1]), finding("multi", "first\nsecond", [1, 2]), finding("current", "unique", [2, 2]), finding("absent", "absent", [1, 1]), finding("ambiguous", "repeat", [1, 1])];
+    fs.writeFileSync(path.join(root, "findings.json"), JSON.stringify(input));
+    const result = relocateFindings(root, "findings.json");
+    expect(result).toMatchObject({ ok: false, relocated: [{ id: "moved", to: [2, 2] }, { id: "multi", to: [3, 4] }], problems: [{ id: "absent", matches: 0 }, { id: "ambiguous", matches: 2 }] });
+    const output = JSON.parse(fs.readFileSync(path.join(root, "findings.json"), "utf8"));
+    expect(output.slice(2)).toEqual(input.slice(2));
+    expect(output.every((f: { admission: string }) => f.admission === "admitted")).toBe(true);
+    expect(relocateFindings(root, "findings.json").relocated).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(path.join(root, "findings.json"), "utf8"))).toEqual(output);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
 afterEach(() => { process.exitCode = originalExit; });
 function cli() {
   const program = new Command(), out = vi.fn(); registerSurfaceTools(program, out);

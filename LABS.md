@@ -1067,3 +1067,31 @@ Agent window opening now requires an explicit audited allowlist. The Designer is
 Named track level/volume/fader/pan/mute/solo words deliberately prefer mixer controls. Equal best scores remain an ambiguity with candidate identities, and word actions refuse to mutate until a single best identity exists. Explicit module names and exact ids still reach internal synth parameters.
 
 LABS graph nodes retain section/title, inclusive lines and the exact section hash, without prose. Excerpts are read afresh and hash-checked before use; packing verifies a finding's quoted range and its enclosing source. Changes or missing evidence raise `stale_evidence`. Runtime graph declaration checks all node/edge field shapes before canonicalisation, including string tags and plain-object extras. Director history caps require positive safe integers and timers are scheduled only for retained, open journeys. Validation and remaining limits are recorded in the worker report; no audible behavior changed.
+
+## 81. SG3: derived citations withhold ungrounded edits (2026-10-12, worker branch)
+
+Copilot citations come from parsed commands, never from model text. Each command
+gets sorted, deduplicated graph identities for its operation, modules, parameter
+names, role-resolved ports and song owners/nodes. Sequential snapshots retain
+new buses/nodes and removed nodes within an envelope. The host validates first,
+then checks those identities against admitted overlay facts and the packing
+receipt. Invented identities receive at most one repair naming the missing
+facts in plain words; a remaining failure carries the rejected preview. Known
+but unpacked static contracts are withheld immediately. Only song-derived
+track and node identities are exempt from packing; static parameter and port
+contracts are not exempt.
+
+The answer envelope also accepts `noop` with a fixed reason code. Host rule
+refusals carry stable finding ids, including the LABS §71 backwards-sidechain
+finding. The supplied JSON grammar keeps its existing top-level union for both
+providers. `studio surface relocate` moves finding evidence only when its exact
+quote occurs uniquely; missing/ambiguous quotes are reported without guesses.
+
+Operation packing needed one additional declared join: a module's category
+can supply the admitted `accepts` operations (Pro Filter -> effect -> add_insert).
+Static acceptance tests now call the actual validator directly: being legal is
+separate from having enough packed evidence to offer a preview. Strip cable
+parameter contracts currently have no graph nodes; those edits fail closed.
+Saved presets also fail closed when their identities are not packed. This lane
+cannot change the packer. These are coverage limits, not verified model-quality
+claims. Validation uses injected chat only; no live model, browser or audio run.
