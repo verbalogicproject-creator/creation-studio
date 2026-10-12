@@ -14,9 +14,18 @@ describe("the Pro Filter face", () => {
     const html = renderToStaticMarkup(<ProFilterFace bridge={mockBridge(spec).bridge} />);
     expect(html).toContain("Cutoff 1 kHz");
     for (const p of ["cutoff", "reso", "drive", "spread", "mix", "level"]) expect(html).toContain(`data-param="${p}"`);
-    for (const missing of ["Keep lows", "Vowel", "Morph"]) expect(html).not.toContain(missing);
+    for (const missing of ["Keep lows", "Morph"]) expect(html).not.toContain(missing);
     expect(html).not.toContain("<select");
     expect(html).not.toContain("·");
+  });
+  it("offers the appended types, M/S and every formant control", () => {
+    const m = mockBridge(spec);
+    m.moveApplied("type", 6);
+    void m.bridge.set("type", 6);
+    const html = renderToStaticMarkup(<ProFilterFace bridge={m.bridge} />);
+    for (const name of ["Comb", "Formant", "Phaser", "6 dB", "Mid", "Side", "Vowel A", "Vowel B", "Morph A to B"]) expect(html).toContain(name);
+    for (const param of ["vowel", "vowel_a", "vowel_b", "morph", "stereo_mode"]) expect(html).toContain(`data-port="mock/profilter#${param}"`);
+    expect(html).not.toContain("<select");
   });
   it("shows the set and the applied cutoff when a cable moves it", () => {
     const m = mockBridge(spec);

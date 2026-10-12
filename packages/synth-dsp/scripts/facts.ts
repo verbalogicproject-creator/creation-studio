@@ -49,8 +49,8 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
   },
   profilter: {
     _expf: "init: 10 ms coefficient and parameter glide poles",
-    _powf: "control rate: drive/level dB gains and stereo cutoff ratio; sample squares use sq",
-    _tanf: "control rate: stereo TPT frequency warp before coefficient smoothing",
+    _powf: "control rate: drive/level/formant dB gains and stereo cutoff ratio; sample squares use sq",
+    _tanf: "control rate: stereo and formant TPT frequency warps before coefficient smoothing",
   },
   blend: { _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block. The equal-power curve is a polynomial, not cos" },
   crossover: {

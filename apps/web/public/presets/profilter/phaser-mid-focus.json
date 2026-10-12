@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "phaser-mid-focus",
+  "name": "Phaser mid focus",
+  "module": {
+    "id": "profilter",
+    "version": "0.2.0"
+  },
+  "params": {
+    "type": 7,
+    "cutoff": 1800,
+    "reso": 0.35,
+    "stereo_mode": 1,
+    "mix": 0.7,
+    "level": -1
+  },
+  "tags": [
+    "pad",
+    "character",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Phase the centre while preserving the side detail.",
+  "created": "2026-10-11"
+}

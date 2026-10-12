@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "formant-side-whisper",
+  "name": "Formant side whisper",
+  "module": {
+    "id": "profilter",
+    "version": "0.2.0"
+  },
+  "params": {
+    "type": 6,
+    "cutoff": 1300,
+    "reso": 0.45,
+    "stereo_mode": 2,
+    "vowel": 4,
+    "vowel_a": 5,
+    "vowel_b": 1,
+    "morph": 0.6,
+    "mix": 0.85,
+    "level": 0
+  },
+  "tags": [
+    "vocal",
+    "wide",
+    "pad"
+  ],
+  "origin": "factory",
+  "description": "Colour the sides with U toward E while the centre passes cleanly.",
+  "created": "2026-10-11"
+}

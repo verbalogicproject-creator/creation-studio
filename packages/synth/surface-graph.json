@@ -3971,6 +3971,15 @@
       "extra": {},
       "origin": "declared",
       "src": "module::profilter",
+      "tgt": "param::profilter#comb_polarity",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::profilter",
       "tgt": "param::profilter#cutoff",
       "type": "has_param"
     },
@@ -4007,6 +4016,15 @@
       "extra": {},
       "origin": "declared",
       "src": "module::profilter",
+      "tgt": "param::profilter#morph",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::profilter",
       "tgt": "param::profilter#reso",
       "type": "has_param"
     },
@@ -4034,7 +4052,43 @@
       "extra": {},
       "origin": "declared",
       "src": "module::profilter",
+      "tgt": "param::profilter#stereo_mode",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::profilter",
       "tgt": "param::profilter#type",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::profilter",
+      "tgt": "param::profilter#vowel",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::profilter",
+      "tgt": "param::profilter#vowel_a",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::profilter",
+      "tgt": "param::profilter#vowel_b",
       "type": "has_param"
     },
     {
@@ -14662,6 +14716,60 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "preset::profilter/comb-crystal",
+      "tgt": "module::profilter",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::profilter/comb-hollow",
+      "tgt": "module::profilter",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::profilter/formant-side-whisper",
+      "tgt": "module::profilter",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::profilter/formant-talk",
+      "tgt": "module::profilter",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::profilter/phaser-liquid",
+      "tgt": "module::profilter",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::profilter/phaser-mid-focus",
+      "tgt": "module::profilter",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "preset::profilter/slow-sweep",
       "tgt": "module::profilter",
       "type": "preset_for"
@@ -20871,11 +20979,11 @@
       "id": "labs::89",
       "lines": [
         1172,
-        1179
+        1180
       ],
       "name": "LABS §89: FX3: the sweep glass must draw the DSP's curve (2026-10-12, worker branch)",
       "qualname": "89",
-      "source_hash": "sha256:d1be1085b4f8d352c3058e81d1fa91ba8b671b99e10f4e805306ab858d3d6d48",
+      "source_hash": "sha256:46584185cda2f15b0fdab35ae8207921760920d6d7d3101e68635c76cc1921c7",
       "summary": "FX3: the sweep glass must draw the DSP's curve (2026-10-12, worker branch)",
       "tags": [
         "labs"
@@ -20898,6 +21006,27 @@
       "qualname": "9",
       "source_hash": "sha256:665327a8f3efc73067153835eb79700fdcbd71f7057970e89a0e8b6450e70dd7",
       "summary": "Cross-modal embeddings connect pictures and music",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 90,
+        "title": "P3.4 Pro Filter B+: shared vowel data and bounded new-mode costs (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::90",
+      "lines": [
+        1181,
+        1192
+      ],
+      "name": "LABS §90: P3.4 Pro Filter B+: shared vowel data and bounded new-mode costs (2026-10-12, worker branch)",
+      "qualname": "90",
+      "source_hash": "sha256:2f74ae67c464580405836200b732d75ebbdf665fe307bdc4d945c4c4de3d379f",
+      "summary": "P3.4 Pro Filter B+: shared vowel data and bounded new-mode costs (2026-10-12, worker branch)",
       "tags": [
         "labs"
       ],
@@ -21434,23 +21563,23 @@
         "category": "effect",
         "id": "profilter",
         "latencySamples": 0,
-        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "licence": "LicenseRef-STK-4.3",
         "name": "Pro Filter",
         "runtime": "faust",
         "sagId": "b:modules:profilter",
         "sagSourceHash": "sha256:f82d5f39e5ecdbedb1edacb4f1bbac46cda78943ebf87df80f7501480c8ba6e7",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "voices": 0
       },
       "file_path": "apps/web/public/wam/profilter/descriptor.json",
       "id": "module::profilter",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "Pro Filter",
       "qualname": "profilter",
-      "source_hash": "sha256:de5a1aacc67cc353ac5ff305589508b397797819f638e6ca9a3d021a0b8b70c1",
+      "source_hash": "sha256:30c9720ed213e2bbf082094a86146ba438a3b1ce2352106ec8cd9109b0f278d3",
       "summary": "Pro Filter: effect.",
       "tags": [
         "effect"
@@ -21504,7 +21633,7 @@
       "id": "module::psyfx",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "Psy FX",
       "qualname": "psyfx",
@@ -21762,7 +21891,7 @@
       "id": "module::vowel",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "Vowel",
       "qualname": "vowel",
@@ -37385,7 +37514,7 @@
       "id": "param::profilter#character",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "character",
       "qualname": "profilter#character",
@@ -37397,6 +37526,44 @@
         "Pro Filter",
         "cablable",
         "character",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 1,
+        "min": 0,
+        "module": "profilter",
+        "name": "comb_polarity",
+        "plate": "Tone",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/profilter/descriptor.json",
+      "id": "param::profilter#comb_polarity",
+      "lines": [
+        1,
+        465
+      ],
+      "name": "comb_polarity",
+      "qualname": "profilter#comb_polarity",
+      "source_hash": "sha256:50dfcd610e82351711e803a9dc04c6a80d42123ad098ec0f8d9a095b33334de7",
+      "summary": "Pro Filter comb_polarity: 0..1.",
+      "tags": [
+        "cablable",
         "editable",
         "effect"
       ],
@@ -37430,7 +37597,7 @@
       "id": "param::profilter#cutoff",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "cutoff",
       "qualname": "profilter#cutoff",
@@ -37475,7 +37642,7 @@
       "id": "param::profilter#drive",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "drive",
       "qualname": "profilter#drive",
@@ -37520,7 +37687,7 @@
       "id": "param::profilter#level",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "level",
       "qualname": "profilter#level",
@@ -37564,7 +37731,7 @@
       "id": "param::profilter#mix",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "mix",
       "qualname": "profilter#mix",
@@ -37578,6 +37745,44 @@
         "editable",
         "effect",
         "mix"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 1,
+        "min": 0,
+        "module": "profilter",
+        "name": "morph",
+        "plate": "Formant",
+        "step": 0.001
+      },
+      "file_path": "apps/web/public/wam/profilter/descriptor.json",
+      "id": "param::profilter#morph",
+      "lines": [
+        1,
+        465
+      ],
+      "name": "morph",
+      "qualname": "profilter#morph",
+      "source_hash": "sha256:cddcdba360dfb9e0098ca15b6e8cf94b1aa2cc9b7523702b8a46a93d03bedbd1",
+      "summary": "Pro Filter morph: 0..1.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
       ],
       "type": "param"
     },
@@ -37608,7 +37813,7 @@
       "id": "param::profilter#reso",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "reso",
       "qualname": "profilter#reso",
@@ -37639,7 +37844,7 @@
         "control": "continuous",
         "curve": "lin",
         "default": 1,
-        "max": 1,
+        "max": 2,
         "min": 0,
         "module": "profilter",
         "name": "slope",
@@ -37652,12 +37857,12 @@
       "id": "param::profilter#slope",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "slope",
       "qualname": "profilter#slope",
-      "source_hash": "sha256:a2b8403fd2d358fd3f437c56701b8b6f0a1147a4fd4616be98b8ab32fc9ea63e",
-      "summary": "Pro Filter slope: 0..1.",
+      "source_hash": "sha256:3cfae89d67b51b7ea66b2f02099d139c76e9087dabce34a9c13fbcc705a024ff",
+      "summary": "Pro Filter slope: 0..2.",
       "tags": [
         "Filter",
         "Pro Filter",
@@ -37696,7 +37901,7 @@
       "id": "param::profilter#spread",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "spread",
       "qualname": "profilter#spread",
@@ -37727,7 +37932,45 @@
         "control": "continuous",
         "curve": "lin",
         "default": 0,
-        "max": 4,
+        "max": 2,
+        "min": 0,
+        "module": "profilter",
+        "name": "stereo_mode",
+        "plate": "Tone",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/profilter/descriptor.json",
+      "id": "param::profilter#stereo_mode",
+      "lines": [
+        1,
+        465
+      ],
+      "name": "stereo_mode",
+      "qualname": "profilter#stereo_mode",
+      "source_hash": "sha256:096f693eb1f0eca2ae6d5f4dc76b28aeae5cb0a54b7f746edc5d73b5a709ece3",
+      "summary": "Pro Filter stereo_mode: 0..2.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 7,
         "min": 0,
         "module": "profilter",
         "name": "type",
@@ -37740,12 +37983,12 @@
       "id": "param::profilter#type",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "type",
       "qualname": "profilter#type",
-      "source_hash": "sha256:4544a6c51b9599bdc64a540aa35730a08de761d8bfdd6bff14ba7c7808166af6",
-      "summary": "Pro Filter type: 0..4.",
+      "source_hash": "sha256:dab72368c7d5a7df2a484da0fd2c119cbc900e7d0d1bae450513ca3d139f3668",
+      "summary": "Pro Filter type: 0..7.",
       "tags": [
         "Filter",
         "Pro Filter",
@@ -37754,6 +37997,120 @@
         "editable",
         "effect",
         "type"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 4,
+        "min": 0,
+        "module": "profilter",
+        "name": "vowel",
+        "plate": "Formant",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/profilter/descriptor.json",
+      "id": "param::profilter#vowel",
+      "lines": [
+        1,
+        465
+      ],
+      "name": "vowel",
+      "qualname": "profilter#vowel",
+      "source_hash": "sha256:b5c879f16be0d5e0553a3adbea9d36785aa4dac55bf5ecf51ba1e6ad666acbd4",
+      "summary": "Pro Filter vowel: 0..4.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 5,
+        "max": 5,
+        "min": 0,
+        "module": "profilter",
+        "name": "vowel_a",
+        "plate": "Formant",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/profilter/descriptor.json",
+      "id": "param::profilter#vowel_a",
+      "lines": [
+        1,
+        465
+      ],
+      "name": "vowel_a",
+      "qualname": "profilter#vowel_a",
+      "source_hash": "sha256:0345dfb3a3f717209a4f2326f9873323a821de41865dd722d2a35d1d79a139c8",
+      "summary": "Pro Filter vowel_a: 0..5.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 2,
+        "max": 4,
+        "min": 0,
+        "module": "profilter",
+        "name": "vowel_b",
+        "plate": "Formant",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/profilter/descriptor.json",
+      "id": "param::profilter#vowel_b",
+      "lines": [
+        1,
+        465
+      ],
+      "name": "vowel_b",
+      "qualname": "profilter#vowel_b",
+      "source_hash": "sha256:ce073245eb0f6d217de72a05781f97ae62a49f2b02fc64f98e037c94c6f47c1e",
+      "summary": "Pro Filter vowel_b: 0..4.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
       ],
       "type": "param"
     },
@@ -38892,7 +39249,7 @@
       "id": "param::psyfx#amp_bend",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "amp_bend",
       "qualname": "psyfx#amp_bend",
@@ -38935,7 +39292,7 @@
       "id": "param::psyfx#amp_end",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "amp_end",
       "qualname": "psyfx#amp_end",
@@ -38978,7 +39335,7 @@
       "id": "param::psyfx#amp_start",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "amp_start",
       "qualname": "psyfx#amp_start",
@@ -39022,7 +39379,7 @@
       "id": "param::psyfx#bpm",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "bpm",
       "qualname": "psyfx#bpm",
@@ -39061,7 +39418,7 @@
       "id": "param::psyfx#chorus",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "chorus",
       "qualname": "psyfx#chorus",
@@ -39105,7 +39462,7 @@
       "id": "param::psyfx#comb_hz",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "comb_hz",
       "qualname": "psyfx#comb_hz",
@@ -39148,7 +39505,7 @@
       "id": "param::psyfx#comb_vox",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "comb_vox",
       "qualname": "psyfx#comb_vox",
@@ -39191,7 +39548,7 @@
       "id": "param::psyfx#crackle",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "crackle",
       "qualname": "psyfx#crackle",
@@ -39234,7 +39591,7 @@
       "id": "param::psyfx#cutoff_bend",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "cutoff_bend",
       "qualname": "psyfx#cutoff_bend",
@@ -39278,7 +39635,7 @@
       "id": "param::psyfx#cutoff_end",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "cutoff_end",
       "qualname": "psyfx#cutoff_end",
@@ -39322,7 +39679,7 @@
       "id": "param::psyfx#cutoff_start",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "cutoff_start",
       "qualname": "psyfx#cutoff_start",
@@ -39366,7 +39723,7 @@
       "id": "param::psyfx#drive",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "drive",
       "qualname": "psyfx#drive",
@@ -39409,7 +39766,7 @@
       "id": "param::psyfx#feedback",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "feedback",
       "qualname": "psyfx#feedback",
@@ -39452,7 +39809,7 @@
       "id": "param::psyfx#filter_mode",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "filter_mode",
       "qualname": "psyfx#filter_mode",
@@ -39495,7 +39852,7 @@
       "id": "param::psyfx#flanger",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "flanger",
       "qualname": "psyfx#flanger",
@@ -39538,7 +39895,7 @@
       "id": "param::psyfx#freq",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "freq",
       "qualname": "psyfx#freq",
@@ -39577,7 +39934,7 @@
       "id": "param::psyfx#fx_depth_bend",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "fx_depth_bend",
       "qualname": "psyfx#fx_depth_bend",
@@ -39620,7 +39977,7 @@
       "id": "param::psyfx#fx_depth_end",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "fx_depth_end",
       "qualname": "psyfx#fx_depth_end",
@@ -39663,7 +40020,7 @@
       "id": "param::psyfx#fx_depth_start",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "fx_depth_start",
       "qualname": "psyfx#fx_depth_start",
@@ -39707,7 +40064,7 @@
       "id": "param::psyfx#fx_rate",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "fx_rate",
       "qualname": "psyfx#fx_rate",
@@ -39750,7 +40107,7 @@
       "id": "param::psyfx#fx_sync",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "fx_sync",
       "qualname": "psyfx#fx_sync",
@@ -39793,7 +40150,7 @@
       "id": "param::psyfx#gain",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "gain",
       "qualname": "psyfx#gain",
@@ -39832,7 +40189,7 @@
       "id": "param::psyfx#gate",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "gate",
       "qualname": "psyfx#gate",
@@ -39871,7 +40228,7 @@
       "id": "param::psyfx#keytrack",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "keytrack",
       "qualname": "psyfx#keytrack",
@@ -39915,7 +40272,7 @@
       "id": "param::psyfx#length",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "length",
       "qualname": "psyfx#length",
@@ -39959,7 +40316,7 @@
       "id": "param::psyfx#level",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "level",
       "qualname": "psyfx#level",
@@ -40003,7 +40360,7 @@
       "id": "param::psyfx#lfo1_rate",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "lfo1_rate",
       "qualname": "psyfx#lfo1_rate",
@@ -40046,7 +40403,7 @@
       "id": "param::psyfx#lfo1_shape",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "lfo1_shape",
       "qualname": "psyfx#lfo1_shape",
@@ -40089,7 +40446,7 @@
       "id": "param::psyfx#lfo1_sync",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "lfo1_sync",
       "qualname": "psyfx#lfo1_sync",
@@ -40133,7 +40490,7 @@
       "id": "param::psyfx#lfo2_rate",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "lfo2_rate",
       "qualname": "psyfx#lfo2_rate",
@@ -40176,7 +40533,7 @@
       "id": "param::psyfx#lfo2_shape",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "lfo2_shape",
       "qualname": "psyfx#lfo2_shape",
@@ -40219,7 +40576,7 @@
       "id": "param::psyfx#lfo2_sync",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "lfo2_sync",
       "qualname": "psyfx#lfo2_sync",
@@ -40262,7 +40619,7 @@
       "id": "param::psyfx#mod1_amount",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod1_amount",
       "qualname": "psyfx#mod1_amount",
@@ -40305,7 +40662,7 @@
       "id": "param::psyfx#mod1_dest",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod1_dest",
       "qualname": "psyfx#mod1_dest",
@@ -40348,7 +40705,7 @@
       "id": "param::psyfx#mod1_source",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod1_source",
       "qualname": "psyfx#mod1_source",
@@ -40391,7 +40748,7 @@
       "id": "param::psyfx#mod2_amount",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod2_amount",
       "qualname": "psyfx#mod2_amount",
@@ -40434,7 +40791,7 @@
       "id": "param::psyfx#mod2_dest",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod2_dest",
       "qualname": "psyfx#mod2_dest",
@@ -40477,7 +40834,7 @@
       "id": "param::psyfx#mod2_source",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod2_source",
       "qualname": "psyfx#mod2_source",
@@ -40520,7 +40877,7 @@
       "id": "param::psyfx#mod3_amount",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod3_amount",
       "qualname": "psyfx#mod3_amount",
@@ -40563,7 +40920,7 @@
       "id": "param::psyfx#mod3_dest",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod3_dest",
       "qualname": "psyfx#mod3_dest",
@@ -40606,7 +40963,7 @@
       "id": "param::psyfx#mod3_source",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod3_source",
       "qualname": "psyfx#mod3_source",
@@ -40649,7 +41006,7 @@
       "id": "param::psyfx#mod4_amount",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod4_amount",
       "qualname": "psyfx#mod4_amount",
@@ -40692,7 +41049,7 @@
       "id": "param::psyfx#mod4_dest",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod4_dest",
       "qualname": "psyfx#mod4_dest",
@@ -40735,7 +41092,7 @@
       "id": "param::psyfx#mod4_source",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mod4_source",
       "qualname": "psyfx#mod4_source",
@@ -40778,7 +41135,7 @@
       "id": "param::psyfx#mode",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "mode",
       "qualname": "psyfx#mode",
@@ -40822,7 +41179,7 @@
       "id": "param::psyfx#noise_density",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "noise_density",
       "qualname": "psyfx#noise_density",
@@ -40865,7 +41222,7 @@
       "id": "param::psyfx#pan_bend",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "pan_bend",
       "qualname": "psyfx#pan_bend",
@@ -40908,7 +41265,7 @@
       "id": "param::psyfx#pan_end",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "pan_end",
       "qualname": "psyfx#pan_end",
@@ -40951,7 +41308,7 @@
       "id": "param::psyfx#pan_start",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "pan_start",
       "qualname": "psyfx#pan_start",
@@ -40994,7 +41351,7 @@
       "id": "param::psyfx#phaser",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "phaser",
       "qualname": "psyfx#phaser",
@@ -41037,7 +41394,7 @@
       "id": "param::psyfx#pink",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "pink",
       "qualname": "psyfx#pink",
@@ -41080,7 +41437,7 @@
       "id": "param::psyfx#pitch_bend",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "pitch_bend",
       "qualname": "psyfx#pitch_bend",
@@ -41124,7 +41481,7 @@
       "id": "param::psyfx#pitch_end",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "pitch_end",
       "qualname": "psyfx#pitch_end",
@@ -41168,7 +41525,7 @@
       "id": "param::psyfx#pitch_start",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "pitch_start",
       "qualname": "psyfx#pitch_start",
@@ -41212,7 +41569,7 @@
       "id": "param::psyfx#release",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "release",
       "qualname": "psyfx#release",
@@ -41255,7 +41612,7 @@
       "id": "param::psyfx#reso",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "reso",
       "qualname": "psyfx#reso",
@@ -41298,7 +41655,7 @@
       "id": "param::psyfx#ring",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "ring",
       "qualname": "psyfx#ring",
@@ -41342,7 +41699,7 @@
       "id": "param::psyfx#ring_hz",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "ring_hz",
       "qualname": "psyfx#ring_hz",
@@ -41385,7 +41742,7 @@
       "id": "param::psyfx#ring_mode",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "ring_mode",
       "qualname": "psyfx#ring_mode",
@@ -41428,7 +41785,7 @@
       "id": "param::psyfx#ring_ratio",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "ring_ratio",
       "qualname": "psyfx#ring_ratio",
@@ -41471,7 +41828,7 @@
       "id": "param::psyfx#seq_on",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_on",
       "qualname": "psyfx#seq_on",
@@ -41514,7 +41871,7 @@
       "id": "param::psyfx#seq_rate",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_rate",
       "qualname": "psyfx#seq_rate",
@@ -41557,7 +41914,7 @@
       "id": "param::psyfx#seq_steps",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_steps",
       "qualname": "psyfx#seq_steps",
@@ -41600,7 +41957,7 @@
       "id": "param::psyfx#seq_swing",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_swing",
       "qualname": "psyfx#seq_swing",
@@ -41643,7 +42000,7 @@
       "id": "param::psyfx#seq_value_filter",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_value_filter",
       "qualname": "psyfx#seq_value_filter",
@@ -41683,7 +42040,7 @@
       "id": "param::psyfx#seq_value_fx",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_value_fx",
       "qualname": "psyfx#seq_value_fx",
@@ -41723,7 +42080,7 @@
       "id": "param::psyfx#seq_value_gate",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_value_gate",
       "qualname": "psyfx#seq_value_gate",
@@ -41764,7 +42121,7 @@
       "id": "param::psyfx#seq_value_pitch",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "seq_value_pitch",
       "qualname": "psyfx#seq_value_pitch",
@@ -41805,7 +42162,7 @@
       "id": "param::psyfx#shift_hz",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "shift_hz",
       "qualname": "psyfx#shift_hz",
@@ -41848,7 +42205,7 @@
       "id": "param::psyfx#shifter",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "shifter",
       "qualname": "psyfx#shifter",
@@ -41891,7 +42248,7 @@
       "id": "param::psyfx#sub",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "sub",
       "qualname": "psyfx#sub",
@@ -41935,7 +42292,7 @@
       "id": "param::psyfx#sub_decay",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "sub_decay",
       "qualname": "psyfx#sub_decay",
@@ -41979,7 +42336,7 @@
       "id": "param::psyfx#sub_drop",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "sub_drop",
       "qualname": "psyfx#sub_drop",
@@ -42022,7 +42379,7 @@
       "id": "param::psyfx#tail_mode",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "tail_mode",
       "qualname": "psyfx#tail_mode",
@@ -42065,7 +42422,7 @@
       "id": "param::psyfx#tone",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "tone",
       "qualname": "psyfx#tone",
@@ -42108,7 +42465,7 @@
       "id": "param::psyfx#tone_shape",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "tone_shape",
       "qualname": "psyfx#tone_shape",
@@ -42151,7 +42508,7 @@
       "id": "param::psyfx#vox_bite",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "vox_bite",
       "qualname": "psyfx#vox_bite",
@@ -42194,7 +42551,7 @@
       "id": "param::psyfx#vox_mouth",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "vox_mouth",
       "qualname": "psyfx#vox_mouth",
@@ -42237,7 +42594,7 @@
       "id": "param::psyfx#white",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "white",
       "qualname": "psyfx#white",
@@ -42280,7 +42637,7 @@
       "id": "param::psyfx#width",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "width",
       "qualname": "psyfx#width",
@@ -42324,7 +42681,7 @@
       "id": "param::psyfx#zap_ms",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "zap_ms",
       "qualname": "psyfx#zap_ms",
@@ -45878,7 +46235,7 @@
       "id": "param::vowel#bite",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "Bite",
       "qualname": "vowel#bite",
@@ -45924,7 +46281,7 @@
       "id": "param::vowel#f1",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "Formant 1",
       "qualname": "vowel#f1",
@@ -45970,7 +46327,7 @@
       "id": "param::vowel#f2",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "Formant 2",
       "qualname": "vowel#f2",
@@ -46016,7 +46373,7 @@
       "id": "param::vowel#level",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "Level",
       "qualname": "vowel#level",
@@ -46061,7 +46418,7 @@
       "id": "param::vowel#mix",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "Mix",
       "qualname": "vowel#mix",
@@ -46106,7 +46463,7 @@
       "id": "param::vowel#mouth",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "Mouth size",
       "qualname": "vowel#mouth",
@@ -54499,7 +54856,7 @@
       "id": "port::profilter/in",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "in",
       "qualname": "profilter/in",
@@ -54527,7 +54884,7 @@
       "id": "port::profilter/out",
       "lines": [
         1,
-        269
+        465
       ],
       "name": "out",
       "qualname": "profilter/out",
@@ -54611,7 +54968,7 @@
       "id": "port::psyfx/notes",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "notes",
       "qualname": "psyfx/notes",
@@ -54639,7 +54996,7 @@
       "id": "port::psyfx/out",
       "lines": [
         1,
-        1192
+        1206
       ],
       "name": "out",
       "qualname": "psyfx/out",
@@ -55031,7 +55388,7 @@
       "id": "port::vowel/in",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "in",
       "qualname": "vowel/in",
@@ -55059,7 +55416,7 @@
       "id": "port::vowel/out",
       "lines": [
         1,
-        220
+        255
       ],
       "name": "out",
       "qualname": "vowel/out",
@@ -55192,8 +55549,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::blend/dry-focus",
       "lines": [
-        500,
-        500
+        572,
+        572
       ],
       "name": "Dry focus",
       "qualname": "blend/dry-focus",
@@ -55210,8 +55567,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::blend/equal-branches",
       "lines": [
-        511,
-        511
+        583,
+        583
       ],
       "name": "Equal branches",
       "qualname": "blend/equal-branches",
@@ -55228,8 +55585,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::blend/linear-balance",
       "lines": [
-        533,
-        533
+        605,
+        605
       ],
       "name": "Linear balance",
       "qualname": "blend/linear-balance",
@@ -55246,8 +55603,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::blend/wet-focus",
       "lines": [
-        522,
-        522
+        594,
+        594
       ],
       "name": "Wet focus",
       "qualname": "blend/wet-focus",
@@ -55264,8 +55621,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::chorus/bass-narrow",
       "lines": [
-        975,
-        975
+        1047,
+        1047
       ],
       "name": "Bass narrow",
       "qualname": "chorus/bass-narrow",
@@ -55282,8 +55639,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::chorus/dimension-pad",
       "lines": [
-        951,
-        951
+        1023,
+        1023
       ],
       "name": "Dimension pad",
       "qualname": "chorus/dimension-pad",
@@ -55300,8 +55657,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::chorus/hat-shimmer",
       "lines": [
-        999,
-        999
+        1071,
+        1071
       ],
       "name": "Hat shimmer",
       "qualname": "chorus/hat-shimmer",
@@ -55318,8 +55675,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::chorus/seasick",
       "lines": [
-        987,
-        987
+        1059,
+        1059
       ],
       "name": "Seasick",
       "qualname": "chorus/seasick",
@@ -55336,8 +55693,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::chorus/wide-lead",
       "lines": [
-        963,
-        963
+        1035,
+        1035
       ],
       "name": "Wide lead",
       "qualname": "chorus/wide-lead",
@@ -55354,8 +55711,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::comp/bus-squash",
       "lines": [
-        158,
-        158
+        230,
+        230
       ],
       "name": "Bus squash",
       "qualname": "comp/bus-squash",
@@ -55372,8 +55729,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::comp/gentle",
       "lines": [
-        169,
-        169
+        241,
+        241
       ],
       "name": "Gentle",
       "qualname": "comp/gentle",
@@ -55390,8 +55747,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::comp/glue",
       "lines": [
-        136,
-        136
+        208,
+        208
       ],
       "name": "Glue",
       "qualname": "comp/glue",
@@ -55408,8 +55765,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::comp/punch",
       "lines": [
-        147,
-        147
+        219,
+        219
       ],
       "name": "Punch",
       "qualname": "comp/punch",
@@ -55426,8 +55783,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::crossover/bass-split",
       "lines": [
-        598,
-        598
+        670,
+        670
       ],
       "name": "Bass split",
       "qualname": "crossover/bass-split",
@@ -55444,8 +55801,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::crossover/kick-split",
       "lines": [
-        587,
-        587
+        659,
+        659
       ],
       "name": "Kick split",
       "qualname": "crossover/kick-split",
@@ -55462,8 +55819,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::crossover/mono-low-split",
       "lines": [
-        609,
-        609
+        681,
+        681
       ],
       "name": "Mono low split",
       "qualname": "crossover/mono-low-split",
@@ -55480,8 +55837,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::crossover/percussion-split",
       "lines": [
-        620,
-        620
+        692,
+        692
       ],
       "name": "Percussion split",
       "qualname": "crossover/percussion-split",
@@ -55498,8 +55855,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::delay/dotted-1-8",
       "lines": [
-        224,
-        224
+        296,
+        296
       ],
       "name": "Dotted 1/8",
       "qualname": "delay/dotted-1-8",
@@ -55516,8 +55873,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::delay/dub-throw",
       "lines": [
-        246,
-        246
+        318,
+        318
       ],
       "name": "Dub throw",
       "qualname": "delay/dub-throw",
@@ -55534,8 +55891,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::delay/ping-pong-1-4",
       "lines": [
-        235,
-        235
+        307,
+        307
       ],
       "name": "Ping-pong 1/4",
       "qualname": "delay/ping-pong-1-4",
@@ -55552,8 +55909,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::delay/slap",
       "lines": [
-        257,
-        257
+        329,
+        329
       ],
       "name": "Slap",
       "qualname": "delay/slap",
@@ -55570,8 +55927,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::envfollow/bass-body",
       "lines": [
-        730,
-        730
+        802,
+        802
       ],
       "name": "Bass body",
       "qualname": "envfollow/bass-body",
@@ -55588,8 +55945,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::envfollow/bus-breath",
       "lines": [
-        741,
-        741
+        813,
+        813
       ],
       "name": "Bus breath",
       "qualname": "envfollow/bus-breath",
@@ -55606,8 +55963,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::envfollow/kick-snap",
       "lines": [
-        719,
-        719
+        791,
+        791
       ],
       "name": "Kick snap",
       "qualname": "envfollow/kick-snap",
@@ -55624,8 +55981,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::envfollow/long-swell",
       "lines": [
-        752,
-        752
+        824,
+        824
       ],
       "name": "Long swell",
       "qualname": "envfollow/long-swell",
@@ -55714,8 +56071,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::flanger/acid-whoosh",
       "lines": [
-        939,
-        939
+        1011,
+        1011
       ],
       "name": "Acid whoosh",
       "qualname": "flanger/acid-whoosh",
@@ -55732,8 +56089,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::flanger/hat-flange",
       "lines": [
-        915,
-        915
+        987,
+        987
       ],
       "name": "Hat flange",
       "qualname": "flanger/hat-flange",
@@ -55750,8 +56107,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::flanger/jet-sweep",
       "lines": [
-        879,
-        879
+        951,
+        951
       ],
       "name": "Jet sweep",
       "qualname": "flanger/jet-sweep",
@@ -55768,8 +56125,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::flanger/metal-comb",
       "lines": [
-        903,
-        903
+        975,
+        975
       ],
       "name": "Metal comb",
       "qualname": "flanger/metal-comb",
@@ -55786,8 +56143,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::flanger/pad-ribbon",
       "lines": [
-        927,
-        927
+        999,
+        999
       ],
       "name": "Pad ribbon",
       "qualname": "flanger/pad-ribbon",
@@ -55804,8 +56161,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::flanger/riser-flange",
       "lines": [
-        891,
-        891
+        963,
+        963
       ],
       "name": "Riser flange",
       "qualname": "flanger/riser-flange",
@@ -55822,8 +56179,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::lfo/gate-1-16",
       "lines": [
-        697,
-        697
+        769,
+        769
       ],
       "name": "Gate 1/16",
       "qualname": "lfo/gate-1-16",
@@ -55840,8 +56197,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::lfo/random-steps",
       "lines": [
-        708,
-        708
+        780,
+        780
       ],
       "name": "Random steps",
       "qualname": "lfo/random-steps",
@@ -55858,8 +56215,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::lfo/slow-drift",
       "lines": [
-        686,
-        686
+        758,
+        758
       ],
       "name": "Slow drift",
       "qualname": "lfo/slow-drift",
@@ -55876,8 +56233,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::lfo/wobble-1-8",
       "lines": [
-        675,
-        675
+        747,
+        747
       ],
       "name": "Wobble 1/8",
       "qualname": "lfo/wobble-1-8",
@@ -55894,8 +56251,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::limiter/bus-hold",
       "lines": [
-        202,
-        202
+        274,
+        274
       ],
       "name": "Bus hold",
       "qualname": "limiter/bus-hold",
@@ -55912,8 +56269,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::limiter/kick-catch",
       "lines": [
-        191,
-        191
+        263,
+        263
       ],
       "name": "Kick catch",
       "qualname": "limiter/kick-catch",
@@ -55930,8 +56287,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::limiter/master-safety",
       "lines": [
-        180,
-        180
+        252,
+        252
       ],
       "name": "Master safety",
       "qualname": "limiter/master-safety",
@@ -55948,8 +56305,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::limiter/soft-ceiling",
       "lines": [
-        213,
-        213
+        285,
+        285
       ],
       "name": "Soft ceiling",
       "qualname": "limiter/soft-ceiling",
@@ -55966,8 +56323,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::mix/four-way-headroom",
       "lines": [
-        631,
-        631
+        703,
+        703
       ],
       "name": "Four way headroom",
       "qualname": "mix/four-way-headroom",
@@ -55984,8 +56341,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::mix/low-anchor",
       "lines": [
-        642,
-        642
+        714,
+        714
       ],
       "name": "Low anchor",
       "qualname": "mix/low-anchor",
@@ -56002,8 +56359,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::mix/texture-lift",
       "lines": [
-        664,
-        664
+        736,
+        736
       ],
       "name": "Texture lift",
       "qualname": "mix/texture-lift",
@@ -56020,8 +56377,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::mix/two-way-sum",
       "lines": [
-        653,
-        653
+        725,
+        725
       ],
       "name": "Two way sum",
       "qualname": "mix/two-way-sum",
@@ -56038,8 +56395,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::phaser/deep-sweep",
       "lines": [
-        831,
-        831
+        903,
+        903
       ],
       "name": "Deep sweep",
       "qualname": "phaser/deep-sweep",
@@ -56056,8 +56413,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::phaser/hat-swirl",
       "lines": [
-        867,
-        867
+        939,
+        939
       ],
       "name": "Hat swirl",
       "qualname": "phaser/hat-swirl",
@@ -56074,8 +56431,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::phaser/lead-1-16",
       "lines": [
-        819,
-        819
+        891,
+        891
       ],
       "name": "Lead 1/16",
       "qualname": "phaser/lead-1-16",
@@ -56092,8 +56449,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::phaser/liquid-acid",
       "lines": [
-        855,
-        855
+        927,
+        927
       ],
       "name": "Liquid acid",
       "qualname": "phaser/liquid-acid",
@@ -56110,8 +56467,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::phaser/pad-sweep",
       "lines": [
-        807,
-        807
+        879,
+        879
       ],
       "name": "Pad sweep",
       "qualname": "phaser/pad-sweep",
@@ -56128,8 +56485,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::phaser/soft-widener",
       "lines": [
-        843,
-        843
+        915,
+        915
       ],
       "name": "Soft widener",
       "qualname": "phaser/soft-widener",
@@ -56218,8 +56575,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::profilter/acid-squelch",
       "lines": [
-        92,
-        92
+        164,
+        164
       ],
       "name": "Acid squelch",
       "qualname": "profilter/acid-squelch",
@@ -56236,8 +56593,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::profilter/band-ride",
       "lines": [
-        125,
-        125
+        197,
+        197
       ],
       "name": "Band ride",
       "qualname": "profilter/band-ride",
@@ -56249,13 +56606,121 @@
     {
       "admission": "admitted",
       "extra": {
+        "id": "comb-crystal"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::profilter/comb-crystal",
+      "lines": [
+        92,
+        92
+      ],
+      "name": "Comb crystal",
+      "qualname": "profilter/comb-crystal",
+      "source_hash": "sha256:696ee3d7f3b42ea1df63a9ecc03b2734ee6af9d2432a666d70bf619e42b027ee",
+      "summary": "Comb crystal",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "comb-hollow"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::profilter/comb-hollow",
+      "lines": [
+        104,
+        104
+      ],
+      "name": "Comb hollow",
+      "qualname": "profilter/comb-hollow",
+      "source_hash": "sha256:f31364ef4d6dd5994e728d511d1cb08d05eed050427a19f8aecc7ef3737cbe55",
+      "summary": "Comb hollow",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "formant-side-whisper"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::profilter/formant-side-whisper",
+      "lines": [
+        128,
+        128
+      ],
+      "name": "Formant side whisper",
+      "qualname": "profilter/formant-side-whisper",
+      "source_hash": "sha256:a890733caa8f71fec3031cefd8a86655d005be716e41a3ad67128b9eacfe54b7",
+      "summary": "Formant side whisper",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "formant-talk"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::profilter/formant-talk",
+      "lines": [
+        116,
+        116
+      ],
+      "name": "Formant talk",
+      "qualname": "profilter/formant-talk",
+      "source_hash": "sha256:7fa6499511f2c28f6e7b7503dc97e40c7c87877c0df4d25a8c0dd88440b28ac9",
+      "summary": "Formant talk",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "phaser-liquid"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::profilter/phaser-liquid",
+      "lines": [
+        140,
+        140
+      ],
+      "name": "Phaser liquid",
+      "qualname": "profilter/phaser-liquid",
+      "source_hash": "sha256:12c4fb2878ba38b0f4ea1fa19d325157dce5eda5abf70b52f4d9e277c9f4fa03",
+      "summary": "Phaser liquid",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "phaser-mid-focus"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::profilter/phaser-mid-focus",
+      "lines": [
+        152,
+        152
+      ],
+      "name": "Phaser mid focus",
+      "qualname": "profilter/phaser-mid-focus",
+      "source_hash": "sha256:ad1b3d5d7040203740c030e0384a10ab67de733d7da927441fef8ff59abf4ef7",
+      "summary": "Phaser mid focus",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "id": "slow-sweep"
       },
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::profilter/slow-sweep",
       "lines": [
-        103,
-        103
+        175,
+        175
       ],
       "name": "Slow sweep",
       "qualname": "profilter/slow-sweep",
@@ -56272,8 +56737,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::profilter/vowel-talk",
       "lines": [
-        114,
-        114
+        186,
+        186
       ],
       "name": "Vowel talk",
       "qualname": "profilter/vowel-talk",
@@ -56290,8 +56755,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::random/fast-scatter",
       "lines": [
-        796,
-        796
+        868,
+        868
       ],
       "name": "Fast scatter",
       "qualname": "random/fast-scatter",
@@ -56308,8 +56773,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::random/glide-1-8",
       "lines": [
-        774,
-        774
+        846,
+        846
       ],
       "name": "Glide 1/8",
       "qualname": "random/glide-1-8",
@@ -56326,8 +56791,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::random/slow-wander",
       "lines": [
-        785,
-        785
+        857,
+        857
       ],
       "name": "Slow wander",
       "qualname": "random/slow-wander",
@@ -56344,8 +56809,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::random/step-1-16",
       "lines": [
-        763,
-        763
+        835,
+        835
       ],
       "name": "Step 1/16",
       "qualname": "random/step-1-16",
@@ -56362,8 +56827,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::room/hall",
       "lines": [
-        346,
-        346
+        418,
+        418
       ],
       "name": "Hall",
       "qualname": "room/hall",
@@ -56380,8 +56845,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::room/plate",
       "lines": [
-        335,
-        335
+        407,
+        407
       ],
       "name": "Plate",
       "qualname": "room/plate",
@@ -56398,8 +56863,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::room/psy-space",
       "lines": [
-        357,
-        357
+        429,
+        429
       ],
       "name": "Psy space",
       "qualname": "room/psy-space",
@@ -56416,8 +56881,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::room/small-room",
       "lines": [
-        324,
-        324
+        396,
+        396
       ],
       "name": "Small room",
       "qualname": "room/small-room",
@@ -56434,8 +56899,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::shifter/alien-ring",
       "lines": [
-        1035,
-        1035
+        1107,
+        1107
       ],
       "name": "Alien ring",
       "qualname": "shifter/alien-ring",
@@ -56452,8 +56917,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::shifter/barber-rise",
       "lines": [
-        1023,
-        1023
+        1095,
+        1095
       ],
       "name": "Barber rise",
       "qualname": "shifter/barber-rise",
@@ -56470,8 +56935,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::shifter/detune-widener",
       "lines": [
-        1011,
-        1011
+        1083,
+        1083
       ],
       "name": "Detune widener",
       "qualname": "shifter/detune-widener",
@@ -56488,8 +56953,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::shifter/down-spiral",
       "lines": [
-        1047,
-        1047
+        1119,
+        1119
       ],
       "name": "Down spiral",
       "qualname": "shifter/down-spiral",
@@ -56506,8 +56971,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::shifter/lead-shimmer",
       "lines": [
-        1059,
-        1059
+        1131,
+        1131
       ],
       "name": "Lead shimmer",
       "qualname": "shifter/lead-shimmer",
@@ -56524,8 +56989,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space/hall",
       "lines": [
-        346,
-        346
+        418,
+        418
       ],
       "name": "Hall",
       "qualname": "space/hall",
@@ -56542,8 +57007,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space/plate",
       "lines": [
-        335,
-        335
+        407,
+        407
       ],
       "name": "Plate",
       "qualname": "space/plate",
@@ -56560,8 +57025,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space/psy-space",
       "lines": [
-        357,
-        357
+        429,
+        429
       ],
       "name": "Psy space",
       "qualname": "space/psy-space",
@@ -56578,8 +57043,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space/small-room",
       "lines": [
-        324,
-        324
+        396,
+        396
       ],
       "name": "Small room",
       "qualname": "space/small-room",
@@ -56596,8 +57061,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space3d/big-psy-space",
       "lines": [
-        290,
-        290
+        362,
+        362
       ],
       "name": "Big psy space",
       "qualname": "space3d/big-psy-space",
@@ -56614,8 +57079,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space3d/ducked-lead-space",
       "lines": [
-        313,
-        313
+        385,
+        385
       ],
       "name": "Ducked lead space",
       "qualname": "space3d/ducked-lead-space",
@@ -56632,8 +57097,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space3d/huge-fx-tail",
       "lines": [
-        302,
-        302
+        374,
+        374
       ],
       "name": "Huge FX tail",
       "qualname": "space3d/huge-fx-tail",
@@ -56650,8 +57115,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space3d/plate-like",
       "lines": [
-        279,
-        279
+        351,
+        351
       ],
       "name": "Plate-like",
       "qualname": "space3d/plate-like",
@@ -56668,8 +57133,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::space3d/short-room",
       "lines": [
-        268,
-        268
+        340,
+        340
       ],
       "name": "Short room",
       "qualname": "space3d/short-room",
@@ -56686,8 +57151,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::utility/gain-trim-6-db",
       "lines": [
-        565,
-        565
+        637,
+        637
       ],
       "name": "Gain trim -6 dB",
       "qualname": "utility/gain-trim-6-db",
@@ -56704,8 +57169,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::utility/mono",
       "lines": [
-        544,
-        544
+        616,
+        616
       ],
       "name": "Mono",
       "qualname": "utility/mono",
@@ -56722,8 +57187,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::utility/phase-flip",
       "lines": [
-        555,
-        555
+        627,
+        627
       ],
       "name": "Phase flip",
       "qualname": "utility/phase-flip",
@@ -56740,8 +57205,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::utility/wide",
       "lines": [
-        239,
-        239
+        133,
+        133
       ],
       "name": "Wide",
       "qualname": "utility/wide",
@@ -56758,8 +57223,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::vowel/bright-chatter",
       "lines": [
-        489,
-        489
+        561,
+        561
       ],
       "name": "Bright chatter",
       "qualname": "vowel/bright-chatter",
@@ -56776,8 +57241,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::vowel/dark-throat",
       "lines": [
-        478,
-        478
+        550,
+        550
       ],
       "name": "Dark throat",
       "qualname": "vowel/dark-throat",
@@ -56794,8 +57259,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::vowel/narrow-talk",
       "lines": [
-        467,
-        467
+        539,
+        539
       ],
       "name": "Narrow talk",
       "qualname": "vowel/narrow-talk",
@@ -56812,8 +57277,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::vowel/open-mouth",
       "lines": [
-        456,
-        456
+        528,
+        528
       ],
       "name": "Open mouth",
       "qualname": "vowel/open-mouth",
@@ -56830,8 +57295,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::zita/hall",
       "lines": [
-        346,
-        346
+        418,
+        418
       ],
       "name": "Hall",
       "qualname": "zita/hall",
@@ -56848,8 +57313,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::zita/plate",
       "lines": [
-        335,
-        335
+        407,
+        407
       ],
       "name": "Plate",
       "qualname": "zita/plate",
@@ -56866,8 +57331,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::zita/psy-space",
       "lines": [
-        357,
-        357
+        429,
+        429
       ],
       "name": "Psy space",
       "qualname": "zita/psy-space",
@@ -56884,8 +57349,8 @@
       "file_path": "apps/web/public/presets/index.json",
       "id": "preset::zita/small-room",
       "lines": [
-        324,
-        324
+        396,
+        396
       ],
       "name": "Small room",
       "qualname": "zita/small-room",

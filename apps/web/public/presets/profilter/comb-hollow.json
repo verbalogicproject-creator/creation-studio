@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "comb-hollow",
+  "name": "Comb hollow",
+  "module": {
+    "id": "profilter",
+    "version": "0.2.0"
+  },
+  "params": {
+    "type": 5,
+    "cutoff": 330,
+    "reso": 0.8,
+    "comb_polarity": 1,
+    "mix": 0.65,
+    "level": -1
+  },
+  "tags": [
+    "lead",
+    "character",
+    "dark"
+  ],
+  "origin": "factory",
+  "description": "Negative tuned comb hollows a melody into metallic bands.",
+  "created": "2026-10-11"
+}

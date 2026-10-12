@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "formant-talk",
+  "name": "Formant talk",
+  "module": {
+    "id": "profilter",
+    "version": "0.2.0"
+  },
+  "params": {
+    "type": 6,
+    "cutoff": 1000,
+    "reso": 0.55,
+    "vowel": 0,
+    "vowel_a": 5,
+    "vowel_b": 2,
+    "morph": 0.35,
+    "mix": 0.8,
+    "level": 9
+  },
+  "tags": [
+    "vocal",
+    "lead",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "An A toward I vowel; ride Morph for a syllable.",
+  "created": "2026-10-11"
+}

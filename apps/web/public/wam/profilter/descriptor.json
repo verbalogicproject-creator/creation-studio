@@ -2,7 +2,10 @@
   "identifier": "studio.synth.profilter",
   "name": "Pro Filter",
   "vendor": "Creation Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "compatibleVersions": [
+    "0.1.0"
+  ],
   "apiVersion": "2.0.0",
   "isInstrument": false,
   "hasAudioInput": true,
@@ -14,7 +17,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "bce742a45259bbfb",
+  "sourceHash": "ebe3535419d91079",
   "imports": [
     "_expf",
     "_powf",
@@ -22,8 +25,8 @@
   ],
   "importsAllowed": {
     "_expf": "init: 10 ms coefficient and parameter glide poles",
-    "_powf": "control rate: drive/level dB gains and stereo cutoff ratio; sample squares use sq",
-    "_tanf": "control rate: stereo TPT frequency warp before coefficient smoothing"
+    "_powf": "control rate: drive/level/formant dB gains and stereo cutoff ratio; sample squares use sq",
+    "_tanf": "control rate: stereo and formant TPT frequency warps before coefficient smoothing"
   },
   "latency": 0,
   "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
@@ -37,8 +40,21 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 40,
+      "index": 44,
       "plate": "Filter",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/comb_polarity",
+      "name": "comb_polarity",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 224,
+      "plate": "Tone",
       "taper": "lin"
     },
     {
@@ -51,7 +67,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 72,
+      "index": 76,
       "plate": "Filter",
       "taper": "log"
     },
@@ -65,7 +81,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 88,
+      "index": 92,
       "plate": "Tone",
       "taper": "db"
     },
@@ -79,7 +95,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 192,
+      "index": 33284,
       "plate": "Output",
       "taper": "db"
     },
@@ -97,6 +113,19 @@
       "taper": "lin"
     },
     {
+      "address": "/Pro_Filter/morph",
+      "name": "morph",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 33012,
+      "plate": "Formant",
+      "taper": "lin"
+    },
+    {
       "address": "/Pro_Filter/reso",
       "name": "reso",
       "type": "hslider",
@@ -105,7 +134,7 @@
       "default": 0.2,
       "step": 0.001,
       "curve": "lin",
-      "index": 108,
+      "index": 120,
       "plate": "Filter",
       "taper": "lin"
     },
@@ -114,7 +143,7 @@
       "name": "slope",
       "type": "hslider",
       "min": 0,
-      "max": 1,
+      "max": 2,
       "default": 1,
       "step": 1,
       "curve": "lin",
@@ -131,7 +160,20 @@
       "default": 0,
       "step": 0.001,
       "curve": "lin",
-      "index": 76,
+      "index": 80,
+      "plate": "Tone",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/stereo_mode",
+      "name": "stereo_mode",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 40,
       "plate": "Tone",
       "taper": "lin"
     },
@@ -140,18 +182,57 @@
       "name": "type",
       "type": "hslider",
       "min": 0,
+      "max": 7,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 48,
+      "plate": "Filter",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/vowel",
+      "name": "vowel",
+      "type": "hslider",
+      "min": 0,
       "max": 4,
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 44,
-      "plate": "Filter",
+      "index": 33008,
+      "plate": "Formant",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/vowel_a",
+      "name": "vowel_a",
+      "type": "hslider",
+      "min": 0,
+      "max": 5,
+      "default": 5,
+      "step": 1,
+      "curve": "lin",
+      "index": 33004,
+      "plate": "Formant",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Filter/vowel_b",
+      "name": "vowel_b",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 2,
+      "step": 1,
+      "curve": "lin",
+      "index": 33016,
+      "plate": "Formant",
       "taper": "lin"
     }
   ],
-  "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+  "licence": "LicenseRef-STK-4.3",
   "licenceDetail": {
-    "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+    "licence": "LicenseRef-STK-4.3",
     "own": {
       "licence": "LicenseRef-Creation-Studio-Original",
       "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
@@ -165,11 +246,25 @@
         "declaredAt": "basics.lib:27-59 (GRAME)"
       },
       {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
         "fn": "ba.selectn",
         "file": "basics.lib",
         "line": 2258,
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
       },
       {
         "fn": "basics::pick",
@@ -200,6 +295,13 @@
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
       {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
         "fn": "ma.PI",
         "file": "maths.lib",
         "line": 160,
@@ -223,6 +325,11 @@
     ],
     "declarations": [
       {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
         "at": "basics.lib:27-59 (GRAME)",
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
@@ -245,24 +352,113 @@
     ],
     "derived": [],
     "notes": [
-      "Not stated in the library, inferred (see declarations): ba.selectn, basics::pick, basics::pickN, basics::selectnX, basics::selector. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+      "Not stated in the library, inferred (see declarations): ba.if, ba.selectn, basics::pick, basics::pickN, basics::selectnX, basics::selector. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
-    "percentOfCore": 1.639,
+    "percentOfCore": 3.105,
     "per": "instance",
     "runs": [
-      1.639,
-      1.637,
-      1.643,
-      1.635,
-      1.633
+      2.923,
+      3.205,
+      3.263,
+      3.105,
+      2.964
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "phone-equivalent estimate from a PC run, Node 22 (profilter 0.799 % and proeq 2.113 % of a PC core; times the phone Pro EQ 4.335 %)",
-    "date": "2026-10-11",
-    "method": "EngineCore in Node on the PC, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s, median; scaled to the phone by profilter_pc x 4.335 / proeq_pc (see LABS)"
+    "device": "x64, Node 22; phone equivalent against Pro EQ 4.335% measured in this session",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; worst type HP 6 dB, PC 1.61% × 4.335 / Pro EQ PC 2.248%",
+    "referencePc": 2.248,
+    "pcPercentOfCore": 1.61,
+    "types": [
+      {
+        "name": "LP",
+        "character": 0,
+        "percentOfCore": 2.937
+      },
+      {
+        "name": "LP",
+        "character": 1,
+        "percentOfCore": 2.898
+      },
+      {
+        "name": "HP",
+        "character": 0,
+        "percentOfCore": 2.943
+      },
+      {
+        "name": "HP",
+        "character": 1,
+        "percentOfCore": 2.929
+      },
+      {
+        "name": "BP",
+        "character": 0,
+        "percentOfCore": 2.95
+      },
+      {
+        "name": "BP",
+        "character": 1,
+        "percentOfCore": 3.028
+      },
+      {
+        "name": "Notch",
+        "character": 0,
+        "percentOfCore": 2.999
+      },
+      {
+        "name": "Peak",
+        "character": 0,
+        "percentOfCore": 2.987
+      },
+      {
+        "name": "Comb",
+        "character": 0,
+        "percentOfCore": 2.92
+      },
+      {
+        "name": "Formant",
+        "character": 0,
+        "percentOfCore": 2.916
+      },
+      {
+        "name": "Phaser",
+        "character": 0,
+        "percentOfCore": 2.914
+      },
+      {
+        "name": "Comb negative low",
+        "character": 0,
+        "percentOfCore": 2.921
+      },
+      {
+        "name": "Formant high I/U",
+        "character": 0,
+        "percentOfCore": 2.916
+      },
+      {
+        "name": "Phaser Mid",
+        "character": 0,
+        "percentOfCore": 2.887
+      },
+      {
+        "name": "Phaser Side",
+        "character": 0,
+        "percentOfCore": 2.889
+      },
+      {
+        "name": "LP 6 dB",
+        "character": 0,
+        "percentOfCore": 2.902
+      },
+      {
+        "name": "HP 6 dB",
+        "character": 0,
+        "percentOfCore": 3.105
+      }
+    ]
   }
 }

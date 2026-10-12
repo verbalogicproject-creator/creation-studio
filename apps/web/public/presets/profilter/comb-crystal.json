@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "comb-crystal",
+  "name": "Comb crystal",
+  "module": {
+    "id": "profilter",
+    "version": "0.2.0"
+  },
+  "params": {
+    "type": 5,
+    "cutoff": 440,
+    "reso": 0.72,
+    "comb_polarity": 0,
+    "mix": 0.7,
+    "level": -2
+  },
+  "tags": [
+    "lead",
+    "character",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Positive tuned comb adds a ringing edge to a melody.",
+  "created": "2026-10-11"
+}

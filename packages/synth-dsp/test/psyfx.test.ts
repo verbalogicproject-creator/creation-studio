@@ -178,7 +178,7 @@ describe("Psy FX audio", () => {
 });
 
 describe("Psy FX host and face", () => {
-  it("registers a four-voice instrument, cablable music controls, a complete layout and pending Sounds", () => {
+  it("registers a four-voice instrument, cablable music controls, a complete layout and factory Sounds", () => {
     const code = loadModuleCode("psyfx");
     const spec = moduleSpec("psyfx", desc, { inputs: code.meta.inputs, outputs: code.meta.outputs });
     expect(desc.version).toBe("0.2.0"); expect(desc.faustMeta.voices).toBe(4); expect(desc.isInstrument).toBe(true);
@@ -190,7 +190,7 @@ describe("Psy FX host and face", () => {
       expect(param.caps.editable, p.name).toBe(true);
       expect(param.caps.cablable, p.name).toBe(param.control === "continuous");
     }
-    expect(faceOf("psyfx")?.face).toBe("auto"); expect(PRESETS_NOT_YET).toContain("psyfx");
+    expect(faceOf("psyfx")?.face).toBe("custom"); expect(PRESETS_NOT_YET).not.toContain("psyfx");
   });
 
   it("adds one four-bar note and sends the song's tempo to the instrument", () => {

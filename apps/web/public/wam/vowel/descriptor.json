@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "0e28c393b31da85c",
+  "sourceHash": "66c7e9503813505b",
   "imports": [
     "_expf",
     "_powf",
@@ -139,11 +139,46 @@
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
       {
+        "fn": "ba.selectn",
+        "file": "basics.lib",
+        "line": 2258,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
         "fn": "ba.tau2pole",
         "file": "basics.lib",
         "line": 249,
         "licence": "LicenseRef-STK-4.3",
         "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "basics::pick",
+        "file": "basics.lib",
+        "line": 1097,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::pickN",
+        "file": "basics.lib",
+        "line": 1137,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::selectnX",
+        "file": "basics.lib",
+        "line": 2289,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::selector",
+        "file": "basics.lib",
+        "line": 2181,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
       {
         "fn": "ma.PI",
@@ -196,7 +231,7 @@
     ],
     "derived": [],
     "notes": [
-      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+      "Not stated in the library, inferred (see declarations): ba.if, ba.selectn, basics::pick, basics::pickN, basics::selectnX, basics::selector. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {

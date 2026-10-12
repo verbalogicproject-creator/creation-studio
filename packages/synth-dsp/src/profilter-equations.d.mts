@@ -1,4 +1,4 @@
-export type FilterState = { character: number; type: number; slope: number; cutoff: number; reso: number; drive: number; spread: number; mix: number; level: number };
+export type FilterState = { character: number; type: number; slope: number; cutoff: number; reso: number; drive: number; spread: number; mix: number; level: number; stereo_mode: number; comb_polarity: number; vowel: number; vowel_a: number; vowel_b: number; morph: number };
 export const DESIGN: Readonly<Record<string, number>>;
 export const DEFAULTS: Readonly<FilterState>;
 export function damping(reso: number): number;

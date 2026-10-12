@@ -116,6 +116,8 @@ for (const id of ids) {
     name: meta.name ?? id,
     vendor: "Creation Studio",
     version: meta.version ?? "0.0.0",
+    // Only explicitly declared, audio-verified older parameter contracts are compatible.
+    ...(meta.compatible_versions ? { compatibleVersions: meta.compatible_versions.split(",").map((v) => v.trim()) } : {}),
     apiVersion: "2.0.0",
     isInstrument: poly,
     hasAudioInput: dspMeta.inputs > 0,

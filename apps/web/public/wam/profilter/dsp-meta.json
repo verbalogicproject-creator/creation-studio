@@ -17,7 +17,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 276,
+    "size": 66384,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -29,6 +29,9 @@
         },
         {
             "basics.lib/version": "1.23.1"
+        },
+        {
+            "compatible_versions": "0.1.0"
         },
         {
             "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
@@ -64,7 +67,7 @@
             "platform.lib/version": "1.3.0"
         },
         {
-            "version": "0.1.0"
+            "version": "0.2.0"
         }
     ],
     "ui": [
@@ -75,10 +78,10 @@
                 {
                     "type": "hslider",
                     "label": "character",
-                    "varname": "fHslider2",
+                    "varname": "fHslider3",
                     "shortname": "character",
                     "address": "/Pro_Filter/character",
-                    "index": 40,
+                    "index": 44,
                     "meta": [
                         {
                             "plate": "Filter"
@@ -91,11 +94,28 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "comb_polarity",
+                    "varname": "fHslider9",
+                    "shortname": "comb_polarity",
+                    "address": "/Pro_Filter/comb_polarity",
+                    "index": 224,
+                    "meta": [
+                        {
+                            "plate": "Tone"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "cutoff",
-                    "varname": "fHslider4",
+                    "varname": "fHslider5",
                     "shortname": "cutoff",
                     "address": "/Pro_Filter/cutoff",
-                    "index": 72,
+                    "index": 76,
                     "meta": [
                         {
                             "plate": "Filter"
@@ -115,10 +135,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider6",
+                    "varname": "fHslider7",
                     "shortname": "drive",
                     "address": "/Pro_Filter/drive",
-                    "index": 88,
+                    "index": 92,
                     "meta": [
                         {
                             "plate": "Tone"
@@ -135,10 +155,10 @@
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider8",
+                    "varname": "fHslider14",
                     "shortname": "level",
                     "address": "/Pro_Filter/level",
-                    "index": 192,
+                    "index": 33284,
                     "meta": [
                         {
                             "plate": "Output"
@@ -171,11 +191,28 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "morph",
+                    "varname": "fHslider12",
+                    "shortname": "morph",
+                    "address": "/Pro_Filter/morph",
+                    "index": 33012,
+                    "meta": [
+                        {
+                            "plate": "Formant"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
                     "label": "reso",
-                    "varname": "fHslider7",
+                    "varname": "fHslider8",
                     "shortname": "reso",
                     "address": "/Pro_Filter/reso",
-                    "index": 108,
+                    "index": 120,
                     "meta": [
                         {
                             "plate": "Filter"
@@ -200,16 +237,16 @@
                     ],
                     "init": 1,
                     "min": 0,
-                    "max": 1,
+                    "max": 2,
                     "step": 1
                 },
                 {
                     "type": "hslider",
                     "label": "spread",
-                    "varname": "fHslider5",
+                    "varname": "fHslider6",
                     "shortname": "spread",
                     "address": "/Pro_Filter/spread",
-                    "index": 76,
+                    "index": 80,
                     "meta": [
                         {
                             "plate": "Tone"
@@ -222,17 +259,85 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "stereo_mode",
+                    "varname": "fHslider2",
+                    "shortname": "stereo_mode",
+                    "address": "/Pro_Filter/stereo_mode",
+                    "index": 40,
+                    "meta": [
+                        {
+                            "plate": "Tone"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "type",
-                    "varname": "fHslider3",
+                    "varname": "fHslider4",
                     "shortname": "type",
                     "address": "/Pro_Filter/type",
-                    "index": 44,
+                    "index": 48,
                     "meta": [
                         {
                             "plate": "Filter"
                         }
                     ],
                     "init": 0,
+                    "min": 0,
+                    "max": 7,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "vowel",
+                    "varname": "fHslider11",
+                    "shortname": "vowel",
+                    "address": "/Pro_Filter/vowel",
+                    "index": 33008,
+                    "meta": [
+                        {
+                            "plate": "Formant"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "vowel_a",
+                    "varname": "fHslider10",
+                    "shortname": "vowel_a",
+                    "address": "/Pro_Filter/vowel_a",
+                    "index": 33004,
+                    "meta": [
+                        {
+                            "plate": "Formant"
+                        }
+                    ],
+                    "init": 5,
+                    "min": 0,
+                    "max": 5,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "vowel_b",
+                    "varname": "fHslider13",
+                    "shortname": "vowel_b",
+                    "address": "/Pro_Filter/vowel_b",
+                    "index": 33016,
+                    "meta": [
+                        {
+                            "plate": "Formant"
+                        }
+                    ],
+                    "init": 2,
                     "min": 0,
                     "max": 4,
                     "step": 1

@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 4
   },
-  "sourceHash": "b59ed41e46e1ff3a",
+  "sourceHash": "3aa53a51e0b7353d",
   "imports": [
     "_expf",
     "_powf",
@@ -979,9 +979,9 @@
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
       {
-        "fn": "ba.selector",
+        "fn": "ba.selectn",
         "file": "basics.lib",
-        "line": 2181,
+        "line": 2258,
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
@@ -1003,6 +1003,20 @@
         "fn": "basics::pickN",
         "file": "basics.lib",
         "line": 1137,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::selectnX",
+        "file": "basics.lib",
+        "line": 2289,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::selector",
+        "file": "basics.lib",
+        "line": 2181,
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
@@ -1168,7 +1182,7 @@
     ],
     "derived": [],
     "notes": [
-      "Not stated in the library, inferred (see declarations): ba.if, ba.sAndH, ba.selector, basics::pick, basics::pickN. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+      "Not stated in the library, inferred (see declarations): ba.if, ba.sAndH, ba.selectn, basics::pick, basics::pickN, basics::selectnX, basics::selector. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
@@ -1186,6 +1200,6 @@
     "blockFrames": 128,
     "device": "phone-core estimate from x64, Node 22 against Pro EQ's 4.335% phone measurement",
     "date": "2026-10-12",
-    "method": "EngineCore: 4 held Texture notes minus same program asleep / 4; five alternating 20 s runs after 2 s warm-up, median; sequencer on, three matrix lanes, all FX; PC \u00d7 4.335 / 2.243 (Pro EQ PC)"
+    "method": "EngineCore: 4 held Texture notes minus same program asleep / 4; five alternating 20 s runs after 2 s warm-up, median; sequencer on, three matrix lanes, all FX; PC × 4.335 / 2.243 (Pro EQ PC)"
   }
 }

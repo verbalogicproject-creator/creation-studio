@@ -31,13 +31,13 @@ describe("Pro Filter registration", () => {
     expect(facts.latencySamples).toBe(0);
     const d = JSON.parse(fs.readFileSync(new URL("../../../apps/web/public/wam/profilter/descriptor.json", import.meta.url), "utf8"));
     const p = (n: string) => d.parameters.find((x: { name: string }) => x.name === n);
-    expect(d.parameters.map((x: { name: string }) => x.name).sort()).toEqual(["character", "cutoff", "drive", "level", "mix", "reso", "slope", "spread", "type"]);
+    expect(d.parameters.map((x: { name: string }) => x.name).sort()).toEqual(["character", "comb_polarity", "cutoff", "drive", "level", "mix", "morph", "reso", "slope", "spread", "stereo_mode", "type", "vowel", "vowel_a", "vowel_b"]);
     expect(p("cutoff")).toMatchObject({ unit: "Hz", curve: "log", min: 20, max: 20000 });
     expect(p("drive")).toMatchObject({ unit: "dB", min: 0, max: 24 });
     expect(p("level").unit).toBe("dB");
     expect(p("character")).toMatchObject({ min: 0, max: 1, step: 1 });
-    expect(p("type")).toMatchObject({ min: 0, max: 4, step: 1 });
-    expect(p("slope")).toMatchObject({ min: 0, max: 1, step: 1 });
+    expect(p("type")).toMatchObject({ min: 0, max: 7, step: 1 });
+    expect(p("slope")).toMatchObject({ min: 0, max: 2, step: 1 });
     expect(p("spread")).toMatchObject({ min: -1, max: 1 });
   });
 });
