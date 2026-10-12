@@ -13,6 +13,7 @@ vi.mock("./support.ts", () => ({ checkSupport: () => [], explainAudioError: (e: 
 import { disposeAudio, pressNote, startAudio, syncArm, useLive, play, stop } from "./audio.ts";
 import { synthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
+import { studioEngine } from "./pluginbridge.ts";
 import { director, journeyText, useDirector } from "../../debug/director.ts";
 const of = (kind: string) => useDirector.getState().journeys.filter((j) => j.kind === kind).at(-1)!;
 beforeEach(async () => {
@@ -77,5 +78,20 @@ describe("audio journey integration", () => {
     stop();
     for (const j of useDirector.getState().journeys.filter((j) => j.kind === "engine")) { expect(j.stages).toHaveLength(1); expect(j.done).toBe(true); }
     expect(of("engine").title).toBe("Stop");
+  });
+  it("a face key strip note reports the same journey as the controller, and breaks at a silent worklet", async () => {
+    useLive.setState({ wanted: "bass" }); await syncArm();
+    fake.live.workletArmed = true;
+    fake.stats.mockImplementation(() => ({ live: { ...fake.live, quanta: fake.live.quanta + 40 }, underruns: 0, errors: [], state: "idle" }));
+    fake.noteOn.mockImplementation(() => { fake.live.quanta += 40; return true; });
+    studioEngine.noteOn!("bass", 60, 100, false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(of("note").stages.map((s) => s.name)).toEqual(["input", "router", "track", "engine", "transport", "worklet", "output"]);
+    expect(of("note").stages[0]!.detail).toBe("face key strip: note 60, velocity 100");
+    expect(of("note").broken).toBeUndefined(); expect(of("note").done).toBe(true);
+    director.clear(); fake.live.workletArmed = false; fake.stats.mockImplementation(() => ({ live: { ...fake.live }, underruns: 0, errors: [], state: "idle" }));
+    studioEngine.noteOn!("bass", 62, 100, false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(of("note").broken).toBe("worklet");
   });
 });

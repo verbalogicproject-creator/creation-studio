@@ -1,6 +1,6 @@
 import { PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES } from "@creation-studio/synth";
 import { director } from "../../debug/director.ts";
-import { cableJourney } from "../../debug/reporters.ts";
+import { cableJourney, noteInput } from "../../debug/reporters.ts";
 // The studio's ParamBridge adapter (DK3 step 0, `docs/reviews/how-it-works-2026-10-11.md` §7.7): the one path from a plugin
 // face to the song and the engine. A gesture moves the engine at once (a live value, no song edit) and its commit is ONE
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
@@ -53,7 +53,8 @@ export const studioEngine: BridgeEngine = {
   applied: appliedValue,
   ready: () => useAudio.getState().status === "ready",
   spectrum: watchSpectrum,
-  noteOn: (channel, note, velocity, accent) => { void pressNote(channel, note, velocity, accent); },
+  // A face key strip reports the same note journey as the controller; its input says where the note came from.
+  noteOn: (channel, note, velocity, accent) => { void pressNote(channel, note, velocity, accent, noteInput(`face key strip: note ${note}, velocity ${velocity}`)); },
   noteOff: releaseNote,
 };
 
