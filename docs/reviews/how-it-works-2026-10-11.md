@@ -356,7 +356,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
   | The state and service registry, with a test that fails on an unlisted store | `apps/web/src/desk/state.ts` |
 
   - **The page's lists:** `NOTE_DRIVEN` and `HOST_WRITTEN` now come from the spec.
-  - **The one change in behaviour:** a descriptor's `hidden` parameter (kick's `accent_on`) is host-owned, so it is no longer offered as a cable target.
+  - **One deliberate difference from the page:** the spec treats a descriptor's `hidden` parameter (kick's `accent_on`) as host-owned, so not cablable. The page's cable picker (`bay.ts` `sliderLike`) still offers it until it reads the spec in DK1e.
   - **Checked on the real data:** the walker read 366 references across the 36 real songs, with none dangling and no reserved-id collisions.
   - **Gates:** 142 files and 2,532 tests passed (25 skipped); typecheck, build and the sellable audit passed.
 - **Next:** DK1b, the engine spikes (live monitoring, buffers per port, feedback, the combined dependency graph).
