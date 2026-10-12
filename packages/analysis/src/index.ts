@@ -173,3 +173,4 @@ export async function analyzeLibrary(onEach: (a: Asset) => void = () => {}): Pro
 export * from "./python.ts";
 export * from "./report.ts";
 export * from "./listen.ts";
+export * from "./listen/musical.ts";

@@ -9,6 +9,7 @@ import { promisify } from "node:util";
 import { assetPath, dataDir, getAsset } from "@creation-studio/core";
 import { analyze, type Analysis } from "./index.ts";
 import { releaseReport } from "./report.ts";
+import { musicalBars, musicEvents, type BarMusic, type BarSpan, type Bands, type Chord } from "./listen/musical.ts";
 
 const run = promisify(execFile);
 
@@ -20,7 +21,7 @@ export type ListenOptions = {
   beatsPerBar?: number;
 };
 
-export type ListenEvent = { kind: "drop" | "fall" | "silence" | "brighter" | "darker"; bar: number; atSeconds: number; text: string };
+export type ListenEvent = { kind: "drop" | "fall" | "silence" | "brighter" | "darker" | "bass-drop" | "breakdown" | "overlap"; bar: number; atSeconds: number; text: string };
 
 export type ListenBar = {
   bar: number;
@@ -34,6 +35,25 @@ export type ListenBar = {
   flatness: number | null;
   rolloffHz: number | null;
   flux: number | null;
+  /** AL1: band energies in dB (power re a full-scale sine), sub under 60 Hz, low 60-250, low-mid 250-2k, high-mid 2-6k, air over 6k. */
+  bandsDb: Bands;
+  /** Peak over RMS of the bar's samples, in dB. */
+  crestDb: number | null;
+  onsets: number;
+  onsetsPerSecond: number | null;
+  /** Offsets of the onsets from the 1/16 grid (signed mean, spread) in ms, with the file's latency bias removed. */
+  timing: { meanMs: number; spreadMs: number } | null;
+  /** Late share of the off-beat 1/16s: 0 straight, about 0.33 a triplet feel. */
+  swing: number | null;
+  chord: Chord | null;
+  /** Key of the 8 bars around this one. */
+  key: Chord | null;
+  /** The earlier bar this one repeats (the "same as bar 5" label), or null. */
+  repeatOf: number | null;
+  /** Beats where the sub is still held before the next kick (kick and bass sharing it), of the beats judged. */
+  subOverlap: { shared: number; judged: number } | null;
+  /** Sub + low power in dB, the series the drop and breakdown rules read. */
+  bassDb: number | null;
   events: ListenEvent[];
 };
 
@@ -54,6 +74,8 @@ export type ListenReport = {
       tempo: { bpm: number; confidence: number };
       key: { name: string; confidence: number };
       flags: { clipping: boolean; dcOffset: boolean; longTail: boolean; monoIssue: boolean; notes: string[] };
+      /** AL1, with detail "bars": the whole-file groove (swing of the off-beat 1/16s, the latency bias removed, onsets found). */
+      groove?: { swing: number | null; biasMs: number | null; onsets: number };
     };
     /** Present with detail "bars" (the default). */
     timeline?: ListenBar[];
@@ -66,6 +88,9 @@ const UNITS: Record<string, string> = {
   lufsI: "LUFS", lufsS: "LUFS", lufsM: "LUFS", lraLu: "LU", truePeakDb: "dBTP", crestDb: "dB",
   centroidHz: "Hz", rolloffHz: "Hz", flatness: "0..1 (1 = noise-like)", flux: "spectral change per frame (unitless)",
   bpm: "beats/min", confidence: "0..1",
+  subDb: "dB (power re a full-scale sine, under 60 Hz)", lowDb: "dB (60-250 Hz)", lowMidDb: "dB (250 Hz-2 kHz)", highMidDb: "dB (2-6 kHz)", airDb: "dB (over 6 kHz)", bassDb: "dB (sub + low)",
+  onsetsPerSecond: "onsets/s", meanMs: "ms (signed, from the 1/16 grid)", spreadMs: "ms (standard deviation)",
+  swing: "0..1 of a 1/16 (late share of the off-beat 1/16s; 0 straight, ~0.33 triplet)", repeatOf: "bar number", biasMs: "ms (latency of the onset detector, removed)",
 };
 
 const finite = (v: number | undefined | null): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -131,7 +156,8 @@ function buildTimeline(starts: number[], duration: number, offsetSeconds: number
     rows.push({
       bar: firstBar + i, startSeconds: r(a + offsetSeconds, 3)!, lengthSeconds: r(b - a, 3)!,
       lufsS: finite(sEnd) !== null ? r(Math.max(sEnd!, FLOOR)) : null, lufsM: r(powerMean(m)),
-      centroidHz: r(col("centroid"), 0), flatness: r(col("flatness"), 3), rolloffHz: r(col("rolloff"), 0), flux: r(col("flux"), 3), events: [],
+      centroidHz: r(col("centroid"), 0), flatness: r(col("flatness"), 3), rolloffHz: r(col("rolloff"), 0), flux: r(col("flux"), 3),
+      bandsDb: { subDb: null, lowDb: null, lowMidDb: null, highMidDb: null, airDb: null }, crestDb: null, onsets: 0, onsetsPerSecond: null, timing: null, swing: null, chord: null, key: null, repeatOf: null, subOverlap: null, bassDb: null, events: [],
     });
   }
   return rows;
@@ -156,7 +182,7 @@ export function findEvents(rows: ListenBar[]): ListenEvent[] {
   return events;
 }
 
-type Resolved = { file: string; source: ListenReport["source"]; cleanup?: () => void; bars?: { starts: number[]; offsetSeconds: number; firstBar: number; beatsPerBar: number; bpm: number } };
+type Resolved = { file: string; source: ListenReport["source"]; cleanup?: () => void; bars?: { starts: number[]; offsetSeconds: number; firstBar: number; beatsPerBar: number; bpm: number; /** Per bar: 1/16 slots and quarter-note beats. */ meters: { sixteenths: number; beats: number }[] } };
 
 async function resolve(input: ListenInput): Promise<Resolved> {
   if ("file" in input) {
@@ -189,19 +215,20 @@ async function resolve(input: ListenInput): Promise<Resolved> {
   // Bar starts relative to the render's first sample; the renderer already compensates latency so the file starts on the beat.
   const base = secondsAt(song.tempo, fromBeat);
   const dur = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav])).stdout);
-  const starts: number[] = [];
+  const starts: number[] = [], meters: { sixteenths: number; beats: number }[] = [];
   let beat = fromBeat;
   while (starts.length < guard) {
     const s = secondsAt(song.tempo, beat) - base;
     if (s >= dur - 1e-6 || (toBeat !== undefined && beat >= toBeat)) break;
     starts.push(s);
+    meters.push({ sixteenths: Math.round(barSpan(beat) * 4), beats: Math.max(1, Math.round(barSpan(beat))) });
     beat += barSpan(beat);
   }
   const m0 = meterAt(fromBeat);
   return {
     file: wav, cleanup,
     source: { kind: "song", ref: input.song, fromBar: firstBar, ...(input.toBar !== undefined ? { toBar: input.toBar } : {}) },
-    bars: { starts, offsetSeconds: base, firstBar, beatsPerBar: m0.numerator, bpm: song.tempo[0]!.bpm },
+    bars: { starts, offsetSeconds: base, firstBar, beatsPerBar: m0.numerator, bpm: song.tempo[0]!.bpm, meters },
   };
 }
 
@@ -251,12 +278,19 @@ export async function listen(input: ListenInput, opts: ListenOptions = {}): Prom
       ]);
       const rows = buildTimeline(grid, duration, res.bars?.offsetSeconds ?? 0, res.bars?.firstBar ?? 1, ebur, spec);
       findEvents(rows);
+      // AL1: the musical layer, from the signal and the same bar spans.
+      const spans: BarSpan[] = grid.map((st, i) => ({ start: st, end: i + 1 < grid.length ? grid[i + 1]! : duration, sixteenths: res.bars?.meters[i]?.sixteenths ?? bpb * 4, beats: res.bars?.meters[i]?.beats ?? bpb }));
+      const music = musicalBars(await decodeMono44(res.file), spans);
+      music.bars.forEach((m, i) => mergeMusic(rows[i]!, m, rows[0]?.bar ?? 1));
+      for (const e of musicEvents(rows)) rows.find((b) => b.bar === e.bar)?.events.push(e);
+      out.measured.summary.groove = music.groove;
       out.measured.timeline = rows;
       out.provenance.push(
         { block: "timeline lufsS, lufsM", tool: "ffmpeg ebur128 (metadata=1)", version: ver, licence: "ffmpeg: LGPL-2.1+ (system build, separate process)" },
         { block: "timeline centroidHz, flatness, rolloffHz, flux", tool: "ffmpeg aspectralstats (2048 window, mono mix)", version: ver, licence: "ffmpeg: LGPL-2.1+ (system build, separate process)" },
         { block: "timeline bars", tool: res.bars ? "the song's tempo and meter map" : opts.bpm ? "the given bpm grid" : "analyze beats, four to a bar", version: null, licence: "project code" },
         { block: "timeline events", tool: "rules in listen.ts (step of 6 LU or more, silence, centroid x1.4)", version: null, licence: "project code" },
+        { block: "timeline bandsDb, crestDb, onsets, timing, swing, chord, key, repeatOf, subOverlap; summary.groove; events bass-drop, breakdown, overlap", tool: "listen/musical.ts (own DSP: STFT bands, log-flux onsets refined to 1 ms, beat-synchronous chroma against chord templates, Temperley key profiles over 8 bars, chroma and band matching, a sub-band envelope rule)", version: null, licence: "project code (own DSP)" },
       );
     }
     return out;
@@ -265,16 +299,70 @@ export async function listen(input: ListenInput, opts: ListenOptions = {}): Prom
   }
 }
 
-const fmt = (v: number | null, w: number, d = 1) => (v === null ? "-" : v.toFixed(d)).padStart(w);
+async function decodeMono44(file: string): Promise<Float32Array> {
+  const { stdout } = await run("ffmpeg", ["-v", "error", "-i", file, "-t", "900", "-ac", "1", "-ar", "44100", "-f", "f32le", "-"], { encoding: "buffer", maxBuffer: 1 << 30 });
+  const b = stdout as unknown as Buffer;
+  return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+}
 
-/** A compact text form for a small model's context: one header line, then one line per bar in fixed columns. */
-export function toText(rep: ListenReport): string {
+function mergeMusic(row: ListenBar, m: BarMusic, firstBar: number) {
+  row.bandsDb = m.bands; row.crestDb = m.crestDb; row.onsets = m.onsets; row.onsetsPerSecond = m.onsetsPerSecond; row.timing = m.timing; row.swing = m.swing;
+  row.chord = m.chord; row.key = m.key; row.subOverlap = m.subOverlap; row.bassDb = m.bassDb;
+  row.repeatOf = m.repeatOfIndex === null ? null : firstBar + m.repeatOfIndex;
+}
+
+type Col = { id: string; head: string; width: number; cell: (b: ListenBar) => string };
+const pad = (t: string, w: number) => t.padStart(w);
+const num = (v: number | null | undefined, w: number, d = 1) => pad(v === null || v === undefined ? "-" : v.toFixed(d), w);
+const COLS: Col[] = [
+  { id: "t", head: "t[s]", width: 6, cell: (b) => num(b.startSeconds, 6) },
+  { id: "lufsS", head: "lufsS", width: 6, cell: (b) => num(b.lufsS, 6) },
+  { id: "lufsM", head: "lufsM", width: 6, cell: (b) => num(b.lufsM, 6) },
+  { id: "cent", head: "centHz", width: 6, cell: (b) => num(b.centroidHz, 6, 0) },
+  { id: "flat", head: "flat", width: 4, cell: (b) => num(b.flatness, 4, 2) },
+  { id: "roll", head: "rollHz", width: 6, cell: (b) => num(b.rolloffHz, 6, 0) },
+  { id: "flux", head: "flux", width: 4, cell: (b) => num(b.flux, 4, 2) },
+  { id: "sub", head: "sub", width: 5, cell: (b) => num(b.bandsDb.subDb, 5, 0) },
+  { id: "low", head: "low", width: 5, cell: (b) => num(b.bandsDb.lowDb, 5, 0) },
+  { id: "lmid", head: "lmid", width: 5, cell: (b) => num(b.bandsDb.lowMidDb, 5, 0) },
+  { id: "hmid", head: "hmid", width: 5, cell: (b) => num(b.bandsDb.highMidDb, 5, 0) },
+  { id: "air", head: "air", width: 5, cell: (b) => num(b.bandsDb.airDb, 5, 0) },
+  { id: "crest", head: "crest", width: 5, cell: (b) => num(b.crestDb, 5) },
+  { id: "on", head: "on", width: 3, cell: (b) => pad(String(b.onsets), 3) },
+  { id: "dens", head: "on/s", width: 5, cell: (b) => num(b.onsetsPerSecond, 5) },
+  { id: "dev", head: "devMs", width: 5, cell: (b) => num(b.timing?.meanMs, 5) },
+  { id: "sprd", head: "sprMs", width: 5, cell: (b) => num(b.timing?.spreadMs, 5) },
+  { id: "swing", head: "swing", width: 5, cell: (b) => num(b.swing, 5, 2) },
+  { id: "chord", head: "chord", width: 5, cell: (b) => pad(b.chord?.name ?? "-", 5) },
+  { id: "cconf", head: "cc", width: 4, cell: (b) => num(b.chord?.confidence, 4, 2) },
+  { id: "key", head: "key", width: 8, cell: (b) => pad(b.key ? b.key.name.replace(" major", "M").replace(" minor", "m") : "-", 8) },
+  { id: "kconf", head: "kc", width: 4, cell: (b) => num(b.key?.confidence, 4, 2) },
+  { id: "rep", head: "same", width: 4, cell: (b) => pad(b.repeatOf === null ? "-" : `=${b.repeatOf}`, 4) },
+];
+/** The default column order of the text form; the first set is AL0's, the rest are AL1's, in a fixed order. */
+export const TEXT_COLUMNS = COLS.map((c) => c.id);
+/** A reduced default for a long track or a small context: what changes bar to bar. */
+export const TEXT_COLUMNS_SHORT = ["t", "lufsM", "sub", "low", "lmid", "hmid", "air", "crest", "on", "swing", "chord", "key", "rep"];
+
+/**
+ * A compact text form for a small model's context: one header line, a legend, then one line per bar in fixed columns (`opts.columns`
+ * chooses and orders them; ids are in TEXT_COLUMNS), and the events at the end of each line. 64 bars with every column stay under
+ * 8k tokens (about 150 characters a bar).
+ */
+export function toText(rep: ListenReport, opts: { columns?: string[] } = {}): string {
   const s = rep.measured.summary;
-  const head = `${rep.schema} ${rep.source.kind}:${rep.source.ref} dur=${s.durationSeconds.toFixed(1)}s I=${s.lufsI ?? "-"}LUFS LRA=${s.lraLu ?? "-"}LU TP=${s.truePeakDb ?? "-"}dBTP crest=${s.crestDb ?? "-"}dB tempo=${s.tempo.bpm}bpm(${s.tempo.confidence}) key=${s.key.name}(${s.key.confidence}) flags=${s.flags.notes.length ? s.flags.notes.join("; ") : "none"}`;
+  const g = s.groove;
+  const head = `${rep.schema} ${rep.source.kind}:${rep.source.ref} dur=${s.durationSeconds.toFixed(1)}s I=${s.lufsI ?? "-"}LUFS LRA=${s.lraLu ?? "-"}LU TP=${s.truePeakDb ?? "-"}dBTP crest=${s.crestDb ?? "-"}dB tempo=${s.tempo.bpm}bpm(${s.tempo.confidence}) key=${s.key.name}(${s.key.confidence}) flags=${s.flags.notes.length ? s.flags.notes.join("; ") : "none"}${g ? ` swing=${g.swing ?? "-"} onsets=${g.onsets}` : ""}`;
   const rows = rep.measured.timeline;
   if (!rows) return head;
-  const cols = "bar   t[s]  lufsS  lufsM  centHz  flat  rollHz  flux  events";
-  return [head, cols, ...rows.map((b) => `${String(b.bar).padStart(3)} ${fmt(b.startSeconds, 6)} ${fmt(b.lufsS, 6)} ${fmt(b.lufsM, 6)} ${fmt(b.centroidHz, 7, 0)} ${fmt(b.flatness, 5, 2)} ${fmt(b.rolloffHz, 7, 0)} ${fmt(b.flux, 5, 2)}  ${b.events.map((e) => e.text).join("; ")}`.trimEnd())].join("\n");
+  const want = opts.columns ?? TEXT_COLUMNS;
+  const unknown = want.filter((c) => !COLS.some((k) => k.id === c));
+  if (unknown.length) throw new Error(`Unknown column ${unknown.join(", ")}. Columns: ${TEXT_COLUMNS.join(" ")}`);
+  const cols = want.map((id) => COLS.find((c) => c.id === id)!);
+  const header = ["bar", ...cols.map((c) => pad(c.head, c.width))].join(" ") + "  events";
+  const legend = "# sub..air = band dB re full-scale sine (<60, 60-250, 250-2k, 2-6k, >6k Hz); devMs/sprMs = onset offset from the 1/16 grid; swing = late share of off-beat 1/16s (0.33 = triplet); cc/kc = confidence; same = repeats that bar";
+  const line = (b: ListenBar) => [String(b.bar).padStart(3), ...cols.map((c) => c.cell(b))].join(" ") + "  " + b.events.map((e) => e.text).join("; ");
+  return [head, ...(cols.some((c) => !["t", "lufsS", "lufsM", "cent", "flat", "roll", "flux"].includes(c.id)) ? [legend] : []), header, ...rows.map((b) => line(b).trimEnd())].join("\n");
 }
 
 /**
