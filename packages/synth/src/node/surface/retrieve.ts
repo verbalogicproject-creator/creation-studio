@@ -75,7 +75,9 @@ export function retrieve(graph: Graph, request: string, { song, includeCandidate
   // No lexical seeds is absence of evidence, but clarification can still offer song controls.
   if (!hits.length) hits = candidates(live, nodes, request, context).map((c) => ({ id: c.id, name: c.name, type: "param", signals: { exact: 0, text: 0, graph: 0 }, rank: 0, admitted: true }));
   const evidence = evidenceGate({ query: requestTerms(request).join(" "), anchorIds: anchors,
-    candidates: hits.filter((h) => h.rank > 0).map((h) => ({ id: h.id, text: evidenceText(byId.get(h.id)!), admission: byId.get(h.id)!.admission })) });
+    // Evidence comes from surface identity (names of modules, parameters, ports, ops, tracks): a finding's or LABS prose
+    // supports a request but never grounds one alone ("make it better" once passed on the word "better" in a finding).
+    candidates: hits.filter((h) => h.rank > 0 && !["finding", "labs"].includes(byId.get(h.id)!.type)).map((h) => ({ id: h.id, text: evidenceText(byId.get(h.id)!), admission: byId.get(h.id)!.admission })) });
   return { hits, evidence };
 }
 

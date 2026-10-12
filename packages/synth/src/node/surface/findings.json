@@ -800,7 +800,7 @@
       "param::wavetable#osc1_warp",
       "param::wavetable#osc1_warp_amt"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "wavetable-full-engine-exceeds-fm-budget",
@@ -820,7 +820,7 @@
       "module::wavetable",
       "module::fm"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "wavetable-warped-output-unverified",
@@ -840,7 +840,7 @@
       "module::wavetable",
       "param::wavetable#osc1_warp"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "wavetable-param-reads-saved-target",
@@ -860,7 +860,7 @@
       "module::wavetable",
       "param::wavetable#osc1_pos"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-cpu-target-missed",
@@ -879,7 +879,7 @@
     "about": [
       "module::psyfx"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-zero-fx-amount-keeps-cost",
@@ -901,7 +901,7 @@
       "param::psyfx#flanger",
       "param::psyfx#chorus"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-phaser-largest-fx-increment",
@@ -943,7 +943,7 @@
       "param::psyfx#pitch_start",
       "param::psyfx#pitch_end"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-seq-timing-params-override-data",
@@ -965,7 +965,7 @@
       "param::psyfx#seq_rate",
       "param::psyfx#seq_swing"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-seq-rest-silences-fx-tails",
@@ -986,7 +986,7 @@
       "param::psyfx#seq_on",
       "param::psyfx#seq_value_gate"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-seq-sources-any-destination",
@@ -1008,7 +1008,7 @@
       "param::psyfx#mod1_dest",
       "param::psyfx#mod1_amount"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-seq-no-cpu-saving",
@@ -1028,7 +1028,7 @@
       "module::psyfx",
       "param::psyfx#seq_on"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-phaser-optimisation-14-percent",
@@ -1048,7 +1048,7 @@
       "module::psyfx",
       "param::psyfx#phaser"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-optimisation-sample-identical",
@@ -1067,7 +1067,7 @@
     "about": [
       "module::psyfx"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psyfx-fx1-budget-still-exceeded",
@@ -1086,7 +1086,7 @@
     "about": [
       "module::psyfx"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "space3d-hadamard-over-householder",
@@ -1105,7 +1105,7 @@
     "about": [
       "module::space3d"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "space3d-freeze-rejects-input",
@@ -1126,7 +1126,7 @@
       "param::space3d#freeze",
       "param::space3d#predelay"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "space3d-duck-wet-only",
@@ -1147,7 +1147,7 @@
       "param::space3d#duck",
       "param::space3d#duck_release"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "space3d-meets-rv1-bar",
@@ -1167,7 +1167,7 @@
       "module::space3d",
       "module::room"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "space3d-motion-unverified",
@@ -1188,7 +1188,7 @@
       "param::space3d#mod_depth",
       "param::space3d#mod_rate"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "space3d-mono-low-is-crossover",
@@ -1208,7 +1208,7 @@
       "module::space3d",
       "param::space3d#mono_low"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "space3d-silence-floor-kept",
@@ -1227,7 +1227,7 @@
     "about": [
       "module::space3d"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "reverb-space-overshoots-decay-costly",
@@ -1247,7 +1247,7 @@
       "module::space",
       "param::space#decay"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "reverb-room-modal-ringing",
@@ -1267,7 +1267,7 @@
       "module::room",
       "param::room#decay"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "reverb-zita-cheap-calibrated",
@@ -1287,7 +1287,7 @@
       "module::zita",
       "param::zita#rt60_mid"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "reverb-space3d-builds-from-room",
@@ -1307,7 +1307,7 @@
       "module::room",
       "module::space3d"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "profilter-v010-bit-identical",
@@ -1329,7 +1329,7 @@
       "param::profilter#type",
       "param::profilter#slope"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "profilter-mix-zero-exact",
@@ -1350,7 +1350,7 @@
       "param::profilter#mix",
       "param::profilter#stereo_mode"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "profilter-vowel-selector-default",
@@ -1372,7 +1372,7 @@
       "param::profilter#vowel_a",
       "param::profilter#vowel_b"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "profilter-worst-mode-cost",
@@ -1392,7 +1392,7 @@
       "module::profilter",
       "param::profilter#type"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "profilter-phaser-no-internal-lfo",
@@ -1413,7 +1413,7 @@
       "param::profilter#cutoff",
       "param::profilter#reso"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "limiter-guarantees-sample-peaks-only",
@@ -1433,7 +1433,7 @@
       "module::limiter",
       "param::limiter#ceiling"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "master-eq-after-limiter-overs",
@@ -1453,7 +1453,7 @@
       "module::limiter",
       "module::proeq"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "output-guard-follows-master-limiter",
@@ -1473,7 +1473,7 @@
       "module::limiter",
       "op::add_insert"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "light-engine-drops-master-inserts",
@@ -1493,7 +1493,7 @@
       "op::add_insert",
       "module::proeq"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "freeze-captures-before-strip",
@@ -1532,7 +1532,7 @@
     "about": [
       "module::psyfx"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "freeze-invalidated-by-edit",
@@ -1573,7 +1573,7 @@
       "module::envfollow",
       "module::random"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "static-key-needs-key-role",
@@ -1593,7 +1593,7 @@
       "op::set_key",
       "port::comp/key"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "static-insert-effects-utilities-only",
@@ -1613,7 +1613,7 @@
       "op::add_insert",
       "op::add_branch"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "citations-from-commands-not-text",
