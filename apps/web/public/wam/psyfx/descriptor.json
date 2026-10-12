@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 4
   },
-  "sourceHash": "b59ed41e46e1ff3a",
+  "sourceHash": "d9ce3c5e4722ee37",
   "imports": [
     "_expf",
     "_powf",
@@ -38,7 +38,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206892
+      "index": 206692
     },
     {
       "address": "/Psy_FX/amp_end",
@@ -49,7 +49,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 206888
+      "index": 206688
     },
     {
       "address": "/Psy_FX/amp_start",
@@ -60,7 +60,7 @@
       "default": 0.35,
       "step": 0.01,
       "curve": "lin",
-      "index": 206884
+      "index": 206684
     },
     {
       "address": "/Psy_FX/bpm",
@@ -84,7 +84,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 87404
+      "index": 87268
     },
     {
       "address": "/Psy_FX/comb_hz",
@@ -96,7 +96,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 87528
+      "index": 87392
     },
     {
       "address": "/Psy_FX/comb_vox",
@@ -198,7 +198,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 38208
+      "index": 38072
     },
     {
       "address": "/Psy_FX/freq",
@@ -255,7 +255,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "lin",
-      "index": 33900
+      "index": 33828
     },
     {
       "address": "/Psy_FX/fx_sync",
@@ -266,7 +266,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 33896
+      "index": 33824
     },
     {
       "address": "/Psy_FX/gain",
@@ -325,7 +325,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 206920
+      "index": 206720
     },
     {
       "address": "/Psy_FX/lfo1_rate",
@@ -559,7 +559,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206732
+      "index": 206532
     },
     {
       "address": "/Psy_FX/pan_end",
@@ -570,7 +570,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206728
+      "index": 206528
     },
     {
       "address": "/Psy_FX/pan_start",
@@ -581,7 +581,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206724
+      "index": 206524
     },
     {
       "address": "/Psy_FX/phaser",
@@ -592,7 +592,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 33884
+      "index": 33812
     },
     {
       "address": "/Psy_FX/pink",
@@ -650,7 +650,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 206856
+      "index": 206656
     },
     {
       "address": "/Psy_FX/reso",
@@ -728,7 +728,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 206820
+      "index": 206620
     },
     {
       "address": "/Psy_FX/seq_steps",
@@ -739,7 +739,7 @@
       "default": 16,
       "step": 1,
       "curve": "lin",
-      "index": 206816
+      "index": 206616
     },
     {
       "address": "/Psy_FX/seq_swing",
@@ -750,7 +750,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206824
+      "index": 206624
     },
     {
       "address": "/Psy_FX/seq_value_filter",
@@ -785,7 +785,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 206828,
+      "index": 206628,
       "hidden": true
     },
     {
@@ -811,7 +811,7 @@
       "step": 0.1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 87436
+      "index": 87300
     },
     {
       "address": "/Psy_FX/shifter",
@@ -822,7 +822,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 87424
+      "index": 87288
     },
     {
       "address": "/Psy_FX/sub",
@@ -833,7 +833,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206780
+      "index": 206580
     },
     {
       "address": "/Psy_FX/sub_decay",
@@ -845,7 +845,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 206792
+      "index": 206592
     },
     {
       "address": "/Psy_FX/sub_drop",
@@ -857,7 +857,7 @@
       "step": 0.1,
       "unit": "st",
       "curve": "lin",
-      "index": 206760
+      "index": 206560
     },
     {
       "address": "/Psy_FX/tail_mode",
@@ -868,7 +868,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 120308
+      "index": 120172
     },
     {
       "address": "/Psy_FX/tone",
@@ -934,7 +934,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 206712
+      "index": 206512
     },
     {
       "address": "/Psy_FX/zap_ms",
@@ -1172,20 +1172,20 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 8.577,
+    "percentOfCore": 7.224,
     "per": "voice",
     "runs": [
-      8.596,
-      8.577,
-      8.832,
-      8.57,
-      8.51
+      7.224,
+      7.322,
+      7.22,
+      7.274,
+      7.115
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "phone-core estimate from x64, Node 22 against Pro EQ's 4.335% phone measurement",
     "date": "2026-10-12",
-    "method": "EngineCore: 4 held Texture notes minus same program asleep / 4; five alternating 20 s runs after 2 s warm-up, median; sequencer on, three matrix lanes, all FX; PC \u00d7 4.335 / 2.243 (Pro EQ PC)"
+    "device": "phone-core estimate from x64, Node 22 against Pro EQ's 4.335% phone measurement",
+    "method": "48 kHz EngineCore, 128 frames, four held Texture notes minus asleep / 4; five alternating/reversed A/B 20 s runs after 2 s warm-up; sequencer enabled, three matrix lanes, all FX; PC × 4.335 / 2.28 (Pro EQ PC)"
   }
 }
