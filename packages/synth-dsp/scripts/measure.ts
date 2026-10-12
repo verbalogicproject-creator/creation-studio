@@ -70,7 +70,7 @@ export function measureCpu(dir: string, type: string, opts: MeasureOptions = {})
   let heldRun: (s: number) => number, idleRun: (s: number) => number, n: number;
   if (me.instrument) {
     n = Math.max(1, Math.min(opts.voices ?? 8, me.voices));
-    const prog: Program = { modules: { [type]: me }, buffers: 1, output: 0, units: [{ kind: "instrument", key: "i", type, voices: n, out: 0 }], params: { i: { sustain: 1 } } };
+    const prog: Program = { modules: { [type]: me }, buffers: 1, output: 0, units: [{ kind: "instrument", key: "i", type, voices: n, out: 0 }], params: { i: { sustain: 1, ...(type === "perc" ? { choke_group: 0 } : {}), ...opts.params } } };
     heldRun = runner(prog, held(n, type === "kick" ? 36 : 31));
     idleRun = runner(prog, []);
   } else {

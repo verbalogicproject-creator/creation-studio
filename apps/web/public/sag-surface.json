@@ -2,8 +2,8 @@
   "counts": {
     "windows": 28,
     "commands": 46,
-    "modules": 31,
-    "parameters": 640
+    "modules": 32,
+    "parameters": 659
   },
   "windows": [
     {
@@ -8295,6 +8295,490 @@
       ]
     },
     {
+      "id": "perc",
+      "name": "Hats and Perc",
+      "category": "instrument",
+      "parameters": [
+        {
+          "name": "bpm",
+          "label": "bpm",
+          "words": [
+            "Hats and Perc",
+            "bpm",
+            "bpm"
+          ],
+          "idPattern": "p:{addressKey}#bpm",
+          "range": [
+            20,
+            300
+          ],
+          "default": 145,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "choke_group",
+          "label": "Choke group",
+          "words": [
+            "Hats and Perc",
+            "choke group",
+            "Choke group",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#choke_group",
+          "range": [
+            0,
+            8
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "choke_on",
+          "label": "choke_on",
+          "words": [
+            "Hats and Perc",
+            "choke on",
+            "choke_on"
+          ],
+          "idPattern": "p:{addressKey}#choke_on",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "decay",
+          "label": "Decay",
+          "words": [
+            "Hats and Perc",
+            "decay",
+            "Decay",
+            "Body"
+          ],
+          "idPattern": "p:{addressKey}#decay",
+          "range": [
+            0.015,
+            3
+          ],
+          "default": 0.08,
+          "step": 0.001,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "body",
+              "name": "Body"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "freq",
+          "label": "freq",
+          "words": [
+            "Hats and Perc",
+            "freq",
+            "freq"
+          ],
+          "idPattern": "p:{addressKey}#freq",
+          "range": [
+            8,
+            20000
+          ],
+          "default": 262,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "gain",
+          "label": "gain",
+          "words": [
+            "Hats and Perc",
+            "gain",
+            "gain"
+          ],
+          "idPattern": "p:{addressKey}#gain",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "gate",
+          "label": "gate",
+          "words": [
+            "Hats and Perc",
+            "gate",
+            "gate"
+          ],
+          "idPattern": "p:{addressKey}#gate",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "level",
+          "label": "Level",
+          "words": [
+            "Hats and Perc",
+            "level",
+            "Level",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#level",
+          "range": [
+            -48,
+            6
+          ],
+          "default": -12,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "metal",
+          "label": "Metal",
+          "words": [
+            "Hats and Perc",
+            "metal",
+            "Metal",
+            "Texture"
+          ],
+          "idPattern": "p:{addressKey}#metal",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.75,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "texture",
+              "name": "Texture"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "model",
+          "label": "Model",
+          "words": [
+            "Hats and Perc",
+            "model",
+            "Model",
+            "Model"
+          ],
+          "idPattern": "p:{addressKey}#model",
+          "range": [
+            0,
+            7
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Hat",
+            "Noise hat",
+            "Shaker",
+            "Ride",
+            "Bell",
+            "Clap",
+            "Snare",
+            "Tom"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "model",
+              "name": "Model"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "noise_mix",
+          "label": "Noise",
+          "words": [
+            "Hats and Perc",
+            "noise mix",
+            "Noise",
+            "Texture"
+          ],
+          "idPattern": "p:{addressKey}#noise_mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.2,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "texture",
+              "name": "Texture"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "pan_spread",
+          "label": "Pan spread",
+          "words": [
+            "Hats and Perc",
+            "pan spread",
+            "Pan spread",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#pan_spread",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "retrig",
+          "label": "retrig",
+          "words": [
+            "Hats and Perc",
+            "retrig",
+            "retrig"
+          ],
+          "idPattern": "p:{addressKey}#retrig",
+          "range": [
+            0,
+            999999
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "snap",
+          "label": "Snap",
+          "words": [
+            "Hats and Perc",
+            "snap",
+            "Snap",
+            "Texture"
+          ],
+          "idPattern": "p:{addressKey}#snap",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.25,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "texture",
+              "name": "Texture"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sync",
+          "label": "1⁄16",
+          "words": [
+            "Hats and Perc",
+            "sync",
+            "1⁄16",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#sync",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sync_decay",
+          "label": "Step share",
+          "words": [
+            "Hats and Perc",
+            "sync decay",
+            "Step share",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#sync_decay",
+          "range": [
+            0.1,
+            1
+          ],
+          "default": 0.75,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tone",
+          "label": "Tone",
+          "words": [
+            "Hats and Perc",
+            "tone",
+            "Tone",
+            "Body"
+          ],
+          "idPattern": "p:{addressKey}#tone",
+          "range": [
+            300,
+            18000
+          ],
+          "default": 8000,
+          "step": 10,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "body",
+              "name": "Body"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tune",
+          "label": "Tune",
+          "words": [
+            "Hats and Perc",
+            "tune",
+            "Tune",
+            "Body"
+          ],
+          "idPattern": "p:{addressKey}#tune",
+          "range": [
+            -24,
+            24
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "st",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "body",
+              "name": "Body"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
       "id": "phaser",
       "name": "Phaser",
       "category": "effect",
@@ -10331,6 +10815,44 @@
           "step": 1,
           "unit": null,
           "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "listen",
+          "label": "Listen",
+          "words": [
+            "Pro EQ",
+            "listen",
+            "Listen",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#listen",
+          "range": [
+            0,
+            8
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Off",
+            "Band 1",
+            "Band 2",
+            "Band 3",
+            "Band 4",
+            "Band 5",
+            "Band 6",
+            "Band 7",
+            "Band 8"
+          ],
           "cablable": true,
           "editable": true,
           "plates": [

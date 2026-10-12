@@ -34,6 +34,7 @@ export const FACES: readonly FaceEntry[] = [
   custom("psyfx", "the note sweeps and five sequencer lanes", TINTS.instrument, "map", ["seq"]),
   custom("drumkit", "eight pads with their waveforms", TINTS.instrument, "pads", ["pad-sample", "pad-name", "pad-recipe"],
     ["pad1/mute", "pad2/mute", "pad3/mute", "pad4/mute", "pad5/mute", "pad6/mute", "pad7/mute", "pad8/mute", "accent_gain"]),
+  custom("perc", "the percussion envelope and filter shape", TINTS.instrument, "map"),
   auto("kick", "map", TINTS.instrument),
   auto("psybass", "map", TINTS.instrument),
   auto("litesynth", "map", TINTS.instrument),

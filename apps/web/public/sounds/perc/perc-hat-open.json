@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-hat-open",
+  "name": "Open metal hat",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 0,
+    "decay": 0.42,
+    "tone": 9000,
+    "metal": 1,
+    "noise_mix": 0.15,
+    "snap": 0.3,
+    "choke_group": 1,
+    "level": -8.9
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "hat",
+    "open",
+    "metal"
+  ],
+  "description": "Open metal hat. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

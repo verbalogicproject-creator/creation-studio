@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-shaker-sand",
+  "name": "Sand shaker",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 2,
+    "decay": 0.14,
+    "tone": 3200,
+    "snap": 0.03,
+    "noise_mix": 1,
+    "pan_spread": 0.45,
+    "choke_group": 0,
+    "level": -1.6
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "shaker",
+    "dark"
+  ],
+  "description": "Sand shaker. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

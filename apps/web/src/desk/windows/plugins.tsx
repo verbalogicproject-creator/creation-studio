@@ -13,6 +13,8 @@ import { AcidFace } from "@creation-studio/plugin-ui/instruments/acid";
 import { PsyBassFace } from "@creation-studio/plugin-ui/instruments/psybass";
 import { FmFace } from "@creation-studio/plugin-ui/instruments/fm";
 import { LiteSynthFace } from "@creation-studio/plugin-ui/instruments/litesynth";
+import { PercFace } from "@creation-studio/plugin-ui/instruments/perc";
+import "@creation-studio/plugin-ui/instruments/perc.css";
 import { KickFace } from "@creation-studio/plugin-ui/instruments/kick";
 import { DrumKitFace } from "@creation-studio/plugin-ui/instruments/drumkit";
 import "@creation-studio/plugin-ui/instruments/acid.css";
@@ -30,6 +32,7 @@ registerFace("psyfx", PsyFxFace);
 registerFace("psybass", PsyBassFace);
 registerFace("fm", FmFace);
 registerFace("litesynth", LiteSynthFace);
+registerFace("perc", PercFace);
 registerFace("kick", KickFace);
 registerFace("drumkit", DrumKitFace);
 

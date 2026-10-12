@@ -98,7 +98,7 @@ export type EngineEvent = { frame: number; key: string; midi?: number[]; param?:
 
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
-type Voice = { note: number; accent: boolean; /** MIDI velocity (1..127) of the note the voice plays, for the patch bay's per-voice rows. */ vel: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
+type Voice = { percGroup?: number; note: number; accent: boolean; /** MIDI velocity (1..127) of the note the voice plays, for the patch bay's per-voice rows. */ vel: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
 /** `retrig` counts slides and wraps here (a module's slider range is 0 to RETRIG_WRAP - 1; f32 counts exactly far beyond it). */
 const RETRIG_WRAP = 1000000;
 type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
@@ -511,10 +511,30 @@ export class EngineCore {
     // A sleeping voice, else a released one, else the oldest. A gated voice is closed now and
     // reopened one frame later, so the DSP sees a rising edge.
     const vs = u.voices;
+    const x = this.fx[u.type]!;
+    // Perc groups are captured at note-on and shared across Perc instrument nodes.
+    // A closed-hat Sound can therefore choke an open-hat Sound on another track.
+    const group = u.type === "perc" ? Math.round(x.getParamValue(u.dsps[0]!, u.idx.choke_group!)) : 0;
+    if (group > 0) for (const other of this.faust.values()) if (other.type === "perc") {
+      other.voices.forEach((voice, k) => {
+        if (!voice.asleep && voice.percGroup === group) {
+          const fx = this.fx[other.type]!;
+          fx.setParamValue(other.dsps[k]!, other.idx.choke_on!, 1);
+          fx.setParamValue(other.dsps[k]!, other.idx.gate!, 0);
+          voice.gate = false;
+          voice.gen++; // Invalidate a queued reopening from a stolen voice.
+        }
+      });
+    }
     let v = vs.findIndex((s) => s.asleep);
     if (v < 0) v = vs.findIndex((s) => !s.gate);
     if (v < 0) v = vs.reduce((best, s, k) => (s.on < vs[best]!.on ? k : best), 0);
-    const s = vs[v]!, dsp = u.dsps[v]!, x = this.fx[u.type]!;
+    const s = vs[v]!, dsp = u.dsps[v]!;
+    if (u.type === "perc") {
+      x.setParamValue(dsp, u.idx.choke_on!, 0);
+      s.percGroup = group;
+      x.setParamValue(dsp, u.idx.retrig!, (x.getParamValue(dsp, u.idx.retrig!) + 1) % RETRIG_WRAP);
+    }
     x.setParamValue(dsp, u.idx.freq!, 440 * 2 ** ((note - 69) / 12));
     x.setParamValue(dsp, u.idx.gain!, vel / 127);
     // A module that has an `accent_on` voice parameter (the kick) is told whether this note is accented, before its gate.

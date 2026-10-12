@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-hat-rolling",
+  "name": "Rolling 1/16 hats",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 0,
+    "sync": 1,
+    "sync_decay": 0.55,
+    "tone": 9500,
+    "metal": 0.6,
+    "noise_mix": 0.35,
+    "snap": 0.25,
+    "pan_spread": 0.2,
+    "choke_group": 1,
+    "level": 0.4
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "hat",
+    "rolling",
+    "tempo-locked",
+    "velocity"
+  ],
+  "description": "Rolling 1/16 hats. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade. The decay ends inside the host's 1/16; vary note velocities for the roll.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

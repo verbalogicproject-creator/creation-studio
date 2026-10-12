@@ -9,7 +9,7 @@ import { FEEL_GATE_SHARE } from "./roll.ts";
 import { BASS_DB, KICK_DB } from "./template.ts";
 import { chainOf, snapBeat } from "@creation-studio/synth";
 
-export type TrackModule = { id: "litesynth" | "wavetable" | "fm" | "psyfx" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
+export type TrackModule = { id: "perc" | "litesynth" | "wavetable" | "fm" | "psyfx" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
 
 /** The instrument modules a track can start from (names shown from the descriptors once they are loaded). */
 export const TRACK_MODULES: readonly TrackModule[] = [
@@ -20,6 +20,7 @@ export const TRACK_MODULES: readonly TrackModule[] = [
   { id: "samplesynth", label: "Sample Synth", blurb: "One sample played across the keyboard. You choose the sample first.", version: "0.1.0" },
   { id: "psybass", label: "Psy Bass", blurb: "The rolling psy bass.", version: "0.3.0" },
   { id: "acid", label: "Acid", blurb: "An acid line synth with accent and slide, for melodies and patterns. Plays a 16-step riff at once, with reverb and delay already on.", version: "0.2.0" },
+  { id: "perc", label: "Hats and Perc", blurb: "Synthesized hats, shakers, rides, bells, claps, snares and toms. Starts with a velocity-shaped sixteenth-note hat line.", version: "0.1.0" },
   { id: "kick", label: "Kick", blurb: "A synthesised kick.", version: "0.2.0" },
   { id: "drumkit", label: "Drum Kit", blurb: "Eight pads with the starter sounds.", version: "0.1.0" },
 ];
@@ -46,7 +47,7 @@ export const ACID_VOL_DB = -10;
  * with the Classic Sound; the others by their measured peak with the starter kit sounds as the sample), and the kick, the bass and the drums match the starter song's
  * own faders, so the master limiter stays idle for the starter song and is left for accidents. Songs that already have tracks are not touched.
  */
-export const TRACK_DB: Record<TrackModule["id"], number> = { litesynth: -3, wavetable: -3, fm: -4.5, psyfx: -3, samplesynth: -6, psybass: BASS_DB, acid: ACID_VOL_DB, kick: KICK_DB, drumkit: DRUMS_DB };
+export const TRACK_DB: Record<TrackModule["id"], number> = { perc: -3, litesynth: -3, wavetable: -3, fm: -4.5, psyfx: -3, samplesynth: -6, psybass: BASS_DB, acid: ACID_VOL_DB, kick: KICK_DB, drumkit: DRUMS_DB };
 export const ACID_SENDS: Record<string, number> = { [REVERB_BUS]: -14, [DELAY_BUS]: -16 };
 /**
  * The Acid track's EQ: a low shelf of -12 dB at 150 Hz. The EQ3 has shelves and a peak, not a cut, so this is a shelf (12 dB down below 150 Hz, none at
@@ -101,11 +102,11 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
       },
     },
   ];
-  if (moduleId === "litesynth" || moduleId === "fm" || moduleId === "wavetable" || moduleId === "acid" || moduleId === "psyfx") {
-    const patternId = free(moduleId === "psyfx" ? "psyfx" : moduleId === "acid" ? "acid" : moduleId === "fm" ? "fm" : moduleId === "wavetable" ? "wt" : "lite", song.patterns.map((p) => p.id));
+  if (moduleId === "perc" || moduleId === "litesynth" || moduleId === "fm" || moduleId === "wavetable" || moduleId === "acid" || moduleId === "psyfx") {
+    const patternId = free(moduleId === "perc" ? "perc" : moduleId === "psyfx" ? "psyfx" : moduleId === "acid" ? "acid" : moduleId === "fm" ? "fm" : moduleId === "wavetable" ? "wt" : "lite", song.patterns.map((p) => p.id));
     const laneId = free("L", song.lanes.map((l) => l.id));
     const blockId = free("lb", song.lanes.flatMap((l) => l.blocks.map((b) => b.id)));
-    const notes = moduleId === "psyfx" ? [{ id: "n1", pitch: 60, start: 0, duration: 16, velocity: 0.8, slide: false }] : moduleId === "acid" ? acidRiff() : Array.from({ length: 16 }, (_, i) => ({ id: `n${i + 1}`, pitch: LITE_NOTE, start: i * 0.25, duration: 0.25, velocity: 0.8, slide: false }));
+    const notes = moduleId === "psyfx" ? [{ id: "n1", pitch: 60, start: 0, duration: 16, velocity: 0.8, slide: false }] : moduleId === "acid" ? acidRiff() : Array.from({ length: 16 }, (_, i) => ({ id: `n${i + 1}`, pitch: moduleId === "perc" ? 42 : LITE_NOTE, start: i * 0.25, duration: moduleId === "perc" ? 0.08 : 0.25, velocity: moduleId === "perc" ? [0.85, 0.45, 0.65, 0.5][i % 4]! : 0.8, slide: false }));
     commands.push(
       { op: "add", coll: "patterns", item: { id: patternId, kind: "midi", name: name, lengthBeats: moduleId === "psyfx" ? 16 : 4, notes: { [channelId]: notes } } },
       { op: "add", coll: "lanes", item: { id: laneId, name, blocks: [] } },

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-shaker-tight",
+  "name": "Tight shaker",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 2,
+    "decay": 0.085,
+    "tone": 11000,
+    "snap": 0.1,
+    "noise_mix": 1,
+    "pan_spread": 0.3,
+    "choke_group": 0,
+    "level": -3.3
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "shaker",
+    "tight"
+  ],
+  "description": "Tight shaker. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

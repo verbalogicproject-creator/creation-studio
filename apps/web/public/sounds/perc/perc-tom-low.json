@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-tom-low",
+  "name": "Low tom",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 7,
+    "tune": -10,
+    "decay": 0.25,
+    "tone": 1700,
+    "noise_mix": 0.05,
+    "snap": 0.55,
+    "choke_group": 0,
+    "level": -11
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "tom",
+    "low"
+  ],
+  "description": "Low tom. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

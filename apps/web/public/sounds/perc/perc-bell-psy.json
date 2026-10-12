@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-bell-psy",
+  "name": "Psy bell",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 4,
+    "tune": 7,
+    "decay": 0.5,
+    "tone": 5200,
+    "metal": 0.7,
+    "noise_mix": 0.02,
+    "snap": 0.1,
+    "choke_group": 0,
+    "level": -9.4
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "bell",
+    "metal"
+  ],
+  "description": "Psy bell. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

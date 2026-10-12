@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-ride-bright",
+  "name": "Bright ride",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 3,
+    "decay": 0.65,
+    "tone": 12500,
+    "metal": 1,
+    "noise_mix": 0.16,
+    "snap": 0.25,
+    "choke_group": 0,
+    "level": -9.7
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "ride",
+    "bright"
+  ],
+  "description": "Bright ride. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

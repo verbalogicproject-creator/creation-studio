@@ -652,6 +652,52 @@ function makePsyFxSounds() {
 }
 sounds.push(...makePsyFxSounds());
 
+// INV-035: Hats and Perc. Original synthesis only; no kit samples or insert FX.
+// The instrument version follows its descriptor, like effect versions above.
+function makePercSounds() {
+  const descriptor = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../public/wam/perc/descriptor.json"), "utf8"));
+  const module = { id: "perc", version: descriptor.version };
+  const measured = {
+    "perc-bell-psy": -9.4,
+    "perc-clap-psy": -9,
+    "perc-hat-air": -3,
+    "perc-hat-dark": -4.4,
+    "perc-hat-open-noise": -8.5,
+    "perc-hat-open": -8.9,
+    "perc-hat-rolling": 0.4,
+    "perc-hat-tight": 1.8,
+    "perc-ride-bright": -9.7,
+    "perc-ride-dark": -16.7,
+    "perc-shaker-sand": -1.6,
+    "perc-shaker-tight": -3.3,
+    "perc-snare-body": -9,
+    "perc-snare-tight": -9.2,
+    "perc-tom-high": -11,
+    "perc-tom-low": -11
+}; // Matched to -24 LUFS on the common 1/16 velocity line.
+  return [
+    ["hat-tight", "Tight closed hat", { model: 0, decay: 0.035, tone: 11000, metal: 0.8, noise_mix: 0.12, snap: 0.4, choke_group: 1 }, ["hat", "closed", "tight"]],
+    ["hat-dark", "Dark closed hat", { model: 0, decay: 0.06, tone: 3500, metal: 0.35, noise_mix: 0.25, snap: 0.15, choke_group: 1 }, ["hat", "closed", "dark"]],
+    ["hat-air", "Air closed hat", { model: 1, decay: 0.055, tone: 14000, noise_mix: 1, snap: 0.2, choke_group: 1 }, ["hat", "closed", "air"]],
+    ["hat-open", "Open metal hat", { model: 0, decay: 0.42, tone: 9000, metal: 1, noise_mix: 0.15, snap: 0.3, choke_group: 1 }, ["hat", "open", "metal"]],
+    ["hat-open-noise", "Open noise hat", { model: 1, decay: 0.3, tone: 6500, noise_mix: 1, snap: 0.25, choke_group: 1 }, ["hat", "open", "noise"]],
+    ["shaker-tight", "Tight shaker", { model: 2, decay: 0.085, tone: 11000, snap: 0.1, noise_mix: 1, pan_spread: 0.3, choke_group: 0 }, ["shaker", "tight"]],
+    ["shaker-sand", "Sand shaker", { model: 2, decay: 0.14, tone: 3200, snap: 0.03, noise_mix: 1, pan_spread: 0.45, choke_group: 0 }, ["shaker", "dark"]],
+    ["ride-bright", "Bright ride", { model: 3, decay: 0.65, tone: 12500, metal: 1, noise_mix: 0.16, snap: 0.25, choke_group: 0 }, ["ride", "bright"]],
+    ["ride-dark", "Dark ride", { model: 3, decay: 0.9, tone: 4500, metal: 0.45, noise_mix: 0.08, snap: 0.12, choke_group: 0 }, ["ride", "dark"]],
+    ["bell-psy", "Psy bell", { model: 4, tune: 7, decay: 0.5, tone: 5200, metal: 0.7, noise_mix: 0.02, snap: 0.1, choke_group: 0 }, ["bell", "metal"]],
+    ["clap-psy", "Psy clap", { model: 5, decay: 0.2, tone: 3800, noise_mix: 1, snap: 0.4, choke_group: 0 }, ["clap", "psy"]],
+    ["snare-tight", "Tight snare", { model: 6, tune: 2, decay: 0.14, tone: 6000, noise_mix: 0.7, snap: 0.55, choke_group: 0 }, ["snare", "tight"]],
+    ["snare-body", "Body snare", { model: 6, tune: -3, decay: 0.22, tone: 2800, noise_mix: 0.4, snap: 0.35, choke_group: 0 }, ["snare", "body"]],
+    ["tom-low", "Low tom", { model: 7, tune: -10, decay: 0.25, tone: 1700, noise_mix: 0.05, snap: 0.55, choke_group: 0 }, ["tom", "low"]],
+    ["tom-high", "High tom", { model: 7, tune: 8, decay: 0.18, tone: 3500, noise_mix: 0.1, snap: 0.7, choke_group: 0 }, ["tom", "high"]],
+    ["hat-rolling", "Rolling 1/16 hats", { model: 0, sync: 1, sync_decay: 0.55, tone: 9500, metal: 0.6, noise_mix: 0.35, snap: 0.25, pan_spread: 0.2, choke_group: 1 }, ["hat", "rolling", "tempo-locked", "velocity"]],
+  ].map(([id, name, params, tags]) => ({ id: `perc-${id}`, name, module, params: { ...params, level: measured[`perc-${id}`] ?? -12 }, tags: ["perc", "psy", ...tags],
+    description: `${name}. Velocity shapes level and tone.${params.choke_group ? " Shares hat choke group 1; another hat cuts its tail with a 3 ms fade." : " Independent ringing tail."}${params.sync ? " The decay ends inside the host's 1/16; vary note velocities for the roll." : ""}`,
+    licence: "MIT", created: "2026-10-12" }));
+}
+sounds.push(...makePercSounds());
+
 fs.rmSync(out, { recursive: true, force: true });
 const index = [];
 for (const s of sounds) {
