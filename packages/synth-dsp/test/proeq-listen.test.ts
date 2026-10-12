@@ -100,4 +100,12 @@ describe("Pro EQ 0.2.0 Listen", () => {
     const sharp = { b2_on: 1, b2_freq: 1000, b2_q: 18, listen: 2 };
     expect(rms(render(sharp, tone(1000))[0]!)).toBeLessThan(rms(render({}, tone(1000))[0]!) * 1.1);
   });
+  it("entering, leaving and re-entering listen (the listen path sleeps while off) never clicks", () => {
+    const p = { b3_on: 1, b3_type: 0, b3_freq: 700, b3_q: 1, b3_gain: 6, b6_on: 1, b6_freq: 3000, b6_q: 2 };
+    const edits: Edits = { 40: { listen: 3 }, 120: { listen: 0 }, 160: { listen: 6 }, 240: { listen: 0 }, 280: { listen: 3 } };
+    const out = render(p, tone(700), false, edits)[0]!, plain = render(p, tone(700))[0]!;
+    const step = (x: Float32Array) => { let m = 0; for (let i = 1; i < x.length; i++) m = Math.max(m, Math.abs(x[i]! - x[i - 1]!)); return m; };
+    // A 700 Hz sine of 0.5 moves at most 0.5 * 2 * PI * 700 / SR per sample; a click is a jump several times that.
+    expect(step(out)).toBeLessThan(2 * step(plain) + 0.02);
+  });
 });

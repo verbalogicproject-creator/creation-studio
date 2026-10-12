@@ -466,6 +466,8 @@ listenSlice(x) = select2(lowSide, select2(highSide, 2 * r * bandpass, hp), lp) w
   lp = x : svf(g, r) : (!,!,_);
 };
 listenMix = smooth20(listen > 0);
-blend(wet, heard) = select2(listenMix > 0.00001, wet, wet + listenMix * (heard - wet));
+listenOn = (listen > 0) | (listenMix > 0.00001);
+gated(x) = (listenSlice(x), listenOn) : enable;
+blend(wet, heard) = select2(listenOn, wet, wet + ((listenMix * (heard - wet)), listenOn : enable));
 finishHost(dryL,dryR,wetL,wetR,heardL,heardR) = (((dryL,dryR,wetL,wetR) : finish), (heardL,heardR)) : ro.interleave(2,2) : par(i,2,blend);
-process = (_,_) <: (_,_, (band1:band2:band3:band4:band5:band6:band7:band8), (listenSlice,listenSlice)) : finishHost;
+process = (_,_) <: (_,_, (band1:band2:band3:band4:band5:band6:band7:band8), (gated,gated)) : finishHost;

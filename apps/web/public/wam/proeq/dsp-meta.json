@@ -18,7 +18,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 1684,
+    "size": 1764,
     "inputs": 2,
     "outputs": 2,
     "meta": [

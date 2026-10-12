@@ -17,7 +17,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "7787380353b49f67",
+  "sourceHash": "0aec588843c599bd",
   "imports": [
     "_cosf",
     "_expf",
@@ -978,20 +978,20 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 4.565,
+    "percentOfCore": 4.335,
     "per": "instance",
     "runs": [
-      4.627,
-      4.625,
-      4.552,
-      4.728,
-      4.604
+      4.388,
+      4.335,
+      4.329,
+      4.3,
+      4.467
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "x64, Node 22; phone equivalent: Pro EQ 0.1.0 phone 4.335% scaled by the PC ratio of 0.2.0 to 0.1.0",
-    "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 10 s, 0.1.0 and 0.2.0 back to back twice: PC 2.208-2.267% (0.1.0) vs 2.334-2.443% (0.2.0), about +5.3%; phone equivalent 4.335 x 1.053. Listen costs one SVF pair, always running"
+    "device": "arm64 phone, Node 22",
+    "date": "2026-10-03",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; 0.2.0 listen path sleeps while off (Faust enable): 0.1.0 and 0.2.0 alternating 8 pairs of 3x10 s, PC median 2.191% vs 2.188% (4 bands on) and 2.191% vs 2.176% (bands off), within noise, so the 0.1.0 phone figure 4.335 stands"
   }
 }

@@ -7,7 +7,9 @@ const standaloneProcess = "process = (_,_) <: (_,_, (band1:band2:band3:band4:ban
 // they touch, a Butterworth-damped 2nd-order slice (a low shelf or high-pass cut hears the
 // lows, a high shelf or low-pass cut hears the highs), so the level never rises above input.
 // Listen replaces the output (even bypassed) through a 20 ms crossfade; at 0 it is the
-// untouched legacy path (exact select once the fade is below -100 dB).
+// untouched legacy path (exact select once the fade is below -100 dB). The filter pair and the
+// blend arithmetic sit inside Faust `enable`, so they do no per-sample work while listen is 0 and the
+// fade has settled (their state just freezes; the 20 ms fade hides it on re-entry).
 const hostListen = `listen = hslider("listen[plate:Output][label:Listen]", 0, 0, 8, 1);
 listenIdx = int(max(0, min(7, listen - 1)));
 listenType = (b1_type,b2_type,b3_type,b4_type,b5_type,b6_type,b7_type,b8_type) : ba.selectn(8, listenIdx);
@@ -24,10 +26,12 @@ listenSlice(x) = select2(lowSide, select2(highSide, 2 * r * bandpass, hp), lp) w
   lp = x : svf(g, r) : (!,!,_);
 };
 listenMix = smooth20(listen > 0);
-blend(wet, heard) = select2(listenMix > 0.00001, wet, wet + listenMix * (heard - wet));
+listenOn = (listen > 0) | (listenMix > 0.00001);
+gated(x) = (listenSlice(x), listenOn) : enable;
+blend(wet, heard) = select2(listenOn, wet, wet + ((listenMix * (heard - wet)), listenOn : enable));
 finishHost(dryL,dryR,wetL,wetR,heardL,heardR) = (((dryL,dryR,wetL,wetR) : finish), (heardL,heardR)) : ro.interleave(2,2) : par(i,2,blend);
 `;
-const hostProcess = "process = (_,_) <: (_,_, (band1:band2:band3:band4:band5:band6:band7:band8), (listenSlice,listenSlice)) : finishHost;";
+const hostProcess = "process = (_,_) <: (_,_, (band1:band2:band3:band4:band5:band6:band7:band8), (gated,gated)) : finishHost;";
 
 export function source({ host = false } = {}) {
   const bands = Array.from({ length: 8 }, (_, i) => {
