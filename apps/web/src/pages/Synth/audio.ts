@@ -439,6 +439,12 @@ export function watchSpectrum(key: string): { read(): Float32Array | undefined; 
   try { return transport.spectrum(key); } catch { return undefined; }
 }
 
+/** The analysis feed of a channel's strip (INV-036, the kick and bass fit): undefined when the audio is off or the channel has no strip. The caller stops it when done. */
+export function watchChannelSpectrum(channelId: string): { read(): Float32Array | undefined; stop(): void } | undefined {
+  const strip = transport?.keys.channels[channelId]?.strip;
+  return strip === undefined ? undefined : watchSpectrum(strip);
+}
+
 /** The analysis feed of the master strip (the History window): undefined when the audio is off. The caller stops it when done. */
 export function watchMasterSpectrum(): { read(): Float32Array | undefined; stop(): void } | undefined {
   if (transport === undefined) return undefined;
