@@ -49,8 +49,8 @@ describe("the Psy Bass face", () => {
     m.moveApplied("decay", 0.5);
     const html = renderToStaticMarkup(<PsyBassFace bridge={m.bridge} />);
     expect(html).toContain("pf-applied");
-    expect(html).toMatch(/Set <!-- -->Decay 0.12 s/);
-    expect(html).toMatch(/applied <!-- -->Decay 0.5 s/);
+    expect(html).toMatch(/Set Decay 0.12 s/);
+    expect(html).toMatch(/applied Decay 0.5 s/);
   });
   it("dims the filter envelope's own knobs while it follows the amp", async () => {
     const m = mockBridge(spec);
