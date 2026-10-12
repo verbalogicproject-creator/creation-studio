@@ -87,3 +87,38 @@ describe("WT2 generated tables", () => {
     }
   });
 });
+
+describe("WT2 shipped AKWF tables", () => {
+  const dir = new URL("../../../apps/web/public/wavetables/", import.meta.url);
+  it("the index matches the files, licences are CC0 and the total stays small", async () => {
+    const fs = await import("node:fs");
+    const { decodeWav } = await import("../src/engine/sampler.ts");
+    const index = JSON.parse(fs.readFileSync(new URL("index.json", dir), "utf8")) as { tables: { id: string; name: string; frames: number; pack: string; licence: string; source: string; description: string }[] };
+    expect(index.tables.length).toBeGreaterThanOrEqual(40);
+    expect(index.tables.length).toBeLessThanOrEqual(60);
+    let bytes = 0;
+    for (const t of index.tables) {
+      expect(t.id).toMatch(/^wt:akwf\/[\w.-]+$/);
+      expect(t).toMatchObject({ pack: "akwf", licence: "CC0-1.0" });
+      expect(t.source).toMatch(/^https:\/\/github\.com\/KristofferKarlAxelEkstrand\/AKWF-FREE/);
+      expect(t.description.length).toBeGreaterThan(10);
+      expect(t.frames).toBeGreaterThanOrEqual(16);
+      expect(t.frames).toBeLessThanOrEqual(64);
+      const file = fs.readFileSync(new URL(`akwf/${t.id.slice("wt:akwf/".length)}.wav`, dir));
+      bytes += file.length;
+      const frames = assetFrames(decodeWav(new Uint8Array(file)));
+      expect(frames).toHaveLength(t.frames);
+      for (const f of frames!) { expect(f.every(Number.isFinite)).toBe(true); expect(Math.max(...f.map(Math.abs))).toBeLessThanOrEqual(1); }
+    }
+    expect(bytes).toBeLessThan(15e6);
+    expect(fs.readFileSync(new URL("akwf/LICENSE.txt", dir), "utf8")).toContain("CC0 1.0 Universal");
+  });
+  it("a wt: id resolves in Node and plays through the engine", async () => {
+    const { builtinKitSample, loadSamples } = await import("../src/node/faust.ts");
+    const samples = loadSamples(["wt:akwf/fm-1", "wt:akwf/nope"]);
+    expect(Object.keys(samples)).toEqual(["wt:akwf/fm-1"]);
+    expect(builtinKitSample("wt:../kits/x")).toBeUndefined();
+    const out = render(program(samples, "wt:akwf/fm-1"), 9600, 256);
+    expect(rms(out[0])).toBeGreaterThan(0.01);
+  });
+});

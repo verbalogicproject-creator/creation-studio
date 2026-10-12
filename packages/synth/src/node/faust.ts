@@ -59,7 +59,7 @@ export const wavetablesDir = process.env.STUDIO_WAVETABLES_DIR ? path.resolve(pr
 export type SampleResolver = (id: string) => Uint8Array | undefined;
 export const builtinKitSample: SampleResolver = (id) => {
   const m = /^(kit|wt):([\w.-]+)\/([\w.-]+)$/.exec(id);
-  if (!m) return undefined;
+  if (!m || m[2]!.includes("..") || m[3]!.includes("..")) return undefined;
   const file = path.join(m[1] === "kit" ? kitsDir : wavetablesDir, m[2]!, `${m[3]}.wav`);
   return fs.existsSync(file) ? fs.readFileSync(file) : undefined;
 };
