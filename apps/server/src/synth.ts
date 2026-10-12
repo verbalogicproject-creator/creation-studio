@@ -4,7 +4,7 @@
 import { projectRoutes } from "./song-project.ts";
 import { renderJobs } from "./render-jobs.ts";
 import { Envelope, InvalidCommandError, StaleRevisionError, inspectRegion, type Problem } from "@creation-studio/synth";
-import { appliedKeys, branchSong, saveVersion, jobOutputDir, applyToSong, createSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
+import { appliedKeys, renderFit, branchSong, saveVersion, jobOutputDir, applyToSong, createSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
 import fs from "node:fs";
 import path from "node:path";
 import { Hono, type Context } from "hono";
@@ -133,6 +133,20 @@ songRoutes.get("/:id/inspect", (c) => {
   if (!region.success) return c.json({ error: "Give ?from= and ?to= in beats (to after from).", problems: problemsOf(region.error) }, 422);
   const r = load(id.data);
   return "song" in r ? c.json(inspectRegion(r.song, region.data.from, region.data.to)) : notFound(c, id.data);
+});
+
+// ---------- The kick and bass fit (INV-036) ----------
+// POST renders one bar of the SAVED song's kick and bass in memory and answers with the measurement. It writes nothing and spends nothing.
+const FitBody = z.object({ kick: z.string().max(80).optional(), bass: z.string().max(80).optional(), fromBeat: z.number().min(0).max(100000).optional() });
+songRoutes.post("/:id/fit", async (c) => {
+  const id = SongId.safeParse(c.req.param("id"));
+  if (!id.success) return notFound(c, "that");
+  const body = FitBody.safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ error: "Send {kick?, bass?, fromBeat?}.", problems: problemsOf(body.error) }, 422);
+  const r = load(id.data);
+  if (!("song" in r)) return notFound(c, id.data);
+  const out = renderFit(r.song, body.data);
+  return "error" in out ? c.json(out, 422) : c.json(out);
 });
 
 // ---------- Export (WAV 24 bit, MP3 320, stems, MIDI) ----------

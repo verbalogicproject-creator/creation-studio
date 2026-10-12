@@ -11,3 +11,4 @@ export * from "./copilot.ts";
 export * from "./surface/context.ts";
 export * from "./surface/eval.ts";
 export * from "./surface/eval-naive.ts";
+export * from "./fit.ts";

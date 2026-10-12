@@ -6,6 +6,8 @@
 // inside the tail but sits more than 3 dB under the kick there; muddy = it starts inside the tail and is within 3 dB of the kick (or
 // louder). The 30 to 120 Hz band is where both live, and the same band decides the tail, so a high click does not count.
 import { SPECTRUM, bandHz } from "./engine/spectrum.ts";
+import type { Song } from "./schema/song.ts";
+import { unroll } from "./unroll.ts";
 
 export const FIT_BAND = { lowHz: 30, highHz: 120 } as const;
 /** How far below its peak the kick's tail must fall to count as over (dB). */
@@ -185,4 +187,24 @@ export function fitSentence(f: Fit): string {
 export function fitFixes(f: Fit): string[] {
   if (f.verdict !== "tight" && f.verdict !== "muddy") return [];
   return ["Shorten the kick's decay.", "Start the first bass note later.", "Put a sidechain on the bass."];
+}
+
+// ---------- which tracks, which bar ----------
+
+/** The song's kick and bass tracks: the channel that plays the Kick module (else one named kick), and the one that plays Psy Bass (else one named bass). */
+export function fitChannels(song: Song): { kick: string | undefined; bass: string | undefined } {
+  const plays = (c: Song["channels"][number], id: string) => c.instrument?.nodes.some((n) => n.module.id === id) ?? false;
+  const pick = (module: string, name: RegExp) => (song.channels.find((c) => plays(c, module)) ?? song.channels.find((c) => name.test(c.name)))?.id;
+  return { kick: pick("kick", /kick/i), bass: pick("psybass", /bass/i) };
+}
+
+/** The first 4-beat bar (beat to start from) where the kick hits and a bass note follows within the same bar; 0 when there is none. */
+export function fitBar(song: Song, kick: string, bass: string): number {
+  const tl = unroll(song).timeline;
+  const k = tl.tracks.find((t) => t.id === kick)?.notes ?? [], b = tl.tracks.find((t) => t.id === bass)?.notes ?? [];
+  for (const kn of k) {
+    const bar = Math.floor(kn.time / 4) * 4;
+    if (b.some((bn) => bn.time > kn.time && bn.time < bar + 4)) return bar;
+  }
+  return 0;
 }
