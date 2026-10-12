@@ -1,17 +1,44 @@
 import { maxSlope, faustDesign } from "../src/equations.mjs";
 
+const standaloneProcess = "process = (_,_) <: (_,_, (band1:band2:band3:band4:band5:band6:band7:band8)) : finish;";
+// Listen (0.2.0): 0 = off, 1..8 = the band. One shared SVF pair on the dry input; the
+// band's type, frequency and Q are picked at control rate, so only one pair ever runs.
+// Bell and notch: a unity-peak band-pass at the band's Q. Shelves and cuts: the region
+// they touch, a Butterworth-damped 2nd-order slice (a low shelf or high-pass cut hears the
+// lows, a high shelf or low-pass cut hears the highs), so the level never rises above input.
+// Listen replaces the output (even bypassed) through a 20 ms crossfade; at 0 it is the
+// untouched legacy path (exact select once the fade is below -100 dB).
+const hostListen = `listen = hslider("listen[plate:Output][label:Listen]", 0, 0, 8, 1);
+listenIdx = int(max(0, min(7, listen - 1)));
+listenType = (b1_type,b2_type,b3_type,b4_type,b5_type,b6_type,b7_type,b8_type) : ba.selectn(8, listenIdx);
+listenFreq = (b1_freq,b2_freq,b3_freq,b4_freq,b5_freq,b6_freq,b7_freq,b8_freq) : ba.selectn(8, listenIdx);
+listenQ = (b1_q,b2_q,b3_q,b4_q,b5_q,b6_q,b7_q,b8_q) : ba.selectn(8, listenIdx);
+listenSlice(x) = select2(lowSide, select2(highSide, 2 * r * bandpass, hp), lp) with {
+  lowSide = (listenType == 1) | (listenType == 4);
+  highSide = (listenType == 2) | (listenType == 3);
+  region = lowSide | highSide;
+  g = smooth10(tan(ma.PI * min(0.49 * ma.SR, max(10, listenFreq)) / ma.SR));
+  r = smooth10(select2(region, 0.5 / max(0.1, listenQ), 0.7071067811865476));
+  hp = x : svf(g, r) : (_,!,!);
+  bandpass = x : svf(g, r) : (!,_,!);
+  lp = x : svf(g, r) : (!,!,_);
+};
+listenMix = smooth20(listen > 0);
+blend(wet, heard) = select2(listenMix > 0.00001, wet, wet + listenMix * (heard - wet));
+finishHost(dryL,dryR,wetL,wetR,heardL,heardR) = (((dryL,dryR,wetL,wetR) : finish), (heardL,heardR)) : ro.interleave(2,2) : par(i,2,blend);
+`;
+const hostProcess = "process = (_,_) <: (_,_, (band1:band2:band3:band4:band5:band6:band7:band8), (listenSlice,listenSlice)) : finishHost;";
+
 export function source({ host = false } = {}) {
   const bands = Array.from({ length: 8 }, (_, i) => {
     const id = i + 1, prefix = `b${id}_`;
-    const slider = (key, init, min, max, step, tags = "") => `${key} = hslider("${prefix}${key}[plate:Band_${id}]${host ? `[label:Band_${id}_·_${key === "freq" ? "Freq" : key === "q" ? "Q" : key[0].toUpperCase() + key.slice(1)}]` : ""}${tags}", ${init}, ${min}, ${max}, ${step});`;
-    return `band${id}(left, right) = (left + dm + ds, right + dm - ds) with {
-      ${slider("on", 0, 0, 1, 1)}
-      ${slider("type", 0, 0, 5, 1)}
-      ${slider("freq", 1000, 10, 22000, 0.01, "[unit:Hz][scale:log]")}
-      ${slider("gain", 0, -24, 24, 0.01, "[unit:dB]")}
-      ${slider("q", 0.7071067811865476, 0.1, 18, 0.001, "[scale:log]")}
-      ${slider("slope", 1, 0, maxSlope(id), 1)}
-      ${slider("stereo", 0, 0, 2, 1)}
+    const slider = (key, init, min, max, step, tags = "") => `${prefix}${key} = hslider("${prefix}${key}[plate:Band_${id}]${host ? `[label:Band_${id}_·_${key === "freq" ? "Freq" : key === "q" ? "Q" : key[0].toUpperCase() + key.slice(1)}]` : ""}${tags}", ${init}, ${min}, ${max}, ${step});`;
+    const sliders = [["on", 0, 0, 1, 1], ["type", 0, 0, 5, 1], ["freq", 1000, 10, 22000, 0.01, "[unit:Hz][scale:log]"], ["gain", 0, -24, 24, 0.01, "[unit:dB]"], ["q", 0.7071067811865476, 0.1, 18, 0.001, "[scale:log]"], ["slope", 1, 0, maxSlope(id), 1], ["stereo", 0, 0, 2, 1]];
+    const hoisted = sliders.map(a => slider(...a)).join("\n");
+    const local = sliders.map(a => `${a[0]} = ${prefix}${a[0]};`).join("\n      ");
+    return `${hoisted}
+band${id}(left, right) = (left + dm + ds, right + dm - ds) with {
+      ${local}
       middle = (left + right) * 0.5;
       side = (left - right) * 0.5;
       request = type + 8*slope;
@@ -30,7 +57,7 @@ export function source({ host = false } = {}) {
 // edits dip to neutral over 10 ms, then return. End bands have four cut stages;
 // middle bands have one. Coefficient smoothers freeze during the dip.
 declare name "Pro EQ";
-declare version "0.1.0";
+declare version "${host ? "0.2.0" : "0.1.0"}";${host ? "\n// Listen (0.2.0) is new; a v0.1.0 song keeps its audio (compiled regression fixture).\ndeclare compatible_versions \"0.1.0\";" : ""}
 import("stdfaust.lib");
 sq(x) = x * min(1e30, max(-1e30, x));
 first = 1 - 1';
@@ -106,6 +133,6 @@ bypass = hslider("bypass[plate:Output]", 0, 0, 1, 1);
 finish(dryL,dryR,wetL,wetR) = dryL + mix*(level*wetL-dryL), dryR + mix*(level*wetR-dryR) with {
   mix = smooth20(1-bypass); level = smooth10(pow(10,output/20));
 };
-process = (_,_) <: (_,_, (band1:band2:band3:band4:band5:band6:band7:band8)) : finish;
+${host ? hostListen : ""}${host ? hostProcess : standaloneProcess}
 `;
 }

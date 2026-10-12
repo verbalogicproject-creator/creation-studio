@@ -39,11 +39,11 @@ function play(s: Song, chunk: number, events: EngineEvent[] = []) {
 const pcm = (a: Float32Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
 
 describe("Pro EQ DAW registration", () => {
-  it("is generated from the same equation source, with 58 ports and band labels", () => {
+  it("is generated from the same equation source, with 59 ports and band labels", () => {
     expect(fs.readFileSync(new URL("../../synth-dsp/dsp/proeq.dsp", import.meta.url), "utf8")).toBe(source({ host: true }));
     const facts = installedModules().get("proeq")!;
     expect(facts.inputs).toBe(2);
-    expect(facts.params).toHaveLength(58);
+    expect(facts.params).toHaveLength(59);
     const descriptor = JSON.parse(fs.readFileSync(new URL("../../../apps/web/public/wam/proeq/descriptor.json", import.meta.url), "utf8"));
     const p = (name: string) => descriptor.parameters.find((p: { name: string }) => p.name === name);
     expect(p("b3_freq")).toMatchObject({ unit: "Hz", curve: "log", label: "Band 3 · Freq" });

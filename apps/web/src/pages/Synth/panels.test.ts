@@ -46,12 +46,12 @@ describe("descriptors", () => {
 });
 
 describe("layout maps", () => {
-  it("places all 58 Pro EQ ports without a More plate", () => {
+  it("places all 59 Pro EQ ports without a More plate", () => {
     const facts = parseDescriptor("proeq", JSON.parse(proeqRaw));
     const panel = buildPanel(facts);
     expect(panel.hasMore).toBe(false);
     expect(panelParams(panel).sort()).toEqual(visibleParams(facts).map(p => p.name).sort());
-    expect(panelParams(panel)).toHaveLength(58);
+    expect(panelParams(panel)).toHaveLength(59);
   });
   it("places every Pro Filter port without a More plate", () => {
     const facts = parseDescriptor("profilter", JSON.parse(profilterRaw));
