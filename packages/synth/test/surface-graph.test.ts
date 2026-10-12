@@ -76,6 +76,8 @@ describe("surface artifact", () => {
     const text = "# LABS\n\n## 1. First\nalpha\n\n## 9. Later\nbeta\n";
     const sections = labsNodes(text);
     expect(sections.map((n) => [n.id, n.lines])).toEqual([["labs::1", [3, 5]], ["labs::9", [6, 8]]]);
+    expect(sections[0].extra).toEqual({ section: 1, title: "First" });
+    expect(sections.every((n) => !("content" in n.extra))).toBe(true);
     expect(sections[0].source_hash).toBe(contentHash("## 1. First\nalpha\n"));
     expect(labsNodes(text.replace("alpha", "changed"))[0].source_hash).not.toBe(sections[0].source_hash);
     const stale = structuredClone(graph); stale.nodes.find((n) => n.type === "labs")!.source_hash = contentHash("changed");

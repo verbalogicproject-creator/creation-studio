@@ -61,3 +61,16 @@ describe("receipted packing", () => {
     expect(p.text).not.toContain('"drum-cable"'); expect(p.text).not.toContain('"unrelated"');
   });
 });
+
+it("withholds stale finding ranges and enclosing LABS evidence at packing time", () => {
+  const graph = extractSurfaceGraph();
+  const finding = graph.nodes.find((n) => n.type === "finding" && n.admission === "admitted" && n.file_path === "LABS.md")!;
+  const hits = [{ id: finding.id, name: finding.name, type: finding.type, signals: { exact: 1, text: 0, graph: 0 }, rank: 1, admitted: true }];
+  const budget = { graph, tokens: 1000, rules: "rules", request: finding.id };
+  for (const id of [finding.id, `labs::${finding.extra.section}`]) {
+    const stale = structuredClone(graph);
+    stale.nodes.find((n) => n.id === id)!.source_hash = `sha256:${"0".repeat(64)}`;
+    expect(() => pack(hits, { ...budget, graph: stale })).toThrow(/stale_evidence/);
+  }
+  expect(() => pack(hits, budget)).not.toThrow();
+});

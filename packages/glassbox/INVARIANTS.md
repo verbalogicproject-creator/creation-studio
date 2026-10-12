@@ -6,6 +6,7 @@ Tests run with `npx vitest run packages/glassbox packages/synth/test/surface-gra
 |---|---|
 | Schema validates itself before any graph exists | `test/graph.test.ts` / refuses duplicate, unknown, empty and undirected acyclic contracts |
 | Absence, dangling edges, self-loops, unknown types, endpoint mismatch and cycles fail declaration | `test/graph.test.ts` / refuses absence, dangling, self-loop, undeclared types, bad endpoints and cycles |
+| Runtime declaration validates every string, tags array, line tuple, finite confidence, admission and plain-object extra before use | `test/graph.test.ts` / validates every runtime node and edge field before use |
 | Merge is type/src/tgt; higher confidence wins; ties keep existing provenance | `test/graph.test.ts` / dedupes by type/src/tgt, keeps higher confidence and preserves the first tie |
 | Six checks in dangling/types/endpoints/cycles/orphans/loops order; caller checks appended | `test/graph.test.ts` / emits all six integrity checks in fixed order, then caller checks |
 | Caller errors prevent declaration | `test/graph.test.ts` / runs caller checks and refuses their errors |

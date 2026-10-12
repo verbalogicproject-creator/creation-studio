@@ -22,6 +22,8 @@ import { sagIds, windowRefKey } from "./ids.ts";
 import { setParameter } from "./act.ts";
 import { SAG_ACTION, type SagAction } from "../../../../server/src/bridge-verbs.ts";
 
+import { requireAgentWindow } from "./windows.ts";
+
 const box = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height });
 export type SagRect = ReturnType<typeof box>;
 export type SagRow = { id: string; window: string | null; name: string; value: string | null; drawn: boolean; visible: boolean; rect: SagRect; interactiveRect: SagRect };
@@ -97,10 +99,12 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
     if (p) {
       const node = [...allNodes(store.getState().song)].find((x) => addressKey(x.address) === addressKey(p.address))!.node;
       if (!specOf(node.module.id)?.params.some((x) => x.name === p.param)) throw new Error("Unknown parameter.");
+      requireAgentWindow("plugin");
       (deps.openPlugin ?? openPlugin)(p.address);
     } else if (id.startsWith("w:")) {
       const def = WINDOWS.find((w) => id === sagIds.window(w.type) || id.startsWith(`${sagIds.window(w.type)}:`));
       if (!def || def.status !== "built") throw new Error("This window is not built.");
+      requireAgentWindow(def.type);
       const refId = id.slice(sagIds.window(def.type).length + 1);
       let ref: WindowRef = { kind: "song" };
       if (refId) {
@@ -115,13 +119,16 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
       }
       win = workspaceStore.getState().open(def.type, ref);
     } else if (id.startsWith("c:")) {
-      if (COMMANDS.some((c) => sagIds.command(c.id) === id)) return { ok: true, id, window: null };
+      if (COMMANDS.some((c) => sagIds.command(c.id) === id)) {
+        for (const w of WINDOWS.filter((w) => sagIds.command(w.command) === id)) requireAgentWindow(w.type);
+        return { ok: true, id, window: null };
+      }
       const face = faceControl(id);
       const action = surface.auxiliary.window.actions.find((a) => id.startsWith(`c:window.${a}:`));
-      if (face) (deps.openPlugin ?? openPlugin)(face.address);
+      if (face) { requireAgentWindow("plugin"); (deps.openPlugin ?? openPlugin)(face.address); }
       else if (action && knownIdentity(surface, id, instances())) await open(`w:${id.slice(`c:window.${action}:`.length)}`);
       else throw new Error("Unknown command.");
-    } else if (id.startsWith("s:")) win = workspaceStore.getState().open("mixer");
+    } else if (id.startsWith("s:")) { requireAgentWindow("mixer"); win = workspaceStore.getState().open("mixer"); }
     else if (id.startsWith("src:")) {
       if (!cableSourceChoices(store.getState().song).some((c) => sagIds.source(sourceAnchor(c.source)) === id)) throw new Error("Unknown cable source.");
       setWiring(true);
@@ -143,9 +150,19 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
     el?.focus({ preventScroll: true });
     return { ok: true, id, window: el?.closest(".desk-window")?.querySelector<HTMLElement>(".desk-titlebar")?.dataset.sagId ?? null, drawn: !!el };
   };
+  const find = (words: string) => {
+    check();
+    const present = listSurface(doc).filter((r) => !r.id.startsWith("p:")).map((r) => ({ id: r.id, name: r.name, words: [r.name, ...(r.window ? [r.window] : [])], ...(r.window ? { window: r.window } : {}) }));
+    return findControls(surface, store.getState().song, words, present);
+  };
   const act = async (id: string, raw: SagAction) => {
     check();
     const action = SAG_ACTION.parse(raw);
+    if (!/^(p:|s:|c:|w:|b:|src:)/.test(id)) {
+      const result = find(id);
+      if (result.ambiguous || !result.candidates.length) return { ok: false, ...result, error: result.ambiguous ? "These words match more than one control. Choose an identity." : "No matching control." };
+      id = result.candidates[0]!.id;
+    }
     const journey = director.begin(action.type === "set" ? "gesture" : "command", `${id} ${action.type}`);
     let value: unknown = null;
     try {
@@ -218,11 +235,7 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
   return {
     dispose: releaseNotes,
     list: (filter?: string) => { check(); return listSurface(doc, filter); },
-    find: (words: string) => {
-      check();
-      const present = listSurface(doc).filter((r) => !r.id.startsWith("p:")).map((r) => ({ id: r.id, name: r.name, words: [r.name, ...(r.window ? [r.window] : [])], ...(r.window ? { window: r.window } : {}) }));
-      return findControls(surface, store.getState().song, words, present);
-    },
+    find,
     open, act,
     surface: (filter?: string) => {
       check();

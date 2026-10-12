@@ -18201,8 +18201,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 1. The docs and the API disagree, so the studio asks the API\n\n- **Found:** the docs list `lyria-3.5-clip-preview` and `lyria-3.5-pro-preview`. The API (`models.list`) serves **`lyria-3.5`** (one model), `lyria-3-clip-preview`, `lyria-3-pro-preview` and `lyria-realtime-exp`, and the documented 3.5 ids return 404. The same happened with Gemini TTS: the docs MCP index lagged behind the live docs.\n- **Did:** `discoverModels()` checks the live list; the UI and CLI only offer models that exist (`lyria models --discover`).\n- **Lesson for every provider integration:** build a reality check into the tool, never hard-code the docs.\n",
-        "section": 1
+        "section": 1,
+        "title": "The docs and the API disagree, so the studio asks the API"
       },
       "file_path": "LABS.md",
       "id": "labs::1",
@@ -18222,8 +18222,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 10. `store: false` works on Lyria\n\n- **Found:** Lyria accepts `store: false` in the Interactions API, so prompts, reference images and results aren't kept. It's now the default for every music call.\n- **Limit (Astra review F17, 2026-09-29):** `store: false` is an Interactions API setting, not a property of every call. What each endpoint the studio uses actually offers:\n\n| Endpoint | Used for | `store: false` | Sensitive media (family, the user's voice) |\n|---|---|---|---|\n| Interactions (`genai().interactions.create`) | Lyria, prompt writing, Gemini TTS, images | **Yes**, set on every call | Allowed (the parents guardrails apply) |\n| generateContent (`models.generateContent`) | judge, describe, revise prompt | **No such field** | Not verified: don't send the user's voice or family recordings without explicit consent per use |\n| embedContent | search by sound | **No such field** | Not verified: same rule |\n| Lyria RealTime (`live.music`) | RealTime console and renders | **No such field**; text prompts only | Takes no audio input |\n| OpenAI `audio.speech` | OpenAI TTS | Not applicable (text in, audio out) | Text only; never a relative's voice |\n| Freesound | SFX search and import (proxied) | Not applicable | Nothing sent but the search words |\n\n`store: false` controls whether the provider keeps the request for later retrieval. It is not a general statement about the provider's retention or data use, and it doesn't replace asking the user.\n",
-        "section": 10
+        "section": 10,
+        "title": "`store: false` works on Lyria"
       },
       "file_path": "LABS.md",
       "id": "labs::10",
@@ -18243,8 +18243,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 11. The phone's memory is the real ceiling\n\n- **Found:** Termux was killed (exit 137, the Android low-memory killer) while the story app, the studio (API + Vite) and headless Chrome at 2× all ran with this session.\n- **Did:** the studio serves its built web app from the API server (one process), and screenshots run at 1×. Servers can move into Termux `tmux` over the SSH key, outside Claude's process tree.\n",
-        "section": 11
+        "section": 11,
+        "title": "The phone's memory is the real ceiling"
       },
       "file_path": "LABS.md",
       "id": "labs::11",
@@ -18264,8 +18264,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 12. npm 9.2's cache race explained the \"random\" install failures\n\n- **Found:** `rename … ENOENT` in `~/.npm/_cacache` hit a different small package each time (Mermaid, MCP SDK). Upgrading to npm 10.9 fixed it at once.\n",
-        "section": 12
+        "section": 12,
+        "title": "npm 9.2's cache race explained the \"random\" install failures"
       },
       "file_path": "LABS.md",
       "id": "labs::12",
@@ -18285,8 +18285,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 13. The two projects are converging into one media studio\n\n- The parents narration tooling (`gen-voice`: ledger, library, provenance, takes, lock, audition, a tone panel) and this studio (ledger, library, provenance, takes, judge, panel) are the same shape.\n- **Upgrade:** one studio core for **voice, music, image and video**, behind one MCP server. Arrivals would then get narration, music beds, ducking under the voice, and judge/describe for voice takes too (Gemini can hear whether a line sounds \"sad enough\").\n",
-        "section": 13
+        "section": 13,
+        "title": "The two projects are converging into one media studio"
       },
       "file_path": "LABS.md",
       "id": "labs::13",
@@ -18306,8 +18306,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 14. DSP measures, Gemini judges: the split works\n\n- **Did:** key and BPM come from essentia.js (KeyExtractor, RhythmExtractor2013), loudness, true peak and tail from ffmpeg. Gemini gets those facts in its prompt and scores only fit, mood and defects. The revised prompt mentions tempo or key only when the measurement is \"off\".\n- **Found:** tempo must be matched octave-tolerantly (Lyria often plays half or double time: 70 asked, 140 measured is a match), and keys fifth, relative and parallel apart are \"close\", not wrong. Without that, most takes were falsely flagged.\n- **Found:** Gemini's own key/BPM guesses are now ignored; its description keeps the DSP numbers.\n",
-        "section": 14
+        "section": 14,
+        "title": "DSP measures, Gemini judges: the split works"
       },
       "file_path": "LABS.md",
       "id": "labs::14",
@@ -18327,8 +18327,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 15. Two independent key estimates agree\n\n- **Found:** transcribing a take to MIDI (Basic Pitch, ONNX on arm64 without TensorFlow) and fitting Krumhansl profiles to the note histogram gave **D major**, the same key essentia measured from the audio. Two unrelated methods agreeing is a cheap confidence check; disagreement marks a take as tonally ambiguous.\n",
-        "section": 15
+        "section": 15,
+        "title": "Two independent key estimates agree"
       },
       "file_path": "LABS.md",
       "id": "labs::15",
@@ -18348,8 +18348,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 16. Loops cut at a repeated section beat end-to-start crossfades\n\n- **Found:** PyMusicLooper found a 7.9–21.6 s loop (similarity 0.93) in an Arrival take. Snapped to essentia beats with a 30 ms seam, three cycles play without a click. The end-to-start crossfade remains the fallback when no repeat scores well.\n",
-        "section": 16
+        "section": 16,
+        "title": "Loops cut at a repeated section beat end-to-start crossfades"
       },
       "file_path": "LABS.md",
       "id": "labs::16",
@@ -18369,8 +18369,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 17. One edit list, rendered by ffmpeg, keeps preview and result honest\n\n- **Did:** an arrangement is one zod-validated JSON document compiled into a single ffmpeg `filter_complex`; renders are cached by content hash, so undo and re-render cost nothing. The trance-gate is a volume expression on the project's beat grid; filter sweeps drive `lowpass`/`highpass` with an `asendcmd` command file. Rubber Band handles stretch and pitch.\n- **Limit:** the browser preview uses `playbackRate`; stretch and effects are heard after Render. A live stretch preview (Signalsmith WASM) is still open.\n",
-        "section": 17
+        "section": 17,
+        "title": "One edit list, rendered by ffmpeg, keeps preview and result honest"
       },
       "file_path": "LABS.md",
       "id": "labs::17",
@@ -18390,8 +18390,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 18. Chrome on this phone allows only a handful of WASM memories per page\n\n- **Did (Synth M1 spike, `apps/web/public/synth-spike.html`, `~/pw/synth-*.mjs`):** compiled Kick, PsyBass and Zita Faust modules to WASM on the phone (faustwasm 0.18.5: 150–205 MB peak RSS, 1–2 s each) and ran them as WAM2 plugins (our shared wrapper adapted from faust2wam) live and in `OfflineAudioContext`.\n- **Found:** WAM2 works, offline too, and the render is bit-identical twice, with or without COOP/COEP. But every Faust node owns its own `WebAssembly.Memory`, and each 64-bit memory reserves a large guard region of virtual address space. With the arm64 39-bit address space, headless Chrome 153 allows **7 memories on the main thread and about 14 Faust nodes in the audio worklet**. After that it throws \"could not allocate memory\" and the node dies silently. One-node-per-module cannot hold a real song (30–50 modules).\n- **Fix that works:** one engine `AudioWorkletProcessor` with **one shared memory**. Modules are compiled to import `env.memory` (faustwasm's \"poly\" factory), each module type is instantiated once, and every voice or effect instance is a region passed as the `dsp` pointer. The spike ran 114 DSP instances (204 voices, 12 Zita) in 12.8 MB, bit-identical twice, with no COOP/COEP. Events split the block at their frame (sample-accurate); a gated voice is closed and reopened one frame later so the DSP sees a rising edge.\n- **CPU (Node, TurboFan, one core):** PsyBass 2.5% per voice, Kick 1.8%, Zita 1.6%. The `-ftz` mode makes no difference. Headless Chrome under proot is clean at light load but underruns at 12 voices + 6 Zita, so the real live test is the phone's own Chrome.\n- **Sizes (gzip):** engine runtime 4 KB, modules 2–6 KB each; the WAM path adds faustwasm 42 KB + WAM SDK 19 KB.\n",
-        "section": 18
+        "section": 18,
+        "title": "Chrome on this phone allows only a handful of WASM memories per page"
       },
       "file_path": "LABS.md",
       "id": "labs::18",
@@ -18411,8 +18411,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 19. Live audio on the phone: the deadline, not the CPU, is the limit\n\n- **Found (phone Chrome, M1 spike):** 12 voices + 6 Zita render offline at 2.2× real time (about 45% of one core), yet live on the audio thread the audio fell about 19 s behind in 67 s. Each 128-frame quantum has a 2.7 ms deadline on one thread that Android neither prioritises nor pins to a big core. Offline has no deadline. `playbackStats.underrunEvents` misses most of it; compare audio time with wall time instead.\n- **Did (M1b):** one `EngineCore` (`packages/synth-dsp/runtime/engine-core.js`) now runs in the worklet, in render-ahead Workers and offline. Released voices sleep after 2048 silent frames (active voices 36 → 15). **Render-ahead:** Workers render into a SharedArrayBuffer ring 150–600 ms ahead and the audio thread only copies (`ra-player-processor.js`). This needs COOP/COEP; the server sends them for `/synth-spike*` and `/wam/*` only.\n- **Found (headless, 12 voices + 6 Zita, 20 s):** render-ahead with 1 worker: 0 underruns, never below 277 ms buffered, worker at 60%. The audio-thread engine with sleeping voices: 0 ms lost (it was 3.2 s before). 2–3 workers did slightly worse here: one instance can't be split across workers, and extra threads compete on a busy machine. At 32 voices one worker passes 100% load and nothing buffers that away; the load readings also crept up from run to run (throttling).\n- **Found (Node):** PsyBass's `ve.moog_vcf_2bn` calls `tan` through a JS import twice per sample. Two TPT state-variable stages with a Padé `tan` cost 0.92% of a core per voice instead of 2.57% (2.8×). To apply in M3, with a listening check.\n- **Found (phone Chrome, render-ahead, 1 Worker, 300 ms ahead, 200 ms output, 12 voices + 6 Zita):** it sounded good to the user and the device reported 0 underruns. Offline renders were identical at 2.4× real time. But the ring ran dry for 4.5 s in 60 s, in bursts: the Worker's average load was 0.65, yet one second reached 9.6×, so Android paused the thread (probably during screenshots or app switches). Plan: a bigger ahead buffer while only playing, plus an \"audio lost\" indicator.\n",
-        "section": 19
+        "section": 19,
+        "title": "Live audio on the phone: the deadline, not the CPU, is the limit"
       },
       "file_path": "LABS.md",
       "id": "labs::19",
@@ -18432,8 +18432,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 2. The safety filter is per model, unexplained, and fixable\n\n- **Found:** a harmless prompt (\"…light hand percussion like a distant bus rolling, morning air…\") was **blocked on `lyria-3.5`** (\"unspecified policy reason\") and **accepted on `lyria-3-clip-preview`**. Similes about people, vehicles and places are the likely trigger.\n- **Did:** `generateSmart` rewrites a blocked prompt with Gemini into purely musical terms (genre, instruments, tempo, key, dynamics, texture), retries, then falls back to another model. Blocked calls cost nothing.\n- **Upgrade:** log every blocked prompt and its successful rewrite, so a learned filter linter warns before sending.\n",
-        "section": 2
+        "section": 2,
+        "title": "The safety filter is per model, unexplained, and fixable"
       },
       "file_path": "LABS.md",
       "id": "labs::2",
@@ -18453,8 +18453,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 20. Every paid call now goes through one gate (S0, 2026-09-29)\n\n- **Found (Astra F16, verified):** several paid calls bypassed the ledger. Judge, describe and \"revise prompt\" (Gemini text), embeddings, RealTime renders and the RealTime console, and TTS were never recorded. The MCP `judge_takes` said \"Never spends money\", and `render_realtime` had no confirmation. An unknown price counted as $0.\n- **Found while fixing it:**\n  - `packages/image` generated **2K** Flash images but recorded the 1K price (**$0.067 instead of $0.101**).\n  - The prompt package's Gemini text call lacked `store: false`.\n  - The Library's \"By sound\" search and MCP `find_by_sound` silently embedded every new take, at about $0.03 per 3-minute take.\n- **Did:**\n  - `billedCall()` in `packages/core/src/ledger.ts` reserves the cost before the request (so the daily cap holds while calls are in flight) and settles it from the response's token usage.\n  - A failed call keeps its reservation marked \"charge uncertain\", except for a 4xx refusal, which is recorded as not billed.\n  - An unknown price blocks the call unless the user confirmed it: RealTime needs `confirm` in MCP, `--yes` in the CLI, and a started session in the console, which is ledgered by seconds and auto-stops after `STUDIO_REALTIME_SESSION_MAX_S`.\n  - Prices live in `packages/core/src/prices.ts` with dated rates, because several Gemini prices double on 2027-01-01.\n  - Judgements and descriptions are cached by take, brief and model (`cached()`), so asking again is free.\n  - Search asks before indexing (\"Add them (about $X)\").\n  - `describe()` no longer falls back to Gemini's key and BPM, and tells Gemini to leave unmeasured values out of the prompt.\n  - `toMidi()` writes each run into its own job folder, so two transcriptions can't pick up each other's MIDI.\n- **Open:** OpenAI's speech endpoint reports no usage, so its cost is estimated from the audio length (the ledger note says so). RealTime's real price still has to be read from Cloud billing.\n\n",
-        "section": 20
+        "section": 20,
+        "title": "Every paid call now goes through one gate (S0, 2026-09-29)"
       },
       "file_path": "LABS.md",
       "id": "labs::20",
@@ -18474,8 +18474,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 21. The kick masks the bass; the TPT filter is cheaper and close in sound (Sol-4 auditions)\n\n- **Did:** offline renders in Node of the committed Faust modules (`npm run audition:filter` / `audition:lowend -w packages/synth-dsp`). Reports are in `docs/synth/auditions/2026-09-29-*.md`, and the WAVs are in the phone's `Download/creation-studio-auditions/2026-09-29/` (including 108 blind A/B clips with a key file).\n- **Filter:**\n  - The TPT cascade costs **1.77% of a core per voice against 3.99% for the Moog ladder** (2.3×; 4 held voices, Node).\n  - Loudness-matched, they differ little: at most 0.4 dB in 30–120 Hz. The largest brightness gap is at low cutoff and high resonance (TPT up to 80 Hz duller).\n  - **Before matching, TPT is louder at high resonance: +2.2 dB at reso 0.5 and +9.6 dB at 0.85.** The ladder loses bass as resonance rises and the cascade doesn't, so a Moog→TPT switch needs resonance-dependent gain compensation.\n- **Kick vs bass:**\n  - With the kick's default 0.32 s decay, the kick is only 2.5 dB below its own peak when the first bass 16th starts (103 ms), and 10.8 dB louder than the bass in 30–120 Hz. **It masks the bass.**\n  - Decay 0.18 s is borderline; **0.12 s is clean** (tail 19 dB down).\n  - M3 should default to a short psy kick, and keep the long kick as a preset.\n- **Duck:** at 3 dB / 1 ms / 60 ms, the duck has recovered 61 ms after the kick, before the first rolling-bass note, so it changes nothing for the roll. The pattern's gap does the work. It matters only for long or sustained bass.\n- **Clean:** no clicks at note starts; sum peak −1.2 dBFS.\n",
-        "section": 21
+        "section": 21,
+        "title": "The kick masks the bass; the TPT filter is cheaper and close in sound (Sol-4 auditions)"
       },
       "file_path": "LABS.md",
       "id": "labs::21",
@@ -18495,8 +18495,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 22. This phone: 2 fast cores, slow file I/O everywhere, and why we stay serial (2026-09-29)\n\n- **CPU:** 8 cores = 6 × Cortex-A55 (small) + **2 × Cortex-A76 (big)**. A CPU-bound Node loop takes 4.8 s pinned to a small core and 1.4 s on a big one; unpinned, it already lands on a big core (1.43 s).\n  - Spreading work over all 8 cores would push jobs onto 3.4× slower cores *and* multiply memory. Memory is what crashed Termux.\n  - So heavy jobs stay one at a time (`flock /root/projects/.heavy.lock`). On the desktop (16 threads, plenty of RAM), parallel tests and more render Workers are fine.\n- **File I/O:** 2,000 small files, stat + read × 5, take 13–19 s in both `/root/projects` (proot rootfs) and `/data/data/com.termux/files/home` (Termux home, bound into proot). There is no consistent difference, because proot's cost is per system call, not per path, and both are on the same partition. **Moving the project to Termux home wouldn't help.**\n- **Transport on the phone** (`/synth-spike-transport.html`): the loop plays well, but moving sliders crackles and underruns climb to 10–12. Two causes:\n  1. The Faust parameters have no smoothing yet (cutoff jumps, F27).\n  2. \"Touch\" shortens the ahead buffer to 100 ms, which is too tight for this phone.\n  \n  Fix: `si.smoo` on continuous parameters, and a minimum of about 200 ms ahead on the phone.\n",
-        "section": 22
+        "section": 22,
+        "title": "This phone: 2 fast cores, slow file I/O everywhere, and why we stay serial (2026-09-29)"
       },
       "file_path": "LABS.md",
       "id": "labs::22",
@@ -18516,8 +18516,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 23. Click-free parameters: glides, and envelopes that integrate (task A1, 2026-09-29)\n\n- **Found:** the crackle on the phone had two sources in the DSP.\n  1. Parameters arrived as steps.\n  2. The library envelopes (`en.adsr`, `en.ar`) compute their level from the time since the note started. Changing an attack, decay or sustain while a note sounds makes the level **jump**: up to 500× the sound's own steepest slope in our test. This is very likely the \"kick decay crackles\" report.\n- **Did:**\n  - Continuous parameters glide with a one-pole (10 ms; 15 ms for the reverb's wet and level). The glide **jumps to its target when a note starts**, so a fresh or sleeping voice doesn't fade in from a stale value, and notes still start on their exact frame.\n  - The envelopes were replaced by **integrating** ones (`adsrI`, `arI`): a changed time only changes the slope from that moment. For constant settings the shape is the same (the golden render differs by −70 dB).\n- **Cost, measured in pairs on the phone:** PsyBass Moog +5 to +10%, PsyBass TPT +3 to +8%, Kick −6 to −8%, Zita 0 to +4%.\n  - A naive version cost 17–27%.\n  - The biggest single saving: with a gliding resonance, the library's `k^2` became a JavaScript `pow()` call per sample and voice. Writing `k*k` gives the same number.\n  - Short benchmark runs (2–4 s) mislead badly on this phone; only paired ratios from 10 s runs are trustworthy.\n- **Render-ahead floor:** the target is now `max(what the UI asks, an adaptive floor)`. The floor starts at 200 ms, rises 100 ms per burst of dropouts, and falls 100 ms after each 10 s without one. The player restarts only on a real cushion.\n- **Checked in Chrome (headless, Synth tab):** 180 control moves in 6 s while playing: 0 dropouts, 405 ms buffered, no errors. The phone check by ear is the gate.\n",
-        "section": 23
+        "section": 23,
+        "title": "Click-free parameters: glides, and envelopes that integrate (task A1, 2026-09-29)"
       },
       "file_path": "LABS.md",
       "id": "labs::23",
@@ -18537,8 +18537,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 24. The agent bridge and the first licence audit (tasks A1b and B2, 2026-09-29)\n\n- **The bridge works end to end in Chrome** (`~/pw/synth-bridge.mjs`, server started with `STUDIO_DEV_BRIDGE=1`): play, observe, seek, `song.apply`, undo and `ui.controls` all answer. `engine.observe` measured peak −3.9 dBFS, RMS −15 dBFS, 0 underruns before and after a seek.\n- **It is off three times over:** without the flag every `/api/dev/*` request answers 404; a request with a foreign `Origin` gets 403; the page connects only after \"Allow agent control\", and that switch is off again after every page load.\n- **A spend verb is refused** (`generate_music` → 422 unknown verb), by the server and again by the page. A stale `baseRevision` is refused with plain words.\n- **WebSockets have no CORS.** Loopback alone does not stop a web page on another site from opening a socket or sending a simple POST to `127.0.0.1:5174`. The bridge checks `Origin` and `Host`. **Since task B2b the whole `/api/*` surface does too** (`apps/server/src/origin-guard.ts`), including the RealTime socket: a foreign or `null` Origin and a non-loopback Host get 403 before any handler runs (checked with curl on the running server). `STUDIO_ALLOWED_ORIGINS` adds exceptions; it is empty by default.\n- **`engine.observe` measures level, not quality.** It answers \"does sound come out, and did it drop out\". In the check, lowering the bass by 6 dB did not change the peak or the RMS reading, because the kick dominates both. Do not use it to judge a mix.\n- **The first licence audit:** `personal` passes. `sellable` fails on **`essentia.js` (AGPL-3.0)** in `packages/analysis`; it must move into a `*-gpl` pack or a helper process before anything is sold. `@breezystack/lamejs` is LGPL-3.0 (usable, with its conditions). The four Faust modules show `unknown` until task A2 writes their licence.\n- **Left open by A1b:** a tempo or loop edit while playing does not restart the render, so later audio can misalign (task A2).\n- **No route that spends may answer a GET.** A GET needs no preflight and carries no Origin, so an `<img>` tag on any website can fire it. B2b found two: `GET /api/labs/find` (it embedded the query, and the whole library with `?index=1`) and `GET /api/voice/:scene/generate`. The first is now a POST, the second answers 405. The old search address now falls through to the web app's page and spends nothing.\n- **Browser checks create songs in the real library.** A headless Chrome starts with empty storage, so every run of a Synth tab check makes a new \"Psy Roll\" song on the server. Give the check a remembered song id before the page loads.\n",
-        "section": 24
+        "section": 24,
+        "title": "The agent bridge and the first licence audit (tasks A1b and B2, 2026-09-29)"
       },
       "file_path": "LABS.md",
       "id": "labs::24",
@@ -18558,8 +18558,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 25. What each module costs, imports and is licensed as (task A2, 2026-09-29)\n\nThe DSP build now writes these facts into every `descriptor.json`, and fails on a JS math import that is not on the allow-list (`packages/synth-dsp/scripts/facts.ts`).\n\n| Module | CPU, share of one fast core | Per-sample JS calls left | Latency | Licence |\n|---|---|---|---|---|\n| kick | 0.89% per voice | `powf` (pitch sweep), `sin`, `tanh`: they are the sound | 0 | STK-4.3 (MIT-style) |\n| psybass (Moog) | 1.62% per voice | 4 × `powf`, 1 × `tan`, inside library code | 0 | **unknown** |\n| psybass-tpt | 0.61% per voice | none | 0 | STK-4.3 |\n| zita | 1.60% per instance | none | 0 | STK-4.3 |\n\nMeasured in Node on the phone (median of 5 runs of 20 s, about ±5%). Compare these numbers only with each other, not with §21: the method differs.\n\n- **The Faust wasm backend turns every repeated multiplication into a call into JavaScript.** `x*x` becomes `powf(x, 2)` per sample, however it is written. §23 said `k*k` fixed it; it did not. The fix is `sq(x) = x * min(1e30, max(-1e30, x))`, which gives the same number and which Faust cannot see through. It made the kick 14%, the Moog bass 19% and the TPT bass 37% cheaper. It only helps code we own.\n- **The sound changed below hearing:** the new builds differ from the old by −103 dB or less (rounding). The golden hash was updated on purpose.\n- **The TPT bass is 2.6 times cheaper than the Moog bass and has a clean licence.** It should be the default in Psy Bass v2 (task A3).\n- **`re.zita_rev1_stereo` is STK-4.3** by the library's own declaration (`reverbs.lib`, jos section). Caveat: the library says the algorithm follows zita-rev1, a GPL program. We rely on the declaration; before selling, decide whether that is enough, or use `re.jpverb` (MIT).\n- **The Moog bass is `unknown`** because `fi.tf2snp` carries no licence declaration in `filters.lib`, though its neighbours are STK-4.3. Our `psybass.dsp` also holds a written-out copy of it. Replacing the Moog ladder in A3 removes the question.\n- **No licence is chosen yet for our own `.dsp` files.** The build records a placeholder. The owner decides.\n- **A tempo or loop edit while playing** now restarts the render at the beat being heard (a short fade). The meter does not restart anything: nothing that renders reads it. Dragging a tempo control would restart on every step, so the UI must debounce it.\n- **`studio licence-audit` lists STK-4.3 as \"other\".** It should count as permissive (small task for Worker B).\n",
-        "section": 25
+        "section": 25,
+        "title": "What each module costs, imports and is licensed as (task A2, 2026-09-29)"
       },
       "file_path": "LABS.md",
       "id": "labs::25",
@@ -18579,8 +18579,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 26. Kick v2 and Psy Bass v2 (task A3a, 2026-09-29)\n\n- **Module ids:** `psybass` is now version 2 on the TPT filter, `psybass-moog` is the old Moog version, `psybass-tpt` is gone. Old songs load unchanged but sound slightly different (filter, and the kick's default decay is now 0.12 s).\n- **Cost per voice on the phone:** kick 1.18%, Psy Bass v2 1.05% (the phone ran about 18% slower during this measurement than during §25, judged by the unchanged Moog module: 1.62% then, 1.92% now). The target of 0.9% is met only after that correction. Measurements on this phone vary by device state; compare within one run.\n- **Masking:** with the new defaults the kick is 17.4 dB under its peak when the first 1/16 bass note starts (old default: 2.5 dB under), and 6.5 dB under the bass in the 30–120 Hz band. That is clear, but not by a wide margin.\n- **Resonance keeps its level:** within 1.27 dB over 16 cases (before: up to +14 dB). The correction depends only on the ratio of cutoff to note frequency. It does not cover the filter envelope's sweep.\n- **Neither instrument calls JavaScript per sample for the new parts:** the sub is a parabola with a correction, not a `sin`; drive and clip are cubic soft clips with exact bypass at 0.\n- **Slide** is hardware legato: the slid note-on moves the held voice and the previous note's off is not sent. A slide is ignored when the previous note ended more than a 1/16 before. The glide is linear in Hz, not in pitch (a 303 glides in pitch); to be judged by ear.\n- **To clean up:** `unroll.ts` does not carry the `slide` flag, so `slideInfo` finds it by parsing the unrolled note id. Carry the flag in the timeline note instead.\n- **Tests must not pin measured numbers.** Worker B's tests expected the CPU values of the committed descriptors and failed when the modules were rebuilt.\n- **Audition files** for the ear: `packages/synth-dsp/auditions/a3a/` (not in git; render with `npx tsx packages/synth-dsp/scripts/audition-a3a.ts`).\n",
-        "section": 26
+        "section": 26,
+        "title": "Kick v2 and Psy Bass v2 (task A3a, 2026-09-29)"
       },
       "file_path": "LABS.md",
       "id": "labs::26",
@@ -18600,8 +18600,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 27. The Lite effects (task A3b-fx, 2026-09-29)\n\n| Module | Cost, share of one core | Note |\n|---|---|---|\n| eq3 | 0.41% | Three parallel bands added to the dry signal; at 0 dB the output is bit-identical to the input |\n| delay | 0.39% | Synced to the tempo or in ms, ping-pong, filters in the feedback; a time change crossfades two taps (a glide would bend the pitch of the repeats) |\n| comp | 0.54% | Feed-forward, soft knee, parallel mix; no `log` or `exp` per sample (square roots and short series instead; the first version cost 1.48%) |\n| limiter | 0.42% | Look-ahead 96 frames (2 ms), written from scratch because the library's look-ahead limiters are GPL; holds the **sample** peak under the ceiling, not the inter-sample peak |\n| zita | 1.55% | Now with a low cut on its input |\n| space (`re.jpverb`, MIT) | 5.42% | 3.5 times the cost of Zita |\n\n- **A typical Lite song costs about 9.4% of one core** in Node on the phone: kick (2 voices), Psy Bass (4 voices), 2 EQs, reverb, delay, compressor, limiter. With Space in place of Zita it is about 13.3%. Chrome will differ; the phone check decides.\n- **The reverb choice is now a trade:** Zita is cheap but its algorithm comes from a GPL program (§25); Space is MIT but costs 3.5 times as much. For personal use Zita is fine. For a sellable build the choice must be made, or a cheaper permissive reverb found.\n- **The tempo reaches the delay as a parameter** (`bpm`), sent at the start of every window and at each tempo point, so a fresh engine after a seek knows it.\n- **Meters:** `EngineCore.readParam` reads a module's bargraph (`reduction` on the limiter and the compressor, linear; dB = 20·log10(1 − x)). The render Worker does not post them to the page yet.\n- **A send has `on`** in the schema (coordinator, same day). Off compiles to silence and keeps the level.\n- **Live playback ignores the limiter's 2 ms latency**; export trims it. Inaudible, but it is a difference.\n- **Audio channels are still a silent source** in the compiler: ducking them from the kick is wired and tested as far as it can be; the audio player is task A5.\n- **The compressor's attack and release are time constants** of its level follower, not 10–90% times, so the numbers feel a little different from hardware.\n- **Audition files:** `packages/synth-dsp/auditions/a3b/` (not in git).\n",
-        "section": 27
+        "section": 27,
+        "title": "The Lite effects (task A3b-fx, 2026-09-29)"
       },
       "file_path": "LABS.md",
       "id": "labs::27",
@@ -18621,8 +18621,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 28. The bass envelope locked to the tempo (task A4-sync, 2026-09-30)\n\nThe user's rule: the Psy Bass envelope is always one 1/16 note long, so no note runs into the next one or into the kick. **One 1/16 = 15000 / bpm ms** (103.4 ms at 145 BPM).\n\n- **Parameters (psybass 0.3.0):** `sync` (0/1); with sync on, `attack` and `hold` stay in ms (clamped to the step), `sync_decay` and `sync_release` are **shares of the time left after attack and hold**, and release wins when the two shares exceed 1 (dragging release up shortens the decay first). `decay` and `release` in seconds are ignored in sync mode, so saved songs are unchanged. `env_link` (0/1) makes the filter envelope equal to the amp envelope times `env_amount`: the same click and slope on gain and cutoff.\n- **The tempo reaches the bass as `bpm`** the same way as the delay (sent at every window start and tempo point). `bpm` and `retrig` are host-written parameters with no \"hidden\" flag in the descriptor: the UI skips them by name.\n- **Forced release:** the gate is cut at `step − release` after the note-on, whatever the sequencer does, so a held note ends at the step.\n- **Slides re-arm:** the engine bumps a `retrig` counter on a slide (only for modules that have the parameter); the module restarts its step timer and its hold, keeps the attack, continues the decay from the current level. A slide on the step edge dips into the release and comes back over 4 ms (a 1 ms ramp counted as a click in the no-jump test).\n- **Sync off is bit-identical to v2** (goldens unchanged). Cost: +2 to +4% on the bass voice (0.96% of a core).\n- **The −60 dB check** in the tests is at the last frame before the next step: the linear release reaches zero exactly at the step. Read it as \"cut at the step\", not \"quiet well before it\".\n- **Audition files:** `packages/synth-dsp/auditions/a4/` (punchy, rolling, round; link on and off; with slides; sync off for comparison).\n",
-        "section": 28
+        "section": 28,
+        "title": "The bass envelope locked to the tempo (task A4-sync, 2026-09-30)"
       },
       "file_path": "LABS.md",
       "id": "labs::28",
@@ -18642,8 +18642,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 29. Drum Kit, magic and meters in the app; a start-up dropout (tasks B5-kit and B5-bass, 2026-09-30)\n\n- **The Drum Kit is usable on the phone:** 8 pads, waveform with start and end, tune, decay, filter, level, pan, reverse, choke; a picker with the kit, the library (106 takes, with slicing on the measured beat grid into beats or 1/16s) and uploads (any format ffmpeg reads, converted to 48 kHz wav); a \"magic\" recipe (trim, reverse, pitch, stretch, fade, filter, normalise, the Edit tab's effects) rendered once by ffmpeg into a new library asset that remembers its parent and its recipe. Nothing in it spends money.\n- **Meters are live** (strip peaks with fall-off and clip hold; compressor and limiter gain reduction), stamped to the audible frame.\n- **Dropouts at start-up, not in steady state.** Pressing Play right after the audio starts gave 2 dropouts in the first 8 s; waiting 8 s first gave 0, and a stop and restart gave 0 over 10 s. Cause: the kit samples arrive after the engine is built, and each `addSamples` rebuilds the engine at the audible position while the player is still priming. Fix planned as a small Worker A task (load samples before `ready`, or delay the rebuild until primed).\n- **The bass envelope graph** shows one 1/16 step (\"1/16 · 103 ms @ 145\"), hold 25 ms, decay and release as shares; Sync off returns the old graph and values. The template's bass is now tempo-locked with link on.\n- **Pad mute is page-side and not undoable**; a later edit of the pad's level could un-mute it. The duck has no gain-reduction meter yet (no unit to watch). The page cannot yet tell when the Worker failed to decode a sample.\n",
-        "section": 29
+        "section": 29,
+        "title": "Drum Kit, magic and meters in the app; a start-up dropout (tasks B5-kit and B5-bass, 2026-09-30)"
       },
       "file_path": "LABS.md",
       "id": "labs::29",
@@ -18663,8 +18663,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 3. `lyria-3.5` returns the musical form, undocumented\n\n- **Found:** alongside the audio, `lyria-3.5` returns text like `[[A0]] [[B1]] [[C2]] [[D3]] [[C4]] [[E5]]`: the sections in order, with repeats visible (C comes back). `lyria-3-clip` returns `<instrumental>`.\n- **Did:** the library draws these letters as regions on the waveform.\n- **Upgrade:** use the repeats for **musically coherent loops**. Loop between two occurrences of the same section instead of crossfading end to start, and find the exact boundaries with onset detection.\n",
-        "section": 3
+        "section": 3,
+        "title": "`lyria-3.5` returns the musical form, undocumented"
       },
       "file_path": "LABS.md",
       "id": "labs::3",
@@ -18684,8 +18684,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 30. The Sample Synth, root-note detection, and the start-up rebuild (tasks A5, 2026-09-30)\n\n- **`samplesynth`**: a chromatic native sampler (one sample, root note, 6 voices, Hermite read, region and loop with a 5 ms seam crossfade, the integrating AHDSR with the same sync mode as the bass, a 2-pole TPT low-pass per voice with `env_link`, glide for slid notes). Cost 0.42% of a core per sounding voice in the worst case (looping stereo 44.1 kHz source, filter on): six voices about 2.5%. Changing the sample, root or loop mode is a structure change (rebuild); everything else is a live value.\n- **`pitched` is a hint for the page only**: the keyboard always transposes, so an unpitched chunk still plays across the keys (the psy melody on `zap` in the a5 auditions is exactly that).\n- **`rootOf(chunk)`** (McLeod tracker over the chunk, median of voiced frames): sines and saws give the exact note within 10 cents; chords, noise, silence and every starter-kit hit come back **unpitched** (confidence 0; the ride 0.24). A \"fundamental support\" check (energy at f0) was needed, or a tritone dyad scored 0.84 from a virtual period. A real instrument with a weak fundamental can read as unpitched (about 0.4): the root can be set by hand.\n- **Start-up rebuilds**: `addSamples` now merges batches and rebuilds once per step; while the player is idle or priming it rebuilds in place (no new epoch), only while playing does it seek. Whether this is the cause of the two start-up dropouts on the phone is not yet confirmed in Chrome.\n- **Audition files:** `packages/synth-dsp/auditions/a5/` (a 4-bar psy melody on `zap` and `rim` as chromatic instruments, dry and through the delay send, plus sync off).\n",
-        "section": 30
+        "section": 30,
+        "title": "The Sample Synth, root-note detection, and the start-up rebuild (tasks A5, 2026-09-30)"
       },
       "file_path": "LABS.md",
       "id": "labs::30",
@@ -18705,8 +18705,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 31. The patch bay in the engine (task A8-sources, 2026-09-30)\n\n- **One converter library** (`packages/synth/src/engine/convert.ts`): the page's converter ported unchanged (21 parity tests), exported from the package so the page and the engine share it. Unit space per target from its spec (Hz and time log, dB and percent straight, pan centre-based, switches at 0.5, stepped snapped); `add` modulates around the base by `depth`, `set` replaces; rows on one target sum in unit space; Kahn's sort refuses cycles with the validator's sentence.\n- **`BayRuntime`** (`engine/bay.ts`): rows whose source is a note (velocity, pitch), a meter (level, reduction) or the song (section, bar, beat) are applied by the engine at 128-frame block edges; **only targets whose source moved by more than 1e-4 are re-evaluated**. Note sources apply per voice on Faust instruments (set on that voice before its gate), unit-wide on native ones. Any ordinary parameter event on a cabled target becomes its new base, so a knob, a song edit and a cable compose.\n- **Cost:** 20 rows on a busy bar add about 50–60 µs per block in Node, about 2% of the block budget; 8338 evaluations over 1244 ticks. It grows with how many sources move, not with how many rows exist.\n- **Value edits stay value edits:** min, max, depth, curve, invert, smoothing and `on` change nothing in the graph; adding or removing rows or changing addresses rebuilds.\n- **Same output at any chunk size** (100 to 4096 frames); golden `bay-psy-2bars`.\n- **A meter-driven duck follows the kick's audio tail**, so it dips shallower and later than the note-scheduled duck; the two correlate above 0.6 but are not the same shape. Keep the note-scheduled duck for the tight psy pump; use meter cables for everything else.\n- **Open:** a modulated `volDb` does not carry into post-fader sends; a meter row and a note row on one target let the meter's block evaluation override older voices' per-voice values.\n",
-        "section": 31
+        "section": 31,
+        "title": "The patch bay in the engine (task A8-sources, 2026-09-30)"
       },
       "file_path": "LABS.md",
       "id": "labs::31",
@@ -18726,8 +18726,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 32. The Macros tab and the table on the page (task B6-bay, 2026-09-30)\n\n- **One table, three views:** the song's `connections` are edited on the Macros tab (a grid canvas of sliders, knobs, XY pads, pads and toggles, added as needed), shown on every target knob (the ring, \"What moves this?\", \"Connect from…\"), and carried by the instrument's four macros, which now hold only a name and a value. Old macro targets migrate to rows once, with a notice and no undo step.\n- **The page applies only control and macro rows;** note, meter, song and modulator rows are the engine's and are drawn grey with the word \"engine\". Both compose on one target because the page's value is the engine's base.\n- **Caps:** a cable into the master or a return is limited to ±6 dB on levels and 20 % of the range otherwise, on edit and again in evaluation, with a warning chip.\n- **A crossfade in dB space cannot reach silence:** two \"set\" rows on the exponential curve give −3 dB at the middle but stop at −12 dB at the ends. A gain-domain curve (`\"gain\"`, linear in amplitude) is the missing converter option; queued for Worker A after the modulators.\n- **Pads:** a long press would clash with holding a pad to play, so a pad's menu opens from Edit mode, a right click or the context-menu key. A spring-back pad commits nothing (a 1 then a 0 would be two junk undo steps).\n- **Smoothing (`smoothMs`) is stored, shown for pad and meter sources, and applied only by the engine** (meters). Whether the page smooths pads is undecided.\n- **Rings** exist on instrument knobs only; insert and strip knobs still lack them.\n",
-        "section": 32
+        "section": 32,
+        "title": "The Macros tab and the table on the page (task B6-bay, 2026-09-30)"
       },
       "file_path": "LABS.md",
       "id": "labs::32",
@@ -18747,8 +18747,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 33. Modulators as cable sources (task A8-mod, 2026-09-30)\n\n- **`lfo`, `envfollow`, `random`** are native nodes in an instrument patch with no audio: they produce a unit value per block for the bay, readable as a meter (`watch(key, \"value\")`). Costs per instance: 0.005%, 0.007%, 0.011% of a core; 8 modulators with 16 cables on a busy bar about 2.5%, most of it the target parameter writes.\n- **Deterministic by construction:** the phase is a function of the song frame (free-running) or of the last note-on frame (retrigger), never of wall time; random is a hash of the seed, the node key and the block index. A fresh engine at beat 8 gives the same value as playing to beat 8 (to 9 decimals); chunk sizes 100–4096 give identical samples.\n- **Sync** uses the delay's note-value table; 1/8 at 145 BPM measures 206.9 ms from the output. A synced free-running LFO follows the loop; a free-Hz or retriggering one follows playback time, so it does not jump at the loop point.\n- **Speed edits keep the phase** (re-anchored at the next block edge), so a rate change while playing has no jump; `phase` jumps by design. LFO smoothing is a one-pole with state, so after a seek its first milliseconds differ from playing through.\n- **Not supported:** a modulator as a cable *target* (an LFO's rate driven by another modulator); modulators in insert, bus or master patches; a retriggering modulator does not know the last note before a seek (anchored at the song start until the next note).\n- **`renderIdentity` changes for every song** when modules are added to the installed set (the identity hashes all installed descriptors): expect re-renders after a module ships.\n",
-        "section": 33
+        "section": 33,
+        "title": "Modulators as cable sources (task A8-mod, 2026-09-30)"
       },
       "file_path": "LABS.md",
       "id": "labs::33",
@@ -18768,8 +18768,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 34. Sounds: presets that carry the track (task B6-sounds, 2026-09-30)\n\n- **A Sound is applied by one command** (`apply_sound`): the instrument (module, parameters, data such as a sample or the pads), and what the Sound carries of the track (inserts, sends, duck, macros). One undo restores the channel exactly; a channel's modulator nodes survive and never become the head.\n- **Factory Sounds** live in `apps/web/public/sounds/<module>/*.json` with an index, generated by `apps/web/scripts/make-sounds.mjs` (12 today: bass Punchy/Rolling/Round in link and filter-envelope variants from the a4 auditions, kick Tight/Long, the Psy starter kit, Zap keys, Rim keys). **User Sounds** go to the data folder through `/api/sounds` (factory ones are read-only there).\n- **Presets first:** a panel whose track has no Sound opens on the Sound sheet (a Dev-panel setting, default on). The chip reads the Sound's name until any instrument value differs (\"Custom\"); it does not watch effects or cables.\n- **Cables in a Sound** ride in the macro-targets form for now (macro sources to same-track targets); cables from surface controls or to strips stay in the song. A `Sound.connections` field is the cleaner form (queued).\n- **\"Play a note\"** auditions the track's current sound, not the row's, so auditioning means loading (undoable).\n",
-        "section": 34
+        "section": 34,
+        "title": "Sounds: presets that carry the track (task B6-sounds, 2026-09-30)"
       },
       "file_path": "LABS.md",
       "id": "labs::34",
@@ -18789,8 +18789,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 35. The user's ears on the sound design (2026-10-01)\n\nThe a4 (tempo-locked bass), a5 (Sample Synth), kit (starter drums) and earlier kick/bass audition files, all made and checked by numbers only, were listened to by the user on 2026-10-01: **\"actually good kick and bass; with drums, without, not bad at all.\"** The kick masking numbers (§26), the resonance compensation and the tempo-locked envelope (§28) hold up by ear. The synthesised starter kit is usable; a chopped real kit (task B5-chop) will be the comparison.\n",
-        "section": 35
+        "section": 35,
+        "title": "The user's ears on the sound design (2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::35",
@@ -18810,8 +18810,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 36. The Lite Synth, and two crossfade curves (tasks A3c and A8-gain, 2026-10-01)\n\n- **`litesynth`:** two oscillators (saw, pulse, triangle, sine) with octave and detune, a sine sub, a 24 dB TPT filter (low, high, band) with resonance compensation and key tracking, the sync AHDSR with link, a filter ADSR, one LFO per voice (sine, triangle, saw, square, S&H; free or tempo-synced; retrigger per note or free from the note-on's song time, written by the engine as `song_time`), glide for slid notes, velocity, pan spread by note. 6 voices. Harmonic signatures verified (saw 1/n, pulse odd only, triangle odd 1/n², sine one line); the triangle is a naive closed form with aliasing about −44 dB.\n- **Cost: 1.36% of a core per voice**, 2.7× the 0.5% target; six voices about 8%. Faust computes every branch (an unused oscillator or LFO still costs), so reaching 0.5% would mean dropping features (one filter stage, one oscillator, a block-rate LFO). **Decision: accept 1.36%.** Two Lite Synths with three-note chords fit the phone budget; the target was a guess, the budget is the fact.\n- **Stepped parameters switch without a glide** (wave, filter type, LFO shape and target), like a hardware switch: they can click.\n- **Descriptor tags:** sliders may carry `[label:]`, `[plate:]` and `[hidden:1]` metadata; the build reads them into the descriptor, so a panel can be laid out from the module itself.\n- **Converter curves `gain` and `equal-power`:** on a dB \"set\" target `gain` is linear in amplitude and a −96 dB end reaches silence; `equal-power` is sin(u·π/2) and its inverted twin is the cos half: two cables sum to constant power within 0.1 dB, −3 dB at the middle. The schema's `Curve` enum now has both; the cable editor offers all five.\n- **Audition files:** `packages/synth-dsp/auditions/a3c/` (an off-beat chord stab, a lead with vibrato, a pad with a slow filter LFO; dry and through the delay).\n",
-        "section": 36
+        "section": 36,
+        "title": "The Lite Synth, and two crossfade curves (tasks A3c and A8-gain, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::36",
@@ -18831,8 +18831,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 37. The guided prompt designer (task B6-designer, 2026-10-01)\n\n- **Four sound types as pure data** (`packages/prompt/src/designer.ts`): abstract sequence for the Forge (no tempo, no key, \"free of any steady pulse\", drums and melody kept out), texture or pad (a key, no tempo), riser/impact/SFX (bars at the song's tempo), lead phrase or loop (tempo and key). Every combination of the chips lints clean on the clip model and on Lyria 3.5 (108 + 360 + 120 + 192 combinations) with no filter words.\n- **No spend without the click, provably:** `api.generate` is reached from one function only; a press before the price is known, with a lint error, mid-run or with nothing picked does nothing; above `STUDIO_CONFIRM_USD` the press only opens the confirm sheet. Tests drive every question of every type and count zero generate calls. The Chrome check saw the prompt and the price (\"Generate · $0.04\") and zero generate requests.\n- **`renderPrompt` and `lint` moved to `packages/prompt/src/render.ts`** (pure, browser-safe); `bpm: 0` and `key: \"\"` mean \"none\".\n- **After a generation:** the take's measured BPM, key and loudness (DSP values from the asset record) are shown beside the prompt with the note that they come from analysis, not the model; \"Use as audio track\" adds a channel, an audio pattern, a lane and a block in one envelope (silent until the audio player, task A5); \"Save as Sound\" makes a `samplesynth` Sound from the take (WAV, `rootOf`); export as mp3 (`web`) or wav (`master`) to `~/creation-studio-exports`.\n- **Length is aspirational:** the designer says per model what will really happen (Clip always makes 30 s, LABS §4).\n- **The Chrome check of the day:** the Sound sheet opens first on the bass (7 bass Sounds), Load \"Rolling (link)\" sets the cutoff to 250 Hz with the chip reading the name; the Macros tab adds a slider whose keyboard moves commit; the designer builds an abstract prompt with the price and no spend.\n",
-        "section": 37
+        "section": 37,
+        "title": "The guided prompt designer (task B6-designer, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::37",
@@ -18852,8 +18852,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 38. The Macros canvas under a real finger (2026-10-01)\n\nThe user tested the Macros tab and the macros on the phone (add a control, cable it, play it): **\"the macro canvas and the macros are so cool.\"** The headless check had covered the flow by keyboard and through Edit mode only; the long-press, the drag of the control and the feel are now confirmed by hand. This is the user's own connection model (insight T14) working in the app.\n\nThe user's own patch on the phone: an XY pad cabled to the bass EQ's mid gain (an insert parameter) and the filter cutoff (an instrument parameter), and a slider cabled to the kick's click (another track). Two axes, three target kinds, cross-track reach, all through `song.connections`.\n",
-        "section": 38
+        "section": 38,
+        "title": "The Macros canvas under a real finger (2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::38",
@@ -18873,8 +18873,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 39. The audio player (task A5, 2026-10-01)\n\n- **Audio channels play their patterns.** The position is computed from the absolute engine frame, never accumulated, so output is identical at any chunk size and entering a region mid-way (seek, loop wrap, a take arriving late) starts at the right offset. 5 ms fades at region edges; overlapping regions sum; a looping pattern wraps inside `srcIn..srcOut`.\n- **Stretch is by rate for now** (\"tape\" mode): `songBpm / sourceBpm × 2^(semitones/12)`; a 120 BPM take in a 145 BPM song reads 531.7 Hz for a 440 Hz tone. Pitch-keeping time-stretch is a later task. The rate is fixed per region (the tempo at its start).\n- **The kick duck is audible on audio channels** (the level dips after each hit): insight E1 works.\n- **Memory is the limit, not CPU:** a 30 s stereo take at 48 kHz is 11 MB in the Worker, held once per asset; 16 takes ≈ 180 MB (the page caps the song at 16). Cost: about 0.6% of a core per playing region, 1.4% with 16 different takes at once.\n- **The Worker decodes WAV only:** the page asks `/api/samples/:id/wav` for anything else (Lyria takes are mp3) before handing it over.\n- **Open:** a block moved or muted while its region plays sounds on to its old end; the seam between abutting repeats is a hard cut (fine for loopable takes only).\n",
-        "section": 39
+        "section": 39,
+        "title": "The audio player (task A5, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::39",
@@ -18894,8 +18894,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 4. Length is not controllable by prompt\n\n- **Found:** asked for a 12-second score, `lyria-3.5` wrote **116 s**. Clip is always 30 s. Timestamps in prompts are aspirational.\n- **Did:** video scoring trims to the picture with a fade. Beds use seamless loops. Duration is a post-production job (trim, fade, loop), never a prompt promise.\n",
-        "section": 4
+        "section": 4,
+        "title": "Length is not controllable by prompt"
       },
       "file_path": "LABS.md",
       "id": "labs::4",
@@ -18915,8 +18915,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 40. The Forge, the Lite Synth panel and Add track (tasks B6-forge and B-litesynth, 2026-10-01)\n\n- **The Forge:** a take (library or upload) → the magic recipe on the whole take, previewed free → a grab window exactly one 1/16 at the song's tempo (also 1/8 and 1/32), dragged by finger or set in ms, heard as a loop while held, with Random (seeded, with Back) and Snap to onset → **Grab** renders the chunk on the server (recipe + trim + 2 ms fades) as a library asset with its parent → `rootOf` names its root or says \"unpitched\" → a new Sample Synth track (one envelope, a one-bar line on the root, tempo-locked envelope), a replacement sample, a Drum Kit pad, or a Sound. Dozens of chunks from one take; no step spends.\n- **A window position refers to the processed preview**, which lives 10 minutes; reopening previews again.\n- **Add track** on the Rack adds Lite Synth, Sample Synth, Psy Bass, Kick or Drum Kit in one envelope; the Lite Synth arrives with a one-bar line so it is heard at once.\n- **The Lite Synth panel is laid out from the module's own tags** (`plate`, `label`, `hidden` in the descriptor); stepped parameters are segmented keys with words. The words are in the layout because the descriptor carries no `choices` text yet.\n",
-        "section": 40
+        "section": 40,
+        "title": "The Forge, the Lite Synth panel and Add track (tasks B6-forge and B-litesynth, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::40",
@@ -18936,8 +18936,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 41. Painted shapes in the engine (task A9-shapes, 2026-10-01)\n\n- **A shape layer is a bay source read with the one shared reader** (`packages/synth/src/shape.ts`), at block edges. Song clock: the loop-folded song position minus the shape's start (so a value is a pure function of where you are in the song; a `once` shape starts over at each pass of a song loop). Note clock: beats since the last note-on of its channel, \"not yet\" before the first note; slid notes do not restart it.\n- **Per voice:** a note-clock shape cabled into a parameter of its own Faust instrument runs separately for each voice (two overlapping notes each run their own drawn envelope). Native instruments (Drum Kit, Sample Synth) fall back to unit-wide.\n- **Repainting is a value edit:** points, length, mode, start and grid change nothing in the graph and are heard from the next block. Adding a layer, painting z for the first time, or changing a note clock's channel rebuilds once.\n- **Time resolution is one block (2.7 ms).** A step reaches a module parameter over its 10 ms glide and a strip gain over one block: no click (tested on the bass cutoff and a strip). A step lane costs one evaluation per step.\n- **Cost:** 8 shape cables (two per-voice) on a busy bar ≈ 2% of a core.\n- **Meter key:** `shape:<shape>/<layer>/<axis>` with name `value`, for every painted axis.\n",
-        "section": 41
+        "section": 41,
+        "title": "Painted shapes in the engine (task A9-shapes, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::41",
@@ -18957,8 +18957,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 42. Four engine gaps closed (task A10, 2026-10-01)\n\n- **Audio follows the song while playing:** on a song edit the audio player reconciles its sounding voices with the new placements at the render cursor: a region that is gone, moved, muted or resized fades out over 5 ms and the new placement starts mid-way with its fade-in (a resize crossfades with no dip). Like every edit it is heard after the buffered audio; it is not retroactive.\n- **A cable on a track's volume carries into its post-fader sends** (a \"follower\" target per post-fader send that is on); pre-fader and off sends are untouched. Toggling a send while its fader is cabled now rebuilds the engine once.\n- **`keys.missingSamples`:** the asset ids the song needs and the engine lacks (never delivered, failed to decode, or empty), posted after every song and samples message. A failed fetch is not retried until reload.\n- **Per-voice and unit-wide cables compose:** velocity and pitch rows on a voiced Faust instrument's own parameter are per voice, like note-clock shapes; a meter or shape row on the same target adds to every voice; a knob move keeps the per-voice offsets. Native instruments stay unit-wide.\n- Each fix has a test that fails without it.\n",
-        "section": 42
+        "section": 42,
+        "title": "Four engine gaps closed (task A10, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::42",
@@ -18978,8 +18978,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 43. The polish list (task B10, 2026-10-01)\n\n- **The nav at 360 px:** the seven views scroll sideways inside the nav with edge shadows and Sing is pinned outside the scroller; every key stays at 44 px. (The design assumed 412 px; the user's phone is 360.)\n- **Modulators have a screen:** Macros → Add → LFO, Follower or Random asks for a track and adds the node; a strip above the grid shows a tile per modulator with a live trace; its panel is built from the descriptor; \"Cables…\" opens the cable sheet with the modulator as the source. A `modulator` tile type on the grid is still wanted in the schema.\n- **The Forge's empty waveform was missing CSS** (classes written, no styles, so the path had no stroke and the box no size), and its player read 0:00 because it did not preload metadata. Both fixed, with a \"Preparing the take…\" state. The headless check had flagged it; no test had.\n- **\"Play a note\" auditions the row's Sound** by sending its values as live parameters and restoring the track's own after 200 ms; a Sound with its own sample says \"Load to hear\".\n- **Rings and \"What moves this?\"** now cover effect parameters, sends, volume, pan, returns and the master.\n- **Sounds save cables in `Sound.connections`**; the old form still loads.\n- **Missing samples** come from the engine's list, with Retry (which restarts the engine today: a re-request call on the transport is wanted).\n- Also: display names instead of module ids, a note-value stepper in place of eleven wrapping keys, the duck reading \"3.0 dB down\", pad mute robust but still page-side (a `padN/mute` parameter is wanted).\n",
-        "section": 43
+        "section": 43,
+        "title": "The polish list (task B10, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::43",
@@ -18999,8 +18999,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 44. Free of licensing constraints (task A11-free, 2026-10-01)\n\n`studio licence-audit --profile sellable` passes: 142 production dependencies, none GPL, AGPL or LGPL; 15 modules, all STK-4.3 or our own.\n\n- **essentia.js (AGPL) is a dev dependency only.** Our own analysis (`packages/analysis/src/dsp.ts`: a radix-2 FFT, a spectral-flux onset envelope, tempo by weighted autocorrelation with a comb refinement and an octave rule, key from a pitch-class profile against Temperley's 2001 profiles with a tuning estimate) is the default; `STUDIO_ANALYSIS=essentia` switches back for comparison. About 1.6 s per take on the phone.\n- **The evidence is thin and says so:** the library has only 8 music takes with essentia's numbers (the other 98 assets are voice clips). Against essentia: tempo 4/8 within 2 %, 6/8 octave-tolerant; key 4/8 exact, 3 more a fifth or relative away. Where a take's prompt states the truth, ours is at least as good (essentia reads 140 for a 70 BPM prompt). On 16 engine renders with a known tempo: 15/16 within 2 %. Known weak spot: slow real music (a 90 BPM lo-fi take reads 60, a 3:2 error). Re-score when more real takes exist; treat measured tempo as a suggestion in the grid-fit UI.\n- **lamejs (LGPL) is gone:** the voice package encodes mp3 through the `ffmpeg` binary (same bitrate, mono, bare frames).\n- **Room, our own reverb:** an 8-line feedback-delay network (prime delay lengths, Hadamard feedback, per-line damping, allpass fractional delays, two allpass diffusers per side), written from primitives. Measured RT60 equals `decay` within 0.5 % from 0.4 to 20 s; 1.42 % of a core (Zita 1.55 %, Space 5.4 %). Loudness against Zita depends on the material (+5.6 dB needed on the drum groove, matched on a stab). Zita and Space still build and pass the scan; Room is the clean default-to-be.\n- **The old Moog bass is deleted;** a saved song naming `psybass-moog` plays as `psybass` through an alias (same parameter names; the filter sounds different).\n- **Audition files:** `packages/synth-dsp/auditions/a11/` (a stab and the drum groove through Zita, Space and Room).\n",
-        "section": 44
+        "section": 44,
+        "title": "Free of licensing constraints (task A11-free, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::44",
@@ -19020,8 +19020,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 45. Chop a kit file into hits (task B5-chop, 2026-10-01)\n\n- **The user's challenge works on the real file:** \"Boom Bap Drum Kit 14\" (one 54 s mp3 of one-shots) → **44 hits** through `POST /api/samples/:id/chop` (ffmpeg `silencedetect` at −40 dB / 80 ms, each hit trimmed to its onset with 2 ms fades, saved as a derived WAV asset with its parent and a guess). Guessed types: 15 kick, 12 snare, 4 clap, 3 open hat, 1 cymbal, 7 perc, 2 other; no closed hats in this pack by the guess.\n- **The type guess** (length, spectral centroid, low and high energy shares, decay, bursts in the first 60 ms) is right on 7 of the 8 starter-kit sounds (the synthetic zap reads as a snare). It never claims certainty (confidence capped at 0.9) and every hit keeps a \"?\" until the user picks its type. Snare versus clap is the weakest call.\n- **Chopping again with the same settings returns the same hits**, not duplicates; other settings add new hits beside the old ones. Hits are hidden from the library list unless searched.\n- **Fill the kit** puts the surest hit of each type on its pad in one command (hats in choke group 1); kicks are offered separately because the kick is its own synth track. **Save pads as kit** stores a user kit (`<data>/kits/<slug>/kit.json`) listed beside the starter kit.\n- **Licence:** hits of an upload carry `unknown`. A long ringing cymbal can be cut short at −40 dB: the picker has threshold and gap steppers to chop again.\n",
-        "section": 45
+        "section": 45,
+        "title": "Chop a kit file into hits (task B5-chop, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::45",
@@ -19041,8 +19041,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 46. The live input path and the piano roll (tasks A3d and B11, 2026-10-01)\n\n- **Live input:** the armed channel's instrument (with its inserts, strip and the cables that target it) runs as a second small engine on the audio thread, mixed in after the ring copy. Notes reach it through a lock-free queue in shared memory; a played note starts within one quantum (128 frames, 2.7 ms) plus the output latency, instead of about 200 ms. The ring's output is bit-identical with and without it. **Live notes are dry** (no sends, no master limiter); they come back wet on the next pass once written to the pattern.\n- **Cost on the audio thread** (Node, per quantum of 2.67 ms): Psy Bass with two voices 2.7 %, Lite Synth chord 4.7 %, Drum Kit taps 2.2 %. Arming builds the engine on the audio thread (2–5 ms): expect at most one glitch when arming.\n- **The guard:** 8 overruns in 100 quanta (a quantum over 60 % of its budget, or a late thread) disarm the live engine with a 5 ms fade and tell the page.\n- **No double sound when recording:** the Worker's render cursor is at least about 200 ms ahead of what is heard, so a note written at the audible position is behind it; `transport.renderedBeat()` is the check.\n- **Not yet run in a browser:** cloning a `WebAssembly.Module` into the worklet, whether the worklet has a clock for the guard, and the extra WASM memories (up to three in the page).\n- **Accent sources:** an accented note is sent at velocity 127; `accent` (per voice) and `accent_build` (per instrument: each accent adds half the remaining distance to 1 and it decays with a 200 ms time constant, seek-exact) are cable sources, the TB-303's accent as wiring.\n- **The piano roll:** tool keys Draw / Select / Erase with two-finger scroll and zoom; velocity, slide and accent lanes; scale light, lock and fold; ghost notes and kick marks; chord and arp stamps; an inspector with number fields as the tap alternative; one envelope per gesture. Its pointer wiring is untested outside the pure gesture machine.\n- **Room is the default reverb**, with a type selector that swaps Room, Zita and Space in one undoable step.\n",
-        "section": 46
+        "section": 46,
+        "title": "The live input path and the piano roll (tasks A3d and B11, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::46",
@@ -19062,8 +19062,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 47. Acid, the acid bass module (task A12-acid, 2026-10-01)\n\n- **What it is:** `acid`, one voice, inspired by the Roland TB-303 (the name is a trademark and stays out of the app). Saw or square (the square is shaped from the saw and narrows with pitch), one decay envelope on the filter, a gate-shaped amp with a soft tail, drive after the filter.\n- **The filter is our own**: a coupled ladder solved without a one-sample delay (ZDF) with a saturating feedback path, so the resonance squelches without full self-oscillation. No library model is used, so nothing new enters the licence audit.\n- **Accent** makes the note louder, widens the sweep and shortens the decay; consecutive accents push the cutoff higher (the build-up). **Slide** glides the pitch and does not restart the filter sweep.\n- **Cost:** about 1.4–1.6 % of one core in the Node measurement (the descriptor holds the current figure).\n- **Not tuned by ear yet.** The values are from the circuit descriptions and arithmetic; the audition files (`packages/synth-dsp/auditions/a12`, script `audition-a12.ts`, 130 BPM, one change per file plus an 8-bar knob ride) are for the user's listening rounds.\n- **Not yet in the app:** the panel, the factory Sounds and the \"303 feel\" switch in the roll are Worker B's next tasks.\n",
-        "section": 47
+        "section": 47,
+        "title": "Acid, the acid bass module (task A12-acid, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::47",
@@ -19083,8 +19083,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 48. First browser run of the live path, the roll, the shapes editor and a paid Generate (B11b merged, 2026-10-01)\n\nHeadless Chrome at 412 × 900 on the phone, both workers idle, 1776 tests passing. Scripts: `~/pw/synth-roll-live.mjs`, `synth-shapes.mjs`, `synth-generate-once.mjs`.\n\n- **The live path runs in Chrome.** Opening the Roll arms the bass (\"Live · Bass\"); the Drums tab arms the drums; the Mixer disarms. After 5 s of playing with the roll armed: 0 overruns, 0 disarms, 0 underruns. So the `WebAssembly.Module` clone into the worklet and the guard's clock work there. Not measured: the real latency by ear, and the arming glitch.\n- **The piano roll's pointers work:** a Draw tap adds a note and saves, an Erase tap removes it, the keyboard column takes taps. Not exercised: drag, two-finger scroll and zoom, the slide and accent lanes (only the velocity lane was on screen).\n- **The shapes editor works:** Draw makes a line (16 points from one stroke), Points adds one, a stamp places a sine, Steps shows 16 bars, a second layer is added. A modulator tile (LFO on the kick) appears on the canvas. Not exercised: Record, Paint z, the live read-out.\n- **One paid Generate, end to end** ($0.04, the user's approved test): designer (abstract) → one `generate` call → a 30.8 s take at −11.1 LUFS → the Forge → Random → Grab → a 103 ms chunk (1/16 at 145 BPM), reported \"unpitched\" → a new Sample Synth track. No errors. The take is kept in the library (`20261001-e842ddc0`); the test chunk was deleted. Tempo and key of the take read \"not measured\" (an abstract take has none; the label could say so more plainly).\n- **Phone layout, seen in the screenshots:** the Roll's tool rows take the top half of the screen, leaving about 380 px of grid; the shape plot is about 150 px tall under its tool rows. Both work; both are candidates for a collapsible tool row.\n- **B11b limits (not bugs):** the Live lamp is hidden in landscape; auditioning the Acid Sound from the list plays without its accent cables; a muted track still sounds when played by hand.\n",
-        "section": 48
+        "section": 48,
+        "title": "First browser run of the live path, the roll, the shapes editor and a paid Generate (B11b merged, 2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::48",
@@ -19104,8 +19104,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 49. Five prompt approaches for psychedelic forge material (2026-10-01, $0.20, user's request)\n\nOne take each on `lyria-3-clip-preview` ($0.04, 30.8 s), titled \"Psy test 1–5\" in the library (project `synth-forge`), next to the designer's baseline. One take per prompt is **one sample, not a trend**: Lyria varies between takes of the same prompt (§5).\n\n| # | Approach | Prompt (short) | Take |\n|---|---|---|---|\n| 0 | Baseline: the designer's abstract type | glassy bell harmonics, one sustained note, no pulse | `20261001-e842ddc0` |\n| 1 | Sequenced: many different notes in a row | dense FM sixteenths at 145 BPM, every note a different timbre, dry | `20261001-9a6acd45` |\n| 2 | One instrument, one movement | a squelchy resonant acid line, 145 BPM, A minor, filter sweeping, mono, dry | `20261001-af54699b` |\n| 3 | Formants | a \"talking\" synth morphing between vowels, no words | `20261001-792a09e3` |\n| 4 | Glitch and grains | stutters, reversed fragments, crushed bursts, silence between events | `20261001-f97a3ef9` |\n| 5 | Short genre prompt | \"Psytrance lead and effects, 145 BPM, twisted alien zaps and liquid squelches, no drums, no bass\" | `20261001-8aae217e` |\n\n**Measured by DSP** (whole take: `studio analyze`; chunks: each take cut into 297 windows of 103 ms, a 1/16 at 145 BPM, not aligned to the take's own grid):\n\n| # | Tempo found | Key found | Pitched chunks | Brightness, 10 % / 50 % / 90 % (zero-crossing Hz) | Level range | Jumps up > 6 dB |\n|---|---|---|---|---|---|---|\n| 0 | 56.9 (none real) | G# major | 1 % | 884 / 1170 / 2141 | 4 dB | 1 |\n| 1 | **145** | D# major | 0 % | 454 / 1798 / 3315 | 13 dB | 5 |\n| 2 | **145** | D major (A minor asked) | **29 %** | 53 / 174 / 372 | 9 dB | **71** |\n| 3 | 51.6 (none real) | E major | 2 % | 575 / 899 / 1431 | 4 dB | 1 |\n| 4 | 60 (none real) | F# minor | 3 % | 358 / 1242 / 2992 | **23 dB** | 26 |\n| 5 | 96.7 (2:3 of 145) | C# minor | 0 % | 237 / 662 / 1609 | 5 dB | 1 |\n\nWhat these numbers say, and no more:\n\n- **A tempo in a descriptive prompt was followed** (1 and 2 measure 145). In the short genre prompt (5) the same \"145 BPM\" was not (96.7). The asked key was not followed (2), as §5 found before.\n- **Asking for separate events gives separate events:** the acid line (2) and the glitch prompt (4) have many level jumps, so a chunk grabbed from them has an attack. The sustained prompts (0, 3, 5) and, unexpectedly, the FM blips (1: only 5 jumps) are dense, continuous sound: a chunk from them is a slice of texture, and the Sample Synth's envelope makes the attack.\n- **Only the single-instrument, mono, dry prompt (2) gives chunks the tracker calls pitched** (29 %). Everything else is \"unpitched\" at 103 ms. The window is short for a pitch tracker, so this understates pitch for low notes.\n- **Widest variety of chunks** by brightness spread and level range: the FM blips (1) and the glitch prompt (4). Narrowest: the formants (3).\n- Not measured: whether any of it sounds good. That is the user's ears; the files are in the phone's Download folder `creation-studio-psy-tests`.\n\n**The user's verdict by ear, and the rule it gives (same day):** for the melodic Sample Synth, takes 0, 1 and 3 are better than 2, 4 and 5. A chunk is the raw tone of an instrument: the keys give the pitch, the roll the rhythm, the envelope the attack. A take with its own events (notes, a line, hits, drums, silence) fights that: its attacks land anywhere inside the 103 ms window, its own pitch movement is transposed with the timbre, and anything drum-like is re-triggered on every note. So for forge material the good signs are **few level jumps and a small level range** (continuous sound), with a **wide brightness spread** for variety; many jumps and \"pitched\" chunks (take 2) are warning signs, the opposite of how the coordinator first read them. Prompt rule: ask for one continuous, evolving sound; never for notes, lines, hits or silence; no genre words (they pull in an arrangement); a tempo only as movement inside the sound; keep the \"free of drums, percussion, melody, bass line, a steady beat\" sentence. Possible follow-up: a \"steady / has events\" read-out per take in the Forge from these free measurements.\n",
-        "section": 49
+        "section": 49,
+        "title": "Five prompt approaches for psychedelic forge material (2026-10-01, $0.20, user's request)"
       },
       "file_path": "LABS.md",
       "id": "labs::49",
@@ -19125,8 +19125,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 5. Adherence is weak, and Gemini's ears are inconsistent\n\n- **Found:** the \"arrival\" prompt asked for *G major, nylon-string, hopeful*. Gemini described the result as *E minor, steel-string, melancholic*. Then, listening to the **same file** again, Gemini said *D major, about 95 BPM* instead of *E minor, about 75 BPM*.\n- **Meaning:**\n  - Lyria drifts from specs.\n  - Gemini is good at **qualitative** judgement (mood, defects, \"fits the brief\") but unreliable at **numbers** (key, BPM).\n- **Upgrade:** a closed loop. Generate N, then measure key and BPM **deterministically** with DSP (essentia.js: key, BPM, onsets), then let Gemini judge only the qualities, then auto-pick or auto-retry. Or have Gemini listen 3 times and take the majority.\n- **Superseded (2026-09-29):** the \"auto-retry\" part. The rule is now \"judge only, I decide\": judging never triggers a new generation, and every paid call needs the user's click (CLAUDE.md, §20).\n",
-        "section": 5
+        "section": 5,
+        "title": "Adherence is weak, and Gemini's ears are inconsistent"
       },
       "file_path": "LABS.md",
       "id": "labs::5",
@@ -19146,8 +19146,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 50. B12 merged: Acid as a track, the roll's touch fixes, sample packs (2026-10-01)\n\n1873 tests pass. Chrome check `~/pw/synth-b12.mjs`, and the user's own finger test of the roll.\n\n- **The roll's touch fixes work, confirmed by the user on the phone:** notes are easy to drag, a double tap deletes, short notes can be written. Chrome agrees: the bass roll opens on \"Short\"; tap a note then empty space gives a note of the same length; a drag up one row changes the pitch (33 → 34) and keeps the start (1.75 → 1.75); a double tap on a note deletes it.\n- **Bug: a double tap in the empty part of a cell stacks two notes.** A Short note fills 60 % of its cell; a second tap that lands in the other 40 % misses the note and places another on the same start and pitch. Rule to add: Draw never places a note where one already starts at that pitch; a tap anywhere in that cell hits the note.\n- **Bug: adding an Acid track fails in the browser:** \"The sound engine reported an error: Module acid isn't installed\" and live arming fails with the same message. The panel, its six Sounds and the cost line (1.6 % per voice) show correctly. Adding a Lite Synth track worked on 2026-09-30. Not yet traced; the module files are in `public/wam/acid/` and in the build.\n- **Sample packs work on the real folder:** `ALI3N KIT` registers in place as 928 samples, 734 MB, 29 MIDI patterns, 73 folders; KICKS lists 33 files with \"Use for pad 1\" and \"Forge\"; the fill plan picks one sample per pad by folder type. No write reached the server during the check (nothing was \"used\"). Layout: the 73 folders are one flat wall of keys (FOLEY alone is 50); they need grouping by top folder.\n",
-        "section": 50
+        "section": 50,
+        "title": "B12 merged: Acid as a track, the roll's touch fixes, sample packs (2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::50",
@@ -19167,8 +19167,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 51. A13 and B13 merged: the Acid fix, the drum roll, and the engine side of playing and recording (2026-10-01)\n\n1991 tests pass. Chrome check `~/pw/synth-eod.mjs`.\n\n- **\"Module acid isn't installed\": cause and fix.** The transport loaded module types once at start; a song that gained a type (Add track → Acid) was sent to the render Worker, whose compiler threw. Now each song goes through one ordered chain: load the missing types, hand the Worker their code, then send the song; arming loads modules too. A type that does not exist is one plain error and the engine keeps its last song. In Chrome: Acid added while the audio runs, plays, 0 underruns, no error. Why the Lite Synth worked before was not found.\n- **The drum roll** (Drums tab → Roll): rows are the kick channel and the eight pads; a tap cycles off → on → accent → off (seen in Chrome); it writes ordinary notes with `Note.accent` into the same pattern the other views read. The tools sit in one folded row in both rolls. Not confirmed in Chrome: painting along a row by dragging (a simulated mouse drag painted nothing; untested by finger).\n- **Drum accent:** an accented hit is louder by `accent_gain` (0–8 dB, default 4) on the Drum Kit and the kick; for these two the accent flag no longer forces velocity 127, so velocity stays free. Other instruments still get 127 with the flag.\n- **A lesson from the merge:** the kick's new `accent_gain` had no place in the panel layout, so it fell onto a \"More\" plate and three panel tests failed. Rule added to `CLAUDE.md`: a new module parameter is placed in its layout map or marked hidden.\n- **MIDI import and the user's pack:** `parseMidi` and `midiToDrumPattern` (General MIDI drum notes to the kick channel and the pads). The 29 hat patterns of the user's pack are **not** General MIDI: 58 different note numbers used as pitch rolls of one hat, about 8 bars each, note lengths near zero. Loading them means sending every note to one pad (`only: { pad }`), and their pitch movement is lost unless the pad is tuned per note.\n- **Recorder, note repeat, tap tempo, MIDI messages** exist as tested engine and pure parts with a transport surface (`transport.record`, `transport.repeat`, `transport.pressure`); none is wired to the page or run in a browser. Note repeat's cost in Node: 2.3 % of a quantum (Drum Kit, four pads at 1/32), 5.4 % (Psy Bass, two voices at 1/16).\n- **Packs:** folders are grouped by top folder (16 keys for the user's pack instead of 73). A sample's length still does not show for the pack's WAVs (only the size); the fix for big metadata chunks did not change that, cause not found.\n- **Six Lyria takes** cost $0.24 on this day (§48, §49).\n",
-        "section": 51
+        "section": 51,
+        "title": "A13 and B13 merged: the Acid fix, the drum roll, and the engine side of playing and recording (2026-10-01)"
       },
       "file_path": "LABS.md",
       "id": "labs::51",
@@ -19188,8 +19188,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 52. Acid rebuilt by the circuit research; the Vowel effect; kick and bass parity (2026-10-02)\n\n2138 tests pass. Chrome check `~/pw/synth-acid-vowel.mjs` (both workers idle): no errors, 0 underruns.\n\n- **Acid 0.2.0** (A14, design and sources in `docs/synth/acid-synth-design.md` and `docs/synth/research/acid-303-research-2026-10-02.md`): the filter adapted from Open303's TB_303 form (MIT, attributed) with a 150 Hz high-pass inside the resonance feedback and our zero-delay solve; cutoff knob 300 Hz – 2.4 kHz with the biased Env Mod; the accent circuit (shortest decay, envelope into loudness, a smoothed push on the cutoff that does not reset between notes and follows the resonance knob); the amp; a slide knob; distortion types (off, overdrive, distortion, fuzz; 2× oversampled hard clips); extra envelope controls whose zero positions are the classic behaviour (a test proves the defaults are bit-identical). 2.3 % of a core per voice. **The user's ears on steps 1–2: \"actually sounds really good.\"** Not tuned against the TD-3: the worker's tuning list (resonance against cutoff, accent constants, slide time 12 / 20 / 22 ms, the Env Mod low end) waits for recordings. The accent's loudness boost is half of Open303's by the worker's judgement.\n- **Acid in the app** (B17): a lead-range riff, reverb and delay sends on, eight Sounds (untuned), the filter envelope drawn by the envelope editor, a Quick plate with cutoff, resonance, env mod, decay and the envelope. Seen in Chrome: adds and plays, the panel draws, a Sound loads while playing. Acid is a melody synth for the user (their TD-3), never a bass; the Psy Bass Sound \"Acid\" is now \"Accent bass\".\n- **Kick and bass parity** (B16, `docs/synth/research/kickbass-parity-2026-10-02.md`): the user heard the audition files as better than the app. **The wiring is right:** the app's song with effects off and the audition's settings is bit-identical to the audition render. The differences are in the default song: the Drum Kit at −3 dB drives the master limiter (kick and bass bands about 2 dB down, dips on every snare and clap), the template's bass settings give a flatter note than the \"rolling\" set, and the pattern's velocity (127 against 105) changes the note's shape. EQs at 0 dB, the bypassed compressor, sends off and the duck are inert. Proposal (waits for the user's ears on `Download/creation-studio-parity-b16`): the \"rolling\" set as the default bass and the Drum Kit at −12 dB.\n- **Vowel** (A15, the Wob's first step): three parallel band-passes; ports `f1`, `f2`, `mouth`, `bite`, `mix`, `level`; the Csound bass and tenor tables in `packages/synth/src/vowels.ts`; 0.5 % of a core. Formant peaks within 3 % of the table on noise, except close pairs (o, u) where F2 reads 3–5.5 % high. The third formant and the formant levels are fixed compromises. **The picker** (B15): three letters and a step write one note-clock shape and two cables in one undoable step; in Chrome \"yoy\" was written on the bass and played with no errors. Whether it talks is for the user's ears (`Download/creation-studio-wob1`).\n- **Music written as text** (insight T18): the user typed `k121 k111 k121 k134` and rides in words; the coordinator built it as a song (a pattern, two shapes, three cables) and rendered it offline. A parser waits until the shorthand has settled over more examples.\n- **A build note:** libfaust-wasm prints \"Aborted(Assertion failed…)\" while compiling acid and vowel; the compile succeeds and the modules pass their tests. Not investigated further.\n",
-        "section": 52
+        "section": 52,
+        "title": "Acid rebuilt by the circuit research; the Vowel effect; kick and bass parity (2026-10-02)"
       },
       "file_path": "LABS.md",
       "id": "labs::52",
@@ -19209,8 +19209,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 53. \"I connect but no change in sound\": what the cable checks found (2026-10-02)\n\nThe user's report: macros (XY pad, LFO) cabled to cutoff, resonance and effects made no audible change. Checks, both workers idle (`~/pw/synth-cable-live.mjs`, `synth-cable-acid.mjs`, `synth-cable-xy-lfo.mjs`, and an offline matrix):\n\n- **Live, in clean songs, the cables reach the engine.** Slider → Psy Bass cutoff: the panel shows 2.5 kHz and the level rises about 1 dB. Slider → Acid cutoff: 2.4 kHz and +1.8 dB. LFO → Acid cutoff: the level swings between −14.8 and −16.2 dB in 0.4 s windows. XY pad → Acid cutoff: the cable and the pad's value are in the song; the level change was within the noise of the measurement (inconclusive). The user's case is **not reproduced**; it needs their song and the exact cable.\n- **Offline render ignores control and macro cables** (by design the page owns those rows and sends values through slots; the engine owns note, meter, modulator, shape and song rows). A slider at 1 cabled to cutoff renders exactly like no cable, for the bass and for Acid; a shape cable renders correctly. Consequence: **an exported song will not contain what the Macros tab's controls and the per-instrument macros do.** To fix before export is built.\n- **A new Acid track alone peaks at the master limiter's ceiling** (−1 dB): its default level is too hot, so the limiter works all the time on it.\n- The bridge's `engine.observe` gives only the master's peak and RMS: too blunt to prove a filter move. A per-channel spectrum or a parameter read-back from the engine would make this kind of check exact.\n\n",
-        "section": 53
+        "section": 53,
+        "title": "\"I connect but no change in sound\": what the cable checks found (2026-10-02)"
       },
       "file_path": "LABS.md",
       "id": "labs::53",
@@ -19230,8 +19230,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 54. New-song defaults and headroom (B19, 2026-10-02)\n\nAdopted after the B16 audit (`docs/synth/research/kickbass-parity-2026-10-02.md`); existing songs are not touched. `apps/web/scripts/headroom.ts` renders the starter song and one new track of each kind offline, with the master limiter bypassed, and prints the sample peak that reaches it (the limiter's ceiling is -1 dBFS; the master fader sits AFTER the limiter, so only channel faders make headroom).\n\n- **The starter song peaked above the ceiling even with the drums at -12 dB** (+0.9 dBFS before the limiter; +6.7 at the old -3). Kick at 0 dB and bass at -3 dB are themselves near it (-2.9 without drums). So the whole song went down 3 dB with its balance kept: **kick -3, bass -6, drums -15 dB** (`KICK_DB`, `BASS_DB` in template.ts, `DRUMS_DB` in drumkit.ts). Peak before the limiter: about -2.1 dBFS, so the limiter is idle. The user's -12 for the drums alone was not enough; say so if you want the drums louder and the kick and bass lower instead.\n- **The template bass is the factory Sound Rolling (link)** (cutoff 250, reso 0.4, env amount 2200, sustain 0.35, sync release 0.25, env link on); a test holds the two equal.\n- **A new track alone peaks about -8 dBFS** (the Acid rule from §53); the faders (`TRACK_DB` in addtrack.ts): Lite Synth -3, Sample Synth -6, Psy Bass -6 (the starter bass), Acid -10 (Classic peaks -8.1; as added -10), Kick -3, Drum Kit -15; the Forge's new track -6; \"Use as audio track\" -6 (a kit sample stands in for a Lyria take: a real take may be louder). A new track on top of the starter can still pass the ceiling where its hits coincide with the kick (the limiter is for accidents).\n- Tests hold the structure (the constants are used everywhere a track is made), never the levels.\n",
-        "section": 54
+        "section": 54,
+        "title": "New-song defaults and headroom (B19, 2026-10-02)"
       },
       "file_path": "LABS.md",
       "id": "labs::54",
@@ -19251,8 +19251,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 55. Pro EQ standalone build and qualification (2026-10-03)\n\nThe owner requested an independent plugin-style build and an MP3 test player without DAW code changes. `tools/proeq/` implements eight stable Stereo/Mid/Side bands, matched bell/cut equations adapted from MIT Signalsmith DSP, corrected shelves/notch, an original TPT state-variable realization, and a response renderer generated from the same equation source. Residual processing preserves neutral input and untouched M/S domains exactly. Discrete type/slope changes crossfade two banks over 20 ms; coefficients smooth over 10 ms. Original host/runtime code ships; Faust's compiler remains dev-only, and helper use carries its compiled-code exception. Original public licensing remains the owner's decision.\n\n13 audio/model tests pass: response agrees within 0.15 dB at tested points above −80 dB at 44.1/48/96 kHz through 20 kHz; all cut slopes, exact neutrality, M/S isolation, block-size determinism, extreme transitions, no-step discrete boundaries, and control-rate math imports. Desktop/touch Chrome checks cover MP3 playback, graph/undo, A/B, presets, processed-loop float WAV, level matching, independent browser plugin factory, and pinch width, without overflow/page errors. Existing DAW EngineCore processes the isolated artifact bit-identically to its standalone host. The first `proeq-v1` golden was deliberately established with `UPDATE_GOLDENS=1`; no DAW golden file was edited. Both EQ attribution and repository sellable audits passed.\n\n**The phone cost target is not met:** direct WASM-host measurement, five warmed three-second runs, 48 kHz/128 frames, Cortex-A55: median 29.46% of one core at neutral, 26.92% with eight bells, 26.83% with eight 48 dB/oct cuts. A 4096-point stereo FFT takes 2.46 ms; pre and post need two transforms, in a separate Worker. These measurements exclude messaging/UI/decoding and differ from the DAW's full-song measurement method. The enable-gating experiment did not achieve the proposed 2% budget. Three EQs alongside the starter song and PC performance remain unqualified. Do not describe this as completed integrated production qualification.\n\nThe user tested sound and said, \"wow i just tested with sound, im impressed.\" The standalone server is port 5180 (`npm start --prefix tools/proeq`). Player PCM is capped at 256 MiB with approximate-loop streaming fallback; export is static 32-bit float WAV with up to one second of preroll, no limiter or normalization. Source, build, primary references, attribution, performance data, and remaining boundaries are in `tools/proeq/completion-report.md`. DAW UI, wiring adapter, engine analysis taps, and native VST3 remain future work; DAW source is untouched.\n\n",
-        "section": 55
+        "section": 55,
+        "title": "Pro EQ standalone build and qualification (2026-10-03)"
       },
       "file_path": "LABS.md",
       "id": "labs::55",
@@ -19272,8 +19272,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 56. Pro EQ stage 1 refinement: large CPU reduction, gate still fails (2026-10-03)\n\nStandalone only: one bank replaces two, with a 10 ms additive-delta fade to neutral before switching type/slope, then 10 ms back. Four cascade stages only for bands 1/8; one for 2–7. UI, generated parameter ranges, presets and response share the slope policy: middle-band steep cuts normalize to 12 dB/oct, a deliberate audible product change. Five coefficient smoothers per section and small coefficient latches remain; the further smoother reduction is not qualified. Source topology drops from 128 M/S SVFs to 28; WASM drops from 357,395 to 97,250 bytes.\n\nStandalone benchmark, Cortex-A55 / 48 kHz / 128 frames / five warmed three-second runs: first attempt eight bells 5.41%, eight cuts 5.24%; final full-gate run neutral 5.12%, eight bells **5.15%**, eight cuts **5.29%**. Prior bells 26.92%. **Under-5% gate fails; stop before Stage 2**, as instructed. DAW measurement via `measure.ts` is deferred until Stage 2 registration per the brief; descriptor CPU is currently the standalone method. No native kernel started.\n\n14/14 standalone tests pass (all 13 old checks plus slope-policy contract); EngineCore compatibility and original PCM golden pass unchanged. Attribution audit now includes reviewed `ba.sAndH` in pinned basics.lib with compiled-code exception; both standalone and repository sellable audits pass. No DAW changes. New `npm run check-stage1 --prefix tools/proeq` runs sequential locked checks and writes a source-hash-linked ignored report, exiting nonzero if CPU misses. Do not nest its lock. CPU timing remains statistical; deterministic fixtures do not remove thermal/JIT noise. New browser checks, listening, three-instance headroom and reduced-smoother design remain unverified. Details: `tools/proeq/completion-report.md`.\n\n",
-        "section": 56
+        "section": 56,
+        "title": "Pro EQ stage 1 refinement: large CPU reduction, gate still fails (2026-10-03)"
       },
       "file_path": "LABS.md",
       "id": "labs::56",
@@ -19293,8 +19293,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 57. Pro EQ stage 1 passes after combining latch and smoother state (2026-10-03)\n\nAuthorized follow-up to §56: each coefficient now has one original recursive smoother that freezes its current value during discrete fade-out, snaps on the first sample, and resumes toward the requested coefficient at neutral. This removes the separate target latch and `ba.sAndH` dependency, while retaining the five independent matched-design coefficients. No equation change or native kernel. WASM 88,070 bytes. Candidate standalone CPU: eight bells 4.39%, eight cuts 4.44%; complete gate: neutral 4.37%, bells **4.40%**, cuts **4.43%**, warmed five-run medians at 48 kHz/128 frames. Under-5% standalone gate **passes**; about-2% stretch remains unmet.\n\nAll 14 focused checks, existing EngineCore parity, unchanged `proeq-v1` golden, and standalone attribution audit pass in `check-stage1`. No golden regeneration. DAW measurement is next in Stage 2, so these are still standalone CPU figures. This is the rapid workflow: one candidate → focused checks → benchmark → complete stage gate → commit. Tests are deterministic; timings remain statistical. Changes during the fade have different transient coefficient trajectories; listening to that follow-up remains unverified.\n\n",
-        "section": 57
+        "section": 57,
+        "title": "Pro EQ stage 1 passes after combining latch and smoother state (2026-10-03)"
       },
       "file_path": "LABS.md",
       "id": "labs::57",
@@ -19314,8 +19314,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 58. Pro EQ stage 2: registered in the DAW build (2026-10-03)\n\n`tools/proeq/scripts/generate-daw.mjs` generates `packages/synth-dsp/dsp/proeq.dsp` from the same equation/generator source and retains the full Signalsmith MIT notice in shipped `wam/proeq/THIRD_PARTY.md` and build licence notes. Band labels, honest Hz/dB/log/switch tags and middle/end slope limits are in the descriptor. Import reasons and both build-facts module lists are registered. A complete layout places all 58 parameters, without schema changes.\n\nDAW build uses the existing measurement method: EngineCore, Pro EQ behind a held Psy Bass note minus the note alone, five alternating 20-second renders after warm-up. **4.335% of one phone core per instance**, runs 4.388/4.335/4.329/4.300/4.467; zero added sample latency. This default-state measurement runs the same always-active topology as enabled bands; eight-active standalone gate remains 4.40/4.43%. Descriptor records the DAW method.\n\nHost tests prove float-WAV offline export equals playback PCM, 64/100/128/512/1000-frame chunk parity, neutral graph equals bypass, and parameter readback changes on frame 317. Build-facts plus host tests: 83 passed, 25 existing native skips. Typecheck, web build and sellable licence audit pass. The unrelated SDK file regenerated by the build was restored to its prior content. Stage 3 editor, Stage 4 macros/wiring, browser qualification and three-instance starter-song headroom remain to do. No full-suite result is claimed yet.\n",
-        "section": 58
+        "section": 58,
+        "title": "Pro EQ stage 2: registered in the DAW build (2026-10-03)"
       },
       "file_path": "LABS.md",
       "id": "labs::58",
@@ -19335,8 +19335,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 59. Pro EQ editor and cabled export checkpoint (2026-10-03)\n\nThe FX tab selects channels, returns and master, with atomic insert add/remove/reorder and distinct engine-off/DSP-bypass controls. Generated TypeScript response retains the one equation source; the build required explicit number typing for generated constant shape selectors. Stable band slots preserve cable identities. DOM-free graph gestures preview live parameters and commit once on release, restoring on cancellation; touch fine/pinch Q and wiring chips are covered by focused tests. The Track FX shortcut closes its sheet before opening the full editor.\n\nChrome 412 × 900 passes adding a channel EQ, dragging, one-step undo, marking frequency and no document overflow. Focused checks: 28 owner/editor/shell and 63 sheet/bay/wiring/response tests pass. Stage 4 adds one-envelope XY pad + x-frequency/y-gain cables, initialized without moving the base values and respecting existing master/return reach caps. Three-owner recipe tests and host tests total 9 passes. Real `exportSong` WAV spectral ratios verify a painted LP sweep and release to base after its block; type changes under the frequency cable pass chunk parity and source-relative step checks. No measured CPU/level is pinned.\n\nCurrent limits: final master output spectrum only, from separate L/R analyser power (preserves opposite-phase Side energy); no input or per-insert tap exists. Handles explicitly show saved base values until the B21 engine handover. Full regression suite, final live XY/three-instance headroom and listening export are pending at this checkpoint. CPU remains the Stage 2 measurement, 4.335% per instance.\n\nFinal checkpoint (2026-10-04): **123 Vitest files / 2,323 tests pass**, 25 existing skips; all 14 standalone Node tests, typecheck, build and sellable audit pass. Root discovery now excludes standalone `node:test` files rather than reporting them as empty Vitest suites; they run separately. The nav contract now includes both pinned 62 px Sing/Wire keys: eight 44 px views scroll inside the bar at 412 px, without page overflow.\n\nFinal browser check proves atomic pad/cables undo/redo, live XY sound and three EQs on the starter: 20 seconds with master spectrum visible, then XY edit, **0 underruns** (before/startup/observation/final counters all zero), 384 ms buffered / 400 ms ahead. RMS changed −14.9 to −12.2 dBFS on XY movement; these are observations, not pinned assertions. An earlier immediate-start run had **1 underrun**; the successful repeat waited for the edited graph to settle/refill. This is bounded phone evidence, not a guarantee under every load. Chromium refused Wake Lock but produced no page errors.\n\n`daw-audition.ts` exports the starter groove through the real engine with a master LP sweep over a painted block: 10.431 seconds, 24-bit 48 kHz WAV, no export warnings. Copied to `/storage/emulated/0/Download/proeq-daw-sweep.wav` and opened with `termux-open`; audible user confirmation remains. New `check-daw.mjs` runs focused checks/build/audit sequentially, `--full` adds the full suite, and `check-daw-browser.mjs` saves ignored viewport/audio/performance evidence using disposable data. Heavy jobs remain serialized. No schemas, B21 handover, native kernel or insert taps changed.\n",
-        "section": 59
+        "section": 59,
+        "title": "Pro EQ editor and cabled export checkpoint (2026-10-03)"
       },
       "file_path": "LABS.md",
       "id": "labs::59",
@@ -19356,8 +19356,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 6. Gemini as judge finds real, fixable defects\n\n- **Found:** both test takes scored 8.5/10 for a study loop. It heard \"reverb tail cut off at the end\" and \"abrupt ending\", exactly what the seamless-loop export fixes.\n- **Upgrade:** a pipeline rule. If the judge hears an ending or loop defect, export as a loop automatically.\n",
-        "section": 6
+        "section": 6,
+        "title": "Gemini as judge finds real, fixable defects"
       },
       "file_path": "LABS.md",
       "id": "labs::6",
@@ -19377,8 +19377,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 60. Lite Synth factory Sounds: levels are a per-Sound number\n\nThe Lite Synth has twelve more factory Sounds (3 leads, 3 plucks, 3 pads, 3 keys/arps; `apps/web/scripts/make-sounds.mjs`). One note of each, alone, at a 0 dB fader and with the limiter bypassed, peaks at −8.0 dBFS (`apps/web/scripts/lite-level.ts level`). The `level` that gets there varies a lot with the patch: from −8.7 (organ, sine and triangle at full sustain) to −1.8 dB (the dark pad, closed at 500 Hz, which peaks at −16 dBFS at level −10). Plucks and the arp, whose tempo-locked envelope has sustain 0 and decays inside a 1/16, need −3 to −5.5 dB. So a new Sound cannot borrow another's `level`: measure it. The older Psy stab (−13.5 dBFS) and Soft pad (−10.9) were left as they are; they are about 3 to 5.5 dB quiet by the same rule. Measured on a phrase, not a single note, chords and fast lines can peak higher. `lite-level.ts demo` renders a 4-bar 145 BPM phrase per Sound into one WAV.\n",
-        "section": 60
+        "section": 60,
+        "title": "Lite Synth factory Sounds: levels are a per-Sound number"
       },
       "file_path": "LABS.md",
       "id": "labs::60",
@@ -19398,8 +19398,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 61. The FM synth: three operators, four depth knobs, and what the build needed\n\n`fm` (`packages/synth-dsp/dsp/fm.dsp`, voice in `fm.lib`): six voices, operators C, M1, M2 with the OPL waves (sine, half, abs, pulse-sine, all from one parabola sine), routing by `m1_index`, `m2_to_m1`, `m2_to_c` and M2 `feedback`, an ADSR for the amp and one for each modulator's depth, a pitch envelope, unison, key scale, velocity to index, a one-pole tone and one LFO (pitch, M1 index or tone). Measured 1.80 % of a phone core per voice with the unison copy always computed (target under 2.5 %); imports `_expf` and `_powf` only, both once per block.\n\n- **A local `.lib` needs an inline step.** The Faust compiler in this build has no cross-file import, so `build.ts` replaces `import(\"x.lib\");` with the file's text before hashing, compiling and scanning licences (`packages/synth-dsp/.expanded/`, git-ignored). The inlined library is our own code in the licence record.\n- **Smooth after the power function, not before.** `ba.semi2ratio(glide(cents) / 100)` ran `powf` three times per sample; `glide(ba.semi2ratio(cents / 100))` runs it once per block (`count-imports.ts`: 3.008 calls per frame down to 0.031).\n- **No expf or powf per sample.** The pitch envelope, the LFO depths and the tone filter use `fmexp`, the 4-term series of exp(c/16) squared four times (error below 1e-5 for |c| up to 2.8).\n- **Mono in a six-voice module needs no engine change.** The engine's `slide` event moves a held voice to the new pitch without a gate edge; `mono` only makes the module glide over `glide` on that event. It does not cut earlier notes that are not slid.\n- **The anti-alias limit.** The effective index is multiplied by min(1, 1800 / f). With all four depths at their maximum a top note still aliases heavily (they stack), so the limit protects a single stage at full index (C7 at `m1_index` 10 stays below the test bound), not every setting.\n- **A new FM track is louder than its Sound.** The sixteenth-note line overlaps itself through the release: one note at level −8 peaks −8 dBFS, the starter line −3.6 dBFS at a 0 dB fader, so the add-track fader is −4.5 dB (`apps/web/scripts/fm-track-level.ts`).\n- **The Flow plate.** A plate can be `diagram: \"fm\"` in the layout map: `parts/FmFlow.tsx` draws a map whose line widths follow the four depth knobs (live), then the operators as cards in signal order with each depth knob on its arrow. The controls are the same ports as on any plate.\n",
-        "section": 61
+        "section": 61,
+        "title": "The FM synth: three operators, four depth knobs, and what the build needed"
       },
       "file_path": "LABS.md",
       "id": "labs::61",
@@ -19419,8 +19419,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 62. B21: page bases and engine-owned cables (2026-10-09)\n\nThe page now enables engine control evaluation and sends each parameter's own base through its slot. Surface controls, XY axes and instrument macros send node values; holding a source yields its incoming cables to the hand. Instrument/effect knob gestures edit the base, while their rings show engine-applied values. XY dots, macro/source displays and Pro EQ handles read the engine too.\n\nSaved node values must be tracked separately from live writes: comparing a saved value with the last drag value resets an active gesture whenever an unrelated song edit arrives. Focused audio-session tests prove live values survive that edit, a parameter cable is never written through a page slot, and control/knob undo restores bases.\n\nThe bridge's `engine.applied` exposes actual parameter and node read-back. Display polls only visible cabled parameter values, with one request per value in flight. Read-back is from the render cursor, so it can lead audible playback by the buffered audio; it is not an audible-frame observation. The extended 412 px browser check passed slider cutoff/undo/redo, base-knob editing under a cable and an XY-driven EQ handle with zero underruns and no page errors. Final full regression: **124 files, 2,329 tests passed, 25 existing skips**. Focused synchronization run: 66 passed. Typecheck/build and sellable audit pass. No DSP changed or CPU measurement was repeated.\n\nThe engine export demo places a modulation block that drives an XY control, which drives Acid cutoff and a master Pro EQ band: 10.431 seconds, stereo 24-bit/48 kHz WAV, no export warnings, opened as `Download/b21-xy-sweep.wav`. User listening confirmation remains. Commands and ignored evidence live in `tools/b21/README.md`.\n",
-        "section": 62
+        "section": 62,
+        "title": "B21: page bases and engine-owned cables (2026-10-09)"
       },
       "file_path": "LABS.md",
       "id": "labs::62",
@@ -19440,8 +19440,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 63. The Pro Filter, Stage A: Clean and Ladder (2026-10-11)\n\n`profilter` (`packages/synth-dsp/dsp/profilter.dsp`, generated by `scripts/profilter-source.mjs` from `src/profilter-equations.mjs`, which the page imports as well for its curve): a stereo insert, zero latency, nine ports (`character`, `type`, `slope`, `cutoff`, `reso`, `drive`, `spread`, `mix`, `level`). Review of the Codex WIP and what changed:\n\n- **Clean's resonance ran away.** The WIP damping went negative from reso 0.9 and only a hard state clip at 4 stopped it: +24 dB broadband, a +12 dBFS square. Damping is now `0.707(1-reso)^2 - 0.005 reso` (it crosses zero near 0.93), and the damping also rises with the amplitude of the filter's own state (`+0.12 s1^2`), so a self-oscillation settles (peak about 1.5 at reso 1, drive 24, 10 s) instead of clipping. At small signal the term is nil, so the curve is exact.\n- **24 dB stacked two full peaks.** Each of the two cascaded stages now takes damping `sqrt(0.707 d)`, which gives about the 12 dB peak height and a Linkwitz-Riley-like 24 dB at reso 0.\n- **Drive was not transparent.** The WIP soft-clipped every sample, so a full-scale signal at 0 dB drive lost 22 %. `knee()` is exactly linear up to |v| = 1 (drive 0 dB is bit-exact), then a rational soft knee to a ceiling of 4; drive is half-compensated (small-signal gain `10^(drive/40)`). The wet path has one more knee with a ceiling of 2, so nothing leaves the filter above +6 dBFS before `level`.\n- **mix 0 clicked.** The hard `mix == 0` switch jumped while the smoothed mix was still settling. Exact pass-through now needs `mix == 0` and the smoothed mix under 1e-4 (about 90 ms), so it is bit-exact at rest and click-free on the way.\n- **Ladder bandpass sat 17 dB hot at high reso.** Its input is scaled by `1 - 0.9 reso`; the Ladder LP keeps its bass by `1 + 0.75 k` (k = 4.2 reso). Ladder ceilings: states at 8, output at the knee. The Newton solve for the delay-free `tanh`-style feedback runs 2 steps from the linear solution (3 steps cost 20 % more and changed nothing measurable). The saturator is the rational `v(27+v^2)/(27+9v^2)`, no JS math call.\n- **Click-free switching** was already right (the Pro EQ's fade, 10 ms down then up, states keep running so the switch only changes the output tap). The step across a switch of character, type or slope stays within 2.5 times the signal's own steepest step (tested).\n\nTests (`packages/synth/test/profilter.test.ts`, helper `profilter-lab.ts` runs the real module in the real `EngineCore` behind a Sample Synth note): the Clean curve is within 0.5 dB of the impulse response at every frequency for all 5 types and both slopes (not only below the peak; the model is the TPT transfer, exact), the Ladder within 1 dB at low drive for LP/HP/BP, both slopes (a stopband below -90 dB is skipped: float32 noise). Safety: reso 1, drive 24 dB, 10 s, cutoff changed at every 1/16, 12 combinations, finite and under a ceiling, no growth. A high-pass swept 20 Hz to 2 kHz keeps two passband tones within 3 dB in every quarter second. Chunk sizes 64, 100, 512 and 1000 give the same bits as 128, with parameter events and a character change; live chunks and the offline float WAV are bit-identical; mix 0 and a bypassed node equal the dry song bit for bit. No level or CPU is pinned.\n\n**CPU** (`measure.ts`, Node 22 on the 16-thread PC, 5 alternating 20 s runs, medians): `proeq` 2.111 / 2.115 % of a core, `profilter` 0.962 % with three Newton steps and 0.799 / 0.798 % with two. The phone number is an estimate: profilter_pc x proeq_phone / proeq_pc = 0.799 x 4.335 / 2.113 = **1.64 %** of a phone core, under the 2 % line; the descriptor's `cpu` holds that estimate (its `device` field says so), not the PC numbers. The WIP's own phone figure was 2.297 %; it ran the 3-step solve. Measure again on the phone when it is next in hand. The estimate assumes the PC and phone cost scale alike for both modules, which is only roughly true (the WIP at 0.962 PC scaled to 2.19 %, the phone measured 2.297 %, 5 % apart).\n\n**Not verified:** the Ladder at reso above 0.9 is loud by design (a bounded self-oscillation), the level knob is the remedy; no spectrum behind the curve; the page was checked headless at 412 px (add, chips, Notch and Peak greyed in Ladder, drag, Connect XY), not on a phone.\n\n**User approval (2026-10-11):** The user listened to `~/Downloads/profilter-sweep.wav` and approved Stage A.\n\n",
-        "section": 63
+        "section": 63,
+        "title": "The Pro Filter, Stage A: Clean and Ladder (2026-10-11)"
       },
       "file_path": "LABS.md",
       "id": "labs::63",
@@ -19461,8 +19461,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 64. Direction A: audio latency on the PC, PipeWire defaults (2026-10-11)\n\nMeasured with `~/pw/pc-latency.mjs` in Google Chrome 155 (headless, Playwright `channel: \"chrome\"`), against the PC's PipeWire as installed. No system setting was changed. PipeWire: 48 kHz only, `clock.quantum` 1024 (21.3 ms), `min-quantum` 32, `max-quantum` 2048.\n\n**What Chrome reports for a 48 kHz `AudioContext`**, by latency hint:\n\n| `latencyHint` | `baseLatency` | `outputLatency` |\n|---|---|---|\n| `interactive` | 10.7 ms | 40 ms |\n| `balanced` | 10.0 ms | 40 ms |\n| `playback` (what `startAudio` uses) | 21.3 ms | 72 ms |\n\n**The engine while playing** (the dev sheet, `data-ctl=\"dev.*\"`):\n- An empty new song for 30 s: 0 underruns, stall 0 ms, buffered 384 ms, ahead 400 ms, floor 200 ms, reported latency 72 ms.\n- A real saved song (`song-ee32fc1b`, revision 293: 5 instrument channels, 2 returns, 8 cables, 2 patterns) for 60 s: 0 underruns, stall 0 ms, buffered 405 ms, ahead 400 ms, floor 200 ms, reported latency 80 ms. The song's revision was unchanged afterwards.\n\n**What it means:**\n- The render-ahead policy (`host/ahead.ts`, `AHEAD_DEFAULTS.minMs` 200) is the phone's floor (§22). On this PC it never rose: the floor stayed at its minimum with no underrun. An edit therefore reaches the speakers about 400 ms later (ahead) plus 72–80 ms of output latency. Live notes take the live path (`engine/live.ts`), not the ahead ring.\n- `playback` costs 32 ms of output latency compared with `interactive` (72 vs 40 ms). For Phase 4 (recording, monitoring), the live path should use `interactive` (or a second context with it), and the ahead floor can drop on desktop-class machines.\n- Suggested next experiment (not done; needs the user's go, since it changes behaviour): a desktop profile with `minMs` 50–100 and `latencyHint: \"interactive\"`. Repeat this 60 s run, then a long-session load test (Phase 6), and keep the phone defaults for the future light version (Q2).\n\n**Not verified:**\n- Headed Chrome with a real output device the user listens to: headless Chrome still opens the PipeWire sink, but nobody heard it.\n- A loopback measurement of the true round trip: that is P4.5 (`calibrationMs`), which needs a cable or interface (Q6).\n- Load from the GUI while dragging and from other tabs.\n- Lower PipeWire quanta (a system change, left alone).\n\n",
-        "section": 64
+        "section": 64,
+        "title": "Direction A: audio latency on the PC, PipeWire defaults (2026-10-11)"
       },
       "file_path": "LABS.md",
       "id": "labs::64",
@@ -19482,8 +19482,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 65. Sol desktop mockup: mixer sizing and visual state (2026-10-11)\n\nA Chromium visual pass found that the original static Sol mockup clipped fader handles and mute/solo controls even at 1920×1080. Percentage-height vertical inputs in flex strips and an implicitly sized grid row let the history canvas force content taller than the mixer. Explicit channel rows, a `minmax(0, 1fr)` mixer row, and zero minimum height on the history bay bound both surfaces. Compact mode preserves faders, pan and mute/solo while Details can expand the inserts/sends. All eight channel controls fit in the tested Arrange/Edit notes/Mix/Sound design/Tile layouts at 1080p, 1440p and 1280×800.\n\nThe preview now keeps three independent facts visible: track identity, selected track/clip, and focused window. Editor ownership stays independent of selection; opening Kick's EQ explicitly changes its owner and retains separate preview values. EQ response/history remain synthetic, with no DSP or audio changes. These are design-preview findings, not proof of DAW integration or real-session performance; see `docs/design/bakeoff/sol/DESIGN.md`.\n",
-        "section": 65
+        "section": 65,
+        "title": "Sol desktop mockup: mixer sizing and visual state (2026-10-11)"
       },
       "file_path": "LABS.md",
       "id": "labs::65",
@@ -19503,8 +19503,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 66. DK1b: live monitoring through the shared graph, measured (2026-10-11)\n\nThe question (`docs/reviews/how-it-works-2026-10-11.md` §7.1): when a track is armed and played, should its notes go through the **same** graph as the song (option A, shared), or through a separate live engine that has its own copy of the chain, sends and master (option B), or stay as today, dry beside the mix (option C, `engine/live.ts`)?\n\n**How it was measured:**\n- Script: `node --import tsx packages/synth/scripts/spike-live.ts <song.json> acid1 64`.\n- Song: a read-only copy of the real song `song-ee32fc1b` (5 channels, a reverb and a delay return, a limiter on the master). The played line is the Acid track; 64 beats.\n- Machine: Node 22 on the PC (Ryzen 7 5800XT), one core.\n\n**1. Cost.** The main engine rendering the whole song in 128-frame blocks, over 9,732 blocks after warm-up:\n\n| | Time per block | Share of the 2.67 ms quantum |\n|---|---|---|\n| Mean | 0.121 ms | 4.5 % |\n| p99 | 0.234 ms | 8.8 % |\n| Max | 0.739 ms | — |\n\nSo running the whole song at a short render-ahead while a track is armed costs little CPU on the PC.\n\n**2. Sound.** Each option against A, which plays the line inside the song:\n\n| Option | Difference from A (RMS, below the mix) | Peak |\n|---|---|---|\n| A, shared graph | — | −1.00 dBFS (the limiter holds) |\n| B, own copy of sends, buses and master, summed after both limiters | −25.6 dB | **+1.84 dBFS: clips** |\n| C, today's dry live path | −23.7 dB | **+1.79 dBFS: clips** |\n\n- Two limited signals summed after their limiters exceed the ceiling, so B and C overshoot even though each part is limited.\n- B is wet like A, but it is not A.\n- The files are in `~/Downloads/`: `dk1b-live-A-shared.wav`, `dk1b-live-B-approximate.wav`, `dk1b-live-C-today-dry.wav`.\n\n**Decision: option A** (the user, 2026-10-11, after listening).\n- While a track is armed, its notes enter the main engine, and the session shortens the render-ahead to a few blocks.\n- The live engine stays as a fallback only if the browser cannot hold the short render-ahead. The status bar would then say so.\n\n**Not measured yet (Chrome, DK2 C):**\n- whether the browser Worker holds a render-ahead of a few blocks without underruns;\n- the end-to-end latency with `latencyHint: \"interactive\"` (40 ms output, §64) plus that render-ahead;\n- a true loopback measurement, which needs the hardware (Q6, P4.5).\n\n**Also found:** the committed browser engine bundles (`apps/web/public/wam/_runtime`) were stale against the source. They are rebuilt now, and `packages/synth/test/runtime-fresh.test.ts` fails whenever they drift.\n",
-        "section": 66
+        "section": 66,
+        "title": "DK1b: live monitoring through the shared graph, measured (2026-10-11)"
       },
       "file_path": "LABS.md",
       "id": "labs::66",
@@ -19524,8 +19524,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 67. DK2 C: the graph engine, the utility modules and comp 2.0 (2026-10-11)\n\n**The graph engine.** Patches now run as graphs (`engine/compile.ts` `graph()` on `engine/graph.ts` plans):\n- Each input port sums its edges. An edge with a level, a delay or a merge becomes a strip keyed `<owner>/edge/<edge id>`, so changing an edge's level is a value change, not a rebuild.\n- Merges are lined up by delaying the earlier branches.\n- Feedback goes through a ring of at least one block (`ringread` before the node it feeds, `ringwrite` after the node it leaves), with the gain capped at 0.98 and soft-clipped.\n- One plain edge passes its buffer on with no unit at all. So a straight chain compiles exactly as before: **36 of 36 real songs compile to identical programs.**\n- Keys read taps: pre-fader, or post-fader through a copy of the strip, from channels and from buses. The taps are filled before their readers run, in one owner order that covers outputs, sends, keys and duck.\n- **Bus-path latency compensation (P2.5):** a path that skips a latent bus is delayed to meet it at its destination.\n- **Not cleared on a seek, panic or stop:** effects' state and feedback rings. Tails ring on, as an effect's own memory always has.\n\n**The new modules** (our own DSP; licence `LicenseRef-STK-4.3`, from the Faust stdlib's `ba.tau2pole` and `ba.db2linear`, like every effect):\n\n| Module | Ports | Parameters |\n|---|---|---|\n| Blend | `in` (A), `b` (B), `out` | `mix` (equal power by default, exact at both ends), `law` |\n| Utility | `in`, `out` | `gain`, `pan` (balance), `width`, `invert_l`, `invert_r`; exact at the defaults |\n| Crossover | `in`, `out` (low), `out2` (mid), `out3` (high) | `low_freq`, `high_freq`; LR4, and the bands sum to an all-pass |\n| Mix | `in`, `in2`, `in3`, `in4`, `out` | `level1`–`level4` |\n\n- Explicit ports live in `packages/synth-dsp/scripts/facts.ts` `PORTS` and are written into the descriptor. Without them, Blend's and Mix's extra inputs would be taken as a sidechain key.\n- **Comp 2.0:** a `key` input pair and a hidden `key_on`. The compiler sets `key_on` when the graph wires a key, so a comp without one behaves exactly as before.\n\n**CPU on the PC** (Node 22, Ryzen 7 5800XT, `measure.ts`), converted to phone units as new × 4.335 / Pro EQ's 2.278 % on the same run:\n\n| Module | PC | In the descriptor |\n|---|---|---|\n| Blend | 0.046 % | 0.088 % |\n| Utility | 0.035 % | 0.067 % |\n| Crossover | 0.268 % | 0.510 % |\n| Mix | 0.040 % | 0.076 % |\n\nComp measured 0.157 % on the PC. It keeps its phone measurement (0.543 %), because the key adds one select per sample.\n\n**The build's facts:**\n- The probe instance now wires every input and output channel, and the latency probe listens to every output, because a Crossover's high band answers before its low band.\n- The parameter check skips meters before the first compute: a bargraph holds stray memory until then.\n- **Found, not fixed (a coordinator check in Chrome):** in this probe, comp's `reduction` meter reads 0.99 on silence, in the old build as well as the new one. Check the meter on a quiet track before trusting it.\n",
-        "section": 67
+        "section": 67,
+        "title": "DK2 C: the graph engine, the utility modules and comp 2.0 (2026-10-11)"
       },
       "file_path": "LABS.md",
       "id": "labs::67",
@@ -19545,8 +19545,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 68. DK2 C: shared monitoring (option A) built and checked in Chrome (2026-10-11)\n\n**What it does.** Arming a track (the Roll, the Drums tab, an instrument panel) now plays its live notes in the song's own render engine (`RenderAhead.monitor` and `liveEvent`), so they go through the track's graph, its sends, the buses and the master limiter, exactly as its song notes do.\n\n**How:**\n- While a track is armed, the render-ahead uses its own floor, `MONITOR_AHEAD` (`host/render-ahead.ts`): it starts at 20 ms, rises by 10 ms after a burst of underruns (with a 200 ms settle), and falls by 5 ms after 10 s clean.\n- The worker renders in 128-frame chunks while a track is armed.\n- Priming never asks for more than the target holds.\n- Note repeat, accent and pressure are carried over from the light path.\n- The light, dry path on the audio thread stays an explicit choice: `transport.arm(channel, \"light\")`. It is never a silent fallback.\n\n**Measured** (`~/pw/desk-monitor.mjs`, headless Chromium, the check song playing, the Roll armed):\n\n| Floor | Result |\n|---|---|\n| 10 ms, rising by 5 ms | 17 underruns in 15 s; the floor reached only 20 ms |\n| 20 ms, rising by 10 ms | 0 underruns in 25 s, ahead 20 ms; disarming returns to 400 ms |\n\n**In Node tests** (`dk2c-monitor.test.ts`): a note is heard within the floor plus a chunk, the limiter holds its ceiling on the live part, repeats land on the song's grid, and disarming stops every note.\n\n**Still to check:** the user's ear on a real device with `latencyHint: \"interactive\"`, and the phone, which needs a 200 ms floor for playback (§22). The adaptive floor rises there, so a phone gets a longer, safe monitor delay.\n",
-        "section": 68
+        "section": 68,
+        "title": "DK2 C: shared monitoring (option A) built and checked in Chrome (2026-10-11)"
       },
       "file_path": "LABS.md",
       "id": "labs::68",
@@ -19566,8 +19566,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 69. DK2 C: the analysis feed (T22) and the whole-song benchmark (2026-10-11)\n\n**The analysis feed.**\n- **What it is:** a spectrum of any unit (an insert, an instrument, a strip, the master) computed in the render worker, never on the main thread. It uses a 2048-point FFT with a Hann window and a hop of 1024, reduced to 128 log-spaced bands from 20 Hz to 20 kHz in dB. A full-scale sine reads 0 dB in its band (Parseval), and silence reads −140 dB.\n- **How it gets to the page:**\n  - the engine taps unit outputs per block (`EngineCore.tapUnits`);\n  - `RenderAhead.spectrum(slot, key)` writes rows stamped with ring frames into a shared block of 8 slots × 64 rows;\n  - the page reads the row in step with what the listener hears (`readSpectrum`, `transport.spectrum(key).read()`).\n- **Resolution limit:** below about 150 Hz, the bands share FFT bins of 23 Hz.\n- **Not moved yet:** the page's consumers, the Pro EQ backdrop (still on an `AnalyserNode` on the master) and the meters, move onto it with the DK3 faces.\n\n**The whole-song benchmark.**\n- **Method:** `node --import tsx packages/synth/scripts/bench-songs.ts <copy of songs/> 20`. Every real song, 20 s each, through the graph engine in 128-frame blocks, after a warm-up of 200 blocks.\n- **Machine:** the PC, Node 22, one core.\n\n| | Mean | p99 | Max |\n|---|---|---|---|\n| All 36 songs (160,600 blocks) | 0.084 ms (3.2 % of the 2.667 ms quantum) | 0.232 ms (8.7 %) | 1.565 ms |\n| Heaviest song (`song-acf66a45`: 4 tracks, 2 buses, 34 units) | 0.225 ms (8.4 %) | 0.302 ms (11.3 %) | 0.761 ms |\n\nThe graph engine costs the same as the old chains on these songs, since they compile to identical programs. Shared monitoring at a 20 ms floor has wide room on the PC.\n",
-        "section": 69
+        "section": 69,
+        "title": "DK2 C: the analysis feed (T22) and the whole-song benchmark (2026-10-11)"
       },
       "file_path": "LABS.md",
       "id": "labs::69",
@@ -19587,8 +19587,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 7. RealTime: mute flags change the music, not the mix (pseudo-stems: no)\n\n- **Tested:** same seed and prompts, rendered full / no bass and drums / bass and drums only. Correlation of full against the sum of the parts: **0.016**. The passes are different music.\n- **Meaning:** `muteDrums`, `muteBass` and `onlyBassAndDrums` are **arrangement** controls, not a mixer. Real stems need source separation after the fact.\n- **Upgrade:** Demucs (open source) run on a free Colab GPU or a Hugging Face Space, to split any take into drums, bass, other and vocals.\n",
-        "section": 7
+        "section": 7,
+        "title": "RealTime: mute flags change the music, not the mix (pseudo-stems: no)"
       },
       "file_path": "LABS.md",
       "id": "labs::7",
@@ -19608,8 +19608,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 70. FX0 modulation effects: costs and safety contracts (2026-10-12)\n\nFX0 adds a shared, original Faust modulation library (`modfx.lib`) and a shared multimode filter (`mfilter.lib`). The standalone inserts are Phaser, Flanger, Chorus and Frequency Shifter. They use a bounded return path (±0.95), allpass/delay/Hilbert structures written in our DSP, 10 ms control glides, and a hidden host-owned `bpm` port. Vowel's three-formant TPT block now lives in `vowel.lib`; a compiled pre-extraction golden is sample-identical to the shipped Vowel module.\n\n**CPU.** `measure.ts`, EngineCore with one held Psy Bass input, five alternating 20-second Node 22 PC renders (median): Pro EQ 2.261%, Phaser 1.185%, Flanger 0.169%, Chorus 0.313%, Shifter 0.305%. The descriptors hold phone-core estimates, not these PC figures: `effect_pc × 4.335 / 2.261`.\n\n| Module | PC | Descriptor, phone-core estimate |\n|---|---:|---:|\n| Phaser | 1.185% | 2.272% |\n| Flanger | 0.169% | 0.324% |\n| Chorus | 0.313% | 0.600% |\n| Shifter | 0.305% | 0.585% |\n\nThe estimate needs a phone re-measure before it is treated as a device result. Offline contracts: all inserts are exact dry at `mix=0`; feedback extremes stay finite for ten seconds; the shifter at 0 Hz is dry at full wet; eight phaser stages show four cancellation notches; sync responds to the supplied BPM; the mfilter mode crossfade has a bounded sample delta.\n",
-        "section": 70
+        "section": 70,
+        "title": "FX0 modulation effects: costs and safety contracts (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::70",
@@ -19629,8 +19629,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 71. Local models: Qwen2.5-Omni-7B against Qwen3.5-9B (2026-10-12)\n\n**The setup:** llama.cpp b11559 on the RTX 3060, both IQ4_NL. Omni ran with its BF16 projector, which gives it audio and image input (audio is marked experimental in llama.cpp). Omni's speech-output half, the talker in its `config.json`, isn't in llama.cpp, so it gives text only.\n\n**Always load with CUDA.** Without the CUDA library path (`ai-llm/scripts/common.sh` `prepare_llama`, or `.libdir` in `LD_LIBRARY_PATH`), llama.cpp silently loads on the CPU. For Omni that meant 8.6 GB of RAM and 253 MiB of VRAM. On a PC with no swap, running beside workers, it froze the machine. On CUDA, Omni uses 8.5 GB of VRAM and about 2 GB of RAM; Qwen3.5 uses 7.6 GB of VRAM. The two don't fit on the card together.\n\n**Hearing (Omni, 16 kHz mono clips of up to 20 s, about 1–2 s per answer): coarse.**\n- **A psytrance mix:** it called it \"glitch hop … no significant changes\".\n- **A Pro Filter sweep:** it said \"drum machine to synthesizer\" and missed the sweep.\n- **Five Sounds** (choose from bell, pad, pluck, laser, bass, drums, psychedelic): it got 2 of 5, the pad and the acid pluck. It called the bell, the laser and the alien chatter \"pluck\".\n- **So it isn't the Listener's ears for timbre or genre.** At most it could give a rough first impression next to the DSP numbers, and the project rule stands: measured facts come from DSP.\n\n**The Copilot** (the real `propose()` on the starter song, five requests):\n\n| Request | Omni (about 2 s) | Qwen3.5 (about 4.5 s) |\n|---|---|---|\n| Pro Filter on the bass | right | right |\n| Sidechain the bass from the kick | **backwards**: a new compressor on the Kick, keyed from the Bass. The validator passes it, because it is a valid structure | right: keys the Bass's existing compressor from the Kick |\n| Send the lead to a new Space return | asks back: no lead channel | asks back, naming the channels |\n| Make the hats brighter | asks back | asks back, with the reason (no hat parameters on the Drum Kit) |\n| Phaser on the drums | right | right |\n\n- **Qwen3.5 stays the Copilot's model.** Omni is faster, but it gets meaning wrong in ways the structural validator can't catch.\n- **Improvement to consider:** a semantic check for \"sidechain X from Y\", so that the key source is the named Y and the compressor sits on X.\n",
-        "section": 71
+        "section": 71,
+        "title": "Local models: Qwen2.5-Omni-7B against Qwen3.5-9B (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::71",
@@ -19650,8 +19650,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 72. WT1: bend lookup passes; the full native instrument still exceeds FM (2026-10-12)\n\nThe freeze continuation retained the implementation in e7c0515 and reran its gates and measurements. The bend lookup itself, the native instrument, registration, descriptor, all required contract tests and six-example audition script were already done before interruption. This continuation fixes retiring unison copies after their gain glide, seeds copies enabled mid-note, removes the unison control-cache string allocation, adds retirement/BPM-event regressions and refreshes the descriptor/runtime and measured evidence (`packages/synth/src/engine/wt.ts:245`, `packages/synth/test/wavetable.test.ts:79`).\n\nThe shared ~2 MiB lookup (`packages/synth/src/engine/wt.ts:114`) preserves the original bend curve to tested phase error <0.00002, with no sample-rate power/exp inside the warps. Eight voices × four unison bend: **WT0 before fix 324.56 µs/block / 24.840% phone estimate**; **saved WT1 LUT 151.78 µs / 11.277%**; **fresh continuation 144.40 µs / 10.396%**. The single-oscillator target passes FM's eight-voice 14.424% budget; the complete engine does not. These are separately calibrated runs, not a controlled claim that copy retirement caused all the latest timing difference.\n\nQuiet Worker measurement: Ryzen 7 5800XT, Node v22.23.3, 48 kHz / 128 samples, 5 × 20 s, 2 s warm-up; DAW measure.ts runner / active minus asleep. Pro EQ PC medians **2.244% before / 2.276% after**, pooled **2.258%**. Phone units = PC × 4.335 / 2.258; direct phone performance and TS/Faust cross-device scaling remain unverified. Raw runs are git-ignored `auditions/benchmark.json`.\n\n| Complete two-oscillator instrument, eight held notes | PC block % | Estimated phone % |\n|---|---:|---:|\n| One copy each, LP | 11.779 | 22.614 |\n| Four copies each, bend + ladder + LFO matrix | 29.052 | 55.774 |\n\n`descriptor.cpu` is now **2.827% per phone voice** for the one-copy/two-oscillator LP case; the heavy scenario is recorded separately. **Full-engine FM budget remains blocked.** A WASM voice is the proposed next implementation decision. Outside lane ownership, the coordinator must register tempo changes/seek/live handover in events.ts/live.ts and hash wavetable.ts plus wt.ts for export identity in node/render.ts. Initial compiler tempo and explicit BPM parameter events already work; no schema edit was needed.\n\nSix solo float32 engine auditions were regenerated into ignored `auditions/`, without normalization; measured RMS spread is 1.45 dB and all samples are finite and below full scale. Levels match the saved run to two decimals:\n\n| Example | Peak dBFS | RMS dBFS |\n|---|---:|---:|\n| 01-saw-lead | -13.31 | -23.61 |\n| 02-moving-pad | -10.56 | -23.46 |\n| 03-formant-bend-growl | -11.92 | -23.21 |\n| 04-sync-lead | -14.02 | -24.63 |\n| 05-sub-bass | -14.25 | -23.43 |\n| 06-supersaw-chord | -7.87 | -23.19 |\n\nRepo/web/strict scripts typechecks, fresh runtime bundles, 321 affected tests across 18 files, sellable licence audit (25 modules / 157 dependencies) and production build pass. The required focused gate has **1388 pass / 5 fail in 75 files**: five existing ffprobe checks fail with sandbox EPERM and need the coordinator's unsandboxed run. Base mip alias contracts pass; warped output, browser/live playback, phone performance and ear checks remain unverified. No server is running. Parts 1 and 2 are blocked for shipping/gate completion respectively; Part 3 is Done. Full verified report, interruption provenance, parameter IDs, commands and proposed continuation commits: `docs/synth/research/wt0-spike.md:1`.\n",
-        "section": 72
+        "section": 72,
+        "title": "WT1: bend lookup passes; the full native instrument still exceeds FM (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::72",
@@ -19671,8 +19671,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 73. FX1 Psy FX: four-voice cost, auditions and retained state (2026-10-12)\n\n`psyfx` v0.1.0 is a four-voice Faust instrument: white/pink/crackle noise, a sine/triangle/PolyBLEP-saw tone, ratio/fixed-Hz ring modulation and a centred impact sub. Five per-note curves drive pitch, cutoff, level, pan and FX depth. Riser/Downlifter use host tempo, Zap/Impact use milliseconds, and Texture loops a triangle. Two LFOs and four matrix slots modulate each voice. The shipped chain is phaser → flanger → chorus → shifter → comb/vox. No wavetable oscillator, DSP macros or factory Sounds are included in FX1.\n\n**CPU target missed.** On this x64 PC, Node 22, Pro EQ measured **2.101%** of one core per instance and Psy FX with all five FX amounts and depth at 1 measured **4.056082% per voice**, or **16.224327% for four held voices**. These are five alternating 20-second runs after a 2-second warm-up in EngineCore, at 48 kHz in 128-frame blocks. Psy FX is measured as four held Texture notes minus the same program asleep, divided by four; a one-shot would finish sounding during the benchmark. The descriptor records **8.369% per voice**, estimated in phone units by `psyfx_pc × 4.335 / 2.101`, giving **33.476% for four voices**, against the brief's roughly 8% target. This is a PC-relative estimate, not a new phone measurement. Pro EQ's descriptor was not changed.\n\n`node --max-old-space-size=512 --import tsx packages/synth-dsp/scripts/audition-psyfx.ts --cpu --stages` regenerates the files and CPU evidence in the ignored `auditions/` folder. Stage probes compile in temporary storage and retain the same sources and filter. Each stage alternates against a *sounding* dry-chain probe; subtracting separately measured medians produced negative apparent costs for small stages when timing drifted. The report retains all five paired runs. The following estimates describe isolated stereo stages per voice and are diagnostic, not an additive prediction of the compiled full chain.\n\n| Probe | PC % per voice | Phone % per voice | Phone % for four voices |\n|---|---:|---:|---:|\n| Sources + filter + output, FX chain removed | 2.058218 | 4.247 | 16.987 |\n| Phaser increment | 1.354238 | 2.794 | 11.177 |\n| Flanger increment | 0.308786 | 0.637 | 2.548 |\n| Chorus increment | 0.192268 | 0.397 | 1.587 |\n| Shifter increment | 0.171510 | 0.354 | 1.416 |\n| Comb increment | 0.061484 | 0.127 | 0.507 |\n| Vox increment | 0.177726 | 0.367 | 1.467 |\n\nThe source/filter base alone exceeds the four-voice budget; the stereo phaser is the largest FX increment. All filter branches and both comb/vox tail branches retain their state and run continuously. Zero FX amounts are sample-equivalent to a separately compiled bypass, but do not eliminate their CPU cost. Meeting the target needs further DSP optimisation, not an output-gain change.\n\n**Auditions.** Seven solo stereo float WAVs at 145 BPM: a four-bar riser, two-bar downlifter, three zaps (90/240/650 ms), an impact and an eight-bar Texture note (a two-bar triangle repeated). Peak levels are **−17.53, −17.50, −16.16, −15.10, −14.58, −16.24 and −13.68 dBFS**, respectively, within the −20 to −12 dBFS aim. Whole-file stereo RMS, including tails and silence, is **−33.39, −32.73, −29.95, −28.54, −26.68, −31.48 and −33.03 dBFS**. These files use explicit audition trims; they do not change the instrument's −12 dB default. Listening quality awaits the coordinator's ear.\n\n**Implementation findings.**\n- Downlifter reverses only pairs still at their declared defaults; edited endpoints stay chronological. Curvature is a bounded rational exponential/logarithmic-like bend with exact endpoints, rather than a transcendental curve.\n- A wrapped phase inside feedback avoids float-accumulator precision loss during long textures. Curve outputs glide for 10 ms from their current value on retrigger, oscillator phase is retained, and early note-off releases from the current amplitude.\n- A fresh noise generator's first sample is nearly zero; random-per-note instead uses a deterministic frequency-seeded integer generator, advancing at every strike.\n- The multimode filter wires `mfl_ladder`'s implicit audio input explicitly because its named `x` argument is unused, and shares one SVF's three outputs. The FX0 libraries remain unchanged.\n- `count-imports.ts psyfx` finds three `pow` and three `tan` calls per 128-frame block and no post-init `exp` calls. Audio-rate pitch exponentials use a range-reduced polynomial; squared terms stay in WASM. Compilation uses `-ftz 2` for denormals. Offline tests cover finite/bounded extremes, sweep direction, tempo timing, exact dry/depth-zero bypass, early release, retriggers, deterministic modulation, layout coverage and cablable ports; no measured CPU or levels are pinned.\n",
-        "section": 73
+        "section": 73,
+        "title": "FX1 Psy FX: four-voice cost, auditions and retained state (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::73",
@@ -19692,8 +19692,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 74. RV0: Space 3D reverb baselines, measured but unshipped (2026-10-12)\n\n**Scope and candidate gate.** RV0 adds three isolated Faust *spikes*: `rv-greyhole`, `rv-dattorro` and `rv-fdnrev0`. Their descriptors carry `spike: true`; none appears in a manifest, layout, Sound, starter song or add-track list. `re.greyhole` exists in the bundled Faust 0.18.5 library and declares MIT (the compiled dependency closure is STK-4.3 because it also reaches permissive STK helpers); `re.dattorro_rev` and `re.fdnrev0` both exist and are STK-4.3. All rank below GPL in `licence.ts`; the scanner was corrected to find Greyhole's line-broken public wrapper without indexing its internal `environment` names as public functions. `re.valhallaSupermassive` / `valhallaSupermassive` is **absent from this exact bundled library**, so `rv-supermassive` is blocked: creating a substitute under that name would make the result false. `fdnrev0` is an explicit permissive replacement, so the requested six-module comparison remains complete; `vital_rev` and `kb_rom_rev1` were not called (GPL-3.0).\n\nThe three spikes compile with `-ftz`, are stereo in/out, and expose the Space-style send controls where truthful. Greyhole and fdnrev0 have `predelay`, `decay`, `size`, `damp`, `wet`, `level`, `low_cut`; Dattorro omits `size` because its tank lengths are fixed. The focused test drives all spikes at max settings after loud input and asserts a bounded, finite five-second decay; the benchmark separately runs 60 s of silence.\n\n**CPU and tail safety.** `bench-rv0.ts` used the usual EngineCore/measure method at 48 kHz: one held Psy Bass through the effect minus that note alone, five alternating 20 s runs after a 2 s warm-up, with maximum meaningful decay/size. Pro EQ measured **2.288%** of this PC core (runs 2.418, 2.288, 2.229, 2.496, 2.278), so phone-core estimates are `PC × 4.335 / 2.288`, not device measurements. Latency is descriptor pipeline latency, not the musical pre-delay or first reflection.\n\n| Module | Max controls | PC core % | Phone-core estimate % | Latency frames | 60 s silence after loud input | Tail CPU, PC % median / max |\n|---|---|---:|---:|---:|---|---:|\n| Space (`jpverb`) | decay 30 s, size 3 | 1.813 | 3.435 | 0 | finite; 0 subnormals | 1.745 / 2.420 |\n| Zita | low/mid RT60 15 s | 0.405 | 0.767 | 0 | finite; 0 subnormals | 0.427 / 0.843 |\n| Room (our 8-line FDN) | decay 30 s, size 2 | 0.524 | 0.993 | 0 | finite; 0 subnormals | 0.573 / 0.673 |\n| Greyhole (RV0 spike) | decay 30 s, size 3 | 1.489 | 2.821 | 0 | finite; 0 subnormals | 1.475 / 1.676 |\n| Dattorro (RV0 spike) | decay 30 s; fixed tank | 0.151 | 0.286 | 0 | finite; 0 subnormals | 0.189 / 0.331 |\n| fdnrev0 (RV0 spike) | decay 30 s, size 3 | 1.339 | 2.537 | 0 | finite; 0 subnormals | 1.378 / 1.567 |\n| Supermassive | symbol unavailable in bundled Faust 0.18.5 | — | — | — | **blocked, not substituted** | — |\n\nThe 60-second figures are full tail-program cost, not isolated-module CPU; their small maxima show no denormal-related CPU spike on this PC. The optional parameters added to `measure.ts` only supply non-default controls for this bench; no existing module descriptor holds a PC CPU number.\n\n**Auditions.** `auditions/rv0-report.md` (git-ignored) lists 26 float 48 kHz WAVs: a four-bar 145 BPM kick + rolling Psy Bass + FM Wide lead loop, plus one lead stab with a dry two-bar reference tail. Every effect is wet=1 on the lead send at exactly −12 dB; a transparent post-return Utility gain matches the isolated wet return to Zita within 0.2 LU. No peak normalisation was applied. Mix LUFS is integrated mono BS.1770; RT60 is the wet tail's −5 to −35 dB regression; correlation is whole-tail L/R Pearson.\n\n| Source / setting | Reverb | File | Mix LUFS | RT60 est. s | Tail L/R corr |\n|---|---|---|---:|---:|---:|\n| Loop bypass | dry | `rv0-loop-bypass.wav` | −13.3 | — | 0.816 |\n| Loop / short | Zita | `rv0-loop-short-zita.wav` | −13.4 | 1.3 | −0.312 |\n| Loop / short | Space | `rv0-loop-short-space.wav` | −13.4 | 2.0 | −0.001 |\n| Loop / short | Room | `rv0-loop-short-room.wav` | −13.4 | 1.2 | 0.027 |\n| Loop / short | Greyhole | `rv0-loop-short-rv-greyhole.wav` | −13.5 | 5.6 | −0.214 |\n| Loop / short | Dattorro | `rv0-loop-short-rv-dattorro.wav` | −13.4 | 1.1 | 0.889 |\n| Loop / short | fdnrev0 | `rv0-loop-short-rv-fdnrev0.wav` | −13.5 | 1.3 | 0.059 |\n| Loop / big | Zita | `rv0-loop-big-zita.wav` | −13.4 | 7.8 | −0.361 |\n| Loop / big | Space | `rv0-loop-big-space.wav` | −13.4 | 13.5 | 0.054 |\n| Loop / big | Room | `rv0-loop-big-room.wav` | −13.4 | 7.1 | −0.027 |\n| Loop / big | Greyhole | `rv0-loop-big-rv-greyhole.wav` | −13.4 | 14.3 | 0.092 |\n| Loop / big | Dattorro | `rv0-loop-big-rv-dattorro.wav` | −13.4 | 8.2 | 0.329 |\n| Loop / big | fdnrev0 | `rv0-loop-big-rv-fdnrev0.wav` | −13.5 | 6.6 | −0.241 |\n| Stab bypass | dry | `rv0-stab-bypass.wav` | −24.1 | — | 0.255 |\n| Stab / short | Zita | `rv0-stab-short-zita.wav` | −23.7 | 1.3 | −0.512 |\n| Stab / short | Space | `rv0-stab-short-space.wav` | −23.9 | 2.1 | −0.091 |\n| Stab / short | Room | `rv0-stab-short-room.wav` | −23.9 | 1.1 | −0.026 |\n| Stab / short | Greyhole | `rv0-stab-short-rv-greyhole.wav` | −23.9 | 1.6 | −0.018 |\n| Stab / short | Dattorro | `rv0-stab-short-rv-dattorro.wav` | −24.0 | 1.2 | 0.957 |\n| Stab / short | fdnrev0 | `rv0-stab-short-rv-fdnrev0.wav` | −24.1 | 1.3 | 0.014 |\n| Stab / big | Zita | `rv0-stab-big-zita.wav` | −28.2 | 7.9 | −0.302 |\n| Stab / big | Space | `rv0-stab-big-space.wav` | −31.0 | 12.4 | 0.021 |\n| Stab / big | Room | `rv0-stab-big-room.wav` | −28.1 | 7.3 | −0.189 |\n| Stab / big | Greyhole | `rv0-stab-big-rv-greyhole.wav` | −28.5 | 11.6 | 0.341 |\n| Stab / big | Dattorro | `rv0-stab-big-rv-dattorro.wav` | −28.1 | 8.1 | 0.589 |\n| Stab / big | fdnrev0 | `rv0-stab-big-rv-fdnrev0.wav` | −27.7 | 6.7 | −0.222 |\n\n**Character from the numbers, not an unclaimed listening test.** Envelope spread over the first 40 dB is the density proxy (lower = more even build-up), max-to-median tail spectral-bin ratio is a metallic-ringing flag, correlation drift is a modulation/chorus proxy only, and a less-negative 30–160 Hz share means more mud.\n\n- **Zita** calibrates the requested 1.2 / 8 s closely, costs 0.767 phone-core estimate, and decorrelates strongly (−0.51 to −0.30 on stabs). Its 88–105 dB spectral-peak flags leave modal risk, so it is a calibration reference rather than RV1's sonic finish.\n- **Space/jpverb** has the lowest ringing flags (72–87 dB), near-zero correlation, and lush tails, but overshoots both decay controls (about 2.0 / 12.4–13.5 s), needs +12 to +19 dB matching trim, and costs 3.435%: it is above RV1's CPU bar.\n- **Room** reaches the decay targets and decorrelates, but has the highest ringing flags (103–115 dB) and the muddiest big stab/loop share (about −52.8 / −52.6 dB). Those are the explicit weaknesses RV1 must remove.\n- **Greyhole** has smooth-looking loop tails (26–27 dB spread) and good decorrelation in short loop mode, but its source-dependent feedback/diffuser behaviour remains poorly calibrated: 5.6 s loop versus 1.6 s stab at the same short setting, 14.3 / 11.6 s big. Its correlation drift (0.21–0.42) says the 0.2 Hz modulation moves stereo character; only the owner's ear can call that chorus good or bad.\n- **Dattorro** is exceptionally cheap (0.286%), hits the nominal times after calibration, and keeps low share low in short mode (−70 to −71 dB), but its 0.59–0.96 stab correlation is a narrow plate, not 3D space. Its 83–102 dB peaks and modest 0.12–0.17 correlation drift are a compact plate reference.\n- **fdnrev0** gives 1.3 s short and 6.6–6.7 s big, with strong stereo decorrelation (−0.24 to +0.06 except the short stab at +0.014), inexpensive 2.537% estimated CPU, and low spectral peaks at big size (72–85 dB). Its tail is less even than Greyhole (30–34 dB spread) and it still lacks ERs and carefully controlled modulation, but it is the closest permissive library-FDN comparator.\n\n**The RV1 bar.** At short and big presets RV1 must reach 1.2 and 8 s within roughly 20%, remain below 3% estimated phone-core cost, stay finite with no subnormals or 60-second tail CPU spike, and keep whole-tail correlation below 0.2 (avoiding Dattorro's centred plate). It must beat Room's 103–115 dB modal flags and about −52.6 dB big-tail mud while retaining only motion the product owner hears as useful, not chorus. Start from `packages/synth-dsp/dsp/room.dsp`'s own 8-line FDN, input diffusion and separated stereo taps—not Greyhole or GPL reference code—then add the planned Householder mixing, per-band decay, better diffusers and slow random delay modulation; Room is our own code and its library helpers are permissive STK-4.3.\n\n**Where the spikes live now (coordinator, at merge):** the three spike sources and the bench and audition scripts are kept in `packages/synth-dsp/spikes/rv0/`, outside the build, so no test reverb reaches an effect list, the Copilot catalogue or the licence audit (nothing filtered the `spike` flag). To measure them again, copy a `.dsp` into `dsp/` in a scratch clone. RV1 builds from `room.dsp`.\n",
-        "section": 74
+        "section": 74,
+        "title": "RV0: Space 3D reverb baselines, measured but unshipped (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::74",
@@ -19713,8 +19713,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 75. RV1: Space 3D MVP meets the numerical RV0 bar (2026-10-12)\n\n**Implementation.** `packages/synth-dsp/dsp/space3d.dsp` is our own Room-derived eight-line FDN, version 0.1.0. Its nominal 48 kHz lengths are mutually prime (1493, 1759, 1999, 2357, 2693, 3083, 3469, 3911 samples). Four input allpasses precede it. Each loop has an allpass fractional delay and a complementary first-order crossover shelf, with DC/Nyquist gains `exp(-3 ln(10) (length + 1) / (SR × decay × band_multiplier))`. The extra sample accounts for Faust's feedback operator. Filter warps and decay gains are computed at control rate and then glided. Eight independent deterministic random clocks/targets are twice smoothed; the input diffusers reuse four of those trajectories at one eighth of the tank excursion. This reduced CPU without reducing the number of independent tank motions. Wet high/low cuts, mid/side width and a low-frequency side high-pass finish the output. `mono_low` is a crossover, with progressive side attenuation below it, rather than a brick-wall mono switch.\n\nFreeze uses a finite 50 ms ramp to exact unity loop gains and zero tank input. It also holds the tank read heads/random state/size, so moving fractional allpasses do not pump a frozen tail. Input is muted both before pre-delay and at tank entry: queued pre-delay/diffuser audio cannot feed freeze. Duck is a stereo dry-peak follower with 5 ms attack and glided release, applied to the wet output; the tank keeps filling while a lead plays. Feedback and wet output have an inaudible `1e-25` silence floor in addition to `-ftz 2`; the dry path bypasses that floor. An initial fast-decay safety test found subnormal final outputs despite `-ftz 2`, which is why the explicit floor remains.\n\n**Matrix A/B.** Normalised Hadamard won over Householder with otherwise identical final controls/taps/diffusers. On the short loop, Hadamard gave 75.7 dB ringing flag / 29.1 dB envelope spread / 0.138 correlation drift, versus Householder's 81.6 / 34.2 / 0.246. Short-stab absolute correlation was 0.114 versus 0.201. Hadamard's short-stab flag is slightly worse (92.2 versus 89.2 dB), but both beat Room, and Hadamard's big-stab flag is better (85.8 versus 87.9). Householder measured 1.245% PC core; Hadamard 1.283%, so Hadamard's better short-loop behaviour costs about 0.076 phone-core percentage points. This is a measured choice, not a claim of universal superiority.\n\n**Same RV0 method and sources.** `scripts/audition-rv1.ts` uses the four-bar 145 BPM Kick + rolling Psy Bass + FM Wide lead and the single FM lead stab. Only the lead is sent, at exactly −12 dB, with `wet=1`; a Utility after the return matches isolated wet BS.1770 mono loudness to Zita, with a 0.5 LU gate. Space 3D matches all four cases to 0.1 LU or better. RT60 is the wet mono tail's −5 to −35 dB regression; envelope spread uses its first 40 dB; ringing is max/median tail spectral-bin power; mud is the 30–160 Hz power share; correlation is whole-tail L/R Pearson. Lower ringing and more-negative mud are better. Baseline CPU figures in this comparison are §74's phone estimates; Space 3D's is the new calibrated estimate below. The other columns are reproduced by the RV1 script with RV0's baseline controls.\n\n| Source / preset | Module | RT60 s | Ringing flag dB | Mud share dB | Tail L/R corr | Envelope spread dB | Phone CPU % |\n|---|---|---:|---:|---:|---:|---:|---:|\n| Loop / short | Room | 1.18 | 115.4 | −61.2 | 0.027 | 32.8 | 0.993 |\n| Loop / short | Zita | 1.29 | 104.8 | −63.4 | −0.312 | 28.3 | 0.767 |\n| Loop / short | Space | 2.04 | 82.4 | −61.6 | −0.001 | 29.3 | 3.435 |\n| Loop / short | **Space 3D** | **1.28** | **75.7** | **−77.1** | **0.152** | **29.1** | **2.581** |\n| Stab / short | Room | 1.12 | 109.1 | −59.1 | −0.026 | 33.4 | 0.993 |\n| Stab / short | Zita | 1.27 | 98.1 | −63.2 | −0.512 | 33.1 | 0.767 |\n| Stab / short | Space | 2.06 | 86.6 | −58.9 | −0.091 | 31.9 | 3.435 |\n| Stab / short | **Space 3D** | **1.16** | **92.2** | **−69.0** | **−0.114** | **35.1** | **2.581** |\n| Loop / big | Room | 7.09 | 109.1 | −52.6 | −0.027 | 31.8 | 0.993 |\n| Loop / big | Zita | 7.76 | 87.9 | −56.3 | −0.361 | 31.9 | 0.767 |\n| Loop / big | Space | 13.48 | 72.2 | −57.4 | 0.054 | 32.0 | 3.435 |\n| Loop / big | **Space 3D** | **7.24** | **68.6** | **−63.8** | **−0.001** | **31.2** | **2.581** |\n| Stab / big | Room | 7.34 | 103.1 | −52.8 | −0.189 | 32.0 | 0.993 |\n| Stab / big | Zita | 7.88 | 94.7 | −58.4 | −0.302 | 32.9 | 0.767 |\n| Stab / big | Space | 12.45 | 84.4 | −57.9 | 0.021 | 30.2 | 3.435 |\n| Stab / big | **Space 3D** | **7.36** | **85.8** | **−65.3** | **−0.172** | **33.4** | **2.581** |\n\n**CPU.** `scripts/bench-rv1.ts` uses `measure.ts`: 48 kHz, 128 frames, held Psy Bass + effect minus that note alone, five alternating 20 s runs after a 2 s warm-up. Space 3D uses maximum decay 30 s, size 2, both band multipliers 2, depth 1, rate 3 and pre-delay 500 ms. Pro EQ PC median **2.155%** (runs 2.155, 2.163, 2.170, 2.153, 2.135); Space 3D median **1.283%** (1.281, 1.273, 1.294, 1.297, 1.283). Its descriptor stores **1.283 × 4.335 / 2.155 = 2.581%**, with all runs converted to phone units. Every other descriptor was restored byte-for-byte after the full DSP build. No descriptor contains a new PC CPU number.\n\n| Same-session module | PC core % | Phone estimate % | 60 s tail | Tail-program PC % median / max |\n|---|---:|---:|---|---:|\n| Room | 0.512 | 1.030 | finite; zero subnormals | 0.559 / 0.937 |\n| Zita | 0.382 | 0.768 | finite; zero subnormals | 0.431 / 0.816 |\n| Space | 1.688 | 3.396 | finite; zero subnormals | 1.726 / 2.253 |\n| Space 3D | 1.283 | 2.581 | finite; zero subnormals | 1.353 / 1.449 |\n\nThe Space 3D 60 s tail costs stay within 7.1% of their median: no denormal CPU spike on this PC. These tail figures include the source/engine and sample scan, not isolated effect CPU. `count-imports.ts space3d` finds four tan, eighteen exp and one pow calls per 128-frame block, none at audio rate. There is no sine or cosine import. The compiled dependency closure is permissive STK-4.3 plus the Faust compiled-code exception; the original tank calls no library reverb. Sellable licence audit passes.\n\n**RV1 bar:** short target range 0.96–1.44 s: **pass** (1.28 loop / 1.16 stab); big range 6.4–9.6 s: **pass** (7.24 / 7.36). CPU <3%: **pass**, with 0.419 percentage points of estimated headroom. Finite / no subnormals / no 60 s tail CPU spike: **pass**. Even the stricter **absolute** whole-tail correlation <0.2: **pass**, maximum 0.172. Ringing beats Room in every case by 16.9–40.5 dB: **pass**. Mud beats Room in every case by 9.9–15.9 dB (big cases by 11.2 / 12.5 dB): **pass**. Loudness match ≤0.5 LU: **pass**. Useful motion without audible chorus: **unverified until the owner's ear**. The envelope spread is worse than Room on both stabs, so the figures do not justify claiming every density measure improved.\n\n**Integration and evidence.** Five generated presets: Short room, Plate-like, Big psy space, Huge FX tail and Ducked lead space. The AutoFace map places all 19 musical controls; `bpm` alone is hidden and is now host-written on song start/seek/tempo changes. Space 3D is also registered in the return selector, decay/range and parameter-swap tables; general insert/add-effect catalogues discover its descriptor. Eight offline tests cover exact dry bypass (including tiny dry samples), 60 s bounded/finite/non-subnormal extremes, freeze energy/input rejection and both switch transients, decay/size direction, independent band decays, duck/recovery, mono/width and host tempo. With equal band multipliers, size preserves calibrated T60 while spacing arrivals; with unequal multipliers it lengthens the blended crossover tail. Tests assert these relative contracts, not measured CPU or fixed levels.\n\n`auditions/` contains twenty git-ignored float stereo 48 kHz WAVs: sixteen effect comparisons (including Space), two bypasses and the freeze/duck demos. All return comparisons match Zita's wet loudness; both demos are −13.4 mix LUFS, like the big-loop reference. Demos retain its return trim so rematching the ducked wet cannot conceal duck's reduction. Freeze engages on bar 3 at 3.310 s and releases at 10.621 s. The comparison index/measurements are `auditions/rv1-report.md`, `rv1-metrics.json`, `rv1-demos.json` and `rv1-cpu.json`. Render files are safe to listen to; browser/product listening checks were not run. No server is left running.\n\n**Gates.** `npm run typecheck`, full `npm run build -w packages/synth-dsp`, `npx vitest run packages/synth-dsp packages/plugin-ui apps/web/src/pages/Synth/presets.test.ts` (also the focused return swap/mixer tests), `npm run build`, and `node --import tsx packages/cli/src/index.ts licence-audit --profile sellable` pass. No whole-suite run, browser, spending, commit or push. Proposed commits belong in the worker's final report.\n\n",
-        "section": 75
+        "section": 75,
+        "title": "RV1: Space 3D MVP meets the numerical RV0 bar (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::75",
@@ -19734,8 +19734,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 76. Desk SAG identities and bridge state (2026-10-12, worker branch)\n\nSAG joins the desk registry and shipped module specs to the face layout maps in one deterministic JSON declaration. It records ranges, choices, capability and plate placement; it deliberately contains no predicted rectangles or song-instance lists. Live rows measure the identity-bearing interactive element, retain duplicate presentations of the same parameter, and distinguish drawn from visible so an off-screen control cannot escape the geometry gate by being marked invisible. The geometry gate has synthetic tests for unknown ids, zero size, off-screen rectangles and sub-20px hit boxes. Its real Chrome sweep is unverified here.\n\nA stateful detail matters: a new ParamBridge for each agent request loses a face's local automation arming. The host now lends SAG its mounted bridge with an agent view that captures provenance at gesture begin/menu run. The same bridge supplies the face, the act and subsequent automation gestures. A focused test arms through `ui.act`'s menu path, sets the parameter through the same live seam, verifies the arm survives, and checks exactly one agent envelope. Source and mixer adapters use their existing command planners and balance preview/touch on commit or cancel. Browser/audio behavior and complete ancillary-control adoption remain unverified/open; no DSP, CPU descriptors, synth schemas, command definitions or validators changed.\n\n\nThe repeated focused gate exposed a test-isolation issue: the PID-named temporary data folder could be reused between runs here. Kit creation then returned 409 instead of 201, and a first pack-use returned the cached 200 instead of 201. Vitest now allocates its data folder with `mkdtempSync` per run, keeping the existing zero-spending budget and serial test-file policy. Existing temporary folders and user data were not removed.\n",
-        "section": 76
+        "section": 76,
+        "title": "Desk SAG identities and bridge state (2026-10-12, worker branch)"
       },
       "file_path": "LABS.md",
       "id": "labs::76",
@@ -19755,8 +19755,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 77. SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)\n\nThe SG0 worker builds the surface graph through the existing Node module and\nfactory-library loaders, the command catalogue, Copilot op flags and numbered\nLABS sections. The core has strict declaration, schema validation, six ordered\nintegrity checks, canonical JSON, an in-memory Unicode FTS5 index, weighted RRF,\nand evidence/citation gate contracts. This is implemented and structurally\ntested; retrieval quality and a grounded Copilot are not established by SG0.\n\n**Static acceptance has conditions.** `validateProposal` restricts inserted and\nbranched modules to effects/utilities. Remove/move category restrictions apply\ninside the instrument patch, rather than universally. A non-null sidechain key\nrequires an input with role `key`; clearing a key requires none. Editable and\ncablable parameter caps are separate facts. The graph records those conditions;\nfixtures exercise the real `propose()` validator with an injected JSON reply,\nwithout running a model. Song ownership, module versions, ranges, structural\ndata and cycles remain runtime validation responsibilities.\n\n**Stable provenance needs a projection.** Module, parameter and port hashes\ncover the shared loader's semantic facts, without raw descriptor CPU or clock\nfields. LABS hashes cover exact section text and inclusive source lines. Preset\nand Sound nodes keep id/name and the module relationship only. Integrity reads\nall graph facts; retrieval reads admitted facts. LABS and operations without a\nstatic category relation are legitimate orphan warnings until findings attach.\n",
-        "section": 77
+        "section": 77,
+        "title": "SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::77",
@@ -19776,8 +19776,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 78. SG4: SAG joins declared graph facts; focus is transport context (2026-10-12)\n\nThe Node surface extractor reads `apps/web/public/sag-surface.json` as data and\njoins parameters to module plates. SAG words become retrieval aliases; source\nhashes include the complete SAG bytes so even declaration metadata changes\ninvalidate the committed graph. No web runtime code enters the synth package.\nThe agreement test uses SAG's geometry fixture addresses for every module and\nchecks parameters, windows, commands and ancillary identity families against\n`knownIdentity`. Ancillary controls resolve to their containing window or module.\n\nContext is optional, strictly bounded transport data. `contextSeeds` is pure;\nlive plugin instance nodes carry an exact SAG window identity and an admitted\n`instance_of` edge to their static module. Static window type ids alone contain\nno song address and therefore cannot identify a module. The desk currently sends\nthose type ids as requested. The route forwards context at the proposal seam;\nSG2's coordinator must connect retrieval on merge. Context changing model output\nand real browser behavior remain unverified in this lane.\n",
-        "section": 78
+        "section": 78,
+        "title": "SG4: SAG joins declared graph facts; focus is transport context (2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::78",
@@ -19797,8 +19797,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 79. SG2: retrieval receipts and evidence before chat (2026-10-12, worker branch)\n\nReviewed findings enter the graph with their exact quote-line hash and\nadmission. Candidate and rejected records remain inspectable, but the Copilot\nretrieves and packs admitted records only. Missing about ids fail declaration;\nchanged quote ranges or hashes produce `stale_evidence` errors.\n\nRetrieval combines whole names/ids (including song tracks and their modules),\nin-memory FTS5 over names/summaries/tags/claims, and one-hop incident neighbours\non traversable admitted edges through glassbox RRF. Section bodies do not\nbecome evidence. Song instances exist only in a request overlay; their plugin\nand parameter identities match SAG's mint without a web import.\n\nPacking estimates characters / 3 and records each prompt part, packed ids and\ndropped ids. Only touched track details and a list of other track identities\nare sent; module parameter contracts are editable, with cablable recorded\nseparately. Claims retain status and `verified_here`; admission does not mean\nthey were verified on this machine. A request without an exact anchor needs\n0.7 lexical coverage; otherwise the Copilot returns clarification candidates\nbefore injected chat can run. SG3 still owns command-derived citations and\nSG5 still owns real tokenizer measurements and live retrieval-quality evals.\n\n**Source access limit, then checked.** The worker's sandbox had no network, so the toolkit, strict-declare and declared-core contracts were written from the brief (credit in `packages/glassbox/NOTICE`). The coordinator then read `NLKE_kg_toolkit/kg_toolkit/integrity.py` through `gh`: the same six checks in the same order (dangling, undeclared types, endpoint types, cycles as errors; orphans, self-loops as warnings), issues grouped by check in that order. Only the check names are shortened (`dangling_edges` → `dangling`, `orphan_nodes` → `orphans`).\n",
-        "section": 79
+        "section": 79,
+        "title": "SG2: retrieval receipts and evidence before chat (2026-10-12, worker branch)"
       },
       "file_path": "LABS.md",
       "id": "labs::79",
@@ -19818,8 +19818,8 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 8. Headless RealTime is fast, and maybe the cheapest long-bed source\n\n- **Found:** 10 s of 48 kHz audio rendered in 14 s of wall time from the phone, with no browser. RealTime pricing is unlisted (experimental).\n- **Upgrade:** if billing confirms it's free or cheap (check the Cloud billing page), RealTime renders are the cheapest way to make 60–180 s ambient beds, compared with $0.04 per 30 s clip.\n",
-        "section": 8
+        "section": 8,
+        "title": "Headless RealTime is fast, and maybe the cheapest long-bed source"
       },
       "file_path": "LABS.md",
       "id": "labs::8",
@@ -19839,8 +19839,29 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 9. Cross-modal embeddings connect pictures and music\n\n- **Found:** `gemini-embedding-2` puts audio, images and text in one space, and ranked correctly (\"warm acoustic guitar morning\" → the arrival bed).\n- **Upgrade for Arrivals:** embed each story illustration and pick, for each beat, the library music that sits closest to its picture. Or generate music from the illustration itself (Lyria takes up to 10 images, and accepts `store: false`, which matters for family likenesses).\n",
-        "section": 9
+        "section": 80,
+        "title": "Terra review hardening: agent mounts and lazy evidence (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::80",
+      "lines": [
+        1063,
+        1070
+      ],
+      "name": "LABS §80: Terra review hardening: agent mounts and lazy evidence (2026-10-12, worker branch)",
+      "qualname": "80",
+      "source_hash": "sha256:1f55aa34777b7cbc083b2cb017649537466c5c9e5b2e5b489505ab56feba2203",
+      "summary": "Terra review hardening: agent mounts and lazy evidence (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 9,
+        "title": "Cross-modal embeddings connect pictures and music"
       },
       "file_path": "LABS.md",
       "id": "labs::9",

@@ -28,12 +28,12 @@ describe("desk SAG declaration", () => {
   it("ranks play and bass cutoff, respects renamed tracks and returns no partial guess", () => {
     const surface = buildSurface(), song = psyTemplate();
     const bass = [...allNodes(song)].find((n) => n.node.module.id === "psybass")!;
-    expect(findControls(surface, song, "play")[0]!.id).toBe("c:transport.play");
-    expect(findControls(surface, song, "bass cutoff")[0]!.id).toBe(sagIds.parameter(addressKey(bass.address), "cutoff"));
+    expect(findControls(surface, song, "play").matches[0]!.id).toBe("c:transport.play");
+    expect(findControls(surface, song, "bass cutoff").matches[0]!.id).toBe(sagIds.parameter(addressKey(bass.address), "cutoff"));
     const track = song.channels.find((c) => c.id === (bass.address.owner as { id: string }).id)!;
     track.name = "Rolling thunder";
-    expect(findControls(surface, song, "rolling thunder cutoff")[0]!.id).toBe(sagIds.parameter(addressKey(bass.address), "cutoff"));
-    expect(findControls(surface, song, "unknown cutoff")).toEqual([]);
+    expect(findControls(surface, song, "rolling thunder cutoff").matches[0]!.id).toBe(sagIds.parameter(addressKey(bass.address), "cutoff"));
+    expect(findControls(surface, song, "unknown cutoff")).toEqual({ ambiguous: false, candidates: [], matches: [] });
   });
 });
 
@@ -67,6 +67,27 @@ it("rejects undeclared geometry identities and keeps exact parameter/module join
 
 it("finds mixer values and macro sources before their windows are drawn", () => {
   const surface = buildSurface(), song = psyTemplate();
-  expect(findControls(surface, song, "bass pan")[0]!.id).toBe("s:channel:bass/pan");
-  expect(findControls(surface, song, "bass macro 1 source")[0]!.id).toBe("src:source:macro:bass:m1");
+  expect(findControls(surface, song, "bass pan").matches[0]!.id).toBe("s:channel:bass/pan");
+  expect(findControls(surface, song, "bass macro 1 source").matches[0]!.id).toBe("src:source:macro:bass:m1");
+});
+
+it("gives named track level words mixer precedence and keeps equal best scores ambiguous", async () => {
+  const surface = buildSurface(), song = psyTemplate();
+  for (const word of ["level", "volume", "fader", "pan", "mute", "solo"]) {
+    const result = findControls(surface, song, `bass ${word}`);
+    expect(result.ambiguous, word).toBe(false);
+    expect(result.candidates[0]!.id).toBe(`s:channel:bass/${["level", "volume", "fader"].includes(word) ? "volDb" : word}`);
+  }
+  // Internal Psy Bass level remains addressable when the module is specified.
+  expect(findControls(surface, song, "bass psybass level").matches[0]!.id).toBe("p:channel:bass/instrument/inst#level");
+  for (const query of ["shared cutoff", "shared resonance"]) {
+    const extra = ["p:z#test", "p:a#test"].map((id) => ({ id, name: "Other control", words: [query] }));
+    const result = findControls(surface, song, query, extra);
+    expect(result.ambiguous).toBe(true);
+    expect(result.candidates.map((c) => c.id).sort()).toEqual(["p:a#test", "p:z#test"]);
+  }
+  song.channels.find((c) => c.id === "kick")!.name = "Bass";
+  const result = findControls(surface, song, "bass level");
+  expect(result.ambiguous).toBe(true);
+  expect(result.candidates.map((c) => c.id).sort()).toEqual(["s:channel:bass/volDb", "s:channel:kick/volDb"]);
 });

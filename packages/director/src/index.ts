@@ -54,6 +54,7 @@ export type Director<K extends string = string> = {
 
 export function createDirector<K extends string = string>(opts: DirectorOptions = {}): Director<K> {
   const max = opts.maxJourneys ?? 200, timeoutMs = opts.timeoutMs ?? 3000;
+  if (!Number.isSafeInteger(max) || max < 1) throw new Error("maxJourneys must be a positive safe integer.");
   const now = opts.now ?? (() => (typeof performance !== "undefined" ? performance.now() : Date.now()));
   let state: DirectorState<K> = { journeys: [], broken: 0, sessionStart: Date.now() };
   let seq = 0;
@@ -76,7 +77,7 @@ export function createDirector<K extends string = string>(opts: DirectorOptions 
         const dropped = state.journeys.length >= max ? state.journeys[0] : undefined;
         if (dropped) { clearTimeout(timers.get(dropped.id)); timers.delete(dropped.id); }
         set({ ...state, journeys: [...state.journeys, { id, kind, title, started: now(), stages: [], done: false }].slice(-max), broken: state.broken - (dropped?.broken !== undefined ? 1 : 0) });
-        if (timeoutMs > 0) timers.set(id, setTimeout(() => d.end(id, "timed out: a later stage never reported"), timeoutMs));
+        if (timeoutMs > 0 && state.journeys.some((j) => j.id === id && !j.done)) timers.set(id, setTimeout(() => d.end(id, "timed out: a later stage never reported"), timeoutMs));
         return id;
       } catch { return ""; }
     },

@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { BRIDGE_ARGS, type BridgeVerb } from "../../../apps/server/src/bridge-verbs.ts";
+import { SAG_ACT_ARGS, BRIDGE_ARGS, type BridgeVerb } from "../../../apps/server/src/bridge-verbs.ts";
 
 export type DeskRequest = (verb: BridgeVerb, args: Record<string, unknown>) => Promise<{ ok: boolean; text: string }>;
 function deskReply(result: { ok: boolean; text: string }) {
@@ -13,9 +13,9 @@ export function registerDeskTools(server: McpServer, request: DeskRequest) {
     { name: "desk_surface", verb: "ui.surface", description: "Declared desk controls joined to live identities, values and geometry. Free, local, requires Allow agent control.", schema: BRIDGE_ARGS["ui.surface"] },
     { name: "desk_find", verb: "ui.find", description: "Rank speakable words against desk commands and the current song's named module parameters. Ties are explicit. Free, local.", schema: BRIDGE_ARGS["ui.find"] },
     { name: "desk_open", verb: "ui.open", description: "Open and focus the window hosting an identity, then scroll its control into view. Free, local.", schema: BRIDGE_ARGS["ui.open"] },
-    { name: "desk_act", verb: "ui.act", description: "Act on a desk identity: click, set in parameter units (one undo step), press/release a key or note, or a parameter menu item. Returns a director journey. Free, local.", schema: BRIDGE_ARGS["ui.act"] },
+    { name: "desk_act", verb: "ui.act", description: "Act on an explicit desk identity or unambiguous words: click, set in parameter units (one undo step), press/release a key or note, or a parameter menu item. Equal best word matches return candidates without acting. Returns a director journey for resolved actions. Free, local.", schema: BRIDGE_ARGS["ui.act"] },
   ] as const;
-  for (const d of definitions) server.registerTool(d.name, { description: d.description, inputSchema: d.schema.shape }, async (args: Record<string, unknown>) => {
+  for (const d of definitions) server.registerTool(d.name, { description: d.description, inputSchema: "shape" in d.schema ? d.schema.shape : SAG_ACT_ARGS.shape }, async (args: Record<string, unknown>) => {
     const checked = d.schema.parse(args);
     const result = await request(d.verb, checked);
     return deskReply(result);

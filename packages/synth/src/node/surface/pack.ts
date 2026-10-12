@@ -1,4 +1,6 @@
 // Receipted context packing from Track SG's doctrine (kg-rag-cookbook; glassbox/NOTICE).
+import { findingExcerpt } from "./findings.ts";
+import { verifiedExcerpt } from "./evidence.ts";
 import { compare, type Graph, type Node } from "@creation-studio/glassbox";
 import type { Song } from "../../schema/song.ts";
 import type { Patch } from "../../schema/patch.ts";
@@ -86,7 +88,8 @@ export function pack(hits: readonly Hit[], budget: PackBudget): Packed {
   if (moduleRanks.size) fixed.modules = "Module param tuples: [name,min,max,default,cablable].\n";
   for (const h of selected) {
     const n = byId.get(h.id)!;
-    if (n.type === "finding") units.push({ part: "findings", rank: h.rank, ids: [n.id], text: `Finding: ${n.summary} Status: ${n.extra.status}; verified_here: ${n.extra.verified_here}. [[${n.id}]]\n` });
+    if (n.type === "finding") { findingExcerpt(n, byId); units.push({ part: "findings", rank: h.rank, ids: [n.id], text: `Finding: ${n.summary} Status: ${n.extra.status}; verified_here: ${n.extra.verified_here}. [[${n.id}]]\n` }); }
+    if (n.type === "labs") units.push({ part: "findings", rank: h.rank, ids: [n.id], text: `LABS excerpt: ${verifiedExcerpt(n)} [[${n.id}]]\n` });
     if (n.type === "op") {
       const schema = n.qualname === "add" ? { op: "add", coll: "connections", item: "Connection (source, target parameter, min, max, mode)", index: "optional nonnegative integer" } : shape(commandSchema(n.qualname));
       units.push({ part: "ops", rank: h.rank, ids: [n.id], text: `Operation: ${JSON.stringify(schema)}\n` });

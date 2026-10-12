@@ -141,7 +141,7 @@ export function createBridgeHandler(host: BridgeHost): (raw: unknown) => Promise
         return host.open(args.id as string);
       case "ui.act":
         if (!host.act) throw new Error("Desk surface unavailable.");
-        return host.act(args.id as string, args.action as SagAction);
+        return host.act((args.id ?? args.words) as string, args.action as SagAction);
       case "ui.controls":
         return host.controls();
       default: {
