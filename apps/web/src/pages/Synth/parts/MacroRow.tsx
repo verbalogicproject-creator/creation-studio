@@ -7,13 +7,14 @@ import { sourceAnchor } from "../../../desk/cables/anchors.ts";
 import { useMemo, useState } from "react";
 import { useAppliedValue } from "../applied.ts";
 import { setTouched } from "../audio.ts";
-import { connectionsFrom } from "../bay.ts";
+import { connectionsFrom, sourceKey } from "../bay.ts";
 import { Key } from "../controls/Key.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
 import { driveLive, touching } from "../live.ts";
+import { toggleModRec, useModRec } from "../modrec.ts";
 import { macroSource, macrosOf, macroValueCommand, renameMacroCommand, type MacroModel } from "../macros.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { CableSheet } from "./CableSheet.tsx";
@@ -45,12 +46,15 @@ export function MacroKnob({ channelId, macro, ctl, onLongPress }: { channelId: s
 
 /** One macro in the row: its name on tape (tap to rename), the knob, and a Cables key with how many cables it has. */
 function MacroColumn({ channelId, macro, n, cables, onRename, onConnections }: { channelId: string; macro: MacroModel; n: number; cables: number; onRename: () => void; onConnections: () => void }) {
+  const source = macroSource(channelId, macro.id);
+  const armed = useModRec((s) => s.armed.includes(sourceKey(source)));
   return (
     <div className="cs-macro" data-ctl={`macro.${n}`}>
       <Tape size="s" ctl={`macro.${n}.name`} onClick={onRename} ariaLabel={`${macro.name}. Tap to rename.`}>
         {macro.name}
       </Tape>
       <MacroKnob channelId={channelId} macro={macro} ctl={`macro.${n}.knob`} onLongPress={onConnections} />
+      <Key ctl={`macro.${n}.record`} toggle lamp="tally" on={armed} variant="ghost" label="Rec" ariaLabel={`${macro.name}: ${armed ? "stop recording moves" : "record moves while playing"}`} title="Record this macro's moves while the transport plays; one envelope is written on stop" onClick={() => void toggleModRec(source)} />
       <Key ctl={`macro.${n}.connections`} variant="ghost" label={`Cables · ${cables}`} ariaLabel={`${macro.name}: cables, ${cables} ${cables === 1 ? "cable" : "cables"}`} onClick={onConnections} />
     </div>
   );

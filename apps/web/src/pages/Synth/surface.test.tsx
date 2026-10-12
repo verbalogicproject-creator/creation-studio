@@ -183,11 +183,11 @@ describe("a control's menu", () => {
     const log: string[] = [];
     return { log, ask: { rename: () => log.push("rename"), move: () => log.push("move"), resize: () => log.push("resize"), cables: () => log.push("cables"), remove: () => log.push("remove") } };
   };
-  it("has Rename, Colour, Move, Resize, Connections and Delete; a pad also has Latch", () => {
+  it("has Rename, Colour, Move, Resize, Record moves, Connections and Delete; a pad also has Latch", () => {
     const { ask } = asks();
     const store = fresh();
-    expect(surfaceMenu({ controlId: "s1", ask, store }).map((i) => i.id)).toEqual(["rename", "colour", "move", "resize", "connections", "delete"]);
-    expect(surfaceMenu({ controlId: "p1", ask, store }).map((i) => i.id)).toEqual(["rename", "colour", "move", "resize", "latch", "connections", "delete"]);
+    expect(surfaceMenu({ controlId: "s1", ask, store }).map((i) => i.id)).toEqual(["rename", "colour", "move", "resize", "record", "connections", "delete"]);
+    expect(surfaceMenu({ controlId: "p1", ask, store }).map((i) => i.id)).toEqual(["rename", "colour", "move", "resize", "latch", "record", "connections", "delete"]);
     expect(surfaceMenu({ controlId: "nope", ask, store })).toEqual([]);
   });
   it("the sheets open through the asks; Colour, Latch are one command each and undo", () => {

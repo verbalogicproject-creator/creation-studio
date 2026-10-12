@@ -31,6 +31,7 @@ import { ShapeEditor } from "./ShapeEditor.tsx";
 import { MarkedSheet, useMarkedEntries } from "./MarkedSheet.tsx";
 import { placeShapeCommands, positionText } from "../playlist.ts";
 import { useWire } from "../wire.ts";
+import { useModRec } from "../modrec.ts";
 import { ModulatorStrip } from "./ModulatorPanel.tsx";
 import { MOD_KINDS, addModulatorCommands, type ModKind } from "../mods.ts";
 import { SurfaceControlView, capOfColour } from "./SurfaceControls.tsx";
@@ -91,6 +92,7 @@ export function MacrosView({ cols: pinned, given, Select = "select", onOpenShape
   // "Place on the playlist": a shape tile becomes a modulation block; a song-clock shape changes its clock, so that asks first.
   const [placing, setPlacing] = useState<string | undefined>(undefined);
   const [placed, setPlaced] = useState<string | undefined>(undefined);
+  const armedControls = useModRec((s) => s.armed);
   const wiring = useWire((s) => s.on);
   const wireSource = useWire((s) => s.source);
   const markedCount = useMarkedEntries().length;
@@ -226,7 +228,7 @@ export function MacrosView({ cols: pinned, given, Select = "select", onOpenShape
           return (
             <div
               key={c.id}
-              className={`cs-sfc cs-sfc--${c.type}${isMoving ? " is-moving" : ""}${wiring && wireSource?.kind === "control" && wireSource.ref === c.id ? " cs-mt__source" : ""}`}
+              className={`cs-sfc cs-sfc--${c.type}${isMoving ? " is-moving" : ""}${armedControls.includes(`control:${c.id}`) ? " is-rec" : ""}${wiring && wireSource?.kind === "control" && wireSource.ref === c.id ? " cs-mt__source" : ""}`}
               data-ctl={`surface.${c.id}`}
               data-cell={`${r.x},${r.y},${r.w},${r.h}`}
               style={{

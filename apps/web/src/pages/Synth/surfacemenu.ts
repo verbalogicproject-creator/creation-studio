@@ -3,6 +3,7 @@
 // tab to open a sheet (rename, resize, cables, confirm delete), so tests run them against a fresh store.
 import type { CtxItem } from "./controls/ContextSheet.tsx";
 import { colourControlCommand, latchCommand, nameOf } from "./surface.ts";
+import { isModArmed, modTarget, toggleModRec } from "./modrec.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 import { PALETTE } from "./tracks.ts";
 
@@ -44,6 +45,10 @@ export function surfaceMenu(o: { controlId: string; ask: SurfaceMenuAsk; store?:
     { id: "resize", label: "Resize", hint: `${c.w} wide, ${c.h} high`, onSelect: o.ask.resize },
   ];
   if (c.type === "pad") items.push({ id: "latch", label: "Latch", hint: c.latch ? "Stays on until tapped again" : "Springs back when you let go", pressed: c.latch, onSelect: () => store.getState().edit(`${name} latch`, [latchCommand(c.id, !c.latch)]) });
+  if (modTarget(song, { kind: "control", ref: c.id }) !== undefined) {
+    const armed = isModArmed({ kind: "control", ref: c.id });
+    items.push({ id: "record", label: armed ? "Stop recording moves" : "Record moves", hint: "While playing; one envelope on stop", pressed: armed, onSelect: () => void toggleModRec({ kind: "control", ref: c.id }) });
+  }
   if (c.type !== "shape") items.push({ id: "connections", label: "Connections…", hint: `${cables} ${cables === 1 ? "cable" : "cables"}`, onSelect: o.ask.cables });
   items.push({ id: "delete", label: "Delete", hint: cables > 0 ? `Also removes its ${cables} ${cables === 1 ? "cable" : "cables"}` : undefined, danger: true, onSelect: o.ask.remove });
   return items;
