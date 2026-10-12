@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 844,
+    "size": 2084,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -31,6 +31,9 @@
         },
         {
             "basics.lib/version": "1.23.1"
+        },
+        {
+            "compatible_versions": "0.1.0"
         },
         {
             "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
@@ -105,7 +108,7 @@
             "routes.lib/version": "1.4.0"
         },
         {
-            "version": "0.1.0"
+            "version": "0.2.0"
         }
     ],
     "ui": [
@@ -155,11 +158,65 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "b1_drive",
+                    "varname": "fHslider33",
+                    "shortname": "b1_drive",
+                    "address": "/Pro_Multiband/b1_drive",
+                    "index": 752,
+                    "meta": [
+                        {
+                            "plate": "Low"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 24,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_drive_mix",
+                    "varname": "fHslider32",
+                    "shortname": "b1_drive_mix",
+                    "address": "/Pro_Multiband/b1_drive_mix",
+                    "index": 748,
+                    "meta": [
+                        {
+                            "plate": "Low"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_drive_type",
+                    "varname": "fHslider38",
+                    "shortname": "b1_drive_type",
+                    "address": "/Pro_Multiband/b1_drive_type",
+                    "index": 796,
+                    "meta": [
+                        {
+                            "plate": "Low"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "b1_gain",
-                    "varname": "fHslider35",
+                    "varname": "fHslider37",
                     "shortname": "b1_gain",
                     "address": "/Pro_Multiband/b1_gain",
-                    "index": 768,
+                    "index": 784,
                     "meta": [
                         {
                             "plate": "Low"
@@ -216,10 +273,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_solo",
-                    "varname": "fHslider32",
+                    "varname": "fHslider34",
                     "shortname": "b1_solo",
                     "address": "/Pro_Multiband/b1_solo",
-                    "index": 748,
+                    "index": 764,
                     "meta": [
                         {
                             "plate": "Low"
@@ -329,11 +386,65 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "b2_drive",
+                    "varname": "fHslider40",
+                    "shortname": "b2_drive",
+                    "address": "/Pro_Multiband/b2_drive",
+                    "index": 1044,
+                    "meta": [
+                        {
+                            "plate": "Mid"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 24,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_drive_mix",
+                    "varname": "fHslider39",
+                    "shortname": "b2_drive_mix",
+                    "address": "/Pro_Multiband/b2_drive_mix",
+                    "index": 1040,
+                    "meta": [
+                        {
+                            "plate": "Mid"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_drive_type",
+                    "varname": "fHslider43",
+                    "shortname": "b2_drive_type",
+                    "address": "/Pro_Multiband/b2_drive_type",
+                    "index": 1080,
+                    "meta": [
+                        {
+                            "plate": "Mid"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "b2_gain",
-                    "varname": "fHslider36",
+                    "varname": "fHslider42",
                     "shortname": "b2_gain",
                     "address": "/Pro_Multiband/b2_gain",
-                    "index": 788,
+                    "index": 1068,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -390,10 +501,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_solo",
-                    "varname": "fHslider33",
+                    "varname": "fHslider35",
                     "shortname": "b2_solo",
                     "address": "/Pro_Multiband/b2_solo",
-                    "index": 752,
+                    "index": 768,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -503,11 +614,65 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "b3_drive",
+                    "varname": "fHslider45",
+                    "shortname": "b3_drive",
+                    "address": "/Pro_Multiband/b3_drive",
+                    "index": 1304,
+                    "meta": [
+                        {
+                            "plate": "High"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 24,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_drive_mix",
+                    "varname": "fHslider44",
+                    "shortname": "b3_drive_mix",
+                    "address": "/Pro_Multiband/b3_drive_mix",
+                    "index": 1300,
+                    "meta": [
+                        {
+                            "plate": "High"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_drive_type",
+                    "varname": "fHslider46",
+                    "shortname": "b3_drive_type",
+                    "address": "/Pro_Multiband/b3_drive_type",
+                    "index": 1316,
+                    "meta": [
+                        {
+                            "plate": "High"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "b3_gain",
-                    "varname": "fHslider37",
+                    "varname": "fHslider47",
                     "shortname": "b3_gain",
                     "address": "/Pro_Multiband/b3_gain",
-                    "index": 808,
+                    "index": 1344,
                     "meta": [
                         {
                             "plate": "High"
@@ -564,10 +729,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_solo",
-                    "varname": "fHslider34",
+                    "varname": "fHslider36",
                     "shortname": "b3_solo",
                     "address": "/Pro_Multiband/b3_solo",
-                    "index": 756,
+                    "index": 772,
                     "meta": [
                         {
                             "plate": "High"
@@ -668,6 +833,23 @@
                     "min": 0,
                     "max": 2,
                     "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "drive_mids",
+                    "varname": "fHslider41",
+                    "shortname": "drive_mids",
+                    "address": "/Pro_Multiband/drive_mids",
+                    "index": 1048,
+                    "meta": [
+                        {
+                            "plate": "Macros"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
                 },
                 {
                     "type": "hbargraph",
@@ -823,10 +1005,10 @@
                 {
                     "type": "hslider",
                     "label": "out_gain",
-                    "varname": "fHslider38",
+                    "varname": "fHslider48",
                     "shortname": "out_gain",
                     "address": "/Pro_Multiband/out_gain",
-                    "index": 820,
+                    "index": 1556,
                     "meta": [
                         {
                             "plate": "Output"
@@ -846,7 +1028,7 @@
                     "varname": "fHbargraph5",
                     "shortname": "output_level",
                     "address": "/Pro_Multiband/output_level",
-                    "index": 840,
+                    "index": 2080,
                     "meta": [
                         {
                             "hidden": "1"

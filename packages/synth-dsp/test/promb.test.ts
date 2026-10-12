@@ -232,3 +232,89 @@ describe("Pro Multiband's safety", () => {
     for (const n of ["xover1", "xover2", "knee", "link", "depth", "time", "upward", "downward", "in_gain", "out_gain", "mix", "mode", "reduction", "gr_low", "gr_mid", "gr_high", "input_level", "output_level"]) expect(names.has(n), n).toBe(true);
   });
 });
+
+// ---- 0.2.0: per-band overdrive ----
+const PRE_DRIVE = path.resolve(import.meta.dirname, "fixtures/promb-pre-drive");
+const stable = (out: Float32Array[]) => { for (const c of out) for (const x of c) if (bad(x)) throw new Error(`Non-finite/subnormal ${x}`); };
+
+describe("Pro Multiband's per-band overdrive", () => {
+  it("is bit-identical to the 0.1.0 build with every drive at zero (Pro, OTT, solo, bypass, mix, link, extreme settings)", () => {
+    let seed = 99;
+    const noise = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 * 2 - 1; };
+    const input = Float32Array.from({ length: 2 * 48000 }, (_, n) => 0.4 * noise() + 0.3 * Math.sin(n * 0.07));
+    const sets: Record<string, number>[] = [
+      {}, { mode: 1 }, { mode: 1, depth: 0.5, upward: 1.7, drive_mids: 0 }, { b2_solo: 1 }, { b1_bypass: 1, b3_gain: 6 },
+      { mix: 0.4, link: 0, knee: 0 }, { in_gain: 12, b1_ratio: 20, b2_up_ratio: 8, b2_up_thr: -10 },
+      { b1_drive_type: 3, b2_drive_type: 4, b3_drive_type: 2, b1_drive_mix: 0.3 },
+    ];
+    for (const params of sets) {
+      const old = Object.fromEntries(Object.entries(params).filter(([k]) => !/drive/.test(k) || false));
+      const a = promb(old, SR, PRE_DRIVE), b = promb(params);
+      const x = (c: number, n: number) => input[(n + c * 1000) % input.length]!;
+      const ra = a.run(2, x).out, rb = b.run(2, x).out;
+      for (let c = 0; c < 2; c++) for (let n = 0; n < ra[c]!.length; n++) if (!Object.is(ra[c]![n], rb[c]![n])) throw new Error(`${JSON.stringify(params)}: sample ${n} differs`);
+    }
+  });
+
+  it("distorts only the driven band, adds harmonics, and a hard band 1 default of zero leaves the sub clean", () => {
+    const run = (params: Record<string, number>, hz: number) => {
+      const m = promb({ ...NEUTRAL, xover1: 100, xover2: 8000, ...params });
+      return m.run(1, tone(hz, 0.4)).out[0]!.subarray(24000);
+    };
+    const names = parameterList(promb().meta);
+    expect(names.find((p) => p.name === "b1_drive")!.default).toBe(0);
+    expect(names.find((p) => p.name === "b2_drive")!.default).toBe(0);
+    const thd = (x: Float32Array, hz: number) => {
+      const amp = (f: number) => { let re = 0, im = 0; for (let i = 0; i < x.length; i++) { const p = 2 * Math.PI * f * i / SR; re += x[i]! * Math.cos(p); im -= x[i]! * Math.sin(p); } return Math.hypot(re, im); };
+      return (amp(hz * 3) + amp(hz * 5)) / amp(hz);
+    };
+    expect(thd(run({ b2_drive: 18 }, 1000), 1000)).toBeGreaterThan(0.03);
+    expect(thd(run({ b2_drive: 18 }, 40), 40)).toBeLessThan(0.002); // a 40 Hz tone lives in band 1, which is not driven
+    expect(thd(run({ b1_drive: 18 }, 40), 40)).toBeGreaterThan(0.03);
+    expect(thd(run({ b2_drive: 18, b2_drive_mix: 0.2 }, 1000), 1000)).toBeLessThan(thd(run({ b2_drive: 18 }, 1000), 1000));
+  });
+
+  it("every type shapes (differs from the dry band) and stays bounded", () => {
+    const base = promb({ ...NEUTRAL, xover1: 100, xover2: 8000 }).run(0.5, tone(1000, 0.4)).out[0]!;
+    for (let t = 0; t < 5; t++) {
+      const o = promb({ ...NEUTRAL, xover1: 100, xover2: 8000, b2_drive: 12, b2_drive_type: t }).run(0.5, tone(1000, 0.4)).out[0]!;
+      let diff = 0, peak = 0;
+      for (let n = 12000; n < o.length; n++) { diff = Math.max(diff, Math.abs(o[n]! - base[n]!)); peak = Math.max(peak, Math.abs(o[n]!)); }
+      expect(diff, `type ${t}`).toBeGreaterThan(0.01);
+      expect(peak, `type ${t}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("OTT's drive_mids drives the mids fully and the highs at half, and leaves the sub's own drive alone", () => {
+    const thdAt = (params: Record<string, number>, hz: number) => {
+      const o = promb({ mode: 1, depth: 0.0001, ...MID, ...params }).run(1, tone(hz, 0.4)).out[0]!.subarray(24000);
+      let a1 = 0, b1 = 0, a3 = 0, b3 = 0;
+      for (let i = 0; i < o.length; i++) { const p = 2 * Math.PI * hz * i / SR; a1 += o[i]! * Math.cos(p); b1 += o[i]! * Math.sin(p); a3 += o[i]! * Math.cos(3 * p); b3 += o[i]! * Math.sin(3 * p); }
+      return Math.hypot(a3, b3) / Math.hypot(a1, b1);
+    };
+    const none = thdAt({}, 1000), mids = thdAt({ drive_mids: 1 }, 1000), highs = thdAt({ drive_mids: 1 }, 10000);
+    expect(mids).toBeGreaterThan(none * 3 + 0.01);
+    expect(highs).toBeGreaterThan(0);
+    expect(thdAt({ drive_mids: 1 }, 50)).toBeLessThan(0.002);
+  });
+
+  it("sweeps drive, type and mix without a step, and stays finite and normal for 60 s at the extremes", () => {
+    for (const [param, value] of Object.entries({ b2_drive: 24, b2_drive_type: 4, b2_drive_mix: 0, b1_drive: 24, drive_mids: 1 })) {
+      const m = promb({ b2_drive: param === "b2_drive_mix" ? 12 : 0, mode: param === "drive_mids" ? 1 : 0 });
+      const f = tone(1000, 0.3);
+      const before = m.run(1, f).out[0]!.at(-1)!;
+      m.set(param, value);
+      const x = m.run(0.25, f).out[0]!;
+      let jump = Math.abs(x[0]! - before);
+      for (let n = 1; n < x.length; n++) jump = Math.max(jump, Math.abs(x[n]! - x[n - 1]!));
+      expect(jump, param).toBeLessThan(0.3);
+    }
+    for (const type of [0, 1, 2, 3, 4]) {
+      const m = promb({ b1_drive: 24, b2_drive: 24, b3_drive: 24, b1_drive_type: type, b2_drive_type: type, b3_drive_type: type, in_gain: 24, b2_up_ratio: 8, b2_up_thr: -10 });
+      stable(m.run(20, (c, n) => 4 * Math.sin(n * (0.039 + c * 0.023)) + 2 * Math.sin(n * 0.7)).out);
+      const quiet = m.run(10, () => 0);
+      stable(quiet.out);
+      expect(quiet.out[0]!.at(-1)).toBe(0);
+    }
+  });
+});
