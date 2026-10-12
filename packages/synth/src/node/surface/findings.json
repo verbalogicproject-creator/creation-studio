@@ -200,9 +200,9 @@
   {
     "id": "modulators-patch-limits",
     "section": "33",
-    "claim": "Modulators are not supported in insert, bus or master patches, nor as cable targets.",
-    "status": "DIRECTIONAL",
-    "verified_here": false,
+    "claim": "Superseded by INV-016 (2026-10-12): modulators now run in insert, bus and master patches, and their parameters are cable targets (packages/synth/test/modall.test.ts). The LABS §33 line that listed them as unsupported is kept and annotated.",
+    "status": "REFUTED",
+    "verified_here": true,
     "evidence": {
       "source": "LABS.md#33",
       "lines": [
@@ -215,7 +215,7 @@
       "module::lfo",
       "op::add_insert"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "sound-applied-by-one-command",

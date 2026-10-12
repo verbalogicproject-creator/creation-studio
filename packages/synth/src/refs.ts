@@ -4,6 +4,7 @@
 // so they all ask here. A new id-holding field in the schema must be added here too; the test
 // `refs.test.ts` holds a song with one of every reference kind.
 import { addressKey, instrumentRoot, type NodeAddress, type OwnerRef } from "./schema/address.ts";
+import { modulationNode } from "./engine/modulation.ts";
 import { PATCH_IN, PATCH_OUT, type Patch } from "./schema/patch.ts";
 import type { Song } from "./schema/song.ts";
 
@@ -52,7 +53,7 @@ function ownerOf(song: Song, id: string): OwnerRef {
 }
 const ownerEntity = (o: OwnerRef): Entity => (o.kind === "master" ? { kind: "master" } : { kind: o.kind, id: o.id });
 
-function patchRefs(out: Ref[], owner: OwnerRef, slot: "instrument" | "inserts", patch: Patch | undefined, base: (string | number)[]) {
+function patchRefs(song: Song, out: Ref[], owner: OwnerRef, slot: "instrument" | "inserts", patch: Patch | undefined, base: (string | number)[]) {
   if (patch === undefined) return;
   const node = (id: string): Entity => ({ kind: "node", address: { owner, patch: slot, node: id } });
   // An edge's ends `in` and `out` are the patch's own, not nodes.
@@ -64,7 +65,7 @@ function patchRefs(out: Ref[], owner: OwnerRef, slot: "instrument" | "inserts", 
   for (const n of patch.nodes) {
     if (n.key) out.push({ kind: "node.key", path: [...base, "nodes", n.id, "key"], to: n.key.from.kind === "channel" ? { kind: "channel", id: n.key.from.id } : { kind: "bus", id: n.key.from.id } });
     const src = n.state.data?.source_channel;
-    if (typeof src === "string" && src !== "") out.push({ kind: "node.sourceChannel", path: [...base, "nodes", n.id, "state", "data", "source_channel"], to: { kind: "channel", id: src } });
+    if (typeof src === "string" && src !== "") out.push({ kind: "node.sourceChannel", path: [...base, "nodes", n.id, "state", "data", "source_channel"], to: ownerEntity(ownerOf(song, src)) });
   }
 }
 
@@ -83,15 +84,15 @@ export function walkRefs(song: Song): Ref[] {
     c.sends.forEach((s, i) => out.push({ kind: "channel.send", path: ["channels", c.id, "sends", i], to: { kind: "bus", id: s.bus } }));
     if (c.duckFrom !== undefined) out.push({ kind: "channel.duckFrom", path: ["channels", c.id, "duckFrom"], to: { kind: "channel", id: c.duckFrom.channel } });
     if (c.source !== undefined) out.push({ kind: "channel.source", path: ["channels", c.id, "source"], to: { kind: "channel", id: c.source.channel } });
-    patchRefs(out, owner, "instrument", c.instrument, ["channels", c.id, "instrument"]);
-    patchRefs(out, owner, "inserts", c.inserts, ["channels", c.id, "inserts"]);
+    patchRefs(song, out, owner, "instrument", c.instrument, ["channels", c.id, "instrument"]);
+    patchRefs(song, out, owner, "inserts", c.inserts, ["channels", c.id, "inserts"]);
   }
   for (const b of song.buses) {
     if (b.output !== undefined) out.push({ kind: "bus.output", path: ["buses", b.id, "output"], to: { kind: "bus", id: b.output } });
     b.sends.forEach((s, i) => out.push({ kind: "bus.send", path: ["buses", b.id, "sends", i], to: { kind: "bus", id: s.bus } }));
-    patchRefs(out, { kind: "bus", id: b.id }, "inserts", b.inserts, ["buses", b.id, "inserts"]);
+    patchRefs(song, out, { kind: "bus", id: b.id }, "inserts", b.inserts, ["buses", b.id, "inserts"]);
   }
-  patchRefs(out, { kind: "master" }, "inserts", song.master.inserts, ["master", "inserts"]);
+  patchRefs(song, out, { kind: "master" }, "inserts", song.master.inserts, ["master", "inserts"]);
 
   for (const k of song.connections) {
     const at = (end: "source" | "target") => ["connections", k.id, end];
@@ -103,10 +104,13 @@ export function walkRefs(song: Song): Ref[] {
         out.push({ kind: "connection.source", path: at("source"), to: { kind: "macro", channel: s.channel, id: s.ref } });
         break;
       case "note": case "meter": out.push({ kind: "connection.source", path: at("source"), to: { kind: "channel", id: s.channel } }); break;
-      case "modulator":
-        out.push({ kind: "connection.source", path: at("source"), to: { kind: "channel", id: s.channel } });
-        out.push({ kind: "connection.source", path: at("source"), to: { kind: "node", address: { owner: { kind: "channel", id: s.channel }, patch: "instrument", node: s.ref } } });
+      case "modulator": {
+        const mod = modulationNode(song, s.channel, s.ref);
+        const owner = mod?.address.owner;
+        if (owner) out.push({ kind: "connection.source", path: at("source"), to: owner.kind === "master" ? { kind: "master" } : { kind: owner.kind, id: owner.id } });
+        if (mod) out.push({ kind: "connection.source", path: at("source"), to: { kind: "node", address: mod.address } });
         break;
+      }
       case "shape": out.push({ kind: "connection.source", path: at("source"), to: { kind: "shape", id: s.ref } }); break;
       case "song": break;
     }
@@ -121,7 +125,7 @@ export function walkRefs(song: Song): Ref[] {
       case "insert": {
         const owner = ownerOf(song, t.owner);
         out.push({ kind: "connection.target", path: at("target"), to: ownerEntity(owner) });
-        out.push({ kind: "connection.target", path: at("target"), to: { kind: "node", address: { owner, patch: "inserts", node: t.node } } });
+        out.push({ kind: "connection.target", path: at("target"), to: { kind: "node", address: modulationNode(song, t.owner, t.node)?.address ?? { owner, patch: "inserts", node: t.node } } });
         break;
       }
       case "strip":

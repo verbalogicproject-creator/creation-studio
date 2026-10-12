@@ -3,6 +3,10 @@ import { PATCH_IN, PATCH_OUT, validatePatch, type Patch } from "./schema/patch.t
 import { instrumentRoot, RESERVED_OWNER_IDS } from "./schema/address.ts";
 import { planGraph, type GraphNode } from "./engine/graph.ts";
 import { songRouteOrder } from "./engine/deps.ts";
+import { cableNode, modulationNode, modulationOrder, modulationTargetKey } from "./engine/modulation.ts";
+import { isModType, MOD_PARAMS } from "./engine/modulators.ts";
+import { sourceKey as cableSourceKey } from "./engine/nodes.ts";
+import { allNodes } from "./schema/address.ts";
 import { Song } from "./schema/song.ts";
 
 export type Problem = { severity: "error" | "warning"; path: string; message: string };
@@ -133,16 +137,27 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
       else if (s.axis === "z" && !layer.z) err(at, `Cable ${c.id} reads the second value (z) of layer ${layer.name || layer.id}, which has none painted.`);
     }
     if (s.kind === "macro" && !macroIds.has(macroKey(s.channel, s.ref))) err(at, `Cable ${c.id} starts at macro ${s.ref} of ${s.channel}, which doesn't exist.`);
-    if ((s.kind === "note" || s.kind === "meter" || s.kind === "modulator") && !channelIds.has(s.channel)) err(at, `Cable ${c.id} starts at channel ${s.channel}, which isn't in the song.`);
+    if ((s.kind === "note" || s.kind === "meter") && !channelIds.has(s.channel)) err(at, `Cable ${c.id} starts at channel ${s.channel}, which isn't in the song.`);
+    // INV-016: a modulator lives in any patch of a channel, a bus or the master; `channel` names its owner.
+    if (s.kind === "modulator") {
+      if (!ownerIds.has(s.channel)) err(at, `Cable ${c.id} starts at owner ${s.channel}, which isn't in the song.`);
+      else if (!modulationNode(song, s.channel, s.ref)) err(at, `Cable ${c.id} starts at modulator ${s.ref} of ${s.channel}, which doesn't exist or is ambiguous.`);
+    }
     if (t.kind === "control" && !controlIds.has(t.ref)) err(at, `Cable ${c.id} ends at control ${t.ref}, which isn't on the surface.`);
     if (t.kind === "macro" && !macroIds.has(macroKey(t.channel, t.ref))) err(at, `Cable ${c.id} ends at macro ${t.ref} of ${t.channel}, which doesn't exist.`);
     if (t.kind === "instrument" && !song.channels.find((x) => x.id === t.channel)?.instrument) err(at, `Cable ${c.id} ends at the instrument of ${t.channel}, which has none.`);
-    if (t.kind === "insert" && !nodeOf(t.owner).some((n) => n.id === t.node)) err(at, `Cable ${c.id} ends at insert ${t.node} of ${t.owner}, which doesn't exist.`);
+    if (t.kind === "insert") {
+      // An insert target also addresses a native modulator in the instrument patch: only its cable parameters are targets.
+      const node = cableNode(song, t.owner, t.node);
+      if (!node) err(at, `Cable ${c.id} ends at insert ${t.node} of ${t.owner}, which doesn't exist.`);
+      else if (isModType(node.module.id) && !Object.hasOwn(MOD_PARAMS[node.module.id], t.param)) err(at, `Cable ${c.id} ends at ${t.param} of modulator ${t.node} of ${t.owner}, which isn't a cable parameter.`);
+    }
     if (t.kind === "strip" && !ownerIds.has(t.owner)) err(at, `Cable ${c.id} ends at strip ${t.owner}, which isn't in the song.`);
     if (t.kind === "strip" && t.param === "sendLevel" && !t.bus) err(at, `Cable ${c.id} ends at a send but names no bus.`);
     if (!(c.max !== c.min)) warn(at, `Cable ${c.id} has no reach (min equals max).`);
     const sk = sourceKey(s), tk = targetKey(t);
-    if (sk === tk) err(at, `Cable ${c.id} targets its own source.`);
+    // The shared keys: a modulator's own parameter is its own source (XY axes stay distinct).
+    if (sk === tk || cableSourceKey(s) === modulationTargetKey(song, t)) err(at, `Cable ${c.id} targets its own source.`);
     if (t.kind === "control" || t.kind === "macro") edges.set(sk, [...(edges.get(sk) ?? []), tk]);
   }
   for (const sh of song.shapes) {
@@ -165,7 +180,17 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     state.set(n, 2);
     return null;
   };
-  for (const n of edges.keys()) { const cyc = visit(n, []); if (cyc) { err("connections", `Cables loop: ${cyc.join(" → ")}. A source can't end up driving itself.`); break; } }
+  // All mixed cycles (controls, macros, native modulators; every cable, on or off), from the order the engine uses.
+  const mixed = modulationOrder(song).cycle;
+  if (mixed) err("connections", `Cables loop: ${mixed.join(" → ")}. A source can't end up driving itself.`);
+  else for (const n of edges.keys()) { const cyc = visit(n, []); if (cyc) { err("connections", `Cables loop: ${cyc.join(" → ")}. A source can't end up driving itself.`); break; } }
+  // INV-016: a native modulator's node id must be unique across its owner's patches (cables address owner and node).
+  for (const { address, node } of allNodes(song)) {
+    const owner = address.owner.kind === "master" ? "master" : address.owner.id;
+    if (!isModType(node.module.id)) continue;
+    const same = [...allNodes(song)].filter((x) => (x.address.owner.kind === "master" ? "master" : x.address.owner.id) === owner && x.node.id === node.id).length;
+    if (same !== 1) { err(`modulators.${owner}.${node.id}`, `Modulator ${owner}/${node.id} has an ambiguous node id across patches.`); break; }
+  }
   if (song.loop.enabled && !(song.loop.end > song.loop.start)) err("loop", "The loop must end after it starts.");
   return { song: problems.some((p) => p.severity === "error") ? null : song, problems };
 }

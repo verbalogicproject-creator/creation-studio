@@ -30,7 +30,7 @@ describe("mixer strips and inventory", () => {
 
   it("contains every shipped effect and utility, including all four utilities, and searches names", () => {
     const modules = insertList().flatMap((g) => g.modules);
-    expect(modules.map((m) => m.id).sort()).toEqual(MODULE_CATALOG.filter((m) => m.category === "effect" || m.category === "utility").map((m) => m.id).sort());
+    expect(modules.map((m) => m.id).sort()).toEqual(MODULE_CATALOG.filter((m) => m.category === "effect" || m.category === "utility" || m.category === "modulator").map((m) => m.id).sort());
     for (const id of ["blend", "crossover", "mix", "utility"]) expect(modules.map((m) => m.id)).toContain(id);
     expect(insertList("  pro eq ").flatMap((g) => g.modules).map((m) => m.id)).toContain("proeq");
     expect(insertList("no-such-effect")).toEqual([]);
@@ -159,7 +159,7 @@ describe("routing refusals", () => {
   it("never solos buses/master, accepts no instrument inserts and rejects bad pad numbers", () => {
     expect(planAction(psyTemplate(), { type: "mix", owner: master, patch: { solo: true } }).problem).toContain("channels");
     expect(planAction(psyTemplate(), { type: "mix", owner: bus, patch: { solo: true } }).problem).toContain("channels");
-    expect(planAction(psyTemplate(), { type: "insert", owner: channel, module: "acid" }).problem).toContain("effect or utility");
+    expect(planAction(psyTemplate(), { type: "insert", owner: channel, module: "acid" }).problem).toContain("effect, utility or modulator");
     expect(planAction(psyTemplate(), { type: "pad", kit: "drums", pad: 9 }).problem).toBeDefined();
   });
 });
@@ -171,7 +171,7 @@ describe("desk drops", () => {
     expect(plan.problem).toBeUndefined();
     expect(mixerStrips(apply(song, plan.commands).song)[1]!.slots[0]!.node.module.id).toBe("utility");
     expect(planDrop(song, channel, undefined, { kind: "preset", preset: "x", module: "comp" }).problem).toContain("lane P");
-    expect(planDrop(song, channel, undefined, { kind: "sample", asset: "x" }).problem).toContain("effects and utilities");
+    expect(planDrop(song, channel, undefined, { kind: "sample", asset: "x" }).problem).toContain("effects, utilities or modulators");
     expect(planDrop(song, channel, undefined, undefined).problem).toContain("Drop");
   });
 

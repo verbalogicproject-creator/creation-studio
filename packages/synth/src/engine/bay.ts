@@ -15,7 +15,7 @@ import { beatAt, bpmAt, songPosition, type TempoMap } from "../time.ts";
 import type { Shape, ShapeLayer, ShapePoint } from "../schema/bay.ts";
 import { layerValue } from "../shape.ts";
 import { Modulator, type ModClock, type ModPlan } from "./modulators.ts";
-import { MACRO_SPEC, resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
+import { MACRO_SPEC, sortConnections, resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
 
 /** Sources change by less than this between blocks: the target is not evaluated again. */
 export const EPSILON = 1e-4;
@@ -181,6 +181,8 @@ export class BayRuntime {
   /** Modulators by the instrument unit whose note-ons may restart them, and the rows that read a modulator by its key. */
   private byInstrument = new Map<string, Modulator[]>();
   private modRows = new Map<string, RowState[]>();
+  private evaluationOrder: string[] = [];
+  private modTargets = new Map<string, TargetState[]>();
   private shapes = new Map<string, ShapeState>();
   /** The accent circuit per instrument unit: its value `x` at playback frame `at` (engine frame + offset). */
   private accents = new Map<string, { x: number; at: number }>();
@@ -271,6 +273,18 @@ export class BayRuntime {
       }
     }
     this.voiceTargets = [...voiceTargets.values()];
+    const ids = [...this.nodeOrder.map((n) => `node:${n.plan.param}`), ...[...this.mods.keys()].map((key) => `mod:${key}`)];
+    const dependencyTarget = (t: TargetState) => t.node ? `node:${t.plan.param}` : this.mods.has(t.plan.key) ? `mod:${t.plan.key}` : undefined;
+    const edges = this.rows.flatMap((r) => {
+      const from = r.plan.source.kind === "node" ? `node:${r.plan.source.key}` : r.plan.source.kind === "modulator" ? `mod:${r.plan.source.key}` : undefined;
+      const to = dependencyTarget(r.target);
+      return from && to ? [{ from, to }] : [];
+    });
+    const sorted = sortConnections(ids, edges);
+    if ("cycle" in sorted) throw new Error(`Cables loop: ${sorted.cycle.join(" → ")}. A source can't end up driving itself.`);
+    this.evaluationOrder = sorted.order;
+    this.modTargets.clear();
+    for (const t of this.targets.values()) if (this.mods.has(t.plan.key)) this.modTargets.set(t.plan.key, [...(this.modTargets.get(t.plan.key) ?? []), t]);
   }
 
   /** True when any row needs the runtime. */
@@ -327,11 +341,16 @@ export class BayRuntime {
     return inputs.length === 0 ? undefined : resolve(t.spec, t.base, inputs) + t.plan.offset;
   }
 
-  /** A parameter event for modulator `key`: true when `key` is one (the engine has nothing else to do with it). */
-  modulatorParam(key: string, param: string, value: number): boolean {
+  /** The current native parameter, including a speed edit pending at the next block. */
+  modulatorRead(key: string, param: string): number | undefined {
+    return this.mods.get(key)?.paramValue(param);
+  }
+
+  /** A parameter event for a native modulator; ordinary writes change its cable base. */
+  modulatorParam(key: string, param: string, value: number, fromBay = false): boolean {
     const m = this.mods.get(key);
     if (!m) return false;
-    m.setParam(param, value);
+    m.setParam(param, fromBay ? value : (this.base(key, param, value) ?? value));
     return true;
   }
 
@@ -409,14 +428,13 @@ export class BayRuntime {
     let motion: ReturnType<BayRuntime["motion"]> | undefined;
     const peaks = new Map<string, number>();
     const peak = (strip: string) => { let x = peaks.get(strip); if (x === undefined) peaks.set(strip, (x = sink.stripPeak(strip))); return x; };
-    if (this.mods.size > 0 || this.shapes.size > 0) {
-      const clock = this.clock(frame);
-      for (const m of this.mods.values()) m.tick(clock, m.strip ? peak(m.strip) : 0);
+    const clock = this.clock(frame);
+    if (this.shapes.size > 0) {
       for (const st of this.shapes.values()) st.value = this.shapeAt(st, frame, clock.pos);
     }
     for (const r of this.rows) {
       const p = r.plan;
-      if (!p.on || p.source.kind === "node" || (p.source.kind === "note" && p.source.ref !== "accent_build")) continue; // a node's readers are fed below, after the nodes are evaluated
+      if (!p.on || p.source.kind === "node" || p.source.kind === "modulator" || (p.source.kind === "note" && p.source.ref !== "accent_build")) continue; // a node's readers are fed below, after the nodes are evaluated
       let raw: number;
       const s = p.source;
       if (s.kind === "level") {
@@ -428,7 +446,6 @@ export class BayRuntime {
         else if (s.ref === "bar") { const n = s.every ?? 1; raw = clamp01((motion.bars % n) / n); }
         else { const n = s.every ?? motion.len; raw = clamp01((motion.beatInBar % n) / n); }
       } else if (s.kind === "note") raw = clamp01(this.accentAt(s.unit, frame));
-      else if (s.kind === "modulator") raw = clamp01(this.mods.get(s.key)!.value);
       else if (s.kind === "shape") {
         if (r.perVoice) continue;
         raw = this.shapes.get(s.key)!.value;
@@ -440,13 +457,26 @@ export class BayRuntime {
       } else continue;
       this.feed(r, raw);
     }
-    // The control and macro nodes, each after the nodes that drive it: its value from its own base and the cables into it (or the hand's
-    // value when held), and what its readers (the cables that start at it) now see.
-    for (const n of this.nodeOrder) {
-      const changed = n.dirty ? this.evaluateNode(n) : false;
-      n.dirty = false;
-      if (!this.ownNodes) continue;
-      for (const r of this.nodeReaders.get(n.plan.param) ?? []) if (r.plan.on && (changed || r.plan.smoothMs > 0)) this.feed(r, n.node!.value);
+    // Settle each control/macro or modulator after everything that drives it. Native parameters
+    // are applied here, before tick, so a multi-hop chain has no extra block of delay.
+    for (const id of this.evaluationOrder) {
+      if (id.startsWith("node:")) {
+        const n = this.targets.get(nodeTargetId(id.slice(5)))!;
+        const changed = n.dirty ? this.evaluateNode(n) : false;
+        n.dirty = false;
+        if (!this.ownNodes) continue;
+        for (const r of this.nodeReaders.get(n.plan.param) ?? []) if (r.plan.on && (changed || r.plan.smoothMs > 0)) this.feed(r, n.node!.value);
+      } else {
+        const m = this.mods.get(id.slice(4))!;
+        for (const t of this.modTargets.get(m.key) ?? []) if (t.dirty) {
+          t.dirty = false;
+          const writes: BayOut[] = [];
+          this.evaluate(t, writes);
+          for (const o of writes) this.modulatorParam(o.key, o.param, o.value, true);
+        }
+        m.tick(clock, m.strip ? peak(m.strip) : 0);
+        for (const r of this.modRows.get(m.key) ?? []) if (r.plan.on) this.feed(r, clamp01(m.value));
+      }
     }
     for (const t of this.targets.values()) if (t.dirty) { t.dirty = false; this.evaluate(t, outs); }
     return outs;

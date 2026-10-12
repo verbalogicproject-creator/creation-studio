@@ -98,7 +98,7 @@ it("DK4 #12: frame, engine, cable modulation and tool/rack checks resolve the ro
   expect(frameAddress(song, { type: "instrument", ref: { kind: "channel", id: channel.id } })).toEqual(address);
   expect(cableTargetAddress(song, target)).toEqual(address);
   expect(engineTargetOf(song, address, "cutoff")?.key).toBe(`${channel.id}/${root.id}`);
-  expect(engineTargetOf(song, { ...address, node: "leading-lfo" }, "rate_hz")).toBeUndefined();
+  expect(engineTargetOf(song, { ...address, node: "leading-lfo" }, "rate_hz")?.key).toBe(`${channel.id}/leading-lfo`);
   expect(instrumentLabel(channel)).toBe("Psy Bass");
   const bound = studioBridge(address, spec("psybass"), { store: createSynthStore(song), engine });
   try { expect(bound.bridge.get("cutoff").modulation?.cables).toBe(1); }

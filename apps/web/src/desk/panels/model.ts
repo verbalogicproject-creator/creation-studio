@@ -19,6 +19,8 @@ export function cableTargetAddress(song: Song, target: ConnectionTarget): NodeAd
     return node === undefined ? undefined : { owner: { kind: "channel", id: target.channel }, patch: "instrument", node: node.id };
   }
   if (target.kind !== "insert") return undefined;
+  const mod = modulatorsOf(song).find((m) => m.channel === target.owner && m.node === target.node);
+  if (mod) return mod.address;
   if (target.owner === "master") return song.master.inserts.nodes.some((node) => node.id === target.node)
     ? { owner: { kind: "master" }, patch: "inserts", node: target.node }
     : undefined;
@@ -55,6 +57,7 @@ export function cableSourceChoices(song: Song): CableSourceChoice[] {
     }
   }
   for (const ref of ["section", "bar", "beat"] as const) add({ kind: "song", ref });
+  for (const modulator of modulatorsOf(song)) add(modulator.source, modulator.channel);
   for (const cable of song.connections) add(cable.source, cable.source.kind === "macro" || cable.source.kind === "modulator" || cable.source.kind === "note" || cable.source.kind === "meter" ? cable.source.channel : undefined);
   return [...choices.values()];
 }

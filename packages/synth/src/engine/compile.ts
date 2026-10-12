@@ -14,6 +14,7 @@ import { nodeTargetId, specOfTarget, type BayPlan, type BayRowPlan, type BaySour
 import type { Converter, ParamFacts } from "./convert.ts";
 import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, sourceKey, targetKey } from "./nodes.ts";
 import { BLOCK, type Program, type Unit } from "./core.ts";
+import { modulatorNodes, modulationOwner, modulationOrder } from "./modulation.ts";
 import { isModType, seedOf, type ModPlan } from "./modulators.ts";
 import { wavetableData } from "./wavetable.ts";
 import { parsePsyfxSeq, SEQ_RATES, type PsyfxSeqPlan } from "./psyfxseq.ts";
@@ -103,7 +104,7 @@ const COMP_TYPES = new Set(["comp", "limiter"]);
 /**
  * The song's patch-bay rows that the engine owns (sources: note, meter, song), resolved against the compiled graph. A row
  * whose source or target isn't in the graph (a bypassed insert, a module without that parameter, a send that is off) is
- * left out. The page owns control and macro sources; modulators arrive later.
+ * left out. Controls and macros follow the page/engine handover; native modulators run in every patch.
  */
 function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string, number>>, channels: Compiled["channels"], modules: Map<string, ModuleInfo>): BayPlan | undefined {
   const rows: BayRowPlan[] = [];
@@ -115,22 +116,27 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
   for (const u of units) if ("key" in u) unitByKey.set(u.key, u);
   const typeOf = (u: Unit | undefined) => (u && "type" in u ? u.type : undefined);
   const channelOf = (id: string) => song.channels.find((c) => c.id === id);
-  // The modulator nodes of the instrument patches (a bypassed one is as good as absent). Their parameters are engine parameters
-  // of the unit `${channel}/${node}`: value changes like any other, no rebuild.
-  for (const ch of song.channels) {
-    if (channels[ch.id]?.audio === `${ch.id}/freeze`) continue;
-    for (const n of ch.instrument?.nodes ?? []) {
-      if (n.bypass || !isModulator(modules, n.module.id) || !channels[ch.id]) continue;
-      const key = `${ch.id}/${n.id}`, type = n.module.id as ModPlan["type"];
-      const from = typeof n.state.data?.source_channel === "string" ? (n.state.data.source_channel as string) : ch.id;
-      params[key] = { ...n.state.params };
-      modulators.push({
-        key, type, seed: seedOf(`${song.seed}:${key}`), params: { ...n.state.params },
-        ...(channels[ch.id]!.instrument ? { instrument: channels[ch.id]!.instrument } : {}),
-        ...(type === "envfollow" ? { strip: (channels[from] ?? channels[ch.id]!).strip } : {}),
-      });
-    }
+  // Native control nodes run independently of audio reachability, in every patch.
+  for (const { address, node: n } of modulatorNodes(song)) {
+    const owner = modulationOwner(address), key = `${owner}/${n.id}`;
+    if (n.bypass || !isModulator(modules, n.module.id)) continue;
+    // A frozen channel plays its rendered audio; its instrument and inserts, modulators included, do not run.
+    if (channels[owner]?.audio === `${owner}/freeze`) continue;
+    const peers = [...(song.channels.find((c) => c.id === owner)?.instrument?.nodes ?? []),
+      ...(owner === "master" ? song.master.inserts.nodes : song.channels.find((c) => c.id === owner)?.inserts.nodes ?? song.buses.find((b) => b.id === owner)?.inserts.nodes ?? [])];
+    if (peers.filter((p) => p.id === n.id).length !== 1) throw new CompileError(`Modulator ${key} has an ambiguous node id across patches.`);
+    const type = n.module.id as ModPlan["type"];
+    const from = typeof n.state.data?.source_channel === "string" ? n.state.data.source_channel : owner;
+    const strip = units.find((u) => "key" in u && u.key === `${from}/strip`);
+    params[key] = { ...n.state.params };
+    modulators.push({ key, type, seed: seedOf(`${song.seed}:${key}`), params: { ...n.state.params },
+      ...(channels[owner]?.instrument ? { instrument: channels[owner]!.instrument } : {}),
+      ...(type === "envfollow" ? { strip: strip ? `${from}/strip` : `${owner}/strip` } : {}),
+    });
   }
+  const modByKey = new Map(modulators.map((m) => [m.key, m]));
+  const dependency = modulationOrder(song);
+  if (dependency.cycle?.some((key) => key.startsWith("modulator:"))) throw new CompileError(`Cables loop: ${dependency.cycle.join(" → ")}. A source can't end up driving itself.`);
   const modKeys = new Set(modulators.map((m) => m.key));
   // The painted shapes: every painted axis of every layer (cabled or not: the page reads its value). A note clock needs its channel's instrument.
   const shapePlans = new Map<string, ShapePlan>();
@@ -187,8 +193,9 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     } else if (t.kind === "instrument" || t.kind === "insert") {
       const key = t.kind === "instrument" ? channels[t.channel]?.instrument : `${t.owner}/${t.node}`;
       const u = key ? unitByKey.get(key) : undefined;
-      const fact = typeOf(u) ? modules.get(typeOf(u)!)?.params?.find((p) => p.name === t.param) : undefined;
-      if (key && u && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min, ...(u.kind === "instrument" ? { voices: true } : {}) };
+      const type = typeOf(u) ?? (key ? modByKey.get(key)?.type : undefined);
+      const fact = type ? modules.get(type)?.params?.find((p) => p.name === t.param) : undefined;
+      if (key && (u || modByKey.has(key)) && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min, ...(u?.kind === "instrument" ? { voices: true } : {}) };
     } else if (t.kind === "strip") {
       const chan = channelOf(t.owner);
       if (t.param === "sendLevel") {

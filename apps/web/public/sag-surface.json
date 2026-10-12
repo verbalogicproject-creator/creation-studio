@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 31,
-    "parameters": 640
+    "parameters": 641
   },
   "windows": [
     {
@@ -10331,6 +10331,44 @@
           "step": 1,
           "unit": null,
           "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "listen",
+          "label": "Listen",
+          "words": [
+            "Pro EQ",
+            "listen",
+            "Listen",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#listen",
+          "range": [
+            0,
+            8
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Off",
+            "Band 1",
+            "Band 2",
+            "Band 3",
+            "Band 4",
+            "Band 5",
+            "Band 6",
+            "Band 7",
+            "Band 8"
+          ],
           "cablable": true,
           "editable": true,
           "plates": [

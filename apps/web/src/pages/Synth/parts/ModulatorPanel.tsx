@@ -2,6 +2,9 @@
 // last second (the engine's live value, `transport.watch("<channel>/<node>", "value")`). A tap opens the PANEL, built from the module's descriptor: the LFO's shape
 // (segmented keys), Sync as a stepper with the note value's name, Rate, Phase, Retrigger and Smooth; the follower's source track, Attack, Release and Floor;
 // the random source's Sync, Rate, Retrigger and Glide. "Cables…" opens the cable sheet with the modulator as the source. The engine applies the cables.
+import { addressKey } from "@creation-studio/synth";
+import { portAnchor } from "@creation-studio/plugin-ui";
+import { Wire } from "./Wire.tsx";
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type SelectHTMLAttributes } from "react";
 import { modulatorValue, useAudio } from "../audio.ts";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
@@ -50,13 +53,13 @@ function Tile({ mod, song, onOpen }: { mod: ModNode; song: ReturnType<typeof syn
   const cap = channel === undefined ? "white" : channelCap(channel, track);
   const shown = playing ? trace : [];
   return (
-    <button type="button" className="cs-modtile" data-ctl={`mod.tile.${mod.channel}.${mod.node}`} aria-label={`${mod.name} on ${channel?.name ?? mod.channel}, ${cables} ${cables === 1 ? "cable" : "cables"}. Tap to open.`} onClick={onOpen} style={{ ["--mod" as string]: COLOUR[cap] ?? "var(--cs-alu-dim)" }}>
+    <button type="button" className="cs-modtile" data-ctl={`mod.tile.${mod.channel}.${mod.node}`} aria-label={`${mod.name} on ${mod.location}, ${cables} ${cables === 1 ? "cable" : "cables"}. Tap to open.`} onClick={onOpen} style={{ ["--mod" as string]: COLOUR[cap] ?? "var(--cs-alu-dim)" }}>
       <span className="cs-modtile__name">{mod.name}</span>
       <svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true" className="cs-modtile__trace">
         <line x1="0" y1="27" x2="100" y2="27" stroke="var(--cs-seam)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         {shown.length > 1 ? <polyline points={tracePoints(shown, 100, 26)} fill="none" stroke="var(--mod)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
       </svg>
-      <span className="cs-modtile__meta">{`${channel?.name ?? mod.channel} · ${cables} ${cables === 1 ? "cable" : "cables"}${playing ? "" : " · stopped"}`}</span>
+      <span className="cs-modtile__meta">{`${mod.location} · ${cables} ${cables === 1 ? "cable" : "cables"}${playing ? "" : " · stopped"}`}</span>
     </button>
   );
 }
@@ -129,22 +132,23 @@ export function ModulatorContent({ channel, node, given, onClose, Select = "sele
         <Tape size="s" ctl="mod.name">
           {mod.name}
         </Tape>
+        <span className="cs-chip">{mod.location}</span>
         <span className="cs-chip">{kindLabel(type)}</span>
       </div>
       {type === "envfollow" && (
         <label className="cs-field">
-          <span className="cs-knob__name">Follows the track</span>
+          <span className="cs-knob__name">Follows the strip</span>
           <Select
             className="cs-conn__select"
             data-ctl="mod.source"
-            aria-label="The track the follower listens to"
+            aria-label="The strip the follower listens to"
             value={followed}
             onChange={(e) => {
               const cmd = modSourceCommand(synthStore.getState().song, channel, node, e.target.value);
               if (cmd !== undefined) synthStore.getState().edit(`${mod.name} source`, [cmd]);
             }}
           >
-            {song.channels.map((c) => (
+            {[...song.channels, ...song.buses, { id: "master", name: "Master" }].map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -164,10 +168,10 @@ export function ModulatorContent({ channel, node, given, onClose, Select = "sele
             // Rate counts only while Sync is Free.
             const dim = item.param === "rate_hz" && Math.round(sync) !== 0;
             return (
-              <div key={item.param} className={dim ? "cs-mod__dim" : undefined} data-ctl={`mod.row.${item.param}`}>
+              <Wire key={item.param} target={{ kind: "insert", owner: channel, node, param: item.param }}><div data-port={portAnchor(addressKey(mod.address), item.param)} className={dim ? "cs-mod__dim" : undefined} data-ctl={`mod.row.${item.param}`}>
                 <ModControl song={song} mod={mod} model={controlFor(p, item)} choices={item.choices} />
                 {dim && <p className="cs-conn__note">Rate is used while Sync is Free.</p>}
-              </div>
+              </div></Wire>
             );
           })}
         </div>

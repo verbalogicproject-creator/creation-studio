@@ -1,5 +1,5 @@
 // The modulators of the patch bay (task A8-mod): an LFO, an envelope follower and a random source. A modulator is a node
-// of a channel's instrument patch (module id `lfo`, `envfollow` or `random`) with no audio: once per engine block the
+// in any song patch (module id `lfo`, `envfollow` or `random`) with no audio: once per engine block the
 // patch-bay runtime asks it for a value in unit space (0..1), and the cables of the bay carry that value to their targets
 // (depth, range and curve are the cable's, not the modulator's).
 //
@@ -10,7 +10,7 @@
 //  - A rate edit never jumps. The parameters that set the speed (`rate_hz`, `sync`, `retrig`) re-anchor the phase at the next
 //    block edge (the phase there is kept, the new rate continues from it). The price: an edit is not replayed by a seek,
 //    which starts from the song's stored values again.
-//  - The seed of the random values is the song's seed plus the channel and node ids, so two songs with one seed agree and
+//  - The seed of the random values is the song's seed plus the owner and node ids, so two songs with one seed agree and
 //    two nodes do not.
 import { hash01 } from "./random-hash.ts";
 
@@ -125,6 +125,8 @@ export class Modulator {
   setPlan(plan: ModPlan) {
     this.instrument = plan.instrument; this.strip = plan.strip; this.seed = plan.seed;
   }
+
+  paramValue(name: string): number | undefined { return (this.pending ?? this.p)[name]; }
 
   get retriggers() { return this.type !== "envfollow" && (this.pending ?? this.p).retrig! >= 0.5; }
 

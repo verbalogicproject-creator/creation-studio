@@ -1,11 +1,8 @@
-// Modulators on the page: an LFO, an envelope follower and a random source are NODES of a channel's instrument patch (module id `lfo`, `envfollow`, `random`;
+// Modulators on the page: an LFO, an envelope follower and a random source are NODES in any song patch (module id `lfo`, `envfollow`, `random`;
 // engine/modulators.ts), no audio, each giving the patch bay a value in unit space once per block. A cable from one has the source
 // `{ kind: "modulator", channel, ref: <node id> }` and is applied by the engine. This file is the page's side: which modulators a song has, the commands that add,
 // change and remove one (each ONE command or envelope), the words for their stepped parameters, and the little history the tile traces. Pure, no DOM.
-import type { Command, ConnectionSource, Song } from "@creation-studio/synth";
-import { DELAY_SYNC_NAMES } from "./fx.ts";
-import { connectionsFrom } from "./bay.ts";
-import type { Item } from "./layouts.ts";
+import { allNodes, modulationNode, modulationOwner, modulatorNodes, patchAt, type NodeAddress, type Command, type ConnectionSource, type Song } from "@creation-studio/synth";
 
 export type { ModKind } from "@creation-studio/plugin-ui/layouts/modulators";
 import type { ModKind } from "@creation-studio/plugin-ui/layouts/modulators";
@@ -20,20 +17,23 @@ export const kindLabel = (k: ModKind) => MOD_KINDS.find((m) => m.id === k)!.labe
 
 export { LFO_SHAPE_NAMES, MOD_SYNC_NAMES } from "@creation-studio/plugin-ui/layouts/modulators";
 
-export type ModNode = { channel: string; node: string; type: ModKind; /** "Bass LFO", "Bass LFO 2". */ name: string; source: ConnectionSource };
+export type ModNode = { address: NodeAddress; location: string; channel: string; node: string; type: ModKind; /** "Bass LFO", "Bass LFO 2". */ name: string; source: ConnectionSource };
 
 export const modulatorSource = (channel: string, node: string): ConnectionSource => ({ kind: "modulator", channel, ref: node });
 
 /** Every modulator of the song, in track order, then patch order. */
 export function modulatorsOf(song: Song): ModNode[] {
   const out: ModNode[] = [];
-  for (const ch of song.channels) {
-    const mine = (ch.instrument?.nodes ?? []).filter((n) => isModKind(n.module.id));
-    for (const n of mine) {
-      const same = mine.filter((m) => m.module.id === n.module.id);
-      const type = n.module.id as ModKind;
-      out.push({ channel: ch.id, node: n.id, type, name: `${ch.name} ${kindLabel(type)}${same.length > 1 ? ` ${same.indexOf(n) + 1}` : ""}`, source: modulatorSource(ch.id, n.id) });
-    }
+  const nodes = modulatorNodes(song);
+  for (const { address, node: n } of nodes) {
+    const owner = modulationOwner(address);
+    const ownerName = owner === "master" ? "Master" : [...song.channels, ...song.buses].find((o) => o.id === owner)?.name ?? owner;
+    const mine = nodes.filter((m) => modulationOwner(m.address) === owner);
+    const same = mine.filter((m) => m.node.module.id === n.module.id);
+    const type = n.module.id as ModKind;
+    const slot = address.patch === "instrument" ? "instrument" : address.owner.kind === "channel" ? "inserts" : address.owner.kind === "bus" ? "bus inserts" : "master inserts";
+    out.push({ address, location: `${ownerName} · ${slot}`, channel: owner, node: n.id, type,
+      name: `${ownerName} ${kindLabel(type)}${same.length > 1 ? ` ${same.findIndex((m) => m.node === n) + 1}` : ""}`, source: modulatorSource(owner, n.id) });
   }
   return out;
 }
@@ -44,58 +44,56 @@ const free = (prefix: string, taken: readonly string[]) => {
   return `${prefix}${n}`;
 };
 
-/** Add a modulator to a track's instrument patch: ONE command (the patch copied with the node added). undefined for a track with no instrument. */
-export function addModulatorCommands(song: Song, channelId: string, type: ModKind): Command[] | undefined {
+/** Add to an instrument by default, or to the named owner's inserts, in one command. */
+export function addModulatorCommands(song: Song, channelId: string, type: ModKind, slot: "instrument" | "inserts" = "instrument"): Command[] | undefined {
   const channel = song.channels.find((c) => c.id === channelId);
-  if (channel?.instrument === undefined || !isModKind(type)) return undefined;
-  const instrument = structuredClone(channel.instrument);
-  instrument.nodes.push({ id: free(type, instrument.nodes.map((n) => n.id)), module: { id: type, version: "0.1.0" }, state: { params: {}, data: {} }, bypass: false });
-  return [{ op: "update", coll: "channels", id: channelId, patch: { instrument } }];
+  const owner: NodeAddress["owner"] = channelId === "master" ? { kind: "master" } : channel ? { kind: "channel", id: channelId } : { kind: "bus", id: channelId };
+  const patch = patchAt(song, owner, slot);
+  if (!patch || !isModKind(type)) return undefined;
+  const used = [...allNodes(song)].filter(({ address }) => modulationOwner(address) === channelId).map(({ node }) => node.id);
+  const next = structuredClone(patch);
+  next.nodes.push({ id: free(type, used), module: { id: type, version: "0.1.0" }, state: { params: {}, data: {} }, bypass: false });
+  return [writePatch(song, owner, slot, next)];
 }
 
-const nodeIndex = (song: Song, channelId: string, nodeId: string) => song.channels.find((c) => c.id === channelId)?.instrument?.nodes.findIndex((n) => n.id === nodeId) ?? -1;
+function writePatch(song: Song, owner: NodeAddress["owner"], slot: NodeAddress["patch"], patch: NonNullable<ReturnType<typeof patchAt>>): Command {
+  return owner.kind === "master" ? { op: "set", field: "master", value: { ...song.master, inserts: patch } }
+    : { op: "update", coll: owner.kind === "channel" ? "channels" : "buses", id: owner.id, patch: { [slot]: patch } };
+}
 
-/** Set parameters of a modulator: ONE command. They are engine values: heard from the next block, no rebuild. */
 export function modParamsCommand(song: Song, channelId: string, nodeId: string, values: Record<string, number>): Command | undefined {
-  const i = nodeIndex(song, channelId, nodeId);
-  const channel = song.channels.find((c) => c.id === channelId);
-  if (i < 0 || channel?.instrument === undefined) return undefined;
-  const instrument = structuredClone(channel.instrument);
-  const node = instrument.nodes[i]!;
-  node.state = { ...node.state, params: { ...node.state.params, ...values } };
-  return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
+  const mod = modulationNode(song, channelId, nodeId);
+  return mod ? { op: "set_params", address: mod.address, params: values } : undefined;
 }
 
-/** Which track a follower listens to (`data.source_channel`; its own track when none). ONE command. */
+/** A follower can listen to any strip, including a bus or master. */
 export function modSourceCommand(song: Song, channelId: string, nodeId: string, sourceChannel: string): Command | undefined {
-  const i = nodeIndex(song, channelId, nodeId);
-  const channel = song.channels.find((c) => c.id === channelId);
-  if (i < 0 || channel?.instrument === undefined || !song.channels.some((c) => c.id === sourceChannel)) return undefined;
-  const instrument = structuredClone(channel.instrument);
-  const node = instrument.nodes[i]!;
-  node.state = { ...node.state, data: { ...node.state.data, source_channel: sourceChannel } };
-  return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
+  const mod = modulationNode(song, channelId, nodeId);
+  if (!mod || ![...song.channels, ...song.buses].some((c) => c.id === sourceChannel) && sourceChannel !== "master") return undefined;
+  const patch = structuredClone(patchAt(song, mod.address.owner, mod.address.patch)!);
+  patch.nodes.find((n) => n.id === nodeId)!.state.data.source_channel = sourceChannel;
+  return writePatch(song, mod.address.owner, mod.address.patch, patch);
 }
 
 export const followedChannel = (song: Song, channelId: string, nodeId: string): string => {
-  const v = song.channels.find((c) => c.id === channelId)?.instrument?.nodes.find((n) => n.id === nodeId)?.state.data.source_channel;
-  return typeof v === "string" && song.channels.some((c) => c.id === v) ? v : channelId;
+  const v = modulationNode(song, channelId, nodeId)?.node.state.data.source_channel;
+  return typeof v === "string" && (v === "master" || [...song.channels, ...song.buses].some((c) => c.id === v)) ? v : channelId;
 };
 
-/** Remove a modulator: its cables go first, then the node, as ONE envelope (the validator refuses a cable from nothing). */
+/** Delete incoming and outgoing cables, then remove the addressed node in one envelope. */
 export function removeModulatorCommands(song: Song, channelId: string, nodeId: string): Command[] | undefined {
-  const channel = song.channels.find((c) => c.id === channelId);
-  if (channel?.instrument === undefined || nodeIndex(song, channelId, nodeId) < 0) return undefined;
-  const instrument = structuredClone(channel.instrument);
-  instrument.nodes = instrument.nodes.filter((n) => n.id !== nodeId);
-  return [...connectionsFrom(song, modulatorSource(channelId, nodeId)).map((c): Command => ({ op: "remove", coll: "connections", id: c.id })), { op: "update", coll: "channels", id: channelId, patch: { instrument } }];
+  const mod = modulationNode(song, channelId, nodeId);
+  if (!mod) return undefined;
+  const cables = song.connections.filter((c) => (c.source.kind === "modulator" && c.source.channel === channelId && c.source.ref === nodeId)
+    || (c.target.kind === "insert" && c.target.owner === channelId && c.target.node === nodeId));
+  return [...cables.map((c): Command => ({ op: "remove", coll: "connections", id: c.id })), { op: "remove_insert", address: mod.address }];
 }
 
 export { MOD_ITEMS } from "@creation-studio/plugin-ui/layouts/modulators";
 
 /** A modulator's stored value of a parameter, else the descriptor's default, else the given fallback. */
 export function modValue(song: Song, channelId: string, nodeId: string, param: string, fallback: number): number {
-  return song.channels.find((c) => c.id === channelId)?.instrument?.nodes.find((n) => n.id === nodeId)?.state.params[param] ?? fallback;
+  return modulationNode(song, channelId, nodeId)?.node.state.params[param] ?? fallback;
 }
 
 // ---------- the tile's trace ----------

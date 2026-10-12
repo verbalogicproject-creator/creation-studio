@@ -157,7 +157,7 @@ describe("routing refusals", () => {
     expect(planRoutingAction(song, { type: "connect", from: end("comp", "in"), to: end("eq", "in") }).problem).toContain("no output");
     expect(planRoutingAction(song, { type: "connect", from: end("in", "out"), to: end("eq", "in") }).problem).toContain("already wired");
     expect(planRoutingAction(song, { type: "connect", from: end("gone", "out"), to: end("eq", "in") }).problem).toContain("no longer");
-    expect(planRoutingAction(song, { type: "insert", owner, patch: "inserts", module: "acid" }).problem).toContain("effect or utility");
+    expect(planRoutingAction(song, { type: "insert", owner, patch: "inserts", module: "acid" }).problem).toContain("effect, utility or modulator");
     expect(planRoutingAction(song, { type: "disconnect", owner, patch: "instrument" }).problem).toContain("implicit");
     expect(planRoutingAction(song, { type: "remove-insert", address: { owner, patch: "instrument", node: "inst" } }).problem).toContain("instrument itself");
     expect(planRoutingAction(song, { type: "move", address: { owner, patch: "instrument", node: "inst" }, edge: song.channels[1]!.instrument!.edges[0]!.id }).problem).toContain("instrument itself");
