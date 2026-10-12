@@ -788,3 +788,28 @@ FX0 adds a shared, original Faust modulation library (`modfx.lib`) and a shared 
 | Shifter | 0.305% | 0.585% |
 
 The estimate needs a phone re-measure before it is treated as a device result. Offline contracts: all inserts are exact dry at `mix=0`; feedback extremes stay finite for ten seconds; the shifter at 0 Hz is dry at full wet; eight phaser stages show four cancellation notches; sync responds to the supplied BPM; the mfilter mode crossfade has a bounded sample delta.
+
+## 71. Local models: Qwen2.5-Omni-7B against Qwen3.5-9B (2026-10-12)
+
+**The setup:** llama.cpp b11559 on the RTX 3060, both IQ4_NL. Omni ran with its BF16 projector, which gives it audio and image input (audio is marked experimental in llama.cpp). Omni's speech-output half, the talker in its `config.json`, isn't in llama.cpp, so it gives text only.
+
+**Always load with CUDA.** Without the CUDA library path (`ai-llm/scripts/common.sh` `prepare_llama`, or `.libdir` in `LD_LIBRARY_PATH`), llama.cpp silently loads on the CPU. For Omni that meant 8.6 GB of RAM and 253 MiB of VRAM. On a PC with no swap, running beside workers, it froze the machine. On CUDA, Omni uses 8.5 GB of VRAM and about 2 GB of RAM; Qwen3.5 uses 7.6 GB of VRAM. The two don't fit on the card together.
+
+**Hearing (Omni, 16 kHz mono clips of up to 20 s, about 1–2 s per answer): coarse.**
+- **A psytrance mix:** it called it "glitch hop … no significant changes".
+- **A Pro Filter sweep:** it said "drum machine to synthesizer" and missed the sweep.
+- **Five Sounds** (choose from bell, pad, pluck, laser, bass, drums, psychedelic): it got 2 of 5, the pad and the acid pluck. It called the bell, the laser and the alien chatter "pluck".
+- **So it isn't the Listener's ears for timbre or genre.** At most it could give a rough first impression next to the DSP numbers, and the project rule stands: measured facts come from DSP.
+
+**The Copilot** (the real `propose()` on the starter song, five requests):
+
+| Request | Omni (about 2 s) | Qwen3.5 (about 4.5 s) |
+|---|---|---|
+| Pro Filter on the bass | right | right |
+| Sidechain the bass from the kick | **backwards**: a new compressor on the Kick, keyed from the Bass. The validator passes it, because it is a valid structure | right: keys the Bass's existing compressor from the Kick |
+| Send the lead to a new Space return | asks back: no lead channel | asks back, naming the channels |
+| Make the hats brighter | asks back | asks back, with the reason (no hat parameters on the Drum Kit) |
+| Phaser on the drums | right | right |
+
+- **Qwen3.5 stays the Copilot's model.** Omni is faster, but it gets meaning wrong in ways the structural validator can't catch.
+- **Improvement to consider:** a semantic check for "sidechain X from Y", so that the key source is the named Y and the compressor sits on X.
