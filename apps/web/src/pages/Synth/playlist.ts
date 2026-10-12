@@ -84,9 +84,9 @@ export const placedOf = (song: Song): Placed[] => song.lanes.flatMap((l) => l.bl
 export const blockEnd = (b: Pick<Block, "start" | "length">): number => b.start + b.length;
 export const patternOf = (song: Song, id: string): Pattern | undefined => song.patterns.find((p) => p.id === id);
 
-/** The end of the arrangement: the last block, the loop's end, and at least four bars. Where the view stops scrolling. */
+/** The end of the arrangement: the last block (or the song's end handle when set, which can also be shorter), the loop's end, and at least four bars. Where the view stops scrolling. */
 export function songLength(song: Song): number {
-  return Math.max(4 * beatsPerBar(song), song.loop.end, ...placedOf(song).map((p) => blockEnd(p.block)));
+  return Math.max(4 * beatsPerBar(song), song.loop.end, ...placedOf(song).map((p) => blockEnd(p.block)), song.lengthBeats ?? 0);
 }
 
 /** Where a block's pattern starts over inside it (absolute beats strictly inside the block): the seams drawn on it. */
