@@ -466,6 +466,142 @@ export const MIX_LAYOUT: LayoutMap = {
   plates: [{ id: "levels", title: "Levels", items: [1, 2, 3, 4].map((i) => ({ param: `level${i}`, label: `Input ${i}` })) }],
 };
 
+
+/** WT1 generic face; table selection/editor belongs to WT3. */
+const WAVETABLE_TARGETS = ["off", "osc1_pos", "osc1_warp_amt", "osc1_octave", "osc1_semi", "osc1_fine", "osc1_level", "osc1_pan", "osc1_detune", "osc1_spread", "osc1_blend", "osc2_pos", "osc2_warp_amt", "osc2_octave", "osc2_semi", "osc2_fine", "osc2_level", "osc2_pan", "osc2_detune", "osc2_spread", "osc2_blend", "sub_octave", "sub_level", "noise_level", "noise_colour", "filter_cutoff", "filter_resonance", "filter_drive", "filter_keytrack", "filter_env_amt", "amp_attack", "amp_decay", "amp_sustain", "amp_release", "mod_attack", "mod_decay", "mod_sustain", "mod_release", "lfo1_rate", "lfo1_beats", "lfo1_phase", "lfo2_rate", "lfo2_beats", "lfo2_phase", "glide", "level", "velocity", "mod_wheel", "macro1", "macro2", "macro3", "macro4"];
+export const WAVETABLE_LAYOUT: LayoutMap = {
+  module: "wavetable",
+  quick: [{ param: "osc1_pos", label: "Position" }, { param: "filter_cutoff", label: "Cutoff" }, { param: "macro1", label: "Macro 1" }, { param: "level", label: "Output" }],
+  plates: [
+    { id: "oscillator-1", title: "Oscillator 1", items: [
+      {param: "osc1_pos", label: "Position", taper: "lin"},
+      {param: "osc1_warp", label: "Warp", taper: "lin", control: "steps", choices: ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise"]},
+      {param: "osc1_warp_amt", label: "Warp amount", taper: "lin"},
+      {param: "osc1_octave", label: "Octave", taper: "lin"},
+      {param: "osc1_semi", label: "Semitone", taper: "lin"},
+      {param: "osc1_fine", label: "Fine", taper: "lin"},
+      {param: "osc1_level", label: "Level", taper: "lin"},
+      {param: "osc1_pan", label: "Pan", taper: "lin"},
+      {param: "osc1_unison", label: "Unison voices", taper: "lin", control: "steps", choices: ["1", "2", "3", "4", "5", "6", "7", "8"]},
+      {param: "osc1_detune", label: "Detune", taper: "lin"},
+      {param: "osc1_spread", label: "Spread", taper: "lin"},
+      {param: "osc1_blend", label: "Unison blend", taper: "lin"},
+    ] },
+    { id: "oscillator-2", title: "Oscillator 2", items: [
+      {param: "osc2_pos", label: "Position", taper: "lin"},
+      {param: "osc2_warp", label: "Warp", taper: "lin", control: "steps", choices: ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise"]},
+      {param: "osc2_warp_amt", label: "Warp amount", taper: "lin"},
+      {param: "osc2_octave", label: "Octave", taper: "lin"},
+      {param: "osc2_semi", label: "Semitone", taper: "lin"},
+      {param: "osc2_fine", label: "Fine", taper: "lin"},
+      {param: "osc2_level", label: "Level", taper: "lin"},
+      {param: "osc2_pan", label: "Pan", taper: "lin"},
+      {param: "osc2_unison", label: "Unison voices", taper: "lin", control: "steps", choices: ["1", "2", "3", "4", "5", "6", "7", "8"]},
+      {param: "osc2_detune", label: "Detune", taper: "lin"},
+      {param: "osc2_spread", label: "Spread", taper: "lin"},
+      {param: "osc2_blend", label: "Unison blend", taper: "lin"},
+    ] },
+    { id: "sub-noise", title: "Sub / Noise", items: [
+      {param: "sub_shape", label: "Sub shape", taper: "lin", control: "steps", choices: ["Sine", "Square"]},
+      {param: "sub_octave", label: "Sub octave", taper: "lin"},
+      {param: "sub_level", label: "Sub level", taper: "lin"},
+      {param: "noise_level", label: "Noise level", taper: "lin"},
+      {param: "noise_colour", label: "Noise colour", taper: "lin"},
+    ] },
+    { id: "filter", title: "Filter", items: [
+      {param: "filter_mode", label: "Filter", taper: "lin", control: "steps", choices: ["LP", "HP", "BP", "Notch", "Ladder 24"]},
+      {param: "filter_cutoff", label: "Cutoff", taper: "log"},
+      {param: "filter_resonance", label: "Resonance", taper: "lin"},
+      {param: "filter_drive", label: "Drive", taper: "lin"},
+      {param: "filter_keytrack", label: "Key tracking", taper: "lin"},
+      {param: "filter_env_amt", label: "Mod envelope", taper: "lin"},
+    ] },
+    { id: "amp-envelope", title: "Amp envelope", items: [
+      {param: "amp_attack", label: "Attack", taper: "log"},
+      {param: "amp_decay", label: "Decay", taper: "log"},
+      {param: "amp_sustain", label: "Sustain", taper: "lin"},
+      {param: "amp_release", label: "Release", taper: "log"},
+    ] },
+    { id: "mod-envelope", title: "Mod envelope", items: [
+      {param: "mod_attack", label: "Attack", taper: "log"},
+      {param: "mod_decay", label: "Decay", taper: "log"},
+      {param: "mod_sustain", label: "Sustain", taper: "lin"},
+      {param: "mod_release", label: "Release", taper: "log"},
+    ] },
+    { id: "lfo-1", title: "LFO 1", items: [
+      {param: "lfo1_shape", label: "Shape", taper: "lin", control: "steps", choices: ["Sine", "Triangle", "Saw", "Square", "S&H"]},
+      {param: "lfo1_rate", label: "Rate", taper: "log"},
+      {param: "lfo1_sync", label: "Sync", taper: "lin", control: "steps", choices: ["Hz", "Beats"]},
+      {param: "lfo1_beats", label: "Cycle length", taper: "log"},
+      {param: "lfo1_phase", label: "Phase", taper: "lin"},
+      {param: "lfo1_retrigger", label: "Retrigger", taper: "lin", control: "steps", choices: ["Free", "Note"]},
+    ] },
+    { id: "lfo-2", title: "LFO 2", items: [
+      {param: "lfo2_shape", label: "Shape", taper: "lin", control: "steps", choices: ["Sine", "Triangle", "Saw", "Square", "S&H"]},
+      {param: "lfo2_rate", label: "Rate", taper: "log"},
+      {param: "lfo2_sync", label: "Sync", taper: "lin", control: "steps", choices: ["Hz", "Beats"]},
+      {param: "lfo2_beats", label: "Cycle length", taper: "log"},
+      {param: "lfo2_phase", label: "Phase", taper: "lin"},
+      {param: "lfo2_retrigger", label: "Retrigger", taper: "lin", control: "steps", choices: ["Free", "Note"]},
+    ] },
+    { id: "output", title: "Output", items: [
+      {param: "mono", label: "Voice mode", taper: "lin", control: "steps", choices: ["Poly", "Mono"]},
+      {param: "legato", label: "Legato", taper: "lin", control: "steps", choices: ["Retrigger", "Legato"]},
+      {param: "voices", label: "Polyphony", taper: "lin", control: "steps", choices: ["1", "2", "3", "4", "5", "6", "7", "8"]},
+      {param: "glide", label: "Glide", taper: "log"},
+      {param: "level", label: "Output", taper: "lin"},
+      {param: "velocity", label: "Velocity sensitivity", taper: "lin"},
+    ] },
+    { id: "macros", title: "Macros", items: [
+      {param: "mod_wheel", label: "Mod wheel", taper: "lin"},
+      {param: "macro1", label: "Macro 1", taper: "lin"},
+      {param: "macro2", label: "Macro 2", taper: "lin"},
+      {param: "macro3", label: "Macro 3", taper: "lin"},
+      {param: "macro4", label: "Macro 4", taper: "lin"},
+    ] },
+    { id: "matrix-1", title: "Matrix 1", items: [
+      {param: "mod1_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod1_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod1_depth", label: "Depth", taper: "lin"},
+    ] },
+    { id: "matrix-2", title: "Matrix 2", items: [
+      {param: "mod2_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod2_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod2_depth", label: "Depth", taper: "lin"},
+    ] },
+    { id: "matrix-3", title: "Matrix 3", items: [
+      {param: "mod3_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod3_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod3_depth", label: "Depth", taper: "lin"},
+    ] },
+    { id: "matrix-4", title: "Matrix 4", items: [
+      {param: "mod4_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod4_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod4_depth", label: "Depth", taper: "lin"},
+    ] },
+    { id: "matrix-5", title: "Matrix 5", items: [
+      {param: "mod5_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod5_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod5_depth", label: "Depth", taper: "lin"},
+    ] },
+    { id: "matrix-6", title: "Matrix 6", items: [
+      {param: "mod6_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod6_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod6_depth", label: "Depth", taper: "lin"},
+    ] },
+    { id: "matrix-7", title: "Matrix 7", items: [
+      {param: "mod7_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod7_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod7_depth", label: "Depth", taper: "lin"},
+    ] },
+    { id: "matrix-8", title: "Matrix 8", items: [
+      {param: "mod8_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
+      {param: "mod8_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
+      {param: "mod8_depth", label: "Depth", taper: "lin"},
+    ] },
+  ],
+};
+
 export const LAYOUTS: Record<string, LayoutMap> = {
   blend: BLEND_LAYOUT,
   utility: UTILITY_LAYOUT,
@@ -476,6 +612,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   kick: KICK_LAYOUT,
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,
+  wavetable: WAVETABLE_LAYOUT,
   litesynth: LITESYNTH_LAYOUT,
   fm: FM_LAYOUT,
   acid: ACID_LAYOUT,

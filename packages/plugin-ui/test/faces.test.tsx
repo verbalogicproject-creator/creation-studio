@@ -1,5 +1,5 @@
 // K3: the face registry and AutoFace. Every module resolves to a face; every auto module renders through AutoFace with
-// every parameter its layout places reachable by its data-port; the 19 auto modules pass the state matrix, so only the
+// every parameter its layout places reachable by its data-port; the auto modules pass the state matrix, so only the
 // five custom faces remain on STATE_MATRIX_NOT_YET.
 import fs from "node:fs";
 import path from "node:path";
@@ -20,8 +20,8 @@ const autos = FACES.filter((f) => f.face === "auto").map((f) => f.module).sort()
 const customs = FACES.filter((f) => f.face === "custom").map((f) => f.module).sort();
 
 describe("the face registry", () => {
-  it("resolves a face for all 24 modules, AutoFace until a custom one is registered", () => {
-    expect(modules).toHaveLength(24);
+  it("resolves a face for every shipped module, AutoFace until a custom one is registered", () => {
+    expect(FACES.map((f) => f.module).sort()).toEqual(modules);
     for (const id of modules) expect(faceFor(specOf(id)), id).toBe(AutoFace);
   });
   it("returns a registered face, and AutoFace again when it is removed", () => {
@@ -33,8 +33,9 @@ describe("the face registry", () => {
     off();
     expect(faceFor(specOf("proeq"))).toBe(AutoFace);
   });
-  it("splits the modules into 19 auto and the 5 custom ones", () => {
-    expect(autos).toHaveLength(19);
+  it("splits the modules into auto and the five custom ones", () => {
+    expect([...autos, ...customs].sort()).toEqual(modules);
+    expect(autos).toContain("wavetable");
     expect(customs).toEqual(["acid", "drumkit", "fm", "proeq", "profilter"]);
   });
 });

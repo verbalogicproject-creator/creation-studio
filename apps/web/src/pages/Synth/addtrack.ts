@@ -9,11 +9,12 @@ import { FEEL_GATE_SHARE } from "./roll.ts";
 import { BASS_DB, KICK_DB } from "./template.ts";
 import { chainOf, snapBeat } from "@creation-studio/synth";
 
-export type TrackModule = { id: "litesynth" | "fm" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
+export type TrackModule = { id: "litesynth" | "wavetable" | "fm" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
 
 /** The instrument modules a track can start from (names shown from the descriptors once they are loaded). */
 export const TRACK_MODULES: readonly TrackModule[] = [
   { id: "litesynth", label: "Lite Synth", blurb: "Two oscillators, a filter, an LFO and the tempo-locked envelope. Plays a sixteenth-note line at once.", version: "0.1.0" },
+  { id: "wavetable", label: "Wavetable", blurb: "Two morphing table oscillators, unison and per-voice modulation. Plays a sixteenth-note line at once.", version: "0.1.0" },
   { id: "fm", label: "FM Synth", blurb: "Three-operator FM: bells, electric pianos, plucks, metallic leads and pads. Plays a sixteenth-note line at once.", version: "0.1.0" },
   { id: "samplesynth", label: "Sample Synth", blurb: "One sample played across the keyboard. You choose the sample first.", version: "0.1.0" },
   { id: "psybass", label: "Psy Bass", blurb: "The rolling psy bass.", version: "0.3.0" },
@@ -44,7 +45,7 @@ export const ACID_VOL_DB = -10;
  * with the Classic Sound; the others by their measured peak with the starter kit sounds as the sample), and the kick, the bass and the drums match the starter song's
  * own faders, so the master limiter stays idle for the starter song and is left for accidents. Songs that already have tracks are not touched.
  */
-export const TRACK_DB: Record<TrackModule["id"], number> = { litesynth: -3, fm: -4.5, samplesynth: -6, psybass: BASS_DB, acid: ACID_VOL_DB, kick: KICK_DB, drumkit: DRUMS_DB };
+export const TRACK_DB: Record<TrackModule["id"], number> = { litesynth: -3, wavetable: -3, fm: -4.5, samplesynth: -6, psybass: BASS_DB, acid: ACID_VOL_DB, kick: KICK_DB, drumkit: DRUMS_DB };
 export const ACID_SENDS: Record<string, number> = { [REVERB_BUS]: -14, [DELAY_BUS]: -16 };
 /**
  * The Acid track's EQ: a low shelf of -12 dB at 150 Hz. The EQ3 has shelves and a peak, not a cut, so this is a shelf (12 dB down below 150 Hz, none at
@@ -80,7 +81,9 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
       ? { pads: starterPads() }
       : moduleId === "samplesynth"
         ? { sample: sampleRef(opts.sample!), root: 60, loop: "off" }
-        : {};
+        : moduleId === "wavetable"
+          ? { osc1Table: { kind: "factory", id: "analog" }, osc2Table: { kind: "factory", id: "analog" } }
+          : {};
   const commands: Command[] = [
     {
       op: "add",
@@ -97,8 +100,8 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
       },
     },
   ];
-  if (moduleId === "litesynth" || moduleId === "fm" || moduleId === "acid") {
-    const patternId = free(moduleId === "acid" ? "acid" : moduleId === "fm" ? "fm" : "lite", song.patterns.map((p) => p.id));
+  if (moduleId === "litesynth" || moduleId === "fm" || moduleId === "wavetable" || moduleId === "acid") {
+    const patternId = free(moduleId === "acid" ? "acid" : moduleId === "fm" ? "fm" : moduleId === "wavetable" ? "wt" : "lite", song.patterns.map((p) => p.id));
     const laneId = free("L", song.lanes.map((l) => l.id));
     const blockId = free("lb", song.lanes.flatMap((l) => l.blocks.map((b) => b.id)));
     const notes = moduleId === "acid" ? acidRiff() : Array.from({ length: 16 }, (_, i) => ({ id: `n${i + 1}`, pitch: LITE_NOTE, start: i * 0.25, duration: 0.25, velocity: 0.8, slide: false }));
