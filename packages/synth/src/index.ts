@@ -21,6 +21,7 @@ export * from "./project.ts";
 export * from "./migrate.ts";
 export * from "./commands.ts";
 export * from "./unroll.ts";
+export * from "./length.ts";
 export * from "./midi.ts";
 export * from "./inspect.ts";
 export * from "./sing/index.ts";

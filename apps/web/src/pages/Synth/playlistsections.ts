@@ -1,7 +1,7 @@
 // The Playlist's sections row (INV-047): named ranges of the song (Intro, Build, Drop, Break, Outro, or any name), as plain functions over a Song and the commands that
 // edit them. The song already has `sections` (id, name, role, start, length, locked); the generic add, update and remove commands reach them, so no schema change.
 // Every function returns ONE envelope's commands (one undo step). No DOM, no React.
-import { snapBeat, type Command, type Song } from "@creation-studio/synth";
+import { lastBlockEnd, snapBeat, type Command, type Song } from "@creation-studio/synth";
 import { beatsPerBar, freshIds } from "./roll.ts";
 
 export type Section = Song["sections"][number];
@@ -65,13 +65,26 @@ export function resizeSectionCommand(song: Song, id: string, start: number, end:
 
 export const deleteSectionCommand = (song: Song, id: string): Command | undefined => (song.sections.some((s) => s.id === id) ? { op: "remove", coll: "sections", id } : undefined);
 
-/** Where the arrangement ends: the last block's end rounded up to a whole bar, or undefined when nothing is placed. The song has no length field of its own. */
+/**
+ * Where the arrangement ends: the song's end handle (`lengthBeats`) when it is set, else the last block's end rounded up to a whole bar; undefined when neither exists.
+ */
 export function arrangementEnd(song: Song): number | undefined {
-  const end = Math.max(0, ...song.lanes.flatMap((l) => l.blocks.map((b) => b.start + b.length)));
+  if (song.lengthBeats !== undefined) return song.lengthBeats;
+  const end = lastBlockEnd(song);
   if (end <= 0) return undefined;
   const bar = beatsPerBar(song);
   return snapBeat(Math.ceil(end / bar - 1e-9) * bar);
 }
+
+/** The commands that move the end handle to `beat` (snapped to `step`, at least one bar), or undefined when it would not change. ONE command. */
+export function setSongEndCommand(song: Song, beat: number, step: number): Command | undefined {
+  const bar = beatsPerBar(song);
+  const at = Math.max(bar, snapBeat(Math.round(beat / step) * step));
+  return song.lengthBeats === at ? undefined : { op: "set", field: "lengthBeats", value: at };
+}
+
+/** Back to "follow the last block": the field goes absent. undefined when it already is. */
+export const resetSongEndCommand = (song: Song): Command | undefined => (song.lengthBeats === undefined ? undefined : { op: "set", field: "lengthBeats", value: undefined });
 
 /**
  * The loop range after a handle is dragged to `beat` (snapped to `step`): the start stays at least `minLen` before the end and the end at least `minLen` after the start.

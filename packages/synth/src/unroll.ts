@@ -69,7 +69,8 @@ export function unroll(song: Song): Unrolled {
     swing: song.swing,
     swingSubdivision: song.swingSubdivision,
   };
-  return { timeline, audio: audio.sort((a, b) => a.start - b.start), endBeat };
+  // The song's end handle, when set, is the end; otherwise the end of the last playing block.
+  return { timeline, audio: audio.sort((a, b) => a.start - b.start), endBeat: song.lengthBeats ?? endBeat };
 }
 
 /** Note events in playback time [from, to) (beats), offsets relative to `from`. */

@@ -22,7 +22,7 @@ import {
   FREE_STEP, GRID_LABEL, SNAPS, gridOf, type OpenTarget, type Placed, type PView,
 } from "../playlist.ts";
 import {
-  addSectionCommands, arrangementEnd, deleteSectionCommand, dragLoopHandle, renameSectionCommand, resizeSectionCommand, sectionEnd, sectionsInOrder,
+  addSectionCommands, arrangementEnd, deleteSectionCommand, dragLoopHandle, renameSectionCommand, resetSongEndCommand, setSongEndCommand, resizeSectionCommand, sectionEnd, sectionsInOrder,
 } from "../playlistsections.ts";
 import { createGesture, type GestureContext, type Tool } from "../playlistgesture.ts";
 import { setPlaylist, usePlaylist } from "../playlistui.ts";
@@ -106,6 +106,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   const [draft, setDraft] = useState<Placed[] | undefined>(undefined);
   const [box, setBox] = useState<{ a: Pt; b: Pt } | undefined>(undefined);
   const [playhead, setPlayhead] = useState<number | undefined>(undefined);
+  const [endDraft, setEndDraft] = useState<number | undefined>(undefined);
   const [loopDraft, setLoopDraft] = useState<{ start: number; end: number } | undefined>(undefined);
   const [menu, setMenu] = useState<{ id: string; lane: string; ids: string[] } | undefined>(undefined);
   const [laneMenu, setLaneMenu] = useState<string | undefined>(undefined);
@@ -321,6 +322,55 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
     },
   });
 
+  // The song's end handle on the ruler: drag snaps to bars (Alt frees it, the adaptive grid otherwise), the arrows move it a bar, a double-click or Delete follows the last
+  // block again. One drag is one undo step: the song changes only on release.
+  const endDrag = useRef<number | undefined>(undefined);
+  const endHandle = {
+    onPointerDown: (e: RPointerEvent<HTMLElement>) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      endDrag.current = e.pointerId;
+      setEndDraft(arrangementEnd(song));
+    },
+    onPointerMove: (e: RPointerEvent<HTMLElement>) => {
+      if (endDrag.current !== e.pointerId) return;
+      const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+      const beat = beatAtX(viewRef.current, e.clientX - r.left);
+      const st = e.altKey ? FREE_STEP : gridStep;
+      setEndDraft(Math.max(bpb, snapTo(beat, st)));
+    },
+    onPointerUp: (e: RPointerEvent<HTMLElement>) => {
+      if (endDrag.current !== e.pointerId) return;
+      endDrag.current = undefined;
+      const d = endDraft;
+      setEndDraft(undefined);
+      const cmd = d === undefined ? undefined : setSongEndCommand(song, d, FREE_STEP);
+      if (cmd !== undefined) edit("Song end", [cmd]);
+    },
+    onPointerCancel: () => {
+      endDrag.current = undefined;
+      setEndDraft(undefined);
+    },
+    onDoubleClick: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation();
+      const cmd = resetSongEndCommand(song);
+      if (cmd !== undefined) edit("Song end follows the last block", [cmd]);
+    },
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+      const at = arrangementEnd(song);
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        const cmd = resetSongEndCommand(song);
+        if (cmd !== undefined) edit("Song end follows the last block", [cmd]);
+        return;
+      }
+      if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || at === undefined) return;
+      e.preventDefault();
+      const cmd = setSongEndCommand(song, at + (e.key === "ArrowRight" ? bpb : -bpb), bpb);
+      if (cmd !== undefined) edit("Song end", [cmd]);
+    },
+  };
+
   // The loop's handles from the keyboard: the arrows move one bar.
   const loopKey = (e: { key: string; preventDefault: () => void }, which: "start" | "end") => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -418,7 +468,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   // sub-ticks for the current grid on the ruler (none while the grid is a bar)
   const subStep = gridStep < bpb ? gridStep : 0;
   const subs = subStep === 0 ? [] : Array.from({ length: Math.min(600, Math.ceil(width / (subStep * view.ppb)) + 1) }, (_, i) => (Math.floor(view.x / subStep) + i) * subStep).filter((b) => Math.abs(b / bpb - Math.round(b / bpb)) > 1e-6);
-  const endAt = arrangementEnd(song);
+  const endAt = endDraft ?? arrangementEnd(song);
   const secs = sectionsInOrder(song).map((x) => (secDraft?.id === x.id ? { ...x, start: secDraft.start, length: secDraft.end - secDraft.start } : x));
   const secDrag = useRef<{ id: string; which: "start" | "end"; pid: number } | undefined>(undefined);
   const secHandle = (id: string, which: "start" | "end") => ({
@@ -539,7 +589,16 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
               <i key={`g${b}`} className="cs-pl__tick is-sub" style={{ left: xOfBeat(view, b) }} aria-hidden="true" />
             ))}
             {endAt !== undefined && (
-              <span className="cs-pl__end" data-ctl="playlist.end" role="img" aria-label={`Arrangement ends at bar ${barOf(song, endAt)}`} style={{ left: xOfBeat(view, endAt) }}>
+              <span
+                className={`cs-pl__end${song.lengthBeats !== undefined || endDraft !== undefined ? " is-set" : ""}`}
+                data-ctl="playlist.end"
+                role="slider"
+                tabIndex={0}
+                aria-label={`Song end, bar ${barOf(song, endAt)}${song.lengthBeats === undefined ? ", following the last block" : ""}: drag or use the arrows to move it a bar, double-click or Delete to follow the last block`}
+                aria-valuenow={barOf(song, endAt)}
+                style={{ left: xOfBeat(view, endAt) }}
+                {...endHandle}
+              >
                 <b>End</b>
               </span>
             )}
@@ -656,7 +715,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
               return (
                 <div
                   key={p.block.id}
-                  className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted || lanes[idx]?.muted ? " is-muted" : ""}`}
+                  className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted || lanes[idx]?.muted ? " is-muted" : ""}${endAt !== undefined && (song.lengthBeats !== undefined || endDraft !== undefined) && p.block.start >= endAt - 1e-6 ? " is-past-end" : ""}`}
                   data-ctl={`playlist.block.${p.block.id}`}
                   onDoubleClick={desktop ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
                   onContextMenu={desktop ? (e) => { e.preventDefault(); e.stopPropagation(); setMenu({ id: p.block.id, lane: p.lane, ids: selection.includes(p.block.id) ? selection : [p.block.id] }); } : undefined}

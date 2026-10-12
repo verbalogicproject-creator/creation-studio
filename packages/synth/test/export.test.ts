@@ -77,6 +77,14 @@ describe("the full mix", () => {
     expect([r.from, r.to]).toEqual([4, 8]);
     expect(r.seconds).toBeCloseTo(2 + 0.5, 3);
   });
+  it("stops at the song's end when it is set (lengthBeats 4 of an 8 beat block at 120 BPM is 2 s plus the tail), and follows the last block when it is absent", async () => {
+    const early = await exportSong(song({ lengthBeats: 4 }), { outDir: dir("end-early"), tailSeconds: 0.5 });
+    expect(early.to).toBe(4);
+    expect(early.seconds).toBeCloseTo(2 + 0.5, 3);
+    const follow = await exportSong(song(), { outDir: dir("end-follow"), tailSeconds: 0.5 });
+    expect(follow.to).toBe(8);
+    expect(follow.seconds).toBeCloseTo(4 + 0.5, 3);
+  });
   it("counts bars through a change of meter", () => {
     const s = song({ meter: [{ beat: 0, numerator: 4, denominator: 4 }, { beat: 8, numerator: 3, denominator: 4 }] });
     expect(barToBeat(s, 3)).toBe(8);

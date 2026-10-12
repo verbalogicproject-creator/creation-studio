@@ -16,3 +16,15 @@ describe("the song's end", () => {
     expect(Song.parse(back.song).lengthBeats).toBeUndefined();
   });
 });
+
+describe("the shared end helper", () => {
+  it("reads lengthBeats when set and the last block when absent; unroll agrees", async () => {
+    const { songEndBeat, unroll } = await import("../src/index.ts");
+    const s = Song.parse({ ...base(), patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: {} }], lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 8 }] }] });
+    expect(songEndBeat(s)).toBe(8);
+    expect(unroll(s).endBeat).toBe(8);
+    const early = { ...s, lengthBeats: 4 };
+    expect(songEndBeat(early)).toBe(4);
+    expect(unroll(early).endBeat).toBe(4);
+  });
+});
