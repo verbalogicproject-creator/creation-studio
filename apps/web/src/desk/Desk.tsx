@@ -1,3 +1,4 @@
+import { installDevDirector } from "../debug/dev-director.ts";
 import { installSag } from "./sag/live.ts";
 import { sagIds } from "./sag/ids.ts";
 import { mountPerformance, performanceKey, releaseAll } from "./performance/controller.ts";
@@ -66,6 +67,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
     if (result instanceof Promise) result.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [openPalette, openSave]);
   useEffect(() => installSag(document, (id) => runCommand(id, commandContext(openPalette, openSave))), [openPalette, openSave]);
+  useEffect(() => installDevDirector(window), []);
   // Detach: the popup is opened from the click (a browser refuses it otherwise). Its keys go to the desk's command map.
   const detach = useCallback((w: WindowState, windowTitle: string): boolean => {
     const element = root.current;
