@@ -133,14 +133,18 @@ function refreshInputs() {
 /** Called only by a user click; mounting never asks for access. */
 export async function connectMidi() {
   if (typeof navigator === "undefined" || !navigator.requestMIDIAccess) { usePerformance.setState({ midi: "Web MIDI is unavailable in this browser. Use Chrome on localhost or HTTPS, or use computer Keys." }); return; }
+  // Chrome answers through a small prompt by the address bar; until it does, say so instead of looking frozen.
+  if (!access) usePerformance.setState({ midi: "Asking Chrome for MIDI access. Look for the prompt next to the address bar and choose Allow." });
+  const slow = setTimeout(() => { if (!access) usePerformance.setState({ midi: "Chrome has not answered yet. Click the icon at the left of the address bar, open Site settings, set MIDI devices to Allow, then reload and Connect again." }); }, 8000);
   try {
     access ??= await navigator.requestMIDIAccess({ sysex: false });
+    clearTimeout(slow);
     if (!active) return;
     access.onstatechange = refreshInputs;
     refreshInputs();
     if (!await startAudio()) error("MIDI connected, but audio could not start. Check the sound engine message.");
     else await syncArm();
-  } catch (e) { usePerformance.setState({ midi: `MIDI permission was refused or blocked: ${e instanceof Error ? e.message : String(e)}. Allow MIDI for this site, then Connect again.` }); }
+  } catch (e) { clearTimeout(slow); usePerformance.setState({ midi: `Chrome refused MIDI access (${e instanceof Error ? e.message : String(e)}). Click the icon at the left of the address bar, open Site settings, set MIDI devices to Allow, then reload and Connect again.` }); }
 }
 export async function armTrack(channel: string) {
   releaseAll();
