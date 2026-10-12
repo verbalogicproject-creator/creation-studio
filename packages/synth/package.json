@@ -1,1 +1,33 @@
-{"name":"@creation-studio/synth","private":true,"type":"module","exports":{".":"./src/index.ts","./browser":"./src/host/browser/transport.ts","./node":"./src/node/index.ts","./surface":"./src/node/surface/extract.ts"},"dependencies":{"@creation-studio/core":"*","@creation-studio/glassbox":"*","fflate":"^0.8.3","signalsmith-stretch":"^1.3.2","zod":"^3.25.0","zod-to-json-schema":"^3.25.2"},"scripts":{"bundle":"node --import tsx scripts/bundle-runtime.ts"},"devDependencies":{"esbuild":"^0.28.2"}}
+{
+  "name": "@creation-studio/synth",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/host/browser/transport.ts",
+    "./bridge": "./src/bridge-verbs.ts",
+    "./node": "./src/node/index.ts",
+    "./surface": "./src/node/surface/extract.ts",
+    "./graph": "./src/engine/graph.ts",
+    "./surface/evidence": "./src/node/surface/evidence.ts",
+    "./surface/findings": "./src/node/surface/findings.ts",
+    "./surface/overlay": "./src/node/surface/overlay.ts",
+    "./surface/retrieve": "./src/node/surface/retrieve.ts",
+    "./surface/schema": "./src/node/surface/schema.ts"
+  },
+  "dependencies": {
+    "@creation-studio/core": "*",
+    "@creation-studio/glassbox": "*",
+    "@creation-studio/synth-dsp": "*",
+    "fflate": "^0.8.3",
+    "signalsmith-stretch": "^1.3.2",
+    "zod": "^3.25.0",
+    "zod-to-json-schema": "^3.25.2"
+  },
+  "scripts": {
+    "bundle": "node --import tsx scripts/bundle-runtime.ts"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

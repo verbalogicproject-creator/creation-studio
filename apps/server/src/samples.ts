@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { addAsset, assetPath, dataDir, getAsset, listAssets, probe, repoRoot, type Asset } from "@creation-studio/core";
-import { chopHits, cutHitToWav, cutToWav, DEFAULTS, guessType, processSample, Recipe, slices, toWav } from "../../../packages/edit/src/index.ts"; // relative: in a worktree the package name resolves to the main checkout
+import { chopHits, cutHitToWav, cutToWav, DEFAULTS, guessType, processSample, Recipe, slices, toWav } from "@creation-studio/edit";
 import { Hono } from "hono";
 import { z, ZodError } from "zod";
 

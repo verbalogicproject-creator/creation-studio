@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
-import { BRIDGE_ARGS } from "../../../apps/server/src/bridge-verbs.ts";
+import { BRIDGE_ARGS } from "@creation-studio/synth/bridge";
 import { registerDeskTools } from "../src/desk-tools.ts";
 it("discovers all five desk tools with checked argument schemas", () => {
   const server = new McpServer({ name: "test", version: "1" });

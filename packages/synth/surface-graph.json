@@ -23524,8 +23524,8 @@
       "file_path": "LABS.md",
       "id": "labs::100",
       "lines": [
-        1296,
-        1326
+        1300,
+        1330
       ],
       "name": "LABS §100: INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)",
       "qualname": "100",
@@ -23545,8 +23545,8 @@
       "file_path": "LABS.md",
       "id": "labs::101",
       "lines": [
-        1327,
-        1334
+        1331,
+        1338
       ],
       "name": "LABS §101: Waveform feed: a played carrier window and audible sequencer state (2026-10-12, worker branch)",
       "qualname": "101",
@@ -23566,8 +23566,8 @@
       "file_path": "LABS.md",
       "id": "labs::102",
       "lines": [
-        1335,
-        1354
+        1339,
+        1358
       ],
       "name": "LABS §102: INV-044: Drive, shared antiderivatives and output underflow (2026-10-12, worker clone)",
       "qualname": "102",
@@ -25534,14 +25534,35 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 96,
+        "title": "(not used)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::96",
+      "lines": [
+        1269,
+        1272
+      ],
+      "name": "LABS §96: (not used)",
+      "qualname": "96",
+      "source_hash": "sha256:6e9d1f5cc674c898639e647018dab04639697cce6ea52fd2f384cb8ea4c24874",
+      "summary": "(not used)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 97,
         "title": "INV-043: Pro Compressor uses fixed audio latency and a moving detector (2026-10-12, worker clone)"
       },
       "file_path": "LABS.md",
       "id": "labs::97",
       "lines": [
-        1269,
-        1279
+        1273,
+        1283
       ],
       "name": "LABS §97: INV-043: Pro Compressor uses fixed audio latency and a moving detector (2026-10-12, worker clone)",
       "qualname": "97",
@@ -25561,8 +25582,8 @@
       "file_path": "LABS.md",
       "id": "labs::98",
       "lines": [
-        1280,
-        1285
+        1284,
+        1289
       ],
       "name": "LABS §98: INV-013: execution-time PCM capture, audible-time FFT (2026-10-12, worker clone)",
       "qualname": "98",
@@ -25582,8 +25603,8 @@
       "file_path": "LABS.md",
       "id": "labs::99",
       "lines": [
-        1286,
-        1295
+        1290,
+        1299
       ],
       "name": "LABS §99: INV-035: a shared choke group crosses Perc instrument nodes (2026-10-12, worker clone)",
       "qualname": "99",

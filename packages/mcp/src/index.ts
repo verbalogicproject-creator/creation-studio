@@ -19,7 +19,7 @@ import { registerSynthTools } from "./synth-tools.ts";
 import { registerListenTools } from "./listen-tools.ts";
 import { registerFingerprintTools } from "./fingerprint-tools.ts";
 
-import { BRIDGE_VERBS } from "../../../apps/server/src/bridge-verbs.ts";
+import { BRIDGE_VERBS } from "@creation-studio/synth/bridge";
 
 const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });

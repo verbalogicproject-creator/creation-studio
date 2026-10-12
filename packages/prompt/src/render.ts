@@ -1,7 +1,7 @@
 // The pure half of the prompt engine: the spec a prompt is made from, the renderer that turns it into prompt text, and the free linter that checks a prompt
 // before it costs anything. No Gemini, no node APIs: the web app imports this file directly (the guided designer previews prompts with it).
 // Re-exported from index.ts, so `import { lint, renderPrompt } from "@creation-studio/prompt"` keeps working.
-import { modelInfo } from "../../core/src/models.ts"; // a pure table: relative, so this file stays free of the core package's Gemini client
+import { modelInfo } from "@creation-studio/core/models"; // a pure table: its own entry, so this file stays free of the core package's Gemini client
 
 /** The structured description Gemini fills in; every renderer reads from this. */
 export type MusicSpec = {

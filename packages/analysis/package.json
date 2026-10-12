@@ -1,1 +1,18 @@
-{ "name": "@creation-studio/analysis", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./live": "./src/live/index.ts" }, "dependencies": { "@creation-studio/core": "*" }, "devDependencies": { "essentia.js": "^0.1.3" } }
+{
+  "name": "@creation-studio/analysis",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./live": "./src/live/index.ts",
+    "./live/identify": "./src/live/identify.ts",
+    "./fingerprint/landmarks-core": "./src/fingerprint/landmarks-core.ts"
+  },
+  "dependencies": {
+    "@creation-studio/core": "*",
+    "@creation-studio/synth": "*"
+  },
+  "devDependencies": {
+    "essentia.js": "^0.1.3"
+  }
+}

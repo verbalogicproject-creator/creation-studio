@@ -1,6 +1,6 @@
 // The page's side of live identify: audio is fingerprinted here and only landmark hashes with times leave the page.
-import { LANDMARK_FRAME_SECONDS, LANDMARK_RATE, landmarksOf } from "../../../../../packages/analysis/src/fingerprint/landmarks-core.ts";
-import { bindLiveFingerprint, type Landmark } from "../../../../../packages/analysis/src/live/identify.ts";
+import { LANDMARK_FRAME_SECONDS, LANDMARK_RATE, landmarksOf } from "@creation-studio/analysis/fingerprint/landmarks-core";
+import { bindLiveFingerprint, type Landmark } from "@creation-studio/analysis/live/identify";
 
 /** Box-filter decimation to the landmark rate (11025 Hz), mono. A box average is the anti-alias filter. */
 export function resampleForLandmarks(pcm: Float32Array, sampleRate: number): Float32Array {

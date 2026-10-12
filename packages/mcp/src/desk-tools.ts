@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { SAG_ACT_ARGS, BRIDGE_ARGS, type BridgeVerb } from "../../../apps/server/src/bridge-verbs.ts";
+import { SAG_ACT_ARGS, BRIDGE_ARGS, type BridgeVerb } from "@creation-studio/synth/bridge";
 
 export type DeskRequest = (verb: BridgeVerb, args: Record<string, unknown>) => Promise<{ ok: boolean; text: string }>;
 function deskReply(result: { ok: boolean; text: string }) {

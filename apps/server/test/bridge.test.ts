@@ -6,7 +6,7 @@ import { Hono } from "hono";
 import type { UpgradeWebSocket, WSEvents } from "hono/ws";
 import { describe, expect, it } from "vitest";
 import { BridgeError, BridgeHub, bridgeRefusal, registerBridge, type BridgeSocket } from "../src/bridge.ts";
-import { BRIDGE_VERBS, checkVerb } from "../src/bridge-verbs.ts";
+import { BRIDGE_VERBS, checkVerb } from "@creation-studio/synth/bridge";
 
 /** A page that records what it was sent, and answers when asked to. */
 function fakeSocket() {
@@ -90,7 +90,7 @@ describe("the verb list", () => {
 
   it("is the list the MCP tools use (they import it), and they carry source agent", () => {
     const mcp = fs.readFileSync(new URL("../../../packages/mcp/src/index.ts", import.meta.url), "utf8");
-    expect(mcp).toContain('import { BRIDGE_VERBS } from "../../../apps/server/src/bridge-verbs.ts"');
+    expect(mcp).toContain('import { BRIDGE_VERBS } from "@creation-studio/synth/bridge"');
     for (const tool of ["synth_live_status", "synth_live_command", "synth_live_observe"]) expect(mcp).toContain(tool);
     expect(mcp).toContain('source: "agent"');
   });

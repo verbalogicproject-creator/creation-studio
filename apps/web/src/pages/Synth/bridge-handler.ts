@@ -2,11 +2,11 @@
 // things it touches (the transport, the song store, the DOM) come in as a `BridgeHost`, so it is
 // tested in Node.
 //
-// The verb list is the one in apps/server/src/bridge-verbs.ts, checked here again: the page never
+// The verb list is the one in packages/synth/src/bridge-verbs.ts (`@creation-studio/synth/bridge`), checked here again: the page never
 // trusts the server to have filtered. A verb that is not on the list is refused before anything
 // else happens, and nothing on the list can spend money or leave this device.
 import type { Command } from "@creation-studio/synth";
-import { BRIDGE_VERBS, checkVerb, type SagAction, type BridgeReply, type BridgeVerb } from "../../../../server/src/bridge-verbs.ts";
+import { BRIDGE_VERBS, checkVerb, type SagAction, type BridgeReply, type BridgeVerb } from "@creation-studio/synth/bridge";
 
 export { BRIDGE_VERBS };
 

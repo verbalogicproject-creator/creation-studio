@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
 import { LiveSnapshot, registerLiveListenTools } from "../src/live-listen-tools.ts";
-import { BRIDGE_ARGS } from "../../../apps/server/src/bridge-verbs.ts";
+import { BRIDGE_ARGS } from "@creation-studio/synth/bridge";
 
 const snapshot = { schema: "listen.live/v1", source: "engine", status: "off", stale: true, receivedAt: null, readings: null, provenance: { tool: "AL3 TypeScript DSP", licence: "Apache-2.0", weights: null } };
 it("declares a read-only tool with an empty input and a strict numbers-only JSON output", () => {

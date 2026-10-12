@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { addAsset, dataDir, listAssets, type Asset } from "@creation-studio/core";
-import { toWav } from "../../../packages/edit/src/index.ts"; // relative: in a worktree the package name resolves to the main checkout
+import { toWav } from "@creation-studio/edit";
 import { Hono } from "hono";
 import { z, ZodError } from "zod";
 import { claimText, folderType, nameClaims, type NameClaims, type PackType } from "./packnames.ts";

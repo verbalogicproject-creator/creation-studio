@@ -22,7 +22,7 @@ import { buildSurface } from "./surface.ts";
 import { findControls } from "./find.ts";
 import { sagIds, windowRefKey } from "./ids.ts";
 import { setParameter } from "./act.ts";
-import { SAG_ACTION, type SagAction } from "../../../../server/src/bridge-verbs.ts";
+import { SAG_ACTION, type SagAction } from "@creation-studio/synth/bridge";
 
 import { requireAgentWindow } from "./windows.ts";
 

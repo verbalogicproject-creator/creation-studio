@@ -5,11 +5,11 @@ import { z } from "zod";
 import { edgesOf, integrity, type Graph, type Node } from "@creation-studio/glassbox";
 import { getSong } from "@creation-studio/synth/node";
 import { checkSurfaceGraph, loadSurfaceGraph, surfaceChecks, surfaceGraphPath } from "@creation-studio/synth/surface";
-import { verifiedExcerpt } from "../../../packages/synth/src/node/surface/evidence.ts";
-import { findingExcerpt } from "../../../packages/synth/src/node/surface/findings.ts";
-import { overlay } from "../../../packages/synth/src/node/surface/overlay.ts";
-import { retrieve } from "../../../packages/synth/src/node/surface/retrieve.ts";
-import { surfaceSchema } from "../../../packages/synth/src/node/surface/schema.ts";
+import { verifiedExcerpt } from "@creation-studio/synth/surface/evidence";
+import { findingExcerpt } from "@creation-studio/synth/surface/findings";
+import { overlay } from "@creation-studio/synth/surface/overlay";
+import { retrieve } from "@creation-studio/synth/surface/retrieve";
+import { surfaceSchema } from "@creation-studio/synth/surface/schema";
 
 export const SurfaceId = z.string().min(1).max(240);
 const SongId = SurfaceId.regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);

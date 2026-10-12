@@ -94,7 +94,7 @@ describe("POST /api/surface/findings/:id", () => {
 describe("in the real app", () => {
   it("answers GET and refuses a write without the dev flag; the agent bridge has no verb for it", async () => {
     const { app } = await import("../src/app.ts");
-    const { checkVerb } = await import("../src/bridge-verbs.ts");
+    const { checkVerb } = await import("@creation-studio/synth/bridge");
     const LOCAL = { host: "127.0.0.1:5174" };
     const device = { incoming: { socket: { remoteAddress: "127.0.0.1" } } };
     expect((await app.request("/api/surface/findings", { headers: LOCAL }, device)).status).toBe(200);

@@ -1,6 +1,6 @@
 // The agent bridge: lets an agent (Claude through MCP) play, seek, edit and observe the running
 // Synth tab, for testing and for making music together. It is free by construction (the verb list
-// in bridge-verbs.ts has no verb that spends) and it has three locks:
+// in packages/synth/src/bridge-verbs.ts has no verb that spends) and it has three locks:
 //   1. the routes exist only when STUDIO_DEV_BRIDGE=1 (registerBridge);
 //   2. they sit under /api/*, so the Origin and Host guard and the loopback-or-STUDIO_TOKEN guard in
 //      app.ts apply, and this file repeats the Origin and Host check without the allow-list (a web
@@ -12,7 +12,7 @@
 import type { Context, Hono, Next } from "hono";
 import type { UpgradeWebSocket, WSEvents } from "hono/ws";
 import { originRefusal } from "./origin-guard.ts";
-import { BRIDGE_TIMEOUT_MS, checkVerb, type BridgeRequest, type BridgeVerb } from "./bridge-verbs.ts";
+import { BRIDGE_TIMEOUT_MS, checkVerb, type BridgeRequest, type BridgeVerb } from "@creation-studio/synth/bridge";
 
 /** The parts of a WebSocket the hub uses. */
 export type BridgeSocket = { send(data: string): void; close(code?: number, reason?: string): void };

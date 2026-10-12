@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { checkVerb, type BridgeVerb } from "../../../apps/server/src/bridge-verbs.ts";
+import { checkVerb, type BridgeVerb } from "@creation-studio/synth/bridge";
 
 export async function deskRequest(verb: BridgeVerb, args: Record<string, unknown>) {
   const checked = checkVerb(verb, args);

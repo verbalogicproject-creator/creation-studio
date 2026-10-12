@@ -4,7 +4,7 @@ import type { Owner } from "../../pages/Synth/fx.ts";
 import { ownerRefOf } from "../../pages/Synth/hqfx.ts";
 import { specOf } from "../catalog.ts";
 import { actionCommands, checkedCommands, mixerStrips, planAction, type CommandPlan, type MixerAction } from "../mixer/model.ts";
-import { planGraph } from "../../../../../packages/synth/src/engine/graph.ts";
+import { planGraph } from "@creation-studio/synth/graph";
 
 export type Point = { x: number; y: number };
 export type Positions = Record<string, Point>;

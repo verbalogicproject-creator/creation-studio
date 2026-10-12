@@ -21,7 +21,7 @@ export type Vowel = {
   bw: [number, number, number];
 };
 
-import { VOWEL_TABLES } from "../../synth-dsp/src/vowel-tables.mjs";
+import { VOWEL_TABLES } from "@creation-studio/synth-dsp/vowel-tables";
 export { VOWEL_TABLES };
 
 /** One vowel of a table: formants, levels and bandwidths (a fresh copy). */

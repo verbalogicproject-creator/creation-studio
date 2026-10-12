@@ -17,6 +17,10 @@
     "./profilter-equations": {
       "types": "./src/profilter-equations.d.mts",
       "default": "./src/profilter-equations.mjs"
+    },
+    "./vowel-tables": {
+      "types": "./src/vowel-tables.d.mts",
+      "default": "./src/vowel-tables.mjs"
     }
   }
 }

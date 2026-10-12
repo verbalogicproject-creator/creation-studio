@@ -7,10 +7,7 @@ import { promisify } from "node:util";
 import { addAsset, assetPath, getAsset, listAssets, type Asset } from "@creation-studio/core";
 import { Hono } from "hono";
 import { z } from "zod";
-import { decodeWav } from "../../../packages/synth/src/engine/sampler.ts";
-import { flatten, readClmFrameSize, tableFromAudio, tableFromSamples } from "../../../packages/synth/src/engine/wtimport.ts";
-import { WT_MAX_FRAMES, WT_SIZE } from "../../../packages/synth/src/engine/wt.ts";
-import { encodeWav } from "../../../packages/synth/src/core/wav.ts";
+import { decodeWav, encodeWav, flatten, readClmFrameSize, tableFromAudio, tableFromSamples, WT_MAX_FRAMES, WT_SIZE } from "@creation-studio/synth";
 
 const run = promisify(execFile);
 export const MAX_TABLE_UPLOAD_BYTES = 20 * 1024 * 1024;

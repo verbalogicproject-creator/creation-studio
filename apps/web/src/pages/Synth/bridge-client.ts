@@ -6,7 +6,7 @@
 // Messages from the server go to the handler (bridge-handler.ts), which checks the verb again.
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { BridgeReply } from "../../../../server/src/bridge-verbs.ts";
+import type { BridgeReply } from "@creation-studio/synth/bridge";
 
 export type BridgeState = {
   /** The user allowed agent control (the Dev panel switch). */

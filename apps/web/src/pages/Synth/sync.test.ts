@@ -4,7 +4,7 @@ import { applyEnvelope, type Song } from "@creation-studio/synth";
 import { describe, expect, it } from "vitest";
 import { bridgeStore, createBridgeClient, REPLACED, type BridgeState, type SocketLike } from "./bridge-client.ts";
 import { createBridgeHandler, measureLevels, type BridgeHost } from "./bridge-handler.ts";
-import { BRIDGE_VERBS } from "../../../../server/src/bridge-verbs.ts";
+import { BRIDGE_VERBS } from "@creation-studio/synth/bridge";
 import { NetworkError, NotFoundError, RejectedError, StaleError, type ApplyReply, type SongApi } from "./songApi.ts";
 import { createSynthStore, saveBadge, type PendingEnvelope } from "./store.ts";
 import { BACKOFF_MS, createSync, LAST_SONG_KEY, TEMPLATE_PENDING_KEY, type KeyValueStore } from "./sync.ts";

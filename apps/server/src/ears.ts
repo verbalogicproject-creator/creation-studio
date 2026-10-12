@@ -2,8 +2,8 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { identifyLiveLandmarks } from "../../../packages/analysis/src/fingerprint/index.ts";
-import type { IdentifyLandmarks } from "../../../packages/analysis/src/live/identify.ts";
+import { identifyLiveLandmarks } from "@creation-studio/analysis";
+import type { IdentifyLandmarks } from "@creation-studio/analysis/live/identify";
 
 export const IdentifyRequest = z.object({ landmarks: z.array(z.object({ hash: z.number().int().min(0).max(0xffffffff), timeSeconds: z.number().finite().min(0).max(8) }).strict()).max(20000) }).strict();
 /** Bound to AL2's landmark index in the library at start: the HTTP contract contains no audio or file writes. */

@@ -7,16 +7,17 @@
     "start": "tsx src/index.ts"
   },
   "dependencies": {
+    "@creation-studio/analysis": "*",
+    "@creation-studio/core": "*",
+    "@creation-studio/edit": "*",
+    "@creation-studio/glassbox": "*",
+    "@creation-studio/labs": "*",
+    "@creation-studio/prompt": "*",
+    "@creation-studio/synth": "*",
+    "@creation-studio/voice": "*",
     "@google/genai": "^2.24.0",
     "@hono/node-server": "^1.19.0",
     "@hono/node-ws": "^1.2.0",
-    "@creation-studio/analysis": "*",
-    "@creation-studio/core": "*",
-    "@creation-studio/prompt": "*",
-    "hono": "^4.9.0",
-    "@creation-studio/labs": "*",
-    "@creation-studio/voice": "*",
-    "@creation-studio/edit": "*",
-    "@creation-studio/synth": "*"
+    "hono": "^4.9.0"
   }
 }

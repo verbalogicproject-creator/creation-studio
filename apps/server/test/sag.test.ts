@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { checkVerb } from "../src/bridge-verbs.ts";
+import { checkVerb } from "@creation-studio/synth/bridge";
 it("strictly checks the four desk verbs and every action shape", () => {
   for (const [verb, args] of [
     ["ui.surface", {}], ["ui.surface", { report: true }], ["ui.find", { words: "bass cutoff" }], ["ui.open", { id: "w:mixer" }],

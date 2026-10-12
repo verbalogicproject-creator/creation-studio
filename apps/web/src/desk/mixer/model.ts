@@ -1,6 +1,6 @@
 // Mixer data and command planning. No DOM; routing validation stays with the song engine.
 import { applyEnvelope, Channel, NodeAddress, nodeAt, patchAt, instrumentRoot, refsTo, type Command, type Song, type PatchNode } from "@creation-studio/synth";
-import { planGraph } from "../../../../../packages/synth/src/engine/graph.ts";
+import { planGraph } from "@creation-studio/synth/graph";
 import { busCommand, masterVolumeCommand, NEW_SEND_DB, type Owner } from "../../pages/Synth/fx.ts";
 import { hqPatch, ownerRefOf } from "../../pages/Synth/hqfx.ts";
 import { channelCap } from "../../pages/Synth/tracks.ts";
