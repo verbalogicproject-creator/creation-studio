@@ -11,6 +11,7 @@ import Projects from './pages/Projects'
 import Studio from './pages/Studio'
 import Voice from './pages/Voice'
 import Edit from './pages/Edit'
+import { useSessionLamp } from './sessionLamp'
 // The Synth tab brings its own engine glue, state library and stylesheet: load it when it opens.
 const Synth = lazy(() => import('./pages/Synth'))
 
@@ -31,10 +32,25 @@ const pageFromHash = (): PageId => {
   return h in PAGES ? h : 'create'
 }
 
+/** The Synth session keeps playing when you leave its page (P2.1): say so, with a way to stop it and a way back. */
+function SessionLamp() {
+  const playing = useSessionLamp((s) => s.playing)
+  const stop = useSessionLamp((s) => s.stop)
+  if (!playing) return null
+  return (
+    <div className="player" role="status">
+      <button className="btn small" onClick={() => stop?.()} aria-label="Stop the synth">Stop</button>
+      <span className="tape small">The synth is playing</span>
+      <button className="btn small ghost" onClick={() => (location.hash = 'synth')}>Open the synth</button>
+    </div>
+  )
+}
+
 function Dock({ page }: { page: PageId }) {
   const player = usePlayer()
   return (
     <div className="dock">
+      <SessionLamp />
       {player.current && (
         <div className="player">
           <button className="btn small" onClick={player.toggle} aria-label={player.playing ? 'Pause' : 'Play'}>{player.playing ? 'Pause' : 'Play'}</button>

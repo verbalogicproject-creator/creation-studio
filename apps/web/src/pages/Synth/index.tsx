@@ -6,11 +6,11 @@ import { HqFxView } from "./parts/HqFxView.tsx";
 // Before the audio has started the Rack view shows the first-run "tap to start audio" state; a
 // browser that can't run the engine gets one screen saying what is missing.
 import { useEffect, useMemo, useState } from "react";
-import { disposeAudio, useAudio } from "./audio.ts";
+import { useAudio } from "./audio.ts";
 import { MIGRATION_NOTICE, migrationCommands, needsMigration } from "./bay.ts";
 import { setAgentControl } from "./bridge-control.ts";
 import { synthStore } from "./store.ts";
-import { refreshSync, startSync } from "./sync.ts";
+import { session } from "./session.ts";
 import { checkSupport } from "./support.ts";
 import { DevPanel } from "./parts/DevPanel.tsx";
 import { EmptyView } from "./parts/EmptyView.tsx";
@@ -78,9 +78,9 @@ const REFRESH_MS = 4000;
 /** Open the last song from the server, and keep watching it. */
 function useSongSync() {
   useEffect(() => {
-    void startSync();
+    void session.open();
     const look = () => {
-      if (document.visibilityState === "visible") void refreshSync();
+      if (document.visibilityState === "visible") void session.refresh();
     };
     const id = window.setInterval(look, REFRESH_MS);
     document.addEventListener("visibilitychange", look);
@@ -105,15 +105,9 @@ export default function Synth({ onBack }: { onBack: () => void }) {
   useUndoKeys();
   useSongSync();
   useMigration();
-  // Leaving the tab frees the audio thread and the worker; coming back starts from a tap again.
-  // Agent control goes off too: it is only ever on while the tab is open and the user allowed it.
-  useEffect(
-    () => () => {
-      disposeAudio();
-      setAgentControl(false);
-    },
-    [],
-  );
+  // Leaving the tab keeps the session (P2.1): the engine and the transport belong to it, so playback carries on and the
+  // dock shows it. Agent control goes off: it is only ever on while the tab is open and the user allowed it.
+  useEffect(() => () => setAgentControl(false), []);
 
   if (missing.length > 0) {
     return (

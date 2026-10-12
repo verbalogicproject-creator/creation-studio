@@ -1,6 +1,7 @@
 // One shared player for the whole app, with an analyser so meters show the real signal.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Asset } from '../api'
+import { PLAYER_PLAY_EVENT } from '../sessionLamp'
 
 type PlayerState = {
   current: Asset | null
@@ -33,7 +34,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const a = new Audio()
     a.preload = 'auto'
-    a.onplay = () => setPlaying(true)
+    a.onplay = () => { setPlaying(true); window.dispatchEvent(new Event(PLAYER_PLAY_EVENT)) }
     a.onpause = () => setPlaying(false)
     a.onended = () => setPlaying(false)
     a.ontimeupdate = () => setTime(a.currentTime)

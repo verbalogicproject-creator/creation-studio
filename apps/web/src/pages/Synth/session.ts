@@ -11,6 +11,7 @@ import { useSyncExternalStore } from "react";
 import { disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
 import { saveBadge, synthStore, type SaveBadge } from "./store.ts";
 import { currentSongId, openSongSync, refreshSync, startSync } from "./sync.ts";
+import { PLAYER_PLAY_EVENT, useSessionLamp } from "../../sessionLamp.ts";
 
 /** What views may read about the session. Primitives only: select one field at a time (zustand rule, React error 185). */
 export type SessionView = {
@@ -46,6 +47,7 @@ export interface Session {
   panic(): void;
   /** Play or pause; the first call starts the engine (so it too must come from a tap). */
   togglePlay(): Promise<void>;
+  /** Move the playhead. Refused in words before the engine has started (there is no playhead yet). */
   seek(beat: number): void;
   /** The beat the listener hears now; read it in a requestAnimationFrame loop, never store it in state. */
   position(): number;
@@ -100,3 +102,12 @@ const subscribe = (fn: () => void) => {
 export function useSession<K extends keyof SessionView>(key: K): SessionView[K] {
   return useSyncExternalStore(subscribe, () => read()[key]);
 }
+
+// ---------- coexistence with the rest of the app (§7.9) ----------
+
+// The dock's lamp follows the transport, and its Stop key stops the session from any page.
+useAudio.subscribe((a, prev) => {
+  if (a.playing !== prev.playing) useSessionLamp.setState({ playing: a.playing, stop: a.playing ? () => session.stop() : undefined });
+});
+// The Library's mini player starting quiets the session (one source at a time, as the Synth page quiets the player).
+if (typeof window !== "undefined") window.addEventListener(PLAYER_PLAY_EVENT, () => { if (useAudio.getState().playing) pause(); });
