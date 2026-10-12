@@ -18,7 +18,7 @@
       "module::comp",
       "port::comp/key"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "qwen35-stays-copilot-model",
@@ -37,7 +37,7 @@
     "about": [
       "op::set_key"
     ],
-    "admission": "candidate"
+    "admission": "rejected"
   },
   {
     "id": "omni-hearing-coarse",
@@ -56,7 +56,7 @@
     "about": [
       "module::acid"
     ],
-    "admission": "candidate"
+    "admission": "rejected"
   },
   {
     "id": "bay-one-shared-converter",
@@ -75,7 +75,7 @@
     "about": [
       "op::add"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "bay-cost-grows-with-moving-sources",
@@ -94,7 +94,7 @@
     "about": [
       "op::add"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "bay-meter-duck-follows-tail",
@@ -115,7 +115,7 @@
       "module::comp",
       "param::comp#reduction"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "bay-modulated-voldb-not-in-post-sends",
@@ -155,7 +155,7 @@
       "op::add",
       "op::set_send"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "bay-db-crossfade-no-silence",
@@ -195,7 +195,7 @@
       "module::envfollow",
       "module::random"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "modulators-patch-limits",
@@ -234,7 +234,7 @@
     "about": [
       "op::apply_sound"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "envelope-jump-on-parameter-change",
@@ -254,7 +254,7 @@
       "module::kick",
       "param::kick#decay"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "psybass-envelope-one-sixteenth",
@@ -274,7 +274,7 @@
       "module::psybass",
       "param::psybass#sync"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "host-owned-bpm-retrig",
@@ -294,7 +294,7 @@
       "param::psybass#bpm",
       "param::psybass#retrig"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "litesynth-level-per-sound",
@@ -315,7 +315,7 @@
       "param::litesynth#level",
       "op::apply_sound"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "engine-owned-cables-not-written-by-page",
@@ -334,7 +334,7 @@
     "about": [
       "op::add"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "readback-leads-audible",
@@ -354,7 +354,7 @@
       "module::acid",
       "param::acid#cutoff"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "limited-sums-clip",
@@ -373,7 +373,7 @@
     "about": [
       "module::limiter"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "shared-monitoring-option-a",
@@ -392,7 +392,7 @@
     "about": [
       "module::limiter"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "graph-feedback-ring",
@@ -412,7 +412,7 @@
       "op::connect_audio",
       "op::set_edge"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "graph-engine-identical-programs",
@@ -432,7 +432,7 @@
       "op::connect_audio",
       "op::add_insert"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "graph-keys-read-taps",
@@ -453,7 +453,7 @@
       "module::comp",
       "port::comp/key"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "explicit-ports-for-blend-mix",
@@ -475,7 +475,7 @@
       "port::blend/b",
       "port::mix/in2"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "comp-key-on-compiler-set",
@@ -496,7 +496,7 @@
       "param::comp#key_on",
       "port::comp/key"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "crossover-lr4-allpass",
@@ -517,7 +517,7 @@
       "port::crossover/out2",
       "port::crossover/out3"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "comp-reduction-meter-silence",
@@ -537,7 +537,7 @@
       "module::comp",
       "param::comp#reduction"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "fx0-inserts-dry-at-mix-zero",
@@ -560,7 +560,7 @@
       "module::chorus",
       "module::shifter"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-acid-not-bass",
@@ -580,7 +580,7 @@
       "module::acid",
       "module::psybass"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-no-structural-edits",
@@ -600,7 +600,7 @@
       "op::remove_insert",
       "op::move_insert"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-params-real-and-in-range",
@@ -620,7 +620,7 @@
       "op::set_params",
       "op::apply_preset"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-sidechain-recipe",
@@ -641,7 +641,7 @@
       "op::add_insert",
       "module::comp"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-keys-need-key-port",
@@ -661,7 +661,7 @@
       "op::set_key",
       "port::comp/key"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-sidechain-direction-check",
@@ -681,7 +681,7 @@
       "op::set_key",
       "module::comp"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-sends-need-bus",
@@ -701,7 +701,7 @@
       "op::add_send",
       "op::add_bus"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-output-null-master",
@@ -720,7 +720,7 @@
     "about": [
       "op::set_output"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-pad-output-receiver",
@@ -740,7 +740,7 @@
       "op::set_pad_output",
       "module::drumkit"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-no-structural-cable-targets",
@@ -760,7 +760,7 @@
       "op::add",
       "op::connect_audio"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   },
   {
     "id": "copilot-insert-appends-before-out",
@@ -779,6 +779,6 @@
     "about": [
       "op::add_insert"
     ],
-    "admission": "candidate"
+    "admission": "admitted"
   }
 ]

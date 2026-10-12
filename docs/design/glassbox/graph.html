@@ -96,13 +96,13 @@ const F = (id, name, status, labs) => node(`finding::${id}`, name, "", `packages
 F("sidechain-backwards-passes-validator", "A backwards sidechain passes the validator", "ESTABLISHED", "labs::71");
 F("graph-keys-read-taps", "Keys read taps", "DIRECTIONAL", "labs::67");
 F("comp-key-on-compiler-set", "key_on is set by the compiler", "DIRECTIONAL", "labs::67");
-F("comp-reduction-meter-silence", "The reduction meter reads 0 in silence", "DIRECTIONAL", "labs::67");
+F("comp-reduction-meter-silence", "The reduction meter reads 0.99 on silence", "DIRECTIONAL", "labs::67");
 F("copilot-sidechain-recipe", "The Copilot's sidechain recipe", "CONVENTION", null);
-N["finding::sidechain-backwards-passes-validator"].summary = "A structurally valid but backwards sidechain (a new Comp on the Kick, keyed from the Bass) passed the structural validator, so direction needs a meaning check.";
-N["finding::graph-keys-read-taps"].summary = "A key reads the source channel's tap, not its output, so a key survives the source's own effects.";
-N["finding::comp-key-on-compiler-set"].summary = "key_on is never written by a page: the compiler turns it on when the key port is fed.";
-N["finding::comp-reduction-meter-silence"].summary = "The reduction meter falls to 0 when the input is silent; a still meter is not a broken one.";
-N["finding::copilot-sidechain-recipe"].summary = "To sidechain, add a Comp to the ducked track, then set_key from the trigger track.";
+N["finding::sidechain-backwards-passes-validator"].summary = "A structurally valid but backwards sidechain (a new compressor on the Kick keyed from the Bass, for 'sidechain the bass from the kick') passed the structural validator, so direction needs a semantic check.";
+N["finding::graph-keys-read-taps"].summary = "Sidechain keys read taps, pre-fader or post-fader through a copy of the strip, from channels and from buses.";
+N["finding::comp-key-on-compiler-set"].summary = "Comp 2.0 has a key input pair and a hidden key_on that the compiler sets when the graph wires a key, so a comp without a key behaves as before.";
+N["finding::comp-reduction-meter-silence"].summary = "Found, not fixed: comp's reduction meter reads 0.99 on silence in the probe, in the old and new builds; check on a quiet track before trusting it.";
+N["finding::copilot-sidechain-recipe"].summary = "A sidechain adds a compressor if needed, then keys that node from the requested channel or bus.";
 
 const E = [];
 const edge = (type, src, tgt, adm = true) => E.push({ type, src, tgt, adm });
