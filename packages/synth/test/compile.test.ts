@@ -71,7 +71,7 @@ describe("graph compiler", () => {
     ] });
     const c = compileSong(s, mods);
     expect(c.latency).toBe(64);
-    expect(c.program.units).toContainEqual(expect.objectContaining({ kind: "delay", key: "kick/latency", samples: 64 }));
+    expect(c.program.units).toContainEqual(expect.objectContaining({ kind: "delay", key: "kick/strip/pdc", samples: 64 }));
     const comp = c.program.units.find((u) => u.kind === "effect" && u.key === "bass/comp");
     expect(comp && "in" in comp && comp.in.length).toBe(2);
   });

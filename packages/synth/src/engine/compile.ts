@@ -87,12 +87,14 @@ export type Compiled = {
   /** Unit keys for the transport: where to send a channel's notes and its strip parameters. */
   channels: Record<string, { instrument?: string; /** The audio player of an audio channel: where the transport sends its `audio` events. */ audio?: string; strip: string; latency: number }>;
   buses: Record<string, { strip: string }>;
+  /** Actual latency at each named strip tap; export/freeze skip this, not a shared bus maximum. */
+  stripLatencies?: Record<string, number>;
   master: string;
   /** Ducks the transport must drive from note times: strip key ← source channel. */
   ducks: { strip: string; from: string; depthDb: number; attackMs: number; releaseMs: number }[];
   /** Total latency added to every path so they line up, in samples. */
   latency: number;
-  /** The part of `latency` that the master's own inserts add (a look-ahead limiter): channel and bus strips are earlier than the output by this much (stems skip `latency - masterLatency`). */
+  /** Latency added after the master input, including the final output limiter. Strip taps have their own `stripLatencies`. */
   masterLatency: number;
   /** A fresh freeze replaces the source; stale freezes run live and are announced by the page. */
   frozen?: Record<string, import("../freeze.ts").FrozenState>;
@@ -298,7 +300,8 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
    * path from `in` to `out` don't run; a patch where no path reaches `out` is silent; a patch with no audio edges and no
    * effect nodes passes through. `keyOf` gives a node's external sidechain key buffer (`PatchNode.key`).
    */
-  const graph = (owner: string, patch: Patch | undefined, input: number, keyOf: (n: PatchNode) => number | undefined = () => undefined, root?: string): Chain => {
+  const graph = (owner: string, patch: Patch | undefined, input: number, keyOf: (n: PatchNode) => number | undefined = () => undefined, root?: string, timing: { inputLatency?: number; keyLatency?: (n: PatchNode) => number | undefined; planOnly?: boolean } = {}): Chain => {
+    const { inputLatency = 0, keyLatency = () => undefined, planOnly = false } = timing;
     const units: Unit[] = [];
     if (!patch) return { units, latency: 0, out: input };
     const byId = new Map(patch.nodes.map((n) => [n.id, n]));
@@ -325,6 +328,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     };
     const ahead = walk(PATCH_IN, true);
     if (!ahead.has(PATCH_OUT)) {
+      if (planOnly) return { units, latency: 0, out: input };
       const silent = buf();
       units.push({ kind: "clear", buf: silent });
       return { units, latency: 0, out: silent };
@@ -342,8 +346,12 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       if (m.instrument) throw new CompileError(`${owner}: ${n.module.id} is an instrument, not an effect.`);
       nodes.push({ id: n.id, ports: audioPortsOf(m), latency: n.bypass ? 0 : m.latencySamples });
     }
-    const plan = planGraph(nodes, edges.map((e) => ({ id: e.id, from: e.from, to: e.to, delaySamples: e.delaySamples, ...(e.gain === undefined ? {} : { gain: e.gain }) })), { minFeedback: BLOCK });
+    const plan = planGraph(nodes, edges.map((e) => ({ id: e.id, from: e.from, to: e.to, delaySamples: e.delaySamples, ...(e.gain === undefined ? {} : { gain: e.gain }) })), { minFeedback: BLOCK, inputLatency, externalInputs: Object.fromEntries(nodes.flatMap((n) => {
+      const node = byId.get(n.id)!, latency = passes(node) ? undefined : keyLatency(node);
+      return latency === undefined || !n.ports.some((p) => p.direction === "in" && p.name === "key") ? [] : [[n.id, latency]];
+    })) });
     if (plan.problems.length) throw new CompileError(`${owner}: ${plan.problems[0]}`);
+    if (planOnly) return { units, latency: plan.latency - inputLatency, out: input };
 
     const outs = new Map<string, number>([[`${PATCH_IN}.out`, input]]);
     const outOf = (from: { node: string; port: string }) => {
@@ -382,7 +390,17 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
 
     for (const id of plan.order) {
       const node = byId.get(id)!, ins = plan.inputs[id] ?? {};
-      const external = node.key ? keyOf(node) : undefined;
+      let external = node.key ? keyOf(node) : undefined;
+      const externalLatency = keyLatency(node);
+      if (external !== undefined && externalLatency !== undefined && !passes(node)) {
+        const at = plan.latencyOut[id]! - info(node.module.id).latencySamples;
+        if (at > externalLatency) {
+          const aligned = buf(), key = `${owner}/${id}/key-pdc`;
+          units.push({ kind: "clear", buf: aligned }, { kind: "strip", key: `${key}/copy`, in: external, out: aligned, gainDb: 0 },
+            { kind: "delay", key, buf: aligned, samples: at - externalLatency });
+          external = aligned;
+        }
+      }
       let main = inputOf(ins.in);
       if (main === undefined) { main = buf(); units.push({ kind: "clear", buf: main }); }
       if (passes(node)) {
@@ -414,7 +432,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       units.push({ kind: "clear", buf: silent });
       return { units, latency: 0, out: silent };
     }
-    return { units, latency: plan.latency, out };
+    return { units, latency: plan.latency - inputLatency, out };
   };
 
   // ---------- owners: channels, buses, the master ----------
@@ -509,31 +527,38 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     }
     return { c, units, instrumentKey, audioKey, latency, at };
   });
-  for (const b of built) {
-    if (frozen[b.c.id]) continue;
-    const ins = graph(b.c.id, b.c.inserts, b.at, keyOf);
-    b.units.push(...ins.units);
-    b.latency += ins.latency;
-    b.at = ins.out;
-  }
-  const maxLatency = Math.max(0, ...built.map((b) => b.latency));
   const builtCh = new Map(built.map((b) => [b.c.id, b]));
-
-  // Buses' insert graphs, then the latency every owner's output carries (P2.5): channels are lined up with the slowest;
-  // a bus's inputs are lined up at its latest input, and its inserts add theirs.
-  const builtBus = new Map(runOrder.filter((n) => n.startsWith("bus:")).map((n) => busById.get(n.slice(4))!).map((bus) => [bus.id, graph(bus.id, bus.inserts, busBuf.get(bus.id)!, keyOf)]));
   const latOut = new Map<string, number>();
-  const latIn = new Map<string, number>([[MASTER, maxLatency]]);
+  const latIn = new Map<string, number>();
+  const sourceLatency = new Map(built.map((b) => [b.c.id, b.latency]));
+  const keyLatency = (n: PatchNode) => n.key ? latOut.get(ownerOf(n.key.from)) : undefined;
   const feeds = (n: string): string[] => {
     if (n.startsWith("ch:")) { const c = byId.get(n.slice(3))!; return [c.output === undefined ? MASTER : busNode(c.output), ...c.sends.map((x) => busNode(x.bus))]; }
     const b = busById.get(n.slice(4))!;
     return [b.output === undefined ? MASTER : busNode(b.output), ...b.sends.map((x) => busNode(x.bus))];
   };
+  // Plan absolute arrivals before allocating insert units. Keys and audio use the same routing
+  // order, so a late key can delay the main input without a circular global channel maximum.
+  const plannedTypes = [...types];
   for (const n of runOrder) {
-    const out = n.startsWith("ch:") ? maxLatency : (latIn.get(n) ?? maxLatency) + builtBus.get(n.slice(4))!.latency;
+    const ch = n.startsWith("ch:") ? builtCh.get(n.slice(3)) : undefined;
+    const at = ch ? ch.latency : latIn.get(n) ?? 0;
+    const inserts = ch ? ch.c.inserts : busById.get(n.slice(4))!.inserts;
+    const added = ch && frozen[ch.c.id] ? 0 : graph(n, inserts, 0, undefined, undefined, { inputLatency: at, keyLatency, planOnly: true }).latency;
+    const out = at + added;
     latOut.set(n, out);
     for (const t of feeds(n)) latIn.set(t, Math.max(latIn.get(t) ?? 0, out));
   }
+  types.clear();
+  for (const type of plannedTypes) types.add(type);
+  for (const b of built) {
+    if (frozen[b.c.id]) continue;
+    const ins = graph(b.c.id, b.c.inserts, b.at, keyOf, undefined, { inputLatency: sourceLatency.get(b.c.id), keyLatency });
+    b.units.push(...ins.units);
+    b.latency += ins.latency;
+    b.at = ins.out;
+  }
+  const builtBus = new Map(runOrder.filter((n) => n.startsWith("bus:")).map((n) => busById.get(n.slice(4))!).map((bus) => [bus.id, graph(bus.id, bus.inserts, busBuf.get(bus.id)!, keyOf, undefined, { inputLatency: latIn.get(busNode(bus.id)) ?? 0, keyLatency })]));
 
   const units: Unit[] = [...[...busBuf.values(), masterIn].map((b): Unit => ({ kind: "clear", buf: b }))];
   /** A strip (or send) from an owner into `to`, delayed by `wait` samples when that path arrives early. */
@@ -552,6 +577,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     }
   };
 
+  const stripLatencies: Record<string, number> = {};
   const channels: Compiled["channels"] = {};
   const ducks: Compiled["ducks"] = [];
   const buses: Compiled["buses"] = {};
@@ -559,13 +585,13 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     if (n.startsWith("ch:")) {
       const b = builtCh.get(n.slice(3))!, { c } = b;
       units.push(...b.units);
-      // Line every channel up with the slowest one.
-      if (maxLatency > b.latency) units.push({ kind: "delay", key: `${c.id}/latency`, buf: b.at, samples: maxLatency - b.latency });
+      // Routing strips delay each early path at its actual destination; keys read the raw tap.
+      stripLatencies[`${c.id}/strip`] = b.latency;
       const strip = `${c.id}/strip`;
       const target = c.output ? busBuf.get(c.output) : masterIn;
       if (target === undefined) throw new CompileError(`Channel ${c.id} outputs to ${c.output}, which isn't a bus.`);
       const mute = c.mute || (soloed && !c.solo);
-      feed({ kind: "strip", key: strip, in: b.at, out: target, gainDb: c.volDb, pan: c.pan, mute }, targetLat(c.output ? busNode(c.output) : MASTER) - maxLatency);
+      feed({ kind: "strip", key: strip, in: b.at, out: target, gainDb: c.volDb, pan: c.pan, mute }, targetLat(c.output ? busNode(c.output) : MASTER) - b.latency);
       for (const s of c.sends) {
         const bus = busBuf.get(s.bus);
         if (bus === undefined) throw new CompileError(`Channel ${c.id} sends to ${s.bus}, which doesn't exist.`);
@@ -573,13 +599,14 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         // A send switched off (`on: false`) keeps its level in the song
         // and compiles to silence (-96 dB is a gain of 0), so switching it on again restores the level.
         const off = s.on === false;
-        feed({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: off ? -96 : s.levelDb + (s.pre ? 0 : c.volDb), mute }, targetLat(busNode(s.bus)) - maxLatency);
+        feed({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: off ? -96 : s.levelDb + (s.pre ? 0 : c.volDb), mute }, targetLat(busNode(s.bus)) - b.latency);
       }
       fillTaps(n, b.at, { gainDb: c.volDb, pan: c.pan, mute });
       if (c.duckFrom && c.duckFrom.on !== false) ducks.push({ strip, from: c.duckFrom.channel, depthDb: c.duckFrom.depthDb, attackMs: c.duckFrom.attackMs, releaseMs: c.duckFrom.releaseMs });
       channels[c.id] = { ...(b.instrumentKey ? { instrument: b.instrumentKey } : {}), ...(b.audioKey ? { audio: b.audioKey } : {}), strip, latency: b.latency };
     } else {
       const bus = busById.get(n.slice(4))!, ins = builtBus.get(bus.id)!, lat = latOut.get(n)!;
+      stripLatencies[`${bus.id}/strip`] = lat;
       // Inputs that arrived early were delayed on their way in (`feed`), so the bus's input sits at latIn.
       units.push(...ins.units);
       const strip = `${bus.id}/strip`;
@@ -594,7 +621,8 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     }
   }
 
-  const master = graph("master", song.master.inserts, masterIn, keyOf);
+  const masterInputLatency = latIn.get(MASTER) ?? 0;
+  const master = graph("master", song.master.inserts, masterIn, keyOf, undefined, { inputLatency: masterInputLatency, keyLatency });
   units.push(...master.units, { kind: "clear", buf: output }, { kind: "strip", key: "master/strip", in: master.out, out: output, gainDb: song.master.volDb, ...(song.master.pan ? { pan: song.master.pan } : {}), ...(song.master.mute ? { mute: true } : {}) });
   // An insert limiter cannot protect EQ, graph sums or the fader after it. Preserve the musical
   // graph and add an output guard for songs that ask for master limiting (bypass still works).
@@ -608,6 +636,8 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     outputLatency = info("limiter").latencySamples;
   }
 
+  const latency = masterInputLatency + master.latency + outputLatency;
+  stripLatencies["master/strip"] = latency;
   const bay = bayPlan(song, units, params, channels, modules);
   return {
     program: { buffers, units, output, params, ...(protectOutput ? { outputStrip: "master/strip" } : {}), ...(bay ? { bay } : {}),
@@ -615,7 +645,8 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     types: [...types],
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
     // export can start the file at the beat.
-    channels, buses, master: "master/strip", ducks, latency: (latIn.get(MASTER) ?? maxLatency) + master.latency + outputLatency, masterLatency: master.latency + outputLatency,
+    channels, buses, master: "master/strip", ducks, latency, masterLatency: master.latency + outputLatency,
+    ...(latency > 0 ? { stripLatencies } : {}),
     ...(Object.keys(frozen).length ? { frozen } : {}),
   };
 }

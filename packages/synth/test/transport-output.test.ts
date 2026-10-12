@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTransport } from "../src/host/browser/transport.ts";
 import { attachOutputTap, releaseOutputTap } from "../../../apps/web/src/debug/output.ts";
 import { Song } from "../src/index.ts";
-import { loadModuleCode, wamDir } from "../src/node/faust.ts";
+import { loadModuleCode, installedModules, wamDir } from "../src/node/faust.ts";
 
 class Node {
   connections = new Set<Node>();
@@ -40,7 +40,7 @@ describe("browser final output graph", () => {
       terminate = terminate;
       postMessage(msg: { type: string }) {
         if (msg.type === "init") queueMicrotask(() => {
-          this.onmessage?.({ data: { type: "ready", keys: { channels: {}, buses: {}, master: "master/strip" } } });
+          this.onmessage?.({ data: { type: "ready", keys: { channels: {}, buses: {}, master: "master/strip", latency: 37 } } });
           this.onmessage?.({ data: { type: "cpu", cpu: { load: 0.25, loadPeak: 0.6, ringMs: 400, underruns: 0 } } });
         });
       }
@@ -55,6 +55,9 @@ describe("browser final output graph", () => {
     try {
       expect(t.stats().cpu).toEqual({ load: 0.25, loadPeak: 0.6, ringMs: 0, underruns: 0 });
       expect(t.stats().budget).toBe(12);
+      const externalLatency = installedModules().get("limiter")!.latencySamples;
+      expect(t.audibleFrame()).toBe(-37 - externalLatency);
+      expect(t.position()).toBeCloseTo((-37 - externalLatency) / 48000 * 2);
       expect(Object.keys(t.stats().cpu).sort()).toEqual(["load", "loadPeak", "ringMs", "underruns"]);
       const output = t.output as unknown as Node;
       const player = t.node as unknown as Node;

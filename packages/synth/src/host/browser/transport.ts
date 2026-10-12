@@ -53,6 +53,8 @@ export type TransportOptions = {
 };
 
 export type Keys = { channels: Record<string, { instrument?: string; audio?: string; strip: string; latency: number }>; buses: Record<string, { strip: string }>; master: string;
+  /** Total latency within the compiled song graph, in samples. */
+  latency?: number;
   /** Meter columns of the strips by strip key (left peak; the right peak is the next column), see `stripMeter`. */
   meters?: { strips: Record<string, number> };
   /** Sample asset ids the song needs and the engine does not have (not delivered, not decoded, or empty), sorted; updated with every `keys` message (after a song edit and after samples arrive). */
@@ -262,7 +264,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   };
   let lastBeat = { hb: 0, at: performance.now() };
   /** The beat the listener hears now, in playback time (see `position` below). */
-  const position = () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0) - outputDelay);
+  const position = () => beatAt(current.tempo, (audibleFrame(v) - (keys?.latency ?? 0)) / sr - (ctx.outputLatency || ctx.baseLatency || 0) - outputDelay);
   const heardRingFrame = () => load(v, RING.READ) - Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr);
   return {
     node,
@@ -524,7 +526,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * The song frame the listener hears now, in PLAYBACK time at the song's sample rate (the same clock as `position()`, in frames):
      * correct to within one audio quantum (128 frames) plus the output latency, which it subtracts when the browser reports it.
      */
-    audibleFrame: () => audibleFrame(v) - Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr),
+    audibleFrame: () => audibleFrame(v) - (keys?.latency ?? 0) - Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr),
     /** The playback beat the Worker has rendered up to. A note recorded at or after this beat is also sounded by the Worker (see the contract in LABS 41). */
     renderedBeat: () => beatAt(current.tempo, (load(v, RING.SONG_FRAME) + Math.max(0, load(v, RING.WRITTEN) - load(v, RING.EPOCH_START))) / sr),
     /**

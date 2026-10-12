@@ -1263,3 +1263,33 @@ A freeze captures the channel after its instrument graph and inserts, before its
 The engine adapter compiles a fresh freeze as an audio player and no instrument or insert units. Windows, seeks and loop wraps read absolute song-time positions from that recording; mix edits reconcile the same voice. A note, patch or automation-placement edit changes the hash and selects live processing, with a page notice and Refreeze. Frozen media participates in the project manifest and relinking.
 
 Serial engine measurement on the Ryzen 7 5800XT, Node 22.23.3: four held Psy FX voices in Drone mode, 48 kHz / 128 frames, 2 s warm-up, five alternating 20 s runs. Median complete engine load: **15.5353% PC live, 0.2118% PC frozen**, **98.6364% reduction**. Median paired saving: **15.3233 PC percentage points**. Pro EQ bracket calibration was 2.183% PC; using the existing 4.335% phone reference gives estimated equivalents 30.8500% live, 0.4207% frozen and 30.4291 points saved. These are whole-engine estimates in phone units, not a measurement on a phone. No descriptors were changed. Reproduce with `node --import tsx packages/synth/scripts/bench-freeze.ts 20 5`; raw runs and the worker handover are in `docs/workers/reports/inv011-freeze.md` and `docs/workers/reports/inv011-freeze-cpu.json`.
+
+## 96. INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)
+
+The inventory's missing-return-compensation inference was stale: DK2 C already compensated owner outputs/sends at destination merges. The pre-fix impulse measurements confirmed dry, return, group, nested group and format-2 return-to-return paths at the master. Two actual gaps remained: external keys were absent from patch arrival planning (a latent channel/bus key was 37 samples late), and export skipped the same pre-master latency for every stem even though strips sit before downstream compensation/bus inserts.
+
+Measured with a native audio impulse at sample **16**, fake inserts reporting `ModuleInfo.latencySamples = 37`, and pure core delay/copy processors replacing those fixture effect units. Samples are engine frames at 48 kHz, not measured CPU or audio-level goldens. Each route is also rendered separately so a missing wet contribution cannot pass as an aligned dry impulse. `packages/synth/scripts/check-latency.ts` prints the master, strip and key measurements; `packages/synth/test/latency.test.ts` checks exact alignment and 17/128-frame chunk identity.
+
+| Fixture | Master before | Master after | Total latency before / after | Key error before → after | Earliest stem error before → after |
+|---|---:|---:|---:|---:|---:|
+| Channel insert | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+| Return, pre-fader send | 53 | 53 | 37 / 37 | 0 → 0 | −37 → 0 |
+| Return, post-fader send | 53 | 53 | 37 / 37 | 0 → 0 | −37 → 0 |
+| Group | 53 | 53 | 37 / 37 | 0 → 0 | −37 → 0 |
+| Master insert | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+| Groups of groups | 90 | 90 | 74 / 74 | 0 → 0 | −74 → 0 |
+| Return-to-return send | 90 | 90 | 74 / 74 | 0 → 0 | −74 → 0 |
+| Latent channel key | 53 | 53 | 37 / 37 | 37 → 0 | 0 → 0 |
+| Key after latent insert | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+| Latent bus key | 53 | 53 | 37 / 37 | 37 → 0 | −37 → 0 |
+| Master key | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+
+Stem error is the strip impulse minus the export's skip minus source sample 16; a negative value means export starts too late and can cut an early impulse entirely. The nested-return fixture's first return was also 37 samples early under the old shared skip. Afterward every strip uses its own reported `stripLatencies` value, including freeze capture's pre-strip input; the final master includes both master inserts and the output limiter. A separate WAV integration test runs the committed limiter on channel, two returns and master, and verifies all exports and both channel captures start at source sample 512.
+
+Owner arrivals are now planned in the existing acyclic routing order, without padding channel audio before a keyed insert reads it. Patch planning compares absolute input and external-key arrival; it delays whichever input is early. Each delayed external key is copied into its own buffer, so one reader cannot shift another reader's key. Audio strips/sends still compensate at their destination, including groups of groups and return sends. Bypassed inserts add zero latency; return send loops (even off sends) remain refused. Intentional edge delays and feedback rings retain §67's musical-delay semantics and are not treated as processing latency; future-dependent routing keys remain refused by the existing dependency cycle check. Latency compensation assumes the descriptor matches the processor's real latency.
+
+The transport Worker now reports the complete graph latency with its keys. The browser audible song clock subtracts that figure as well as the external output limiter/device latency; ring-indexed output meters and spectrum still follow their rendered audio frames. Host changes are restricted to carrying/using the latency figure. Render identity is bumped to `2026-10-12.bus-latency` for changed processing/export timing.
+
+Zero-latency compatibility: **23/23** available real song files compile to completely identical pre/post programs with zero-latency descriptors; **1/1** actual zero-latency song also matches with installed descriptors. This is the same whole-program check as §67, on the current available library rather than its historical 36 files. No user songs are copied into git. Reproduce with `packages/synth/scripts/check-latency-identity.ts <read-only songs dir> <pre-change compiler path>`; put the reference compiler beside `compile.ts` so relative imports resolve, then remove it. Eleven committed fixture fingerprints additionally check the complete zero-latency output against the pre-change compiler; intentional DSP delays/levels are not pinned.
+
+Validation: typecheck, four runtime bundles and web build pass. The requested Synth run has **1,258 passes**, with only five `ffprobe EPERM` sandbox failures (three in `core.test.ts`, two in `render.test.ts`). Final focused run: **69/69** tests across six files, including runtime freshness and the additional transport graph-edit case; the new latency file has 19 tests. Full worker report: `docs/workers/reports/inv015-latency.md`. No persistent process or server was started.
