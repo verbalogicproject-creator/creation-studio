@@ -231,6 +231,28 @@ describe("opening the Synth tab", () => {
 
 // ---------- sending ----------
 
+describe("opening another song (the session's openSong)", () => {
+  it("loads it, remembers it, and refuses while edits are unsaved", async () => {
+    const s = setup();
+    const other = { ...template(), id: "song-other", title: "Other" };
+    s.server.songs.set(other.id, other);
+    await s.sync.start();
+    s.server.hold = new Promise(() => {}); // the next send never finishes
+    expect(s.store.getState().edit("Tempo", [{ op: "set", field: "tempo", value: [{ beat: 0, bpm: 151 }] }])).toBe(true);
+    await expect(s.sync.open("song-other")).rejects.toThrow(/not saved yet/);
+    expect(s.store.getState().song.id).toBe("song-fake");
+
+    const t = setup();
+    t.server.songs.set(other.id, other);
+    await t.sync.start();
+    await t.sync.open("song-other");
+    expect(t.store.getState().song.id).toBe("song-other");
+    expect(t.sync.songId()).toBe("song-other");
+    expect(t.storage.data[LAST_SONG_KEY]).toBe("song-other");
+    expect(t.store.getState().undoStack).toEqual([]);
+  });
+});
+
 describe("sending edits", () => {
   it("sends the envelopes in order, one at a time, as source ui", async () => {
     const s = setup();

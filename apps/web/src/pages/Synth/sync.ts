@@ -62,6 +62,11 @@ export type Sync = {
   /** If nothing is unsaved, look at the server; if the song moved on, load it. */
   refresh(): Promise<void>;
   songId(): string | undefined;
+  /**
+   * Open another song from the server (the Project window, a restored version saved as a new song, an imported `.csp`).
+   * Refused in words while edits are unsaved: the page never drops them. Undo history starts again.
+   */
+  open(songId: string): Promise<void>;
   stop(): void;
 };
 
@@ -277,6 +282,17 @@ export function createSync(opts: SyncOptions): Sync {
     flush: () => running ?? Promise.resolve(),
     refresh,
     songId: () => id,
+    async open(songId) {
+      if (starting !== undefined) await starting;
+      const s = state();
+      if (s.pending.length > 0 || running !== undefined || s.saveFailed) throw new Error("This song has edits that are not saved yet. Wait for \"saved\", then open the other song.");
+      const song = await api.get(songId);
+      id = song.id;
+      storage.set(LAST_SONG_KEY, song.id);
+      watch();
+      state().loadSong(song, { sync: "server" });
+      loaded = true;
+    },
     stop() {
       unsubscribe?.();
       unsubscribe = undefined;
@@ -295,6 +311,15 @@ export function startSync(): Promise<void> {
   shared ??= createSync({ store: synthStore, api: createSongApi() });
   return shared.start();
 }
+
+/** Open another song (see `Sync.open`). */
+export function openSongSync(songId: string): Promise<void> {
+  shared ??= createSync({ store: synthStore, api: createSongApi() });
+  return shared.open(songId);
+}
+
+/** The open song's id on the server, or undefined while it lives only in this page. */
+export const currentSongId = (): string | undefined => shared?.songId();
 
 /** Look for changes made elsewhere (an agent, another tab). Does nothing while edits are unsaved. */
 export function refreshSync(): Promise<void> {

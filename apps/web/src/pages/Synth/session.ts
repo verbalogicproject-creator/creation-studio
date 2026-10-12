@@ -1,0 +1,102 @@
+// The song session (P2.1, DK2 lane C; `docs/reviews/how-it-works-2026-10-11.md` §7.9): the ONE narrow interface the
+// desk, the Project window and other pages use to reach the open song, its engine and its transport. Windows are views:
+// they never start or dispose the engine, never call `audio.ts` or `sync.ts` directly, and never hold song data.
+//
+// Lifetime: `open()` once per page load (safe to call again). The engine lives until `close()` (the page is hidden for
+// good, or the user chooses "Stop audio"), so leaving the Synth page no longer stops playback. Starting audio needs a
+// tap (Chrome), so `startAudio()` must be called from a click handler.
+//
+// Lane C owns this file. Lanes A and B call it; if you need something it does not offer, say so in your report.
+import { useSyncExternalStore } from "react";
+import { disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
+import { saveBadge, synthStore, type SaveBadge } from "./store.ts";
+import { currentSongId, openSongSync, refreshSync, startSync } from "./sync.ts";
+
+/** What views may read about the session. Primitives only: select one field at a time (zustand rule, React error 185). */
+export type SessionView = {
+  audio: AudioStatus;
+  playing: boolean;
+  sampleRate: number | undefined;
+  /** Underruns not yet acknowledged by the user. */
+  lost: number;
+  songId: string | undefined;
+  title: string;
+  revision: number;
+  bpm: number;
+  save: SaveBadge["kind"];
+  saveText: string;
+  /** A plain notice about the song (reloaded elsewhere, offline copy), or undefined. */
+  notice: string | undefined;
+};
+
+export interface Session {
+  /** Open the last song (or make the first one) and keep it in step with the server. Idempotent. */
+  open(): Promise<void>;
+  /** Open another song by id. Rejects in words while edits are unsaved. */
+  openSong(id: string): Promise<void>;
+  /** Look for changes made elsewhere (an agent, another tab). */
+  refresh(): Promise<void>;
+  /** Start the engine. Call from a tap; resolves false with the reason in `useAudio().issue`. */
+  startAudio(): Promise<boolean>;
+  play(): void;
+  pause(): void;
+  /** Pause and return to the start (or the loop start). */
+  stop(): void;
+  /** Silence now; never refused. */
+  panic(): void;
+  /** Play or pause; the first call starts the engine (so it too must come from a tap). */
+  togglePlay(): Promise<void>;
+  seek(beat: number): void;
+  /** The beat the listener hears now; read it in a requestAnimationFrame loop, never store it in state. */
+  position(): number;
+  /** Output latency and buffer state for the status bar, read on demand. */
+  stats(): { latencyMs: number | undefined; aheadMs: number | undefined; underruns: number; state: string };
+  ackLost(): void;
+  undo(): boolean;
+  redo(): boolean;
+  /** Tear the engine down (the page is closing, or the user's "Stop audio"). The next Play starts from a tap again. */
+  close(): void;
+}
+
+export const session: Session = {
+  open: () => startSync(),
+  openSong: (id) => openSongSync(id),
+  refresh: () => refreshSync(),
+  startAudio: () => startAudio(),
+  play,
+  pause,
+  stop,
+  panic,
+  togglePlay,
+  seek,
+  position: positionBeat,
+  stats() {
+    const s = snapshot();
+    return { latencyMs: s.latencyMs, aheadMs: s.aheadMs, underruns: s.underruns, state: s.state };
+  },
+  ackLost,
+  undo: () => synthStore.getState().undo(),
+  redo: () => synthStore.getState().redo(),
+  close: () => disposeAudio(),
+};
+
+function read(): SessionView {
+  const a = useAudio.getState(), s = synthStore.getState();
+  const badge = saveBadge(s);
+  return {
+    audio: a.status, playing: a.playing, sampleRate: a.sampleRate, lost: Math.max(0, a.underruns - a.acked),
+    songId: s.sync === "server" ? currentSongId() : undefined,
+    title: s.song.title, revision: s.song.revision, bpm: s.song.tempo[0]?.bpm ?? 120,
+    save: badge.kind, saveText: badge.text, notice: s.notice,
+  };
+}
+
+const subscribe = (fn: () => void) => {
+  const a = useAudio.subscribe(fn), b = synthStore.subscribe(fn);
+  return () => { a(); b(); };
+};
+
+/** One field of the session for a React view: `useSession("playing")`. */
+export function useSession<K extends keyof SessionView>(key: K): SessionView[K] {
+  return useSyncExternalStore(subscribe, () => read()[key]);
+}

@@ -78,6 +78,12 @@ export const COMMANDS: readonly DeskCommand[] = [
   { id: "transport.panic", label: "Stop all sound", menu: "Transport" },
   { id: "view.cables", label: "Cycle cable view", menu: "View", keys: "C" },
   { id: "view.tile", label: "Tile windows", menu: "View" },
+  { id: "view.palette", label: "Command palette", menu: "View", keys: "Ctrl+Shift+P" },
+  { id: "view.snap", label: "Snap windows", menu: "View" },
+  { id: "view.layout.arrange", label: "Arrange layout", menu: "View" },
+  { id: "view.layout.mix", label: "Mix layout", menu: "View" },
+  { id: "view.layout.sound", label: "Sound design layout", menu: "View" },
+  { id: "view.layout.save", label: "Save current layout…", menu: "View" },
 ];
 
 // ---------- opening plugins, and drag payloads ----------
