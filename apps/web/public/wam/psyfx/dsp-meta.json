@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 206932,
+    "size": 206732,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -110,7 +110,7 @@
                     "varname": "fHslider77",
                     "shortname": "amp_bend",
                     "address": "/Psy_FX/amp_bend",
-                    "index": 206892,
+                    "index": 206692,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -122,7 +122,7 @@
                     "varname": "fHslider76",
                     "shortname": "amp_end",
                     "address": "/Psy_FX/amp_end",
-                    "index": 206888,
+                    "index": 206688,
                     "init": 1,
                     "min": 0,
                     "max": 1,
@@ -134,7 +134,7 @@
                     "varname": "fHslider75",
                     "shortname": "amp_start",
                     "address": "/Psy_FX/amp_start",
-                    "index": 206884,
+                    "index": 206684,
                     "init": 0.35,
                     "min": 0,
                     "max": 1,
@@ -166,7 +166,7 @@
                     "varname": "fHslider58",
                     "shortname": "chorus",
                     "address": "/Psy_FX/chorus",
-                    "index": 87404,
+                    "index": 87268,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -178,7 +178,7 @@
                     "varname": "fHslider61",
                     "shortname": "comb_hz",
                     "address": "/Psy_FX/comb_hz",
-                    "index": 87528,
+                    "index": 87392,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -306,7 +306,7 @@
                     "varname": "fHslider57",
                     "shortname": "flanger",
                     "address": "/Psy_FX/flanger",
-                    "index": 38208,
+                    "index": 38072,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -371,7 +371,7 @@
                     "varname": "fHslider56",
                     "shortname": "fx_rate",
                     "address": "/Psy_FX/fx_rate",
-                    "index": 33900,
+                    "index": 33828,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -388,7 +388,7 @@
                     "varname": "fHslider55",
                     "shortname": "fx_sync",
                     "address": "/Psy_FX/fx_sync",
-                    "index": 33896,
+                    "index": 33824,
                     "init": 0,
                     "min": 0,
                     "max": 10,
@@ -459,7 +459,7 @@
                     "varname": "fHslider78",
                     "shortname": "level",
                     "address": "/Psy_FX/level",
-                    "index": 206920,
+                    "index": 206720,
                     "meta": [
                         {
                             "unit": "dB"
@@ -731,7 +731,7 @@
                     "varname": "fHslider66",
                     "shortname": "pan_bend",
                     "address": "/Psy_FX/pan_bend",
-                    "index": 206732,
+                    "index": 206532,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -743,7 +743,7 @@
                     "varname": "fHslider65",
                     "shortname": "pan_end",
                     "address": "/Psy_FX/pan_end",
-                    "index": 206728,
+                    "index": 206528,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -755,7 +755,7 @@
                     "varname": "fHslider64",
                     "shortname": "pan_start",
                     "address": "/Psy_FX/pan_start",
-                    "index": 206724,
+                    "index": 206524,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -767,7 +767,7 @@
                     "varname": "fHslider54",
                     "shortname": "phaser",
                     "address": "/Psy_FX/phaser",
-                    "index": 33884,
+                    "index": 33812,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -837,7 +837,7 @@
                     "varname": "fHslider74",
                     "shortname": "release",
                     "address": "/Psy_FX/release",
-                    "index": 206856,
+                    "index": 206656,
                     "meta": [
                         {
                             "unit": "s"
@@ -927,7 +927,7 @@
                     "varname": "fHslider71",
                     "shortname": "seq_rate",
                     "address": "/Psy_FX/seq_rate",
-                    "index": 206820,
+                    "index": 206620,
                     "init": 0,
                     "min": 0,
                     "max": 4,
@@ -939,7 +939,7 @@
                     "varname": "fHslider70",
                     "shortname": "seq_steps",
                     "address": "/Psy_FX/seq_steps",
-                    "index": 206816,
+                    "index": 206616,
                     "init": 16,
                     "min": 16,
                     "max": 64,
@@ -951,7 +951,7 @@
                     "varname": "fHslider72",
                     "shortname": "seq_swing",
                     "address": "/Psy_FX/seq_swing",
-                    "index": 206824,
+                    "index": 206624,
                     "init": 0,
                     "min": 0,
                     "max": 0.75,
@@ -997,7 +997,7 @@
                     "varname": "fHslider73",
                     "shortname": "seq_value_gate",
                     "address": "/Psy_FX/seq_value_gate",
-                    "index": 206828,
+                    "index": 206628,
                     "meta": [
                         {
                             "hidden": "1"
@@ -1034,7 +1034,7 @@
                     "varname": "fHslider60",
                     "shortname": "shift_hz",
                     "address": "/Psy_FX/shift_hz",
-                    "index": 87436,
+                    "index": 87300,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -1051,7 +1051,7 @@
                     "varname": "fHslider59",
                     "shortname": "shifter",
                     "address": "/Psy_FX/shifter",
-                    "index": 87424,
+                    "index": 87288,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -1063,7 +1063,7 @@
                     "varname": "fHslider68",
                     "shortname": "sub",
                     "address": "/Psy_FX/sub",
-                    "index": 206780,
+                    "index": 206580,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -1075,7 +1075,7 @@
                     "varname": "fHslider69",
                     "shortname": "sub_decay",
                     "address": "/Psy_FX/sub_decay",
-                    "index": 206792,
+                    "index": 206592,
                     "meta": [
                         {
                             "unit": "s"
@@ -1092,7 +1092,7 @@
                     "varname": "fHslider67",
                     "shortname": "sub_drop",
                     "address": "/Psy_FX/sub_drop",
-                    "index": 206760,
+                    "index": 206560,
                     "meta": [
                         {
                             "unit": "st"
@@ -1109,7 +1109,7 @@
                     "varname": "fHslider62",
                     "shortname": "tail_mode",
                     "address": "/Psy_FX/tail_mode",
-                    "index": 120308,
+                    "index": 120172,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -1181,7 +1181,7 @@
                     "varname": "fHslider63",
                     "shortname": "width",
                     "address": "/Psy_FX/width",
-                    "index": 206712,
+                    "index": 206512,
                     "init": 1,
                     "min": 0,
                     "max": 2,

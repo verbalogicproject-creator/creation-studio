@@ -37,3 +37,26 @@ pfx_tone(shape, p, hz) = mfx_sine(p) * max(0, 1 - shape) + mfx_triangle(p) * (1 
 pfx_seqGate(x) = 1 + (loop ~ _) with {
   loop(y) = y + min(1 / (0.004 * ma.SR), max(0 - 1 / (0.004 * ma.SR), x - 1 - y));
 };
+
+// Psy FX always requests eight stages. In the general FX0 kernel, stages 9–12
+// still calculate their allpasses and audio-rate coefficients with a zero
+// weight. Omit those identity stages, retaining the first eight equations,
+// arithmetic order, phase, feedback and state. Keep FX0's variable-stage API.
+pfx_phaser8Chain(center, range, rate, sync, bpm, shape, phaseOffset, x) = out with {
+  phase = mfx_phase(mfx_lfoRate(rate, sync, bpm)) + phaseOffset;
+  sweep = mfx_lfo(shape, phase);
+  base = min(0.45 * ma.SR, max(20, center + range * sweep));
+  on = mfx_glide(0.010, 1);
+  s1 = mfx_stage(mfx_apCoeff(base * 0.55), on, x);
+  s2 = mfx_stage(mfx_apCoeff(base * 0.63), on, s1);
+  s3 = mfx_stage(mfx_apCoeff(base * 0.72), on, s2);
+  s4 = mfx_stage(mfx_apCoeff(base * 0.82), on, s3);
+  s5 = mfx_stage(mfx_apCoeff(base * 0.93), on, s4);
+  s6 = mfx_stage(mfx_apCoeff(base * 1.05), on, s5);
+  s7 = mfx_stage(mfx_apCoeff(base * 1.19), on, s6);
+  out = mfx_stage(mfx_apCoeff(base * 1.35), on, s7);
+};
+pfx_phaser8Feedback(feedback, center, range, rate, sync, bpm, shape, phaseOffset) =
+  pfx_phaser8Chain(center, range, rate, sync, bpm, shape, phaseOffset) : + ~ (mfx_clip : *(min(0.95, max(-0.95, feedback))));
+pfx_phaser8(feedback, center, range, rate, sync, bpm, shape, phaseOffset, x) =
+  x : pfx_phaser8Feedback(feedback, center, range, rate, sync, bpm, shape, phaseOffset);

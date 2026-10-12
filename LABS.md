@@ -1155,3 +1155,35 @@ Static wave previews follow the engine's bend, sync, PWM and mirror phases; Quan
 ## 87. Keys gate: transport acceptance does not prove the worklet (2026-10-12, worker branch)
 
 The gate uses fresh note journey IDs and exact input pitches, rather than accepting the SAG command journey or an earlier note. A successful `transport` stage can coexist with an unarmed or stalled worklet; all stages through `worklet` must report, and worklet must be verified true. The director's master output remains informational: even a silent sample instrument can pass the path contract. Silence is recorded as the JSON-safe string `-Infinity`, unavailable levels as null. Stopped light mode and playing shared monitoring are checked separately against director live state. The declared module inventory supplies instruments; drawn SAG rows supply strip pitches, avoiding a second hand-maintained octave map. Browser/audio behavior is unverified here; only pure fixtures and typechecks were run.
+
+
+## 90. FX optimisation: remove Psy FX's four zero-weight phaser stages (2026-10-12, worker branch)
+
+Psy FX requests eight stages in each of its three phasers (the filter-bank mode and the two stereo FX sides), but FX0's variable-stage kernel computes twelve. Stages 9–12 have identically zero weights for this caller. `psyfx.lib` now provides a fixed-eight-stage kernel with the original first-eight arithmetic, coefficient warps, phase and feedback. FX0's library, all live wet/filter states, parameter IDs and factory Sounds remain unchanged. Source: `packages/synth-dsp/dsp/psyfx.lib:45`; callers: `packages/synth-dsp/dsp/psyfx.dsp:162` and `:165`.
+
+**Same-session CPU:** Node 22, Ryzen 7 5800XT, 48 kHz, 128-frame EngineCore blocks; four held Texture notes minus asleep / 4, five alternating 20 s runs after 2 s warm-up, with before/after order reversed on alternate pairs. `measure.ts` measured Pro EQ at **2.280% PC per instance**, runs 2.375/2.282/2.280/2.275/2.275. All-FX/off Psy FX: **4.464198% → 3.806872% PC/voice**. Sequencer on (three matrix lanes, swing 0.3, gates/probabilities at 1): **4.427587% → 3.799231% PC/voice**. `PC × 4.335 / 2.280` gives **8.418% → 7.224% phone/voice**, **33.673% → 28.894% for four voices**, a **14.19% reduction**. Descriptor CPU and runs are converted to phone units; Pro EQ and every other module's descriptors were preserved. These are PC-relative phone estimates, not a fresh phone measurement. The old FX1 aspiration of about 8% for four voices is still exceeded.
+
+**Diagnostic stages:** PC percentages below are per voice. They overlap and must not be summed: sources include their curve/LFO prerequisites, filter is incremental over sounding sources, FX increments are measured against the sounding dry chain. Shares divide these probes by the paired all-FX/off medians 4.464198% / 3.806872%. Small unchanged-stage differences are timing noise, not savings. Component Pro EQ reference: 2.147% PC. Original/after FX1 stage-run references: 2.154% / 2.145% PC. The reliable reduction is the full before/after paired comparison above.
+
+| Stage/probe | Before PC % / voice | After PC % / voice | Before share | After share |
+|---|---:|---:|---:|---:|
+| Sources (with prerequisites) | 0.607835 | 0.626815 | 13.62% | 16.47% |
+| Five per-note curves | 0.150103 | 0.153746 | 3.36% | 4.04% |
+| Filter + pre-drive increment | 1.255451 | 1.074707 | 28.12% | 28.23% |
+| Two LFOs | 0.154619 | 0.157417 | 3.46% | 4.14% |
+| Sequencer DSP gate/values | 0.022287 | 0.021337 | 0.50% | 0.56% |
+| Sub + decay/burst prerequisites | 0.232306 | 0.236818 | 5.20% | 6.22% |
+| Stereo phaser | 1.360660 | 1.020617 | 30.48% | 26.81% |
+| Stereo flanger | 0.066950 | 0.145081 | 1.50% | 3.81% |
+| Stereo chorus | 0.211080 | 0.312699 | 4.73% | 8.21% |
+| Stereo shifter | 0.065939 | 0.172468 | 1.48% | 4.53% |
+| Comb/vox tail: comb | 0.119602 | 0.026650 | 2.68% | 0.70% |
+| Comb/vox tail: vox alternative | 0.058390 | 0.076146 | 1.31% | 2.00% |
+| Sources/filter/output, whole dry chain | 2.393552 | 1.930070 | 53.62% | 50.70% |
+
+
+The isolated sequencer gate/values probe is about 0.02% PC/voice; the full optimised on-minus-off paired delta (−0.014596% PC/voice) is below timing resolution and is not a sequencing speedup. The host already computes lane values at step boundaries. `count-imports.ts psyfx` remains **3 pow + 3 tan per 128-frame block; 0 post-init exp; no other tracked JS math calls**. Glide poles use exp only at init; pitch/sweep exponentials stay in WASM.
+
+**Sound:** all 40 FX4 Sounds (complete inserts/modulation, existing solo FX4 phrases), all seven FX1 auditions, both FX2 auditions and the existing `goldens/psyfxseq.json` fixture are **sample-identical** before/after (difference −∞ dB, zero peak delta, matching SHA-256). No goldens were updated. Both extreme-feedback engine 60-second tails and the raw-WASM 60-second tail regressions are finite, normal or exactly zero, with exact final silence. The raw test prevents EngineCore voice retirement from masking bad state. The specialised kernel is also checked against FX0 through live coefficient/feedback edits.
+
+Repeatable scripts: `packages/synth-dsp/scripts/profile-psyfx-opt.ts:32` (paired CPU and optional component probes), `packages/synth-dsp/scripts/verify-psyfx-opt.ts:20` (complete song renders), `packages/synth-dsp/test/psyfx-opt.test.ts:55` (raw tail). The baseline is `a0dba9be74dbd1a09206ef47b2c90911377bc6dd`; full timings, hashes and WAVs are ignored under `auditions/fxopt/`. The DSP build, typecheck and sellable audit pass. Full validation details and the per-Sound difference table are in `packages/synth-dsp/psyfx-opt-report.md`.

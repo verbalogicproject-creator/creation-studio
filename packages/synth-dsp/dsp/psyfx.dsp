@@ -159,10 +159,10 @@ filterMix(x, hp, bp, lp, ladder, comb, vox, phase) =
 };
 filterBlock = (_ <: _, mfl_svf(mfx_warp(cutHz), res), mfl_ladder(0, 1, mfx_warp(cutHz), res, 0),
   mfx_comb(0.65, feedback, 0, cutHz, 69), vxl_channel(600, 1040, vox_mouth, vox_bite, 1, 1),
-  mfx_phaser(8, 0.2, cutHz, 600, 0.15, 0, 120, 0, 0)) : filterMix;
+  pfx_phaser8(0.2, cutHz, 600, 0.15, 0, 120, 0, 0)) : filterMix;
 depth = min(1, max(0, fxSweep + pfx_glide(mod(3))));
 // Stateful branches run even when dry: exact zero-amount bypass, no lost tails.
-phaserBlock(side, x) = mfx_mix(x, mfx_phaser(8, feedback, 900, 650, fx_rate, fx_sync, bpm, 0, side * 0.5, x), phaser * depth, 1);
+phaserBlock(side, x) = mfx_mix(x, pfx_phaser8(feedback, 900, 650, fx_rate, fx_sync, bpm, 0, side * 0.5, x), phaser * depth, 1);
 flangerBlock(side, x) = mfx_mix(x, mfx_flanger(3, 2.5, feedback, 1, fx_rate, fx_sync, bpm, 0, side * 0.5, x), flanger * depth, 1);
 chorusBlock(side, x) = mfx_mix(x, mfx_chorus(4, 18, 5, 1, 1, fx_rate, fx_sync, bpm, 1, side, x), chorus * depth, 1);
 shifterBlock(side, x) = mfx_mix(x, mfx_shifter(shift_hz, feedback, side * 0.25, x), shifter * depth, 1);

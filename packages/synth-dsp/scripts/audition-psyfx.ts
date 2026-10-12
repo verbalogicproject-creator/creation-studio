@@ -72,7 +72,7 @@ export const AUDITIONS: { file: string; seconds: number; params: Record<string, 
 
 // Same warmed, held-minus-idle method as measure.ts, with an explicit sounding
 // texture and every effect on. A one-shot's gate can stay up after its sound ends.
-function measureProgram(code: ModuleCode, params: Record<string, number>, dryCode?: ModuleCode): Cpu {
+export function measureProgram(code: ModuleCode, params: Record<string, number>, dryCode?: ModuleCode): Cpu {
   const program = psyfxProgram(params, 4, code);
   const notes: EngineEvent[] = [48, 55, 60, 67].map((pitch) => ({ frame: 0, key: "i", midi: [0x90, pitch, 110] }));
   const held = runner(program, notes);
@@ -107,7 +107,9 @@ async function cpuReport(stages: boolean) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cs-fx1-cpu-"));
     const expressions: Record<string, string> = {
       dry: "x",
-      phaser: "mfx_phaser(8, feedback, 900, 650, fx_rate, fx_sync, bpm, 0, side * 0.5, x)",
+      phaser: raw.includes("pfx_phaser8(")
+        ? "pfx_phaser8(feedback, 900, 650, fx_rate, fx_sync, bpm, 0, side * 0.5, x)"
+        : "mfx_phaser(8, feedback, 900, 650, fx_rate, fx_sync, bpm, 0, side * 0.5, x)",
       flanger: "mfx_flanger(3, 2.5, feedback, 1, fx_rate, fx_sync, bpm, 0, side * 0.5, x)",
       chorus: "mfx_chorus(4, 18, 5, 1, 1, fx_rate, fx_sync, bpm, 1, side, x)",
       shifter: "mfx_shifter(shift_hz, feedback, side * 0.25, x)",
