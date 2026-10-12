@@ -17,11 +17,11 @@
 | **AL (listening)** | AL0 and AL1 done (`studio listen`, `listen diff`, MCP `listen_take`/`listen_diff`/`listen_region`). AL2+ next |
 | **WT (Wavetable)** | **WT0, WT1, WT2 done:** the `wavetable` instrument (LABS §72), 41 generated tables, 46 AKWF tables (CC0), import (`clm` chunk) and resample routes, the Wavetables section in Samples. **WT3 face designed** (`docs/design/instruments/claude/wavetable.html`, waiting for the user's look). Next: WT3 build, WT4 Sounds |
 | **FX (Psy FX)** | **FX0 and FX1 done:** four effects with 22 presets; the `psyfx` instrument (LABS §73; 8.4 % of a phone core per voice, an optimisation item). **FX3 face designed** (`psyfx.html`, waiting for the user's look). Next: FX2 sequencer, FX3 build, FX4 Sounds |
-| **RV (Space 3D reverb)** | RV0 done (LABS §74: six reverbs measured; the spikes kept in `packages/synth-dsp/spikes/rv0/`, unshipped). **RV1, the `space3d` core, running** (Sol `xhigh`, `../cs-rv1`) against RV0's bar |
+| **RV (Space 3D reverb)** | RV0 done (LABS §74). **RV1 done: `space3d`** (LABS §75), our own FDN, meets every line of RV0's bar (decays within 20 %, ringing and mud far below Room, 2.6 % of a phone core, correlation under 0.2); five presets; renders in `~/Downloads/rv1-space3d-auditions/`. Next: RV2 early reflections and 3D, RV3 binaural, RV4 the face |
 
 ## Next, in order
 
-1. Merge RV1 (ear check: its renders against Room and Zita).
+1. The user's ear on RV1 (`~/Downloads/rv1-space3d-auditions/`: Space 3D against Room, Zita and Space, plus freeze and duck).
 2. After the user's look at the two mockups: WT3 and FX3 face lanes; FX2 sequencer; WT4 and FX4 Sounds (soloed, measured auditions).
 3. RV2 (early reflections, 3D), RV3 (binaural), RV4 (the face).
 4. The yardstick: one full song made, exported and opened in FL Studio; the §1 ear gate.
@@ -30,7 +30,7 @@
 
 - **Look:** the Wavetable and Psy FX face mockups (`docs/design/instruments/claude/{wavetable,psyfx}.html`); the Pro EQ and Pro Filter faces; History's Surface; the cable layer and wiring mode in use.
 - **Ear:** `~/Downloads/{fx0-preset-auditions,wt1-wavetable-auditions,rv0-reverb-auditions}/`.
-- **Hardware:** a MIDI keyboard (Project, MIDI, Connect: velocity, sustain, bend, mod wheel); live monitoring on real hardware.
+- **Hardware:** the Launchkey Mini MK3 (MIDI and keys window, Connect MIDI, allow Chrome's prompt; velocity, bend, mod strip, knobs by MIDI learn); live monitoring on real hardware.
 - **Push:** the local commits after `d6780f2`.
 - **Machine:** a zram or swap setup in `../setup-sudo.sh` (needs your sudo).
 - **Wavetables:** which free packs to download for import (FM Legacy, BVKER, KRC, Chiqui, Kimura Taro).
