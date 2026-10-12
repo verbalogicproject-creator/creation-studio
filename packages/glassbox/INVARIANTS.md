@@ -23,3 +23,8 @@ Tests run with `npx vitest run packages/glassbox packages/synth/test/surface-gra
 | Static acceptance agrees with actual Copilot validation (mock chat only) | `../synth/test/surface-graph.test.ts` / accepts mirrors validateProposal via real propose fixtures (five tests) |
 | No web imports; findings schema handles LABS/Copilot and requires evidence/admission | `../synth/test/surface-graph.test.ts` / does not import web code…; the findings schema accepts LABS and named Copilot sections… |
 | CLI check, show and find inspect facts locally; unknown/empty results explicit | `../cli/test/surface-tools.test.ts` (all tests) |
+| Findings retain all admissions, resolve about/source edges, and reject stale quotes/hashes | `../synth/test/surface-findings.test.ts` (all tests) |
+| Song overlay is ephemeral, resolves instance_of, and matches SAG's id fixtures | `../synth/test/surface-overlay.test.ts` (all tests) |
+| Sidechain retrieval is grounded; rejected facts never retrieve, candidates require opt-in, absent names clarify | `../synth/test/surface-retrieve.test.ts` (all tests) |
+| Only admitted editable contracts pack; priority/rank trimming, byte accounting and two-part context fit | `../synth/test/surface-pack.test.ts` (all tests) |
+| Clarification never calls chat; prompt/receipt repeat byte-identically; valid previews carry receipts | `../synth/test/copilot-grounding.test.ts` (all tests) |

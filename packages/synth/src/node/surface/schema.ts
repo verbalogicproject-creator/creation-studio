@@ -3,7 +3,7 @@ import { KGSchema } from "@creation-studio/glassbox";
 const structure = (name: string, sourceTypes: string[], targetTypes: string[]) => ({ name, sourceTypes, targetTypes, directed: true, acyclic: true, traversable: true });
 export const surfaceSchema = new KGSchema({
   name: "creation-studio-surface-v1",
-  nodeTypes: ["module", "param", "port", "category", "op", "preset", "sound", "labs", "finding", "window", "command", "plate"].map((name) => ({ name })),
+  nodeTypes: ["module", "param", "port", "category", "op", "preset", "sound", "labs", "finding", "file", "track", "window", "command", "plate"].map((name) => ({ name })),
   edgeTypes: [
     structure("has_param", ["module"], ["param"]),
     structure("has_port", ["module"], ["port"]),
@@ -14,11 +14,12 @@ export const surfaceSchema = new KGSchema({
     structure("sound_uses", ["sound"], ["module"]),
     structure("accepts", ["op"], ["category", "port"]),
     structure("about", ["finding"], ["module", "param", "port", "category", "op", "preset", "sound", "window", "command", "plate"]),
-    structure("sourced_from", ["finding"], ["labs", "op"]),
+    structure("sourced_from", ["finding"], ["labs", "op", "file"]),
     structure("supersedes", ["finding"], ["finding"]),
     { name: "contradicts", sourceTypes: ["finding"], targetTypes: ["finding"], directed: false, acyclic: false, traversable: false },
     // Live instance nodes use their static type with a song-qualified name (SG2 overlay).
     structure("instance_of", ["module", "param", "port", "window", "command", "plate"], ["module", "param", "port", "window", "command", "plate"]),
+    structure("has_node", ["track"], ["module"]),
     structure("opens", ["command"], ["window"]),
   ],
 });

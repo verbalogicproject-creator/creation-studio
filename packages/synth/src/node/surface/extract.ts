@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url";
 import { canonicalDump, compare, contentHash, declare, integrity, nodeId, stableJson, verifyAnchors, type Edge, type Graph, type IntegrityCheck, type Issue, type Node } from "@creation-studio/glassbox";
 import { commandCatalog, listModules, moduleInfo } from "../agent.ts";
 import { factoryPresets, factorySounds } from "../presets.ts";
-import { COPILOT_OPS } from "../copilot.ts";
+import { COPILOT_OPS } from "../copilot-ops.ts";
 import { addSagSurface } from "./sag.ts";
 import { CATEGORY_ACCEPTS, surfaceSchema } from "./schema.ts";
+import { findingFacts, findingEvidenceCheck } from "./findings.ts";
 
 export const surfaceRoot = fileURLToPath(new URL("../../../../../", import.meta.url));
 export const surfaceGraphPath = path.join(surfaceRoot, "packages/synth/surface-graph.json");
@@ -83,11 +84,14 @@ export function extractSurfaceGraph(): Graph {
   if (!modules.length || !labs.length || !nodes.some((n) => n.type === "preset") || !nodes.some((n) => n.type === "sound")) throw new Error("Surface extraction produced no modules, LABS, presets or Sounds: absence is not a result.");
   nodes.push(...labs);
   addSagSurface(surfaceRoot, nodes, edges);
+  const findings = findingFacts(surfaceRoot);
+  nodes.push(...findings.nodes); edges.push(...findings.edges);
   return declare(surfaceSchema, nodes, edges, surfaceChecks);
 }
 
 const issue = (check: string, subject: string, message: string, detail: Record<string, unknown> = {}): Issue => ({ check, severity: "error", subject, message, detail });
 export const surfaceChecks: readonly IntegrityCheck[] = [
+  findingEvidenceCheck(surfaceRoot),
   (graph) => graph.nodes.filter((n) => n.type === "finding" && !graph.edges.some((e) => e.type === "sourced_from" && e.src === n.id)).map((n) => issue("unsourced_finding", n.id, "A finding must have a source.")),
   (graph) => {
     const current = new Map(labsNodes(read("LABS.md")).map((n) => [n.id, n.source_hash]));

@@ -57,7 +57,8 @@ describe("routing Copilot", () => {
     const chat = vi.fn(async () => { throw new Error("Local model is down; start serve-qwen.sh iq4"); });
     expect(await propose(fixture(), "Filter bass", chat)).toHaveProperty("problem"); expect(chat).toHaveBeenCalledTimes(1);
     chat.mockClear(); expect(await propose(fixture(), "x".repeat(1201), chat)).toHaveProperty("problem"); expect(chat).not.toHaveBeenCalled();
-    const big = fixture(); big.channels = Array.from({ length: 100 }, (_, i) => ({ ...big.channels[0], id: `c${i}`, name: `Channel ${i}` }));
+    // Retrieval trims unrelated track details now; overwhelm the mandatory one-line identity list.
+    const big = fixture(); big.channels = Array.from({ length: 1000 }, (_, i) => ({ ...big.channels[0], id: `c${i}`, name: `Channel ${i}` }));
     expect(await propose(big, "Filter bass", chat)).toHaveProperty("problem"); expect(chat).not.toHaveBeenCalled();
   });
   it("keeps the fallback psy template summary under 6k characters and its full prompt under budget", () => {
