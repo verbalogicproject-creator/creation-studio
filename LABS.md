@@ -1293,7 +1293,7 @@ Actual compiled square probe, 16,384-point Hann spectra at coherent bins after 2
 
 The compact face places all 12 musical parameters, shows eight percussion glyph keys, the static current-model envelope/filter response, applied traces and audition keys. It is registered on the desk and in Add track; the added MIDI line has four velocities on 1/16s. Sixteen factory Sounds are generated in their own `make-sounds.mjs` section. Mono BS.1770 loudness on an identical 32-hit 145 BPM velocity line spans **−24.1…−23.8 LUFS**; init is −33.3 LUFS. Every Sound has a solo render, Kick-only groove and loudness-matched init A/B. Spectral Hellinger distances from init span 0.517…0.986; the smallest pairwise distance is 0.0976 (clap / sand shaker, which have different burst envelopes). Evidence and reproduction commands are in `docs/workers/reports/inv035-hats.md`; local WAVs/JSON remain ignored.
 
-## 96. INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)
+## 100. INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)
 
 The inventory's missing-return-compensation inference was stale: DK2 C already compensated owner outputs/sends at destination merges. The pre-fix impulse measurements confirmed dry, return, group, nested group and format-2 return-to-return paths at the master. Two actual gaps remained: external keys were absent from patch arrival planning (a latent channel/bus key was 37 samples late), and export skipped the same pre-master latency for every stem even though strips sit before downstream compensation/bus inserts.
 
@@ -1324,7 +1324,7 @@ Zero-latency compatibility: **23/23** available real song files compile to compl
 Validation: typecheck, four runtime bundles and web build pass. The requested Synth run has **1,258 passes**, with only five `ffprobe EPERM` sandbox failures (three in `core.test.ts`, two in `render.test.ts`). Final focused run: **69/69** tests across six files, including runtime freshness and the additional transport graph-edit case; the new latency file has 19 tests. Full worker report: `docs/workers/reports/inv015-latency.md`. No persistent process or server was started.
 
 
-## Waveform feed: a played carrier window and audible sequencer state (2026-10-12, worker branch)
+## 101. Waveform feed: a played carrier window and audible sequencer state (2026-10-12, worker branch)
 
 The static WT3 preview cannot recover FM from the selected raw frame: oscillator 2 supplies its played output to oscillator 1, with one-sample feedback in the reverse direction. The optional voice feed samples the first active, non-stealing voice's actual mono oscillator scratch signals, after warp/FM and before oscillator levels/filter/envelope. A 256-point trace covers one nominal carrier period, so through-zero or non-periodic FM is represented as a played window rather than a claim of periodicity. Two capture buffers swap at each seam; closing the final reader removes capture entirely. Shared rows retain engine positions and MIDI note as well as both oscillators' traces.
 

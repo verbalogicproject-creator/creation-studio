@@ -20516,6 +20516,48 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 100,
+        "title": "INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::100",
+      "lines": [
+        1296,
+        1326
+      ],
+      "name": "LABS §100: INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)",
+      "qualname": "100",
+      "source_hash": "sha256:6d895e59e95fd423a01f4437e17553a975b832fb72ae1dc2ff02bda35537f6f9",
+      "summary": "INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 101,
+        "title": "Waveform feed: a played carrier window and audible sequencer state (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::101",
+      "lines": [
+        1327,
+        1334
+      ],
+      "name": "LABS §101: Waveform feed: a played carrier window and audible sequencer state (2026-10-12, worker branch)",
+      "qualname": "101",
+      "source_hash": "sha256:b5ff106823fc607785f3512cc1663a55f88a207893f5fe4f146563dfd3368abb",
+      "summary": "Waveform feed: a played carrier window and audible sequencer state (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 11,
         "title": "The phone's memory is the real ceiling"
       },
@@ -22461,27 +22503,6 @@
       "qualname": "95",
       "source_hash": "sha256:72501718e7f47869bcfde3b345651e02a5cbd0cc9debd42036974a650028e107",
       "summary": "Channel freeze capture and engine cost (INV-011, 2026-10-12)",
-      "tags": [
-        "labs"
-      ],
-      "type": "labs"
-    },
-    {
-      "admission": "admitted",
-      "extra": {
-        "section": 96,
-        "title": "INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)"
-      },
-      "file_path": "LABS.md",
-      "id": "labs::96",
-      "lines": [
-        1296,
-        1334
-      ],
-      "name": "LABS §96: INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)",
-      "qualname": "96",
-      "source_hash": "sha256:b64cdfddaad45e67921e0bec7b3b9d6c2c4fafae24744c731c0f60f88e3bf2c9",
-      "summary": "INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)",
       "tags": [
         "labs"
       ],
