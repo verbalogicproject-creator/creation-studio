@@ -12,11 +12,14 @@ import {
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
 import { describe, indexLibrary, judge, pendingIndex, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 
+import { registerSynthTools } from "./synth-tools.ts";
+
 import { BRIDGE_VERBS } from "../../../apps/server/src/bridge-verbs.ts";
 
 const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const json = (v: unknown) => text(JSON.stringify(v, null, 2));
+registerSynthTools(server, { text, json });
 const liveModels = Object.values(MODELS).filter((m) => !m.bestFor.startsWith("Documented, but not served"));
 
 server.registerTool(
@@ -251,7 +254,7 @@ server.registerTool(
 server.registerTool(
   "apply_commands",
   {
-    description: "Edit a Synth song with commands. Primitives: set {field,value}, add {coll,item}, remove {coll,id}, update {coll,id,patch}; coll is e.g. 'patterns', 'lanes/<lane>/blocks', 'patterns/<pattern>/notes/<channel>'. Domain: transpose_pattern, quantize_notes {grid,strength}, split_note, merge_notes, update_notes, commit_take_as_pattern, make_unique, apply_sound {channel, sound} (load a Sound preset onto a channel). baseRevision must be the song's current revision; reuse the same idempotencyKey when retrying. Returns the new revision, what changed, and the inverse commands (undo). Free.",
+    description: "Edit a Synth song with commands. Primitives: set {field,value}, add {coll,item}, remove {coll,id}, update {coll,id,patch}; coll is e.g. 'patterns', 'lanes/<lane>/blocks', 'patterns/<pattern>/notes/<channel>'. Discover exact fields with command_schema. Routing: add_insert, remove_insert, move_insert, add_branch, connect_audio, disconnect_audio, set_edge, set_params, set_bypass, set_key, add_bus, remove_bus, set_output, add_send, remove_send, set_send, remove_track, set_pad_output, apply_preset. Domain: transpose_pattern, quantize_notes {grid,strength}, split_note, merge_notes, update_notes, commit_take_as_pattern, make_unique, apply_sound {channel, sound} (load a Sound preset onto a channel). baseRevision must be the song's current revision; reuse the same idempotencyKey when retrying. Returns the new revision, what changed, and the inverse commands (undo). Free.",
     inputSchema: { id: z.string(), baseRevision: z.number().int(), idempotencyKey: z.string().min(8), commands: z.array(z.record(z.unknown())).min(1), label: z.string().optional() },
   },
   async ({ id, baseRevision, idempotencyKey, commands, label }) => {

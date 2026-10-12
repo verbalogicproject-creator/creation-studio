@@ -77,6 +77,12 @@ studio sfx search wind in trees
 studio cost
 studio song list ; studio song new "Idea" --bpm 145   # Synth songs (default: psy kick + rolling bass)
 studio song inspect <id> --from 0 --to 16 ; studio song apply <id> envelope.json
+studio song commands [op]                 # command catalogue; --json includes JSON schemas
+studio song versions <id> ; studio song version <id> "Before edit"
+studio song restore <id> <revision>        # restore as a new revision of the same song
+studio song branch <id> <revision> --title "Alternate"  # new song from a saved version
+studio modules [id]                       # catalogue, or parameters/capabilities/ports
+studio song missing <id> ; studio song relink <id> <from> <to>  # library sample ids
 studio song export <id>                    # WAV 24 bit (and optionally MP3, stems, MIDI) with a sidecar JSON
 studio song save <id> song.csp             # a project file (.cspz: with its media, "collect and save")
 studio song open song.cspz                 # opens it as a new song; media relinked by sha256, missing media listed
@@ -96,7 +102,7 @@ claude mcp add --scope user creation-studio -- npx tsx ~/projects/creation-studi
 
 Tools: `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `cost_status`.
 
-Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision), `save_project` and `open_project` (`.csp`/`.cspz`, free). The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
+Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision), `save_project` and `open_project` (`.csp`/`.cspz`, free). Discovery: `command_schema` (optional `op`), `list_modules` (optional `category`), `module_spec {id}`. History: `song_versions`, `save_version`, `restore_version` (same song, new revision), `branch_song` (new song; saved revision required). Local synchronous export: `export_song {id, wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?}` (default WAV, bars from 1, inclusive end). Media: `missing_media {id}`, `relink_media {id, from, to}` (library sample ids). All are free. Render-job status and cancellation remain in the web server. The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
 
 ## Presets
 

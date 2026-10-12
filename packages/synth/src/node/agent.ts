@@ -1,0 +1,81 @@
+// Discoverable contracts for CLI and MCP agents; all schemas come from the command union.
+import fs from "node:fs";
+import path from "node:path";
+import { zodToJsonSchema } from "zod-to-json-schema";
+import { Command } from "../commands.ts";
+import { cablableParams, moduleSpec, portsOf } from "../schema/spec.ts";
+import { wamDir } from "./faust.ts";
+
+// Keep the source doc comments verbatim where present. Coverage is checked against Command.
+const descriptions: Record<Command["op"], string> = {
+  set: "Replace a song field.",
+  add: "Add an item to a collection.",
+  remove: "Remove an item from a collection.",
+  update: "Patch an item in a collection.",
+  transpose_pattern: "Transpose selected notes in a pattern by semitones.",
+  quantize_notes: "Quantize note starts and optionally lengths to a grid.",
+  split_note: "Split a note at a beat into two notes.",
+  merge_notes: "Merge selected notes into the first note.",
+  update_notes: "Patch several notes in one step.",
+  commit_take_as_pattern: "Create a MIDI pattern from a take, optionally placing it in a lane.",
+  make_unique: "Copy a block's pattern so it can be edited independently.",
+  apply_sound: "Load a Sound (preset) onto a channel: the instrument, and the inserts, sends, duck and macros the Sound carries. One undo step.",
+  add_insert: "Put an effect on a wire (`onEdge`), or at the end of the chain (just before `out`).",
+  remove_insert: "Take an effect out; its wire is healed (what fed it feeds what it fed), and its cables go with it.",
+  move_insert: "Move an effect onto another wire of the same patch.",
+  add_branch: "A parallel branch on a wire: the module beside the dry path, both into a new Blend at 50 %. Runs once the graph engine is here.",
+  connect_audio: "Connect two audio ports in a patch.",
+  disconnect_audio: "Remove an audio edge from a patch.",
+  set_edge: "Set an audio edge's delay or gain.",
+  set_params: "Several parameters of one node in one step (an EQ handle moves frequency and gain together).",
+  set_bypass: "Set a node's bypass state.",
+  set_key: "Set or clear a node's sidechain key source and tap.",
+  add_bus: "Add a return or group bus.",
+  remove_bus: "Remove a bus: what used it outputs to the master, sends and keys to it go, and its cables go.",
+  set_output: "Route a channel or bus to another bus, or to the master (null).",
+  add_send: "Add a send to a bus.",
+  remove_send: "Remove a send to a bus.",
+  set_send: "Set a send's level, pre/post tap or enabled state.",
+  remove_track: "Delete a track and everything that only made sense with it (notes, its audio patterns and their blocks, cables, note-clock shapes, keys, ducks).",
+  set_pad_output: "Route pad `pad` of a Drum Kit track to track `channel` (it then plays only that pad), or back to the kit (`source: null`).",
+  apply_preset: "Apply a module preset to a node: its parameters replace the node's (the rest return to defaults); its data, when it has some, replaces the node's.",
+};
+
+export function commandCatalog() {
+  return Object.entries(descriptions).map(([op, description]) => ({ op, description }));
+}
+
+const schemas = new Map<string, ReturnType<typeof zodToJsonSchema>>();
+/** Full command schema, or one op's schema. Cached; unknown ops are rejected. */
+export function commandSchema(op?: string) {
+  const key = op === undefined ? "*" : `op:${op}`;
+  let schema = schemas.get(key);
+  if (!schema) {
+    const command = op === undefined ? Command : [...Command.options[0].options, ...Command.options[1].options, ...Command.options[2].options].find((c) => c.shape.op.value === op);
+    if (!command) throw new Error(`Unknown command op: ${op}`);
+    schema = zodToJsonSchema(command, { $refStrategy: "none" });
+    schemas.set(key, schema);
+  }
+  return schema;
+}
+
+function readModule(id: string) {
+  if (!/^[A-Za-z0-9._:-]+$/.test(id) || id === "." || id === "..") throw new Error(`Invalid module id: ${id}`);
+  const dir = path.join(wamDir, id);
+  const descriptor = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
+  const metaFile = path.join(dir, "dsp-meta.json");
+  const dsp = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, "utf8")) : undefined;
+  return moduleSpec(id, descriptor, dsp);
+}
+
+export function listModules() {
+  return fs.readdirSync(wamDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && fs.existsSync(path.join(wamDir, d.name, "descriptor.json")))
+    .map((d) => readModule(d.name)).sort((a, b) => a.id.localeCompare(b.id))
+    .map(({ id, name, category, version, licence }) => ({ id, name, category, version, licence }));
+}
+
+export function moduleInfo(id: string) {
+  const spec = readModule(id);
+  return { ...spec, ports: [...portsOf(spec, "in"), ...portsOf(spec, "out")], cablableParams: cablableParams(spec) };
+}

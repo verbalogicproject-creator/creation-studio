@@ -1,5 +1,6 @@
 // lyria: the Creation Studio command line. Every command prints plain text, or JSON with --json.
 import { Command } from "commander";
+import { registerSongTools } from "./song-tools.ts";
 import {
   budget, deleteAsset, discoverModels, estimate, exportAsset, findCue, getAsset, ledgerSummary, listAssets, makeLoop,
   MODELS, packs, PROFILES, assetPath, updateAsset,
@@ -256,6 +257,7 @@ program.command("sfx").description("Sound effects from Freesound: studio sfx sea
 });
 
 const song = program.command("song").description("Synth songs: create, show, check, inspect and edit with commands");
+registerSongTools(song, program, out);
 song.command("list").action(async () => {
   const songs = (await import("@creation-studio/synth/node")).listSongs();
   out(songs.map((s) => `${s.id}  r${s.revision}  ${s.title}`).join("\n") || "No songs yet.", songs);

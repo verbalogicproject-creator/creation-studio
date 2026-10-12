@@ -5,3 +5,4 @@ export * from "./render.ts";
 export * from "./export.ts";
 export * from "./jobs.ts";
 export * from "./projectio.ts";
+export { commandSchema, commandCatalog, listModules, moduleInfo } from "./agent.ts";
