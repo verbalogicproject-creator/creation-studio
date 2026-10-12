@@ -21,7 +21,9 @@
     "./profilter/gesture": "./src/profilter/gesture.ts",
     "./profilter": "./src/profilter/index.ts",
     "./profilter.css": "./src/profilter/profilter-face.css",
-    "./instruments": "./src/instruments/index.ts"
+    "./instruments": "./src/instruments/index.ts",
+    "./instruments/psybass": "./src/instruments/psybass/index.ts",
+    "./instruments/psybass.css": "./src/instruments/psybass/psybass-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",

@@ -1,0 +1,36 @@
+/* The Psy Bass face (IF): one beat on the glass, the deck under it. Scoped under .pf. */
+.pf.pf-psybass { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.pf-psybass .pf-bezel { display: block; }
+.pf-psybass .pf-face-head { margin-bottom: 0; }
+.pf-psybass .pf-head-end { margin-left: auto; display: flex; align-items: flex-end; gap: 12px; }
+.pf-psybass .pf-chip { font-size: 12px; color: var(--pf-legend-dim); padding-bottom: 4px; }
+.pf-psybass .pf-glass { min-height: 0; }
+.pf-psybass .pf-beat { position: relative; height: 250px; }
+.pf-psybass .pf-beat > svg { display: block; width: 100%; height: 100%; touch-action: none; }
+.pf-psybass .pf-beat-grid { stroke: #ffffff0f; stroke-width: 1; }
+.pf-psybass .pf-beat-grid.is-strong { stroke: #ffffff26; }
+.pf-psybass .pf-beat-kick { fill: #ffffff10; }
+.pf-psybass .pf-beat-kick-line { fill: none; stroke: #ffffff2e; stroke-width: 1.5; }
+.pf-psybass .pf-beat-echo { fill: none; stroke: var(--pf-trace); stroke-width: 1.5; opacity: .4; }
+.pf-psybass .pf-beat-echo-fill { fill: color-mix(in srgb, var(--pf-trace) 6%, transparent); }
+.pf-psybass .pf-beat-fill { fill: color-mix(in srgb, var(--pf-trace) 13%, transparent); }
+.pf-psybass .pf-beat-trace { fill: none; stroke: var(--pf-trace); stroke-width: 2; stroke-linejoin: round; }
+.pf-psybass .pf-beat-filt { fill: none; stroke: var(--pf-legend-dim); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.pf-psybass .pf-beat-label { fill: var(--pf-legend-dim); font-size: 11px; }
+.pf-psybass .pf-beat-label.is-kick { fill: #ffffff55; }
+.pf-psybass .pf-beat-handle { outline: none; cursor: grab; }
+.pf-psybass .pf-beat-handle:active { cursor: grabbing; }
+.pf-psybass .pf-beat-hit { fill: transparent; }
+.pf-psybass .pf-beat-dot { fill: var(--pf-glass); stroke: var(--pf-trace); stroke-width: 2; }
+.pf-psybass .pf-beat-handle:hover .pf-beat-dot, .pf-psybass .pf-beat-handle:active .pf-beat-dot { fill: var(--pf-trace); }
+.pf-psybass .pf-beat-handle:focus-visible .pf-beat-dot { stroke-width: 3.5; }
+.pf-psybass .pf-beat-readout { position: absolute; right: 14px; top: 10px; text-align: right; pointer-events: none; }
+.pf-psybass .pf-beat-what { font: 600 13px/1.2 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend-dim); }
+.pf-psybass .pf-instrument-deck { border-radius: 4px; overflow: hidden; }
+.pf-psybass .pf-plate { flex: 1 1 auto; align-items: flex-start; }
+.pf-psybass .pf-row { display: flex; gap: 10px 14px; align-items: flex-start; }
+.pf-psybass .pf-col { display: flex; flex-direction: column; gap: 8px; }
+.pf-psybass .pf-osc-well { width: 120px; height: 56px; background: var(--pf-glass); border-radius: 2px; box-shadow: inset 2px 2px 4px #000c; display: flex; align-items: center; justify-content: center; }
+.pf-psybass .pf-osc-well svg { width: 104px; height: 44px; }
+.pf-psybass .pf-osc-well path { fill: none; stroke: var(--pf-trace); stroke-width: 1.6; stroke-linejoin: round; }
+.pf-psybass .pf-keys { margin-top: 0; }
