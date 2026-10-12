@@ -112,7 +112,7 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the threshold and the make-up gain, once per block. The gain computer's ln and exp are square roots and polynomials, not calls",
   },
   // FX wave stubs (2026-10-12): each lane extends its own entry, with a reason per import, as procomp's.
-  delay3d: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
+  delay3d: { _expf: "control rate: parameter, crossfade and duck poles", _powf: "control rate: tap and output dB gains", _tanf: "control rate: loop TPT filter warps" },
   progate: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
   promb: {
     _expf: "control rate: dyn_glide parameter poles, once per block or init",
@@ -348,5 +348,6 @@ export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wet
   // FIR group delay is its timeline delay; the first pre-ring sample is not.
   // The exact delayed dry path measures the same integer delay in every mode.
   drive: { params: { mix: 0 } },
+  delay3d: { params: { mix: 0 } },
   delay: { params: { sync: 0, time_ms: 5 }, wetOnly: true },
 };

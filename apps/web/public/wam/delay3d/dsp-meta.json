@@ -5,9 +5,11 @@
     "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
     "library_list": [
         "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/signals.lib",
         "/usr/share/faust/basics.lib",
         "/usr/share/faust/maths.lib",
-        "/usr/share/faust/platform.lib"
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/delays.lib"
     ],
     "include_pathnames": [
         "/faust/user/inc0",
@@ -17,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 40,
+    "size": 8406448,
     "inputs": 4,
     "outputs": 2,
     "meta": [
@@ -32,6 +34,12 @@
         },
         {
             "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "delays.lib/name": "Faust Delay Library"
+        },
+        {
+            "delays.lib/version": "1.2.0"
         },
         {
             "filename": "delay3d"
@@ -64,6 +72,12 @@
             "platform.lib/version": "1.3.0"
         },
         {
+            "signals.lib/name": "Faust Routing Library"
+        },
+        {
+            "signals.lib/version": "1.7.0"
+        },
+        {
             "version": "0.1.0"
         }
     ],
@@ -75,10 +89,10 @@
                 {
                     "type": "hslider",
                     "label": "beat",
-                    "varname": "fHslider1",
+                    "varname": "fHslider24",
                     "shortname": "beat",
                     "address": "/3D_Delay/beat",
-                    "index": 4,
+                    "index": 8402428,
                     "meta": [
                         {
                             "hidden": "1"
@@ -92,10 +106,10 @@
                 {
                     "type": "hslider",
                     "label": "bpm",
-                    "varname": "fHslider0",
+                    "varname": "fHslider7",
                     "shortname": "bpm",
                     "address": "/3D_Delay/bpm",
-                    "index": 0,
+                    "index": 2097300,
                     "meta": [
                         {
                             "hidden": "1"
@@ -108,35 +122,599 @@
                 },
                 {
                     "type": "hslider",
-                    "label": "mix",
-                    "varname": "fHslider2",
-                    "shortname": "mix",
-                    "address": "/3D_Delay/mix",
-                    "index": 8,
+                    "label": "diffusion",
+                    "varname": "fHslider11",
+                    "shortname": "diffusion",
+                    "address": "/3D_Delay/diffusion",
+                    "index": 6295104,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "drive",
+                    "varname": "fHslider16",
+                    "shortname": "drive",
+                    "address": "/3D_Delay/drive",
+                    "index": 6295292,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "duck",
+                    "varname": "fHslider36",
+                    "shortname": "duck",
+                    "address": "/3D_Delay/duck",
+                    "index": 8406408,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "duck_release",
+                    "varname": "fHslider38",
+                    "shortname": "duck_release",
+                    "address": "/3D_Delay/duck_release",
+                    "index": 8406432,
                     "meta": [
                         {
-                            "plate": "Output"
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "ms"
                         }
                     ],
+                    "init": 250,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "fb_highpass",
+                    "varname": "fHslider13",
+                    "shortname": "fb_highpass",
+                    "address": "/3D_Delay/fb_highpass",
+                    "index": 6295180,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 120,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "fb_lowpass",
+                    "varname": "fHslider12",
+                    "shortname": "fb_lowpass",
+                    "address": "/3D_Delay/fb_lowpass",
+                    "index": 6295136,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 6000,
+                    "min": 500,
+                    "max": 20000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "fb_route",
+                    "varname": "fHslider4",
+                    "shortname": "fb_route",
+                    "address": "/3D_Delay/fb_route",
+                    "index": 88,
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "feedback",
+                    "varname": "fHslider15",
+                    "shortname": "feedback",
+                    "address": "/3D_Delay/feedback",
+                    "index": 6295268,
+                    "init": 0.45,
+                    "min": 0,
+                    "max": 0.95,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "key_on",
+                    "varname": "fHslider37",
+                    "shortname": "key_on",
+                    "address": "/3D_Delay/key_on",
+                    "index": 8406420,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider35",
+                    "shortname": "level",
+                    "address": "/3D_Delay/level",
+                    "index": 8406396,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -40,
+                    "max": 6,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mix",
+                    "varname": "fHslider0",
+                    "shortname": "mix",
+                    "address": "/3D_Delay/mix",
+                    "index": 0,
                     "init": 0.3,
                     "min": 0,
                     "max": 1,
                     "step": 0.001
                 },
                 {
+                    "type": "hslider",
+                    "label": "mode",
+                    "varname": "fHslider1",
+                    "shortname": "mode",
+                    "address": "/3D_Delay/mode",
+                    "index": 32,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
                     "type": "hbargraph",
-                    "label": "stub",
+                    "label": "orbit_az1",
                     "varname": "fHbargraph0",
-                    "shortname": "stub",
-                    "address": "/3D_Delay/stub",
-                    "index": 36,
+                    "shortname": "orbit_az1",
+                    "address": "/3D_Delay/orbit_az1",
+                    "index": 8402468,
                     "meta": [
                         {
                             "hidden": "1"
                         }
                     ],
+                    "min": -450,
+                    "max": 450
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "orbit_az2",
+                    "varname": "fHbargraph1",
+                    "shortname": "orbit_az2",
+                    "address": "/3D_Delay/orbit_az2",
+                    "index": 8402584,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": -450,
+                    "max": 450
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "orbit_az3",
+                    "varname": "fHbargraph2",
+                    "shortname": "orbit_az3",
+                    "address": "/3D_Delay/orbit_az3",
+                    "index": 8402704,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": -450,
+                    "max": 450
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "orbit_az4",
+                    "varname": "fHbargraph3",
+                    "shortname": "orbit_az4",
+                    "address": "/3D_Delay/orbit_az4",
+                    "index": 8402820,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": -450,
+                    "max": 450
+                },
+                {
+                    "type": "hslider",
+                    "label": "orbit_depth",
+                    "varname": "fHslider21",
+                    "shortname": "orbit_depth",
+                    "address": "/3D_Delay/orbit_depth",
+                    "index": 8402384,
+                    "meta": [
+                        {
+                            "unit": "deg"
+                        }
+                    ],
+                    "init": 0,
                     "min": 0,
-                    "max": 10000000
+                    "max": 90,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "orbit_rate",
+                    "varname": "fHslider23",
+                    "shortname": "orbit_rate",
+                    "address": "/3D_Delay/orbit_rate",
+                    "index": 8402412,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 0.3,
+                    "min": 0.02,
+                    "max": 8,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "orbit_sync",
+                    "varname": "fHslider22",
+                    "shortname": "orbit_sync",
+                    "address": "/3D_Delay/orbit_sync",
+                    "index": 8402404,
+                    "init": 0,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "spread",
+                    "varname": "fHslider20",
+                    "shortname": "spread",
+                    "address": "/3D_Delay/spread",
+                    "index": 8402364,
+                    "init": 1,
+                    "min": 0,
+                    "max": 2,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync",
+                    "varname": "fHslider6",
+                    "shortname": "sync",
+                    "address": "/3D_Delay/sync",
+                    "index": 2097292,
+                    "init": 4,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap1_az",
+                    "varname": "fHslider19",
+                    "shortname": "tap1_az",
+                    "address": "/3D_Delay/tap1_az",
+                    "index": 8402344,
+                    "meta": [
+                        {
+                            "unit": "deg"
+                        }
+                    ],
+                    "init": -60,
+                    "min": -180,
+                    "max": 180,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap1_dist",
+                    "varname": "fHslider2",
+                    "shortname": "tap1_dist",
+                    "address": "/3D_Delay/tap1_dist",
+                    "index": 44,
+                    "init": 0.2,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap1_level",
+                    "varname": "fHslider18",
+                    "shortname": "tap1_level",
+                    "address": "/3D_Delay/tap1_level",
+                    "index": 8402296,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap1_mult",
+                    "varname": "fHslider10",
+                    "shortname": "tap1_mult",
+                    "address": "/3D_Delay/tap1_mult",
+                    "index": 6291876,
+                    "init": 1,
+                    "min": 0.25,
+                    "max": 4,
+                    "step": 0.25
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap2_az",
+                    "varname": "fHslider27",
+                    "shortname": "tap2_az",
+                    "address": "/3D_Delay/tap2_az",
+                    "index": 8402556,
+                    "meta": [
+                        {
+                            "unit": "deg"
+                        }
+                    ],
+                    "init": 60,
+                    "min": -180,
+                    "max": 180,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap2_dist",
+                    "varname": "fHslider25",
+                    "shortname": "tap2_dist",
+                    "address": "/3D_Delay/tap2_dist",
+                    "index": 8402492,
+                    "init": 0.3,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap2_level",
+                    "varname": "fHslider26",
+                    "shortname": "tap2_level",
+                    "address": "/3D_Delay/tap2_level",
+                    "index": 8402512,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -3,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap2_mult",
+                    "varname": "fHslider5",
+                    "shortname": "tap2_mult",
+                    "address": "/3D_Delay/tap2_mult",
+                    "index": 2097288,
+                    "init": 2,
+                    "min": 0.25,
+                    "max": 4,
+                    "step": 0.25
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap3_az",
+                    "varname": "fHslider30",
+                    "shortname": "tap3_az",
+                    "address": "/3D_Delay/tap3_az",
+                    "index": 8402676,
+                    "meta": [
+                        {
+                            "unit": "deg"
+                        }
+                    ],
+                    "init": -30,
+                    "min": -180,
+                    "max": 180,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap3_dist",
+                    "varname": "fHslider28",
+                    "shortname": "tap3_dist",
+                    "address": "/3D_Delay/tap3_dist",
+                    "index": 8402612,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap3_level",
+                    "varname": "fHslider29",
+                    "shortname": "tap3_level",
+                    "address": "/3D_Delay/tap3_level",
+                    "index": 8402632,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -6,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap3_mult",
+                    "varname": "fHslider17",
+                    "shortname": "tap3_mult",
+                    "address": "/3D_Delay/tap3_mult",
+                    "index": 8395748,
+                    "init": 3,
+                    "min": 0.25,
+                    "max": 4,
+                    "step": 0.25
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap4_az",
+                    "varname": "fHslider33",
+                    "shortname": "tap4_az",
+                    "address": "/3D_Delay/tap4_az",
+                    "index": 8402792,
+                    "meta": [
+                        {
+                            "unit": "deg"
+                        }
+                    ],
+                    "init": 30,
+                    "min": -180,
+                    "max": 180,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap4_dist",
+                    "varname": "fHslider31",
+                    "shortname": "tap4_dist",
+                    "address": "/3D_Delay/tap4_dist",
+                    "index": 8402728,
+                    "init": 0.7,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap4_level",
+                    "varname": "fHslider32",
+                    "shortname": "tap4_level",
+                    "address": "/3D_Delay/tap4_level",
+                    "index": 8402748,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -9,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap4_mult",
+                    "varname": "fHslider9",
+                    "shortname": "tap4_mult",
+                    "address": "/3D_Delay/tap4_mult",
+                    "index": 4194608,
+                    "init": 4,
+                    "min": 0.25,
+                    "max": 4,
+                    "step": 0.25
+                },
+                {
+                    "type": "hslider",
+                    "label": "tap_count",
+                    "varname": "fHslider3",
+                    "shortname": "tap_count",
+                    "address": "/3D_Delay/tap_count",
+                    "index": 64,
+                    "init": 4,
+                    "min": 1,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "time_ms",
+                    "varname": "fHslider8",
+                    "shortname": "time_ms",
+                    "address": "/3D_Delay/time_ms",
+                    "index": 2097316,
+                    "meta": [
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 375,
+                    "min": 1,
+                    "max": 2000,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone",
+                    "varname": "fHslider14",
+                    "shortname": "tone",
+                    "address": "/3D_Delay/tone",
+                    "index": 6295224,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "width",
+                    "varname": "fHslider34",
+                    "shortname": "width",
+                    "address": "/3D_Delay/width",
+                    "index": 8406384,
+                    "init": 1,
+                    "min": 0,
+                    "max": 2,
+                    "step": 0.001
                 }
             ]
         }

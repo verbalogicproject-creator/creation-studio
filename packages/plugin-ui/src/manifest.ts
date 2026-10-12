@@ -50,7 +50,7 @@ export const FACES: readonly FaceEntry[] = [
   // Effects.
   auto("drive", "map"),
   // The FX wave (2026-10-12): each lane turns its own line into custom(...) when its face lands.
-  auto("delay3d", "map", TINTS.delay3d),
+  custom("delay3d", "the horizontal listener, draggable taps and beat ruler", TINTS.delay3d, "map"),
   auto("progate", "map", TINTS.progate),
   auto("promb", "map", TINTS.squash),
   auto("autopan", "map", TINTS.autopan),
