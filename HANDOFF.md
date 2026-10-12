@@ -27,7 +27,7 @@ The long-range plan is `docs/reviews/implementation-plan-2026-10-11.md` (superse
     - A: Phase 1 persistence (journal, render jobs, versions, `.csp`/`.cspz`, the Project window).
     - B: the desk shell behind `?desk=1`.
     - C: the session owns the engine; the graph engine (36/36 songs identical); bus latency compensation; Blend, Utility, Crossover and Mix; comp 2.0 with a key; pad outputs; shared live monitoring (LABS §68); the T22 analysis feed and the benchmark (LABS §69).
-- **Next: DK3**, per `dk2-review.md` "Improvements carried into DK3":
+- **Next: DK3** (updated in `how-it-works-2026-10-11.md` §4): step 0 by the coordinator, then two waves of lanes; per `dk2-review.md` "Improvements carried into DK3":
   - `pluginbridge.ts` first;
   - Sol lane B: Playlist, Roll, Steps and Rack windows;
   - Sol lane A: the full mixer;
@@ -35,7 +35,7 @@ The long-range plan is `docs/reviews/implementation-plan-2026-10-11.md` (superse
   - Sol lane P: presets;
   - coordinator: the Pro EQ, Pro Filter, Acid, FM and Drum Kit faces.
 - **Then:** DK4–DK5, the L track and Phase 3+.
-- **Research ready:** AI listening and fine-tuning a small local model, `docs/synth/research/ai-listening-2026-10-11.md`. Not yet in the plan; the user decides.
+- **The AL track (AI listening), added by the user 2026-10-11:** ears for Claude and the local model, plus Unsloth fine-tuning of a 4B model, only if it beats the untrained 9B. See `how-it-works-2026-10-11.md` §7.13. AL0 (the listening report, `studio listen`, MCP `listen_take`) runs in DK3 wave 2.
 
 **The handover rule (phase 3):** `transport.setEngineControls(true)` makes the engine apply control and macro cables. In the same change the page must push only each knob's own base value through slots (never the cabled result from `paramValue`) and send controls and macros with `transport.setControl` / `setMacro`; otherwise a cable applies twice. Offline render and export already have it on.
 

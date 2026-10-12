@@ -23,7 +23,7 @@
     - **Phase 2:** P2.1 (the session) and P2.5 (bus latency) are done. P2.2–P2.3 are built as the desk shell behind `?desk=1`.
     - **Also done:** the routing graph engine, shared live monitoring and the analysis feed.
   - **Next:** DK3 (windows, the full mixer P2.4, the plugin kit and faces PF3–PF4, factory presets).
-- **Research ready (2026-10-11):** AI listening and fine-tuning a small local model, `docs/synth/research/ai-listening-2026-10-11.md`. The user decides whether it becomes a track.
+- **The AL track (AI listening) is added (the user, 2026-10-11):** see the AL track section below and `how-it-works-2026-10-11.md` §7.13. AL0 runs in DK3.
 
 ---
 
@@ -237,6 +237,20 @@ Qwen3.5-9B IQ4_NL on llama.cpp, from `~/Desktop/codex/my_project/ai-llm/`, as a 
 
 Details and rules are in `how-it-works-2026-10-11.md` §7.12. L1 starts after DK2.
 
+### AL track: AI listening (added 2026-10-11)
+
+Ears for Claude and the local model (the user's idea): measured pitch, spectrum, timing, loudness, structure and fingerprints, turned into one report, `listen.report/v1`, that an AI can reason about, from files, renders and the microphone. The steps are:
+- AL0: the report from what we already measure, with `studio listen` and MCP `listen_take` (in DK3);
+- AL1: `packages/listen`, with A/B diffs;
+- AL2: fingerprints;
+- AL3: live ears;
+- AL4: the uv helper;
+- AL5: stems;
+- AL6: a local model that hears;
+- FT0–FT2: baselines, then Unsloth fine-tunes of a 4B model, and only if they beat the untrained 9B.
+
+Details and rules are in `how-it-works-2026-10-11.md` §7.13; the research, with verified licences, is in `docs/synth/research/ai-listening-2026-10-11.md`.
+
 ### PF track: the plugin family (added 2026-10-11; runs beside Phase 2)
 
 **The user's decisions:**
@@ -277,4 +291,8 @@ Details and rules are in `how-it-works-2026-10-11.md` §7.12. L1 starts after DK
 
 ## 8. First moves (updated 2026-10-11)
 
-Follow the DK track in `docs/reviews/how-it-works-2026-10-11.md` §4: DK0 (Astra reviews the doc) → DK1 (the coordinator's contracts) → the DK2 lanes (Sol A: Phase 1; Sol B: the desk shell; Claude C: the session and `graph()`).
+Follow the DK track in `docs/reviews/how-it-works-2026-10-11.md` §4. DK0–DK2 are done. **Next: DK3**, updated after the DK2 review:
+1. **Step 0** (coordinator): `pluginbridge.ts`, drag kinds, `bodyOf`, `desk-reach.mjs`, the briefs.
+2. **Wave 1:** Sol B (the four editor windows), Sol A (the full mixer), Sonnet (the kit and AutoFace).
+3. **Wave 2:** Sol P (presets), Sonnet AL0 (the listening report).
+4. **Throughout:** the coordinator's faces, Pro EQ and Pro Filter first.

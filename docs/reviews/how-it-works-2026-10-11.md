@@ -268,18 +268,29 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK2** ✅ | A | Sol | In narrow briefs, one after another: P1.1 journal; P1.2 render jobs; P1.3 versions; P1.4 routes, CLI and MCP; the Project window with Versions, Recover and Missing media |
 | | B | Sol | Tokens and IBM Plex; the window manager (workspace store, snap, Tile, layouts, browser, status bar); the P2.3 command registry; the desk shell behind `?desk=1`; shared grid and gesture helpers deduplicated (roll, playlist, droll) |
 | | C | Claude | P2.1: the session owns the engine (the session API lands first, so A and B build on it), plus the coexistence rules (§7.9); `graph()`, keys, latency (P2.5), pad outputs, live monitoring from the DK1b decision; the utility modules and comp 2.0; the T22 feed with per-instance taps; runtime bundle regeneration and its freshness test; golden renders and the whole-song benchmark |
-| **DK3** | B | Sol | Playlist, Piano roll, Step sequencer and Channel rack moved into windows |
-| | A | Sol | The full mixer (P2.4): every strip including groups, slots, the "+" list, the send matrix, output and key pickers, bus and group create/delete, drop targets |
-| | Kit | Sonnet | The PF3 kit with state-matrix tests, then AutoFace and the face registry |
-| | P (presets) | Sol | Factory presets, at least 4 per module (§7.11), with audition renders for the user's ear; the server routes for user presets |
-| | Faces | Coordinator | Instrument face layout (the user looks first); custom glass for Pro EQ and Pro Filter (PF4, the curve maths moved from `proeq/` and `profilter/`), Acid, FM, Drum Kit; `pluginbridge.ts`; `PluginFrame` |
+| **DK3** (updated after the DK2 review) | Step 0 | Coordinator | Before any lane starts:<br/>• the studio adapter `pluginbridge.ts`, passing `bridgeContract` with the real store and engine values;<br/>• `DragPayload` song and pack-file kinds;<br/>• window bodies registered through `Desk.tsx` `bodyOf`;<br/>• `~/pw/desk-reach.mjs` (every built window and dialog, 0 page errors, on the check song);<br/>• the receipts kept in the sidecar only (DK2 finding 4);<br/>• the briefs, with the test rules (workers run focused tests, the coordinator runs the whole suite) |
+| | B | Sol (wave 1) | The Playlist, Piano roll, Step sequencer and Channel rack moved into windows, with their logic kept and `grid.ts` reused. The Project window gets the desk tokens and a dated version list (finding 3) |
+| | A | Sol (wave 1) | The full mixer (P2.4), on the DK1c commands that the graph engine now runs:<br/>• every strip, including groups;<br/>• slots, with the "+" list of every effect and the utilities;<br/>• the send matrix, including bus to bus;<br/>• output and key pickers (any channel or bus, before or after the fader);<br/>• pad outputs (`set_pad_output`) and parallel branches (`add_branch` with a Blend);<br/>• bus and group create and delete;<br/>• drop targets;<br/>• strip meters from the ring |
+| | Kit | Sonnet (wave 1) | The PF3 kit with state-matrix tests, then AutoFace and the face registry for all 24 modules |
+| | P (presets) | Sol (wave 2, after A or B merges) | Factory presets, at least 4 per module (§7.11), for all 24 modules, the four utilities included, with audition renders for the user's ear; the server routes for user presets |
+| | AL0 | Sonnet (wave 2, after Kit) | The AL track's first step (§7.13): the listening report from what we already measure, `studio listen` and MCP `listen_take`, spectrogram PNGs. It does not touch the desk |
+| | Faces | Coordinator | • **Pro EQ and Pro Filter glass** (PF4): the curve maths moved from `proeq/` and `profilter/`, the band strip, the spectrum backdrops on the T22 feed (`transport.spectrum`), presets and A/B. This is where the features the user found missing arrive.<br/>• Acid, FM and the Drum Kit.<br/>• `PluginFrame`; the instrument face layout (the user looks first).<br/>• The comp meter checked in Chrome (finding 5) |
 | **DK4** | A | Sol | The Routing view |
 | | B | Sol | Modulators, Macros and surface, Shape editor, Cables, Sounds, Samples/packs/kits, Magic, Export dialog, the Dev lamps into the status bar |
 | | C | Coordinator or Sonnet | The cable layer (spec §3 and §5.1); "Modulate with…", "Connect" and "Automate"; design pass and window for Forge and the Lyria designer (the user looks first) |
 | **DK5** | Finish | Mixed | 3D history (spec §4) and Detach; workspace-token pass for Create, Edit, Studio, Voice, Projects, Costs and Library; dead code removed (`controls/index.ts`, the `EmptyView` leftovers, stale comments in `ab.ts` and `DevPanel`). The parity "not yet" lists reach zero, the desk becomes the desktop default, and a concise review of the whole desk (Astra if the user asks) |
 
+**DK3 exit gates:**
+- `desk-reach.mjs`: every built window opens with 0 page errors.
+- Built windows: Playlist, Roll, Steps, Rack, Mixer, Plugin and Instrument.
+- The state-matrix and preset "not yet" lists shrink by every face and module done.
+- The user looks at the Pro EQ and Pro Filter faces.
+
+Concurrency: at most 2 Sol and 1 Sonnet at once, so the lanes run in two waves.
+
 **After DK, on the desk:**
 - **The L track** (§7.12): the local LLM; L1 starts after DK2.
+- **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 runs in DK3; AL1–AL6 and FT0–FT2 follow, beside the L track.
 - **Phase 3:**
   - P3.4 / P3.4c: the Pro Filter Stage B+/C DSP. Its UI goes into its face.
   - P3.1, P3.2, P3.3, P3.5–P3.7.
@@ -683,6 +694,60 @@ Every command has typed preconditions, an inverse test and an example in its tes
 **Risks:**
 - **VRAM:** about 7 GB beside Chrome and the 3D view. The engine is on the CPU, so audio is not at risk; the 3D view falls back to Flat if WebGL memory runs short.
 - **Small context:** the song is summarised for the model (`inspect.ts`), never sent whole.
+
+### 7.13 The AL track: AI listening (the user, 2026-10-11)
+
+**The idea:** "A programmatic music listening software for AI": a tuner, a frequency detector, a timer and a Shazam in one, with more beside.
+- **Why:** an AI cannot hear. This gives Claude and the local model ears that **measure** (the DSP rule: numbers come from measurement, never from a model) and a report they can reason about.
+- **The user's answers:**
+  - listeners: Claude (MCP and CLI) and the local Qwen;
+  - inputs: our renders and Lyria takes, any audio file, and a live microphone;
+  - uses: many (mix feedback, transcription, checking a generation against its prompt, library search, reference tracks);
+  - it is part of Creation Studio.
+- **The research**, with verified licences: `docs/synth/research/ai-listening-2026-10-11.md`.
+
+**The design** (research §4):
+- **Three tiers:**
+  - pure TypeScript `packages/listen` for real time (files, the engine's feed, the microphone);
+  - a uv Python helper for heavy offline analysis;
+  - GPU jobs on the RTX 3060 (stems, embeddings, an audio-language model), run as DK2's cancellable render jobs.
+- **One report, `listen.report/v1`:**
+  - a summary, a per-bar timeline, stems, matches and an A/B diff;
+  - every value with its unit and source, and `measured` kept apart from `judged`;
+  - a compact text form for Qwen's context.
+- **A Shazam-like index:**
+  - Chromaprint through our ffmpeg for exact matches;
+  - our own landmark fingerprints for excerpts and the microphone (the audfprint method, MIT);
+  - CLAP embeddings for "sounds like" and search by words.
+
+**The rules:**
+- Free and local. No call spends; cloud judging stays where it is.
+- Numbers come from DSP; a model's numbers are discarded unless they quote the report.
+- Shipped code stays permissive. GPL and AGPL tools only as separate helpers. **Non-commercial weights are refused** (research §7: MERT, MuQ, the Essentia models, madmom's models, the Flamingo models).
+- Every tool records its code and weight licence in the report's `provenance`, and the licence audit learns about helper venvs before any of this ships.
+- Reference tracks the user imports stay local and indexed in place, like sample packs.
+
+| Step | What | When | Who |
+|---|---|---|---|
+| AL0 | The report from what we already measure (`analyze()`, `releaseReport`, ffmpeg loudness series and per-bar spectral statistics); `studio listen <id>`, MCP `listen_take`; spectrogram PNGs (`showspectrumpic`, `showcqt`) | DK3, wave 2 | Sonnet |
+| AL1 | `packages/listen` in TypeScript: band energies, crest, onsets, timing and swing, chords from beat chroma, key over time, repeats; `listen_diff` (A/B), `listen_region` beside `inspect_region` | After DK3 | Coordinator (contracts) + Sol |
+| AL2 | Fingerprints: Chromaprint for every asset and render; the landmark index; `identify` (duplicates, "which take is this", copy check for generations) | After AL1 | Sol |
+| AL3 | Live ears: tier 1 in an AudioWorklet over the microphone and the engine's analysis feed (T22); a tuner (note and cents), live loudness, tempo follow, live identify; `listen_live` | After AL1 and DK4 | Coordinator + Sol |
+| AL4 | The uv helper: Beat This! (downbeats), BTC (chords), all-in-one (sections), timbral_models, CLAP; cached in the asset's meta | After AL1 | Sonnet |
+| AL5 | Stems: an HT-Demucs job; per-stem reports and transcription | After AL4 | Sol |
+| AL6 | A local model that hears: Qwen2.5-Omni-7B (then Gemma 4 E4B) on the L-track server; report, audio and spectrogram in; schema-constrained qualities out | After L1 | Coordinator + Sol |
+| FT0 | Baselines and held-out evaluation sets: the untrained 9B with grammar and a few examples, for commands (L2), report Q&A and descriptions | With L2 | Coordinator |
+| FT1 | A text adapter: Qwen3.5-4B bf16 LoRA (Unsloth) on command pairs our engine generates and `validateSong` checks, then preset and prompt drafts; GGUF or `--lora` on llama.cpp | After FT0, only if it can beat the baseline | Coordinator + Sol |
+| FT2 | A listening adapter: Qwen3.5-4B on report Q&A and spectrogram descriptions; Gemma 4 E4B QLoRA on engine-rendered clips | After AL1, AL6 and FT1 | Coordinator + Sol |
+
+**Fine-tuning facts** (research §5):
+- On a 12 GB RTX 3060, models up to about 4–5B train. The 9B we serve does not: bf16 LoRA needs 22 GB, and Unsloth advises against QLoRA on Qwen3.5.
+- Full base weights are downloaded once for training, and the result goes back to GGUF for llama.cpp.
+- Training data is made by our own engine, with labels for free: renders of known songs, DSP measurements, and command JSON checked by `validateSong`.
+- Unsloth's core package is Apache-2.0. Its Studio UI (AGPL) and its notebooks (LGPL) are not vendored.
+- Training stops the inference server while it runs, because of VRAM.
+
+**Proof:** fixtures with known answers. A click track at a set tempo and swing, a sine at a set cents offset, chords rendered by our own synths (whose true chords we know), and a take with its re-export for fingerprints. Tests are structural; measured numbers are never pinned.
 
 ### 7.10 Proof additions (K5)
 
