@@ -780,5 +780,897 @@
       "op::add_insert"
     ],
     "admission": "admitted"
+  },
+  {
+    "id": "wavetable-bend-lut-phase-error",
+    "section": "72",
+    "claim": "The Wavetable's shared bend lookup table reproduces the original bend curve to a tested phase error under 0.00002 with no power or exp per sample in the warps.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#72",
+      "lines": [
+        821,
+        821
+      ],
+      "quote": "preserves the original bend curve to tested phase error <0.00002"
+    },
+    "about": [
+      "module::wavetable",
+      "param::wavetable#osc1_warp",
+      "param::wavetable#osc1_warp_amt"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "wavetable-full-engine-exceeds-fm-budget",
+    "section": "72",
+    "claim": "The Wavetable's single-oscillator cost passes the FM synth's eight-voice budget but the complete two-oscillator engine does not, so a Wavetable-heavy song costs more than an FM one.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#72",
+      "lines": [
+        821,
+        821
+      ],
+      "quote": "The single-oscillator target passes FM's eight-voice 14.424% budget; the complete engine does not."
+    },
+    "about": [
+      "module::wavetable",
+      "module::fm"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "wavetable-warped-output-unverified",
+    "section": "72",
+    "claim": "Warped Wavetable output, live playback, phone performance and ear quality were not verified in WT1, so none of them is a fact to advise on.",
+    "status": "NOT_ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#72",
+      "lines": [
+        843,
+        843
+      ],
+      "quote": "warped output, browser/live playback, phone performance and ear checks remain unverified"
+    },
+    "about": [
+      "module::wavetable",
+      "param::wavetable#osc1_warp"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "wavetable-param-reads-saved-target",
+    "section": "86",
+    "claim": "A native Wavetable's param() returns the saved target, not what the voice plays, so a cabled or matrix-moved position is read from the voice (appliedParam) instead; regression checks keep the saved target fixed while the applied frame moves.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#86",
+      "lines": [
+        1151,
+        1151
+      ],
+      "quote": "Native Wavetable `param()` returns the saved target, which cannot show its internal matrix."
+    },
+    "about": [
+      "module::wavetable",
+      "param::wavetable#osc1_pos"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-cpu-target-missed",
+    "section": "73",
+    "claim": "Psy FX missed its CPU target at 4 voices (FX1 estimate 33.476% phone for four voices against a target of about 8%), so many simultaneous Psy FX voices are costly.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#73",
+      "lines": [
+        849,
+        849
+      ],
+      "quote": "**CPU target missed.**"
+    },
+    "about": [
+      "module::psyfx"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-zero-fx-amount-keeps-cost",
+    "section": "73",
+    "claim": "Setting Psy FX effect amounts to zero is sample-equivalent to a compiled bypass but does not remove their CPU cost, because the filter branches and the comb/vox tails run continuously.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#73",
+      "lines": [
+        863,
+        863
+      ],
+      "quote": "Zero FX amounts are sample-equivalent to a separately compiled bypass, but do not eliminate their CPU cost."
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#phaser",
+      "param::psyfx#flanger",
+      "param::psyfx#chorus"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-phaser-largest-fx-increment",
+    "section": "73",
+    "claim": "In the first Psy FX build the stereo phaser was the largest single effect cost; section 90 later cut it with a fixed eight-stage kernel.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#73",
+      "lines": [
+        863,
+        863
+      ],
+      "quote": "the stereo phaser is the largest FX increment."
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#phaser"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-downlifter-reverses-defaults-only",
+    "section": "73",
+    "claim": "Psy FX Downlifter reverses a sweep's start and end only while both are still at their declared defaults; edited endpoints stay chronological.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#73",
+      "lines": [
+        868,
+        868
+      ],
+      "quote": "Downlifter reverses only pairs still at their declared defaults; edited endpoints stay chronological."
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#mode",
+      "param::psyfx#pitch_start",
+      "param::psyfx#pitch_end"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-seq-timing-params-override-data",
+    "section": "83",
+    "claim": "Psy FX sequencer timing lives in three real parameters (seq_steps, seq_rate, seq_swing) that override the pattern data's own timing; cables and automation on them are heard.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#83",
+      "lines": [
+        1109,
+        1109
+      ],
+      "quote": "Saved real parameters `seq_steps`, `seq_rate`, `seq_swing` override the data's timing"
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#seq_steps",
+      "param::psyfx#seq_rate",
+      "param::psyfx#seq_swing"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-seq-rest-silences-fx-tails",
+    "section": "83",
+    "claim": "A Psy FX sequencer rest or probability-zero step is an output gate after the wet chain, so it silences the effect tails too, not only the dry sound.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#83",
+      "lines": [
+        1111,
+        1111
+      ],
+      "quote": "Gate/probability are a separate output gate after the wet chain, so a rest also silences FX tails."
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#seq_on",
+      "param::psyfx#seq_value_gate"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-seq-sources-any-destination",
+    "section": "83",
+    "claim": "The three Psy FX sequencer lanes (Seq Pitch, Seq Filter, Seq FX) are matrix sources 5 to 7 and each can drive any of the eight destinations through any of the four slots.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#83",
+      "lines": [
+        1111,
+        1111
+      ],
+      "quote": "Each can drive any of the eight destinations through any of the four slots."
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#mod1_source",
+      "param::psyfx#mod1_dest",
+      "param::psyfx#mod1_amount"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-seq-no-cpu-saving",
+    "section": "83",
+    "claim": "Turning the Psy FX sequencer on does not save CPU: the on/off difference is timing noise.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#83",
+      "lines": [
+        1117,
+        1117
+      ],
+      "quote": "The small on/off reversal is timing noise, not evidence that sequencing saves CPU."
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#seq_on"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-phaser-optimisation-14-percent",
+    "section": "90",
+    "claim": "Removing four zero-weight phaser stages cut Psy FX's four-voice cost by 14.19% (28.894% against 33.673% phone estimate) without changing the sound.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#90",
+      "lines": [
+        1185,
+        1185
+      ],
+      "quote": "a **14.19% reduction**"
+    },
+    "about": [
+      "module::psyfx",
+      "param::psyfx#phaser"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-optimisation-sample-identical",
+    "section": "90",
+    "claim": "The Psy FX optimisation is sample-identical to the old build across all 40 FX4 Sounds, the FX1 and FX2 auditions and the sequencer golden; no goldens were updated.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#90",
+      "lines": [
+        1208,
+        1208
+      ],
+      "quote": "are **sample-identical** before/after"
+    },
+    "about": [
+      "module::psyfx"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psyfx-fx1-budget-still-exceeded",
+    "section": "90",
+    "claim": "Even after the optimisation, Psy FX at four voices still exceeds the old FX1 aspiration of about 8%.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#90",
+      "lines": [
+        1185,
+        1185
+      ],
+      "quote": "The old FX1 aspiration of about 8% for four voices is still exceeded."
+    },
+    "about": [
+      "module::psyfx"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "space3d-hadamard-over-householder",
+    "section": "75",
+    "claim": "Space 3D mixes its eight feedback lines with a normalised Hadamard matrix because it measured better on the short loop than Householder, at about 0.076 phone-core points more; the choice is measured, not universal.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#75",
+      "lines": [
+        944,
+        944
+      ],
+      "quote": "Normalised Hadamard won over Householder"
+    },
+    "about": [
+      "module::space3d"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "space3d-freeze-rejects-input",
+    "section": "75",
+    "claim": "Space 3D freeze mutes the input before the pre-delay and at the tank entry, so queued audio cannot feed a frozen tail; the freeze change is a finite 50 ms ramp.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#75",
+      "lines": [
+        942,
+        942
+      ],
+      "quote": "Input is muted both before pre-delay and at tank entry: queued pre-delay/diffuser audio cannot feed freeze."
+    },
+    "about": [
+      "module::space3d",
+      "param::space3d#freeze",
+      "param::space3d#predelay"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "space3d-duck-wet-only",
+    "section": "75",
+    "claim": "Space 3D duck lowers only the wet output from a dry-peak follower, so the tank keeps filling while a lead plays and the tail returns after it.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#75",
+      "lines": [
+        942,
+        942
+      ],
+      "quote": "applied to the wet output; the tank keeps filling while a lead plays"
+    },
+    "about": [
+      "module::space3d",
+      "param::space3d#duck",
+      "param::space3d#duck_release"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "space3d-meets-rv1-bar",
+    "section": "75",
+    "claim": "Space 3D beats Room's ringing flag in every measured case (by 16.9 to 40.5 dB) while staying under the 3% phone CPU bar.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#75",
+      "lines": [
+        978,
+        978
+      ],
+      "quote": "Ringing beats Room in every case by 16.9–40.5 dB: **pass**."
+    },
+    "about": [
+      "module::space3d",
+      "module::room"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "space3d-motion-unverified",
+    "section": "75",
+    "claim": "Whether Space 3D's tank modulation gives useful motion without audible chorus is unverified until the owner's ear.",
+    "status": "NOT_ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#75",
+      "lines": [
+        978,
+        978
+      ],
+      "quote": "Useful motion without audible chorus: **unverified until the owner's ear**."
+    },
+    "about": [
+      "module::space3d",
+      "param::space3d#mod_depth",
+      "param::space3d#mod_rate"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "space3d-mono-low-is-crossover",
+    "section": "75",
+    "claim": "Space 3D mono_low is a crossover with progressive side attenuation below it, not a brick-wall mono switch.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#75",
+      "lines": [
+        940,
+        940
+      ],
+      "quote": "`mono_low` is a crossover, with progressive side attenuation below it, rather than a brick-wall mono switch."
+    },
+    "about": [
+      "module::space3d",
+      "param::space3d#mono_low"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "space3d-silence-floor-kept",
+    "section": "75",
+    "claim": "Space 3D keeps an explicit 1e-25 silence floor in its feedback and wet output because a fast-decay safety test found subnormals despite the -ftz 2 compile flag; the dry path bypasses the floor.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#75",
+      "lines": [
+        942,
+        942
+      ],
+      "quote": "An initial fast-decay safety test found subnormal final outputs despite `-ftz 2`, which is why the explicit floor remains."
+    },
+    "about": [
+      "module::space3d"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "reverb-space-overshoots-decay-costly",
+    "section": "74",
+    "claim": "The Space (jpverb) reverb overshoots its decay controls (about 2.0 s short, 12.4 to 13.5 s big) and costs 3.435% phone-core, so its decay setting is not a calibrated RT60.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#74",
+      "lines": [
+        928,
+        928
+      ],
+      "quote": "overshoots both decay controls (about 2.0 / 12.4–13.5 s)"
+    },
+    "about": [
+      "module::space",
+      "param::space#decay"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "reverb-room-modal-ringing",
+    "section": "74",
+    "claim": "Room has the highest ringing flags (103 to 115 dB) and the muddiest big-tail low share of the compared reverbs, though it reaches its decay targets.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#74",
+      "lines": [
+        929,
+        929
+      ],
+      "quote": "has the highest ringing flags (103–115 dB)"
+    },
+    "about": [
+      "module::room",
+      "param::room#decay"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "reverb-zita-cheap-calibrated",
+    "section": "74",
+    "claim": "Zita calibrates the requested 1.2 s and 8 s closely, costs 0.767% phone-core estimate and decorrelates strongly, so it is the cheap calibrated reference reverb.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#74",
+      "lines": [
+        927,
+        927
+      ],
+      "quote": "Zita** calibrates the requested 1.2 / 8 s closely, costs 0.767 phone-core estimate"
+    },
+    "about": [
+      "module::zita",
+      "param::zita#rt60_mid"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "reverb-space3d-builds-from-room",
+    "section": "74",
+    "claim": "Space 3D (RV1) is built from Room's own eight-line FDN rather than Greyhole or GPL reference code.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#74",
+      "lines": [
+        936,
+        936
+      ],
+      "quote": "RV1 builds from `room.dsp`."
+    },
+    "about": [
+      "module::room",
+      "module::space3d"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "profilter-v010-bit-identical",
+    "section": "94",
+    "claim": "Pro Filter 0.2.0 renders bit-identical to a compiled 0.1.0 fixture for all 20 old character, type and slope combinations, so older songs keep their sound.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#94",
+      "lines": [
+        1248,
+        1248
+      ],
+      "quote": "A compiled v0.1.0 fixture is bit-identical for all 20 old character/type/slope combinations"
+    },
+    "about": [
+      "module::profilter",
+      "param::profilter#character",
+      "param::profilter#type",
+      "param::profilter#slope"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "profilter-mix-zero-exact",
+    "section": "94",
+    "claim": "Pro Filter mix 0 is exact dry in every type and stereo mode, because the original left/right signal is the dry reference.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#94",
+      "lines": [
+        1250,
+        1250
+      ],
+      "quote": "so mix 0 is exact in every type/mode"
+    },
+    "about": [
+      "module::profilter",
+      "param::profilter#mix",
+      "param::profilter#stereo_mode"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "profilter-vowel-selector-default",
+    "section": "94",
+    "claim": "The Pro Filter single vowel selector is used only while vowel A is at its default Selected value (5); vowel B and an explicit vowel A choose from A/E/I/O/U.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#94",
+      "lines": [
+        1250,
+        1250
+      ],
+      "quote": "The single vowel selector works when A is its default “Selected” value 5"
+    },
+    "about": [
+      "module::profilter",
+      "param::profilter#vowel",
+      "param::profilter#vowel_a",
+      "param::profilter#vowel_b"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "profilter-worst-mode-cost",
+    "section": "94",
+    "claim": "Pro Filter's descriptor CPU is the worst tested mode (3.105% phone-equivalent), so any type costs at most about that.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#94",
+      "lines": [
+        1254,
+        1254
+      ],
+      "quote": "The **worst tested 3.105% phone-equivalent** is written to `descriptor.cpu`"
+    },
+    "about": [
+      "module::profilter",
+      "param::profilter#type"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "profilter-phaser-no-internal-lfo",
+    "section": "94",
+    "claim": "The Pro Filter phaser mode has no internal LFO: cutoff is its centre and resonance is bounded feedback, so movement must come from a cable or automation.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#94",
+      "lines": [
+        1252,
+        1252
+      ],
+      "quote": "cutoff is centre, resonance is bounded feedback, with no internal LFO."
+    },
+    "about": [
+      "module::profilter",
+      "param::profilter#cutoff",
+      "param::profilter#reso"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "limiter-guarantees-sample-peaks-only",
+    "section": "91",
+    "claim": "The output limiter guarantees sample peaks, not true peaks: the measured 4x peak was -0.813 dBTP against a -1 dBFS ceiling.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#91",
+      "lines": [
+        1227,
+        1227
+      ],
+      "quote": "The limiter guarantees sample peaks, not true peaks"
+    },
+    "about": [
+      "module::limiter",
+      "param::limiter#ceiling"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "master-eq-after-limiter-overs",
+    "section": "91",
+    "claim": "An insert placed after a master limiter can push peaks back over the ceiling: the saved check song's Pro EQ (+7.4 dB at 101 Hz) after a -1 dBFS limiter measured +4.5 dBFS before the output guard.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#91",
+      "lines": [
+        1214,
+        1214
+      ],
+      "quote": "That EQ could amplify limited samples."
+    },
+    "about": [
+      "module::limiter",
+      "module::proeq"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "output-guard-follows-master-limiter",
+    "section": "91",
+    "claim": "An active limiter on the master's audio path adds a fixed -1 dBFS output limiter after the master strip; with no master limiter the offline raw-master behaviour stays.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#91",
+      "lines": [
+        1225,
+        1225
+      ],
+      "quote": "adding a fixed −1 dBFS output limiter after the master strip when an active limiter is on the master's audio path"
+    },
+    "about": [
+      "module::limiter",
+      "op::add_insert"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "light-engine-drops-master-inserts",
+    "section": "91",
+    "claim": "The stopped light engine drops master inserts, so its reading differs from the playing graph.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#91",
+      "lines": [
+        1214,
+        1214
+      ],
+      "quote": "The stopped light engine drops master inserts, including this EQ"
+    },
+    "about": [
+      "op::add_insert",
+      "module::proeq"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "freeze-captures-before-strip",
+    "section": "95",
+    "claim": "A channel freeze captures after the instrument graph and inserts but before the strip, so fader, pan, duck and post-fader sends stay live; return wet and the master chain never enter the freeze.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#95",
+      "lines": [
+        1261,
+        1261
+      ],
+      "quote": "A freeze captures the channel after its instrument graph and inserts, before its strip."
+    },
+    "about": [
+      "op::add_insert",
+      "op::add_send"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "freeze-cuts-engine-load",
+    "section": "95",
+    "claim": "Freezing four held Psy FX voices cut the complete engine load from 15.5353% to 0.2118% PC (a 98.6% reduction).",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#95",
+      "lines": [
+        1265,
+        1265
+      ],
+      "quote": "**15.5353% PC live, 0.2118% PC frozen**"
+    },
+    "about": [
+      "module::psyfx"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "freeze-invalidated-by-edit",
+    "section": "95",
+    "claim": "A note, patch or automation-placement edit changes a freeze's hash and returns the channel to live processing until Refreeze.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#95",
+      "lines": [
+        1263,
+        1263
+      ],
+      "quote": "A note, patch or automation-placement edit changes the hash and selects live processing"
+    },
+    "about": [
+      "op::update_notes",
+      "op::set_params"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "modulators-run-in-all-patches",
+    "section": "95",
+    "claim": "Native modulators (LFO, envelope follower, random) now run in instrument, channel insert, bus and master patches, and their parameters are cable targets through the shared converter.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#95",
+      "lines": [
+        1267,
+        1267
+      ],
+      "quote": "`codex/modall` registers native modulators across instrument, channel insert, bus and master patches."
+    },
+    "about": [
+      "module::lfo",
+      "module::envfollow",
+      "module::random"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "static-key-needs-key-role",
+    "section": "77",
+    "claim": "The static validator requires an input with role key for a non-null sidechain key and requires none to clear one; fixtures exercise the real propose() validator.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#77",
+      "lines": [
+        1008,
+        1008
+      ],
+      "quote": "requires an input with role `key`; clearing a key requires none."
+    },
+    "about": [
+      "op::set_key",
+      "port::comp/key"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "static-insert-effects-utilities-only",
+    "section": "77",
+    "claim": "validateProposal restricts inserted and branched modules to effects and utilities.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#77",
+      "lines": [
+        1006,
+        1006
+      ],
+      "quote": "branched modules to effects/utilities."
+    },
+    "about": [
+      "op::add_insert",
+      "op::add_branch"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "citations-from-commands-not-text",
+    "section": "81",
+    "claim": "Copilot citations come from the parsed commands, never from model text; ungrounded edits are withheld.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#81",
+      "lines": [
+        1073,
+        1073
+      ],
+      "quote": "come from parsed commands, never from model text."
+    },
+    "about": [
+      "op::set_params",
+      "op::add_insert"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "strip-cable-contracts-fail-closed",
+    "section": "81",
+    "claim": "Strip cable parameter contracts have no graph nodes yet, so Copilot edits that cable strip parameters fail closed.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#81",
+      "lines": [
+        1094,
+        1094
+      ],
+      "quote": "those edits fail closed."
+    },
+    "about": [
+      "op::add"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-model-quality-not-established",
+    "section": "84",
+    "claim": "Model quality and live A/B of the grounded Copilot are not established; evaluation scaffolding cannot qualify a model.",
+    "status": "NOT_ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#84",
+      "lines": [
+        1139,
+        1139
+      ],
+      "quote": "Model quality and live A/B are NOT_ESTABLISHED."
+    },
+    "about": [
+      "op::set_params"
+    ],
+    "admission": "candidate"
   }
 ]
