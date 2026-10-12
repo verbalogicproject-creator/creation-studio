@@ -86,7 +86,7 @@ export function sourceName(song: Song, s: ConnectionSource): string {
       return `${shape?.name || "Shape"} · ${layer?.name || layer?.colour || s.layer}${s.axis === "z" ? " (z)" : ""}`;
     }
     case "note":
-      return `${nameOfOwner(song, s.channel)} note ${s.ref}`;
+      return `${nameOfOwner(song, s.channel)} note ${s.ref === "accent_build" ? "accent build-up" : s.ref}`;
     case "meter":
       return `${nameOfOwner(song, s.channel)} ${s.ref === "level" ? "level" : "gain reduction"}`;
     case "modulator": {
