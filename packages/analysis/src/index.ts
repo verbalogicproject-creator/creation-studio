@@ -174,3 +174,5 @@ export * from "./python.ts";
 export * from "./report.ts";
 export * from "./listen.ts";
 export * from "./listen/musical.ts";
+export * from "./listen/diff.ts";
+export * from "./listen/region.ts";
