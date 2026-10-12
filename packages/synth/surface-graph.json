@@ -16837,6 +16837,87 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "preset::autopan/hard-1-8",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/mono-safe",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/ping-pong-gate",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/random-spray",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/rotate-stereo",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/slow-drift",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/tape-swirl",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/trance-sweep",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::autopan/width-pulse",
+      "tgt": "module::autopan",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "preset::blend/dry-focus",
       "tgt": "module::blend",
       "type": "preset_for"
@@ -65183,6 +65264,168 @@
         "out"
       ],
       "type": "port"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "hard-1-8"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/hard-1-8",
+      "lines": [
+        1282,
+        1282
+      ],
+      "name": "Hard 1/8",
+      "qualname": "autopan/hard-1-8",
+      "source_hash": "sha256:27c7ac6d6373b8932f06c57ab9de1fd3205aec6b3a4c3e55a6f1134576a254cd",
+      "summary": "Hard 1/8",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "mono-safe"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/mono-safe",
+      "lines": [
+        1294,
+        1294
+      ],
+      "name": "Mono-safe",
+      "qualname": "autopan/mono-safe",
+      "source_hash": "sha256:115b6f343fa2ecb8ea5706128598bb0274e6eba9dea04c718b65cbae1966208b",
+      "summary": "Mono-safe",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "ping-pong-gate"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/ping-pong-gate",
+      "lines": [
+        1306,
+        1306
+      ],
+      "name": "Ping-pong gate",
+      "qualname": "autopan/ping-pong-gate",
+      "source_hash": "sha256:0063c865708a84d945476bb08c109866db5d5ba037eed102f6c1d8dc054110eb",
+      "summary": "Ping-pong gate",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "random-spray"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/random-spray",
+      "lines": [
+        1318,
+        1318
+      ],
+      "name": "Random spray",
+      "qualname": "autopan/random-spray",
+      "source_hash": "sha256:d3dd8a1565978df21b1976fc6129d666445f9bace6aae5d29aab2b8e2c4b0932",
+      "summary": "Random spray",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "rotate-stereo"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/rotate-stereo",
+      "lines": [
+        1330,
+        1330
+      ],
+      "name": "Rotate stereo",
+      "qualname": "autopan/rotate-stereo",
+      "source_hash": "sha256:26604546effe6f4d4618684faebfffe19ef02f861c64a003ecebfb54a4378f97",
+      "summary": "Rotate stereo",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "slow-drift"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/slow-drift",
+      "lines": [
+        758,
+        758
+      ],
+      "name": "Slow drift",
+      "qualname": "autopan/slow-drift",
+      "source_hash": "sha256:36d4fed5ebaf2e1dd660af962d79bd0a9eab2bd350c5a17148e1d08369b6d7ec",
+      "summary": "Slow drift",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "tape-swirl"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/tape-swirl",
+      "lines": [
+        1354,
+        1354
+      ],
+      "name": "Tape swirl",
+      "qualname": "autopan/tape-swirl",
+      "source_hash": "sha256:11a60c28f9ef6dda6c8952e4300c1cc747045cb761300d116125d944ebe69ae1",
+      "summary": "Tape swirl",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "trance-sweep"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/trance-sweep",
+      "lines": [
+        1366,
+        1366
+      ],
+      "name": "Trance sweep",
+      "qualname": "autopan/trance-sweep",
+      "source_hash": "sha256:f7c1416907ad202db59dd9ea3f3b94f8661efe3a33f22e0ff6d6620968eb389d",
+      "summary": "Trance sweep",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "width-pulse"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::autopan/width-pulse",
+      "lines": [
+        1378,
+        1378
+      ],
+      "name": "Width pulse",
+      "qualname": "autopan/width-pulse",
+      "source_hash": "sha256:74401c23567030566a15c6350976fd93fbe2c83dd603f8a5c2b48c08919cae68",
+      "summary": "Width pulse",
+      "tags": [],
+      "type": "preset"
     },
     {
       "admission": "admitted",

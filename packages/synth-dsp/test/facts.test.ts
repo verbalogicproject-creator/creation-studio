@@ -9,7 +9,7 @@ import { collectModules, classify } from "../../cli/src/licence-audit.ts";
 
 /** FX-wave stubs (2026-10-12): pass-through until their lane lands, so too cheap for the cost bounds. The coordinator removes each
  *  id when its lane merges. */
-const FX_WAVE_STUBS = new Set(["delay3d", "progate", "promb", "autopan"]);
+const FX_WAVE_STUBS = new Set(["delay3d", "progate", "promb"]);
 import { wamDir } from "../../synth/src/node/faust.ts";
 
 /** A wasm module that imports env.<name> as a function (f32, f32) -> f32, and nothing else. */

@@ -1277,6 +1277,114 @@
         "lead"
       ],
       "description": "Six-bit quantization and a 6 kHz sample hold for deliberate digital texture."
+    },
+    {
+      "id": "hard-1-8",
+      "name": "Hard 1/8",
+      "module": "autopan",
+      "tags": [
+        "punchy",
+        "rhythmic",
+        "fx"
+      ],
+      "description": "A softened eighth-note balance chop.",
+      "file": "autopan/hard-1-8.json"
+    },
+    {
+      "id": "mono-safe",
+      "name": "Mono-safe",
+      "module": "autopan",
+      "tags": [
+        "subtle",
+        "wide",
+        "utility"
+      ],
+      "description": "A subtle half-note side-only movement for mono-compatible layers.",
+      "file": "autopan/mono-safe.json"
+    },
+    {
+      "id": "ping-pong-gate",
+      "name": "Ping-pong gate",
+      "module": "autopan",
+      "tags": [
+        "punchy",
+        "rhythmic",
+        "fx"
+      ],
+      "description": "A fast softened ping-pong balance gate for a lead or percussion bus.",
+      "file": "autopan/ping-pong-gate.json"
+    },
+    {
+      "id": "random-spray",
+      "name": "Random spray",
+      "module": "autopan",
+      "tags": [
+        "character",
+        "drums",
+        "fx"
+      ],
+      "description": "A smoothed sixteenth-note sample-and-hold scatter.",
+      "file": "autopan/random-spray.json"
+    },
+    {
+      "id": "rotate-stereo",
+      "name": "Rotate stereo",
+      "module": "autopan",
+      "tags": [
+        "wide",
+        "pad",
+        "character"
+      ],
+      "description": "A one-bar power-preserving stereo rotation.",
+      "file": "autopan/rotate-stereo.json"
+    },
+    {
+      "id": "slow-drift",
+      "name": "Slow drift",
+      "module": "autopan",
+      "tags": [
+        "pad",
+        "subtle",
+        "wide"
+      ],
+      "description": "A two-bar constant-power drift for long pads.",
+      "file": "autopan/slow-drift.json"
+    },
+    {
+      "id": "tape-swirl",
+      "name": "Tape swirl",
+      "module": "autopan",
+      "tags": [
+        "warm",
+        "subtle",
+        "character"
+      ],
+      "description": "A free-running gentle balance motion.",
+      "file": "autopan/tape-swirl.json"
+    },
+    {
+      "id": "trance-sweep",
+      "name": "Trance sweep",
+      "module": "autopan",
+      "tags": [
+        "lead",
+        "sweep",
+        "rhythmic"
+      ],
+      "description": "A full quarter-note triangle sweep locked to the bar.",
+      "file": "autopan/trance-sweep.json"
+    },
+    {
+      "id": "width-pulse",
+      "name": "Width pulse",
+      "module": "autopan",
+      "tags": [
+        "wide",
+        "subtle",
+        "rhythmic"
+      ],
+      "description": "An eighth-note M/S width pulse that keeps the mono sum.",
+      "file": "autopan/width-pulse.json"
     }
   ]
 }
