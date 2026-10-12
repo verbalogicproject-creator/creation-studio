@@ -1,5 +1,5 @@
 // Moved from apps/web in DK1e (see types.ts). Pure data.
-import type { Item } from "./types.ts";
+import type { Item, LayoutMap } from "./types.ts";
 
 /** The delay's `sync` choices (0 = free time in ms). */
 export const DELAY_SYNC_NAMES = ["Free (ms)", "1/4", "1/4 dotted", "1/8", "1/8 dotted", "1/16", "1/16 dotted", "1/8 triplet", "1/4 triplet", "1/2", "1/16 triplet"] as const;
@@ -90,3 +90,47 @@ export const LIMITER_ITEMS: Item[] = [
   { param: "ceiling", label: "Ceiling" },
   { param: "release", label: "Release", taper: "log" },
 ];
+
+const MOD_SYNC_ITEMS = DELAY_SYNC_NAMES.slice();
+const MOD_LFO_SHAPES = ["Sine", "Triangle", "Saw", "Square"];
+
+/** FX0 insert layouts. `bpm` is hidden and written by the host, so it deliberately has no plate. */
+export const PHASER_LAYOUT: LayoutMap = {
+  module: "phaser",
+  quick: [{ param: "center", label: "Center", taper: "log" }, { param: "range", label: "Range", taper: "log" }, { param: "feedback", label: "Feedback", percent: true }, { param: "mix", label: "Mix", percent: true }],
+  plates: [
+    { id: "phaser", title: "Phaser", items: [{ param: "stages", label: "Stages", control: "stepper" }, { param: "feedback", label: "Feedback" }, { param: "center", label: "Center", taper: "log" }, { param: "range", label: "Range", taper: "log" }] },
+    { id: "lfo", title: "LFO", items: [{ param: "rate", label: "Rate", taper: "log" }, { param: "sync", label: "Tempo sync", control: "stepper", choices: MOD_SYNC_ITEMS }, { param: "shape", label: "Shape", control: "steps", choices: MOD_LFO_SHAPES }, { param: "stereo", label: "Stereo phase", percent: true }] },
+    { id: "output", title: "Output", items: [{ param: "mix", label: "Mix", percent: true }, { param: "level", label: "Level" }] },
+  ],
+};
+
+export const FLANGER_LAYOUT: LayoutMap = {
+  module: "flanger",
+  quick: [{ param: "depth_ms", label: "Depth" }, { param: "feedback", label: "Feedback", percent: true }, { param: "through_zero", label: "Through zero", control: "switch" }, { param: "mix", label: "Mix", percent: true }],
+  plates: [
+    { id: "flanger", title: "Flanger", items: [{ param: "delay_ms", label: "Delay", taper: "log" }, { param: "depth_ms", label: "Depth" }, { param: "feedback", label: "Feedback" }, { param: "through_zero", label: "Through zero", control: "switch" }] },
+    { id: "lfo", title: "LFO", items: [{ param: "rate", label: "Rate", taper: "log" }, { param: "sync", label: "Tempo sync", control: "stepper", choices: MOD_SYNC_ITEMS }, { param: "shape", label: "Shape", control: "steps", choices: MOD_LFO_SHAPES }, { param: "stereo", label: "Stereo phase", percent: true }] },
+    { id: "output", title: "Output", items: [{ param: "mix", label: "Mix", percent: true }, { param: "level", label: "Level" }] },
+  ],
+};
+
+export const CHORUS_LAYOUT: LayoutMap = {
+  module: "chorus",
+  quick: [{ param: "voices", label: "Voices", control: "stepper" }, { param: "depth_ms", label: "Depth" }, { param: "dimension", label: "Dimension", control: "switch" }, { param: "mix", label: "Mix", percent: true }],
+  plates: [
+    { id: "chorus", title: "Chorus", items: [{ param: "voices", label: "Voices", control: "stepper" }, { param: "delay_ms", label: "Delay", taper: "log" }, { param: "depth_ms", label: "Depth" }, { param: "spread", label: "Voice spread", percent: true }, { param: "dimension", label: "Dimension", control: "switch" }] },
+    { id: "lfo", title: "LFO", items: [{ param: "rate", label: "Rate", taper: "log" }, { param: "sync", label: "Tempo sync", control: "stepper", choices: MOD_SYNC_ITEMS }, { param: "stereo", label: "Stereo phase", percent: true }] },
+    { id: "output", title: "Output", items: [{ param: "mix", label: "Mix", percent: true }, { param: "level", label: "Level" }] },
+  ],
+};
+
+export const SHIFTER_LAYOUT: LayoutMap = {
+  module: "shifter",
+  quick: [{ param: "shift_hz", label: "Shift" }, { param: "sweep_hz", label: "Sweep" }, { param: "feedback", label: "Feedback", percent: true }, { param: "mix", label: "Mix", percent: true }],
+  plates: [
+    { id: "shifter", title: "Frequency shifter", items: [{ param: "shift_hz", label: "Shift" }, { param: "sweep_hz", label: "Sweep" }, { param: "feedback", label: "Feedback" }] },
+    { id: "lfo", title: "LFO", items: [{ param: "rate", label: "Rate", taper: "log" }, { param: "sync", label: "Tempo sync", control: "stepper", choices: MOD_SYNC_ITEMS }, { param: "shape", label: "Shape", control: "steps", choices: MOD_LFO_SHAPES }, { param: "stereo", label: "Stereo phase", percent: true }] },
+    { id: "output", title: "Output", items: [{ param: "mix", label: "Mix", percent: true }, { param: "level", label: "Level" }] },
+  ],
+};

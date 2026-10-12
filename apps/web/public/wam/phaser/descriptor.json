@@ -1,0 +1,294 @@
+{
+  "identifier": "studio.synth.phaser",
+  "name": "Phaser",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "677a375fd72dab28",
+  "imports": [
+    "_expf",
+    "_powf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: the 10 ms parameter and stage-count glide poles, once per block",
+    "_powf": "control rate: 10^(dB/20) for output level, once per block; all audio-rate squares use mfx_sq"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "parameters": [
+    {
+      "address": "/Phaser/bpm",
+      "name": "bpm",
+      "type": "hslider",
+      "min": 20,
+      "max": 400,
+      "default": 145,
+      "step": 0.01,
+      "unit": "BPM",
+      "curve": "lin",
+      "index": 72,
+      "hidden": true
+    },
+    {
+      "address": "/Phaser/center",
+      "name": "center",
+      "type": "hslider",
+      "min": 80,
+      "max": 6000,
+      "default": 900,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 48,
+      "label": "Center",
+      "plate": "Phaser",
+      "taper": "log"
+    },
+    {
+      "address": "/Phaser/feedback",
+      "name": "feedback",
+      "type": "hslider",
+      "min": -0.95,
+      "max": 0.95,
+      "default": 0.32,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 372,
+      "label": "Feedback",
+      "plate": "Phaser",
+      "taper": "lin"
+    },
+    {
+      "address": "/Phaser/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 392,
+      "label": "Level",
+      "plate": "Output",
+      "taper": "db"
+    },
+    {
+      "address": "/Phaser/mix",
+      "name": "mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.45,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 8,
+      "label": "Mix",
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Phaser/range",
+      "name": "range",
+      "type": "hslider",
+      "min": 10,
+      "max": 6000,
+      "default": 650,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 52,
+      "label": "Range",
+      "plate": "Phaser",
+      "taper": "log"
+    },
+    {
+      "address": "/Phaser/rate",
+      "name": "rate",
+      "type": "hslider",
+      "min": 0.03,
+      "max": 20,
+      "default": 0.22,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 64,
+      "label": "Rate",
+      "plate": "LFO",
+      "taper": "log"
+    },
+    {
+      "address": "/Phaser/shape",
+      "name": "shape",
+      "type": "hslider",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 56,
+      "label": "Shape",
+      "plate": "LFO",
+      "taper": "lin"
+    },
+    {
+      "address": "/Phaser/stages",
+      "name": "stages",
+      "type": "hslider",
+      "min": 4,
+      "max": 12,
+      "default": 8,
+      "step": 1,
+      "curve": "lin",
+      "index": 96,
+      "label": "Stages",
+      "plate": "Phaser",
+      "taper": "lin"
+    },
+    {
+      "address": "/Phaser/stereo",
+      "name": "stereo",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 412,
+      "label": "Stereo phase",
+      "plate": "LFO",
+      "taper": "lin"
+    },
+    {
+      "address": "/Phaser/sync",
+      "name": "sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 10,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 68,
+      "label": "Tempo sync",
+      "plate": "LFO",
+      "taper": "lin"
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 2.272,
+    "per": "instance",
+    "runs": [
+      2.32,
+      2.301,
+      2.272,
+      2.268,
+      2.268
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone units (converted from x64 Node 22: 1.185% × 4.335 / Pro EQ's 2.261% on the same PC, LABS §70)",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}

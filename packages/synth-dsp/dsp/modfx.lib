@@ -1,0 +1,139 @@
+// FX0 modulation effects, written for Creation Studio. No phaflangers.lib or
+// compressors.lib code is used: the allpass, delays, Hilbert pair, comb and
+// feedback safety are ours. A consumer imports vowel.lib before this file.
+//
+// Sync values: 0 free rate; 1 1/4; 2 dotted 1/4; 3 1/8; 4 dotted 1/8;
+// 5 1/16; 6 dotted 1/16; 7 1/8T; 8 1/4T; 9 1/2; 10 1/16T.
+
+mfx_sq(x) = x * min(1e30, max(-1e30, x));
+mfx_first = 1 - 1';
+mfx_glide(tau, x) = loop ~ _ with { p = ba.tau2pole(tau) * (1 - mfx_first); loop(y) = x + p * (y - x); };
+mfx_clip(x) = min(4, max(-4, x));
+mfx_unit(x) = min(1, max(0, x));
+
+// A Padé tan approximation stays inside wasm for audio-rate modulation. It is
+// accurate over the intentionally limited 0..0.45 Nyquist filter range.
+mfx_tan(x) = x * (105 + 10 * x2) / (105 - 45 * x2 + mfx_sq(x2)) with { x2 = mfx_sq(x); };
+mfx_warp(f) = mfx_tan(ma.PI * min(0.45 * ma.SR, max(10, f)) / ma.SR);
+
+mfx_beats(sync) = (sync == 1) * 1 + (sync == 2) * 1.5 + (sync == 3) * 0.5 + (sync == 4) * 0.75 + (sync == 5) * 0.25
+  + (sync == 6) * 0.375 + (sync == 7) * (1 / 3) + (sync == 8) * (2 / 3) + (sync == 9) * 2 + (sync == 10) * (1 / 6);
+mfx_lfoRate(rate, sync, bpm) = rate * (sync == 0) + (bpm / (60 * max(1 / 16, mfx_beats(sync)))) * (sync > 0);
+mfx_phase(freq) = (+(freq / ma.SR) ~ _) : ma.frac;
+mfx_sine(phase) = 0 - (0.225 * (b * abs(b) - b) + b)
+with { x = ma.frac(phase); xs = 2 * x - 1; b = 4 * xs * (1 - abs(xs)); };
+mfx_triangle(phase) = 1 - 4 * abs(ma.frac(phase) - 0.5);
+mfx_lfo(shape, phase) = mfx_sine(phase) * (shape == 0) + mfx_triangle(phase) * (shape == 1)
+  + (2 * ma.frac(phase) - 1) * (shape == 2) + (2 * (ma.frac(phase) >= 0.5) - 1) * (shape == 3);
+
+// First-order allpass y[n] = -a x[n] + x[n-1] + a y[n-1]. `a` is bounded so
+// every feedback topology below remains finite even at its public extremes.
+mfx_apProc(a) = (_ <: *(0 - aa), mem : +) : + ~ *(aa) with { aa = min(0.999, max(-0.999, a)); };
+mfx_ap(a, x) = x : mfx_apProc(a);
+mfx_apCoeff(freq) = (1 - g) / (1 + g) with { g = mfx_warp(freq); };
+mfx_stage(a, on, x) = x + (mfx_ap(a, x) - x) * on;
+
+// Four to twelve smoothly enabled allpass stages. A whole number of stages has
+// the ordinary cascade; 10 ms gate glides make a stage-count edit click-free.
+mfx_phaserChain(stages, center, range, rate, sync, bpm, shape, phaseOffset, x) = out
+with {
+  phase = mfx_phase(mfx_lfoRate(rate, sync, bpm)) + phaseOffset;
+  sweep = mfx_lfo(shape, phase);
+  base = min(0.45 * ma.SR, max(20, center + range * sweep));
+  on1 = mfx_glide(0.010, mfx_unit(stages - 0));
+  on2 = mfx_glide(0.010, mfx_unit(stages - 1));
+  on3 = mfx_glide(0.010, mfx_unit(stages - 2));
+  on4 = mfx_glide(0.010, mfx_unit(stages - 3));
+  on5 = mfx_glide(0.010, mfx_unit(stages - 4));
+  on6 = mfx_glide(0.010, mfx_unit(stages - 5));
+  on7 = mfx_glide(0.010, mfx_unit(stages - 6));
+  on8 = mfx_glide(0.010, mfx_unit(stages - 7));
+  on9 = mfx_glide(0.010, mfx_unit(stages - 8));
+  on10 = mfx_glide(0.010, mfx_unit(stages - 9));
+  on11 = mfx_glide(0.010, mfx_unit(stages - 10));
+  on12 = mfx_glide(0.010, mfx_unit(stages - 11));
+  f1 = base * 0.55; f2 = base * 0.63; f3 = base * 0.72; f4 = base * 0.82;
+  f5 = base * 0.93; f6 = base * 1.05; f7 = base * 1.19; f8 = base * 1.35;
+  f9 = base * 1.53; f10 = base * 1.73; f11 = base * 1.96; f12 = base * 2.22;
+  s1 = mfx_stage(mfx_apCoeff(f1), on1, x);
+  s2 = mfx_stage(mfx_apCoeff(f2), on2, s1);
+  s3 = mfx_stage(mfx_apCoeff(f3), on3, s2);
+  s4 = mfx_stage(mfx_apCoeff(f4), on4, s3);
+  s5 = mfx_stage(mfx_apCoeff(f5), on5, s4);
+  s6 = mfx_stage(mfx_apCoeff(f6), on6, s5);
+  s7 = mfx_stage(mfx_apCoeff(f7), on7, s6);
+  s8 = mfx_stage(mfx_apCoeff(f8), on8, s7);
+  s9 = mfx_stage(mfx_apCoeff(f9), on9, s8);
+  s10 = mfx_stage(mfx_apCoeff(f10), on10, s9);
+  s11 = mfx_stage(mfx_apCoeff(f11), on11, s10);
+  out = mfx_stage(mfx_apCoeff(f12), on12, s11);
+};
+// `~` contributes the unit delay in this return loop (as in the standard
+// one-pole form `a : + ~ b`), so the feedback is causal while returning the
+// fully phased signal rather than merely colouring its input.
+mfx_phaserFeedback(stages, feedback, center, range, rate, sync, bpm, shape, phaseOffset) = mfx_phaserChain(stages, center, range, rate, sync, bpm, shape, phaseOffset) : + ~ (mfx_clip : *(min(0.95, max(-0.95, feedback))));
+mfx_phaser(stages, feedback, center, range, rate, sync, bpm, shape, phaseOffset, x) = x : mfx_phaserFeedback(stages, feedback, center, range, rate, sync, bpm, shape, phaseOffset);
+
+// Linearly interpolated modulated delay. The length bound is static, while the
+// read point is continuous, so LFO and knob motion cannot create a discontinuity.
+MFX_DELAY_MAX = 4096;
+mfx_delay(delay, x) = x@int(d) * (1 - ma.frac(d)) + x@(int(d) + 1) * ma.frac(d)
+with { d = min(MFX_DELAY_MAX - 2, max(1, delay)); };
+mfx_feedbackDelay(delay, feedback) = _ : + ~ (mfx_delay(delay) : mfx_clip : *(min(0.95, max(-0.95, feedback)))) : mfx_delay(delay);
+
+// In through-zero mode the dry reference is held at `base` while the wet head
+// crosses it. The signal is never read ahead of real time, but its *relative*
+// wet delay crosses zero exactly as on an analogue through-zero flanger.
+mfx_flanger(delayMs, depthMs, feedback, throughZero, rate, sync, bpm, shape, phaseOffset, x) = y
+with {
+  phase = mfx_phase(mfx_lfoRate(rate, sync, bpm)) + phaseOffset;
+  base = min(0.040 * ma.SR, max(2, delayMs * 0.001 * ma.SR));
+  depth = min(base - 1, max(0, depthMs * 0.001 * ma.SR));
+  d = max(1, base + depth * mfx_lfo(shape, phase));
+  dry = x * (1 - throughZero) + mfx_delay(base, x) * throughZero;
+  y = 0.5 * ((x : mfx_feedbackDelay(d, feedback)) + dry);
+};
+
+mfx_chorusVoice(delayMs, depthMs, phase, x) = mfx_delay(max(1, delayMs * 0.001 * ma.SR + depthMs * 0.001 * ma.SR * mfx_sine(phase)), x);
+// Four decorrelated short delays. Voices above the selected count are smoothly
+// muted; dimension uses the full quadrature spread and a little extra depth.
+mfx_chorus(voices, delayMs, depthMs, spread, dimension, rate, sync, bpm, stereo, side, x) = total / max(1, voices)
+with {
+  p = mfx_phase(mfx_lfoRate(rate, sync, bpm)) + side * stereo * 0.25;
+  d = depthMs * (1 + 0.35 * dimension);
+  q = (1 - dimension) * spread + dimension;
+  v1 = mfx_chorusVoice(delayMs, d, p, x) * mfx_glide(0.010, mfx_unit(voices - 0));
+  v2 = mfx_chorusVoice(delayMs, d, p + 0.25 * q, x) * mfx_glide(0.010, mfx_unit(voices - 1));
+  v3 = mfx_chorusVoice(delayMs, d, p + 0.50 * q, x) * mfx_glide(0.010, mfx_unit(voices - 2));
+  v4 = mfx_chorusVoice(delayMs, d, p + 0.75 * q, x) * mfx_glide(0.010, mfx_unit(voices - 3));
+  total = v1 + v2 + v3 + v4;
+};
+
+// Comb and ring utilities for Psy FX and the multimode filter. `noteMode` uses
+// MIDI note (A4 = 69); `hz` is retained for direct, keyless effects.
+mfx_tunedHz(noteMode, hz, note) = hz * (noteMode == 0) + 440 * pow(2, (note - 69) / 12) * (noteMode > 0);
+mfx_comb(feedforward, feedback, noteMode, hz, note, x) = x + feedforward * (x : mfx_feedbackDelay(delay, feedback))
+with {
+  delay = min(MFX_DELAY_MAX - 2, max(2, ma.SR / max(20, mfx_tunedHz(noteMode, hz, note))));
+};
+mfx_ring(noteMode, hz, note, mix, x) = x * (1 - mix + mix * mfx_sine(mfx_phase(mfx_tunedHz(noteMode, hz, note))));
+
+// Two four-stage allpass paths approximate a Hilbert pair. At exactly 0 Hz the
+// active gain is zero, so a Shifter is a true dry pass-through (no Hilbert delay).
+mfx_hilbertA = mfx_apProc(0.041667) : mfx_apProc(0.130556) : mfx_apProc(0.333333) : mfx_apProc(0.750000);
+mfx_hilbertB = mfx_apProc(0.013889) : mfx_apProc(0.069444) : mfx_apProc(0.222222) : mfx_apProc(0.583333);
+mfx_shiftCore(hz, phaseOffset) = (_ <: mfx_hilbertA, mfx_hilbertB : *(c), *(s)) : +
+with {
+  sign = 2 * (hz >= 0) - 1;
+  phase = mfx_phase(abs(hz)) + phaseOffset;
+  c = mfx_sine(phase + 0.25);
+  s = sign * mfx_sine(phase);
+};
+mfx_shifterWet(hz, feedback, phaseOffset) = mfx_shiftCore(hz, phaseOffset) : + ~ (mfx_clip : *(min(0.95, max(-0.95, feedback))));
+mfx_shifter(hz, feedback, phaseOffset, x) = x * (1 - active) + active * (x : mfx_shifterWet(hz, feedback, phaseOffset))
+with {
+  active = min(1, abs(hz) * 10); // exact bypass at zero; 0.1 Hz is fully active
+};
+
+// Common effect output. The caller glides mix and level before this function.
+mfx_mix(dry, wet, mix, level) = (dry * (1 - mix) + wet * mix) * level;

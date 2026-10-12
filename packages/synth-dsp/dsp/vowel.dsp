@@ -18,46 +18,14 @@
 declare name "Vowel";
 declare version "0.1.0";
 import("stdfaust.lib");
-
-first = 1 - 1';
-glide(tau, x) = loop ~ _ with { loop(y) = x + ba.tau2pole(tau) * (1 - first) * (y - x); };
+import("vowel.lib");
 
 // Defaults: a neutral "ah" (the bass table's a: 600 and 1040 Hz).
 f1 = hslider("f1[unit:Hz][scale:log][plate:Formants][label:Formant_1]", 600, 200, 1000, 0.01);
 f2 = hslider("f2[unit:Hz][scale:log][plate:Formants][label:Formant_2]", 1040, 500, 2500, 0.01);
 mouth = hslider("mouth[plate:Mouth][label:Mouth_size]", 1, 0.5, 2, 0.01);
 bite = hslider("bite[plate:Mouth][label:Bite]", 0.3, 0, 1, 0.01);
-mix = glide(0.010, hslider("mix[plate:Output][label:Mix]", 1, 0, 1, 0.01));
-lvl = glide(0.010, hslider("level[unit:dB][plate:Output][label:Level]", 0, -24, 12, 0.1) : ba.db2linear);
+mix = vxl_glide(0.010, hslider("mix[plate:Output][label:Mix]", 1, 0, 1, 0.01));
+lvl = vxl_glide(0.010, hslider("level[unit:dB][plate:Output][label:Level]", 0, -24, 12, 0.1) : ba.db2linear);
 
-warp(f) = glide(0.003, tan(ma.PI * min(0.45 * ma.SR, f) / ma.SR)); // tan once per block (f is built from sliders only), then the coefficient glides
-g1 = warp(f1 * mouth);
-g2 = warp(f2 * mouth);
-g3 = warp(mouth * (2350 + 0.15 * f2));
-
-Q = glide(0.005, 1.2 * pow(13.3333, bite)); // pow once per block (bite is a slider), then glides
-nrm = 1 / sqrt(Q * 3);
-
-// TPT state-variable filter (Zavalishin): the band-pass output. g = tan(pi f / fs), r = damping = 1 / (2 Q).
-bp(g, r) = ((core ~ (_, _)) : (!, !, _))
-with {
-  h = 1 / (1 + 2 * r * g + g * g);
-  core(s1, s2, x) = s1n, s2n, b
-  with {
-    hp = (x - (2 * r + g) * s1 - s2) * h;
-    b = g * hp + s1;
-    lp = g * b + s2;
-    s1n = g * hp + b;
-    s2n = g * b + lp;
-  };
-};
-
-L2 = 0.31623; // -10 dB
-L3 = 0.17783; // -15 dB
-channel(x) = x * (1 - mix) * lvl + wet * mix * lvl
-with {
-  r = 0.5 / Q;
-  wet = (x : bp(g1, r)) * nrm + L2 * (x : bp(g2, r)) * nrm + L3 * (x : bp(g3, r)) * nrm;
-};
-
-process = channel, channel;
+process = vxl_channel(f1, f2, mouth, bite, mix, lvl), vxl_channel(f1, f2, mouth, bite, mix, lvl);

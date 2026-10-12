@@ -37,9 +37,9 @@ describe("agent discovery", () => {
     expect(() => commandSchema("made_up")).toThrow("Unknown command op");
     expect(() => commandSchema("*")).toThrow("Unknown command op");
   });
-  it("lists all 24 committed modules and their normalized metadata", () => {
+  it("lists every committed module and their normalized metadata", () => {
     const modules = listModules();
-    expect(modules).toHaveLength(24);
+    expect(modules).toHaveLength(fs.readdirSync(new URL("../../../apps/web/public/wam/", import.meta.url)).filter((d) => fs.existsSync(new URL(`../../../apps/web/public/wam/${d}/descriptor.json`, import.meta.url))).length);
     const ids = fs.readdirSync(wamDir).filter((id) => fs.existsSync(path.join(wamDir, id, "descriptor.json"))).sort();
     expect(modules.map((m) => m.id).sort()).toEqual(ids);
     expect(modules.every((m) => m.name && m.category && m.version && m.licence)).toBe(true);

@@ -1,0 +1,35 @@
+// Shared Vowel formant block. This is the exact DSP from vowel.dsp, factored only so
+// Psy FX's Vox mode and the multimode filter use the same formants. Consumer .dsp
+// files import this library directly: the build inlines direct local imports.
+
+vxl_first = 1 - 1';
+vxl_glide(tau, x) = loop ~ _ with { loop(y) = x + ba.tau2pole(tau) * (1 - vxl_first) * (y - x); };
+
+vxl_warp(f) = vxl_glide(0.003, tan(ma.PI * min(0.45 * ma.SR, f) / ma.SR));
+
+// TPT state-variable filter (Zavalishin): the band-pass output.
+vxl_bp(g, r) = ((core ~ (_, _)) : (!, !, _))
+with {
+  h = 1 / (1 + 2 * r * g + g * g);
+  core(s1, s2, x) = s1n, s2n, b
+  with {
+    hp = (x - (2 * r + g) * s1 - s2) * h;
+    b = g * hp + s1;
+    lp = g * b + s2;
+    s1n = g * hp + b;
+    s2n = g * b + lp;
+  };
+};
+
+// Three parallel formants. `level` is a linear gain so the public module can keep
+// its original `level : ba.db2linear` expression exactly at the call-site.
+vxl_channel(f1, f2, mouth, bite, mix, level, x) = x * (1 - mix) * level + wet * mix * level
+with {
+  g1 = vxl_warp(f1 * mouth);
+  g2 = vxl_warp(f2 * mouth);
+  g3 = vxl_warp(mouth * (2350 + 0.15 * f2));
+  Q = vxl_glide(0.005, 1.2 * pow(13.3333, bite));
+  nrm = 1 / sqrt(Q * 3);
+  r = 0.5 / Q;
+  wet = (x : vxl_bp(g1, r)) * nrm + 0.31623 * (x : vxl_bp(g2, r)) * nrm + 0.17783 * (x : vxl_bp(g3, r)) * nrm;
+};
