@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "slow-wander",
+  "name": "Slow wander",
+  "module": {
+    "id": "random",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 0,
+    "rate_hz": 0.15,
+    "smooth_ms": 1500
+  },
+  "tags": [
+    "pad",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Let a texture wander slowly between random values.",
+  "created": "2026-10-11"
+}

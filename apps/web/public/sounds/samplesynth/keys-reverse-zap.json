@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "keys-reverse-zap",
+  "name": "Reverse zap",
+  "module": {
+    "id": "samplesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "reverse": 1,
+    "attack": 0.04,
+    "release": 0.3,
+    "cutoff": 5000,
+    "level": -6
+  },
+  "data": {
+    "sample": {
+      "id": "kit:psy-starter/zap",
+      "provider": "kit",
+      "licence": "LicenseRef-Creation-Studio-Original"
+    },
+    "root": 60,
+    "loop": "off"
+  },
+  "tags": [
+    "fx",
+    "sweep"
+  ],
+  "licence": "LicenseRef-Creation-Studio-Original",
+  "description": "A reversed filtered zap for transition pickups.",
+  "created": "2026-10-11",
+  "origin": "factory"
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-split",
+  "name": "Bass split",
+  "module": {
+    "id": "crossover",
+    "version": "0.1.0"
+  },
+  "params": {
+    "low_freq": 140,
+    "high_freq": 1800
+  },
+  "tags": [
+    "bass",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Separate rolling bass fundamentals from its upper texture.",
+  "created": "2026-10-11"
+}

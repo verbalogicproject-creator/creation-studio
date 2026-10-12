@@ -130,10 +130,21 @@ const keys = (file) => ({ sample: KIT(file), root: 60, loop: "off" });
 sounds.push({ id: "keys-zap", name: "Zap keys", module: SS, params: { sync: 1, sustain: 0.3 }, data: keys("zap"), tags: ["psy", "keys", "zap"], licence: LICENCE, description: "The kit's zap played across the keyboard, tempo-locked." });
 sounds.push({ id: "keys-rim", name: "Rim keys", module: SS, params: { sync: 1, sustain: 0.3 }, data: keys("rim"), tags: ["psy", "keys", "rim"], licence: LICENCE, description: "The kit's rim played across the keyboard, tempo-locked." });
 
+// DK3: four Sounds per instrument; kits use only the shipped starter pads.
+sounds.push({ id: "kick-short-click", name: "Short click", module: KICK, params: { decay: 0.08, click: 0.65, click_tone: 5500, pitch_decay: 0.025 }, tags: ["kick", "tight", "bright"], description: "A short bright kick that leaves space for fast bass notes.", created: "2026-10-11" });
+sounds.push({ id: "kick-round-body", name: "Round body", module: KICK, params: { tune: 48, decay: 0.18, click: 0.15, pitch_amount: 28, drive: 1.5 }, tags: ["kick", "warm"], description: "A lower round kick with a gentle pitch drop.", created: "2026-10-11" });
+sounds.push({ id: "keys-reverse-zap", name: "Reverse zap", module: SS, params: { reverse: 1, attack: 0.04, release: 0.3, cutoff: 5000, level: -6 }, data: keys("zap"), tags: ["fx", "sweep"], licence: LICENCE, description: "A reversed filtered zap for transition pickups.", created: "2026-10-11" });
+sounds.push({ id: "keys-ride-cloud", name: "Ride cloud", module: SS, params: { tune: -12, attack: 0.08, release: 0.8, cutoff: 3200, level: -9 }, data: keys("ride"), tags: ["pad", "dark"], licence: LICENCE, description: "A pitched down ride for soft metallic texture notes.", created: "2026-10-11" });
+for (const [id, name, params, tags, description] of [
+  ["drums-tight-roll", "Tight roll", { "pad1/decay": 0.15, "pad3/decay": 0.05, "pad4/decay": 0.14, "pad3/choke": 1, "pad4/choke": 1, "pad5/level": -8 }, ["drums", "tight"], "Short snare and hats for a busy rolling groove."],
+  ["drums-wide-metal", "Wide metal", { "pad3/pan": -0.3, "pad4/pan": 0.3, "pad6/pan": 0.5, "pad6/level": -4, "pad3/choke": 1, "pad4/choke": 1 }, ["drums", "wide", "bright"], "Spread hats and ride around the central snare and clap."],
+  ["drums-dark-break", "Dark break", { "pad1/tune": -3, "pad2/cutoff": 4500, "pad3/cutoff": 6000, "pad4/cutoff": 5000, "pad8/reverse": 1, "pad8/level": -6, "pad3/choke": 1, "pad4/choke": 1 }, ["drums", "dark", "fx"], "Filtered percussion and a reverse zap for breakdowns."],
+]) sounds.push({ id, name, module: { id: "drumkit", version: "0.1.0" }, params, data: { pads }, tags, licence: LICENCE, description, created: "2026-10-11" });
+
 fs.rmSync(out, { recursive: true, force: true });
 const index = [];
 for (const s of sounds) {
-  const sound = { schemaVersion: 1, ...s, origin: "factory", created: CREATED };
+  const sound = { schemaVersion: 1, ...s, origin: "factory", created: s.created ?? CREATED };
   const file = `${s.module.id}/${s.id}.json`;
   fs.mkdirSync(path.join(out, s.module.id), { recursive: true });
   fs.writeFileSync(path.join(out, file), `${JSON.stringify(sound, null, 2)}\n`);

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-short-click",
+  "name": "Short click",
+  "module": {
+    "id": "kick",
+    "version": "0.2.0"
+  },
+  "params": {
+    "decay": 0.08,
+    "click": 0.65,
+    "click_tone": 5500,
+    "pitch_decay": 0.025
+  },
+  "tags": [
+    "kick",
+    "tight",
+    "bright"
+  ],
+  "description": "A short bright kick that leaves space for fast bass notes.",
+  "created": "2026-10-11",
+  "origin": "factory"
+}

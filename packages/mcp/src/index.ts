@@ -322,5 +322,6 @@ server.registerTool(
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));
 
 registerListenTools(server);
+(await import("./preset-tools.ts")).registerPresetTools(server);
 
 await server.connect(new StdioServerTransport());

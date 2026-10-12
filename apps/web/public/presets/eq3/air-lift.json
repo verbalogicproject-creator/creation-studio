@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "air-lift",
+  "name": "Air lift",
+  "module": {
+    "id": "eq3",
+    "version": "0.1.1"
+  },
+  "params": {
+    "high_freq": 9000,
+    "high_gain": 3
+  },
+  "tags": [
+    "bright",
+    "drums"
+  ],
+  "origin": "factory",
+  "description": "Lift the top of hats and percussion.",
+  "created": "2026-10-11"
+}

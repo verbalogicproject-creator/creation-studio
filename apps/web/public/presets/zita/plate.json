@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "plate",
+  "name": "Plate",
+  "module": {
+    "id": "zita",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wet": 1,
+    "rt60_mid": 1.8,
+    "rt60_low": 1,
+    "predelay": 20,
+    "hf_damping": 9000,
+    "low_cut": 300
+  },
+  "tags": [
+    "lead",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Create a bright melodic return with a controlled low tail.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "dub-throw",
+  "name": "Dub throw",
+  "module": {
+    "id": "delay",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 9,
+    "feedback": 0.72,
+    "fb_lowpass": 2500,
+    "fb_highpass": 450,
+    "level": -6
+  },
+  "tags": [
+    "fx",
+    "dark"
+  ],
+  "origin": "factory",
+  "description": "Send isolated hits into a long dark echo.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-tidy",
+  "name": "Kick tidy",
+  "module": {
+    "id": "proeq",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b1_on": 1,
+    "b1_type": 4,
+    "b1_freq": 25,
+    "b1_slope": 1,
+    "b3_on": 1,
+    "b3_freq": 300,
+    "b3_gain": -3,
+    "b3_q": 1.4
+  },
+  "tags": [
+    "kick",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Remove sub rumble and a kick's boxy midrange.",
+  "created": "2026-10-11"
+}

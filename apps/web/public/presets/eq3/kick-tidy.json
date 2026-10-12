@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-tidy",
+  "name": "Kick tidy",
+  "module": {
+    "id": "eq3",
+    "version": "0.1.1"
+  },
+  "params": {
+    "low_freq": 60,
+    "low_gain": -2,
+    "mid_freq": 300,
+    "mid_gain": -3
+  },
+  "tags": [
+    "kick",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Reduce low boom and boxiness on a kick.",
+  "created": "2026-10-11"
+}

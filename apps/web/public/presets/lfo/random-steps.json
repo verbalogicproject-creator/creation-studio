@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "random-steps",
+  "name": "Random steps",
+  "module": {
+    "id": "lfo",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shape": 5,
+    "sync": 3,
+    "smooth_ms": 10
+  },
+  "tags": [
+    "fx",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Change a parameter to a held random level each eighth note.",
+  "created": "2026-10-11"
+}

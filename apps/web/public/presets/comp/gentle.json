@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "gentle",
+  "name": "Gentle",
+  "module": {
+    "id": "comp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -12,
+    "ratio": 1.5,
+    "attack": 15,
+    "release": 240,
+    "knee": 12
+  },
+  "tags": [
+    "clean",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Catch louder phrases with a soft knee.",
+  "created": "2026-10-11"
+}

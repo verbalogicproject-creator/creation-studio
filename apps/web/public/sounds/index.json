@@ -561,6 +561,86 @@
       ],
       "description": "The kit's rim played across the keyboard, tempo-locked.",
       "file": "samplesynth/keys-rim.json"
+    },
+    {
+      "id": "kick-short-click",
+      "name": "Short click",
+      "module": "kick",
+      "tags": [
+        "kick",
+        "tight",
+        "bright"
+      ],
+      "description": "A short bright kick that leaves space for fast bass notes.",
+      "file": "kick/kick-short-click.json"
+    },
+    {
+      "id": "kick-round-body",
+      "name": "Round body",
+      "module": "kick",
+      "tags": [
+        "kick",
+        "warm"
+      ],
+      "description": "A lower round kick with a gentle pitch drop.",
+      "file": "kick/kick-round-body.json"
+    },
+    {
+      "id": "keys-reverse-zap",
+      "name": "Reverse zap",
+      "module": "samplesynth",
+      "tags": [
+        "fx",
+        "sweep"
+      ],
+      "description": "A reversed filtered zap for transition pickups.",
+      "file": "samplesynth/keys-reverse-zap.json"
+    },
+    {
+      "id": "keys-ride-cloud",
+      "name": "Ride cloud",
+      "module": "samplesynth",
+      "tags": [
+        "pad",
+        "dark"
+      ],
+      "description": "A pitched down ride for soft metallic texture notes.",
+      "file": "samplesynth/keys-ride-cloud.json"
+    },
+    {
+      "id": "drums-tight-roll",
+      "name": "Tight roll",
+      "module": "drumkit",
+      "tags": [
+        "drums",
+        "tight"
+      ],
+      "description": "Short snare and hats for a busy rolling groove.",
+      "file": "drumkit/drums-tight-roll.json"
+    },
+    {
+      "id": "drums-wide-metal",
+      "name": "Wide metal",
+      "module": "drumkit",
+      "tags": [
+        "drums",
+        "wide",
+        "bright"
+      ],
+      "description": "Spread hats and ride around the central snare and clap.",
+      "file": "drumkit/drums-wide-metal.json"
+    },
+    {
+      "id": "drums-dark-break",
+      "name": "Dark break",
+      "module": "drumkit",
+      "tags": [
+        "drums",
+        "dark",
+        "fx"
+      ],
+      "description": "Filtered percussion and a reverse zap for breakdowns.",
+      "file": "drumkit/drums-dark-break.json"
     }
   ]
 }

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "keys-ride-cloud",
+  "name": "Ride cloud",
+  "module": {
+    "id": "samplesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "tune": -12,
+    "attack": 0.08,
+    "release": 0.8,
+    "cutoff": 3200,
+    "level": -9
+  },
+  "data": {
+    "sample": {
+      "id": "kit:psy-starter/ride",
+      "provider": "kit",
+      "licence": "LicenseRef-Creation-Studio-Original"
+    },
+    "root": 60,
+    "loop": "off"
+  },
+  "tags": [
+    "pad",
+    "dark"
+  ],
+  "licence": "LicenseRef-Creation-Studio-Original",
+  "description": "A pitched down ride for soft metallic texture notes.",
+  "created": "2026-10-11",
+  "origin": "factory"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "two-way-sum",
+  "name": "Two way sum",
+  "module": {
+    "id": "mix",
+    "version": "0.1.0"
+  },
+  "params": {
+    "level1": -6,
+    "level2": -6,
+    "level3": -60,
+    "level4": -60
+  },
+  "tags": [
+    "utility",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Sum two branches while silencing the unused inputs.",
+  "created": "2026-10-11"
+}

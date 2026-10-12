@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "wobble-1-8",
+  "name": "Wobble 1/8",
+  "module": {
+    "id": "lfo",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shape": 0,
+    "sync": 3,
+    "retrig": 0
+  },
+  "tags": [
+    "bass",
+    "rhythmic"
+  ],
+  "origin": "factory",
+  "description": "Sweep the bass cutoff in smooth eighth note cycles.",
+  "created": "2026-10-11"
+}

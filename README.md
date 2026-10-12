@@ -64,6 +64,8 @@ uv venv ~/.venvs/basic-pitch --python 3.12 && \
 ```sh
 npm run studio -- help
 studio presets                          # cue packs
+studio presets-of <module>              # factory and user module presets; free, apply_preset
+studio sounds [module]                  # factory and user instrument Sounds; free, apply_sound
 studio lint "<prompt>" --model lyria-3.5
 studio gen --preset parents/arrival --takes 2 --dry-run
 studio judge "<brief>" <id> <id>        # scorecards, ranked; no spending
@@ -91,6 +93,7 @@ studio licence-audit --profile sellable    # what each profile ships; fails on G
 npm run build -w packages/synth-dsp         # Faust → WASM with measured facts per module (imports, CPU, latency, licence)
 npm run bundle -w packages/synth            # the browser runtime bundles
 node apps/web/scripts/make-sounds.mjs       # regenerate the factory Sounds and their index
+node apps/web/scripts/make-presets.mjs      # regenerate factory module presets and their index
 ```
 
 ## MCP
@@ -101,7 +104,7 @@ The `studio-mcp` server is registered in Claude Code as `creation-studio`:
 claude mcp add --scope user creation-studio -- npx tsx ~/projects/creation-studio/packages/mcp/src/index.ts
 ```
 
-Tools: `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `listen_take` and `spectrogram` (measured numbers and a spectrogram PNG of a take or song; free), `cost_status`.
+Tools: `list_module_presets` and `list_sounds` (factory and user presets/Sounds; free, for `apply_preset` / `apply_sound`), `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `listen_take` and `spectrogram` (measured numbers and a spectrogram PNG of a take or song; free), `cost_status`.
 
 Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision), `save_project` and `open_project` (`.csp`/`.cspz`, free). Discovery: `command_schema` (optional `op`), `list_modules` (optional `category`), `module_spec {id}`. History: `song_versions`, `save_version`, `restore_version` (same song, new revision), `branch_song` (new song; saved revision required). Local synchronous export: `export_song {id, wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?}` (default WAV, bars from 1, inclusive end). Media: `missing_media {id}`, `relink_media {id, from, to}` (library sample ids). All are free. Render-job status and cancellation remain in the web server. The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
 

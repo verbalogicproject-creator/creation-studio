@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-catch",
+  "name": "Kick catch",
+  "module": {
+    "id": "limiter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "ceiling": -3,
+    "release": 40
+  },
+  "tags": [
+    "kick",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Control fast kick peaks before the bus.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "bright-chatter",
+  "name": "Bright chatter",
+  "module": {
+    "id": "vowel",
+    "version": "0.1.0"
+  },
+  "params": {
+    "f1": 550,
+    "f2": 2400,
+    "mouth": 0.8,
+    "bite": 0.8,
+    "mix": 0.8
+  },
+  "tags": [
+    "bright",
+    "rhythmic"
+  ],
+  "origin": "factory",
+  "description": "Bring bright vowel edges to rhythmic stabs.",
+  "created": "2026-10-11"
+}

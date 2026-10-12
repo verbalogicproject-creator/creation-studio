@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "plate",
+  "name": "Plate",
+  "module": {
+    "id": "space",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 2,
+    "size": 1,
+    "predelay": 25,
+    "diffusion": 1,
+    "mod_depth": 0.1,
+    "low_cut": 300
+  },
+  "tags": [
+    "lead",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Give melodic hits a dense smooth return.",
+  "created": "2026-10-11"
+}

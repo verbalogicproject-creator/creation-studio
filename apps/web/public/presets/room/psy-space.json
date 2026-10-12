@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-space",
+  "name": "Psy space",
+  "module": {
+    "id": "room",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 7,
+    "size": 2,
+    "predelay": 80,
+    "damping": 0.65,
+    "low_cut": 400,
+    "level": -3
+  },
+  "tags": [
+    "fx",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Trail transition hits through a dark spacious return.",
+  "created": "2026-10-11"
+}

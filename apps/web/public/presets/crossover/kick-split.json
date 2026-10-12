@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-split",
+  "name": "Kick split",
+  "module": {
+    "id": "crossover",
+    "version": "0.1.0"
+  },
+  "params": {
+    "low_freq": 90,
+    "high_freq": 3000
+  },
+  "tags": [
+    "kick",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Separate kick body, midrange and click for parallel processing.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "phase-flip",
+  "name": "Phase flip",
+  "module": {
+    "id": "utility",
+    "version": "0.1.0"
+  },
+  "params": {
+    "invert_l": 1,
+    "invert_r": 1
+  },
+  "tags": [
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Reverse both channels' polarity for phase checks.",
+  "created": "2026-10-11"
+}

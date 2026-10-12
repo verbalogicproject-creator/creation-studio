@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "air-lift",
+  "name": "Air lift",
+  "module": {
+    "id": "proeq",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b8_on": 1,
+    "b8_type": 2,
+    "b8_freq": 9000,
+    "b8_gain": 3,
+    "b8_q": 0.7
+  },
+  "tags": [
+    "bright",
+    "drums"
+  ],
+  "origin": "factory",
+  "description": "Add a broad high shelf to percussion or a bus.",
+  "created": "2026-10-11"
+}

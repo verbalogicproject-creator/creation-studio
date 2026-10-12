@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-space",
+  "name": "Psy space",
+  "module": {
+    "id": "zita",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wet": 1,
+    "rt60_mid": 8,
+    "rt60_low": 4,
+    "predelay": 90,
+    "hf_damping": 3500,
+    "low_cut": 400,
+    "level": -3
+  },
+  "tags": [
+    "fx",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Stretch transition hits into a long filtered tail.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "mid-cut",
+  "name": "Mid cut",
+  "module": {
+    "id": "proeq",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b4_on": 1,
+    "b4_freq": 1800,
+    "b4_gain": -5,
+    "b4_q": 1.8
+  },
+  "tags": [
+    "subtle",
+    "bus"
+  ],
+  "origin": "factory",
+  "description": "Ease a harsh midrange without changing the lows.",
+  "created": "2026-10-11"
+}

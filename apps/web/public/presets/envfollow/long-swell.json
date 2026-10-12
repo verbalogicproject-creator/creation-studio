@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "long-swell",
+  "name": "Long swell",
+  "module": {
+    "id": "envfollow",
+    "version": "0.1.0"
+  },
+  "params": {
+    "attack_ms": 350,
+    "release_ms": 1800,
+    "floor_db": -72
+  },
+  "tags": [
+    "pad",
+    "sweep"
+  ],
+  "origin": "factory",
+  "description": "Turn sustained input into slow control swells.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "slow-drift",
+  "name": "Slow drift",
+  "module": {
+    "id": "lfo",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shape": 1,
+    "sync": 0,
+    "rate_hz": 0.08
+  },
+  "tags": [
+    "pad",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Move a parameter slowly with a triangle wave.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "hall",
+  "name": "Hall",
+  "module": {
+    "id": "zita",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wet": 1,
+    "rt60_mid": 4,
+    "rt60_low": 3,
+    "predelay": 45,
+    "hf_damping": 5500,
+    "low_cut": 200
+  },
+  "tags": [
+    "pad",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Give pads a deep hall tail.",
+  "created": "2026-10-11"
+}

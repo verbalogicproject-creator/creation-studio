@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "slow-sweep",
+  "name": "Slow sweep",
+  "module": {
+    "id": "profilter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "cutoff": 400,
+    "reso": 0.35,
+    "slope": 0,
+    "mix": 1
+  },
+  "tags": [
+    "sweep",
+    "dark"
+  ],
+  "origin": "factory",
+  "description": "Start a gentle low pass sweep from a dark position.",
+  "created": "2026-10-11"
+}

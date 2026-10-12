@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "wide",
+  "name": "Wide",
+  "module": {
+    "id": "utility",
+    "version": "0.1.0"
+  },
+  "params": {
+    "width": 1.5,
+    "gain": -2
+  },
+  "tags": [
+    "wide",
+    "pad"
+  ],
+  "origin": "factory",
+  "description": "Widen a stereo layer while leaving a little headroom.",
+  "created": "2026-10-11"
+}

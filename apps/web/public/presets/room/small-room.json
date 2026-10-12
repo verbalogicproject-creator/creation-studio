@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "small-room",
+  "name": "Small room",
+  "module": {
+    "id": "room",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 0.5,
+    "size": 0.6,
+    "predelay": 5,
+    "damping": 0.6,
+    "low_cut": 200
+  },
+  "tags": [
+    "drums",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Place percussion in a small damped room return.",
+  "created": "2026-10-11"
+}

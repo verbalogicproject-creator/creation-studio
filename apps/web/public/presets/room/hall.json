@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "hall",
+  "name": "Hall",
+  "module": {
+    "id": "room",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 4,
+    "size": 1.6,
+    "predelay": 40,
+    "damping": 0.4,
+    "low_cut": 180
+  },
+  "tags": [
+    "pad",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Spread sustained layers into a long hall return.",
+  "created": "2026-10-11"
+}

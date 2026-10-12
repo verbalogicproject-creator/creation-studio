@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "vowel-talk",
+  "name": "Vowel talk",
+  "module": {
+    "id": "profilter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "type": 2,
+    "cutoff": 1100,
+    "reso": 0.7,
+    "spread": 0.25,
+    "drive": 3
+  },
+  "tags": [
+    "vocal",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Emphasize a moving resonant band for talking lines.",
+  "created": "2026-10-11"
+}

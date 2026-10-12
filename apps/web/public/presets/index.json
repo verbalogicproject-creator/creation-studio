@@ -1,0 +1,751 @@
+{
+  "presets": [
+    {
+      "id": "kick-tidy",
+      "name": "Kick tidy",
+      "module": "eq3",
+      "tags": [
+        "kick",
+        "tight"
+      ],
+      "description": "Reduce low boom and boxiness on a kick.",
+      "file": "eq3/kick-tidy.json"
+    },
+    {
+      "id": "bass-carve",
+      "name": "Bass carve",
+      "module": "eq3",
+      "tags": [
+        "bass",
+        "clean"
+      ],
+      "description": "Make room for the kick in a rolling bass.",
+      "file": "eq3/bass-carve.json"
+    },
+    {
+      "id": "air-lift",
+      "name": "Air lift",
+      "module": "eq3",
+      "tags": [
+        "bright",
+        "drums"
+      ],
+      "description": "Lift the top of hats and percussion.",
+      "file": "eq3/air-lift.json"
+    },
+    {
+      "id": "mid-cut",
+      "name": "Mid cut",
+      "module": "eq3",
+      "tags": [
+        "subtle",
+        "bus"
+      ],
+      "description": "Soften a crowded upper midrange.",
+      "file": "eq3/mid-cut.json"
+    },
+    {
+      "id": "kick-tidy",
+      "name": "Kick tidy",
+      "module": "proeq",
+      "tags": [
+        "kick",
+        "tight"
+      ],
+      "description": "Remove sub rumble and a kick's boxy midrange.",
+      "file": "proeq/kick-tidy.json"
+    },
+    {
+      "id": "bass-carve",
+      "name": "Bass carve",
+      "module": "proeq",
+      "tags": [
+        "bass",
+        "clean"
+      ],
+      "description": "Carve kick space and low mid mud from a rolling bass.",
+      "file": "proeq/bass-carve.json"
+    },
+    {
+      "id": "air-lift",
+      "name": "Air lift",
+      "module": "proeq",
+      "tags": [
+        "bright",
+        "drums"
+      ],
+      "description": "Add a broad high shelf to percussion or a bus.",
+      "file": "proeq/air-lift.json"
+    },
+    {
+      "id": "mid-cut",
+      "name": "Mid cut",
+      "module": "proeq",
+      "tags": [
+        "subtle",
+        "bus"
+      ],
+      "description": "Ease a harsh midrange without changing the lows.",
+      "file": "proeq/mid-cut.json"
+    },
+    {
+      "id": "acid-squelch",
+      "name": "Acid squelch",
+      "module": "profilter",
+      "tags": [
+        "acid",
+        "character"
+      ],
+      "description": "Add a driven resonant low pass to an acid melody.",
+      "file": "profilter/acid-squelch.json"
+    },
+    {
+      "id": "slow-sweep",
+      "name": "Slow sweep",
+      "module": "profilter",
+      "tags": [
+        "sweep",
+        "dark"
+      ],
+      "description": "Start a gentle low pass sweep from a dark position.",
+      "file": "profilter/slow-sweep.json"
+    },
+    {
+      "id": "vowel-talk",
+      "name": "Vowel talk",
+      "module": "profilter",
+      "tags": [
+        "vocal",
+        "character"
+      ],
+      "description": "Emphasize a moving resonant band for talking lines.",
+      "file": "profilter/vowel-talk.json"
+    },
+    {
+      "id": "band-ride",
+      "name": "Band ride",
+      "module": "profilter",
+      "tags": [
+        "bright",
+        "rhythmic"
+      ],
+      "description": "Focus a rhythmic line into a bright band.",
+      "file": "profilter/band-ride.json"
+    },
+    {
+      "id": "glue",
+      "name": "Glue",
+      "module": "comp",
+      "tags": [
+        "bus",
+        "subtle"
+      ],
+      "description": "Gently bring a rhythmic bus together.",
+      "file": "comp/glue.json"
+    },
+    {
+      "id": "punch",
+      "name": "Punch",
+      "module": "comp",
+      "tags": [
+        "bass",
+        "punchy"
+      ],
+      "description": "Keep the bass attack while controlling its body.",
+      "file": "comp/punch.json"
+    },
+    {
+      "id": "bus-squash",
+      "name": "Bus squash",
+      "module": "comp",
+      "tags": [
+        "bus",
+        "heavy"
+      ],
+      "description": "Blend firm compression into a percussion bus.",
+      "file": "comp/bus-squash.json"
+    },
+    {
+      "id": "gentle",
+      "name": "Gentle",
+      "module": "comp",
+      "tags": [
+        "clean",
+        "subtle"
+      ],
+      "description": "Catch louder phrases with a soft knee.",
+      "file": "comp/gentle.json"
+    },
+    {
+      "id": "master-safety",
+      "name": "Master safety",
+      "module": "limiter",
+      "tags": [
+        "master",
+        "clean"
+      ],
+      "description": "Catch accidental peaks on the master.",
+      "file": "limiter/master-safety.json"
+    },
+    {
+      "id": "kick-catch",
+      "name": "Kick catch",
+      "module": "limiter",
+      "tags": [
+        "kick",
+        "tight"
+      ],
+      "description": "Control fast kick peaks before the bus.",
+      "file": "limiter/kick-catch.json"
+    },
+    {
+      "id": "bus-hold",
+      "name": "Bus hold",
+      "module": "limiter",
+      "tags": [
+        "bus",
+        "heavy"
+      ],
+      "description": "Hold a hot rhythmic bus under a lower ceiling.",
+      "file": "limiter/bus-hold.json"
+    },
+    {
+      "id": "soft-ceiling",
+      "name": "Soft ceiling",
+      "module": "limiter",
+      "tags": [
+        "subtle",
+        "utility"
+      ],
+      "description": "Keep a sustained layer quiet with slow recovery.",
+      "file": "limiter/soft-ceiling.json"
+    },
+    {
+      "id": "dotted-1-8",
+      "name": "Dotted 1/8",
+      "module": "delay",
+      "tags": [
+        "lead",
+        "rhythmic"
+      ],
+      "description": "Fill melodic gaps with dotted eighth echoes.",
+      "file": "delay/dotted-1-8.json"
+    },
+    {
+      "id": "ping-pong-1-4",
+      "name": "Ping-pong 1/4",
+      "module": "delay",
+      "tags": [
+        "wide",
+        "space"
+      ],
+      "description": "Alternate quarter note echoes across stereo.",
+      "file": "delay/ping-pong-1-4.json"
+    },
+    {
+      "id": "dub-throw",
+      "name": "Dub throw",
+      "module": "delay",
+      "tags": [
+        "fx",
+        "dark"
+      ],
+      "description": "Send isolated hits into a long dark echo.",
+      "file": "delay/dub-throw.json"
+    },
+    {
+      "id": "slap",
+      "name": "Slap",
+      "module": "delay",
+      "tags": [
+        "tight",
+        "lead"
+      ],
+      "description": "Add a short slap behind a dry lead.",
+      "file": "delay/slap.json"
+    },
+    {
+      "id": "small-room",
+      "name": "Small room",
+      "module": "room",
+      "tags": [
+        "drums",
+        "tight"
+      ],
+      "description": "Place percussion in a small damped room return.",
+      "file": "room/small-room.json"
+    },
+    {
+      "id": "plate",
+      "name": "Plate",
+      "module": "room",
+      "tags": [
+        "lead",
+        "bright"
+      ],
+      "description": "Add a compact bright tail behind melodic hits.",
+      "file": "room/plate.json"
+    },
+    {
+      "id": "hall",
+      "name": "Hall",
+      "module": "room",
+      "tags": [
+        "pad",
+        "space"
+      ],
+      "description": "Spread sustained layers into a long hall return.",
+      "file": "room/hall.json"
+    },
+    {
+      "id": "psy-space",
+      "name": "Psy space",
+      "module": "room",
+      "tags": [
+        "fx",
+        "space"
+      ],
+      "description": "Trail transition hits through a dark spacious return.",
+      "file": "room/psy-space.json"
+    },
+    {
+      "id": "small-room",
+      "name": "Small room",
+      "module": "zita",
+      "tags": [
+        "drums",
+        "tight"
+      ],
+      "description": "Add a short damped ambience to percussion.",
+      "file": "zita/small-room.json"
+    },
+    {
+      "id": "plate",
+      "name": "Plate",
+      "module": "zita",
+      "tags": [
+        "lead",
+        "bright"
+      ],
+      "description": "Create a bright melodic return with a controlled low tail.",
+      "file": "zita/plate.json"
+    },
+    {
+      "id": "hall",
+      "name": "Hall",
+      "module": "zita",
+      "tags": [
+        "pad",
+        "space"
+      ],
+      "description": "Give pads a deep hall tail.",
+      "file": "zita/hall.json"
+    },
+    {
+      "id": "psy-space",
+      "name": "Psy space",
+      "module": "zita",
+      "tags": [
+        "fx",
+        "space"
+      ],
+      "description": "Stretch transition hits into a long filtered tail.",
+      "file": "zita/psy-space.json"
+    },
+    {
+      "id": "small-room",
+      "name": "Small room",
+      "module": "space",
+      "tags": [
+        "drums",
+        "tight"
+      ],
+      "description": "Add compact ambience without pitch movement.",
+      "file": "space/small-room.json"
+    },
+    {
+      "id": "plate",
+      "name": "Plate",
+      "module": "space",
+      "tags": [
+        "lead",
+        "bright"
+      ],
+      "description": "Give melodic hits a dense smooth return.",
+      "file": "space/plate.json"
+    },
+    {
+      "id": "hall",
+      "name": "Hall",
+      "module": "space",
+      "tags": [
+        "pad",
+        "space"
+      ],
+      "description": "Surround sustained pads with a gently moving hall.",
+      "file": "space/hall.json"
+    },
+    {
+      "id": "psy-space",
+      "name": "Psy space",
+      "module": "space",
+      "tags": [
+        "fx",
+        "space"
+      ],
+      "description": "Turn sparse transition hits into a moving diffuse cloud.",
+      "file": "space/psy-space.json"
+    },
+    {
+      "id": "open-mouth",
+      "name": "Open mouth",
+      "module": "vowel",
+      "tags": [
+        "vocal",
+        "lead"
+      ],
+      "description": "Add an open vowel colour to a melodic line.",
+      "file": "vowel/open-mouth.json"
+    },
+    {
+      "id": "narrow-talk",
+      "name": "Narrow talk",
+      "module": "vowel",
+      "tags": [
+        "vocal",
+        "character"
+      ],
+      "description": "Focus a line into a narrow talking formant.",
+      "file": "vowel/narrow-talk.json"
+    },
+    {
+      "id": "dark-throat",
+      "name": "Dark throat",
+      "module": "vowel",
+      "tags": [
+        "dark",
+        "fx"
+      ],
+      "description": "Blend a low throaty colour into a texture.",
+      "file": "vowel/dark-throat.json"
+    },
+    {
+      "id": "bright-chatter",
+      "name": "Bright chatter",
+      "module": "vowel",
+      "tags": [
+        "bright",
+        "rhythmic"
+      ],
+      "description": "Bring bright vowel edges to rhythmic stabs.",
+      "file": "vowel/bright-chatter.json"
+    },
+    {
+      "id": "dry-focus",
+      "name": "Dry focus",
+      "module": "blend",
+      "tags": [
+        "utility",
+        "subtle"
+      ],
+      "description": "Keep the first branch dominant in a parallel patch.",
+      "file": "blend/dry-focus.json"
+    },
+    {
+      "id": "equal-branches",
+      "name": "Equal branches",
+      "module": "blend",
+      "tags": [
+        "utility",
+        "bus"
+      ],
+      "description": "Balance two uncorrelated parallel branches.",
+      "file": "blend/equal-branches.json"
+    },
+    {
+      "id": "wet-focus",
+      "name": "Wet focus",
+      "module": "blend",
+      "tags": [
+        "fx",
+        "heavy"
+      ],
+      "description": "Bring the second branch forward in a parallel patch.",
+      "file": "blend/wet-focus.json"
+    },
+    {
+      "id": "linear-balance",
+      "name": "Linear balance",
+      "module": "blend",
+      "tags": [
+        "utility",
+        "clean"
+      ],
+      "description": "Blend correlated branches without the equal power lift.",
+      "file": "blend/linear-balance.json"
+    },
+    {
+      "id": "mono",
+      "name": "Mono",
+      "module": "utility",
+      "tags": [
+        "bass",
+        "utility"
+      ],
+      "description": "Collapse stereo to mono for a low frequency branch.",
+      "file": "utility/mono.json"
+    },
+    {
+      "id": "phase-flip",
+      "name": "Phase flip",
+      "module": "utility",
+      "tags": [
+        "utility"
+      ],
+      "description": "Reverse both channels' polarity for phase checks.",
+      "file": "utility/phase-flip.json"
+    },
+    {
+      "id": "gain-trim-6-db",
+      "name": "Gain trim -6 dB",
+      "module": "utility",
+      "tags": [
+        "utility",
+        "clean"
+      ],
+      "description": "Leave six decibels of headroom before processing.",
+      "file": "utility/gain-trim-6-db.json"
+    },
+    {
+      "id": "wide",
+      "name": "Wide",
+      "module": "utility",
+      "tags": [
+        "wide",
+        "pad"
+      ],
+      "description": "Widen a stereo layer while leaving a little headroom.",
+      "file": "utility/wide.json"
+    },
+    {
+      "id": "kick-split",
+      "name": "Kick split",
+      "module": "crossover",
+      "tags": [
+        "kick",
+        "utility"
+      ],
+      "description": "Separate kick body, midrange and click for parallel processing.",
+      "file": "crossover/kick-split.json"
+    },
+    {
+      "id": "bass-split",
+      "name": "Bass split",
+      "module": "crossover",
+      "tags": [
+        "bass",
+        "utility"
+      ],
+      "description": "Separate rolling bass fundamentals from its upper texture.",
+      "file": "crossover/bass-split.json"
+    },
+    {
+      "id": "mono-low-split",
+      "name": "Mono low split",
+      "module": "crossover",
+      "tags": [
+        "bus",
+        "utility"
+      ],
+      "description": "Isolate the lows for a mono utility on the low branch.",
+      "file": "crossover/mono-low-split.json"
+    },
+    {
+      "id": "percussion-split",
+      "name": "Percussion split",
+      "module": "crossover",
+      "tags": [
+        "drums",
+        "utility"
+      ],
+      "description": "Separate percussion body from its bright hat band.",
+      "file": "crossover/percussion-split.json"
+    },
+    {
+      "id": "four-way-headroom",
+      "name": "Four way headroom",
+      "module": "mix",
+      "tags": [
+        "bus",
+        "utility"
+      ],
+      "description": "Leave headroom when summing four parallel branches.",
+      "file": "mix/four-way-headroom.json"
+    },
+    {
+      "id": "low-anchor",
+      "name": "Low anchor",
+      "module": "mix",
+      "tags": [
+        "bass",
+        "utility"
+      ],
+      "description": "Keep the first low branch dominant in a multiband patch.",
+      "file": "mix/low-anchor.json"
+    },
+    {
+      "id": "two-way-sum",
+      "name": "Two way sum",
+      "module": "mix",
+      "tags": [
+        "utility",
+        "clean"
+      ],
+      "description": "Sum two branches while silencing the unused inputs.",
+      "file": "mix/two-way-sum.json"
+    },
+    {
+      "id": "texture-lift",
+      "name": "Texture lift",
+      "module": "mix",
+      "tags": [
+        "fx",
+        "character"
+      ],
+      "description": "Bring the third texture branch forward in a parallel patch.",
+      "file": "mix/texture-lift.json"
+    },
+    {
+      "id": "wobble-1-8",
+      "name": "Wobble 1/8",
+      "module": "lfo",
+      "tags": [
+        "bass",
+        "rhythmic"
+      ],
+      "description": "Sweep the bass cutoff in smooth eighth note cycles.",
+      "file": "lfo/wobble-1-8.json"
+    },
+    {
+      "id": "slow-drift",
+      "name": "Slow drift",
+      "module": "lfo",
+      "tags": [
+        "pad",
+        "subtle"
+      ],
+      "description": "Move a parameter slowly with a triangle wave.",
+      "file": "lfo/slow-drift.json"
+    },
+    {
+      "id": "gate-1-16",
+      "name": "Gate 1/16",
+      "module": "lfo",
+      "tags": [
+        "rhythmic",
+        "tight"
+      ],
+      "description": "Alternate a parameter between two levels every sixteenth cycle.",
+      "file": "lfo/gate-1-16.json"
+    },
+    {
+      "id": "random-steps",
+      "name": "Random steps",
+      "module": "lfo",
+      "tags": [
+        "fx",
+        "character"
+      ],
+      "description": "Change a parameter to a held random level each eighth note.",
+      "file": "lfo/random-steps.json"
+    },
+    {
+      "id": "kick-snap",
+      "name": "Kick snap",
+      "module": "envfollow",
+      "tags": [
+        "kick",
+        "tight"
+      ],
+      "description": "Follow a kick's fast transient for responsive modulation.",
+      "file": "envfollow/kick-snap.json"
+    },
+    {
+      "id": "bass-body",
+      "name": "Bass body",
+      "module": "envfollow",
+      "tags": [
+        "bass",
+        "rhythmic"
+      ],
+      "description": "Follow the body of a rolling bass.",
+      "file": "envfollow/bass-body.json"
+    },
+    {
+      "id": "bus-breath",
+      "name": "Bus breath",
+      "module": "envfollow",
+      "tags": [
+        "bus",
+        "subtle"
+      ],
+      "description": "Smooth a bus envelope into breathing control movement.",
+      "file": "envfollow/bus-breath.json"
+    },
+    {
+      "id": "long-swell",
+      "name": "Long swell",
+      "module": "envfollow",
+      "tags": [
+        "pad",
+        "sweep"
+      ],
+      "description": "Turn sustained input into slow control swells.",
+      "file": "envfollow/long-swell.json"
+    },
+    {
+      "id": "step-1-16",
+      "name": "Step 1/16",
+      "module": "random",
+      "tags": [
+        "rhythmic",
+        "character"
+      ],
+      "description": "Change cutoff to a new held random level every sixteenth.",
+      "file": "random/step-1-16.json"
+    },
+    {
+      "id": "glide-1-8",
+      "name": "Glide 1/8",
+      "module": "random",
+      "tags": [
+        "rhythmic",
+        "subtle"
+      ],
+      "description": "Glide between random levels on eighth notes.",
+      "file": "random/glide-1-8.json"
+    },
+    {
+      "id": "slow-wander",
+      "name": "Slow wander",
+      "module": "random",
+      "tags": [
+        "pad",
+        "subtle"
+      ],
+      "description": "Let a texture wander slowly between random values.",
+      "file": "random/slow-wander.json"
+    },
+    {
+      "id": "fast-scatter",
+      "name": "Fast scatter",
+      "module": "random",
+      "tags": [
+        "fx",
+        "heavy"
+      ],
+      "description": "Add fast deterministic random movement to a texture.",
+      "file": "random/fast-scatter.json"
+    }
+  ]
+}
