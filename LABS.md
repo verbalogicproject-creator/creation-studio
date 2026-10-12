@@ -813,3 +813,31 @@ The estimate needs a phone re-measure before it is treated as a device result. O
 
 - **Qwen3.5 stays the Copilot's model.** Omni is faster, but it gets meaning wrong in ways the structural validator can't catch.
 - **Improvement to consider:** a semantic check for "sidechain X from Y", so that the key source is the named Y and the compressor sits on X.
+
+## 72. WT1: bend lookup passes; the full native instrument still exceeds FM (2026-10-12)
+
+The freeze continuation retained the implementation in e7c0515 and reran its gates and measurements. The bend lookup itself, the native instrument, registration, descriptor, all required contract tests and six-example audition script were already done before interruption. This continuation fixes retiring unison copies after their gain glide, seeds copies enabled mid-note, removes the unison control-cache string allocation, adds retirement/BPM-event regressions and refreshes the descriptor/runtime and measured evidence (`packages/synth/src/engine/wt.ts:245`, `packages/synth/test/wavetable.test.ts:79`).
+
+The shared ~2 MiB lookup (`packages/synth/src/engine/wt.ts:114`) preserves the original bend curve to tested phase error <0.00002, with no sample-rate power/exp inside the warps. Eight voices × four unison bend: **WT0 before fix 324.56 µs/block / 24.840% phone estimate**; **saved WT1 LUT 151.78 µs / 11.277%**; **fresh continuation 144.40 µs / 10.396%**. The single-oscillator target passes FM's eight-voice 14.424% budget; the complete engine does not. These are separately calibrated runs, not a controlled claim that copy retirement caused all the latest timing difference.
+
+Quiet Worker measurement: Ryzen 7 5800XT, Node v22.23.3, 48 kHz / 128 samples, 5 × 20 s, 2 s warm-up; DAW measure.ts runner / active minus asleep. Pro EQ PC medians **2.244% before / 2.276% after**, pooled **2.258%**. Phone units = PC × 4.335 / 2.258; direct phone performance and TS/Faust cross-device scaling remain unverified. Raw runs are git-ignored `auditions/benchmark.json`.
+
+| Complete two-oscillator instrument, eight held notes | PC block % | Estimated phone % |
+|---|---:|---:|
+| One copy each, LP | 11.779 | 22.614 |
+| Four copies each, bend + ladder + LFO matrix | 29.052 | 55.774 |
+
+`descriptor.cpu` is now **2.827% per phone voice** for the one-copy/two-oscillator LP case; the heavy scenario is recorded separately. **Full-engine FM budget remains blocked.** A WASM voice is the proposed next implementation decision. Outside lane ownership, the coordinator must register tempo changes/seek/live handover in events.ts/live.ts and hash wavetable.ts plus wt.ts for export identity in node/render.ts. Initial compiler tempo and explicit BPM parameter events already work; no schema edit was needed.
+
+Six solo float32 engine auditions were regenerated into ignored `auditions/`, without normalization; measured RMS spread is 1.45 dB and all samples are finite and below full scale. Levels match the saved run to two decimals:
+
+| Example | Peak dBFS | RMS dBFS |
+|---|---:|---:|
+| 01-saw-lead | -13.31 | -23.61 |
+| 02-moving-pad | -10.56 | -23.46 |
+| 03-formant-bend-growl | -11.92 | -23.21 |
+| 04-sync-lead | -14.02 | -24.63 |
+| 05-sub-bass | -14.25 | -23.43 |
+| 06-supersaw-chord | -7.87 | -23.19 |
+
+Repo/web/strict scripts typechecks, fresh runtime bundles, 321 affected tests across 18 files, sellable licence audit (25 modules / 157 dependencies) and production build pass. The required focused gate has **1388 pass / 5 fail in 75 files**: five existing ffprobe checks fail with sandbox EPERM and need the coordinator's unsandboxed run. Base mip alias contracts pass; warped output, browser/live playback, phone performance and ear checks remain unverified. No server is running. Parts 1 and 2 are blocked for shipping/gate completion respectively; Part 3 is Done. Full verified report, interruption provenance, parameter IDs, commands and proposed continuation commits: `docs/synth/research/wt0-spike.md:1`.

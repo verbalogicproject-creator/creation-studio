@@ -14,6 +14,7 @@
 import { BayRuntime, HOLD_KEY, NODE_KEY, type BayOut, type BayPlan, type BaySink } from "./bay.ts";
 import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
+import { WavetableSynth, type WavetableData } from "./wavetable.ts";
 import { SampleSynth } from "./samplesynth.ts";
 import { guard, RingDelay } from "./ringdelay.ts";
 
@@ -33,7 +34,9 @@ export type Unit =
   | { kind: "instrument"; key: string; type: string; voices: number; out: number }
   /** A native sample player (the Drum Kit, sampler.ts): `pads` are the asset ids of the 8 pads (null = empty), looked up in `Program.samples`. */
   | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[]; padOuts?: (number | null)[] }
-  /** A native chromatic sampler (the Sample Synth, samplesynth.ts): one sample (asset id, null = empty) across the keyboard; `root` is its MIDI note, `loop` the forward loop. */
+  /** Native two-table instrument; factory pyramids are generated/cached in the Worker. */
+  | { kind: "wavetable"; key: string; type: string; out: number; data: WavetableData }
+  /** A native chromatic sampler: one sample across the keyboard. */
   | { kind: "samplesynth"; key: string; type: string; out: number; sample: string | null; root: number; loop: boolean }
   /** The audio player of an audio channel (audioplayer.ts): plays the `audio` events of its key from `Program.samples`. `stretch: "rate"`: a pattern conformed to the song tempo plays faster or slower, pitch and all (time-stretch that keeps the pitch is later). */
   | { kind: "audio"; key: string; out: number; stretch: "rate" }
@@ -97,7 +100,7 @@ type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsp
 type Ramp = { value: number; target: number; step: number; left: number };
 type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number; /** Where a stem tap collects this block's output of the strip (`tapStrips`). */ tap?: { l: Float32Array; r: Float32Array } };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
-type SynthState = { unit: Extract<Unit, { kind: "samplesynth" }>; synth: SampleSynth };
+type SynthState = { unit: Extract<Unit, { kind: "samplesynth" | "wavetable" }>; synth: SampleSynth | WavetableSynth };
 type AudioState = { unit: Extract<Unit, { kind: "audio" }>; player: AudioPlayer };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
 type RingStep = { rd: Extract<Unit, { kind: "ringread" }> | undefined; wr: Extract<Unit, { kind: "ringwrite" }> | undefined; delay: RingDelay };
@@ -214,6 +217,10 @@ export class EngineCore {
         const st: SamplerState = { unit: u, sampler: new Sampler(Array.from({ length: 8 }, (_, i) => (u.pads[i] ? program.samples?.[u.pads[i]!] : undefined)), sampleRate, program.params?.[u.key]) };
         this.samplers.set(u.key, st);
         this.order.push(st);
+      } else if (u.kind === "wavetable") {
+        const st: SynthState = { unit: u, synth: new WavetableSynth(sampleRate, u.data, program.params?.[u.key]) };
+        this.synths.set(u.key, st);
+        this.order.push(st);
       } else if (u.kind === "samplesynth") {
         const st: SynthState = { unit: u, synth: new SampleSynth(u.sample ? program.samples?.[u.sample] : undefined, sampleRate, u.root, u.loop, program.params?.[u.key]) };
         this.synths.set(u.key, st);
@@ -282,6 +289,8 @@ export class EngineCore {
    * the module left at the end of the last rendered block. undefined when the unit or the name is unknown.
    */
   readParam(key: string, name: string, voice = 0): number | undefined {
+    const native = this.synths.get(key)?.synth;
+    if (native instanceof WavetableSynth) return native.param(name);
     const u = this.faust.get(key);
     // A modulator (LFO, envelope follower, random) of the patch bay has one meter, `value` (0..1), as of the last block edge; so has a
     // painted shape's layer axis, under the key `shape:<shape id>/<layer id>/<axis>` (undefined on a note clock before its first note).
@@ -430,6 +439,7 @@ export class EngineCore {
       if (type === 0x90 && b > 0) { sy.synth.noteOn(a, b, !!ev.slide); this.bayNote(ev.key, a, b, frame, undefined, undefined, !!ev.slide, !!ev.accent); }
       else if (type === 0x80 || type === 0x90) sy.synth.noteOff(a);
       else if (type === 0xb0 && (a === 120 || a === 123)) sy.synth.panic(a === 120);
+      else if (type === 0xb0 && a === 1 && sy.synth instanceof WavetableSynth) sy.synth.setParam("mod_wheel", b / 127);
       return;
     }
     const u = this.faust.get(ev.key);

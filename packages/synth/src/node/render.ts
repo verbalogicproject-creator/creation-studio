@@ -38,6 +38,14 @@ export type RenderOptions = {
 /** One stem written by `renderSongToFile`. */
 export type StemFile = { kind: "channel" | "return" | "master"; id: string; name: string; file: string; peakDb: number };
 
+/** The engine sources of each native module kind, for the render identity. */
+const NATIVE_SOURCES: Record<string, string[]> = {
+  sampler: ["../engine/sampler.ts"],
+  samplesynth: ["../engine/samplesynth.ts"],
+  modulator: ["../engine/modulators.ts"],
+  wavetable: ["../engine/wavetable.ts", "../engine/wt.ts"],
+};
+
 /**
  * What makes two renders identical: the musical content (not the id, title, revision or dates),
  * the exact module binaries, the engine version and the output settings. The key for caching
@@ -49,9 +57,12 @@ export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
   const modules = Object.fromEntries([...installedModules().keys()].sort().map((t) => {
     const dir = path.join(wamDir, t);
     const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
-    // A native module (the Drum Kit) has no binary: its code is the engine's sampler source.
-    const code = desc.native ? fileURLToPath(new URL(desc.native === "modulator" ? "../engine/modulators.ts" : "../engine/sampler.ts", import.meta.url)) : path.join(dir, desc.sharedModule);
-    const wasm = createHash("sha256").update(fs.readFileSync(code)).digest("hex").slice(0, 16);
+    // A native module has no binary: its code is the engine source that runs it (every file, so a change to any of them
+    // changes the identity).
+    const code: string[] = desc.native ? (NATIVE_SOURCES[desc.native as string] ?? ["../engine/sampler.ts"]).map((f) => fileURLToPath(new URL(f, import.meta.url))) : [path.join(dir, desc.sharedModule)];
+    const h = createHash("sha256");
+    for (const c of code) h.update(fs.readFileSync(c));
+    const wasm = h.digest("hex").slice(0, 16);
     return [t, `${desc.version}:${wasm}`];
   }));
   // The samples a Drum Kit plays are part of what the render sounds like.

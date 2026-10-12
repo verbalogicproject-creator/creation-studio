@@ -36,6 +36,7 @@ export const FACES: readonly FaceEntry[] = [
   auto("kick", "map", TINTS.instrument),
   auto("psybass", "map", TINTS.instrument),
   auto("litesynth", "map", TINTS.instrument),
+  auto("wavetable", "map", TINTS.instrument),
   auto("samplesynth", "map", TINTS.instrument, [], ["sample", "root", "loop"]),
   // The plugin line.
   custom("proeq", "the eight-band curve with the band strip", TINTS.proeq, "map"),

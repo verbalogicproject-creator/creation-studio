@@ -15,13 +15,14 @@ import type { Converter, ParamFacts } from "./convert.ts";
 import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, sourceKey, targetKey } from "./nodes.ts";
 import { BLOCK, type Program, type Unit } from "./core.ts";
 import { isModType, seedOf, type ModPlan } from "./modulators.ts";
+import { wavetableData } from "./wavetable.ts";
 import { synthData } from "./samplesynth.ts";
 
 /** What the compiler needs to know about a module type (from its descriptor and Faust metadata). */
 export type ModuleInfo = {
   type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number;
   /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts), "samplesynth" the Sample Synth (samplesynth.ts). */
-  native?: "sampler" | "samplesynth" | "modulator";
+  native?: "sampler" | "samplesynth" | "wavetable" | "modulator";
   /** The module's controllable parameters (no bargraphs) with their ranges: what a patch-bay cable needs to convert into the parameter's units. */
   params?: ModuleParam[];
   /** The normalized spec (schema/spec.ts): named ports, category, parameter capabilities. Both loaders fill it from the same descriptor. */
@@ -67,6 +68,7 @@ export function sampleAssets(song: Song): string[] {
   for (const p of song.patterns) if (p.kind === "audio") ids.add(p.asset.id);
   for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) {
     if (n.module.id === "drumkit") { for (const id of padAssets(n.state)) if (id) ids.add(id); }
+    else if (n.module.id === "wavetable") { for (const ref of Object.values(wavetableData(n.state))) if (ref.kind === "asset") ids.add(ref.id); }
     else if (n.module.id === "samplesynth") { const id = synthData(n.state).sample; if (id) ids.add(id); }
   }
   return [...ids];
@@ -476,9 +478,10 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         const padOuts = Array.from({ length: 8 }, (_, i) => padBuf.get(`${c.id}/${i + 1}`) ?? null);
         units.push({ kind: "sampler", key: instrumentKey, type: m.type, out: src, pads: padAssets(head.state), ...(padOuts.some((b) => b !== null) ? { padOuts } : {}) });
       }
+      else if (m.native === "wavetable") units.push({ kind: "wavetable", key: instrumentKey, type: m.type, out: src, data: wavetableData(head.state) });
       else if (m.native === "samplesynth") { const d = synthData(head.state); units.push({ kind: "samplesynth", key: instrumentKey, type: m.type, out: src, sample: d.sample, root: d.root, loop: d.loop }); }
       else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src });
-      params[instrumentKey] = { ...head.state.params };
+      params[instrumentKey] = { ...head.state.params, ...(m.native === "wavetable" ? { bpm: song.tempo[0]?.bpm ?? 145 } : {}) };
       const rest = graph(c.id, c.instrument, src, undefined, head.id);
       units.push(...rest.units);
       latency += rest.latency;

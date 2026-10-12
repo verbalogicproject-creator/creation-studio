@@ -10,3 +10,5 @@ export * from "./modulators.ts";
 export * from "./audioplayer.ts";
 export * from "./live.ts";
 export * from "./spectrum.ts";
+export * from "./wt.ts";
+export * from "./wavetable.ts";

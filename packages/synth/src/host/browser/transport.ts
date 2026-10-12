@@ -277,7 +277,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
           if (!one) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return; }
           const compiled = compileSong(one, infos);
           if (liveCompiled && structureKey(compiled) === structureKey(liveCompiled)) {
-            const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmNow(next) }] : []));
+            const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmNow(next) }] : []));
             node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo] });
             liveCompiled = compiled;
           } else void armChannel(channel);

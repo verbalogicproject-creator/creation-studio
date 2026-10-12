@@ -371,7 +371,7 @@ export function buildLiveProgram(
   const compiled = compileSong(one, infos);
   const instrument = compiled.channels[channelId]?.instrument;
   if (!instrument) return undefined;
-  const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmAt(song.tempo, opts.beat ?? 0) }] : []));
+  const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmAt(song.tempo, opts.beat ?? 0) }] : []));
   const mods: Record<string, LiveModule> = {};
   for (const t of compiled.types) if (modules[t]) mods[t] = { module: modules[t]!.module, meta: modules[t]!.meta };
   const program = compiled.program;

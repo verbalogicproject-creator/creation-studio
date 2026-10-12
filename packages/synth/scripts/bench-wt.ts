@@ -1,14 +1,15 @@
 // node --import tsx packages/synth/scripts/bench-wt.ts --seconds 20 --reps 5
 // Optional: --json (full measurement record), --audition /tmp/wt0-sweep.wav.
 // All timings run serially in one Node render Worker, at the engine's 128-frame quantum.
-// WT0 stays outside EngineCore's unit union; the Pro EQ reference uses the real EngineCore.
+// Oscillator cases plus complete WT1 EngineCore cases; Pro EQ calibrates phone units.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import { BLOCK } from "../src/engine/core.ts";
+import { BLOCK, type Program, type EngineEvent } from "../src/engine/core.ts";
 import { analogTable, buildMips, WtVoice, type WtWarp } from "../src/engine/wt.ts";
-import { measureCpu, median } from "../../synth-dsp/scripts/measure.ts";
+import { wavetableData } from "../src/engine/wavetable.ts";
+import { measureCpu, median, runner } from "../../synth-dsp/scripts/measure.ts";
 
 const SR = 48000;
 const PROEQ_PHONE = 4.335;
@@ -63,23 +64,36 @@ function bench(options: Options) {
     rows.push(row);
     parentPort!.postMessage({ progress: `8 voices x ${unison}, ${warp}: ${pcPercent.toFixed(3)}% PC block` });
   }
+  const instrument: { scenario: string; pcPercent: number; phonePercent: number; runs: number[] }[] = [];
+  for (const [scenario, params] of [
+    ["two oscillators, 8 voices x 1, LP", { osc2_level: 0.4 }],
+    ["two oscillators, 8 voices x 4, bend + ladder + LFO matrix", { osc2_level: 0.4, osc1_unison: 4, osc2_unison: 4, osc1_warp: 1, osc2_warp: 1, osc1_warp_amt: 0.65, osc2_warp_amt: 0.65, filter_mode: 4, filter_cutoff: 6000, mod1_source: 2, mod1_target: 1, mod1_depth: 0.3 }],
+  ] as const) {
+    const program: Program = { modules: {}, buffers: 1, output: 0, units: [{ kind: "wavetable", key: "i", type: "wavetable", out: 0, data: wavetableData() }], params: { i: { amp_sustain: 1, level: -10, ...params } } };
+    const events: EngineEvent[] = Array.from({ length: 8 }, (_, v) => ({ frame: 0, key: "i", midi: [0x90, 57 + v * 2, 110] }));
+    const active = runner(program, events), idle = runner(program, []), runs: number[] = [];
+    for (let rep = 0; rep < reps; rep++) runs.push((active(seconds) - idle(seconds)) / (seconds * 1000) * 100);
+    instrument.push({ scenario, pcPercent: median(runs), phonePercent: 0, runs });
+    parentPort!.postMessage({ progress: `${scenario}: ${median(runs).toFixed(3)}% PC block` });
+  }
   parentPort!.postMessage({ progress: "Measuring Pro EQ reference after WT scenarios" });
   const after = measureCpu(dir, "proeq", { seconds, reps });
   const proeqPc = median([...before.runs, ...after.runs]);
   if (proeqPc <= 0) throw new Error("Pro EQ reference below baseline");
   for (const row of rows) row.phonePercent = row.pcPercent * PROEQ_PHONE / proeqPc;
+  for (const row of instrument) row.phonePercent = row.pcPercent * PROEQ_PHONE / proeqPc;
   const target = rows.filter((row) => row.unison === 4);
   const go = target.every((row) => row.phonePercent <= budget);
   if (options.audition) audition(options.audition);
   return {
     date: new Date().toISOString().slice(0, 10), node: process.version, device: os.cpus()[0]?.model,
-    execution: "Node Worker, oscillator kernel (not yet an EngineCore unit)", sampleRate: SR, blockFrames: BLOCK,
+    execution: "Node Worker, standalone oscillator kernels and complete WT1 EngineCore units", sampleRate: SR, blockFrames: BLOCK,
     seconds, actualAudioSeconds: audioMs / 1000, reps, frames: table.frameCount,
     mipBytes: table.levels.reduce((sum, level) => sum + level.byteLength, 0),
     method: "2 s audio warm-up, active minus cleared-buffer baseline, alternating runs; median. 8 held voices, MIDI 57..71, cubic phase + linear frame interpolation, frame targets moving every block; bend amount .65, detune 20 cents, stereo spread .8. Pro EQ references bracket all scenarios and use measureCpu/EngineCore.",
     proeq: { pcPercent: proeqPc, phonePercent: PROEQ_PHONE, before, after },
     fm: { perVoicePhonePercent: fm.cpu.percentOfCore, eightVoicePhonePercent: budget, descriptorDate: fm.cpu.date },
-    rows, decision: go ? "GO: TypeScript oscillator fits the eight-voice FM budget at four unison, off and bend" : "NO-GO: four-unison oscillator exceeds the eight-voice FM budget; move the kernel to WASM",
+    rows, instrument, decision: go ? "GO: TypeScript oscillator fits the eight-voice FM budget at four unison, off and bend" : "NO-GO: four-unison oscillator exceeds the eight-voice FM budget; move the kernel to WASM",
     audition: options.audition,
   };
 }
@@ -130,6 +144,14 @@ async function main(): Promise<void> {
   console.log("unison | warp | us/block | PC block % | phone core %");
   for (const row of result.rows) console.log(`${row.unison} | ${row.warp} | ${row.usPerBlock.toFixed(2)} | ${row.pcPercent.toFixed(3)} | ${row.phonePercent.toFixed(3)}`);
   console.log(result.decision);
+  for (const row of result.instrument) console.log(`${row.scenario}: ${row.pcPercent.toFixed(3)}% PC, ${row.phonePercent.toFixed(3)}% phone`);
+  if (process.argv.includes("--write-descriptor")) {
+    const file = path.join(root, "apps/web/public/wam/wavetable/descriptor.json"), desc = JSON.parse(fs.readFileSync(file, "utf8"));
+    const measured = result.instrument[0];
+    desc.cpu = { percentOfCore: measured.phonePercent / VOICES, per: "voice", runs: measured.runs.map((v) => v * PROEQ_PHONE / result.proeq.pcPercent / VOICES), seconds, sampleRate: SR, blockFrames: BLOCK, device: `${result.device}; estimated phone units via Pro EQ`, date: result.date, method: `EngineCore in a Node Worker: 8 held notes, both oscillators enabled, one copy each, LP filter, amp sustain 1, output -10 dB; held minus asleep, divided by 8; ${reps} runs of ${seconds}s after 2s warm-up. PC result calibrated by 4.335 / ${result.proeq.pcPercent}. Unison and modulation cost extra.`, pcPercentPerVoice: measured.pcPercent / VOICES, proeqPc: result.proeq.pcPercent, phoneReference: PROEQ_PHONE };
+    desc.cpuScenarios = result.instrument;
+    fs.writeFileSync(file, JSON.stringify(desc, null, 2) + "\n");
+  }
   if (result.audition) console.log(`Offline raw oscillator audition: ${result.audition}`);
   if (process.argv.includes("--json")) console.log(JSON.stringify(result, null, 2));
 }

@@ -1,4 +1,4 @@
-// WT0: a standalone, DOM-free oscillator kernel. No compiler, graph or envelope integration yet.
+// Shared DOM-free wavetable oscillator kernel (WT0 spike and WT1 instrument).
 // Original project code: radix-2 real-input FFT, periodic Hermite reads and generated tables.
 import { VOWEL_LETTERS, VOWEL_TABLES, type VowelTable } from "../vowels.ts";
 
@@ -108,6 +108,25 @@ function readPosition(data: Float32Array, a: number, b: number, mix: number, x: 
   return mix === 0 ? first : first + mix * (readFrame(data, b, x) - first);
 }
 
+// A shared phase/amount surface replaces the per-copy power call. The fourth-power
+// phase grid resolves the steep negative-bend curve near zero; sqrt(sqrt(phase))
+// indexes it cheaply. Built at load, 257 * 2049 float32 values (~2 MiB).
+const BEND_PHASES = 2048, BEND_AMOUNTS = 256, BEND_STRIDE = BEND_PHASES + 1;
+const BEND_CURVES = new Float32Array((BEND_AMOUNTS + 1) * BEND_STRIDE);
+for (let a = 0; a <= BEND_AMOUNTS; a++) {
+  const exponent = 2 ** (4 * a / BEND_AMOUNTS - 2);
+  for (let i = 0; i <= BEND_PHASES; i++) BEND_CURVES[a * BEND_STRIDE + i] = (i / BEND_PHASES) ** (4 * exponent);
+}
+export function bendPhase(phase: number, amount: number): number {
+  if (amount === 0) return phase;
+  const x = Math.sqrt(Math.sqrt(phase)) * BEND_PHASES, i = Math.min(BEND_PHASES - 1, Math.floor(x)), f = x - i;
+  const y = (amount + 1) * BEND_AMOUNTS / 2, a = Math.min(BEND_AMOUNTS - 1, Math.floor(y)), t = y - a;
+  const off = a * BEND_STRIDE + i;
+  const lo = BEND_CURVES[off] + f * (BEND_CURVES[off + 1] - BEND_CURVES[off]);
+  const hi = BEND_CURVES[off + BEND_STRIDE] + f * (BEND_CURVES[off + BEND_STRIDE + 1] - BEND_CURVES[off + BEND_STRIDE]);
+  return lo + t * (hi - lo);
+}
+
 export const WT_WARPS = ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise"] as const;
 export type WtWarp = typeof WT_WARPS[number];
 export type WtVoiceOptions = {
@@ -119,7 +138,7 @@ export type WtVoiceOptions = {
   warpAmount?: number;
   /** Slave cycles per virtual-master cycle. FM input is bipolar and depth is in Hz. */
   syncRatio?: number; fmDepth?: number; quantiseSteps?: number;
-  unison?: number; detune?: number; spread?: number;
+  unison?: number; detune?: number; spread?: number; blend?: number;
 };
 
 /** One held oscillator voice, with 1..8 detuned copies. The caller owns gates, envelopes and pooling.
@@ -136,6 +155,14 @@ export class WtVoice {
   private mip = new Uint8Array(WT_MAX_UNISON);
   private mipMix = new Float64Array(WT_MAX_UNISON);
   private count: number;
+  private requestedCount: number;
+  private ratioTargets = new Float64Array(WT_MAX_UNISON);
+  private leftTargets = new Float64Array(WT_MAX_UNISON);
+  private rightTargets = new Float64Array(WT_MAX_UNISON);
+  private unisonMoving = false;
+  private detuneConfig = NaN;
+  private spreadConfig = NaN;
+  private blendConfig = NaN;
   private frequencyNow: number;
   private pitch: number;
   private pitchTarget: number;
@@ -144,6 +171,8 @@ export class WtVoice {
   private positionNow: number;
   private positionTarget: number;
   private warp: WtWarp;
+  private previousWarp: WtWarp = "none";
+  private warpFade = 0;
   private amount: number;
   private amountTarget: number;
   private syncRatio: number;
@@ -155,12 +184,13 @@ export class WtVoice {
     const sr = table.sampleRate;
     const valid = (x: number | undefined, def: number) => x !== undefined && Number.isFinite(x) ? x : def;
     this.count = Math.round(clamp(valid(options.unison, 1), 1, WT_MAX_UNISON));
+    this.requestedCount = this.count;
     this.frequencyNow = clamp(valid(options.frequency, 220), 0.001, table.ceilings.at(-1)!);
     this.pitch = this.pitchTarget = Math.log2(this.frequencyNow);
     this.glideCoef = 1 - Math.exp(-1 / (Math.max(0.0001, valid(options.glide, 0.06)) * sr));
     this.smoothCoef = 1 - Math.exp(-1 / (Math.max(0.001, valid(options.smoothing, 0.01)) * sr));
     this.positionNow = this.positionTarget = clamp(valid(options.position, 0), 0, 1);
-    this.warp = options.warp ?? "none";
+    this.warp = this.previousWarp = options.warp ?? "none";
     this.amount = this.amountTarget = clamp(valid(options.warpAmount, 0), -1, 1);
     this.syncRatio = clamp(valid(options.syncRatio, 1), 1, 32);
     this.fmDepth = clamp(valid(options.fmDepth, 0), 0, sr * 4);
@@ -170,23 +200,26 @@ export class WtVoice {
     const spread = clamp(valid(options.spread, 0.7), 0, 1), gain = 1 / Math.sqrt(this.count);
     const initial = wrap(valid(options.phase, 0));
     let seed = (valid(options.seed, 1) >>> 0) || 1;
-    for (let u = 0; u < this.count; u++) {
+    for (let u = 0; u < WT_MAX_UNISON; u++) {
       const side = this.count === 1 ? 0 : 2 * u / (this.count - 1) - 1;
       this.ratios[u] = 2 ** (side * detune / 1200);
       // The plain / one-copy voice starts at exactly the requested phase. Others use seeded phases.
       seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-      this.phases[u] = this.count === 1 ? initial : wrap(initial + (seed >>> 0) / 4294967296);
+      this.phases[u] = this.count === 1 && u === 0 ? initial : wrap(initial + (seed >>> 0) / 4294967296);
       // Centre = one mono sample in both channels; equal-power panning and 1/sqrt(N) unison gain.
       const pan = (side * spread + 1) * Math.PI / 4;
       this.left[u] = this.count === 1 ? 1 : Math.SQRT2 * Math.cos(pan) * gain;
       this.right[u] = this.count === 1 ? 1 : Math.SQRT2 * Math.sin(pan) * gain;
     }
+    this.setUnison(this.count, detune, spread, options.blend ?? 1, true);
     this.updatePitch();
   }
 
   get frequency(): number { return this.frequencyNow; }
   get position(): number { return this.positionNow; }
   get phase(): number { return this.phases[0]; }
+  /** Includes copies fading out; returns to the requested count after the glide. */
+  get unisonVoices(): number { return this.count; }
 
   /** Hz, optionally glided in log pitch. Fresh notes should call with glide=false. */
   setPitch(hz: number, glide = true): void {
@@ -199,11 +232,43 @@ export class WtVoice {
     if (Number.isFinite(position)) this.positionTarget = clamp(position, 0, 1);
   }
 
-  /** Discrete mode changes are a host handover/fade in WT1; continuous amount changes smooth here. */
+  /** Discrete modes crossfade for 5 ms; continuous amount changes smooth here. */
   setWarp(mode: WtWarp, amount = this.amountTarget): void {
+    const changed = this.warp !== mode;
+    if (changed) { this.previousWarp = this.warp; this.warpFade = 1; }
     this.warp = mode;
     if (Number.isFinite(amount)) this.amountTarget = clamp(amount, -1, 1);
-    this.updatePitch();
+    if (changed) this.updatePitch();
+  }
+
+  /** Live unison controls glide existing copies; a newly enabled copy fades from zero. */
+  setUnison(count: number, detune: number, spread: number, blend = 1, now = false): void {
+    count = Math.round(clamp(count, 1, 8));
+    if (count === this.requestedCount && detune === this.detuneConfig && spread === this.spreadConfig && blend === this.blendConfig) return;
+    this.requestedCount = count;
+    this.detuneConfig = detune; this.spreadConfig = spread; this.blendConfig = blend;
+    this.count = now ? count : Math.max(this.count, count);
+    const norm = 1 / Math.sqrt(1 + (count - 1) * blend * blend);
+    for (let u = 0; u < 8; u++) {
+      const side = count === 1 ? 0 : 2 * u / (count - 1) - 1;
+      const place = u === 0 ? side * blend : side;
+      this.ratioTargets[u] = 2 ** (place * detune / 1200);
+      const gain = u >= count ? 0 : (u === 0 ? 1 : blend) * norm;
+      const pan = (place * spread + 1) * Math.PI / 4;
+      this.leftTargets[u] = Math.SQRT2 * Math.cos(pan) * gain;
+      this.rightTargets[u] = Math.SQRT2 * Math.sin(pan) * gain;
+      if (now) {
+        this.ratios[u] = this.ratioTargets[u];
+        this.left[u] = this.leftTargets[u]; this.right[u] = this.rightTargets[u];
+      }
+    }
+    this.unisonMoving = !now;
+    if (now) this.updatePitch();
+  }
+
+  setWarpControls(syncRatio: number, fmDepth: number): void {
+    if (syncRatio !== this.syncRatio) { this.syncRatio = clamp(syncRatio, 1, 32); if (this.warp === "sync") this.updatePitch(); }
+    this.fmDepth = clamp(fmDepth, 0, this.table.sampleRate * 4);
   }
 
   private chooseMip(u: number, hz: number): void {
@@ -226,9 +291,23 @@ export class WtVoice {
 
   /** Add n samples to stereo scratch buffers at offset. FM input uses the same offset, units -1..1. */
   render(n: number, l: Float32Array, r: Float32Array, offset = 0, fm?: Float32Array): void {
-    const table = this.table, levels = table.levels, count = this.count, mode = this.warp;
-    let bend = mode === "bend" ? 2 ** (this.amount * 2) : 1;
+    const table = this.table, levels = table.levels, mode = this.warp;
+    let count = this.count;
     for (let k = 0; k < n; k++) {
+      if (this.unisonMoving) {
+        let moving = false;
+        for (let u = 0; u < count; u++) {
+          const d = this.ratioTargets[u] - this.ratios[u], dl = this.leftTargets[u] - this.left[u], dr = this.rightTargets[u] - this.right[u];
+          if (Math.max(Math.abs(d), Math.abs(dl), Math.abs(dr)) < 1e-8) {
+            this.ratios[u] = this.ratioTargets[u]; this.left[u] = this.leftTargets[u]; this.right[u] = this.rightTargets[u];
+          } else {
+            this.ratios[u] += d * this.smoothCoef; this.left[u] += dl * this.smoothCoef; this.right[u] += dr * this.smoothCoef; moving = true;
+          }
+        }
+        this.unisonMoving = moving;
+        if (!moving) count = this.count = this.requestedCount;
+        this.updatePitch();
+      }
       if (this.pitch !== this.pitchTarget) {
         this.pitch += (this.pitchTarget - this.pitch) * this.glideCoef;
         if (Math.abs(this.pitchTarget - this.pitch) < 1e-10) this.pitch = this.pitchTarget;
@@ -241,8 +320,8 @@ export class WtVoice {
       if (this.amount !== this.amountTarget) {
         this.amount += (this.amountTarget - this.amount) * this.smoothCoef;
         if (Math.abs(this.amountTarget - this.amount) < 1e-10) this.amount = this.amountTarget;
-        if (mode === "bend") bend = 2 ** (this.amount * 2);
       }
+      if (this.warpFade > 0) this.warpFade = Math.max(0, this.warpFade - 1 / (table.sampleRate * 0.005));
       let pos = this.positionNow;
       if (mode === "quantise") {
         const snapped = Math.round(pos * (this.quantiseSteps - 1)) / (this.quantiseSteps - 1);
@@ -263,7 +342,7 @@ export class WtVoice {
       let yl = 0, yr = 0;
       for (let u = 0; u < count; u++) {
         let phase = this.phases[u], step = this.steps[u] + fmStep;
-        if (mode === "bend") phase = phase ** bend;
+        if (mode === "bend") phase = bendPhase(phase, this.amount);
         else if (mode === "sync") phase = wrap(phase * this.syncRatio);
         else if (mode === "pwm") phase = phase < duty ? 0.5 * phase / duty : 0.5 + 0.5 * (phase - duty) / (1 - duty);
         else if (mode === "mirror") {
@@ -274,6 +353,16 @@ export class WtVoice {
         const x = phase * WT_SIZE, index = this.mip[u], blend = this.mipMix[u];
         let sample = readPosition(levels[index], a, b, mix, x);
         if (blend > 0) sample += blend * (readPosition(levels[index + 1], a, b, mix, x) - sample);
+        if (this.warpFade > 0) {
+          let oldPhase = this.phases[u];
+          if (this.previousWarp === "bend") oldPhase = bendPhase(oldPhase, this.amount);
+          else if (this.previousWarp === "sync") oldPhase = wrap(oldPhase * this.syncRatio);
+          else if (this.previousWarp === "pwm") oldPhase = oldPhase < duty ? 0.5 * oldPhase / duty : 0.5 + 0.5 * (oldPhase - duty) / (1 - duty);
+          else if (this.previousWarp === "mirror") { const mirror = oldPhase < 0.5 ? 2 * oldPhase : 2 - 2 * oldPhase; oldPhase += (mirror - oldPhase) * Math.abs(this.amount); }
+          let old = readPosition(levels[index], a, b, mix, oldPhase * WT_SIZE);
+          if (blend > 0) old += blend * (readPosition(levels[index + 1], a, b, mix, oldPhase * WT_SIZE) - old);
+          sample += this.warpFade * (old - sample);
+        }
         yl += sample * this.left[u]; yr += sample * this.right[u];
         this.phases[u] = wrap(this.phases[u] + step); // Signed step permits through-zero FM.
       }
@@ -345,5 +434,29 @@ export function formantTable(frames = 64, fundamental = 100, voice: VowelTable =
   return Array.from({ length: frames }, (_, f) => {
     const p = f * 4 / (frames - 1), i = Math.min(3, Math.floor(p)), t = p - i;
     return Float32Array.from(anchors[i], (x, k) => clean(x + t * (anchors[i + 1][k] - x)));
+  });
+}
+
+export const WT_FACTORY_IDS = ["analog", "harmonic", "formant-tenor", "formant-bass", "fm-1", "fm-2", "fm-3", "digital", "pwm", "metallic-1", "metallic-2", "growl-1", "growl-2", "growl-3", "growl-4", "sine"] as const;
+/** Procedural seeds are our own. WT2 can extend the catalogue without changing oscillator code. */
+export function factoryFrames(id: string): Float32Array[] {
+  if (id === "analog") return analogTable(32);
+  if (id === "sine") return [tableFromHarmonics((h) => h === 1 ? 1 : 0)];
+  if (id === "formant-tenor" || id === "formant-bass") return formantTable(32, 100, id === "formant-bass" ? "bass" : "tenor");
+  if (!(WT_FACTORY_IDS as readonly string[]).includes(id)) throw new Error(`Unknown factory wavetable: ${id}`);
+  return Array.from({ length: 32 }, (_, f) => {
+    const t = f / 31, seed = Number(id.split("-")[1] ?? 1);
+    if (id.startsWith("fm")) return Float32Array.from({ length: WT_SIZE }, (_, i) => {
+      const p = i * 2 * Math.PI / WT_SIZE;
+      return Math.sin(p + (0.2 + t * 7) * Math.sin(p * (seed + 1)));
+    });
+    if (id === "pwm") return tableFromHarmonics((h) => ({ amplitude: Math.sin(Math.PI * h * (0.05 + 0.9 * t)) / h, phase: -Math.PI * h * (0.05 + 0.9 * t) }));
+    if (id === "digital") return tableFromHarmonics((h) => h <= 2 + Math.floor(t * 60) ? (h % 3 === 0 ? -1 : 1) / Math.sqrt(h) : 0);
+    if (id.startsWith("metallic")) return tableFromHarmonics((h) => Math.sin(h * (seed + t * 2)) / h * Math.exp(-h / (8 + t * 90)));
+    if (id.startsWith("growl")) return tableFromHarmonics((h) => {
+      const centre = 3 + seed * 2 + t * (18 + seed * 4), d = (h - centre) / (2 + seed);
+      return (h === 1 ? 0.2 : 0) + (Math.sin(h * seed) * 0.25 + 0.75) / ((1 + d * d) * Math.sqrt(h));
+    });
+    return tableFromHarmonics((h) => h <= 1 + t * 96 ? 1 / h : 0);
   });
 }
