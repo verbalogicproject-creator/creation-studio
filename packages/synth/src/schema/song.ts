@@ -73,7 +73,8 @@ export const AudioPattern = z.object({
   srcOut: z.number().positive().optional(),
   loop: z.boolean().default(false),
   /** Conform to the song tempo (a cached, stretched derived asset). */
-  stretch: z.object({ sourceBpm: z.number().positive(), semitones: z.number().min(-24).max(24).default(0) }).optional(),
+  /** INV-008: `tape` changes speed and pitch together (as before); `stretch` follows the tempo and keeps the pitch (Signalsmith Stretch). */
+  stretch: z.object({ sourceBpm: z.number().positive(), semitones: z.number().min(-24).max(24).default(0), mode: z.enum(["tape", "stretch"]).default("tape") }).optional(),
   /** The channel the audio plays on. */
   channel: Id,
   derivedFrom: DerivedFrom.optional(),
