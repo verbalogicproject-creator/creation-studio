@@ -103,3 +103,27 @@ export function handlePlaces(v: Amp, step: number): Record<HandleId, { t: number
 export function envelopeWords(v: Amp, time: (s: number) => string): string {
   return v.sync ? `Decay ${Math.round(v.syncDecay * 100)} %, release ${Math.round(v.syncRelease * 100)} %` : `Decay ${time(v.decay)}, release ${time(v.release)}`;
 }
+
+// ---------- the waveform choice (0.4.0) ----------
+
+/** The main voice's waveform segments. They sit on top of the old `wave` and `pulse_width` and the new `supersaw`, so old songs keep their meaning. */
+export const WAVE_CHOICES = ["Saw", "Square", "Super"] as const;
+
+/**
+ * Which segment is lit: Super when the super-saw is mostly up; else Saw for wave 0 and Square for wave 1 at pulse width 0.5.
+ * Any other blend (a half pulse, a narrow pulse) lights none: it still plays, the knobs show it. -1 is "none".
+ */
+export function waveChoiceOf(wave: number, pulseWidth: number, supersaw: number): number {
+  if (supersaw >= 0.5) return 2;
+  if (supersaw > 0.01) return -1;
+  if (wave <= 0.01) return 0;
+  if (wave >= 0.99 && pulseWidth >= 0.49) return 1;
+  return -1;
+}
+
+/** What a segment writes: Saw is wave 0, Square is wave 1 at pulse width 0.5, Super is supersaw 1 (the wave knobs keep their values under it). */
+export function waveChoiceWrites(i: number): Record<string, number> {
+  if (i === 0) return { wave: 0, supersaw: 0 };
+  if (i === 1) return { wave: 1, pulse_width: 0.5, supersaw: 0 };
+  return { supersaw: 1 };
+}

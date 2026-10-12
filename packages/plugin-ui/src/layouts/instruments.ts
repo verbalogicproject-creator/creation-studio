@@ -65,6 +65,9 @@ export const KICK_LAYOUT: LayoutMap = {
   ],
 };
 
+/** The second voice's waves (`v2_wave`, stepped 0 to 2). */
+export const PSYBASS_V2_WAVES = ["Saw", "Square", "Super"];
+
 export const PSYBASS_LAYOUT: LayoutMap = {
   module: "psybass",
   quick: [
@@ -82,6 +85,9 @@ export const PSYBASS_LAYOUT: LayoutMap = {
       items: [
         { param: "wave", label: "Saw/Pulse", percent: true },
         { param: "pulse_width", label: "Pulse width", percent: true },
+        { param: "supersaw", label: "Super-saw", percent: true },
+        { param: "super_detune", label: "Detune" },
+        { param: "super_voices", label: "Voices" },
         { param: "sub", label: "Sub", percent: true },
         { param: "slide_time", label: "Slide", taper: "log" },
       ],
@@ -92,6 +98,22 @@ export const PSYBASS_LAYOUT: LayoutMap = {
       items: [
         { param: "cutoff", label: "Cutoff", note: "accept" },
         { param: "reso", label: "Resonance", percent: true },
+      ],
+    },
+    {
+      id: "voice2",
+      title: "Voice 2",
+      hint: "a second oscillator with its own filter; off costs nothing",
+      items: [
+        { param: "v2_on", label: "On", control: "switch" },
+        { param: "v2_semi", label: "Semitones" },
+        { param: "v2_fine", label: "Fine" },
+        { param: "v2_wave", label: "Wave", control: "steps", choices: PSYBASS_V2_WAVES },
+        { param: "v2_level", label: "Level" },
+        { param: "v2_cutoff", label: "Cutoff", note: "accept" },
+        { param: "v2_reso", label: "Resonance", percent: true },
+        { param: "v2_env_amount", label: "Env amount" },
+        { param: "v2_drive", label: "Drive", percent: true },
       ],
     },
     {

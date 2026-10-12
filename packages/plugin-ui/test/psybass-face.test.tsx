@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
 import { mockBridge } from "../src/index.ts";
 import { PsyBassFace } from "../src/instruments/psybass/index.ts";
-import { handleParams, handlePlaces, levelAt, moveHandle, sixteenth, stages, cutoffAt, filterNorm, envelopeWords, type Amp, type Filter } from "../src/instruments/psybass/model.ts";
+import { handleParams, handlePlaces, levelAt, moveHandle, sixteenth, stages, cutoffAt, filterNorm, envelopeWords, waveChoiceOf, waveChoiceWrites, type Amp, type Filter } from "../src/instruments/psybass/model.ts";
 
 const spec = moduleSpec("psybass", JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../apps/web/public/wam/psybass/descriptor.json"), "utf8")));
 const limits = (p: string) => { const s = spec.params.find((x) => x.name === p)!; return [s.min, s.max] as const; };
@@ -57,7 +57,40 @@ describe("the Psy Bass face", () => {
     const m = mockBridge(spec);
     await m.bridge.set("env_link", 1);
     const html = renderToStaticMarkup(<PsyBassFace bridge={m.bridge} />);
-    expect(html.match(/pf-knob is-S is-disabled/g)?.length).toBe(3);
+    const filterEnv = html.slice(html.indexOf('aria-label="Filter envelope"'), html.indexOf('aria-label="Amp and output"'));
+    expect(filterEnv.match(/pf-knob is-S is-disabled/g)?.length).toBe(3);
+  });
+});
+
+describe("the waveform choice and Voice 2 (0.4.0)", () => {
+  it("lights the segment an old song's wave means, and none for a blend", () => {
+    expect(waveChoiceOf(0, 0.5, 0)).toBe(0);
+    expect(waveChoiceOf(1, 0.5, 0)).toBe(1);
+    expect(waveChoiceOf(1, 0.2, 0)).toBe(-1);
+    expect(waveChoiceOf(0.5, 0.5, 0)).toBe(-1);
+    expect(waveChoiceOf(0.3, 0.5, 1)).toBe(2);
+    for (const i of [0, 1, 2]) { const w = { wave: 0.5, pulse_width: 0.5, supersaw: 0, ...waveChoiceWrites(i) }; expect(waveChoiceOf(w.wave, w.pulse_width, w.supersaw)).toBe(i); }
+  });
+  it("renders the waveform segments and a dimmed Voice 2 plate with every control a real parameter", () => {
+    const html = renderToStaticMarkup(<PsyBassFace bridge={mockBridge(spec, { address: "a" }).bridge} />);
+    for (const w of ["Waveform", "Super-saw", "Detune", "Voices", "Voice 2", "Semitones", "Env amount"]) expect(html).toContain(w);
+    const v2 = html.slice(html.indexOf('aria-label="Voice 2"'), html.indexOf('aria-label="Filter"'));
+    expect(v2).toContain('data-off="true"');
+    const ports = [...html.matchAll(/data-port="a#([^"]+)"/g)].map((m) => m[1]!);
+    for (const p of ["v2_on", "v2_wave", "v2_semi", "v2_fine", "v2_level", "v2_cutoff", "v2_reso", "v2_env_amount", "v2_drive", "supersaw", "super_detune", "super_voices"]) expect(ports).toContain(p);
+  });
+  it("one waveform pick is one gesture over wave, pulse width and super-saw", async () => {
+    const m = mockBridge(spec);
+    const g = m.bridge.begin(Object.keys(waveChoiceWrites(1)));
+    for (const [k, v] of Object.entries(waveChoiceWrites(1))) g.set(k, v);
+    await g.commit();
+    expect([m.bridge.get("wave").base, m.bridge.get("pulse_width").base, m.bridge.get("supersaw").base]).toEqual([1, 0.5, 0]);
+  });
+  it("undims the plate when Voice 2 is on", async () => {
+    const m = mockBridge(spec);
+    await m.bridge.set("v2_on", 1);
+    const html = renderToStaticMarkup(<PsyBassFace bridge={m.bridge} />);
+    expect(html.slice(html.indexOf('aria-label="Voice 2"'), html.indexOf('aria-label="Filter"'))).not.toContain('data-off="true"');
   });
 });
 
