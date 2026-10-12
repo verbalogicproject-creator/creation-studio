@@ -40,7 +40,7 @@ import { ForgeSheet } from "./ForgeView.tsx";
 import { PromptDesigner } from "./PromptDesigner.tsx";
 
 /** The estimated CPU of the song: voices in use × each module's measured cost per voice (descriptor.json). */
-export function BudgetLine() {
+export function BudgetLine({ desktop = false }: { desktop?: boolean } = {}) {
   const song = useSynth((s) => s.song);
   const facts = useModules((s) => s.facts);
   const budget = useMemo(() => estimateBudget(song, facts), [song, facts]);
@@ -55,14 +55,14 @@ export function BudgetLine() {
         {formatPercent(budget.total)}
       </span>
       <span className="cs-budget__text" data-ctl="rack.budget.text">
-        {budget.total === undefined ? "" : "of one core · "}
-        {budgetDetail(budget)}
+        {budget.total === undefined ? "" : desktop ? "of one core, " : "of one core · "}
+        {desktop ? budgetDetail(budget).replaceAll(" · ", ", ") : budgetDetail(budget)}
       </span>
     </div>
   );
 }
 
-function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel; index: number; onOpen: () => void; onFx: () => void; onMenu: () => void }) {
+function ChannelRow({ channel, index, onOpen, onFx, onMenu, desktop = false }: { desktop?: boolean; channel: Channel; index: number; onOpen: () => void; onFx: () => void; onMenu: () => void }) {
   const cap = channelCap(channel, index);
   const press = useLongPress(onMenu);
   const silenced = useSynth((s) => effectiveMute(s.song, channel.id));
@@ -84,8 +84,8 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel
           </Tape>
           <span className="cs-row__inst">{instrumentLabel(channel)}</span>
         </div>
-        <Key ctl={`channel.${id}.mute`} toggle tone="yellow" square on={channel.mute} label="M" ariaLabel={`Mute ${channel.name}`} onClick={() => synthStore.getState().setChannelMute(id, !channel.mute)} />
-        <Key ctl={`channel.${id}.solo`} toggle tone="white" square on={channel.solo} label="S" ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(id, !channel.solo)} />
+        <Key ctl={`channel.${id}.mute`} toggle tone="yellow" square on={channel.mute} label={desktop ? "Mute" : "M"} ariaLabel={`Mute ${channel.name}`} onClick={() => synthStore.getState().setChannelMute(id, !channel.mute)} />
+        <Key ctl={`channel.${id}.solo`} toggle tone="white" square on={channel.solo} label={desktop ? "Solo" : "S"} ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(id, !channel.solo)} />
       </div>
       <div className="cs-row__bottom">
         <Wire target={volTarget}>
@@ -108,14 +108,28 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu }: { channel: Channel
             silent (solo)
           </span>
         )}
-        <Key ctl={`channel.${id}.fx`} className="cs-row__open" label="FX" ariaLabel={`Open the track effects of ${channel.name}`} onClick={onFx} />
+        <Key ctl={`channel.${id}.fx`} className="cs-row__open" label={desktop ? "Fx" : "FX"} ariaLabel={`Open the track effects of ${channel.name}`} onClick={onFx} />
         <Key ctl={`channel.${id}.open`} className="cs-row__sound" icon={<IconKnob />} label="Sound" ariaLabel={`Open the ${instrumentLabel(channel)} panel of ${channel.name}`} disabled={!hasInstrument} title={hasInstrument ? undefined : "This channel has no instrument"} onClick={onOpen} />
       </div>
     </div>
   );
 }
 
-export function RackView() {
+function RowWrap({ extra, children, onDrop, onDragOver }: { extra?: React.ReactNode; children: React.ReactNode; onDrop?: React.DragEventHandler<HTMLDivElement>; onDragOver?: React.DragEventHandler<HTMLDivElement> }) {
+  return extra === undefined && onDrop === undefined ? <>{children}</> : <div className="desk-rack-row" onDrop={onDrop} onDragOver={onDragOver}>{children}{extra}</div>;
+}
+
+export type RackViewProps = {
+  onOpenInstrument?: (channel: string) => void;
+  onOpenFx?: (channel: string) => void;
+  onForge?: () => void;
+  onDesigner?: () => void;
+  rowExtra?: (channel: Channel) => React.ReactNode;
+  onRowDrop?: (channel: Channel, event: React.DragEvent<HTMLDivElement>) => void;
+  onRowDragOver?: React.DragEventHandler<HTMLDivElement>;
+};
+
+export function RackView({ onOpenInstrument, onOpenFx, onForge, onDesigner, rowExtra, onRowDrop, onRowDragOver }: RackViewProps = {}) {
   const channels = useSynth((s) => s.song.channels);
   const [open, setOpen] = useState<string | undefined>(undefined);
   const [fxFor, setFxFor] = useState<string | undefined>(undefined);
@@ -141,20 +155,22 @@ export function RackView() {
     <section className="cs-rack" aria-label="Channel rack" data-ctl="view.rack">
       <div className="cs-sec">
         <h2 className="cs-h2">
-          Tracks {"·"} {channels.length}
+          Tracks {onOpenInstrument ? "" : "·"} {channels.length}
         </h2>
       </div>
       <AddDrums ctl="rack.drums" />
       <div className="cs-conn__mode">
         <Key ctl="rack.add" label="+ Track" ariaLabel="Add a track" title="Add a track with an instrument" onClick={() => setAdding(true)} />
-        <Key ctl="rack.lyria" label="+ Lyria" ariaLabel="Design a sound with Lyria" title="A guided prompt designer. Nothing is spent until you press Generate." onClick={() => setDesigning(true)} />
-        <Key ctl="rack.forge" label="Forge" ariaLabel="Open the Forge: grab a chunk of a take and play it" title="Grab a 1/16 chunk of a sound and play it from a Sample Synth track" onClick={() => setForging(true)} />
+        <Key ctl="rack.lyria" label="+ Lyria" ariaLabel="Design a sound with Lyria" title="A guided prompt designer. Nothing is spent until you press Generate." onClick={() => onDesigner ? onDesigner() : setDesigning(true)} />
+        <Key ctl="rack.forge" label="Forge" ariaLabel="Open the Forge: grab a chunk of a take and play it" title="Grab a 1/16 chunk of a sound and play it from a Sample Synth track" onClick={() => onForge ? onForge() : setForging(true)} />
       </div>
-      <BudgetLine />
+      <BudgetLine desktop={onOpenInstrument !== undefined} />
       {channels.map((c, i) => (
-        <ChannelRow key={c.id} channel={c} index={i} onOpen={() => setOpen(c.id)} onFx={() => setFxFor(c.id)} onMenu={() => setMenuFor(c.id)} />
+        <RowWrap key={c.id} extra={rowExtra?.(c)} onDragOver={onRowDragOver} onDrop={onRowDrop ? (event) => onRowDrop(c, event) : undefined}>
+          <ChannelRow desktop={onOpenInstrument !== undefined} channel={c} index={i} onOpen={() => onOpenInstrument ? onOpenInstrument(c.id) : setOpen(c.id)} onFx={() => onOpenFx ? onOpenFx(c.id) : setFxFor(c.id)} onMenu={() => setMenuFor(c.id)} />
+        </RowWrap>
       ))}
-      {adding && <AddTrackSheet open onClose={() => setAdding(false)} />}
+      {adding && <AddTrackSheet desktop={onOpenInstrument !== undefined} open onClose={() => setAdding(false)} />}
       {forging && <ForgeSheet open onClose={() => setForging(false)} />}
       {designing && <PromptDesigner open onClose={() => setDesigning(false)} />}
       <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />

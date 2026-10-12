@@ -4,8 +4,9 @@
 // The pieces: playlist.ts is the model (pure), playlistgesture.ts is what one finger means in each tool (pure), playlistui.ts is what the view remembers, this file wires
 // them to pointers and the store (every gesture is ONE envelope through `edit`). Two fingers scroll and pinch-zoom the time; one finger never scrolls the lanes. Every
 // drag has a tap alternative: the inspector keys (Open, Duplicate, Make unique, Mute, Delete) and the lane menu.
+import { freshPointerGesture } from "../../../desk/editors/gesture.ts";
 import type { Command } from "@creation-studio/synth";
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent } from "react";
 import { positionBeat, seek, useAudio } from "../audio.ts";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { ContextSheet, type CtxItem } from "../controls/ContextSheet.tsx";
@@ -86,7 +87,13 @@ function Miniature({ kind, dashes, curve, peaks }: { kind: ReturnType<typeof kin
   );
 }
 
-export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kind: "roll" | "drums" }>) => void }) {
+export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = false }: {
+  onOpen: (t: Extract<OpenTarget, { kind: "roll" | "drums" }>) => void;
+  onPatternDrop?: (event: DragEvent<HTMLDivElement>, beat: number, lane: string | undefined) => void;
+  onDragOver?: (event: DragEvent<HTMLDivElement>) => void;
+  desktop?: boolean;
+}) {
+  const separator = desktop ? ", " : " · ";
   const song = useSynth((s) => s.song);
   const mem = usePlaylist((s) => s);
   const playing = useAudio((s) => s.playing);
@@ -164,9 +171,8 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
   ctxRef.current = ctx;
   const latest = useRef({ edit });
   latest.current = { edit };
-  const gesture = useMemo(
-    () =>
-      createGesture(
+  const gesture = useMemo(() => {
+    const make = () => createGesture(
         () => ctxRef.current,
         {
           draft: setDraft,
@@ -175,9 +181,9 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
           menu: (t) => setMenu({ id: t.id, lane: t.lane, ids: t.ids }),
           commit: (label, before, after) => latest.current.edit(label, diffBlocks(before, after)),
         },
-      ),
-    [],
-  );
+      );
+    return desktop ? freshPointerGesture(make) : make();
+  }, []);
 
   // ----- the lanes' pointers: one finger edits, two fingers scroll and zoom -----
   const pointers = useRef(new Map<number, Pt>());
@@ -188,7 +194,7 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
     const r = e.currentTarget.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  const scroller = () => document.getElementById("synth-view");
+  const scroller = () => desktop ? wrap.current?.closest<HTMLElement>(".desk-editor-content") ?? null : document.getElementById("synth-view");
   const lanesPointer = {
     onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -404,7 +410,7 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
             : `Paint ${paintPattern.name || paintPattern.id}: tap a lane to place it, drag to repeat it. Occupied spans are skipped.`
           : mem.tool === "erase"
             ? "Erase: tap or swipe over blocks."
-            : "Select: tap a block, drag to move it, drag its right end to change the length, double tap to delete, hold for its menu."}
+            : desktop ? "Select a block, drag to move or resize it, double-click to open, right-click for actions." : "Select: tap a block, drag to move it, drag its right end to change the length, double tap to delete, hold for its menu."}
       </p>
 
       <div ref={wrap} className="cs-pl__frame">
@@ -461,7 +467,12 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
             <Key ctl="playlist.lane.add" label="+ Lane" ariaLabel="Add a lane at the bottom" onClick={() => edit("Add lane", addLaneCommands(song, lanes.length).commands)} />
           </div>
 
-          <div ref={lanesEl} className="cs-pl__lanes" data-ctl="playlist.lanes" role="application" aria-label="Lanes" style={{ height: heightPx, touchAction: "none" }} {...lanesPointer}>
+          <div ref={lanesEl}
+            onDragOver={onDragOver}
+            onDrop={onPatternDrop === undefined ? undefined : (e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              onPatternDrop(e, beatAtX(viewRef.current, e.clientX - rect.left), lanes[Math.floor((e.clientY - rect.top) / LANE_H)]?.id);
+            }} className="cs-pl__lanes" data-ctl="playlist.lanes" role="application" aria-label="Lanes" style={{ height: heightPx, touchAction: "none" }} {...lanesPointer}>
             {lanes.map((l, i) => (
               <i key={l.id} className="cs-pl__laneband" style={{ top: i * LANE_H, height: LANE_H }} aria-hidden="true" />
             ))}
@@ -483,6 +494,8 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
                   key={p.block.id}
                   className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted ? " is-muted" : ""}`}
                   data-ctl={`playlist.block.${p.block.id}`}
+                  onDoubleClick={desktop ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
+                  onContextMenu={desktop ? (e) => { e.preventDefault(); e.stopPropagation(); setMenu({ id: p.block.id, lane: p.lane, ids: selection.includes(p.block.id) ? selection : [p.block.id] }); } : undefined}
                   data-kind={k}
                   data-selected={selection.includes(p.block.id) ? "true" : undefined}
                   style={{ left: x, width: w, top: idx * LANE_H + 3, height: LANE_H - 6, ...(cap === undefined ? {} : { ["--blk" as string]: `var(--cs-cap-${cap})` }) }}
@@ -507,7 +520,7 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
       {one !== undefined || selectedBlocks.length > 1 ? (
         <div className="cs-pl__inspector" data-ctl="playlist.inspector">
           <span className="cs-pl__who" data-ctl="playlist.inspector.name">
-            {one !== undefined ? `${patternName(song, one.block.pattern)} · ${(one.block.length / bpb).toFixed(2)} bars` : `${selectedBlocks.length} blocks`}
+            {one !== undefined ? `${patternName(song, one.block.pattern)}${separator}${(one.block.length / bpb).toFixed(2)} bars` : `${selectedBlocks.length} blocks`}
           </span>
           {one !== undefined && <Key ctl="playlist.open" label="Open" onClick={() => open(one.lane, one.block.id)} />}
           <Key ctl="playlist.duplicate" label="Duplicate" onClick={() => duplicate(selection)} />
@@ -538,7 +551,7 @@ export function PlaylistView({ onOpen }: { onOpen: (t: Extract<OpenTarget, { kin
               onClick={() => setPlaylist({ paint: mem.paint === p.id ? undefined : p.id, tool: mem.paint === p.id ? mem.tool : "paint" })}
             >
               <b>{p.name || p.id}</b>
-              <span>{KIND_LABEL[kindOf(p)]} · {(p.lengthBeats / bpb).toFixed(p.lengthBeats % bpb === 0 ? 0 : 2)} {p.lengthBeats / bpb === 1 ? "bar" : "bars"}</span>
+              <span>{KIND_LABEL[kindOf(p)]}{separator}{(p.lengthBeats / bpb).toFixed(p.lengthBeats % bpb === 0 ? 0 : 2)} {p.lengthBeats / bpb === 1 ? "bar" : "bars"}</span>
             </button>
           ))}
         </div>

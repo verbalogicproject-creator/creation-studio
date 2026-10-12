@@ -36,7 +36,7 @@ export function AddTrackList({ names, onPick }: { names: Record<string, string |
 }
 
 /** The sample choice for a Sample Synth track. */
-function SamplePick({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+function SamplePick({ onBack, onDone, desktop = false }: { onBack: () => void; onDone: () => void; desktop?: boolean }) {
   const [kit, setKit] = useState<Row[]>(() => kitRows({ id: KIT_ID, name: "Psy Starter", pads: PSY_STARTER.map((p) => ({ name: p.name, file: `${p.file}.wav` })) }));
   const [library, setLibrary] = useState<LibraryAsset[]>([]);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -51,7 +51,7 @@ function SamplePick({ onBack, onDone }: { onBack: () => void; onDone: () => void
     try {
       const id = needsWav(row) ? (await toWavAsset(row.id)).asset.id : undefined;
       const s = padSampleFor(row, id === undefined ? {} : { id });
-      const cmds = addTrackCommands(synthStore.getState().song, "samplesynth", { sample: { ...s.asset, name: row.name }, name: `Sample · ${row.name}`.slice(0, 40) });
+      const cmds = addTrackCommands(synthStore.getState().song, "samplesynth", { sample: { ...s.asset, name: row.name }, name: `Sample${desktop ? ": " : " · "}${row.name}`.slice(0, 40) });
       if (cmds !== undefined && synthStore.getState().edit(`Add Sample Synth track ${row.name}`, cmds)) onDone();
       else setError(synthStore.getState().error ?? "The track could not be added.");
     } catch (e) {
@@ -91,9 +91,9 @@ function SamplePick({ onBack, onDone }: { onBack: () => void; onDone: () => void
   );
 }
 
-export function AddTrackSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AddTrackSheet({ open, onClose, initialModule, desktop = false }: { open: boolean; onClose: () => void; initialModule?: "samplesynth"; desktop?: boolean }) {
   const facts = useModules((s) => s.facts);
-  const [view, setView] = useState<"list" | "sample">("list");
+  const [view, setView] = useState<"list" | "sample">(initialModule === "samplesynth" ? "sample" : "list");
   useEffect(() => {
     void loadModuleFacts(TRACK_MODULES.map((m) => m.id));
   }, []);
@@ -105,7 +105,7 @@ export function AddTrackSheet({ open, onClose }: { open: boolean; onClose: () =>
   };
   return (
     <Sheet open={open} onClose={onClose} label="Add a track" ctl="addtrack.sheet" tall title={<><Tape size="m">Add track</Tape><span className="cs-entry__sub">Choose an instrument</span></>}>
-      {view === "list" ? <AddTrackList names={names} onPick={pick} /> : <SamplePick onBack={() => setView("list")} onDone={onClose} />}
+      {view === "list" ? <AddTrackList names={names} onPick={pick} /> : <SamplePick desktop={desktop} onBack={() => setView("list")} onDone={onClose} />}
     </Sheet>
   );
 }
