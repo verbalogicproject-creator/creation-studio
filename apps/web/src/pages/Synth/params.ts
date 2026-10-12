@@ -47,9 +47,10 @@ export type ParamTarget =
   | { kind: "strip"; channel: string; param: "gainDb" | "pan" | "mute" }
   | { kind: "instrument"; channel: string; param: string }
   | { kind: "insert"; owner: string; node: string; param: string }
+  /** A send from a channel or (format 2) from a bus: `channel` is the sending owner's id, a channel's or a bus's. */
   | { kind: "send"; channel: string; bus: string; param: "gainDb" }
   | { kind: "bus"; bus: string; param: "gainDb" | "pan" | "mute" }
-  | { kind: "master"; param: "gainDb" };
+  | { kind: "master"; param: "gainDb" | "pan" | "mute" };
 
 export function targetId(t: ParamTarget): string {
   switch (t.kind) {
@@ -108,7 +109,7 @@ export function targetExists(song: Song, t: ParamTarget): boolean {
       return node !== undefined && !node.bypass;
     }
     case "send":
-      return (song.channels.find((c) => c.id === t.channel)?.sends.some((s) => s.bus === t.bus) ?? false) && song.buses.some((b) => b.id === t.bus);
+      return ((song.channels.find((c) => c.id === t.channel) ?? song.buses.find((b) => b.id === t.channel))?.sends.some((s) => s.bus === t.bus) ?? false) && song.buses.some((b) => b.id === t.bus);
     case "bus":
       return song.buses.some((b) => b.id === t.bus);
     case "master":
@@ -140,7 +141,7 @@ export function paramValue(song: Song, t: ParamTarget, ev: BayEval = bayOf(song)
       return base === undefined ? undefined : bayApplied(song, { kind: "insert", owner: t.owner, node: t.node, param: t.param }, base, ev);
     }
     case "send": {
-      const c = song.channels.find((x) => x.id === t.channel);
+      const c = song.channels.find((x) => x.id === t.channel) ?? song.buses.find((x) => x.id === t.channel);
       const s = c?.sends.find((x) => x.bus === t.bus);
       return c === undefined || s === undefined ? undefined : sendGainDb(vol(c.id, c.volDb), { ...s, levelDb: bayApplied(song, { kind: "strip", owner: c.id, param: "sendLevel", bus: t.bus }, s.levelDb, ev) });
     }
@@ -150,7 +151,7 @@ export function paramValue(song: Song, t: ParamTarget, ev: BayEval = bayOf(song)
       return t.param === "gainDb" ? vol(b.id, b.volDb) : t.param === "pan" ? bayApplied(song, { kind: "strip", owner: b.id, param: "pan" }, b.pan, ev) : b.mute ? 1 : 0;
     }
     case "master":
-      return vol("master", song.master.volDb);
+      return t.param === "gainDb" ? vol("master", song.master.volDb) : t.param === "pan" ? song.master.pan : song.master.mute ? 1 : 0;
   }
   const channel = song.channels.find((c) => c.id === t.channel);
   if (channel === undefined) return undefined;

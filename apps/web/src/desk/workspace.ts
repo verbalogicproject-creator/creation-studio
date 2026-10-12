@@ -33,6 +33,8 @@ type WorkspaceActions = {
   minimise(id: string): void;
   restore(id: string): void;
   maximise(id: string): void;
+  /** A plugin or instrument window's face scale (plugin-spec: 1, 1.25, 1.5 or 2). */
+  setScale(id: string, scale: 1 | 1.25 | 1.5 | 2): void;
   geometry(id: string, rect: Rect): void;
   setBench(bench: Bench): void;
   browserWidthTo(width: number): void;
@@ -80,6 +82,7 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
     restore(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, minimised: false } : w) }); get().focus(id); },
     minimise(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, minimised: true } : w), focused: get().focused === id ? undefined : get().focused }); },
     maximise(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, maximised: !w.maximised } : w) }); get().focus(id); },
+    setScale(id, scale) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, scale } : w) }); },
     geometry(id, rect) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, ...clampRect(rect, get().bench) } : w) }); },
     setBench(bench) { set({ bench, windows: get().windows.map((w) => clampRect(w, bench)) }); },
     browserWidthTo(width) { set({ browserWidth: Math.max(240, Math.min(264, width)) }); },

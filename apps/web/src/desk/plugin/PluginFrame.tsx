@@ -1,0 +1,80 @@
+// The PluginFrame (DK3 Faces lane, workspace-spec §2): the body of a Plugin window (one insert node) and of an Instrument
+// window (one channel's instrument). It resolves the node, owns its ParamBridge (pluginbridge.ts) for the face, and gives
+// the frame's own controls: bypass for an insert, and the face scale. Until a module has its kit face (AutoFace or custom
+// glass), it shows the editor the phone already has for it; the face registry replaces these as the faces land.
+import { useEffect, useMemo, type ReactNode } from "react";
+import { addressKey, allNodes, nodeAt, PLUGIN_SCALES, type NodeAddress, type Song, type WindowState } from "@creation-studio/synth";
+import { useSynth, synthStore } from "../../pages/Synth/store.ts";
+import { headNode, moduleLabel } from "../../pages/Synth/params.ts";
+import { studioBridge } from "../../pages/Synth/pluginbridge.ts";
+import { ProEqEditor } from "../../pages/Synth/parts/ProEqEditor.tsx";
+import { ProFilterEditor } from "../../pages/Synth/parts/ProFilterEditor.tsx";
+import { InstrumentPanel } from "../../pages/Synth/parts/InstrumentPanel.tsx";
+import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
+import type { Owner } from "../../pages/Synth/fx.ts";
+import { specOf } from "../catalog.ts";
+import { openPlugin, workspaceStore } from "../workspace.ts";
+import "./plugin.css";
+
+/** The node a window shows: a Plugin window's node, or an Instrument window's channel head. */
+export function frameAddress(song: Song, w: Pick<WindowState, "type" | "ref">): NodeAddress | undefined {
+  if (w.ref.kind === "node") return nodeAt(song, w.ref.address) ? w.ref.address : undefined;
+  if (w.type === "instrument" && w.ref.kind === "channel") {
+    const id = w.ref.id;
+    const channel = song.channels.find((c) => c.id === id);
+    const head = channel && headNode(channel);
+    return head ? { owner: { kind: "channel", id }, patch: "instrument", node: head.id } : undefined;
+  }
+  return undefined;
+}
+
+const ownerOf = (a: NodeAddress): Owner => a.owner.kind === "master" ? { kind: "master", id: "master" } : { kind: a.owner.kind, id: a.owner.id };
+const ownerName = (song: Song, a: NodeAddress) => a.owner.kind === "master" ? "Master" : a.owner.kind === "bus"
+  ? song.buses.find((b) => b.id === (a.owner as { id: string }).id)?.name ?? "Bus"
+  : song.channels.find((c) => c.id === (a.owner as { id: string }).id)?.name ?? "Track";
+
+/** The interim face: the editor the phone has for this module, until its kit face lands. */
+function interimFace(song: Song, a: NodeAddress, module: string): ReactNode {
+  if (a.patch === "inserts" && module === "proeq") return <ProEqEditor owner={ownerOf(a)} node={a.node} />;
+  if (a.patch === "inserts" && module === "profilter") return <ProFilterEditor owner={ownerOf(a)} node={a.node} />;
+  if (a.patch === "instrument" && a.owner.kind === "channel") {
+    const id = a.owner.id, index = song.channels.findIndex((c) => c.id === id);
+    const back = () => { workspaceStore.getState().open("rack"); };
+    return module === "drumkit" ? <DrumKitPanel channelId={id} index={index} onBack={back} /> : <InstrumentPanel channelId={id} index={index} onBack={back} />;
+  }
+  return <p className="desk-plugin-pending">The {moduleLabel(module)} face arrives with the plugin kit in DK3. Its settings are in the Mixer meanwhile.</p>;
+}
+
+/** A Plugin window opened without a node: a list of every module in the song to open. */
+function Chooser({ song }: { song: Song }) {
+  const nodes = [...allNodes(song)];
+  if (nodes.length === 0) return <p className="desk-plugin-pending">This song has no instruments or effects yet. Add one from the browser.</p>;
+  return <div className="desk-plugin-chooser"><p>Choose a module to open.</p><ul>{nodes.map(({ address, node }) =>
+    <li key={addressKey(address)}><button type="button" onClick={() => openPlugin(address)}>{ownerName(song, address)}, {moduleLabel(node.module.id)}</button></li>)}</ul></div>;
+}
+
+export function PluginFrame({ window: w }: { window: WindowState }) {
+  const song = useSynth((s) => s.song);
+  const address = frameAddress(song, w);
+  const key = address ? addressKey(address) : undefined;
+  const node = address ? nodeAt(song, address) : undefined;
+  const module = node?.module.id;
+  const spec = module ? specOf(module) : undefined;
+  // One bridge per bound node; the faces read it (the interim editors still use their own paths).
+  const bound = useMemo(() => (address && spec ? studioBridge(address, spec) : undefined), [key, spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => bound?.dispose(), [bound]);
+  if (w.ref.kind === "song") return <Chooser song={song} />;
+  if (!address || !node || !module) return <p className="desk-plugin-pending">This module is no longer in the song.</p>;
+  const scale = w.scale ?? 1;
+  const bypass = (on: boolean) => synthStore.getState().edit(`${moduleLabel(module)} ${on ? "bypass" : "on"}`, [{ op: "set_bypass", address, on }]);
+  return <div className="desk-plugin" data-node={key}>
+    <div className="desk-plugin-strip">
+      <span className="desk-plugin-name">{ownerName(song, address)}, {moduleLabel(module)}</span>
+      {address.patch === "inserts" && <button type="button" aria-pressed={node.bypass} onClick={() => bypass(!node.bypass)} data-hint="Bypass: the effect stays in its slot, silent">Bypass</button>}
+      <span className="desk-plugin-scale" role="radiogroup" aria-label="Face size">
+        {PLUGIN_SCALES.map((s) => <button key={s} type="button" role="radio" aria-checked={scale === s} onClick={() => workspaceStore.getState().setScale(w.id, s)}>{Math.round(s * 100)} %</button>)}
+      </span>
+    </div>
+    <div className="desk-plugin-face" style={{ zoom: scale }}>{interimFace(song, address, module)}</div>
+  </div>;
+}
