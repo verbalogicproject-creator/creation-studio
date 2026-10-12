@@ -27,5 +27,4 @@ export const PHONE_ONLY: readonly { file: string; reason: string }[] = [
   { file: "controls/NumberEntry.tsx", reason: "The phone's number entry; the kit's number entry replaces it." },
   { file: "controls/TextEntry.tsx", reason: "The phone's text entry; desk dialogs use plain inputs in workspace style." },
   { file: "controls/icons.tsx", reason: "The phone's icon set; the desk draws its own glyphs." },
-  { file: "controls/index.ts", reason: "An unused barrel file (dead code); removed in DK5." },
 ];

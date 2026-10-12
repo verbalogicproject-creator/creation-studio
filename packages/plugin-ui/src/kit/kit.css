@@ -152,18 +152,6 @@
 .pf .pf-spectrum-off { font-size: 15px; font-weight: 400; opacity: .6; }
 .pf .pf-spectrum-meter { position: absolute; right: 12px; top: 12px; bottom: 12px; display: flex; align-items: center; }
 
-/* The instruments' signature glass (InstrumentFaces.tsx). */
-.pf .pf-inst-glass { position: relative; height: 220px; }
-.pf .pf-inst-svg { position: absolute; inset: 12px 48px 12px 12px; width: calc(100% - 60px); height: calc(100% - 24px); }
-.pf .pf-inst-base { stroke: #ffffff22; stroke-dasharray: 4 4; }
-.pf .pf-inst-ride { fill: none; stroke: var(--pf-trace); }
-.pf .pf-inst-ride.is-accent { stroke: var(--pf-trace); stroke-dasharray: 5 4; opacity: .55; stroke-width: 1.5; }
-.pf .pf-inst-off { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 12px; color: var(--pf-legend); opacity: .6; }
-.pf .pf-fm-map { color: var(--pf-trace); }
-.pf .pf-fm-line { fill: none; stroke: currentColor; stroke-linecap: round; }
-.pf .pf-fm-node { fill: var(--pf-plate); stroke: var(--pf-trace); stroke-width: 1.5; }
-.pf .pf-fm-name { font: 600 16px/1 "Barlow Condensed", Arial, sans-serif; fill: var(--pf-legend); }
-.pf .pf-fm-ratio { font-size: 11px; fill: var(--pf-legend); opacity: .7; font-variant-numeric: tabular-nums; }
 
 /* The instrument pieces (Instrument.tsx; docs/design/instrument-spec.md). */
 .pf .pf-glyph path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }

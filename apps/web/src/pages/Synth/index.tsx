@@ -38,8 +38,20 @@ type Sheets = "dev" | "sing" | null;
 // The desktop workspace (DK2–DK5) is built behind a switch until its parity lists reach zero: `?desk=1` in the address,
 // or `#synth?desk=1`. The phone page below stays what it is.
 const Desk = lazy(() => import("../../desk/Desk.tsx"));
-export const deskWanted = (loc: { search: string; hash: string } | undefined = globalThis.location) => loc !== undefined && (
-  new URLSearchParams(loc.search).get("desk") === "1" || new URLSearchParams(loc.hash.split("?")[1] ?? "").get("desk") === "1");
+/**
+ * The desk is the desktop's Synth tab (DK5): on a wide screen with a mouse it opens by default; the phone keeps the page.
+ * `?desk=1` forces the desk anywhere, `?desk=0` forces the page (in the search or after the hash).
+ */
+export function deskWanted(loc: { search: string; hash: string } | undefined = globalThis.location, desktop: () => boolean = isDesktop): boolean {
+  if (loc === undefined) return false;
+  const flag = new URLSearchParams(loc.search).get("desk") ?? new URLSearchParams(loc.hash.split("?")[1] ?? "").get("desk");
+  if (flag === "1") return true;
+  if (flag === "0") return false;
+  return desktop();
+}
+
+/** A desktop: a wide screen and a fine pointer (a mouse or trackpad). */
+export const isDesktop = (): boolean => typeof matchMedia === "function" && matchMedia("(min-width: 1100px) and (pointer: fine)").matches;
 
 /** Ctrl/Cmd+Z undoes, Shift+Ctrl/Cmd+Z and Ctrl+Y redo, except while typing in a field. */
 function useUndoKeys(on: boolean) {

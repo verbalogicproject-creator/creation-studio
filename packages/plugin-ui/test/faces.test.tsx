@@ -6,6 +6,14 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
+import { ProEqFace } from "../src/proeq/index.ts";
+import { ProFilterFace } from "../src/profilter/index.ts";
+import { AcidFace } from "../src/instruments/acid/index.ts";
+import { FmFace } from "../src/instruments/fm/index.ts";
+import { DrumKitFace } from "../src/instruments/drumkit/index.ts";
+import { PsyBassFace } from "../src/instruments/psybass/index.ts";
+import { KickFace } from "../src/instruments/kick/index.ts";
+import { LiteSynthFace } from "../src/instruments/litesynth/index.ts";
 import { AutoFace, FACES, faceFor, hasCustomFace, levelDbOf, mockBridge, platesFor, platesItems, portAnchor, registerFace, STATE_MATRIX_NOT_YET } from "../src/index.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -113,11 +121,29 @@ describe("AutoFace", () => {
 });
 
 describe("gate 4 again: the state-matrix list after K3", () => {
-  it("keeps only the custom faces on STATE_MATRIX_NOT_YET", () => {
-    expect([...STATE_MATRIX_NOT_YET].sort()).toEqual(customs);
+  it("has no face left on STATE_MATRIX_NOT_YET: the custom faces pass it too (DK5)", () => {
+    expect([...STATE_MATRIX_NOT_YET]).toEqual([]);
   });
   it("did not grow any face's notYet list", () => {
     const total = FACES.reduce((n, f) => n + f.notYet.length, 0);
     expect(total).toBeLessThanOrEqual(14);
   });
+});
+
+// DK5: every hand-made face passes the same state matrix as AutoFace (rest legends, no select, no middle dots, no all-caps).
+const CUSTOM: Record<string, React.ComponentType<{ bridge: ReturnType<typeof mockBridge>["bridge"] }>> = {
+  proeq: ProEqFace, profilter: ProFilterFace, acid: AcidFace, fm: FmFace, drumkit: DrumKitFace, psybass: PsyBassFace, kick: KickFace, litesynth: LiteSynthFace,
+};
+describe("the custom faces' state matrix", () => {
+  for (const [id, Face] of Object.entries(CUSTOM)) {
+    it(`${id}: passes the state matrix`, () => {
+      const html = renderToStaticMarkup(<Face bridge={mockBridge(specOf(id)).bridge} />);
+      expect(html).toContain("pf-presets");
+      expect(html).not.toMatch(/<select/i);
+      expect(html).not.toContain("·");
+      expect(html).not.toContain("→");
+      expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\b[A-Z]{4,}\b/);
+      for (const m of html.matchAll(/class="(pf-(?:knob|segments|latch) [^"]*)"/g)) expect(m[1], id).toMatch(/is-(rest|modulated|disabled)/);
+    });
+  }
 });
