@@ -32,3 +32,6 @@
 .pf .pf-eq-strip { display: flex; gap: 4px; align-items: stretch; }
 .pf .pf-eq-strip .pf-bandkey { flex: 1; }
 .pf .pf-eq-deck .pf-plate { align-items: center; }
+.pf .pf-eq-handle.is-listening .pf-eq-dot { fill: currentColor; stroke: #fff; stroke-width: 3; }
+.pf .pf-eq-handle.is-listening .pf-eq-hit { fill: color-mix(in srgb, currentColor 22%, transparent); }
+.pf .pf-eq-listening { position: absolute; left: 12px; top: 10px; margin: 0; padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--pf-trace, #e3a54a) 24%, #191d1d); color: var(--pf-trace, #e3a54a); font: 600 13px/1.3 "Barlow Condensed", Arial, sans-serif; pointer-events: none; }

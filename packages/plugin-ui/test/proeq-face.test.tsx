@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
 import { faceFor, mockBridge, registerFace } from "../src/index.ts";
-import { ProEqFace, removeBand, fromParams } from "../src/proeq/index.ts";
+import { ProEqFace, createListen, removeBand, fromParams } from "../src/proeq/index.ts";
 
 const wam = path.resolve(import.meta.dirname, "../../../apps/web/public/wam/proeq/descriptor.json");
 const spec = moduleSpec("proeq", JSON.parse(fs.readFileSync(wam, "utf8")));
@@ -43,5 +43,56 @@ describe("the Pro EQ face", () => {
     const off = registerFace("proeq", ProEqFace);
     expect(faceFor(spec)).toBe(ProEqFace);
     off();
+  });
+  describe("listen", () => {
+    const heard = (m: ReturnType<typeof mockBridge>) => { const v = m.bridge.get("listen"); return v.gesture ?? v.base; };
+    it("a hold sets listen while held and restores 0 on release, with no undo step and no saved value", () => {
+      const m = mockBridge(spec), listen = createListen(m.bridge);
+      listen.hold(3);
+      expect(heard(m)).toBe(3);
+      expect(m.bridge.get("listen").base).toBe(0);
+      listen.hold(5);
+      expect(heard(m)).toBe(5);
+      listen.release();
+      expect(heard(m)).toBe(0);
+      expect(m.bridge.get("listen")).toMatchObject({ base: 0 });
+      expect(m.bridge.get("listen").gesture).toBeUndefined();
+      expect(m.undoSteps()).toBe(0);
+    });
+    it("a latch listens until toggled off; a hold takes over and gives it back; disposing never leaves it on", () => {
+      const m = mockBridge(spec), listen = createListen(m.bridge);
+      listen.toggleLatch(2);
+      expect(heard(m)).toBe(2);
+      listen.hold(6);
+      expect(heard(m)).toBe(6);
+      listen.release();
+      expect(heard(m)).toBe(2);
+      listen.toggleLatch(2);
+      expect(heard(m)).toBe(0);
+      listen.toggleLatch(4);
+      listen.dispose();
+      expect(heard(m)).toBe(0);
+      expect(m.bridge.get("listen").gesture).toBeUndefined();
+      expect(m.undoSteps()).toBe(0);
+    });
+    it("is inert on a module without a listen parameter", () => {
+      const old = { ...spec, params: spec.params.filter((p) => p.name !== "listen") };
+      const m = mockBridge(spec), listen = createListen({ ...m.bridge, spec: old });
+      listen.hold(3); listen.toggleLatch(1);
+      expect(listen.band).toBe(0);
+      expect(heard(m)).toBe(0);
+    });
+    it("the face names the band being heard, marks its handle, and offers the Listen key in the deck", async () => {
+      const m = mockBridge(spec);
+      await m.bridge.set("b2_on", 1);
+      expect(renderToStaticMarkup(<ProEqFace bridge={m.bridge} />)).not.toContain("Listening to band");
+      const listen = createListen(m.bridge);
+      listen.hold(2);
+      const html = renderToStaticMarkup(<ProEqFace bridge={m.bridge} />);
+      expect(html).toContain("Listening to band 2");
+      expect(html).toMatch(/pf-eq-handle[^"]*is-listening/);
+      expect(html).toContain('aria-label="Listen"');
+      listen.dispose();
+    });
   });
 });
