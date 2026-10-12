@@ -72,14 +72,18 @@ export function createDirector<K extends string = string>(opts: DirectorOptions 
     begin(kind, title) {
       try {
         const id = `j${++seq}`;
-        set({ ...state, journeys: [...state.journeys, { id, kind, title, started: now(), stages: [], done: false }].slice(-max) });
+        // The oldest journey leaves the history: its timer goes with it, and it no longer counts as broken.
+        const dropped = state.journeys.length >= max ? state.journeys[0] : undefined;
+        if (dropped) { clearTimeout(timers.get(dropped.id)); timers.delete(dropped.id); }
+        set({ ...state, journeys: [...state.journeys, { id, kind, title, started: now(), stages: [], done: false }].slice(-max), broken: state.broken - (dropped?.broken !== undefined ? 1 : 0) });
         if (timeoutMs > 0) timers.set(id, setTimeout(() => d.end(id, "timed out: a later stage never reported"), timeoutMs));
         return id;
       } catch { return ""; }
     },
     stage(id, name, ok, detail) {
       try {
-        update(id, (j) => ({ ...j, stages: [...j.stages, { name, ok, ...(detail === undefined ? {} : { detail }), at: now() - j.started }], ...(ok === false && j.broken === undefined ? { broken: name } : {}) }));
+        // A stage after the journey closed (a late report) is ignored.
+        update(id, (j) => j.done ? j : ({ ...j, stages: [...j.stages, { name, ok, ...(detail === undefined ? {} : { detail }), at: now() - j.started }], ...(ok === false && j.broken === undefined ? { broken: name } : {}) }));
       } catch { /* reporting never throws */ }
     },
     end(id, reason) {
@@ -137,7 +141,7 @@ export function collaborativeReport(d: Director, opts: { title?: string; last?: 
     `Session: ${Math.round((Date.now() - s.sessionStart) / 1000)} s, ${s.journeys.length} journeys kept, ${s.broken} broken`,
     "",
     "## State",
-    ...Object.entries(d.state()).map(([name, v]) => `${name}: ${JSON.stringify(v)}`),
+    ...Object.entries(d.state()).map(([name, v]) => `${name}: ${stateText(v)}`),
     "",
     `## Broken journeys (${broken.length})`,
     ...(broken.length ? broken.map(journeyText) : ["none"]),
@@ -145,4 +149,9 @@ export function collaborativeReport(d: Director, opts: { title?: string; last?: 
     `## Last ${recent.length} journeys`,
     ...recent.map(journeyText),
   ].join("\n");
+}
+
+/** A provider's state as JSON; a state that cannot be serialised (a cycle, a BigInt) says so instead of breaking the report. */
+function stateText(value: unknown): string {
+  try { return JSON.stringify(value); } catch { return "State could not be serialized"; }
 }
