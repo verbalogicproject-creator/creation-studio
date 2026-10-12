@@ -6,7 +6,8 @@
 // for Q, double-click the glass to add a band there, double-click a handle to remove its band, Alt-click a handle to turn
 // it on or off. Keys on a focused handle: arrows move it, Shift for fine, Delete removes it.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { levelDbOf, type ParamBridge } from "../bridge.ts";
+import type { ParamBridge } from "../bridge.ts";
+import { paintSpectrum, useAnalysisFeed } from "../kit/feed.ts";
 import type { FaceProps } from "../faces.tsx";
 import { TINTS } from "../manifest.ts";
 import { Glass, Readout } from "../kit/Glass.tsx";
@@ -35,8 +36,6 @@ const SR = 48000;
 const fmtHz = (f: number) => formatValue(f, { unit: "Hz" });
 const fmtDb = (g: number) => `${g > 0 ? "+" : ""}${formatValue(g, { unit: "dB" })}`;
 const paramsOf = (id: number) => FIELDS.map((f) => `b${id}_${f}`);
-/** The analysis feed's band centres (engine/spectrum.ts: 128 log bands from 20 Hz to 20 kHz). */
-const feedHz = (i: number, n: number) => 20 * 1000 ** ((i + 0.5) / n);
 
 /** The EQ as the face shows it: the set values (a gesture's value while one is open), and what the engine applies. */
 function useEq(bridge: ParamBridge) {
@@ -63,7 +62,6 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
   const { set, applied, cabled, defaults } = useEq(bridge);
   const [selected, setSelected] = useState(() => set.bands.find((b) => b.used)?.id ?? 1);
   const [size, setSize] = useState({ width: 880, height: 300 });
-  const [level, setLevel] = useState<{ db: number; peak: number }>();
   const [fine, setFine] = useState(false);
   const glass = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -82,33 +80,7 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
   }, []);
 
   // The backdrop: this EQ's output spectrum, and the output meter, from one feed and one frame loop.
-  useEffect(() => {
-    const feed = bridge.analysis?.watch();
-    if (!feed) return;
-    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, peak = -Infinity, peakAt = 0, lastMeter = 0;
-    const draw = (t: number) => {
-      raf = requestAnimationFrame(draw);
-      const bands = feed.read();
-      if (!bands) return;
-      const db = levelDbOf(bands);
-      if (db > peak || t - peakAt > 1500) { peak = db; peakAt = t; }
-      if (t - lastMeter > 66) { lastMeter = t; setLevel({ db, peak }); }
-      const el = canvas.current, g = el?.getContext("2d");
-      if (!el || !g || still) return;
-      const w = el.clientWidth, h = el.clientHeight, dpr = window.devicePixelRatio || 1;
-      if (el.width !== Math.round(w * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, w, h);
-      // The spectrum's own scale: -90 to 0 dB per band over the glass height, independent of the EQ's ±24 dB grid.
-      g.beginPath(); g.moveTo(0, h);
-      for (let i = 0; i < bands.length; i++) g.lineTo(xAt(feedHz(i, bands.length), w, SR), h - clamp((bands[i]! + 90) / 90, 0, 1) * h);
-      g.lineTo(w, h); g.closePath();
-      g.fillStyle = "rgba(159, 186, 172, .14)"; g.fill();
-    };
-    raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); feed.stop(); };
-  }, [bridge]);
+  const { level } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, (hz) => xAt(hz, 1, SR)));
 
   const gesture = useMemo(() => createBandGesture(size, {
     preview: (b) => { const g = open.current; if (!g) return; g.set(`b${b.id}_freq`, b.freq); if (b.type < 3) g.set(`b${b.id}_gain`, b.gain); g.set(`b${b.id}_q`, b.q); },

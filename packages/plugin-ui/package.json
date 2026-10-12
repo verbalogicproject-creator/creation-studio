@@ -16,10 +16,15 @@
     "./proeq/response": "./src/proeq/response.ts",
     "./proeq/gesture": "./src/proeq/gesture.ts",
     "./proeq": "./src/proeq/index.ts",
-    "./proeq.css": "./src/proeq/proeq-face.css"
+    "./proeq.css": "./src/proeq/proeq-face.css",
+    "./profilter/model": "./src/profilter/model.ts",
+    "./profilter/gesture": "./src/profilter/gesture.ts",
+    "./profilter": "./src/profilter/index.ts",
+    "./profilter.css": "./src/profilter/profilter-face.css"
   },
   "dependencies": {
-    "@creation-studio/synth": "*"
+    "@creation-studio/synth": "*",
+    "@creation-studio/synth-dsp": "*"
   },
   "peerDependencies": {
     "react": "^19.0.0",

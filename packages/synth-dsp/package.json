@@ -12,5 +12,11 @@
     "@webaudiomodules/api": "^2.0.0-alpha.6",
     "@webaudiomodules/sdk": "^0.0.12",
     "@webaudiomodules/sdk-parammgr": "^0.0.13"
+  },
+  "exports": {
+    "./profilter-equations": {
+      "types": "./src/profilter-equations.d.mts",
+      "default": "./src/profilter-equations.mjs"
+    }
   }
 }

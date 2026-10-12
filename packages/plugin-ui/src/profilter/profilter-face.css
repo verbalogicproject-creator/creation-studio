@@ -1,0 +1,4 @@
+/* The Pro Filter face (PF4): shares the Pro EQ face's glass, lips, handle and readout styles (proeq-face.css). */
+.pf.pf-profilter { display: flex; flex-direction: column; gap: 10px; }
+.pf .pf-pf-glass { height: 280px; cursor: move; }
+.pf .pf-pf-range { position: absolute; top: 0; height: 4px; background: var(--pf-patina, #7fb3a3); opacity: .8; border-radius: 0 0 2px 2px; pointer-events: none; }

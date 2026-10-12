@@ -16,6 +16,7 @@ import type { Owner } from "../../pages/Synth/fx.ts";
 import { faceFor, hasCustomFace, type FaceHistory, type ParamBridge } from "@creation-studio/plugin-ui";
 import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
+import "@creation-studio/plugin-ui/profilter.css";
 import "@fontsource/barlow-condensed/400.css";
 import "@fontsource/barlow-condensed/600.css";
 import { specOf } from "../catalog.ts";
