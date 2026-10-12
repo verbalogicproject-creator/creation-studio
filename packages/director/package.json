@@ -1,0 +1,16 @@
+{
+  "name": "@creation-studio/director",
+  "private": true,
+  "type": "module",
+  "description": "The console director: reporters' stages stitched into journeys, breaks marked, a capped history, live state, and a collaborative report to paste to the AI. No dependencies; an optional React hook.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true }
+  }
+}
