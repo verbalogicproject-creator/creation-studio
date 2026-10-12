@@ -112,12 +112,12 @@ function PeakMeter({ name, reading }: { name: string; reading: MeterReading }) {
 
 function SendCell({ strip, bus, name, reason, run, compact = false }: { strip: Strip; bus: string; name: string; reason?: string; run: Run; compact?: boolean }) {
   const send = strip.sends.find((s) => s.bus === bus);
-  return <div className={`desk-mixer-send${compact ? " is-compact" : ""}`} title={reason}>
+  return <div className={`desk-mixer-send${compact ? " is-compact" : ""}`} title={reason} data-hint={reason}>
     <button type="button" disabled={!!reason} aria-label={`${strip.name} send to ${name}`} aria-pressed={send?.on ?? false} onClick={() => run({ type: "send", owner: strip.owner, bus, change: { on: !send?.on } }, `${strip.name} send to ${name}`)}>{compact ? name : send ? send.on ? "On" : "Off" : "+ Send"}</button>
     {send && <><Fader ctl={`desk.mixer.${strip.key}.send.${bus}`} label={`${strip.name} send to ${name} level`} orientation="horizontal" scale={false} cap={strip.colour} spec={SEND} taper={SEND_TAPER} value={send.levelDb} disabled={!!reason} onTouch={setTouched} onChange={(v) => { const value = liveSendValue(strip, bus, v); if (value !== undefined) liveParam(sendTarget(strip.owner, bus), value); }} onCommit={(v) => run({ type: "send", owner: strip.owner, bus, change: { levelDb: v } }, `${strip.name} send level`)} />
       <button type="button" disabled={!!reason} aria-label={`${strip.name} send to ${name} ${send.pre ? "pre" : "post"} fader`} onClick={() => run({ type: "send", owner: strip.owner, bus, change: { pre: !send.pre } }, `${strip.name} send tap`)}>{send.pre ? "Pre" : "Post"}</button>
       <button type="button" aria-label={`Remove ${strip.name} send to ${name}`} onClick={() => run({ type: "remove-send", owner: strip.owner, bus }, "Remove send")}>×</button></>}
-    {reason && <span className="desk-mixer-reason">{reason}</span>}
+    {reason && !compact && <span className="desk-mixer-reason">{reason}</span>}
   </div>;
 }
 
