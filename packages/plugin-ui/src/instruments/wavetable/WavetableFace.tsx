@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { FaceProps } from "../../faces.tsx";
 import type { ParamBridge } from "../../bridge.ts";
-import { Glass, Readout, KeyStrip, EnvelopeGraph, Knob, Segments, PresetStrip, Port, Tabs, Rail, rememberedTab, useParam, stateProps, type ForcedState, type TabPanel } from "../../kit/index.ts";
+import { useVoiceFeed, Glass, Readout, KeyStrip, EnvelopeGraph, Knob, Segments, PresetStrip, Port, Tabs, Rail, rememberedTab, useParam, stateProps, type ForcedState, type TabPanel } from "../../kit/index.ts";
 import { ParamMenu } from "../../kit/ParamMenu.tsx";
 import { parameterAttributes } from "../../kit/sag.ts";
 import { useParameterReveal } from "../../kit/reveal.ts";
@@ -87,6 +87,7 @@ function Depth({ bridge, slot }: { bridge: ParamBridge; slot: number }) {
 
 export function WavetableFace({ bridge, host, history, onOpenTool, state }: WavetableFaceProps) {
   const root = useRef<HTMLDivElement>(null), stack = useRef<HTMLDivElement>(null);
+  const voice = useVoiceFeed(bridge);
   const [osc, setOsc] = useState<1 | 2>(1);
   const [tab, setTab] = useState(() => rememberedTab("wavetable", TAB_IDS));
   const [, refresh] = useState(0);
@@ -112,9 +113,10 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
   const frames = bridge.table?.frames(osc), tableName = bridge.table?.name(osc) ?? "Table unavailable";
   const range = posState.modulation?.range;
   const still = prefersStill(root.current);
-  const shownPos = still ? position : applied ?? position;
+  const liveOsc = voice?.kind === "wavetable" && voice.active ? voice.oscillators[osc - 1] : undefined;
+  const shownPos = still ? position : liveOsc?.position ?? applied ?? position;
   const raw = frames?.length ? frameAt(frames, shownPos) : undefined;
-  const warped = frames?.length && kind !== 5 ? warpedFrame(frames, shownPos, kind, amount) : undefined;
+  const warped = liveOsc?.cycle ?? (frames?.length && kind !== 5 ? warpedFrame(frames, shownPos, kind, amount) : undefined);
   const routeTargets = WAVETABLE_TARGETS.map((target) => {
     if (target === "off") return "Off";
     const label = bridge.spec.params.find((p) => p.name === target)?.label ?? target;
@@ -174,7 +176,7 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
           </div></ParamMenu>
           <div className="pf-wt-stack-read"><Readout set={`${Math.round(position * 100)} %`} {...(applied !== undefined && applied !== position ? { applied: `${Math.round(applied * 100)} %` } : {})} />{frames && <span>Frame {Math.round(shownPos * (frames.length - 1)) + 1} of {frames.length}</span>}{range && <span className="pf-applied">Range {Math.round(Math.min(...range) * 100)} to {Math.round(Math.max(...range) * 100)} %</span>}{!frames && <span>Frames unavailable</span>}</div>
         </div>
-        <div className="pf-wt-hear"><span className="pf-wt-hear-title">What you hear: the frame, after the warp</span><svg viewBox="0 0 300 300" aria-hidden="true">{[100, 150, 200].map((y) => <line key={y} className="pf-wt-grid" x1={14} x2={286} y1={y} y2={y} />)}{raw && <path className="pf-wt-raw" d={trace(raw, 14, 150, 272, 78)} />}{warped && <path className="pf-wt-wave" d={trace(warped, 14, 150, 272, 78)} />}</svg><div className="pf-wt-hear-read"><b>{kind ? `${WARPS[kind]} ${Math.round(amount * 100)} %` : "No warp"}</b><span>{kind === 5 ? "FM waveform needs the other oscillator and a played note" : "Dashed: the frame before the warp"}</span></div></div>
+        <div className="pf-wt-hear"><span className="pf-wt-hear-title">What you hear: the frame, after the warp</span><svg viewBox="0 0 300 300" aria-hidden="true">{[100, 150, 200].map((y) => <line key={y} className="pf-wt-grid" x1={14} x2={286} y1={y} y2={y} />)}{raw && <path className="pf-wt-raw" d={trace(raw, 14, 150, 272, 78)} />}{warped && <path className="pf-wt-wave" d={trace(warped, 14, 150, 272, 78)} />}</svg><div className="pf-wt-hear-read"><b>{kind ? `${WARPS[kind]} ${Math.round(amount * 100)} %` : "No warp"}</b><span>{liveOsc?.cycle ? `Played note ${voice!.note}: after warp and FM. Dashed: the raw frame` : kind === 5 ? "FM waveform needs the other oscillator and a played note" : "Dashed: the frame before the warp"}</span></div></div>
       </div>
     </Glass>
     <Tabs bridge={bridge} face="wavetable" panels={panels} value={tab} onChange={setTab} state={state} rail={<Rail label="Macros and output" state={state}>{railItems.map((i) => control(i))}</Rail>} />

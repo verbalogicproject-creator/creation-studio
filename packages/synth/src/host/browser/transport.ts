@@ -21,6 +21,8 @@ import { repeatTicks, type RepeatRate } from "../repeat.ts";
 import { audibleFrame } from "../player.ts";
 import { createShared, FLAG, load, METER, readMeter, readSpectrum, RING, SPEC_ROWS, views, writeParam } from "../ring.ts";
 
+import { VOICE, decodeVoice, type VoiceFeed } from "../../engine/voice.ts";
+import { readVoiceRow } from "../ring.ts";
 import type { CpuStats } from "../telemetry.ts";
 import { descriptorBudget, type DescriptorCost } from "../budget.ts";
 
@@ -150,6 +152,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const bindings: { slot: number; key: string; param: string }[] = [];
   let armed: string | null = null;
   /** The analysis feed's slots: the unit each watches, or null when free. */
+  const voiceSlots: (symbol | null)[] = Array.from({ length: VOICE.SLOTS }, () => null);
   let destroyed = false;
   const spectrumSlots: (string | null)[] = Array.from({ length: SPEC_ROWS.SLOTS }, () => null);
   /** How the armed channel is heard: "shared" through the song's own engine (the default, LABS §66), or "light" (the dry engine on the audio thread). */
@@ -427,6 +430,31 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       if (destroyed || !keys?.audioTapKeys?.includes(key)) return undefined;
       return taps.open(key, side);
     },
+    /** Voice readback uses the same latency-corrected cursor as the analysis feed. */
+    voice(key: string): VoiceFeed | undefined {
+      if (destroyed) return undefined;
+      const slot = voiceSlots.indexOf(null);
+      if (slot < 0) return undefined;
+      const token = Symbol(key); voiceSlots[slot] = token;
+      // Invalidate before posting, so a reused slot cannot expose its old node.
+      for (let r = 0; r < VOICE.ROWS; r++) Atomics.store(v.voiceStamps, slot * VOICE.ROWS + r, -1n);
+      worker.postMessage({ type: "voice", slot, key });
+      const row = new Float64Array(VOICE.COLS);
+      return {
+        read: () => {
+          if (destroyed || voiceSlots[slot] !== token) return undefined;
+          const at = heardRingFrame();
+          if (!readVoiceRow(v, slot, at, row)) return undefined;
+          const songFrame = load(v, RING.SONG_FRAME) + at - load(v, RING.EPOCH_START);
+          return decodeVoice(row, songFrame, sr, { tempo: current.tempo, loop: current.loop });
+        },
+        stop: () => {
+          if (voiceSlots[slot] !== token) return;
+          voiceSlots[slot] = null;
+          if (!destroyed) worker.postMessage({ type: "voice", slot, key: null });
+        },
+      };
+    },
     spectrum(key: string) {
       if (destroyed) throw new Error("Transport is closed.");
       const slot = spectrumSlots.indexOf(null);
@@ -602,7 +630,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       };
     },
     destroy() {
-      destroyed = true;
+      destroyed = true; voiceSlots.fill(null);
       taps.close();
       worker.postMessage({ type: "close" });
       worker.terminate();

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { SEQ_RATES } from "@creation-studio/synth";
 import type { FaceProps } from "../../faces.tsx";
 import type { ParamBridge } from "../../bridge.ts";
-import { Glass, Readout, KeyStrip, Knob, Segments, PresetStrip, Port, Tabs, Rail, rememberedTab, useParam, stateProps, type ForcedState, type TabPanel } from "../../kit/index.ts";
+import { useVoiceFeed, Glass, Readout, KeyStrip, Knob, Segments, PresetStrip, Port, Tabs, Rail, rememberedTab, useParam, stateProps, type ForcedState, type TabPanel } from "../../kit/index.ts";
 import { ParamMenu } from "../../kit/ParamMenu.tsx";
 import { parameterAttributes } from "../../kit/sag.ts";
 import { useParameterReveal } from "../../kit/reveal.ts";
@@ -12,7 +12,7 @@ import { formatValue, rangeOf, toNorm } from "../../kit/values.ts";
 import { PSYFX_LAYOUT } from "../../layouts/instruments.ts";
 import type { Item } from "../../layouts/types.ts";
 import { TINTS } from "../../manifest.ts";
-import { auditionStep, beginCurveDrag, beginSeqPaint, curveNorm, curvePath, endpoints, CURVES, LANES, readSeq, switchSeqLane, TAB_IDS, valueOf, type CurveId, type Handle, type LaneId } from "./model.ts";
+import { beginCurveDrag, beginSeqPaint, curveNorm, curvePath, endpoints, CURVES, LANES, readSeq, switchSeqLane, TAB_IDS, valueOf, type CurveId, type Handle, type LaneId } from "./model.ts";
 
 export type PsyFxFaceProps = FaceProps & { state?: ForcedState };
 const plate = (id: string) => PSYFX_LAYOUT.plates.find((p) => p.id === id)!;
@@ -107,6 +107,7 @@ export function Sequencer({ bridge, step, disabled, fault, initialLane = "pitch"
 }
 
 export function PsyFxFace({ bridge, host, history, state }: PsyFxFaceProps) {
+  const voice = useVoiceFeed(bridge);
   const root = useRef<HTMLDivElement>(null), [curve, setCurve] = useState<CurveId>("pitch"), [tab, setTab] = useState(() => rememberedTab("psyfx", TAB_IDS));
   const [, refresh] = useState(0), [menu, setMenu] = useState<ChoiceMenu>(), [fault, setFault] = useState<string>();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -136,8 +137,8 @@ export function PsyFxFace({ bridge, host, history, state }: PsyFxFaceProps) {
   const sourceGroups = [["Noise", ["white", "pink", "crackle", "noise_density"]], ["Tone", ["tone", "tone_shape"]], ["Ring", ["ring", "ring_ratio", "ring_hz", "ring_mode"]], ["Sub", ["sub", "sub_drop", "sub_decay"]]] as const;
   const stages = [["phaser", "Phaser", ["phaser", "fx_rate", "feedback", "fx_sync"]], ["flanger", "Flanger", ["flanger"]], ["chorus", "Chorus", ["chorus"]], ["shifter", "Shifter", ["shifter", "shift_hz"]], ["comb_vox", "", ["comb_vox", "comb_hz", "vox_mouth", "vox_bite"]]] as const;
   const byName = (name: string) => items("sources", "fx", "time", "output").find((i) => i.param === name)!;
-  const pattern = readSeq(bridge), bpm = bridge.context?.tempo?.() ?? valueOf(bridge, "bpm");
-  const step = elapsed !== undefined && valueOf(bridge, "seq_on") ? auditionStep(pattern, elapsed, bpm) : undefined;
+  const bpm = bridge.context?.tempo?.() ?? valueOf(bridge, "bpm");
+  const step = voice?.kind === "psyfx" && voice.enabled && !disabled ? voice.step : undefined;
   const routes = [1, 2, 3, 4].filter((n) => valueOf(bridge, `mod${n}_amount`) !== 0).length;
   const panels: TabPanel[] = [
     { id: "sources", label: "Sources", params: params("sources"), content: <div className="pf-deck"><section className="pf-plate pf-fx-sources" aria-label="Sources">{sourceGroups.map(([label, names]) => <div key={label} className="pf-fx-source"><b>{label}</b><div>{names.map((p) => control(byName(p)))}</div></div>)}</section></div> },

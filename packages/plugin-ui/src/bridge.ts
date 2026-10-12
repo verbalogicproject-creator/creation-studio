@@ -2,7 +2,7 @@
 // touches its module. In the studio an adapter (apps/web/src/pages/Synth/pluginbridge.ts, DK3) turns it into command
 // envelopes and engine reads; in a CLAP/VST3 webview a host adapter turns it into host parameters and automation
 // gestures. A face never imports the web app or a store (the boundary test enforces it).
-import { parsePsyfxSeq, seqWithParams, PsyfxSeq, SEQ_RATES, PresetTag, factoryFrames, WT_TABLE_INFO, WT_MOD_TARGETS, type ModuleSpec } from "@creation-studio/synth";
+import { parsePsyfxSeq, seqWithParams, PsyfxSeq, SEQ_RATES, PresetTag, factoryFrames, WT_TABLE_INFO, WT_MOD_TARGETS, type VoiceState, type ModuleSpec } from "@creation-studio/synth";
 
 /** What a face knows about one parameter at this moment. Amber shows `base`/`gesture`; patina shows `applied`. */
 export type ParamValue = {
@@ -122,7 +122,11 @@ export function tableModulation(spec: ModuleSpec, param: string, read: (p: strin
   return { cables, range: [scale(baseRange ? Math.min(...baseRange) : base, low), scale(baseRange ? Math.max(...baseRange) : base, high)] };
 }
 
+export type { VoiceState } from "@creation-studio/synth";
+
 export interface ParamBridge {
+  /** Engine-owned first voice / sequencer state as heard now; unsubscribe releases capture. At most 30 Hz. */
+  voice?: { subscribe(fn: (state: VoiceState | undefined) => void): () => void };
   /** Optional: table selection belongs to node data, never to numeric ports. */
   table?: TableView;
   menu?: { items(param: string): MenuItem[]; run(param: string, id: string): Promise<true | false | { problem: string }> };

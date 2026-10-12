@@ -22469,6 +22469,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 96,
+        "title": "INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::96",
+      "lines": [
+        1296,
+        1334
+      ],
+      "name": "LABS §96: INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)",
+      "qualname": "96",
+      "source_hash": "sha256:b64cdfddaad45e67921e0bec7b3b9d6c2c4fafae24744c731c0f60f88e3bf2c9",
+      "summary": "INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 97,
         "title": "INV-043: Pro Compressor uses fixed audio latency and a moving detector (2026-10-12, worker clone)"
       },

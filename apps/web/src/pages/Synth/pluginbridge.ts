@@ -1,4 +1,4 @@
-import { bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES } from "@creation-studio/synth";
+import { voiceSubscription, type VoiceFeed, bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES } from "@creation-studio/synth";
 import { director } from "../../debug/director.ts";
 import { cableJourney, noteInput } from "../../debug/reporters.ts";
 // The studio's ParamBridge adapter (DK3 step 0, `docs/reviews/how-it-works-2026-10-11.md` §7.7): the one path from a plugin
@@ -9,7 +9,7 @@ import { cableJourney, noteInput } from "../../debug/reporters.ts";
 import { forgetMidi, learnMidi, mappingKey, useMidiLearn } from "./midilearn.ts";
 import { PresetTag, applyCommands, instrumentRoot, addressKey, nodeAt, snapBeat, type ConnectionTarget, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
 import type { AnalysisFeed, Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary, MenuItem } from "@creation-studio/plugin-ui";
-import { appliedValue, holdParam, positionBeat, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum, watchInsertSpectrum, watchMasterSpectrum } from "./audio.ts";
+import { appliedValue, holdParam, positionBeat, liveParam, pressNote, releaseNote, setTouched, useAudio, watchVoice, watchSpectrum, watchInsertSpectrum, watchMasterSpectrum } from "./audio.ts";
 import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
 import { collOf, defaultPattern, freshIds, midiPattern, midiPatterns, SHORT_SHARE, TICK } from "./roll.ts";
 import { headNode, type ParamTarget } from "./params.ts";
@@ -37,6 +37,8 @@ export type BridgeEngine = {
   beat?(): number;
   applied(key: string, param: string): Promise<number | undefined>;
   ready(): boolean;
+  /** On-demand voice state; absent in hosts without voice readback. */
+  voice?(key: string): VoiceFeed | undefined;
   /** The analysis feed of an engine unit (T22); absent in tests that don't need it. */
   spectrum?(key: string): { read(): Float32Array | undefined; stop(): void } | undefined;
   masterSpectrum?(): AnalysisFeed | undefined;
@@ -57,6 +59,7 @@ export const studioEngine: BridgeEngine = {
   spectrum: watchSpectrum,
   masterSpectrum: watchMasterSpectrum,
   tap: watchInsertSpectrum,
+  voice: watchVoice,
   // A face key strip reports the same note journey as the controller; its input says where the note came from.
   noteOn: (channel, note, velocity, accent) => { void pressNote(channel, note, velocity, accent, noteInput(`face key strip: note ${note}, velocity ${velocity}`)); },
   noteOff: releaseNote,
@@ -381,6 +384,14 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     if (polling) timer = setTimeout(() => void poll(), deps.pollMs ?? 100);
   };
 
+  const voices = voiceSubscription(() => {
+    const t = engineTargetOf(store.getState().song, address, "");
+    return engine.ready() && t ? engine.voice?.(t.key) : undefined;
+  });
+  const offVoiceSong = store.subscribe((s, prev) => {
+    if (engineTargetOf(s.song, address, "")?.key !== engineTargetOf(prev.song, address, "")?.key) voices.reset();
+  });
+  const offVoiceAudio = useAudio.subscribe((s, prev) => { if (s.status !== prev.status) voices.reset(); });
   const offTransport = useAudio.subscribe((s, prev) => { if (s.playing !== prev.playing) emit(spec.params.map((p) => p.name)); });
 
   const audition = channelId !== undefined && engine.noteOn !== undefined && engine.noteOff !== undefined
@@ -636,6 +647,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     },
     capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined || engine.masterSpectrum !== undefined || engine.tap !== undefined, presets: deps.fetch !== undefined || deps.reloadPresets !== undefined || deps.presets !== undefined || deps.sounds !== undefined },
     // The node's own unit key: an insert's `<owner>/<node>`, an instrument's `<channel>/<node>` (engineTargetOf).
+    ...(engine.voice && (spec.id === "wavetable" || spec.id === "psyfx") ? { voice: { subscribe: voices.subscribe } } : {}),
     ...(engine.spectrum || engine.masterSpectrum || engine.tap ? { analysis: {
       watch: (scope?: "master") => {
         if (disposed) return undefined;
@@ -667,7 +679,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     } satisfies ParamBridge,
     /** Stop listening to the song and the engine (the face's window closed). */
     // A face closed mid-drag: its open gestures are cancelled, so the engine returns to the song and render-ahead to normal (DK4 review 2).
-    dispose() { disposed = true; for (const feed of feeds) feed.stop(); for (const g of [...openGestures]) g.cancel(); offSong(); tableView?.dispose(); offTransport(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
+    dispose() { disposed = true; voices.dispose(); offVoiceSong(); offVoiceAudio(); for (const feed of feeds) feed.stop(); for (const g of [...openGestures]) g.cancel(); offSong(); tableView?.dispose(); offTransport(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
     /** For tests and the contract: stand in for a cable's applied value. */
     moveApplied(p: string, v: number | undefined) { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); },
   };

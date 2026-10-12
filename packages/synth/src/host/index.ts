@@ -8,3 +8,4 @@ export * from "./repeat.ts";
 export * from "./tap.ts";
 
 export * from "./audio-tap.ts";
+export * from "./voice-feed.ts";

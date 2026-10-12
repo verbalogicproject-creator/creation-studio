@@ -16,3 +16,4 @@ export * from "./wtimport.ts";
 export * from "./psyfxseq.ts";
 
 export * from "./modulation.ts";
+export * from "./voice.ts";
