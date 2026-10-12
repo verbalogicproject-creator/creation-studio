@@ -34,8 +34,10 @@ pfx_tone(shape, p, hz) = mfx_sine(p) * max(0, 1 - shape) + mfx_triangle(p) * (1 
  + (2 * p - 1 - pfx_blep(p, max(1e-6, hz / ma.SR))) * max(0, shape - 1);
 
 // Finite slew: exact rest silence within 4 ms, including FX tails.
-pfx_seqGate(x) = 1 + (loop ~ _) with {
-  loop(y) = y + min(1 / (0.004 * ma.SR), max(0 - 1 / (0.004 * ma.SR), x - 1 - y));
+// A sleeping voice is not computed while its lane value is still written, so on a note's rising edge the follower
+// jumps to the current lane instead of slewing from the value it froze at (else a note on a rest ticks).
+pfx_seqGate(snap, x) = 1 + (loop ~ _) with {
+  loop(y) = select2(snap, y + min(1 / (0.004 * ma.SR), max(0 - 1 / (0.004 * ma.SR), x - 1 - y)), x - 1);
 };
 
 // Psy FX always requests eight stages. In the general FX0 kernel, stages 9–12
