@@ -36,7 +36,9 @@ describe("the rendered desk shell (offline markup proof)", () => {
     for (const w of WINDOWS.filter((w) => w.status !== "hidden")) {
       expect(menu).toContain(w.title); runCommand(w.command, context);
       const desk = html(<Desk onBack={() => {}} />);
-      expect(desk).toContain(`aria-label="${w.title} window"`); expect(desk).toContain(`<h1>${w.title}</h1>`); expect(desk).toContain("Built in DK3");
+      expect(desk).toContain(`aria-label="${w.title} window"`); expect(desk).toContain(`<h1>${w.title}</h1>`);
+      // A planned window says when it is built; a built one shows its body instead of the placeholder.
+      if (w.status === "planned") expect(desk).toContain(`Built in ${w.stage}`);
     }
     expect(html(<Desk onBack={() => {}} />)).not.toContain("Sing an idea");
   });
