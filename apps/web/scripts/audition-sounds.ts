@@ -10,6 +10,7 @@ import { renderSongToFile } from "@creation-studio/synth/node";
 import { psyTemplate } from "../src/pages/Synth/template.ts";
 import { addTrackCommands } from "../src/pages/Synth/addtrack.ts";
 import { loadSoundCommands } from "../src/pages/Synth/sounds.ts";
+import { measurePsyfxWav, psyfxAudition, psyfxDifferences, psyfxPhrase } from "./audition-psyfx-phrases.ts";
 
 const dir = process.argv[2];
 if (!dir) throw new Error("Give an output folder as the first argument.");
@@ -99,6 +100,7 @@ export function phraseFor(id: string, module: string): PhraseNote[] | undefined 
   return undefined;
 }
 
+const entry_ok = (id: string) => id.startsWith(only!);
 const files: string[] = [], failures: { file: string; error: string }[] = [];
 const resolveSample = (id: string) => (id.startsWith("kitwav-") ? fs.readFileSync(new URL(`../public/kits/psy-starter/${id.slice(7)}.wav`, import.meta.url)) : undefined);
 /** The song with only `channel` (and, for the Wavetable basses, the kick under it) soloed. */
@@ -106,6 +108,15 @@ const soloing = (song: Song, ...on: string[]): Song => { const x = structuredClo
 function render(song: Song, file: string) {
   try {
     renderSongToFile(song, path.join(dir, file), { from: 0, to: 16, tailSeconds: 2, format: "s24", resolveSample });
+    files.push(file); console.log(file);
+  } catch (e) { failures.push({ file, error: String(e) }); console.error(`${file}: ${e}`); }
+}
+
+/** A Psy FX render at its own length, as float so the peak is measured as it is. */
+function renderFx(song: Song, file: string, to: number, tailSeconds: number) {
+  try {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    renderSongToFile(song, path.join(dir, file), { from: 0, to, tailSeconds, format: "f32", resolveSample });
     files.push(file); console.log(file);
   } catch (e) { failures.push({ file, error: String(e) }); console.error(`${file}: ${e}`); }
 }
@@ -137,6 +148,15 @@ for (const module of [...new Set(index.sounds.map((s) => s.module))]) {
       if (only && !entry.id.startsWith(only)) continue;
       const commands = loadSoundCommands(base.song, base.channel, sound) ?? [{ op: "apply_sound", channel: base.channel, sound }];
       let song = apply(base.song, commands, entry.id);
+      if (module === "psyfx" && entry.id.startsWith("fx-")) {
+        // Psy FX: its own length-matched phrase with the quiet kick marker; the init reference (the bare instrument) plays the same notes beside it.
+        const fx = psyfxPhrase(sound), name = `${module}-${entry.id}`;
+        fs.mkdirSync(path.join(dir, "solo"), { recursive: true });
+        renderFx(psyfxAudition(song, base.channel, sound, false), `solo/${name}.wav`, fx.endBeat, fx.tailSeconds);
+        renderFx(psyfxAudition(song, base.channel, sound), `${name}.wav`, fx.endBeat, fx.tailSeconds);
+        renderFx(psyfxAudition(base.song, base.channel, sound), `${name}-init.wav`, fx.endBeat, fx.tailSeconds);
+        continue;
+      }
       const phrase = phraseFor(entry.id, module);
       if (phrase) {
         song = structuredClone(song);
@@ -150,6 +170,19 @@ for (const module of [...new Set(index.sounds.map((s) => s.module))]) {
       } else render(song, `${module}-${entry.id}${still ? "-still" : ""}.wav`);
     } catch (e) { failures.push({ file: `${module}-${entry.id}.wav`, error: String(e) }); }
   }
+}
+// Psy FX measurements: the solo WAVs by group, with the difference from the group (a pair that became nearly identical is flagged).
+{
+  const groups = new Map<string, ReturnType<typeof measurePsyfxWav>[]>();
+  for (const entry of index.sounds.filter((s) => s.module === "psyfx" && s.id.startsWith("fx-") && (!only || entry_ok(s.id)))) {
+    const file = path.join(dir, "solo", `psyfx-${entry.id}.wav`);
+    if (!fs.existsSync(file)) continue;
+    const sound = Sound.parse(JSON.parse(fs.readFileSync(new URL(entry.file, root), "utf8")));
+    const group = psyfxPhrase(sound).group;
+    groups.set(group, [...(groups.get(group) ?? []), measurePsyfxWav(file)]);
+  }
+  const measured = [...groups].flatMap(([group, rows]) => psyfxDifferences(rows).map((r) => ({ group, ...r })));
+  if (measured.length) fs.writeFileSync(path.join(dir, "measurements.json"), `${JSON.stringify(measured, null, 2)}\n`);
 }
 fs.writeFileSync(path.join(dir, "manifest.json"), `${JSON.stringify({ bars: 4, bpm: 145, files, failures }, null, 2)}\n`);
 console.log(`${files.length} WAVs; ${failures.length} failures.`);
