@@ -2,6 +2,7 @@ import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { Workspace, WindowState, pruneWorkspace, type Song, type WindowRef, type NodeAddress } from "@creation-studio/synth";
 import { WINDOWS, type WindowType, type OpenPlugin } from "./registry.ts";
+import { dockAfterReload } from "./detach.ts";
 import { builtinLayout, clampRect, tileWindows, type Bench, type BuiltinLayout, type Rect } from "./layout.ts";
 
 export type WorkspaceStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
@@ -24,6 +25,8 @@ type WorkspaceActions = {
   songId: string | undefined;
   bench: Bench;
   problem: string | undefined;
+  /** Windows that were detached when the workspace was saved: they come back docked and offer to open in their own window. */
+  reopen: string[];
   switchSong(id: string | undefined, song?: Song): void;
   reconcile(song: Song): void;
   load(ws: Workspace): void;
@@ -33,6 +36,12 @@ type WorkspaceActions = {
   minimise(id: string): void;
   restore(id: string): void;
   maximise(id: string): void;
+  /** The window is shown in its own browser window (the popup is opened by detach.ts, from the click). */
+  detach(id: string): void;
+  /** The popup closed or the user chose Bring back: the window is docked again. */
+  attach(id: string): void;
+  /** Forget the offer to reopen a window in its own window. */
+  forgetReopen(id: string): void;
   /** A plugin or instrument window's face scale (plugin-spec: 1, 1.25, 1.5 or 2). */
   setScale(id: string, scale: 1 | 1.25 | 1.5 | 2): void;
   geometry(id: string, rect: Rect): void;
@@ -51,15 +60,19 @@ export const snapshotOf = (s: Workspace): Workspace => Workspace.parse({ version
 
 export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage) {
   const store = createStore<WorkspaceStoreState>()((set, get) => ({
-    ...blank(), songId: undefined, bench: { w: 1000, h: 640 }, problem: undefined,
+    ...blank(), songId: undefined, bench: { w: 1000, h: 640 }, problem: undefined, reopen: [],
     switchSong(id, song) {
       if (get().songId === id) { if (song) get().reconcile(song); return; }
-      const ws = id === undefined ? blank() : read(storage, id);
-      set({ ...(song ? pruneWorkspace(ws, song) : ws), focused: ws.focused, songId: id, problem: undefined });
+      const docked = dockAfterReload(id === undefined ? blank() : read(storage, id)), ws = docked.workspace;
+      set({ ...(song ? pruneWorkspace(ws, song) : ws), focused: ws.focused, songId: id, problem: undefined, reopen: docked.reopen });
       if (song) get().reconcile(song);
     },
     reconcile(song) { const pruned = pruneWorkspace(snapshotOf(get()), song); set({ ...pruned, focused: pruned.focused }); },
-    load(ws) { const parsed = Workspace.parse(ws); set({ ...parsed, browserWidth: Math.max(240, Math.min(264, parsed.browserWidth)), focused: parsed.focused, problem: undefined }); get().setBench(get().bench); },
+    load(ws) {
+      const docked = dockAfterReload(Workspace.parse(ws)), parsed = docked.workspace;
+      set({ ...parsed, browserWidth: Math.max(240, Math.min(264, parsed.browserWidth)), focused: parsed.focused, problem: undefined, reopen: docked.reopen });
+      get().setBench(get().bench);
+    },
     open(type, ref = { kind: "song" }) {
       const def = WINDOWS.find((w) => w.type === type);
       if (!def) throw new Error(`Unknown window type: ${type}`);
@@ -82,6 +95,9 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
     restore(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, minimised: false } : w) }); get().focus(id); },
     minimise(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, minimised: true } : w), focused: get().focused === id ? undefined : get().focused }); },
     maximise(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, maximised: !w.maximised } : w) }); get().focus(id); },
+    detach(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, detached: true, minimised: false, maximised: false } : w), reopen: get().reopen.filter((r) => r !== id) }); },
+    attach(id) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, detached: false } : w) }); },
+    forgetReopen(id) { set({ reopen: get().reopen.filter((r) => r !== id) }); },
     setScale(id, scale) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, scale } : w) }); },
     geometry(id, rect) { set({ windows: get().windows.map((w) => w.id === id ? { ...w, ...clampRect(rect, get().bench) } : w) }); },
     setBench(bench) { set({ bench, windows: get().windows.map((w) => clampRect(w, bench)) }); },
@@ -98,7 +114,7 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
     saveLayout(name) {
       const trimmed = name.trim();
       if (!trimmed || trimmed.length > 60) { set({ problem: "Name the layout using 1 to 60 characters." }); return; }
-      set({ layouts: [...get().layouts.filter((l) => l.name !== trimmed), { name: trimmed, windows: structuredClone(get().windows) }], problem: undefined });
+      set({ layouts: [...get().layouts.filter((l) => l.name !== trimmed), { name: trimmed, windows: structuredClone(get().windows).map((w) => ({ ...w, detached: false })) }], problem: undefined });
     },
     applyLayout(name, song) {
       const saved = get().layouts.find((l) => l.name === name);

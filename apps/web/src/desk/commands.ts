@@ -44,12 +44,19 @@ export function matchesKey(keys: string, event: Key): boolean {
   return (event.key === " " ? "space" : event.key.toLowerCase()) === key &&
     (event.ctrlKey || event.metaKey) === parts.includes("ctrl") && event.shiftKey === parts.includes("shift") && event.altKey === parts.includes("alt");
 }
-export const isTyping = (target: EventTarget | null): boolean => target instanceof HTMLElement &&
-  (target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="textbox"]') !== null);
-/** One listener, attached to the desk root. Events from editable fields and outside focus never run commands. */
-export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: CommandContext): boolean {
-  if (event.defaultPrevented || event.isComposing || event.repeat || !root.contains(document.activeElement) || isTyping(event.target)) return false;
-  if (event.target instanceof HTMLElement && event.target.closest('[role="menu"], [role="dialog"]')) return false;
+/** An element of any window: `instanceof HTMLElement` is false for an element drawn in a detached window's popup (another realm). */
+const elementOf = (target: EventTarget | null): Element | undefined => typeof (target as Element | null)?.closest === "function" ? target as Element : undefined;
+export const isTyping = (target: EventTarget | null): boolean => {
+  const el = elementOf(target);
+  return el !== undefined && ((el as HTMLElement).isContentEditable === true || el.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="textbox"]') !== null);
+};
+/**
+ * One listener, attached to the desk root. Events from editable fields and outside focus never run commands. The same handler
+ * is attached to a detached window's document with `inside` true: a key typed there is by definition in that window.
+ */
+export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: CommandContext, inside = false): boolean {
+  if (event.defaultPrevented || event.isComposing || event.repeat || !(inside || root.contains(document.activeElement)) || isTyping(event.target)) return false;
+  if (elementOf(event.target)?.closest('[role="menu"], [role="dialog"]')) return false;
   const command = COMMANDS.find((c) => c.keys && matchesKey(c.keys, event));
   if (!command) return false;
   event.preventDefault();

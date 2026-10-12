@@ -9,6 +9,7 @@ import "./windows/index.ts";
 import { windowTitle } from "./titles.ts";
 import { useSynth } from "../pages/Synth/store.ts";
 import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
+import { closeAllDetached, openDetached, popupOf, syncDetached } from "./detach.ts";
 import { Window } from "./Window.tsx";
 import { Browser } from "./Browser.tsx";
 import { StatusBar } from "./StatusBar.tsx";
@@ -57,6 +58,27 @@ export default function Desk({ onBack }: { onBack(): void }) {
     const result = runCommand(id, commandContext(openPalette, openSave));
     if (result instanceof Promise) result.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [openPalette, openSave]);
+  // Detach: the popup is opened from the click (a browser refuses it otherwise). Its keys go to the desk's command map.
+  const detach = useCallback((w: WindowState, windowTitle: string): boolean => {
+    const element = root.current;
+    if (!element) return false;
+    const popup = openDetached({
+      id: w.id, title: windowTitle, rect: w,
+      onKey: (e) => handleDeskKey(e, element, commandContext(openPalette, openSave), true),
+      onClosed: () => workspaceStore.getState().attach(w.id),
+    });
+    if (!popup) { setError("The browser blocked the pop-up window. Allow pop-ups for this site, then press Detach again. The window stays here."); return false; }
+    setError(undefined);
+    workspaceStore.getState().detach(w.id);
+    return true;
+  }, [openPalette, openSave]);
+  // A popup lives only while its window is detached: closing, docking, a layout or a song change closes it; a detached window
+  // with no popup (the desk was left and reopened) is docked again.
+  useEffect(() => {
+    syncDetached(windows);
+    for (const w of windows) if (w.detached && !popupOf(w.id)) workspaceStore.getState().attach(w.id);
+  }, [windows]);
+  useEffect(() => closeAllDetached, []);
   useEffect(() => { void session.open().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
   // The workspace follows the open song: its own layout per song, and windows whose subject is gone are closed.
   useEffect(() => session.onSong((song, id) => reconcileWorkspace(song, id)), []);
@@ -106,7 +128,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
       if (e.target !== e.currentTarget) return;
       e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setContext({ x: Math.max(0, Math.min(e.clientX - r.left, size.w - 260)), y: Math.max(0, Math.min(e.clientY - r.top, size.h - 260)) });
     }}>
-      {windows.map((w) => <Window key={w.id} window={w} title={windowTitle(w, song)} bench={size} onGuides={setGuides} onBenchFocus={focusBench}>{bodyOf(w)}</Window>)}
+      {windows.map((w) => <Window key={w.id} window={w} title={windowTitle(w, song)} bench={size} onGuides={setGuides} onBenchFocus={focusBench} onDetach={detach}>{bodyOf(w)}</Window>)}
       {windows.length === 0 && <p className="desk-bench-empty">Open a window from Windows, or choose a layout.</p>}
       {guides.map((g) => <div key={g.axis} className={`desk-guide desk-guide-${g.axis}`} style={g.axis === "x" ? { left: g.at } : { top: g.at }} />)}
       {context && <ContextMenu label="Bench actions" commands={COMMANDS.filter((c) => c.menu === "View")} onRun={run} onClose={closeContext} x={context.x} y={context.y} />}
