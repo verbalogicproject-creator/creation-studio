@@ -46,6 +46,7 @@ export const FACES: readonly FaceEntry[] = [
   custom("profilter", "the response curve, the vowel pair and the note envelope", TINTS.profilter, "map"),
   custom("procomp", "the transfer curve, live levels and scrolling gain reduction", TINTS.procomp, "map"),
   // Effects.
+  auto("drive", "map"),
   auto("eq3", "fx-items"),
   auto("comp", "fx-items"),
   auto("limiter", "fx-items"),

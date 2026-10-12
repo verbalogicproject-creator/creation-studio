@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "tube-push",
+  "name": "Tube push",
+  "module": {
+    "id": "drive",
+    "version": "0.1.0"
+  },
+  "params": {
+    "drive": 18,
+    "tone": -1,
+    "bias": 0.12,
+    "mix": 0.8,
+    "output": -1.9,
+    "auto": 1,
+    "low_cut": 20,
+    "high_cut": 20000,
+    "bits": 8,
+    "rate": 12000,
+    "mode": 1
+  },
+  "tags": [
+    "character",
+    "bass",
+    "lead"
+  ],
+  "origin": "factory",
+  "description": "Asymmetric positive and negative knees add even harmonics to a pushed line.",
+  "created": "2026-10-12"
+}

@@ -1,0 +1,93 @@
+// Original implementation of published waveshaping/ADAA mathematics; no copied DSP.
+// Parker, Zavalishin & Le Bivic, DAFx-16: first antiderivative divided difference.
+// Esqueda et al., DAFx-17: antialiasing wavefolding (periodic antiderivatives).
+// Source details and measured limits: docs/reviews/inv-044-drive-report.md.
+
+drv_sq(x) = x * min(1e20, max(-1e20, x));
+drv_first = 1 - 1';
+drv_glide(x) = loop ~ _ with { loop(y) = x + ba.tau2pole(0.010) * (1 - drv_first) * (y - x); };
+drv_clip(x) = min(1, max(-1, x));
+// -ftz 2 flushes recursive state, but an arithmetic output can still underflow
+// during a silent tail. Flush only the processed output; exact dry is separate.
+drv_normal(x) = select2(abs(x) < 1.1754943508222875e-38, x, 0);
+drv_cubic(x) = t * (1 - drv_sq(t) / 3) with { t = drv_clip(x); };
+drv_cubicF(x) = select2(abs(x) > 1, drv_sq(x) / 2 - drv_sq(drv_sq(x)) / 12, (2 / 3) * abs(x) - 0.25);
+drv_soft(x) = 1.5 * drv_cubic(x * (2 / 3));
+drv_softF(x) = 2.25 * drv_cubicF(x * (2 / 3));
+// Unequal positive/negative saturation voltages give even harmonics; slope at
+// zero stays one. Bias remains a separate signed operating-point control.
+drv_tube(x) = s * drv_soft(x / s) with { s = select2(x < 0, 1, 0.65); };
+drv_tubeF(x) = drv_sq(s) * drv_softF(x / s) with { s = select2(x < 0, 1, 0.65); };
+drv_hardF(x) = select2(abs(x) > 1, 0.5 * drv_sq(x), abs(x) - 0.5);
+// Unit-slope triangle: period four, peak at +1, valley at +3. Its mean is
+// zero, so the primitive is periodic and bounded, even across many folds.
+drv_fold(x) = 1 - abs(u - 2) with { u = 4 * ma.frac((x + 1) / 4); };
+drv_foldF(x) = select2(u > 2, 0.5 * drv_sq(u - 1), 1 - 0.5 * drv_sq(u - 3)) - 0.5
+with { u = 4 * ma.frac((x + 1) / 4); };
+// Near equal arguments use the continuous midpoint limit. Both branches have
+// safe denominators (Faust selectors may evaluate both); no NaN at silence.
+drv_adaa(f, F, a, b) = select2(abs(d) > eps, f((a + b) * 0.5), (F(a) - F(b)) / safe)
+with { d = a - b; eps = 0.001 * max(1, max(abs(a), abs(b))); safe = select2(abs(d) > eps, 1, d); };
+drv_aa(f, F, x) = drv_adaa(f, F, x, x');
+
+// Second primitives for a second-order continuous-time convolution comparison.
+// Distinct bounded factors prevent Faust reassociating x*sq(x) into powf(x,2).
+drv_cube(x) = drv_sq(x) * min(1e19, max(-1e19, x));
+drv_cubicG(x) = select2(abs(x) > 1, drv_cube(x) / 6 - x * drv_sq(drv_sq(x)) / 60,
+  select2(x < 0, 1, -1) * (drv_sq(x) / 3 - abs(x) / 4 + 1 / 15));
+drv_softG(x) = 3.375 * drv_cubicG(x * (2 / 3));
+drv_tubeG(x) = drv_cube(s) * drv_softG(x / s) with { s = select2(x < 0, 1, 0.65); };
+drv_hardG(x) = select2(abs(x) > 1, drv_cube(x) / 6,
+  select2(x < 0, 1, -1) * (0.5 * drv_sq(x) - 0.5 * abs(x) + 1 / 6));
+drv_foldG(x) = select2(u > 2, drv_cube(u) / 6 - drv_sq(u) / 2, 0.5 * u - drv_cube(u - 3) / 6 - 11 / 6)
+with { u = 4 * ma.frac((x + 1) / 4); };
+drv_identity(x) = x;
+drv_identityF(x) = 0.5 * drv_sq(x);
+drv_identityG(x) = drv_cube(x) / 6;
+drv_adaa2repeat(f, F, G, a, b) = select2(abs(d) > eps, f((2 * a + b) / 3),
+  2 * (G(b) - G(a) - F(a) * d) / drv_sq(safe))
+with { d = b - a; eps = 0.005 * max(1, max(abs(a), abs(b))); safe = select2(abs(d) > eps, 1, d); };
+drv_adaa2(f, F, G, a, b, c) = select2(abs(a - c) > eps, drv_adaa2repeat(f, F, G, (a + c) / 2, b),
+  2 * (drv_adaa(F, G, a, b) - drv_adaa(F, G, b, c)) / safe)
+with { eps = 0.005 * max(1, max(abs(a), abs(c))); safe = select2(abs(a - c) > eps, 1, a - c); };
+
+// Stable, symmetric second divided difference specialized to the triangle.
+// Sorting permits exact repeated-node limits; a single linear segment returns
+// the exact average. Its periodic second primitive is bounded and needs one
+// modulo per endpoint, without generic midpoint/primitive fallback machinery.
+drv_foldGfast(x) = drv_sq(v) * (v / 6 - 0.5)
+with { u = 4 * ma.frac((x + 1) / 4); v = min(u, 4 - u); };
+drv_foldaa2(a, b, c) = select2(floor((lo + 1) / 2) == floor((hi + 1) / 2),
+  select2(e < eps, select2(f < eps, distinct, repeatedHi), repeatedLo), drv_fold((a + b + c) / 3))
+with {
+  lo = min(a, min(b, c)); hi = max(a, max(b, c)); mid = a + b + c - lo - hi;
+  d = hi - lo; e = mid - lo; f = hi - mid;
+  eps = 0.001;
+  gl = drv_foldGfast(lo); gm = drv_foldGfast(mid); gh = drv_foldGfast(hi);
+  distinct = 2 * ((gh - gm) / max(eps, f) - (gm - gl) / max(eps, e)) / max(eps, d);
+  repeatedLo = 2 * (gh - gl - drv_foldF(lo) * d) / drv_sq(max(eps, d));
+  repeatedHi = 2 * (gl - gh + drv_foldF(hi) * d) / drv_sq(max(eps, d));
+};
+
+// 2x polyphase: cubic interpolation at half-sample points; shaping occurs at
+// both even/odd points. Each ADAA interval joins ADJACENT 96 kHz points, not
+// two independent 48 kHz histories. The symmetric 17-tap halfband decimates.
+// The interpolation and decimator are original standard polynomial/FIR maths.
+drv_os2(f, F, x) = 0.5 * even@4 + 0.3056 * (odd@3 + odd@4)
+  - 0.0732 * (odd@2 + odd@5) + 0.0198 * (odd@1 + odd@6) - 0.0017 * (odd + odd@7)
+with {
+  e = x@2;
+  m = (0 - x@3 + 9 * x@2 + 9 * x@1 - x) / 16;
+  even = drv_adaa(f, F, e, m');
+  odd = drv_adaa(f, F, m, e);
+};
+drv_lp(g) = (core ~ _) : (!, _) with { core(s, x) = 2 * v - s, v with { v = (g * x + s) / (1 + g); }; };
+drv_hp(g, x) = x - (x : drv_lp(g));
+drv_band(gl, gh, x) = drv_hp(gl, x) : drv_lp(gh);
+drv_bit(bits, rate, x) = ba.sAndH(tick, q)
+with {
+  phase = (+(rate / ma.SR) ~ _) : ma.frac;
+  tick = (phase < phase') + (rate >= ma.SR) + drv_first;
+  steps = pow(2, bits - 1);
+  q = floor(drv_clip(x) * steps + 0.5) / steps;
+};

@@ -19,6 +19,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: filter coefficients; init: 5 ms glide pole",
     _powf: "control rate: tune ratio and level dB gain; audio squares use sq",
   },
+  drive: {
+    _expf: "init: 10 ms parameter/mode glide poles; once at init",
+    _powf: "control rate: drive/output/tilt dB gains and Bit depth, once per block; audio-rate powers use drv_sq",
+    _tanf: "control rate: pre/post cut warps, once per block; fixed tilt/tape/DC warps at init",
+  },
   kick: {
     _expf: "init: the one-pole glide coefficient exp(-1/(tau*SR)), computed once when the voice starts",
     _tanf: "control rate: the click band-pass design (fi.bandpass) from the click_tone slider, recomputed once per block",
@@ -325,6 +330,9 @@ export const PORTS: Record<string, PortDecl[]> = {
   utility: [stereo("in", "in"), stereo("out", "out")],
 };
 
-export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly: true }> = {
+export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly?: true }> = {
+  // FIR group delay is its timeline delay; the first pre-ring sample is not.
+  // The exact delayed dry path measures the same integer delay in every mode.
+  drive: { params: { mix: 0 } },
   delay: { params: { sync: 0, time_ms: 5 }, wetOnly: true },
 };

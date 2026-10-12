@@ -2,8 +2,8 @@
   "counts": {
     "windows": 28,
     "commands": 46,
-    "modules": 33,
-    "parameters": 678
+    "modules": 34,
+    "parameters": 690
   },
   "windows": [
     {
@@ -2264,6 +2264,359 @@
             {
               "id": "time",
               "name": "Time"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "drive",
+      "name": "Drive",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "auto",
+          "label": "Auto gain",
+          "words": [
+            "Drive",
+            "auto",
+            "Auto gain",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#auto",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "bias",
+          "label": "Bias",
+          "words": [
+            "Drive",
+            "bias",
+            "Bias",
+            "Character"
+          ],
+          "idPattern": "p:{addressKey}#bias",
+          "range": [
+            -0.8,
+            0.8
+          ],
+          "default": 0,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "character",
+              "name": "Character"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "bits",
+          "label": "Bit depth",
+          "words": [
+            "Drive",
+            "bits",
+            "Bit depth",
+            "Bit"
+          ],
+          "idPattern": "p:{addressKey}#bits",
+          "range": [
+            2,
+            16
+          ],
+          "default": 8,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "bit",
+              "name": "Bit"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "drive",
+          "label": "Drive",
+          "words": [
+            "Drive",
+            "drive",
+            "Drive",
+            "Character"
+          ],
+          "idPattern": "p:{addressKey}#drive",
+          "range": [
+            0,
+            24
+          ],
+          "default": 6,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "character",
+              "name": "Character"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "high_cut",
+          "label": "High cut",
+          "words": [
+            "Drive",
+            "high cut",
+            "High cut",
+            "Drive band"
+          ],
+          "idPattern": "p:{addressKey}#high_cut",
+          "range": [
+            2000,
+            20000
+          ],
+          "default": 20000,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band",
+              "name": "Drive band"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "low_cut",
+          "label": "Low cut",
+          "words": [
+            "Drive",
+            "low cut",
+            "Low cut",
+            "Drive band"
+          ],
+          "idPattern": "p:{addressKey}#low_cut",
+          "range": [
+            20,
+            2000
+          ],
+          "default": 20,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band",
+              "name": "Drive band"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mix",
+          "label": "Mix",
+          "words": [
+            "Drive",
+            "mix",
+            "Mix",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mode",
+          "label": "Mode",
+          "words": [
+            "Drive",
+            "mode",
+            "Mode",
+            "Character"
+          ],
+          "idPattern": "p:{addressKey}#mode",
+          "range": [
+            0,
+            5
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Soft",
+            "Tube",
+            "Tape",
+            "Hard",
+            "Fold",
+            "Bit"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "character",
+              "name": "Character"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "output",
+          "label": "Output",
+          "words": [
+            "Drive",
+            "output",
+            "Output",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#output",
+          "range": [
+            -24,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "quality",
+          "label": "Quality",
+          "words": [
+            "Drive",
+            "quality",
+            "Quality",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#quality",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Eco",
+            "HQ"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "rate",
+          "label": "Sample rate",
+          "words": [
+            "Drive",
+            "rate",
+            "Sample rate",
+            "Bit"
+          ],
+          "idPattern": "p:{addressKey}#rate",
+          "range": [
+            1000,
+            48000
+          ],
+          "default": 12000,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "bit",
+              "name": "Bit"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tone",
+          "label": "Tilt",
+          "words": [
+            "Drive",
+            "tone",
+            "Tilt",
+            "Tone"
+          ],
+          "idPattern": "p:{addressKey}#tone",
+          "range": [
+            -6,
+            6
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "tone",
+              "name": "Tone"
             }
           ],
           "placement": "declared"

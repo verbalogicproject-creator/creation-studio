@@ -1,0 +1,323 @@
+{
+  "identifier": "studio.synth.drive",
+  "name": "Drive",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "9a00c6245a4fe851",
+  "imports": [
+    "_expf",
+    "_powf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_expf": "init: 10 ms parameter/mode glide poles; once at init",
+    "_powf": "control rate: drive/output/tilt dB gains and Bit depth, once per block; audio-rate powers use drv_sq",
+    "_tanf": "control rate: pre/post cut warps, once per block; fixed tilt/tape/DC warps at init"
+  },
+  "latency": 7,
+  "latencyMethod": "effect: compensation delay measured through the exact dry path at mix 0. Oversampling wet phase may vary with frequency; the graph compensates this fixed integer timeline delay",
+  "parameters": [
+    {
+      "address": "/Drive/auto",
+      "name": "auto",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 4596,
+      "label": "Auto gain",
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Drive/bias",
+      "name": "bias",
+      "type": "hslider",
+      "min": -0.8,
+      "max": 0.8,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 928,
+      "label": "Bias",
+      "plate": "Character",
+      "taper": "lin"
+    },
+    {
+      "address": "/Drive/bits",
+      "name": "bits",
+      "type": "hslider",
+      "min": 2,
+      "max": 16,
+      "default": 8,
+      "step": 1,
+      "curve": "lin",
+      "index": 3712,
+      "label": "Bit depth",
+      "plate": "Bit",
+      "taper": "lin"
+    },
+    {
+      "address": "/Drive/drive",
+      "name": "drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 6,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 912,
+      "label": "Drive",
+      "plate": "Character",
+      "taper": "db"
+    },
+    {
+      "address": "/Drive/high_cut",
+      "name": "high_cut",
+      "type": "hslider",
+      "min": 2000,
+      "max": 20000,
+      "default": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 780,
+      "label": "High cut",
+      "plate": "Band",
+      "taper": "log"
+    },
+    {
+      "address": "/Drive/low_cut",
+      "name": "low_cut",
+      "type": "hslider",
+      "min": 20,
+      "max": 2000,
+      "default": 20,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 844,
+      "label": "Low cut",
+      "plate": "Band",
+      "taper": "log"
+    },
+    {
+      "address": "/Drive/mix",
+      "name": "mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 0,
+      "label": "Mix",
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Drive/mode",
+      "name": "mode",
+      "type": "hslider",
+      "min": 0,
+      "max": 5,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 808,
+      "label": "Mode",
+      "plate": "Character",
+      "taper": "lin"
+    },
+    {
+      "address": "/Drive/output",
+      "name": "output",
+      "type": "hslider",
+      "min": -24,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 4580,
+      "label": "Output",
+      "plate": "Output",
+      "taper": "db"
+    },
+    {
+      "address": "/Drive/quality",
+      "name": "quality",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 1,
+      "curve": "lin",
+      "index": 64,
+      "label": "Quality",
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Drive/rate",
+      "name": "rate",
+      "type": "hslider",
+      "min": 1000,
+      "max": 48000,
+      "default": 12000,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 3668,
+      "label": "Sample rate",
+      "plate": "Bit",
+      "taper": "log"
+    },
+    {
+      "address": "/Drive/tone",
+      "name": "tone",
+      "type": "hslider",
+      "min": -6,
+      "max": 6,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 3824,
+      "label": "Tilt",
+      "plate": "Tone",
+      "taper": "db"
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.sAndH",
+        "file": "basics.lib",
+        "line": 2495,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Original waveshapers, primitives and polyphase filters written from mathematics, with no third-party code copied. Parker, Zavalishin and Le Bivic, Reducing the Aliasing of Nonlinear Waveshaping Using Continuous-Time Convolution (DAFx 2016): first-order antiderivative divided differences with midpoint limit. Esqueda, Bilbao and Valimaki, Antialiasing for the Wavefolding and Wavewrapping Effects (DAFx 2017): periodic shaper antiderivatives. Papers are method references, not code dependencies.",
+      "Soft/Tape use a bounded cubic approximation to a tanh-like knee; Tube uses unequal positive/negative saturation voltages; Hard is a unit clip; Fold is a periodic triangle. Bit intentionally quantizes/holds and is outside the shaping antialiasing path. Quality measurements and limits are in docs/reviews/inv-044-drive-report.md.",
+      "All five shaping modes use 4x cascaded polyphase minimum-phase allpass halfbands. Soft/Tube/Tape/Hard use first-order ADAA and a two-tap alignment; Fold uses an original stable triangle-specific second-order ADAA. Four allpass sections per arm, numerically fitted from the phase equations. Exact dry and intentional-aliasing Bit are delayed seven host frames (0.145833 ms at 48 kHz), reported to graph compensation; IIR wet group delay varies with frequency. CPU qualification remains separate from alias qualification; see docs/reviews/inv-044-drive-report.md.",
+      "Not stated in the library, inferred (see declarations): ba.if, ba.sAndH. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 7.159,
+    "per": "instance",
+    "seconds": 10,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "phone-core estimate from x64, Node 22 against Pro EQ measured in the same session",
+    "date": "2026-10-12",
+    "method": "HQ (the default, 4x oversampled), worst mode Fold: 7.159 % (Soft 6.781, Tube 6.894, Tape 6.769, Hard 6.145, Bit 4.041). Eco (1x ADAA): 2.17 to 2.25 % in every mode, within the 2.5 % budget. measureCpu, 2 runs of 10 s per mode and quality, drive 24 dB, phone = PC × 4.335 / Pro EQ PC (scripts/drive-quality-cpu.ts)",
+    "runs": [
+      6.781,
+      6.894,
+      6.769,
+      6.145,
+      7.159
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "warm",
+  "name": "Warm",
+  "module": {
+    "id": "drive",
+    "version": "0.1.0"
+  },
+  "params": {
+    "drive": 6,
+    "tone": -1,
+    "bias": 0,
+    "mix": 0.65,
+    "output": -2.1,
+    "auto": 1,
+    "low_cut": 20,
+    "high_cut": 20000,
+    "bits": 8,
+    "rate": 12000,
+    "mode": 0
+  },
+  "tags": [
+    "character",
+    "bass",
+    "lead"
+  ],
+  "origin": "factory",
+  "description": "Soft cubic knee with a little warmth; full-band parallel saturation.",
+  "created": "2026-10-12"
+}

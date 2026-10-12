@@ -134,7 +134,9 @@ for (const id of ids) {
       ? "instrument: no audio input, so 0; onsetFrames is the first frame above -140 dBFS after a note-on at frame 0 (parameters at their defaults)"
       : probe?.wetOnly
         ? `effect with no dry path: recorded as 0. Its echo time is the effect, not latency. Heard with ${JSON.stringify(probe.params)} at frame ${firstSound} after a unit impulse`
-        : "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+        : probe?.params.mix === 0
+          ? "effect: compensation delay measured through the exact dry path at mix 0. Oversampling wet phase may vary with frequency; the graph compensates this fixed integer timeline delay"
+          : "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
     ...(poly ? { onsetFrames: firstSound } : {}),
     ...(PORTS[id] ? { ports: PORTS[id] } : {}),
     // The routing parts (DK2 C) are their own category: the Mixer and the browser list them apart from effects.

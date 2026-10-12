@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "tape-glue",
+  "name": "Tape glue",
+  "module": {
+    "id": "drive",
+    "version": "0.1.0"
+  },
+  "params": {
+    "drive": 9,
+    "tone": -2,
+    "bias": 0.06,
+    "mix": 0.8,
+    "output": -3.5,
+    "auto": 1,
+    "low_cut": 20,
+    "high_cut": 20000,
+    "bits": 8,
+    "rate": 12000,
+    "mode": 2
+  },
+  "tags": [
+    "character",
+    "bass",
+    "lead"
+  ],
+  "origin": "factory",
+  "description": "Soft knee, gentle 9 kHz high loss and a darker tilt for glue.",
+  "created": "2026-10-12"
+}

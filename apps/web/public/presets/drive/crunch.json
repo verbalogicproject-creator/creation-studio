@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "crunch",
+  "name": "Crunch",
+  "module": {
+    "id": "drive",
+    "version": "0.1.0"
+  },
+  "params": {
+    "drive": 18,
+    "tone": 1,
+    "bias": 0.05,
+    "mix": 0.85,
+    "output": 0.4,
+    "auto": 1,
+    "low_cut": 120,
+    "high_cut": 14000,
+    "bits": 8,
+    "rate": 12000,
+    "mode": 3
+  },
+  "tags": [
+    "character",
+    "bass",
+    "lead"
+  ],
+  "origin": "factory",
+  "description": "Hard clipping focused above the sub, with a bright tilt.",
+  "created": "2026-10-12"
+}

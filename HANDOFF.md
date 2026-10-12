@@ -157,3 +157,7 @@ Pro EQ integration delivered (2026-10-04): FX owner/insert operations, React edi
 
 B21's listed page/engine cases are verified on its branch. Still unverified: a modulation block heard from the page, touch takeover during a real recorded ride, export on a real song, Acid against the user's TD-3 (recordings after the move), and the user's original song/cable that made "no change in sound" (not reproduced, LABS §53).
 
+
+### INV-044 Drive worker implementation (2026-10-12, codex/drive)
+
+The worker clone contains `drive` 0.1.0, six character modes, a complete AutoFace layout, descriptor-driven effect catalogue registration and six factory presets. CPU calibration and all soloed preset renders are recorded in `docs/reviews/inv-044-drive-report.md`; read its quality and delivery status before admission. Evidence WAVs are in this clone's ignored `auditions/drive/`. The detailed lane report is the source for outstanding work.

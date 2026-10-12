@@ -111,6 +111,7 @@ function Plate({ bridge, def, repeated }: { bridge: ParamBridge; def: PlateDef; 
   const size = items.length <= 3 ? "L" : "S";
   return (
     <section className="pf-plate" aria-label={def.title} data-plate={def.id}>
+      {def.hint && <span className="pf-plate-hint">{legendOf(def.hint)}</span>}
       {def.link ? <CollapsingItems bridge={bridge} def={def} items={items} size={size} /> : items.map((i) => (
         <Control key={i.param} bridge={bridge} item={i} spec={bridge.spec.params.find((p) => p.name === i.param)!} size={size} />
       ))}
