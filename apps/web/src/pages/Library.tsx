@@ -29,14 +29,16 @@ export default function Library() {
   const request = useRef(0)
   const lastSearch = useRef<{ q?: string; like?: string }>({})
 
+  const [error, setError] = useState(false)
+
   useEffect(() => {
     if (bySound || like) return
     const current = ++request.current
     let active = true
     const t = setTimeout(() => {
       api.assets({ q, ...(kept ? { favorite: '1' } : {}) })
-        .then((xs) => { if (active && request.current === current) setAssets(xs) })
-        .catch((e) => { if (active && request.current === current) setMsg(e.message) })
+        .then((xs) => { if (active && request.current === current) { setAssets(xs); setError(false); setMsg('') } })
+        .catch((e) => { if (active && request.current === current) { setMsg(e.message); setError(true) } })
     }, 200)
     return () => { active = false; clearTimeout(t) }
   }, [q, kept, bySound, like])
@@ -56,6 +58,7 @@ export default function Library() {
     searchBusy.current = true
     setSearching(true)
     setMsg('')
+    setError(false)
     const current = ++request.current
     lastSearch.current = query
     try {
@@ -64,7 +67,7 @@ export default function Library() {
       setPending(r.pending)
       setAssets(r.results.map((x) => x.asset).filter(Boolean))
     } catch (e) {
-      if (request.current === current) setMsg((e as Error).message)
+      if (request.current === current) { setMsg((e as Error).message); setError(true) }
     } finally {
       searchBusy.current = false
       setSearching(false)
@@ -79,6 +82,7 @@ export default function Library() {
 
   const doExport = async () => {
     if (!exporting) return
+    setError(false)
     setMsg('Exporting…')
     try {
       const r = await api.exportTo(exporting.id, { to, profile, loop: loop ? 2 : undefined })
@@ -86,11 +90,12 @@ export default function Library() {
       setExporting(null)
     } catch (e) {
       setMsg((e as Error).message)
+      setError(true)
     }
   }
 
   return (
-    <main>
+    <main className="studio">
       <h2 className="page-title">Library</h2>
       <p className="lede">Every take you've made, with its prompt. Keep the good ones and export them into a project.</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -107,7 +112,7 @@ export default function Library() {
         </p>
       )}
 
-      {msg && <p className="notice">{msg}</p>}
+      {msg && <p className={`notice${error ? ' error' : ''}`} role={error ? 'alert' : 'status'}>{msg}{error && <> Check your connection, then try again. <button className="btn ghost small" onClick={() => location.reload()}>Reload library</button></>}</p>}
 
       {exporting && (
         <section className="well" style={{ padding: 14, margin: '16px 0' }}>
@@ -132,7 +137,8 @@ export default function Library() {
           <TakeRow key={a.id} asset={a} onExport={setExporting} onMoreLike={(a) => { if (searchBusy.current) return; setLike(a); void find({ like: a.id }) }} onChange={(n) => setAssets((xs) => (n ? xs!.map((x) => (x.id === n.id ? n : x)) : xs!.filter((x) => x.id !== a.id)))} />
         ))}
       </div>
-      {assets?.length === 0 && <p className="empty">{q || kept ? 'Nothing matches. Try other words, or turn off "Kept only".' : 'Nothing here yet. Describe some music on the Create page.'}</p>}
+      {assets === null && !error && <p className="empty" role="status">Loading takes…</p>}
+      {assets?.length === 0 && <p className="empty">{q || kept || like ? <>No takes match. Try other words or clear the filters. <button className="btn ghost small" onClick={() => { setQ(''); setKept(false); setLike(null); setBySound(false); setPending(null) }}>Clear search</button></> : <>No takes yet. Describe some music on the Create page. <button className="btn ghost small" onClick={() => (location.hash = 'create')}>Create a take</button></>}</p>}
     </main>
   )
 }

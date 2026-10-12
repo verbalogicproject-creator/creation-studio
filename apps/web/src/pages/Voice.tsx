@@ -61,11 +61,13 @@ export default function Voice() {
 
   const locked = state ? Object.keys(state.locks).length : 0
   return (
-    <main>
+    <main className="studio">
       <h2 className="page-title">Voice</h2>
       <p className="lede">Narration for a script, line by line: listen to every take, lock the one the app plays, or record a new one in a different tone.</p>
-      {state && <p className="meta" style={{ color: 'var(--text-dim)', fontSize: 14 }}>Arrivals, {scene}: {state.lines.length} lines, {locked} locked. Narrator {state.config.narrator.voice.startsWith('voice_') ? 'designed voice' : state.config.narrator.voice}, played at {state.config.narrator.rate}×.</p>}
-      {error && <p className="notice error">{error}</p>}
+      {state && <p className="meta" style={{ color: 'var(--text-dim)', fontSize: 12 }}>Arrivals, {scene}: {state.lines.length} lines, {locked} locked. Narrator {state.config.narrator.voice.startsWith('voice_') ? 'designed voice' : state.config.narrator.voice}, played at {state.config.narrator.rate}×.</p>}
+      {error && <p className="notice error" role="alert">{error} Check your connection, then try again.</p>}
+      {!state && !error && <p className="empty" role="status">Loading script…</p>}
+      {state?.lines.length === 0 && <p className="empty">No script lines yet. Add lines to the project script, then reload this page.</p>}
       {busy && <p className="notice">{busy}</p>}
 
       <div className="takes" style={{ marginTop: 12 }}>
@@ -79,13 +81,14 @@ export default function Voice() {
                 <span className="tape small">{l.id}</span>
                 <span className="meta" style={{ color: 'var(--text-dim)', fontSize: 13 }}>{takes.length} take{takes.length === 1 ? '' : 's'}{lockedFile ? ', locked' : ''}</span>
               </div>
-              <p style={{ margin: '8px 0', fontFamily: 'Georgia, serif', fontSize: 17 }}>{l.tags.heard ? <em>{l.text}</em> : l.text}</p>
+              <p style={{ margin: '8px 0', fontSize: 13 }}>{l.tags.heard ? <em>{l.text}</em> : l.text}</p>
               <div className="toggle-row">
                 {takes.filter((t) => t.file === lockedFile).map((t) => <button key={t.file} className="btn small" onClick={() => play(t)}>▶ Locked take</button>)}
                 <button className="btn ghost small" aria-expanded={open} onClick={() => setOpenId(open ? null : l.id)}>{open ? 'Close' : 'Takes and tone'}</button>
               </div>
               {open && (
                 <div style={{ marginTop: 10 }}>
+                  {takes.length === 0 && <p className="empty">No takes for this line yet. Choose a tone, check the cost, then record.</p>}
                   <ul className="rows">
                     {takes.map((t) => (
                       <li key={t.file} className={t.file === lockedFile ? 'on' : ''}>
@@ -103,7 +106,7 @@ export default function Voice() {
                   </div>
                   <textarea className="textarea" rows={2} value={style} onChange={(e) => setStyle(e.target.value)} aria-label="Tone" style={{ marginTop: 8 }} />
                   <div className="toggle-row" style={{ margin: '6px 0' }}>
-                    {Object.entries(CHIPS).map(([k, w]) => <button key={k} className="chip" style={{ minHeight: 32 }} onClick={() => setStyle((s) => (s ? `${s}, ${w}` : w))}>{k}</button>)}
+                    {Object.entries(CHIPS).map(([k, w]) => <button key={k} className="chip" style={{ minHeight: 32 }} onClick={() => setStyle((s) => (s ? `${s}, ${w}` : w))}>{k.charAt(0).toUpperCase() + k.slice(1)}</button>)}
                   </div>
                   <div className="toggle-row">
                     <button className="btn ghost small" disabled={!!busy} onClick={() => run('Checking…', async () => { const r = await voiceApi<{ requests: number }>(scene, 'plan', request()); setCost(r.requests ? `${r.requests} new take (a cent or two)` : 'Already recorded with this tone') })}>Cost?</button>

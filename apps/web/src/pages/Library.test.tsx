@@ -107,4 +107,31 @@ describe("explicit sound searches", () => {
     expect(api.find).not.toHaveBeenCalled();
     expect(api.estimateAction).not.toHaveBeenCalled();
   });
+
+  it("clears an empty sound search back to free text browsing without another paid search", async () => {
+    vi.mocked(api.find).mockResolvedValueOnce({ results: [], pending: { takes: 0, usd: 0 } });
+    button(page(), "By sound").props.onClick();
+    type("unmatched drums");
+    await button(page(), "Search by sound").props.onClick();
+    await tick();
+    expect(textOf(page())).toContain("No takes match.");
+    button(page(), "Clear search").props.onClick();
+    page();
+    await tick();
+    expect(api.assets).toHaveBeenLastCalledWith({ q: "" });
+    expect(api.find).toHaveBeenCalledTimes(1);
+    expect(textOf(page())).not.toContain("No takes match.");
+  });
+
+  it("shows a recovery action for a failed library load", async () => {
+    vi.mocked(api.assets).mockRejectedValueOnce(new Error("offline"));
+    page();
+    await tick();
+    const tree = page();
+    expect(textOf(tree)).toContain("Check your connection, then try again.");
+    expect(button(tree, "Reload library")).toBeDefined();
+    expect(elements(tree).some((el) => el.props.role === "alert")).toBe(true);
+    expect(api.find).not.toHaveBeenCalled();
+  });
+
 });

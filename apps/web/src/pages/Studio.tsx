@@ -70,7 +70,7 @@ function usePcmPlayer() {
     const g = canvas.getContext('2d')!
     const w = (canvas.width = canvas.clientWidth * devicePixelRatio)
     const h = (canvas.height = canvas.clientHeight * devicePixelRatio)
-    g.strokeStyle = '#f2b33d'
+    g.strokeStyle = '#E9BD67'
     g.lineWidth = 1.5 * devicePixelRatio
     g.beginPath()
     d.forEach((v, i) => {
@@ -199,7 +199,7 @@ export default function Studio() {
   const recSeconds = recording && recStart ? Math.floor((now - recStart) / 1000) : 0
 
   return (
-    <main>
+    <main className="studio">
       <h2 className="page-title">Studio</h2>
       <p className="lede">Play Lyria RealTime like a desk. Each channel is a musical idea; raise and lower them while it plays, then record the moment you like.</p>
 
@@ -215,13 +215,14 @@ export default function Studio() {
         <button className={`btn${recording ? ' spend' : ' ghost'}`} onClick={record} disabled={status !== 'playing' && !recording} aria-pressed={recording}>
           <span className={`rec-lamp${recording ? ' on' : ''}`} /> {recording ? `Stop recording ${Math.floor(recSeconds / 60)}:${String(recSeconds % 60).padStart(2, '0')}` : 'Record'}
         </button>
-        <span className="meta" style={{ color: 'var(--text-dim)', fontSize: 14 }}>
+        <span className="meta" style={{ color: 'var(--text-dim)', fontSize: 12 }}>
           {status === 'connecting' ? 'Connecting…' : status === 'playing' ? 'Live' : status === 'paused' ? 'Paused' : 'Stopped'}
         </span>
       </div>
 
-      {notice && <p className="notice error">{notice}</p>}
+      {notice && <p className="notice error" role="alert">{notice} Check your connection and prompts, then try again.</p>}
 
+      {channels.length === 0 && <p className="empty">No channels yet. Add a musical idea below.</p>}
       <canvas ref={scopeRef} className="scope well" aria-hidden="true" />
 
       <div className="console well" role="group" aria-label="Prompt channels">
@@ -238,7 +239,7 @@ export default function Studio() {
         ))}
         {channels.length < 6 && (
           <div className="channel" style={{ alignContent: 'start' }}>
-            <input className="input" style={{ width: 96, fontSize: 14 }} placeholder="New idea" value={newText} aria-label="New channel"
+            <input className="input" style={{ width: 96, fontSize: 12 }} placeholder="New idea" value={newText} aria-label="New channel"
               onChange={(e) => setNewText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && newText.trim()) { setChannels((cs) => [...cs, { text: newText.trim(), weight: 1 }]); setNewText('') } }} />
             <div style={{ display: 'grid', gap: 4, maxHeight: 250, overflowY: 'auto' }}>
@@ -278,7 +279,7 @@ export default function Studio() {
         <input type="range" min={0} max={1} step={0.01} value={morph} disabled={!scenes.a || !scenes.b} onChange={(e) => applyMorph(Number(e.target.value))} aria-label="Morph from scene A to scene B" />
         <span className="tape small">B</span>
       </div>
-      {(!scenes.a || !scenes.b) && <p className="meta" style={{ color: 'var(--text-dim)', fontSize: 14 }}>Set up the desk, save it as A, change it, save as B. The slider then glides between them without an abrupt jump.</p>}
+      {(!scenes.a || !scenes.b) && <p className="meta" style={{ color: 'var(--text-dim)', fontSize: 12 }}>Set up the desk, save it as A, change it, save as B. The slider then glides between them without an abrupt jump.</p>}
 
       {takes.length > 0 && (
         <section>

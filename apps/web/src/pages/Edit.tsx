@@ -52,13 +52,20 @@ export default function Edit() {
   const nodes = useRef<AudioScheduledSourceNode[]>([])
   const t0 = useRef(0)
 
-  const refreshList = () => call<typeof list>('/api/edits').then(setList).catch(() => {})
+  const [listLoading, setListLoading] = useState(true)
+  const [listError, setListError] = useState('')
+  const [msgError, setMsgError] = useState(false)
+  const refreshList = () => {
+    setListLoading(true)
+    setListError('')
+    return call<typeof list>('/api/edits').then(setList).catch((e) => setListError(e.message)).finally(() => setListLoading(false))
+  }
   useEffect(() => { refreshList() }, [])
   const audio = () => (ctx.current ??= new AudioContext())
 
   const save = useCallback(async (next: Project) => {
     setP(next)
-    try { setP(await call<Project>(`/api/edits/${next.id}`, 'PUT', next)) } catch (e) { setMsg((e as Error).message) }
+    try { setP(await call<Project>(`/api/edits/${next.id}`, 'PUT', next)) } catch (e) { setMsg((e as Error).message); setMsgError(true) }
   }, [])
   const edit = (fn: (draft: Project) => void) => {
     if (!p) return
@@ -159,20 +166,24 @@ export default function Edit() {
 
   const doRender = async (toLibrary: boolean) => {
     if (!p) return
+    setMsgError(false)
     setMsg('Rendering…')
     try {
       const r = await call<{ url: string; length: number; cached: boolean; credits: string[] }>(`/api/edits/${p.id}/render`, 'POST', { toLibrary })
       setRenderUrl(`${r.url}?t=${Date.now()}`)
-      setMsg(`Rendered ${r.length.toFixed(1)} s${r.cached ? ' (unchanged, from cache)' : ''}${toLibrary ? ', saved to the library' : ''}.${r.credits.length ? ` Credits needed: ${r.credits.join(' · ')}` : ''}`)
-    } catch (e) { setMsg((e as Error).message) }
+      setMsg(`Rendered ${r.length.toFixed(1)} s${r.cached ? ' (unchanged, from cache)' : ''}${toLibrary ? ', saved to the library' : ''}.${r.credits.length ? ` Credits needed: ${r.credits.join(', ')}` : ''}`)
+    } catch (e) { setMsg((e as Error).message); setMsgError(true) }
   }
 
   if (!p) {
     return (
-      <main>
+      <main className="studio">
         <h2 className="page-title">Edit</h2>
         <p className="lede">Arrange takes on tracks: cut, move, fade, stretch, add effects like a trance-gate or a filter sweep, slice a take onto pads, drop in sound effects, and render.</p>
         <button className="btn" onClick={async () => { const n = await call<Project>('/api/edits', 'POST', { title: 'Untitled arrangement', bpm: 90 }); setP(n); refreshList() }}>New arrangement</button>
+        {listLoading && <p className="empty" role="status">Loading arrangements…</p>}
+        {listError && <p className="notice error" role="alert">{listError} Check your connection. <button className="btn ghost small" onClick={refreshList}>Reload arrangements</button></p>}
+        {list.length === 0 && !listLoading && !listError && <p className="empty">No arrangements yet. Start with New arrangement.</p>}
         <div className="takes" style={{ marginTop: 16 }}>
           {list.map((x) => <button key={x.id} className="well" style={{ padding: 12, textAlign: 'left', color: 'inherit', cursor: 'pointer' }} onClick={() => call<Project>(`/api/edits/${x.id}`).then(setP)}><span className="tape small">{x.title}</span></button>)}
         </div>
@@ -181,10 +192,10 @@ export default function Edit() {
   }
 
   return (
-    <main>
+    <main className="studio">
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <input className="brief" style={{ fontSize: 26, flex: '1 1 200px' }} value={p.title} onChange={(e) => setP({ ...p, title: e.target.value })} onBlur={() => save(p)} aria-label="Title" />
-        <label className="meta" style={{ color: 'var(--text-dim)' }}>BPM <input className="input" style={{ width: 70 }} type="number" value={p.bpm} onChange={(e) => save({ ...p, bpm: Number(e.target.value) || 90 })} /></label>
+        <input className="brief" style={{ fontSize: 18, flex: '1 1 200px' }} value={p.title} onChange={(e) => setP({ ...p, title: e.target.value })} onBlur={() => save(p)} aria-label="Title" />
+        <label className="meta" style={{ color: 'var(--text-dim)' }}>Tempo <input className="input" style={{ width: 70 }} type="number" value={p.bpm} onChange={(e) => save({ ...p, bpm: Number(e.target.value) || 90 })} /></label>
       </div>
       <div className="toggle-row" style={{ margin: '12px 0' }} role="tablist">
         {(['timeline', 'sampler', 'sfx'] as const).map((t) => <button key={t} className="chip" role="tab" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === 'timeline' ? 'Timeline' : t === 'sampler' ? 'Sampler' : 'Sound effects'}</button>)}
@@ -206,11 +217,12 @@ export default function Edit() {
             <div className="well" style={{ padding: 10, marginBottom: 10 }}>
               <input className="input" placeholder="Search the library" onChange={(e) => api.assets({ q: e.target.value, limit: '20' }).then((xs) => setLibrary(xs.filter((x) => x.mime.startsWith('audio/'))))} onFocus={() => api.assets({ limit: '20' }).then((xs) => setLibrary(xs.filter((x) => x.mime.startsWith('audio/'))))} />
               <ul className="rows" style={{ marginTop: 6, maxHeight: 220, overflowY: 'auto' }}>
-                {library.map((a) => <li key={a.id}><span className="meta" style={{ flex: 1, fontSize: 14 }}>{a.title} <span style={{ color: 'var(--text-dim)' }}>({a.kind}, {secs(a.duration)})</span></span><button className="btn small" onClick={() => addTake(a)}>Add</button></li>)}
+                {library.map((a) => <li key={a.id}><span className="meta" style={{ flex: 1, fontSize: 12 }}>{a.title} <span style={{ color: 'var(--text-dim)' }}>({a.kind}, {secs(a.duration)})</span></span><button className="btn small" onClick={() => addTake(a)}>Add</button></li>)}
               </ul>
             </div>
           )}
 
+          {p.tracks.every((t) => t.clips.length === 0) && <p className="empty">No clips yet. Use Add take to start arranging.</p>}
           <div className="timeline well" onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setHead(Math.max(0, (e.clientX - r.left + (e.currentTarget as HTMLElement).scrollLeft - 72) / PX)) }}>
             <div className="lanes" style={{ width: 72 + length * PX + 80 }}>
@@ -222,7 +234,7 @@ export default function Edit() {
                     <div key={c.id} className={`clip${sel === c.id ? ' sel' : ''}`} style={{ left: 72 + c.start * PX, width: Math.max(12, clipLen(c) * PX) }}
                       onPointerDown={(e) => down(e, c, 'move')} onClick={(e) => e.stopPropagation()}>
                       <span className="edge in" onPointerDown={(e) => down(e, c, 'in')} />
-                      <span className="clip-label">{c.label ?? c.sourceId}{c.effects.length ? ` · ${c.effects.map((f) => FX[f.type].label).join(', ')}` : ''}</span>
+                      <span className="clip-label">{c.label ?? c.sourceId}{c.effects.length ? `, ${c.effects.map((f) => FX[f.type].label).join(', ')}` : ''}</span>
                       <span className="edge out" onPointerDown={(e) => down(e, c, 'out')} />
                     </div>
                   ))}
@@ -266,7 +278,7 @@ export default function Edit() {
             <button className="btn ghost" onClick={() => doRender(true)}>Render to library</button>
             <button className="btn ghost small" onClick={() => { setP(null); refreshList() }}>All arrangements</button>
           </div>
-          {msg && <p className="notice">{msg}</p>}
+          {msg && <p className={`notice${msgError ? ' error' : ''}`} role={msgError ? 'alert' : 'status'}>{msg}{msgError && ' Check your connection, then try again.'}</p>}
           {renderUrl && <audio controls src={renderUrl} style={{ width: '100%' }} />}
         </>
       )}
@@ -299,8 +311,9 @@ function Sampler({ bpm, audio, onPrint }: { bpm: number; audio: () => AudioConte
   const timer = useRef<number | undefined>(undefined)
 
   const [err, setErr] = useState('')
+  const [loadingTakes, setLoadingTakes] = useState(true)
   // Music first: voice lines and images aren't useful on pads.
-  useEffect(() => { api.assets({ limit: '400' }).then((xs) => setTakes(xs.filter((x) => x.mime.startsWith('audio/') && x.kind !== 'voice'))) }, [])
+  useEffect(() => { api.assets({ limit: '400' }).then((xs) => setTakes(xs.filter((x) => x.mime.startsWith('audio/') && x.kind !== 'voice'))).catch((e) => setErr(e.message)).finally(() => setLoadingTakes(false)) }, [])
   const load = async (a: Asset) => {
     setTake(a)
     setPads([])
@@ -355,8 +368,10 @@ function Sampler({ bpm, audio, onPrint }: { bpm: number; audio: () => AudioConte
         <option value="">Choose a take…</option>
         {takes.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
       </select>
+      {loadingTakes && <p className="empty" role="status">Loading takes…</p>}
+      {!loadingTakes && !err && takes.length === 0 && <p className="empty">No takes to slice. Make a take on the Create page.</p>}
       {take && !pads.length && !err && <p className="notice">Finding the beats…</p>}
-      {err && <p className="notice error">{err}</p>}
+      {err && <p className="notice error" role="alert">{err} Check your connection, then try again.</p>}
       {pads.length > 0 && (
         <>
           <div className="pads">
@@ -390,9 +405,10 @@ function Sfx({ onAdd }: { onAdd: (a: Asset) => void }) {
   const [hits, setHits] = useState<Hit[]>([])
   const [err, setErr] = useState('')
   const preview = useRef<HTMLAudioElement | null>(null)
+  const [searched, setSearched] = useState(false)
   const search = async () => {
     setErr('')
-    try { setHits(await call<Hit[]>(`/api/sfx/search?q=${encodeURIComponent(q)}`)) } catch (e) { setErr((e as Error).message) }
+    try { setHits(await call<Hit[]>(`/api/sfx/search?q=${encodeURIComponent(q)}`)); setSearched(true) } catch (e) { setErr((e as Error).message) }
   }
   return (
     <section>
@@ -401,12 +417,13 @@ function Sfx({ onAdd }: { onAdd: (a: Asset) => void }) {
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} placeholder="wind, ticking clock, paper rustle…" aria-label="Search sound effects" />
         <button className="btn" onClick={search}>Search</button>
       </div>
-      {err && <p className="notice error">{err}</p>}
+      {err && <p className="notice error" role="alert">{err} Check your connection, then try again.</p>}
+      {searched && hits.length === 0 && !err && <p className="empty">No sound effects match. Try other words and search again.</p>}
       <ul className="rows" style={{ marginTop: 10 }}>
         {hits.map((h) => (
           <li key={h.id}>
             <button className="btn ghost small" onClick={() => { preview.current ??= new Audio(); preview.current.src = h.preview; preview.current.play() }}>▶</button>
-            <span className="meta" style={{ flex: 1, fontSize: 14 }}>{h.name} <span style={{ color: 'var(--text-dim)' }}>{h.duration.toFixed(1)} s, {h.license}, by {h.username}</span></span>
+            <span className="meta" style={{ flex: 1, fontSize: 12 }}>{h.name} <span style={{ color: 'var(--text-dim)' }}>{h.duration.toFixed(1)} s, {h.license}, by {h.username}</span></span>
             <button className="btn small" onClick={async () => onAdd(await call<Asset>('/api/sfx/import', 'POST', { hit: h }))}>Add</button>
           </li>
         ))}
