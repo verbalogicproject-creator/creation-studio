@@ -6,3 +6,5 @@ import "./plugins.tsx";
 import "./routing.tsx";
 import "./panels.tsx";
 import "./tools.tsx";
+
+import "./copilot.tsx";

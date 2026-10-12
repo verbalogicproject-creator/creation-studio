@@ -1,3 +1,4 @@
+import { registerCopilotTools } from "./copilot-tools.ts";
 // Creation Studio as an MCP server (stdio), so Claude Code, Codex or any MCP client can make
 // music inside whatever project it's working on:
 //   claude mcp add creation-studio -- ~/projects/creation-studio/packages/mcp/bin/lyria-mcp
@@ -21,6 +22,7 @@ const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const json = (v: unknown) => text(JSON.stringify(v, null, 2));
 registerSynthTools(server, { text, json });
+registerCopilotTools(server, { json });
 const liveModels = Object.values(MODELS).filter((m) => !m.bestFor.startsWith("Documented, but not served"));
 
 server.registerTool(

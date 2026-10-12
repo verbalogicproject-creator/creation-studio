@@ -6,6 +6,7 @@ vi.mock("react", async (importActual) => {
   const { hooks } = await import("../pages/page-test-support.ts");
   return { ...actual, ...hooks };
 });
+vi.mock("./copilot/localModel.ts", () => ({ useLocalHealth: () => ({ state: "off", start: "~/Desktop/codex/my_project/ai-llm/scripts/serve-qwen.sh iq4" }) }));
 vi.mock("../pages/Synth/session.ts", () => ({ session: { stats: vi.fn(() => ({ latencyMs: 10, underruns: 0 })), openSong: vi.fn(async () => {}), undo: vi.fn(), redo: vi.fn(), panic: vi.fn(), togglePlay: vi.fn(async () => {}) }, useSession: (key: string) => key === "sampleRate" ? 48000 : "Saved" }));
 vi.mock("./workspace.ts", async (importActual) => {
   const actual = await importActual<typeof import("./workspace.ts")>();
@@ -32,6 +33,7 @@ import { session } from "../pages/Synth/session.ts";
 import { commandContext, runCommand } from "./commands.ts";
 import { workspaceStore } from "./workspace.ts";
 import { Sound } from "@creation-studio/synth";
+import { synthStore } from "../pages/Synth/store.ts";
 import { useSounds } from "../pages/Synth/sounds.ts";
 const inputOf = (tree: ReturnType<typeof renderPage>) => elements(tree).find((e) => e.type === "input")!;
 beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("window", globalThis); });
@@ -88,6 +90,10 @@ describe("status handlers", () => {
     const listeners = new Map<string, EventListener>();
     const root = { current: { addEventListener: (type: string, fn: EventListener) => listeners.set(type, fn), removeEventListener: (type: string) => listeners.delete(type) } as unknown as HTMLElement };
     const render = () => renderPage(() => StatusBar({ root })); render();
+    const lamp = elements(render()).find((e) => e.type === "button" && e.props["aria-label"] === "Local model: off")!;
+    lamp.props.onClick();
+    expect(workspaceStore.getState().windows.some((w) => w.type === "copilot")).toBe(true);
+    expect(synthStore.getState().notice).toContain("serve-qwen.sh iq4");
     listeners.get("pointerover")!({ target: new Control() } as unknown as Event);
     expect(renderToStaticMarkup(render())).toContain("Snap within 8 px");
     vi.advanceTimersByTime(1000); expect(session.stats).toHaveBeenCalledTimes(5);

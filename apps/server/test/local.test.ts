@@ -1,0 +1,54 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const local = vi.hoisted(() => ({ health: vi.fn(), chat: vi.fn() }));
+vi.mock("@creation-studio/core", async (actual) => ({ ...await actual<typeof import("@creation-studio/core")>(), localHealth: local.health, localChat: local.chat }));
+const { app } = await import("../src/app.ts");
+const { createSong, getSong, applyToSong } = await import("@creation-studio/synth/node");
+const DEVICE = { incoming: { socket: { remoteAddress: "127.0.0.1" } } };
+const call = (path: string, body?: unknown, origin?: string) => app.request(path, { method: body === undefined ? "GET" : "POST", headers: { host: "127.0.0.1:5174", ...(origin ? { origin } : {}), "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, DEVICE);
+beforeEach(() => {
+  vi.clearAllMocks(); local.health.mockResolvedValue({ state: "off", reason: "Model is down", start: "serve-qwen.sh iq4" });
+  local.chat.mockResolvedValue({ content: JSON.stringify({ commands: [{ op: "add_bus", bus: { id: "space-new", name: "Space", kind: "return" } }], explanation: "Add Space." }) });
+});
+describe("local and Copilot routes behind the real app guards", () => {
+  it("health is free and down remains a readable JSON response", async () => {
+    const res = await call("/api/local/health"); expect(res.status).toBe(200); expect(await res.json()).toMatchObject({ state: "off", start: "serve-qwen.sh iq4" }); expect(local.chat).not.toHaveBeenCalled();
+  });
+  it("forwards validated chat JSON; transport failures answer 503", async () => {
+    const input = { messages: [{ role: "user", content: "hi" }], maxTokens: 10, temperature: 0.1 };
+    expect((await call("/api/local/chat", input)).status).toBe(200); expect(local.chat).toHaveBeenCalledWith(input);
+    local.chat.mockRejectedValue(new Error("Local model is down; start serve-qwen.sh iq4"));
+    const res = await call("/api/local/chat", input); expect(res.status).toBe(503); expect(await res.json()).toHaveProperty("error");
+  });
+  it("rejects hostile origins and malformed inputs before any model call", async () => {
+    for (const path of ["/api/local/chat", "/api/songs/song/copilot"]) expect((await call(path, {}, "https://evil.example")).status).toBe(403);
+    expect((await call("/api/local/health", undefined, "https://evil.example")).status).toBe(403);
+    expect((await call("/api/local/chat", {})).status).toBe(422);
+    expect((await call("/api/songs/song/copilot", { request: "hi" })).status).toBe(422);
+    expect(local.chat).not.toHaveBeenCalled(); expect(local.health).not.toHaveBeenCalled();
+    expect(app.routes.filter((r) => r.path === "/api/local/chat").map((r) => r.method)).toEqual(["POST"]);
+  });
+  it("proposes without writing, rejects stale revisions without calling the model", async () => {
+    const song = createSong("Copilot", { template: "psy" });
+    const result = await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision });
+    expect(result.status).toBe(200); expect(await result.json()).toMatchObject({ commands: [{ op: "add_bus" }], baseRevision: song.revision });
+    expect(getSong(song.id)).toEqual(song);
+    local.chat.mockClear();
+    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a return", baseRevision: 99 })).status).toBe(409); expect(local.chat).not.toHaveBeenCalled();
+  });
+  it("carries the original revision when an edit happens during inference", async () => {
+    const song = createSong("Slow preview");
+    const proposal = { commands: [{ op: "add_bus", bus: { id: "space-new", name: "Space", kind: "return" } }], explanation: "Add Space." };
+    local.chat.mockImplementationOnce(async () => {
+      await applyToSong(song.id, { baseRevision: song.revision, idempotencyKey: "concurrent-edit", commands: [{ op: "set", field: "title", value: "Changed" }] });
+      return { content: JSON.stringify(proposal) };
+    });
+    const response = await call(`/api/songs/${song.id}/copilot`, { request: "Add a return", baseRevision: song.revision });
+    expect(await response.json()).toMatchObject({ baseRevision: song.revision }); expect(getSong(song.id).revision).toBe(song.revision + 1);
+  });
+  it("answers missing songs and down models in words", async () => {
+    expect((await call("/api/songs/missing/copilot", { request: "Filter", baseRevision: 0 })).status).toBe(404);
+    const song = createSong("Down"); local.chat.mockRejectedValue(new Error("Local model is down; start serve-qwen.sh iq4"));
+    const response = await call(`/api/songs/${song.id}/copilot`, { request: "Filter", baseRevision: 0 });
+    expect(await response.json()).toMatchObject({ problem: expect.stringContaining("serve-qwen.sh iq4") }); expect(getSong(song.id).revision).toBe(0);
+  });
+});

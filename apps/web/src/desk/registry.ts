@@ -7,7 +7,7 @@ import type { NodeAddress } from "@creation-studio/synth";
 
 export type WindowType =
   | "playlist" | "roll" | "steps" | "rack" | "mixer" | "routing" | "plugin" | "instrument" | "modulators" | "macros"
-  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing";
+  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot";
 
 export type WindowDef = {
   type: WindowType;
@@ -27,6 +27,7 @@ export type WindowDef = {
 };
 
 export const WINDOWS: readonly WindowDef[] = [
+  { type: "copilot", title: "Copilot", multi: false, size: { w: 620, h: 600 }, command: "window.copilot", wraps: [], stage: "DK4", status: "built" },
   { type: "playlist", title: "Playlist", multi: false, size: { w: 1200, h: 520 }, command: "window.playlist", wraps: ["parts/PlaylistView.tsx"], stage: "DK3", status: "built" },
   { type: "roll", title: "Piano roll", multi: true, size: { w: 1100, h: 560 }, command: "window.roll", wraps: ["parts/RollView.tsx", "parts/RollGrid.tsx"], stage: "DK3", status: "built" },
   { type: "steps", title: "Step sequencer", multi: true, size: { w: 900, h: 420 }, command: "window.steps", wraps: ["parts/DrumRoll.tsx"], stage: "DK3", status: "built" },
