@@ -19,6 +19,7 @@ import { wavetableData } from "./wavetable.ts";
 import { parsePsyfxSeq, SEQ_RATES, type PsyfxSeqPlan } from "./psyfxseq.ts";
 import { synthData } from "./samplesynth.ts";
 import { OUTPUT_CEILING_DB, OUTPUT_LIMITER_KEY } from "./output.ts";
+import { freezeStatus, frozenState } from "../freeze.ts";
 
 /** What the compiler needs to know about a module type (from its descriptor and Faust metadata). */
 export type ModuleInfo = {
@@ -67,6 +68,7 @@ export function padAssets(state: { data?: Record<string, unknown> } | undefined)
 /** Every sample asset id a song's Drum Kits refer to. */
 export function sampleAssets(song: Song): string[] {
   const ids = new Set<string>();
+  for (const c of song.channels) { const f = frozenState(c); if (f) ids.add(f.asset.id); }
   for (const p of song.patterns) if (p.kind === "audio") ids.add(p.asset.id);
   for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) {
     if (n.module.id === "drumkit") { for (const id of padAssets(n.state)) if (id) ids.add(id); }
@@ -92,6 +94,8 @@ export type Compiled = {
   latency: number;
   /** The part of `latency` that the master's own inserts add (a look-ahead limiter): channel and bus strips are earlier than the output by this much (stems skip `latency - masterLatency`). */
   masterLatency: number;
+  /** A fresh freeze replaces the source; stale freezes run live and are announced by the page. */
+  frozen?: Record<string, import("../freeze.ts").FrozenState>;
 };
 
 const COMP_TYPES = new Set(["comp", "limiter"]);
@@ -114,6 +118,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
   // The modulator nodes of the instrument patches (a bypassed one is as good as absent). Their parameters are engine parameters
   // of the unit `${channel}/${node}`: value changes like any other, no rebuild.
   for (const ch of song.channels) {
+    if (channels[ch.id]?.audio === `${ch.id}/freeze`) continue;
     for (const n of ch.instrument?.nodes ?? []) {
       if (n.bypass || !isModulator(modules, n.module.id) || !channels[ch.id]) continue;
       const key = `${ch.id}/${n.id}`, type = n.module.id as ModPlan["type"];
@@ -269,7 +274,8 @@ function audioPortsOf(m: ModuleInfo): PortSpec[] {
 export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts: { quality?: "eco" | "hq" } = {}): Compiled {
   void opts;
   // A v1 song object that never went through Song.parse (a template, a test literal) is upgraded here too.
-  const song = canonicalModules(upgradeSong(input));
+  const upgraded = upgradeSong(input), song = canonicalModules(upgraded);
+  const frozen = Object.fromEntries(upgraded.channels.flatMap((c) => freezeStatus(upgraded, c.id) === "frozen" ? [[c.id, frozenState(c)!]] : []));
   let buffers = 0;
   const buf = () => buffers++;
   const types = new Set<string>();
@@ -466,7 +472,10 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     let audioKey: string | undefined;
     let latency = 0;
     let at = src;
-    if (c.source) {
+    if (frozen[c.id]) {
+      audioKey = `${c.id}/freeze`;
+      units.push({ kind: "audio", key: audioKey, out: src, stretch: "rate" });
+    } else if (c.source) {
       // A pad output: the kit's track (which runs first) fills this buffer; this track adds its own inserts and strip.
       const b = padBuf.get(`${c.source.channel}/${c.source.pad}`);
       if (b === undefined) throw new CompileError(`Channel ${c.id} plays a pad of ${c.source.channel}, which doesn't exist.`);
@@ -501,6 +510,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     return { c, units, instrumentKey, audioKey, latency, at };
   });
   for (const b of built) {
+    if (frozen[b.c.id]) continue;
     const ins = graph(b.c.id, b.c.inserts, b.at, keyOf);
     b.units.push(...ins.units);
     b.latency += ins.latency;
@@ -606,6 +616,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
     // export can start the file at the beat.
     channels, buses, master: "master/strip", ducks, latency: (latIn.get(MASTER) ?? maxLatency) + master.latency + outputLatency, masterLatency: master.latency + outputLatency,
+    ...(Object.keys(frozen).length ? { frozen } : {}),
   };
 }
 

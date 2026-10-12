@@ -173,11 +173,11 @@ describe("the row menu", () => {
     const log: string[] = [];
     return { items: rowMenu({ channelId: id, onRename: () => log.push("rename"), onDelete: () => log.push("delete"), store }), log, store };
   };
-  it("has Rename, Colour, Duplicate track, Delete track and a disabled Freeze with the On PC chip", () => {
+  it("has Rename, Colour, Duplicate track, Delete track and Freeze", () => {
     const { items } = build();
     expect(items.map((i) => i.id)).toEqual(["rename", "colour", "duplicate", "delete", "freeze"]);
-    expect(items[4]).toMatchObject({ disabled: true, chip: "On PC" });
-    expect(items[4]!.reason).toMatch(/Full version/);
+    expect(items[4]).toMatchObject({ disabled: false, label: "Freeze" });
+    expect(items[4]!.onSelect).toBeTypeOf("function");
     expect(items[1]!.children!.map((c) => c.label)).toEqual(["Red", "Yellow", "Blue", "White", "Green"]);
     expect(items[1]!.children![1]!.pressed).toBe(true); // the bass is the second track: yellow
   });

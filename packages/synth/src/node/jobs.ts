@@ -12,7 +12,8 @@ export type JobWorker = {
   result: Promise<RenderJob["files"]>;
   cancel(): Promise<void>;
 };
-export type WorkerStart = (song: Song, options: ExportOptions, outDir: string, progress: (n: number) => void) => JobWorker;
+export type JobOptions = ExportOptions & { freezeChannel?: string };
+export type WorkerStart = (song: Song, options: JobOptions, outDir: string, progress: (n: number) => void) => JobWorker;
 export const jobOutputDir = (job: Pick<RenderJob, "songId" | "id">) => path.join(dataDir, "renders", job.songId, job.id);
 
 export function transitionJob(job: RenderJob, status: RenderJob["status"]): RenderJob {
@@ -52,7 +53,7 @@ export function childExportWorker(entry: URL): WorkerStart {
 
 /** Single runner, injectable worker for tests. Saved snapshots survive a process restart. */
 export function createJobRunner(start: WorkerStart, root = path.join(dataDir, "jobs")) {
-  const jobs = new Map<string, RenderJob>(), queue: { id: string; song: Song; options: ExportOptions }[] = [];
+  const jobs = new Map<string, RenderJob>(), queue: { id: string; song: Song; options: JobOptions }[] = [];
   const cancelling = new Map<string, Promise<RenderJob | undefined>>();
   let active: { id: string; worker: JobWorker; cancelling: boolean } | undefined;
   let initialized = false;
@@ -117,9 +118,9 @@ export function createJobRunner(start: WorkerStart, root = path.join(dataDir, "j
   }
   return {
     get,
-    enqueue(song: Song, options: ExportOptions): RenderJob {
+    enqueue(song: Song, options: JobOptions): RenderJob {
       init();
-      const job = RenderJob.parse({ id: `job-${crypto.randomBytes(8).toString("hex")}`, kind: "export", songId: song.id, revision: song.revision, options, status: "queued", createdAt: new Date().toISOString() });
+      const job = RenderJob.parse({ id: `job-${crypto.randomBytes(8).toString("hex")}`, kind: options.freezeChannel ? "freeze" : "export", songId: song.id, revision: song.revision, options, status: "queued", createdAt: new Date().toISOString() });
       const queued = save(job);
       queue.push({ id: job.id, song: structuredClone(song), options });
       queueMicrotask(pump);

@@ -3,7 +3,7 @@
 // and MCP use too. This file never builds a file path: the store does, from a checked id.
 import { projectRoutes } from "./song-project.ts";
 import { renderJobs } from "./render-jobs.ts";
-import { Envelope, InvalidCommandError, StaleRevisionError, inspectRegion, type Problem } from "@creation-studio/synth";
+import { Envelope, FrozenState, freezeProblem, InvalidCommandError, StaleRevisionError, inspectRegion, type Problem } from "@creation-studio/synth";
 import { appliedKeys, branchSong, saveVersion, jobOutputDir, applyToSong, createSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
 import fs from "node:fs";
 import path from "node:path";
@@ -185,6 +185,28 @@ songRoutes.post("/:id/export", async (c) => {
     return c.json({ error: "stale", saved: r.song.revision, sent: o.revision }, 409);
   }
   return c.json(renderJobs.enqueue(r.song, o), 202);
+});
+
+const FreezeBody = z.object({ channel: SongId, revision: z.number().int().min(0) });
+songRoutes.post("/:id/freeze", async (c) => {
+  const id = SongId.safeParse(c.req.param("id"));
+  if (!id.success) return notFound(c, "that");
+  const body = FreezeBody.safeParse(await c.req.json().catch(() => undefined));
+  if (!body.success) return c.json({ error: "Send the track and saved song revision." }, 422);
+  const r = load(id.data);
+  if (!("song" in r)) return notFound(c, id.data);
+  if (body.data.revision !== r.song.revision) return c.json({ error: "The song changed. Save, then freeze again." }, 409);
+  const problem = freezeProblem(r.song, body.data.channel);
+  if (problem) return c.json({ error: problem }, 422);
+  return c.json(renderJobs.enqueue(r.song, { freezeChannel: body.data.channel }), 202);
+});
+
+songRoutes.get("/:id/freeze/:job", (c) => {
+  const job = renderJobs.get(c.req.param("job"));
+  if (!job || job.songId !== c.req.param("id") || job.kind !== "freeze" || job.status !== "done") return c.json({ error: "There is no finished freeze for this song." }, 404);
+  try {
+    return c.json(FrozenState.parse(JSON.parse(fs.readFileSync(path.join(jobOutputDir(job), "freeze.json"), "utf8"))));
+  } catch { return c.json({ error: "The freeze result could not be read. Freeze the track again." }, 422); }
 });
 
 songRoutes.get("/:id/export/file", (c) => {

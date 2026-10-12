@@ -8,7 +8,7 @@
 //
 // Lane C owns this file. Lanes A and B call it; if you need something it does not offer, say so in your report.
 import { useSyncExternalStore } from "react";
-import type { Song } from "@creation-studio/synth";
+import { freezeStatus, type Song } from "@creation-studio/synth";
 import { disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
 import { saveBadge, synthStore, type SaveBadge } from "./store.ts";
 import { currentSongId, newSongSync, openSongSync, refreshSync, startSync } from "./sync.ts";
@@ -111,6 +111,14 @@ const subscribe = (fn: () => void) => {
   const a = useAudio.subscribe(fn), b = synthStore.subscribe(fn);
   return () => { a(); b(); };
 };
+
+// Song edits and reloads announce stale freezes even when the Rack/Mixer is closed.
+synthStore.subscribe((s, previous) => {
+  if (s.song === previous.song) return;
+  const stale = s.song.channels.filter((c) => freezeStatus(s.song, c.id) === "stale").map((c) => c.name);
+  if (stale.length) s.setNotice(`Freeze stale: ${stale.join(", ")}. Live processing is playing. Choose Refreeze in the track menu.`);
+  else if (s.notice?.startsWith("Freeze stale:")) s.setNotice(undefined);
+});
 
 /** One field of the session for a React view: `useSession("playing")`. */
 export function useSession<K extends keyof SessionView>(key: K): SessionView[K] {

@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-12T13:14:37.235Z",
+  "device": "AMD Ryzen 7 5800XT 8-Core Processor",
+  "node": "v22.23.3",
+  "instrument": "psyfx",
+  "scenario": "Four held voices, mode 4 (Drone); complete compiled channel + master strip, fresh recorded asset through the same strip",
+  "sampleRate": 48000,
+  "blockFrames": 128,
+  "seconds": 20,
+  "reps": 5,
+  "renderedSeconds": 108.34483333333333,
+  "peakDb": -9.581009314043254,
+  "method": "EngineCore/measure.ts runner, 2 s warm-up per core, alternating live/frozen order, five serial runs; medians. Complete engine timings include common host/mixer overhead. Pro EQ brackets the comparison; phone equivalents use 4.335 / measured Pro EQ PC percent.",
+  "live": {
+    "pcPercent": 15.535309850000012,
+    "phoneEquivalentPercent": 30.850008337036215,
+    "runs": [
+      15.562727035000007,
+      15.535309850000012,
+      15.518580199999995,
+      15.480233120000012,
+      15.600213130000009
+    ]
+  },
+  "frozen": {
+    "pcPercent": 0.21183544999999865,
+    "phoneEquivalentPercent": 0.42066270075583795,
+    "runs": [
+      0.21183544999999865,
+      0.2119819800000005,
+      0.20968657499999607,
+      0.2102053549999982,
+      0.21198157500002707
+    ]
+  },
+  "saved": {
+    "pcPercentagePoints": 15.32332787000001,
+    "phoneEquivalentPercentagePoints": 30.429054657100345,
+    "relativePercent": 98.63642597382763
+  },
+  "proeq": {
+    "pcPercent": 2.183,
+    "before": {
+      "percentOfCore": 2.194,
+      "per": "instance",
+      "runs": [
+        2.194,
+        2.182,
+        2.183,
+        2.194,
+        2.201
+      ],
+      "seconds": 20,
+      "sampleRate": 48000,
+      "blockFrames": 128,
+      "device": "x64, Node 22",
+      "date": "2026-10-12",
+      "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    },
+    "after": {
+      "percentOfCore": 2.177,
+      "per": "instance",
+      "runs": [
+        2.183,
+        2.184,
+        2.162,
+        2.172,
+        2.177
+      ],
+      "seconds": 20,
+      "sampleRate": 48000,
+      "blockFrames": 128,
+      "device": "x64, Node 22",
+      "date": "2026-10-12",
+      "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    }
+  },
+  "descriptorsChanged": false
+}

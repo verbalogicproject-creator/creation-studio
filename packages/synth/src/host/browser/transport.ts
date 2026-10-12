@@ -4,6 +4,7 @@
 // underruns, ahead.ts), panic and status.
 import type { ModuleInfo } from "../../engine/compile.ts";
 import { canonicalModuleId, compileSong, moduleInfoOf, sampleAssets, sequencerPlans, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
+import { freezeStatus, frozenState } from "../../freeze.ts";
 import { HOLD_KEY, NODE_KEY } from "../../engine/bay.ts";
 import { TEMPO_SYNCED } from "../../engine/events.ts";
 import { liveSong } from "../../engine/live.ts";
@@ -222,6 +223,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     if (!missing.length) return;
     missing.forEach((id) => haveSamples.add(id)); // asked once; a failed download is not retried until the page reloads
     const more = await fetchSamples(opts.runtimeUrl, missing, opts.resolveSample);
+    const lostFreeze = next.channels.filter((c) => freezeStatus(next, c.id) === "frozen").map((c) => frozenState(c)?.asset.id).find((id) => id && missing.includes(id) && !more[id]);
+    if (lostFreeze) { missing.forEach((id) => haveSamples.delete(id)); throw new Error(`Frozen audio ${lostFreeze} could not be loaded. Locate it in Project, Missing media.`); }
     if (Object.keys(more).length) worker.postMessage({ type: "samples", samples: more, atBeat: position() }, transferList(more));
   };
   const bpmNow = (s: Song) => { const t = s.tempo; let bpm = t[0]!.bpm; const b = position(); for (const p of t) if (p.beat <= b) bpm = p.bpm; return bpm; };
@@ -292,6 +295,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       // (the page fetches it from the runtime folder) and handed to the Worker, then the song itself goes.
       songChain = songChain.then(async () => {
         if (!(await prepareModules(next))) return;
+        // Load a new freeze before bypassing its instrument; no silent gap while the WAV arrives.
+        if (next.channels.some((c) => freezeStatus(next, c.id) === "frozen")) await ensureSamples(next);
         worker.postMessage({ type: "song", song: next, atBeat: heard });
         node.port.postMessage({ type: "tempo", tempo: next.tempo, loop: next.loop }); // note repeat's grid follows the song
         void ensureSamples(next);

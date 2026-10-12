@@ -1,3 +1,4 @@
+import { FreezeLine, useFreezeMessage } from "../freeze.tsx";
 // The Rack (the design's Lite Rack): a budget line, then one row per channel with its colour cap,
 // number, name on tape, instrument, Mute and Solo, a volume mini-fader, and a key that opens the
 // instrument's panel. Opening a panel replaces the list with that panel (a page, not a sheet), and
@@ -83,6 +84,7 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu, desktop = false }: {
             {channel.name}
           </Tape>
           <span className="cs-row__inst">{instrumentLabel(channel)}</span>
+          <FreezeLine channel={id} />
         </div>
         <Key ctl={`channel.${id}.mute`} toggle tone="yellow" square on={channel.mute} label={desktop ? "Mute" : "M"} ariaLabel={`Mute ${channel.name}`} onClick={() => synthStore.getState().setChannelMute(id, !channel.mute)} />
         <Key ctl={`channel.${id}.solo`} toggle tone="white" square on={channel.solo} label={desktop ? "Solo" : "S"} ariaLabel={`Solo ${channel.name}`} onClick={() => synthStore.getState().setChannelSolo(id, !channel.solo)} />
@@ -134,6 +136,7 @@ export function RackView({ onOpenInstrument, onOpenFx, onForge, onDesigner, rowE
   const [open, setOpen] = useState<string | undefined>(undefined);
   const [fxFor, setFxFor] = useState<string | undefined>(undefined);
   const [menuFor, setMenuFor] = useState<string | undefined>(undefined);
+  const freezeMessage = useFreezeMessage(menuFor);
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState<string | undefined>(undefined);
   const [designing, setDesigning] = useState(false);
@@ -179,7 +182,7 @@ export function RackView({ onOpenInstrument, onOpenFx, onForge, onDesigner, rowE
         onClose={() => setMenuFor(undefined)}
         ctl="row.menu"
         title={channels.find((c) => c.id === menuFor)?.name ?? "Track"}
-        subtitle="Track"
+        subtitle={freezeMessage ?? "Track"}
         items={menuFor === undefined ? [] : rowMenu({ channelId: menuFor, onRename: () => setRenaming(menuFor), onDelete: () => setDeleting(menuFor) })}
       />
       <TextEntry
