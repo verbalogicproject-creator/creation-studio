@@ -55,3 +55,7 @@ find /tmp -maxdepth 1 -user $(id -u) -mmin +120 \( -name 'studio-test*' -o -name
 
 - **Browsers:** workers do not open Chrome or Playwright; their sandboxes block it (Codex's crashed with `sandbox_host_linux.cc … Operation not permitted`). Chrome checks are the coordinator's, after the merge.
 - Worktrees made before 2026-10-11 (`cs-sol`, `cs-grok`) are finished as they are; the coordinator commits for them.
+
+## Clone status (2026-10-12, night)
+
+All 67 clones beside the checkout (`../cs-al2` … `../cs-wt4`) are merged into `master`: 65 by their own commits, `cs-cpu` as `8efdc3c` and `cs-rv0` folded in as `654a7a9`. None has uncommitted tracked changes. They can all be removed with the clean-up recipe above, **on the user's word** (removal is not undoable; their ignored audition folders go with them, so copy any WAV the user still wants to hear to `~/Downloads/` first).

@@ -2,7 +2,23 @@
 
 *Written 2026-10-11 by the Opus coordinator on the PC, `master` at `60450f0` + this file. It joins two inputs: Astra's review (`docs/reviews/full-report-astra.md`, GPT-6 Astra via `codex exec`, xhigh, read-only, 838 lines; items cited as **A#n** = its section 7 rank) and the docs inventory (`docs/reviews/docs-inventory.md`, 141 items checked against the code; cited as **INV-nnn**). Every item below names its sources, so nothing is dropped. Where the two disagree, or a claim mattered, the coordinator checked the code itself (marked **verified**).*
 
-**Status (updated 2026-10-11, evening):**
+**Status (updated 2026-10-12, night; `master` at `16271f6`, pushed).** For a full account of where things stand, read `HANDOFF.md`. The phases:
+
+| Phase | State |
+|---|---|
+| 0 Safety and hygiene | ✅ Done (D1–D5, LABS §64) |
+| 1 Data safety | ✅ Done (P1.1 journal, P1.2 render jobs, P1.3 versions, P1.4 `.csp`/`.cspz`) |
+| 2 The desktop workspace | ✅ Done. The desk is the desktop's Synth tab by default (`?desk=0` forces the page); the full mixer, the command registry and bus latency are all done |
+| 3 Finish what exists | ✅ Done except **P3.4c** (Pro Filter Stage C engine work: not started) |
+| 4 Recording | ✅ Done except **P4.5** (loopback latency calibration needs the hardware) |
+| 5 Content-aware arrangement | Partly done. P5.7 sections are done; tempo-map editing remains. P5.8 project files are done (`.cspz`); the FL package remains. P5.1–P5.6 are open (the desk's browser and Freesound tab cover part of P5.1) |
+| 6 Qualification | Open: the yardstick song (HANDOFF "Next") |
+| DK / PF / AL / SG tracks | DK0–DK5 ✅; PF1–PF4 ✅ (a face for every module; PF-E, the CLAP spike, waits for Windows); AL0–AL3 ✅; SG0–SG5 ✅ |
+| Engine tracks | WT0–WT4 ✅, FX0–FX4 ✅, RV0–RV1 ✅ (RV2–RV4 wait for the user's ear); the inventory lanes (INV-008/011/013/015/016/035/043/044) ✅ |
+
+*The status block below is the 2026-10-11 evening snapshot, kept as history.*
+
+**Status (2026-10-11, evening):**
 - **Phase 0 is done** and merged: D1–D5, LABS §64 latency, the docs refresh and EmptyView. The gates were 140 files and 2,513 tests passing.
 - **Leftovers:**
   - `packages/core/src/export.ts` still writes SynthID into export sidecars;
@@ -66,7 +82,7 @@
 | D4 | **Export renders the saved server song**, not the page's latest revision (the sheet only warns) | `apps/server/src/synth.ts` export route, `parts/ExportSheet.tsx` | Delivered audio can miss recent edits |
 | D5 | **Asset provenance hard-codes "SynthID (Google)" / model-generated** for every asset | `packages/core/src/library.ts:106` | Wrong provenance for uploads, packs, renders |
 
-**Astra claims not yet verified by the coordinator** (verify when the item is picked up): pending edits can be discarded on a sync conflict (`sync.ts`, A#1); bus-path latency is not compensated (`engine/compile.ts`, INV-015, A#8); export renders synchronously in the API process (A#3; plausible: ~2 s per 28 s song measured today); the live path builds a reduced graph without sends/buses/master inserts (`engine/live.ts`); playlist double-click deletes (`playlistgesture.ts`); render-ahead keeps a phone-derived 200 ms floor (`host/ahead.ts`).
+**Astra claims not yet verified by the coordinator** (verify when the item is picked up): pending edits can be discarded on a sync conflict (`sync.ts`, A#1); ~~bus-path latency is not compensated~~ (resolved: INV-015 compensates it, LABS §100); export renders synchronously in the API process (A#3; plausible: ~2 s per 28 s song measured today); the live path builds a reduced graph without sends/buses/master inserts (`engine/live.ts`); playlist double-click deletes (`playlistgesture.ts`); render-ahead keeps a phone-derived 200 ms floor (`host/ahead.ts`).
 
 ---
 
@@ -289,10 +305,6 @@ Details and rules are in `how-it-works-2026-10-11.md` §7.13; the research, with
 - **appfactory**: fix the web-shell `BridgeServer` debug gate (the one failing slow test); `.gitignore` lacks `.venv` (the venv lives in `~/.local/share/appfactory-venv`); deps: JDK 17/21, Android SDK 36 in `~/Android/Sdk`, pytest/pyyaml/cryptography.
 - **Backups**: the studio-data and SAG-synth backup pass never finished (`~/projects/parents/scripts/backup-private.sh` on the phone; adapt paths for the PC).
 
-## 8. First moves (updated 2026-10-11)
+## 8. First moves (updated 2026-10-12)
 
-Follow the DK track in `docs/reviews/how-it-works-2026-10-11.md` §4. DK0–DK2 are done. **Next: DK3**, updated after the DK2 review:
-1. **Step 0** (coordinator): `pluginbridge.ts`, drag kinds, `bodyOf`, `desk-reach.mjs`, the briefs.
-2. **Wave 1:** Sol B (the four editor windows), Sol A (the full mixer), Sonnet (the kit and AutoFace).
-3. **Wave 2:** Sol P (presets), Sonnet AL0 (the listening report).
-4. **Throughout:** the coordinator's faces, Pro EQ and Pro Filter first.
+DK0–DK5 are done; so are Phases 0–4, apart from P3.4c and P4.5. The ordered next list lives in `HANDOFF.md` "Next": the user's ear, 20 Copilot queries, the CPU optimisation lanes, Chrome checks, then the yardstick (Phase 6). The separation-of-concerns pass (the boundaries test and the session facade) is planned in `docs/workers/briefs/soc-plan.md`.

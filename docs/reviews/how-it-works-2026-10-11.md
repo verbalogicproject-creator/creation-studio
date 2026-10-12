@@ -356,10 +356,10 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
 
 **After DK, on the desk:**
 - **The L track** (§7.12): the local LLM. L1 and L2 (the local provider and the Copilot) are done, and Track SG (above) has grounded the Copilot; the local model stays Qwen3.5-9B (LABS §71), with Claude Haiku 5.5 as a paid option per ask.
-- **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 and AL1 are done. **AL2 is done** (fingerprints: Chromaprint through ffmpeg for exact and re-encoded matches, our landmark index for excerpts with offsets; indexing on library entry and a resumable backfill; `studio fingerprint`, `studio identify`, MCP `identify_audio`; LABS §88). **AL3 is done except one seam** (the Ears window, a tuner, momentary and short-term loudness, tempo follow, MCP `listen_live`; `docs/workers/reports/al3.md`): its live identify is built and tested against an injected adapter, but the server route still answers 503 until AL2's landmark adapter is bound (`apps/server/src/ears.ts`, `bindLiveFingerprint`). AL4–AL6 and FT0–FT2 follow. Qwen2.5-Omni's own hearing was tried and is too coarse to be the ears (LABS §71).
+- **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 and AL1 are done. **AL2 is done** (fingerprints: Chromaprint through ffmpeg for exact and re-encoded matches, our landmark index for excerpts with offsets; indexing on library entry and a resumable backfill; `studio fingerprint`, `studio identify`, MCP `identify_audio`; LABS §88). **AL3 is done** (the Ears window, a tuner, momentary and short-term loudness, tempo follow, MCP `listen_live`; `docs/workers/reports/al3.md`); its live identify is bound to AL2's landmark index (`apps/server/src/ears.ts`). AL4–AL6 and FT0–FT2 follow. Qwen2.5-Omni's own hearing was tried and is too coarse to be the ears (LABS §71).
 - **Phase 3:**
-  - Done: P3.1 to P3.7 except P3.4c (the Pro Filter Stage C engine work), see the table above. Drive, freeze and modulators everywhere are briefed.
-- **Phase 4:** MIDI, recording and the Record key, which each leave `retired.ts`.
+  - Done: P3.1 to P3.7 except P3.4c (the Pro Filter Stage C engine work), see the table above. The inventory lanes are merged too: Drive with Eco/HQ, freeze, modulators everywhere, bus latency, insert taps, time-stretch, the Pro Compressor and Perc (the table above).
+- **Phase 4:** done except P4.5 (loopback latency calibration).
 - **Phase 5:** content-aware arrangement.
 - **The Wob track** after 2026-10-23:
   - W3: Wob, an AutoFace plus a custom glass;
@@ -483,8 +483,9 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
 - **After DK, on 2026-10-12 (late):**
   - **WM, one wiring mode** (workspace-spec §3.1), done.
   - **Phase 4 brought forward:** P4.1 MIDI input and learn, P4.2 note recording with the Record key, count-in and metronome, P4.3 note repeat and tap tempo, P4.4 the modulation recorder with touch takeover, P4.6 the Record key: done (P4.5 latency calibration remains).
-  - **Engine tracks:** WT0–WT2 and FX0–FX1 done; WT3 and FX3 faces designed for the user's look; RV0 done, RV1 running.
-- **Next:** Drive's second pass; RV2 to RV4 after the user's ear on RV1; Perc and Psy FX CPU; Chrome checks of today's UI; 20 user-written Copilot queries; the yardstick.
+  - **Engine tracks:** WT0–WT4 and FX0–FX4 done (faces, Sounds, the voice feed); RV0 and RV1 done.
+  - **Track SG** (the glassbox surface graph and the grounded Copilot) SG0–SG5 done; the inventory lanes merged, Drive last (LABS §102).
+- **Next** (kept in `HANDOFF.md`): the user's ear (WT4, FX4, FX2, RV1, which unlocks RV2 to RV4); 20 user-written Copilot queries; Perc, Psy FX and Drive HQ CPU; Chrome checks of today's UI; the yardstick.
 
 ## 7. Contracts settled after Astra's review (DK0)
 
@@ -759,10 +760,12 @@ Every command has typed preconditions, an inverse test and an example in its tes
 - Measured numbers (key, BPM, levels) still come from DSP; the model may read them, never invent them.
 - It runs as a separate helper process, outside the shipped code. **Check the model's licence before L1 ships.**
 
+*✅ marks the rows done by 2026-10-12; the unmarked rows are open.*
+
 | Step | What | When | Who |
 |---|---|---|---|
-| L1 | Local provider in `packages/core`: an OpenAI-compatible client, `/health`, a server route behind the Origin guard (the browser never calls port 8080), `$0` ledger rows, a status-bar lamp | After DK2 (the desk shell exists) | Sol `high` |
-| L2 | **Copilot:** plain words → DK1c routing and cable commands (`add_insert`, `connect_audio`, `add_modulation`…), schema-constrained, validated, previewed, one undo step | After L1 | Coordinator (prompt and schema) + Sol (the panel) |
+| L1 ✅ | Local provider in `packages/core`: an OpenAI-compatible client, `/health`, a server route behind the Origin guard (the browser never calls port 8080), `$0` ledger rows, a status-bar lamp | After DK2 (the desk shell exists) | Sol `high` |
+| L2 ✅ | **Copilot:** plain words → DK1c routing and cable commands (`add_insert`, `connect_audio`, `add_modulation`…), schema-constrained, validated, previewed, one undo step | After L1 | Coordinator (prompt and schema) + Sol (the panel) |
 | L3 | **Photo → Sound:** a photo of the TD-3 (or a screenshot of any synth) → its knob positions mapped onto Acid's (or another module's) parameters, then tuned by ear | After L1 | Sol |
 | L4 | Free Lyria prompt drafting and lint on Create, beside the billed path | With L1 | Sol |
 | L5 | Preset drafts for lane P: parameter sets from a module's spec, named and tagged; the user's ear decides | With lane P | Sol |
@@ -808,12 +811,14 @@ Every command has typed preconditions, an inverse test and an example in its tes
 - Every tool records its code and weight licence in the report's `provenance`, and the licence audit learns about helper venvs before any of this ships.
 - Reference tracks the user imports stay local and indexed in place, like sample packs.
 
+*✅ marks the rows done by 2026-10-12; the unmarked rows are open.*
+
 | Step | What | When | Who |
 |---|---|---|---|
-| AL0 | The report from what we already measure (`analyze()`, `releaseReport`, ffmpeg loudness series and per-bar spectral statistics); `studio listen <id>`, MCP `listen_take`; spectrogram PNGs (`showspectrumpic`, `showcqt`) | DK3, wave 2 | Sonnet. **Done** (`packages/analysis/src/listen.ts`, `listen.report/v1`) |
-| AL1 | `packages/analysis` (the pure TypeScript tier, not a new package): band energies, crest, onsets, timing and swing, chords from beat chroma, key over time, repeats; `listen_diff` (A/B), `listen_region` beside `inspect_region` | After DK3 | Sonnet. **Done** (pure TypeScript in `packages/analysis/src/listen/`: `musical.ts`, `diff.ts`, `region.ts`; `listen.report/v1` bars gain bands, crest, onsets, timing, swing, chord, key, repeats, `groove`; `listenDiff`, `listenRegion`; `toText` columns; `studio listen diff`, `studio song listen`, MCP `listen_diff`, `listen_region`) |
-| AL2 | Fingerprints: Chromaprint for every asset and render; the landmark index; `identify` (duplicates, "which take is this", copy check for generations) | After AL1 | Sol |
-| AL3 | Live ears: tier 1 in an AudioWorklet over the microphone and the engine's analysis feed (T22); a tuner (note and cents), live loudness, tempo follow, live identify; `listen_live` | After AL1 and DK4 | Coordinator + Sol |
+| AL0 ✅ | The report from what we already measure (`analyze()`, `releaseReport`, ffmpeg loudness series and per-bar spectral statistics); `studio listen <id>`, MCP `listen_take`; spectrogram PNGs (`showspectrumpic`, `showcqt`) | DK3, wave 2 | Sonnet. **Done** (`packages/analysis/src/listen.ts`, `listen.report/v1`) |
+| AL1 ✅ | `packages/analysis` (the pure TypeScript tier, not a new package): band energies, crest, onsets, timing and swing, chords from beat chroma, key over time, repeats; `listen_diff` (A/B), `listen_region` beside `inspect_region` | After DK3 | Sonnet. **Done** (pure TypeScript in `packages/analysis/src/listen/`: `musical.ts`, `diff.ts`, `region.ts`; `listen.report/v1` bars gain bands, crest, onsets, timing, swing, chord, key, repeats, `groove`; `listenDiff`, `listenRegion`; `toText` columns; `studio listen diff`, `studio song listen`, MCP `listen_diff`, `listen_region`) |
+| AL2 ✅ | Fingerprints: Chromaprint for every asset and render; the landmark index; `identify` (duplicates, "which take is this", copy check for generations) | After AL1 | Sol |
+| AL3 ✅ | Live ears: tier 1 in an AudioWorklet over the microphone and the engine's analysis feed (T22); a tuner (note and cents), live loudness, tempo follow, live identify; `listen_live` | After AL1 and DK4 | Coordinator + Sol |
 | AL4 | The uv helper: Beat This! (downbeats), BTC (chords), all-in-one (sections), timbral_models, CLAP; cached in the asset's meta | After AL1 | Sonnet |
 | AL5 | Stems: an HT-Demucs job; per-stem reports and transcription | After AL4 | Sol |
 | AL6 | A local model that hears: Qwen2.5-Omni-7B (then Gemma 4 E4B) on the L-track server; report, audio and spectrogram in; schema-constrained qualities out | After L1 | Coordinator + Sol |

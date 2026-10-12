@@ -1266,6 +1266,10 @@ Serial engine measurement on the Ryzen 7 5800XT, Node 22.23.3: four held Psy FX 
 
 **INV-016 worker branch (2026-10-12):** `codex/modall` registers native modulators across instrument, channel insert, bus and master patches. Rate targets use the existing shared converter; a combined dependency order settles native parameters before evaluating their outputs, including chains through controls and macros. The original delivery limits above describe the 2026-09-30 implementation. Current evidence, exact validation handover and seek contracts are in `docs/reviews/inv-016-modall-report.md`.
 
+## 96. (not used)
+
+This number was skipped while parallel lanes claimed section numbers; no finding is missing.
+
 ## 97. INV-043: Pro Compressor uses fixed audio latency and a moving detector (2026-10-12, worker clone)
 
 `procomp` 0.1.0 is an original feed-forward peak/RMS compressor (15 editable controls, three read-only meters, hidden `key_on`). The main audio always waits 240 frames. At 48 kHz, the detector waits `240 - 48 * lookahead_ms`, giving 0–5 ms of lead without changing the graph latency when an automation cable moves lookahead. Both sides of the parallel mix use the exact same delayed main audio, and mix zero snaps to exact dry after the 10 ms glide settles. The graph/export trims the reported 240-frame latency. Independent raw-WASM and graph tests cover this contract and arbitrary render chunk sizes.

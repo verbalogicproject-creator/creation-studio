@@ -19,7 +19,7 @@ flowchart LR
     api["/api: generate + SSE jobs, assets,<br/>labs, voice, edits, sfx, renders"]
     synthapi["/api/songs (command envelopes, replay receipts,<br/>versions, branch, relink, inspect, fit,<br/>.csp/.cspz project out + import)<br/>/api/render-jobs (export in a child process)<br/>/api/samples (upload, slice, process, chop)<br/>/api/sounds · /api/module-presets · /api/kits · /api/packs<br/>/api/wavetables (import, resample)"]
     localapi["/api/local (health, chat)<br/>/api/songs/:id/copilot (propose, POST only;<br/>provider local or cloud;<br/>the page applies in one undo)"]
-    earsapi["/api/ears/identify (landmarks only;<br/>503 until the fingerprint index is bound)"]
+    earsapi["/api/ears/identify (landmarks only;<br/>bound to the library's landmark index)"]
     surfaceapi["/api/surface (GET only: search,<br/>node, integrity) · /api/surface/findings<br/>(admission writes only with the dev flag)"]
     bridge["/api/dev/bridge (off by default,<br/>no spend verbs, Origin guard)"]
     rt["RealTime WebSocket relay + recorder"]
@@ -36,9 +36,9 @@ flowchart LR
     glassbox["glassbox (generic, no dependencies)<br/>strict declare · integrity · canonical dump<br/>FTS5 · rank fusion<br/>evidence gate · citation gate"]
     eval["Copilot eval (studio copilot eval)<br/>frozen queries, retrieval-only checks,<br/>naive prompt A/B"]
     surface["synth/src/node/surface<br/>extract · findings · retrieve · pack<br/>overlay · gate · cite · eval<br/>surface-graph.json (drift-gated)"]
-    synth["synth (pure core)<br/>schema: song v2 (graph patches) · patch · Sound<br/>module presets · specs + ports · addresses<br/>workspace · project file · journal · jobs<br/>commands + routing commands + inverses<br/>validate · migrate · refs · .csp/.cspz<br/>engine: core · compile graph() · planner<br/>routing order · bus latency compensation<br/>Drum Kit (pad outputs) · Sample Synth<br/>Wavetable synth (tables, warps, matrix)<br/>modulators · bay runtime · converter<br/>analysis feed (spectra per unit)<br/>host: render-ahead · shared live monitoring<br/>ring · meters · light live · record · repeat<br/>midi · shapes · ride · sing<br/>node: render · export + release report · fit · jobs · store · projectio<br/>presets · Copilot (prompt, schema, validation)"]
-    pluginui["plugin-ui (the plugin family)<br/>layouts (pure data) · ParamBridge v1<br/>kit · AutoFace · ParamMenu<br/>faces: Pro EQ · Pro Filter · Psy Bass · Acid<br/>FM · Lite Synth · Kick · Drum Kit<br/>face manifest · no-loose-ends gates"]
-    dsp["synth-dsp<br/>Faust .dsp (+ our .lib, inlined) → WASM<br/>+ descriptor.json (imports, CPU,<br/>latency, licence) · auditions<br/>kick · psybass · acid · litesynth · fm · psyfx<br/>eq3 · proeq · profilter · comp (key) · limiter<br/>delay · zita · space · room · vowel<br/>phaser · flanger · chorus · shifter (modfx.lib)<br/>blend · utility · crossover · mix"]
+    synth["synth (pure core)<br/>schema: song v2 (graph patches) · patch · Sound<br/>module presets · specs + ports · addresses<br/>workspace · project file · journal · jobs<br/>commands + routing commands + inverses<br/>validate · migrate · refs · .csp/.cspz<br/>engine: core · compile graph() · planner<br/>routing order · bus latency compensation<br/>(sends, groups, keys, stems, freeze)<br/>freeze (Channel.frozen, stale by hash)<br/>time-stretch (stretch.mode, Signalsmith, MIT)<br/>per-insert taps (pre/post, on demand)<br/>voice feed (played carrier window, 30 Hz)<br/>final output guard after the master<br/>Drum Kit (pad outputs) · Sample Synth<br/>Wavetable synth (tables, warps, matrix)<br/>modulators in any patch (tracks, buses,<br/>master) · bay runtime · converter<br/>Perc (hats, perc, choke groups)<br/>analysis feed (spectra per unit)<br/>host: render-ahead · shared live monitoring<br/>ring · meters · light live · record · repeat<br/>midi · shapes · ride · sing<br/>node: render · export + release report · fit · jobs · store · projectio<br/>presets · Copilot (prompt, schema, validation)"]
+    pluginui["plugin-ui (the plugin family)<br/>layouts (pure data) · ParamBridge v1<br/>kit · AutoFace · ParamMenu<br/>faces: Pro EQ · Pro Filter · Pro Comp<br/>Psy Bass · Acid · FM · Lite Synth · Kick<br/>Drum Kit · Wavetable · Psy FX · Perc<br/>face manifest · no-loose-ends gates"]
+    dsp["synth-dsp<br/>Faust .dsp (+ our .lib, inlined) → WASM<br/>+ descriptor.json (imports, CPU,<br/>latency, licence) · auditions<br/>kick · psybass · acid · litesynth · fm · psyfx · perc<br/>eq3 · proeq · profilter · procomp · comp (key) · limiter<br/>drive (Eco 1x ADAA / HQ 4x)<br/>delay · zita · space · space3d · room · vowel<br/>phaser · flanger · chorus · shifter (modfx.lib)<br/>blend · utility · crossover · mix"]
   end
 
   subgraph cloud["Cloud APIs (store:false)"]
@@ -86,7 +86,7 @@ flowchart LR
   desk --> ears
   glasswin --> surfaceapi
   ears --> earsapi
-  earsapi -.->|"to be bound"| analysis
+  earsapi --> analysis
   mcp -->|"listen_live (bridge)"| bridge
   surfaceapi --> surface
   eval --> surface

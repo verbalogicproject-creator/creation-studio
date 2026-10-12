@@ -118,7 +118,7 @@ One app and one song format. A profile is a list of modules plus limits, chosen 
   - Controls: `controls/{Knob,ModRing,EnvelopeCurve,XYPad,EqCurve}.tsx`. Ranges come in as props, and the styling uses the `styles.css` tokens.
   - A `synth` entry is added to `PAGES` in `App.tsx`.
 - **Server** (`apps/server/src/app.ts` holds the routes, `index.ts` opens the listener):
-  - `/api/songs`: commands with base revision + idempotency key; `/versions`; render jobs (`render_region`, status, cancel); export route `POST /api/songs/:id/export` (WAV, MP3, stems, MIDI; `export.json/zip` not built).
+  - `/api/songs`: commands with base revision + idempotency key; `/versions`; render jobs (`render_region`, status, cancel); export route `POST /api/songs/:id/export` (WAV, MP3, stems, MIDI); project packages are `.csp`/`.cspz` (P1.4), which supersede the `export.json/zip` idea.
   - `POST /api/assets/upload` → `addAsset`.
   - COOP/COEP headers today only for `/synth-spike*` and `/wam/*`; **app-wide in task B1**, after checking every asset, worker and entry point.
   - `/api/dev/bridge` (task B2): the secure agent bridge. Loopback or `STUDIO_TOKEN` only, off unless `STUDIO_DEV_BRIDGE=1`, a fixed list of verbs, **no spend verbs**, edits through the revision envelope.
@@ -301,6 +301,19 @@ The promise: **"turn a clearly sung phrase into editable notes, with quick fixes
 | Export | Engine export (`node/export.ts`), CLI `studio song export`, API route `POST /api/songs/:id/export` and Export sheet UI (`ExportSheet.tsx`: WAV 24/48, MP3 320, stems, MIDI; `export.json/zip` not built) |
 | The patch bay | Schema (`bay.ts`), validation rules (`validate.ts`), shared converter (`convert.ts`), engine-side sources (notes, meters, song motion, modulators, shapes), page-side sources (controls, macros), Sounds carrying cables, B21 engine read-back |
 | Reviews & Plan | Connection model, Astra review and docs inventory joined into `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6); 2,452 tests pass (130 files, 25 skipped) |
+
+### Done 2026-10-11 to 2026-10-12 (the desk and the engine tracks; LABS §64–§102)
+
+The phase-by-phase status is in `docs/reviews/implementation-plan-2026-10-11.md`; the live state is in `HANDOFF.md`.
+
+| Area | Delivered |
+|---|---|
+| Persistence | Edit journal with branch on conflict, render jobs, versions, `.csp` and `.cspz` project files with missing-media relink (Phase 1; the `export.json/zip` idea above is superseded by `.cspz`) |
+| The desk | 28 floating window types, the command registry and palette, the full mixer, routing, wiring mode, a face for every module, Detach, History, play and record (Phase 2, DK1–DK5, WM, Phase 4) |
+| Engine | The graph engine (full modular routing), bus latency compensation (LABS §100), shared live monitoring, the analysis feed, freeze, modulators in any patch, insert taps (§98), time-stretch (Signalsmith, MIT), the output guard (§91), the real CPU readout (§93) |
+| Instruments | The Wavetable (WT0–WT4, §72, §86), Psy FX with its step sequencer (FX0–FX4, §73, §83, §89–§90), Perc (§99); 173 factory Sounds |
+| Effects | Pro Filter B+ (§94), Pro EQ 0.2.0 band listen, the Pro Compressor (§97), Drive with Eco/HQ (§102), Space 3D reverb RV0–RV1 (§74–§75), Phaser, Flanger, Chorus, Shifter (§70) |
+| AI | The glassbox surface graph and the grounded Copilot (SG0–SG5, §76–§85), local Qwen or paid Haiku 5.5; listening AL0–AL3 (fingerprints, the Ears window; §88, §92); SAG on every control with the geometry, keys and faces gates |
 
 ## Roles and file ownership
 
