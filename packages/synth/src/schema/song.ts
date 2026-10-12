@@ -132,6 +132,17 @@ export const Channel = z.object({
    * the pad on its own output. The track's own instrument, if any, is not played. Notes still go to the kit's track.
    */
   source: z.object({ channel: Id, pad: z.number().int().min(1).max(8) }).optional(),
+  /**
+   * INV-011: the channel is frozen. Its rendered audio (`asset`) plays through the strip in place of its instrument and
+   * inserts. `hash` is the channel's patch and notes when it was rendered; a different hash makes the freeze stale.
+   * Null (not absent) so the first freeze's undo inverse survives JSON replay.
+   */
+  frozen: z.object({
+    asset: AssetRef,
+    hash: z.string().regex(/^[0-9a-f]{64}$/),
+    endBeat: z.number().finite().positive(),
+    seconds: z.number().finite().positive(),
+  }).nullable().default(null),
   /** @deprecated Format 1 only: read when a v1 song is upgraded, which moves it to the compressor's `key` and removes it. */
   sidechainFrom: Id.optional(),
 });
