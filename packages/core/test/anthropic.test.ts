@@ -22,6 +22,14 @@ describe("cloud Copilot provider (fake fetch only)", () => {
     expect(body.tools?.[0].input_schema).toBe(schema);
     expect(cloudWorstUsd(input)).toBeGreaterThan(0);
   });
+  it("wraps a schema that is not an object, keeps $defs at the root, and unwraps the answer", async () => {
+    const anyOf = { anyOf: [{ $ref: "#/$defs/c" }, { type: "object", properties: { problem: { type: "string" } } }], $defs: { c: { type: "object", properties: { commands: { type: "array" } } } } };
+    const body = cloudBody({ ...input, schema: anyOf });
+    expect(body.tools?.[0].input_schema).toEqual({ type: "object", properties: { answer: { anyOf: anyOf.anyOf } }, required: ["answer"], $defs: anyOf.$defs });
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key"); budget.dailyUsd = 1;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ stop_reason: "tool_use", content: [{ type: "tool_use", name: "answer", input: { answer: { problem: "Which track?" } } }], usage: { input_tokens: 10, output_tokens: 5 } }))));
+    expect(JSON.parse((await cloudChat({ ...input, schema: anyOf })).content)).toEqual({ problem: "Which track?" });
+  });
   it("refuses without a key, before any request", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);

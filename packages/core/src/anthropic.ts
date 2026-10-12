@@ -16,6 +16,14 @@ export function cloudWorstUsd(input: LocalChatInput, model = CLOUD_COPILOT_MODEL
   return tokenUsd(model, { input: Math.ceil(chars / 2) + 1000, output: input.maxTokens });
 }
 
+/** A tool's input must be an object. Any other schema (the Copilot's is `anyOf`) is wrapped as `{ answer }`; `$defs`
+ * stays at the root so every `#/$defs/...` reference still resolves. */
+export function toolSchema(schema: Record<string, unknown>): { schema: Record<string, unknown>; wrapped: boolean } {
+  if (schema.type === "object") return { schema, wrapped: false };
+  const { $defs, definitions, ...answer } = schema;
+  return { wrapped: true, schema: { type: "object", properties: { answer }, required: ["answer"], ...($defs ? { $defs } : {}), ...(definitions ? { definitions } : {}) } };
+}
+
 /** Builds the request body. A schema becomes one forced tool, so the answer is always JSON of that shape. */
 export function cloudBody(input: LocalChatInput, model = CLOUD_COPILOT_MODEL) {
   const system = input.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
@@ -23,19 +31,21 @@ export function cloudBody(input: LocalChatInput, model = CLOUD_COPILOT_MODEL) {
   return {
     model, max_tokens: input.maxTokens, temperature: Math.min(input.temperature, 1), messages,
     ...(system ? { system } : {}),
-    ...(input.schema ? { tools: [{ name: "answer", description: "Give the answer in this exact shape.", input_schema: input.schema }], tool_choice: { type: "tool", name: "answer" } } : {}),
+    ...(input.schema ? { tools: [{ name: "answer", description: "Give the answer in this exact shape.", input_schema: toolSchema(input.schema).schema }], tool_choice: { type: "tool", name: "answer" } } : {}),
   };
 }
 
 type Reply = { content?: { type: string; text?: string; input?: unknown }[]; stop_reason?: string; model?: string; usage?: { input_tokens?: number; output_tokens?: number } };
 
 /** Reads the answer: the forced tool's input as JSON text, or the text blocks. */
-export function cloudContent(data: Reply, wantJson: boolean): string {
+export function cloudContent(data: Reply, wantJson: boolean, wrapped = false): string {
   if (data.stop_reason === "max_tokens") throw new Error("The cloud model ran out of answer room. Try a shorter request.");
   if (wantJson) {
     const tool = data.content?.find((b) => b.type === "tool_use");
     if (!tool || typeof tool.input !== "object") throw new Error("The cloud model did not answer in the expected shape.");
-    return JSON.stringify(tool.input);
+    const input = tool.input as Record<string, unknown>;
+    if (wrapped && !("answer" in input)) throw new Error("The cloud model did not answer in the expected shape.");
+    return JSON.stringify(wrapped ? input.answer : input);
   }
   const text = (data.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
   if (!text) throw new Error("The cloud model returned an empty answer.");
@@ -59,7 +69,7 @@ export async function cloudChat(input: LocalChatInput, model = CLOUD_COPILOT_MOD
       const data = await response.json().catch(() => ({})) as Reply & { error?: { message?: string } };
       // A 4xx is refused and not billed; billedCall reads `status`. Never echo headers (the key).
       if (!response.ok) throw Object.assign(new Error(`The cloud model refused the call (${response.status}): ${data.error?.message ?? "no reason given"}`), { status: response.status });
-      return { content: cloudContent(data, !!input.schema), model: data.model ?? model, usage: { prompt_tokens: data.usage?.input_tokens, completion_tokens: data.usage?.output_tokens } };
+      return { content: cloudContent(data, !!input.schema, !!input.schema && toolSchema(input.schema).wrapped), model: data.model ?? model, usage: { prompt_tokens: data.usage?.input_tokens, completion_tokens: data.usage?.output_tokens } };
     } catch (error) {
       if ((error as Error).name === "AbortError") throw new Error("The cloud model took too long (60 seconds).");
       throw error;
