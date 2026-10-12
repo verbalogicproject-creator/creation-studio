@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { KEY_NOTES } from "../performance/model.ts";
-import { gateReport, instrumentKeys, instrumentSummary, judgeJourney, NOTE_STAGES, type InstrumentResult } from "./keys-gate.ts";
+import { countUnderruns, gateReport, instrumentBudgetMs, instrumentKeys, planKeys, instrumentSummary, judgeJourney, NOTE_STAGES, type InstrumentResult } from "./keys-gate.ts";
 import type { Journey } from "../../debug/director.ts";
 
 const surface = JSON.parse(readFileSync(new URL("../../../public/sag-surface.json", import.meta.url), "utf8"));
@@ -46,5 +46,35 @@ describe("keys gate's pure contracts", () => {
     expect(gateReport("url", "checks", [{ ...i, keys: [] }], []).passed).toBe(false);
     expect(gateReport("url", "checks", [i], ["cleanup failed"]).passed).toBe(false);
     expect(gateReport("url", "checks", [{ ...i, failures: ["no strip"] }], []).passed).toBe(false);
+  });
+  it("plans every key in light mode and one octave plus the extremes in shared mode", () => {
+    const address = "ch:fm/instrument/inst";
+    const drawn = Array.from({ length: 25 }, (_, i) => ({ id: `c:face.note:${address}#${36 + i}`, drawn: true }));
+    const keys = instrumentKeys(surface, "fm", address, drawn);
+    const plan = planKeys(keys);
+    expect(plan.light).toHaveLength(keys.length);
+    expect(plan.shared.filter((k) => k.source === "face").map((k) => k.note)).toEqual([...Array.from({ length: 12 }, (_, i) => 36 + i), 60]);
+    expect(plan.shared.filter((k) => k.source === "computer").length).toBeLessThan(plan.light.filter((k) => k.source === "computer").length);
+    expect(plan.shared.length).toBeLessThan(plan.light.length);
+    expect(planKeys([])).toEqual({ light: [], shared: [] });
+  });
+  it("scales the instrument timeout from the key count and stays under ten minutes for the whole gate", () => {
+    expect(instrumentBudgetMs(100)).toBeGreaterThan(instrumentBudgetMs(10));
+    const presses = Object.values(planKeys(instrumentKeys(surface, "fm", "a", Array.from({ length: 49 }, (_, i) => ({ id: `c:face.note:a#${36 + i}`, drawn: true })))));
+    expect(presses.reduce((n, k) => n + k.length, 0) * 2_000 + 20_000).toBe(instrumentBudgetMs(presses[0]!.length + presses[1]!.length));
+  });
+  it("counts underruns as the environment's and never as a key failure", () => {
+    expect(countUnderruns([{ title: "Underrun" }, { title: "Play" }, { title: "Underrun" }])).toBe(2);
+    const i: InstrumentResult = { module: "fm", name: "FM", address: "a", expected: 1, failures: [], underruns: 3, keys: [{ source: "face", id: "k", note: 48, mode: "shared", ...judgeJourney(complete()) }] };
+    expect(gateReport("u", "s", [i], []).passed).toBe(true);
+    expect(instrumentSummary(i)).toMatchObject({ "underruns (environment)": 3 });
+  });
+  it("marks a face without a drawn strip as informational, playing computer keys only", () => {
+    const keys = instrumentKeys(surface, "samplesynth", "a", []);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.every((k) => k.source === "computer")).toBe(true);
+    const i: InstrumentResult = { module: "samplesynth", name: "Sample Synth", address: "a", expected: 1, failures: [], noKeyStrip: true, keys: [{ ...keys[0]!, mode: "light", ...judgeJourney(complete()) }] };
+    expect(gateReport("u", "s", [i], []).passed).toBe(true);
+    expect(instrumentSummary(i)).toMatchObject({ "key strip": "no key strip (computer keys only)" });
   });
 });
