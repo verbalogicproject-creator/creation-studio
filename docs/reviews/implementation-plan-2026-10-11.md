@@ -221,6 +221,17 @@ The Wob plan approved on 2026-10-02 (`docs/future/wob-synth-draft.md`) stands. S
 - **Reviews:** Astra at `high`, read-only, on each merged Wob step (the user's choice, 2026-10-11).
 - **Ear gate:** every step ends with a render in `~/Downloads/` that the user approves.
 
+### L track: a local LLM (added 2026-10-11)
+
+Qwen3.5-9B IQ4_NL on llama.cpp, from `~/Desktop/codex/my_project/ai-llm/`, as a free local helper. The steps are:
+- L1: the provider;
+- L2: the copilot (plain words → commands);
+- L3: photo → Sound;
+- L4: Lyria prompt drafting;
+- L5: preset drafts.
+
+Details and rules are in `how-it-works-2026-10-11.md` §7.12. L1 starts after DK2.
+
 ### PF track: the plugin family (added 2026-10-11; runs beside Phase 2)
 
 **The user's decisions:**

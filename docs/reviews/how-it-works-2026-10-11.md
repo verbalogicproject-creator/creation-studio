@@ -279,6 +279,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK5** | Finish | Mixed | 3D history (spec §4) and Detach; workspace-token pass for Create, Edit, Studio, Voice, Projects, Costs and Library; dead code removed (`controls/index.ts`, the `EmptyView` leftovers, stale comments in `ab.ts` and `DevPanel`). The parity "not yet" lists reach zero, the desk becomes the desktop default, and a concise review of the whole desk (Astra if the user asks) |
 
 **After DK, on the desk:**
+- **The L track** (§7.12): the local LLM; L1 starts after DK2.
 - **Phase 3:**
   - P3.4 / P3.4c: the Pro Filter Stage B+/C DSP. Its UI goes into its face.
   - P3.1, P3.2, P3.3, P3.5–P3.7.
@@ -637,6 +638,33 @@ Every command has typed preconditions, an inverse test and an example in its tes
 - **Rules:** no artist names; tags from a fixed list. Each set is rendered as a short audition (one per preset) to `~/Downloads/` for the user's ear before it merges.
 
 **The no-loose-ends gate:** test 5, "every module has at least 4 factory presets (Sounds for instruments)", joins the four tests in §2.1, with a "not yet" list that reaches zero by DK5.
+
+### 7.12 The L track: a local LLM in the DAW (the user, 2026-10-11)
+
+**The machine:**
+- **The model:** Qwen3.5-9B IQ4_NL on llama.cpp (CUDA), set up in `~/Desktop/codex/my_project/ai-llm/`.
+- **The server:** `scripts/serve-qwen.sh iq4` serves an OpenAI-compatible API on `127.0.0.1:8080`, with vision through `mmproj`.
+- **Measured:** about 25 tokens/s, about 7 GB of the RTX 3060's VRAM, an 8k context (96k is safe for text).
+- **Limits:** no audio input and no embeddings model.
+
+**The rules:**
+- Calls are free and offline, logged in the ledger at $0. Features hide when the server is down.
+- The model only **proposes**: output is constrained to a JSON schema (llama.cpp grammar), checked by `validateSong`, shown as a preview, and applied in one undo step.
+- Measured numbers (key, BPM, levels) still come from DSP; the model may read them, never invent them.
+- It runs as a separate helper process, outside the shipped code. **Check the model's licence before L1 ships.**
+
+| Step | What | When | Who |
+|---|---|---|---|
+| L1 | Local provider in `packages/core`: an OpenAI-compatible client, `/health`, a server route behind the Origin guard (the browser never calls port 8080), `$0` ledger rows, a status-bar lamp | After DK2 (the desk shell exists) | Sol `high` |
+| L2 | **Copilot:** plain words → DK1c routing and cable commands (`add_insert`, `connect_audio`, `add_modulation`…), schema-constrained, validated, previewed, one undo step | After L1 | Coordinator (prompt and schema) + Sol (the panel) |
+| L3 | **Photo → Sound:** a photo of the TD-3 (or a screenshot of any synth) → its knob positions mapped onto Acid's (or another module's) parameters, then tuned by ear | After L1 | Sol |
+| L4 | Free Lyria prompt drafting and lint on Create, beside the billed path | With L1 | Sol |
+| L5 | Preset drafts for lane P: parameter sets from a module's spec, named and tagged; the user's ear decides | With lane P | Sol |
+| Later | Riffs as notes in the song's scale; a first arrangement draft that respects locked sections; mix hints from DSP meters; search by words over Sounds, presets and packs; offline help over LABS and the docs | After L2 | — |
+
+**Risks:**
+- **VRAM:** about 7 GB beside Chrome and the 3D view. The engine is on the CPU, so audio is not at risk; the 3D view falls back to Flat if WebGL memory runs short.
+- **Small context:** the song is summarised for the model (`inspect.ts`), never sent whole.
 
 ### 7.10 Proof additions (K5)
 
