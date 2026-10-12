@@ -50,6 +50,7 @@ export const FACES: readonly FaceEntry[] = [
   auto("room", "fx-items", TINTS.graphite, ["wet"]),
   auto("zita", "fx-items", TINTS.graphite, ["wet"]),
   auto("space", "fx-items", TINTS.graphite, ["wet"]),
+  auto("space3d", "map"),
   auto("vowel", "map", TINTS.graphite, [], ["syllable"]),
   auto("phaser", "map"),
   auto("flanger", "map"),

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "big-psy-space",
+  "name": "Big psy space",
+  "module": {
+    "id": "space3d",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 8,
+    "size": 2,
+    "predelay": 20,
+    "low_mult": 0.65,
+    "high_mult": 1,
+    "crossover": 700,
+    "diffusion": 0.95,
+    "mod_depth": 0.5,
+    "mod_rate": 0.35,
+    "width": 1,
+    "mono_low": 150,
+    "low_cut": 120,
+    "high_cut": 20000
+  },
+  "tags": [
+    "fx",
+    "space",
+    "wide"
+  ],
+  "origin": "factory",
+  "description": "A long moving space with independently shortened low decay.",
+  "created": "2026-10-11"
+}

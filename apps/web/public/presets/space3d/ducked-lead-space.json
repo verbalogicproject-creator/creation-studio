@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ducked-lead-space",
+  "name": "Ducked lead space",
+  "module": {
+    "id": "space3d",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 5,
+    "size": 1.4,
+    "predelay_sync": 5,
+    "low_mult": 0.5,
+    "high_mult": 0.9,
+    "diffusion": 0.95,
+    "mod_depth": 0.4,
+    "width": 1.1,
+    "low_cut": 180,
+    "duck": 0.85,
+    "duck_release": 0.3
+  },
+  "tags": [
+    "lead",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Keep the lead forward and let its space bloom between phrases.",
+  "created": "2026-10-11"
+}

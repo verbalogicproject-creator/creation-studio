@@ -934,3 +934,51 @@ The 60-second figures are full tail-program cost, not isolated-module CPU; their
 **The RV1 bar.** At short and big presets RV1 must reach 1.2 and 8 s within roughly 20%, remain below 3% estimated phone-core cost, stay finite with no subnormals or 60-second tail CPU spike, and keep whole-tail correlation below 0.2 (avoiding Dattorro's centred plate). It must beat Room's 103–115 dB modal flags and about −52.6 dB big-tail mud while retaining only motion the product owner hears as useful, not chorus. Start from `packages/synth-dsp/dsp/room.dsp`'s own 8-line FDN, input diffusion and separated stereo taps—not Greyhole or GPL reference code—then add the planned Householder mixing, per-band decay, better diffusers and slow random delay modulation; Room is our own code and its library helpers are permissive STK-4.3.
 
 **Where the spikes live now (coordinator, at merge):** the three spike sources and the bench and audition scripts are kept in `packages/synth-dsp/spikes/rv0/`, outside the build, so no test reverb reaches an effect list, the Copilot catalogue or the licence audit (nothing filtered the `spike` flag). To measure them again, copy a `.dsp` into `dsp/` in a scratch clone. RV1 builds from `room.dsp`.
+
+## 75. RV1: Space 3D MVP meets the numerical RV0 bar (2026-10-12)
+
+**Implementation.** `packages/synth-dsp/dsp/space3d.dsp` is our own Room-derived eight-line FDN, version 0.1.0. Its nominal 48 kHz lengths are mutually prime (1493, 1759, 1999, 2357, 2693, 3083, 3469, 3911 samples). Four input allpasses precede it. Each loop has an allpass fractional delay and a complementary first-order crossover shelf, with DC/Nyquist gains `exp(-3 ln(10) (length + 1) / (SR × decay × band_multiplier))`. The extra sample accounts for Faust's feedback operator. Filter warps and decay gains are computed at control rate and then glided. Eight independent deterministic random clocks/targets are twice smoothed; the input diffusers reuse four of those trajectories at one eighth of the tank excursion. This reduced CPU without reducing the number of independent tank motions. Wet high/low cuts, mid/side width and a low-frequency side high-pass finish the output. `mono_low` is a crossover, with progressive side attenuation below it, rather than a brick-wall mono switch.
+
+Freeze uses a finite 50 ms ramp to exact unity loop gains and zero tank input. It also holds the tank read heads/random state/size, so moving fractional allpasses do not pump a frozen tail. Input is muted both before pre-delay and at tank entry: queued pre-delay/diffuser audio cannot feed freeze. Duck is a stereo dry-peak follower with 5 ms attack and glided release, applied to the wet output; the tank keeps filling while a lead plays. Feedback and wet output have an inaudible `1e-25` silence floor in addition to `-ftz 2`; the dry path bypasses that floor. An initial fast-decay safety test found subnormal final outputs despite `-ftz 2`, which is why the explicit floor remains.
+
+**Matrix A/B.** Normalised Hadamard won over Householder with otherwise identical final controls/taps/diffusers. On the short loop, Hadamard gave 75.7 dB ringing flag / 29.1 dB envelope spread / 0.138 correlation drift, versus Householder's 81.6 / 34.2 / 0.246. Short-stab absolute correlation was 0.114 versus 0.201. Hadamard's short-stab flag is slightly worse (92.2 versus 89.2 dB), but both beat Room, and Hadamard's big-stab flag is better (85.8 versus 87.9). Householder measured 1.245% PC core; Hadamard 1.283%, so Hadamard's better short-loop behaviour costs about 0.076 phone-core percentage points. This is a measured choice, not a claim of universal superiority.
+
+**Same RV0 method and sources.** `scripts/audition-rv1.ts` uses the four-bar 145 BPM Kick + rolling Psy Bass + FM Wide lead and the single FM lead stab. Only the lead is sent, at exactly −12 dB, with `wet=1`; a Utility after the return matches isolated wet BS.1770 mono loudness to Zita, with a 0.5 LU gate. Space 3D matches all four cases to 0.1 LU or better. RT60 is the wet mono tail's −5 to −35 dB regression; envelope spread uses its first 40 dB; ringing is max/median tail spectral-bin power; mud is the 30–160 Hz power share; correlation is whole-tail L/R Pearson. Lower ringing and more-negative mud are better. Baseline CPU figures in this comparison are §74's phone estimates; Space 3D's is the new calibrated estimate below. The other columns are reproduced by the RV1 script with RV0's baseline controls.
+
+| Source / preset | Module | RT60 s | Ringing flag dB | Mud share dB | Tail L/R corr | Envelope spread dB | Phone CPU % |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Loop / short | Room | 1.18 | 115.4 | −61.2 | 0.027 | 32.8 | 0.993 |
+| Loop / short | Zita | 1.29 | 104.8 | −63.4 | −0.312 | 28.3 | 0.767 |
+| Loop / short | Space | 2.04 | 82.4 | −61.6 | −0.001 | 29.3 | 3.435 |
+| Loop / short | **Space 3D** | **1.28** | **75.7** | **−77.1** | **0.152** | **29.1** | **2.581** |
+| Stab / short | Room | 1.12 | 109.1 | −59.1 | −0.026 | 33.4 | 0.993 |
+| Stab / short | Zita | 1.27 | 98.1 | −63.2 | −0.512 | 33.1 | 0.767 |
+| Stab / short | Space | 2.06 | 86.6 | −58.9 | −0.091 | 31.9 | 3.435 |
+| Stab / short | **Space 3D** | **1.16** | **92.2** | **−69.0** | **−0.114** | **35.1** | **2.581** |
+| Loop / big | Room | 7.09 | 109.1 | −52.6 | −0.027 | 31.8 | 0.993 |
+| Loop / big | Zita | 7.76 | 87.9 | −56.3 | −0.361 | 31.9 | 0.767 |
+| Loop / big | Space | 13.48 | 72.2 | −57.4 | 0.054 | 32.0 | 3.435 |
+| Loop / big | **Space 3D** | **7.24** | **68.6** | **−63.8** | **−0.001** | **31.2** | **2.581** |
+| Stab / big | Room | 7.34 | 103.1 | −52.8 | −0.189 | 32.0 | 0.993 |
+| Stab / big | Zita | 7.88 | 94.7 | −58.4 | −0.302 | 32.9 | 0.767 |
+| Stab / big | Space | 12.45 | 84.4 | −57.9 | 0.021 | 30.2 | 3.435 |
+| Stab / big | **Space 3D** | **7.36** | **85.8** | **−65.3** | **−0.172** | **33.4** | **2.581** |
+
+**CPU.** `scripts/bench-rv1.ts` uses `measure.ts`: 48 kHz, 128 frames, held Psy Bass + effect minus that note alone, five alternating 20 s runs after a 2 s warm-up. Space 3D uses maximum decay 30 s, size 2, both band multipliers 2, depth 1, rate 3 and pre-delay 500 ms. Pro EQ PC median **2.155%** (runs 2.155, 2.163, 2.170, 2.153, 2.135); Space 3D median **1.283%** (1.281, 1.273, 1.294, 1.297, 1.283). Its descriptor stores **1.283 × 4.335 / 2.155 = 2.581%**, with all runs converted to phone units. Every other descriptor was restored byte-for-byte after the full DSP build. No descriptor contains a new PC CPU number.
+
+| Same-session module | PC core % | Phone estimate % | 60 s tail | Tail-program PC % median / max |
+|---|---:|---:|---|---:|
+| Room | 0.512 | 1.030 | finite; zero subnormals | 0.559 / 0.937 |
+| Zita | 0.382 | 0.768 | finite; zero subnormals | 0.431 / 0.816 |
+| Space | 1.688 | 3.396 | finite; zero subnormals | 1.726 / 2.253 |
+| Space 3D | 1.283 | 2.581 | finite; zero subnormals | 1.353 / 1.449 |
+
+The Space 3D 60 s tail costs stay within 7.1% of their median: no denormal CPU spike on this PC. These tail figures include the source/engine and sample scan, not isolated effect CPU. `count-imports.ts space3d` finds four tan, eighteen exp and one pow calls per 128-frame block, none at audio rate. There is no sine or cosine import. The compiled dependency closure is permissive STK-4.3 plus the Faust compiled-code exception; the original tank calls no library reverb. Sellable licence audit passes.
+
+**RV1 bar:** short target range 0.96–1.44 s: **pass** (1.28 loop / 1.16 stab); big range 6.4–9.6 s: **pass** (7.24 / 7.36). CPU <3%: **pass**, with 0.419 percentage points of estimated headroom. Finite / no subnormals / no 60 s tail CPU spike: **pass**. Even the stricter **absolute** whole-tail correlation <0.2: **pass**, maximum 0.172. Ringing beats Room in every case by 16.9–40.5 dB: **pass**. Mud beats Room in every case by 9.9–15.9 dB (big cases by 11.2 / 12.5 dB): **pass**. Loudness match ≤0.5 LU: **pass**. Useful motion without audible chorus: **unverified until the owner's ear**. The envelope spread is worse than Room on both stabs, so the figures do not justify claiming every density measure improved.
+
+**Integration and evidence.** Five generated presets: Short room, Plate-like, Big psy space, Huge FX tail and Ducked lead space. The AutoFace map places all 19 musical controls; `bpm` alone is hidden and is now host-written on song start/seek/tempo changes. Space 3D is also registered in the return selector, decay/range and parameter-swap tables; general insert/add-effect catalogues discover its descriptor. Eight offline tests cover exact dry bypass (including tiny dry samples), 60 s bounded/finite/non-subnormal extremes, freeze energy/input rejection and both switch transients, decay/size direction, independent band decays, duck/recovery, mono/width and host tempo. With equal band multipliers, size preserves calibrated T60 while spacing arrivals; with unequal multipliers it lengthens the blended crossover tail. Tests assert these relative contracts, not measured CPU or fixed levels.
+
+`auditions/` contains twenty git-ignored float stereo 48 kHz WAVs: sixteen effect comparisons (including Space), two bypasses and the freeze/duck demos. All return comparisons match Zita's wet loudness; both demos are −13.4 mix LUFS, like the big-loop reference. Demos retain its return trim so rematching the ducked wet cannot conceal duck's reduction. Freeze engages on bar 3 at 3.310 s and releases at 10.621 s. The comparison index/measurements are `auditions/rv1-report.md`, `rv1-metrics.json`, `rv1-demos.json` and `rv1-cpu.json`. Render files are safe to listen to; browser/product listening checks were not run. No server is left running.
+
+**Gates.** `npm run typecheck`, full `npm run build -w packages/synth-dsp`, `npx vitest run packages/synth-dsp packages/plugin-ui apps/web/src/pages/Synth/presets.test.ts` (also the focused return swap/mixer tests), `npm run build`, and `node --import tsx packages/cli/src/index.ts licence-audit --profile sellable` pass. No whole-suite run, browser, spending, commit or push. Proposed commits belong in the worker's final report.

@@ -3,7 +3,7 @@
 // which taper. Pure data; the web app's panel builder (buildPanel) and the faces' AutoFace both join them to the module's
 // descriptor. A parameter the map does not place lands on "More" in the panel; the face manifest (manifest.ts) lists it.
 import type { LayoutMap, PlateDef } from "./types.ts";
-import { CHORUS_LAYOUT, FLANGER_LAYOUT, PHASER_LAYOUT, SHIFTER_LAYOUT } from "./effects.ts";
+import { CHORUS_LAYOUT, FLANGER_LAYOUT, PHASER_LAYOUT, SHIFTER_LAYOUT, SPACE3D_LAYOUT } from "./effects.ts";
 
 
 export const KICK_LAYOUT: LayoutMap = {
@@ -675,4 +675,5 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   flanger: FLANGER_LAYOUT,
   chorus: CHORUS_LAYOUT,
   shifter: SHIFTER_LAYOUT,
+  space3d: SPACE3D_LAYOUT,
 };

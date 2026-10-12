@@ -42,6 +42,13 @@ const sets = {
     ["Dub throw", { sync: 9, feedback: 0.72, fb_lowpass: 2500, fb_highpass: 450, level: -6 }, ["fx", "dark"], "Send isolated hits into a long dark echo."],
     ["Slap", { sync: 0, time_ms: 85, feedback: 0.12, pingpong: 0, fb_lowpass: 8000, level: -6 }, ["tight", "lead"], "Add a short slap behind a dry lead."],
   ],
+  space3d: [
+    ["Short room", { wet: 1, decay: 1.2, size: 0.8, predelay: 20, low_mult: 0.7, high_mult: 1.1, crossover: 700, diffusion: 0.85, mod_depth: 0.35, mod_rate: 0.35, width: 1, mono_low: 150, low_cut: 120, high_cut: 20000 }, ["drums", "tight"], "A diffuse short room with a clean low tail."],
+    ["Plate-like", { wet: 1, decay: 2.4, size: 0.6, predelay: 10, low_mult: 0.5, high_mult: 0.85, diffusion: 1, mod_depth: 0.2, width: 0.85, low_cut: 180, high_cut: 16000 }, ["lead", "character"], "Dense compact reflections for melodic stabs."],
+    ["Big psy space", { wet: 1, decay: 8, size: 2, predelay: 20, low_mult: 0.65, high_mult: 1, crossover: 700, diffusion: 0.95, mod_depth: 0.5, mod_rate: 0.35, width: 1, mono_low: 150, low_cut: 120, high_cut: 20000 }, ["fx", "space", "wide"], "A long moving space with independently shortened low decay."],
+    ["Huge FX tail", { wet: 1, decay: 20, size: 2, predelay: 80, low_mult: 0.4, high_mult: 0.9, diffusion: 1, mod_depth: 0.7, mod_rate: 0.18, width: 1.3, mono_low: 200, low_cut: 250, high_cut: 16000 }, ["fx", "space"], "Stretch transition hits into a wide slowly moving tail."],
+    ["Ducked lead space", { wet: 1, decay: 5, size: 1.4, predelay_sync: 5, low_mult: 0.5, high_mult: 0.9, diffusion: 0.95, mod_depth: 0.4, width: 1.1, low_cut: 180, duck: 0.85, duck_release: 0.3 }, ["lead", "space"], "Keep the lead forward and let its space bloom between phrases."],
+  ],
   room: [
     ["Small room", { wet: 1, decay: 0.5, size: 0.6, predelay: 5, damping: 0.6, low_cut: 200 }, ["drums", "tight"], "Place percussion in a small damped room return."],
     ["Plate", { wet: 1, decay: 1.8, size: 0.8, predelay: 25, damping: 0.3, low_cut: 300 }, ["lead", "bright"], "Add a compact bright tail behind melodic hits."],

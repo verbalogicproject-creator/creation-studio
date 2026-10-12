@@ -265,6 +265,62 @@
       "file": "delay/slap.json"
     },
     {
+      "id": "short-room",
+      "name": "Short room",
+      "module": "space3d",
+      "tags": [
+        "drums",
+        "tight"
+      ],
+      "description": "A diffuse short room with a clean low tail.",
+      "file": "space3d/short-room.json"
+    },
+    {
+      "id": "plate-like",
+      "name": "Plate-like",
+      "module": "space3d",
+      "tags": [
+        "lead",
+        "character"
+      ],
+      "description": "Dense compact reflections for melodic stabs.",
+      "file": "space3d/plate-like.json"
+    },
+    {
+      "id": "big-psy-space",
+      "name": "Big psy space",
+      "module": "space3d",
+      "tags": [
+        "fx",
+        "space",
+        "wide"
+      ],
+      "description": "A long moving space with independently shortened low decay.",
+      "file": "space3d/big-psy-space.json"
+    },
+    {
+      "id": "huge-fx-tail",
+      "name": "Huge FX tail",
+      "module": "space3d",
+      "tags": [
+        "fx",
+        "space"
+      ],
+      "description": "Stretch transition hits into a wide slowly moving tail.",
+      "file": "space3d/huge-fx-tail.json"
+    },
+    {
+      "id": "ducked-lead-space",
+      "name": "Ducked lead space",
+      "module": "space3d",
+      "tags": [
+        "lead",
+        "space"
+      ],
+      "description": "Keep the lead forward and let its space bloom between phrases.",
+      "file": "space3d/ducked-lead-space.json"
+    },
+    {
       "id": "small-room",
       "name": "Small room",
       "module": "room",

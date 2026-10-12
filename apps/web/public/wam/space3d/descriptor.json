@@ -1,0 +1,426 @@
+{
+  "identifier": "studio.synth.space3d",
+  "name": "Space 3D",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "c8eec6018d51f761",
+  "imports": [
+    "_expf",
+    "_powf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: per-line two-band T60 gains, random/parameter glide poles and duck release, once per block or init; smoothed afterwards",
+    "_powf": "control rate: output dB gain, once per block; audio-rate squares use sq",
+    "_tanf": "control rate: crossover and wet cut/mono filter warps, once per block before coefficient smoothing"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "parameters": [
+    {
+      "address": "/Space_3D/bpm",
+      "name": "bpm",
+      "type": "hslider",
+      "min": 20,
+      "max": 400,
+      "default": 145,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 2097236,
+      "hidden": true
+    },
+    {
+      "address": "/Space_3D/crossover",
+      "name": "crossover",
+      "type": "hslider",
+      "min": 200,
+      "max": 4000,
+      "default": 700,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 2490648
+    },
+    {
+      "address": "/Space_3D/decay",
+      "name": "decay",
+      "type": "hslider",
+      "min": 0.2,
+      "max": 30,
+      "default": 2.5,
+      "step": 0.01,
+      "unit": "s",
+      "curve": "log",
+      "index": 2490676
+    },
+    {
+      "address": "/Space_3D/diffusion",
+      "name": "diffusion",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.85,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 2097252
+    },
+    {
+      "address": "/Space_3D/duck",
+      "name": "duck",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 5768220
+    },
+    {
+      "address": "/Space_3D/duck_release",
+      "name": "duck_release",
+      "type": "hslider",
+      "min": 0.05,
+      "max": 2,
+      "default": 0.3,
+      "step": 0.01,
+      "unit": "s",
+      "curve": "log",
+      "index": 5768232
+    },
+    {
+      "address": "/Space_3D/freeze",
+      "name": "freeze",
+      "type": "checkbox",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 60
+    },
+    {
+      "address": "/Space_3D/high_cut",
+      "name": "high_cut",
+      "type": "hslider",
+      "min": 1000,
+      "max": 20000,
+      "default": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 40
+    },
+    {
+      "address": "/Space_3D/high_mult",
+      "name": "high_mult",
+      "type": "hslider",
+      "min": 0.25,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 2490672
+    },
+    {
+      "address": "/Space_3D/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 5768256
+    },
+    {
+      "address": "/Space_3D/low_cut",
+      "name": "low_cut",
+      "type": "hslider",
+      "min": 20,
+      "max": 1000,
+      "default": 120,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 5768128
+    },
+    {
+      "address": "/Space_3D/low_mult",
+      "name": "low_mult",
+      "type": "hslider",
+      "min": 0.25,
+      "max": 2,
+      "default": 0.65,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 2490688
+    },
+    {
+      "address": "/Space_3D/mod_depth",
+      "name": "mod_depth",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 2228340
+    },
+    {
+      "address": "/Space_3D/mod_rate",
+      "name": "mod_rate",
+      "type": "hslider",
+      "min": 0.05,
+      "max": 3,
+      "default": 0.35,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 2228356
+    },
+    {
+      "address": "/Space_3D/mono_low",
+      "name": "mono_low",
+      "type": "hslider",
+      "min": 20,
+      "max": 300,
+      "default": 150,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 5768188
+    },
+    {
+      "address": "/Space_3D/predelay",
+      "name": "predelay",
+      "type": "hslider",
+      "min": 0,
+      "max": 500,
+      "default": 20,
+      "step": 1,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 2097228
+    },
+    {
+      "address": "/Space_3D/predelay_sync",
+      "name": "predelay_sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 10,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 2097232
+    },
+    {
+      "address": "/Space_3D/size",
+      "name": "size",
+      "type": "hslider",
+      "min": 0.5,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 2490620
+    },
+    {
+      "address": "/Space_3D/wet",
+      "name": "wet",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.25,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 0
+    },
+    {
+      "address": "/Space_3D/width",
+      "name": "width",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 5768208
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.take",
+        "file": "basics.lib",
+        "line": 1057,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "fi.tf1",
+        "file": "filters.lib",
+        "line": 907,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:906"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      },
+      {
+        "fn": "ro.hadamard",
+        "file": "routes.lib",
+        "line": 281,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "routes::butterfly",
+        "file": "routes.lib",
+        "line": 256,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "routes::interleave",
+        "file": "routes.lib",
+        "line": 233,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      },
+      {
+        "fn": "si.bus",
+        "file": "signals.lib",
+        "line": 94,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "signals.lib:20-53 (GRAME)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "filters.lib:906",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf1 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "routes.lib:17-47 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 37: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "signals.lib:20-53 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 43: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if, ba.take. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 2.581,
+    "per": "instance",
+    "runs": [
+      2.577,
+      2.561,
+      2.603,
+      2.609,
+      2.581
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "phone-core estimate (PC calibrated to Pro EQ = 4.335%); x64, Node 22",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; PC × 4.335 / Pro EQ PC; measured with maximum decay/size/motion"
+  }
+}
