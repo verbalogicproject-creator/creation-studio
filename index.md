@@ -17,6 +17,7 @@ All paths are relative to the repository root unless they start with `~`.
   - Lyria takes become audio blocks. Lyria → MIDI can drive the local synths.
 - **Modular like VST:** every instrument, effect, sequencer and modulator is a self-contained module. You can add or remove it and patch it to others (audio, modulation, note/event). Macros live on a node canvas: one knob, or even one note press, can drive many parameters.
 - **One arranger:** an FL-style playlist of reusable audio and MIDI pattern blocks. It has a mixer (inserts, sends/returns, groups, sidechain) and export to WAV/MP3 with quality settings, MIDI, and a project `.json`/`.zip`.
+- **Where the idea comes from (the user, 2026-10-12):** the user learned software architecture, data flow and components through one connection: microservices (Netflix), React and Node behave like a modular synthesizer's CV and MIDI patching (self-contained modules, signals between them, patched freely). That is what got them into programming with AI. This DAW closes the circle: knowledge of synths taught modular software, and now modular software builds the synth. The project's rule "the song is the bus; the connections table is the patch bay" is that idea made literal. (The patch-bay review of 2026-09-30 rightly calls the analogy explanatory rather than structural for the code; as the project's origin it is central.)
 - **The three first results, in order:**
   1. Psy kick + rolling bass. This slice goes through everything hard: engine, scheduler, mixer, playlist, export.
   2. Lyria + synth.
