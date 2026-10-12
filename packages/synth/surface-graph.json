@@ -19912,6 +19912,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 82,
+        "title": "WT3: a native route's display must read the voice, not its parameter target (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::82",
+      "lines": [
+        1099,
+        1106
+      ],
+      "name": "LABS §82: WT3: a native route's display must read the voice, not its parameter target (2026-10-12, worker branch)",
+      "qualname": "82",
+      "source_hash": "sha256:0a06a4079c00c5800968e9d684be350995e13d55b5d9b90d55328f1d03234ff7",
+      "summary": "WT3: a native route's display must read the voice, not its parameter target (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 9,
         "title": "Cross-modal embeddings connect pictures and music"
       },

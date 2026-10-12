@@ -275,6 +275,8 @@ export class EngineCore {
       if (set !== undefined) return set;
       return param === "gainDb" ? strip.unit.gainDb ?? 0 : param === "pan" ? strip.unit.pan ?? 0 : param === "mute" ? (strip.unit.mute ? 1 : 0) : undefined;
     }
+    const native = this.synths.get(key)?.synth;
+    if (native instanceof WavetableSynth) return native.appliedParam(param);
     return this.readParam(key, param);
   }
 

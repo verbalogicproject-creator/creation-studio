@@ -266,6 +266,16 @@ export class WavetableSynth {
   get activeVoices(): number { return this.voices.filter((v) => v.active).length; }
   param(name: string): number | undefined { return this.targets[ix[name]]; }
   currentParam(name: string): number | undefined { return this.base[ix[name]]; }
+  /** Face read-back for voice 0, including native matrix modulation. Saved targets remain on param(). */
+  appliedParam(name: string): number | undefined {
+    const i = ix[name];
+    if (i === undefined) return undefined;
+    const voice = this.voices[0];
+    if (!voice?.active) return this.base[i];
+    if (name === "osc1_pos") return voice.osc[0].position;
+    if (name === "osc2_pos") return voice.osc[1].position;
+    return voice.values[i];
+  }
   /** Read-only diagnostics for the face/contract tests; audio state remains engine owned. */
   get voiceState(): readonly { note: number; pitch: number; amp: number; position: number; frequency: number }[] {
     return this.voices.filter((v) => v.active && !v.stealing).map((v) => ({ note: v.note, pitch: v.semi, amp: v.amp.value, position: v.osc[0].position, frequency: v.osc[0].frequency }));

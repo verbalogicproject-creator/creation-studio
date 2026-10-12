@@ -19,7 +19,7 @@ import { useParam } from "./kit/state.ts";
 
 /** The host's undo history, for the preset strip's Undo and Redo (the bridge has no undo of its own). */
 export type FaceHistory = { onUndo(): void; onRedo(): void; canUndo: boolean; canRedo: boolean };
-export type FaceProps = { bridge: ParamBridge; /** `vst` hides the port anchors. */ host?: "vst"; history?: FaceHistory };
+export type FaceProps = { bridge: ParamBridge; /** `vst` hides the port anchors. */ host?: "vst"; history?: FaceHistory; /** Open the host's table tool; omitted in standalone hosts. */ onOpenTool?: (tool: "wavetables") => void };
 export type FaceComponent = ComponentType<FaceProps>;
 
 // ---------- the registry ----------

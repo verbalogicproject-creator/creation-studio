@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
 import { ProEqFace } from "../src/proeq/index.ts";
 import { ProFilterFace } from "../src/profilter/index.ts";
+import { WavetableFace } from "../src/instruments/wavetable/index.ts";
 import { AcidFace } from "../src/instruments/acid/index.ts";
 import { FmFace } from "../src/instruments/fm/index.ts";
 import { DrumKitFace } from "../src/instruments/drumkit/index.ts";
@@ -41,11 +42,11 @@ describe("the face registry", () => {
     off();
     expect(faceFor(specOf("proeq"))).toBe(AutoFace);
   });
-  it("splits the modules into auto and the five custom ones", () => {
+  it("splits the modules into auto and custom faces", () => {
     expect([...autos, ...customs].sort()).toEqual(modules);
-    expect(autos).toContain("wavetable");
+    expect(customs).toContain("wavetable");
     expect(autos).toContain("psyfx");
-    expect(customs).toEqual(["acid", "drumkit", "fm", "proeq", "profilter"]);
+    expect(customs).toEqual(["acid", "drumkit", "fm", "proeq", "profilter", "wavetable"]);
   });
 });
 
@@ -134,7 +135,7 @@ describe("gate 4 again: the state-matrix list after K3", () => {
 
 // DK5: every hand-made face passes the same state matrix as AutoFace (rest legends, no select, no middle dots, no all-caps).
 const CUSTOM: Record<string, React.ComponentType<{ bridge: ReturnType<typeof mockBridge>["bridge"] }>> = {
-  proeq: ProEqFace, profilter: ProFilterFace, acid: AcidFace, fm: FmFace, drumkit: DrumKitFace, psybass: PsyBassFace, kick: KickFace, litesynth: LiteSynthFace,
+  proeq: ProEqFace, profilter: ProFilterFace, acid: AcidFace, fm: FmFace, drumkit: DrumKitFace, psybass: PsyBassFace, kick: KickFace, litesynth: LiteSynthFace, wavetable: WavetableFace,
 };
 describe("the custom faces' state matrix", () => {
   for (const [id, Face] of Object.entries(CUSTOM)) {

@@ -22,6 +22,9 @@ import { resolve, specOf } from "@creation-studio/synth";
 import { synthStore, type SynthStore } from "./store.ts";
 import { automationCommands, rideCommands, automationActive, automationOn, parameterTarget, type Take } from "./automation.ts";
 import { parseTableRef, setTableCommand } from "./wavetable.ts";
+import { tableReference, tableModulation } from "@creation-studio/plugin-ui";
+import { wavetableData } from "@creation-studio/synth";
+import { pluginTables } from "./pluginTables.ts";
 import { isMarked, toggleMark } from "./wire.ts";
 
 /** What the bridge needs from the engine; the default is the page's audio session. */
@@ -178,8 +181,15 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const known = (p: string) => { const s = specs.get(p); if (!s) throw new Error(`${spec.name} has no parameter ${p}.`); return s; };
   const writable = (p: string) => { const s = specs.get(p); return s !== undefined && s.caps.editable && !s.caps.readOnly && !s.caps.hostOwned && !s.caps.noteDriven; };
   const node = () => nodeAt(store.getState().song, address);
+  const tableView = spec.id === "wavetable" ? pluginTables((osc) => {
+    const state = node()?.state;
+    if (!state) return undefined;
+    const data = wavetableData(state);
+    return osc === 1 ? data.osc1Table : data.osc2Table;
+  }, deps.fetch) : undefined;
   const baseOf = (p: string) => node()?.state.params[p] ?? known(p).default;
-  const emit = (changed: readonly string[]) => { if (changed.length) for (const f of [...listeners]) f(changed); };
+  const nativeCablesOn = (p: string) => tableModulation(spec, p, (n) => gesture.get(n) ?? baseOf(n))?.cables ?? 0;
+  const emit = (changed: readonly string[]) => { const names = spec.id === "wavetable" && changed.some((p) => /^mod[1-8]_/.test(p)) ? spec.params.map((p) => p.name) : changed; if (names.length) for (const f of [...listeners]) f(names); };
   const live = (p: string, v: number) => { const t = engineTargetOf(store.getState().song, address, p); if (t) engine.live(t.target, v); };
   const values = () => Object.fromEntries(spec.params.filter((p) => writable(p.name)).map((p) => [p.name, baseOf(p.name)]));
 
@@ -275,11 +285,11 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     return cmd !== undefined && store.getState().edit(`${spec.name} ${name}`, [cmd]);
   };
 
-  /** `table` { osc: 1 | 2, ref: { kind, id } }: choose the table an oscillator plays, one undo step. */
+  /** `table` { osc: 1 | 2, ref: "factory:<id>" | "asset:<id>" | { kind, id } }: choose the table an oscillator plays, one undo step. */
   const tableAction = (payload: unknown): boolean => {
     const a = obj(payload);
     if (a === undefined || channelId === undefined || spec.id !== "wavetable") return false;
-    const ref = parseTableRef(a.ref);
+    const ref = parseTableRef(typeof a.ref === "string" ? tableReference(a.ref) : a.ref);
     if ((a.osc !== 1 && a.osc !== 2) || ref === undefined) return false;
     const cmd = setTableCommand(store.getState().song, channelId, a.osc, ref);
     return cmd !== undefined && store.getState().edit(`${spec.name} oscillator ${a.osc} table`, [cmd]);
@@ -289,9 +299,10 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   let last = node()?.state.params;
   const offSong = store.subscribe((s, prev) => {
     if (s.song === prev.song) return;
+    if (nodeAt(s.song, address)?.state.data !== nodeAt(prev.song, address)?.state.data) tableView?.changed();
     const now = nodeAt(s.song, address)?.state.params;
     if (now === last && s.song.connections === prev.song.connections) return;
-    for (const p of spec.params) if (cablesOn(s.song, address, p.name) === 0) applied.delete(p.name);
+    for (const p of spec.params) if (cablesOn(s.song, address, p.name) === 0 && nativeCablesOn(p.name) === 0) applied.delete(p.name);
     const before = last ?? {};
     last = now;
     emit(spec.params.map((p) => p.name).filter((p) => s.song.connections !== prev.song.connections || (now?.[p] ?? undefined) !== (before[p] ?? undefined)));
@@ -310,7 +321,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       if (active !== (playback.get(p.name) ?? false)) { playback.set(p.name, active); changed.push(p.name); }
     }
     if (engine.ready()) {
-      await Promise.all(spec.params.filter((p) => cablesOn(song, address, p.name) > 0).map(async (p) => {
+      await Promise.all(spec.params.filter((p) => cablesOn(song, address, p.name) > 0 || nativeCablesOn(p.name) > 0).map(async (p) => {
         const t = engineTargetOf(song, address, p.name);
         const v = t ? await engine.applied(t.key, p.name) : undefined;
         const had = applied.get(p.name);
@@ -370,7 +381,10 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       const rows = song.connections.filter((c) => c.on && target && sameTarget(c.target, target));
       const converter = rows[0] && specOf(known(p));
       const sweep = (high: boolean) => resolve(converter!, baseOf(p), rows.map((c) => ({ c: conv(c), source: Number(high !== ((c.max < c.min) !== c.invert)) })));
-      const range: [number, number] | undefined = converter ? [sweep(false), sweep(true)] : undefined;
+      const externalRange: [number, number] | undefined = converter ? [sweep(false), sweep(true)] : undefined;
+      const internal = tableModulation(spec, p, (n) => gesture.get(n) ?? baseOf(n), externalRange);
+      const range: [number, number] | undefined = internal?.range ?? externalRange;
+      const total = cables + (internal?.cables ?? 0);
       const preview = gesture.get(p) ?? useMidiLearn.getState().previews[mappingKey(address, p)];
       const midi = useMidiLearn.getState().mappings.find((m) => mappingKey(m.address, m.param) === mappingKey(address, p));
       return {
@@ -381,7 +395,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         ...(a === undefined ? {} : { applied: a }),
         available: node() !== undefined,
         voicePolicy: address.patch === "instrument" ? "voice0" : "unit",
-        ...(cables > 0 ? { modulation: { cables, ...(range ? { range } : {}) } } : {}),
+        ...(total > 0 ? { modulation: { cables: total, ...(range ? { range } : {}) } } : {}),
       };
     },
     begin(params, source = deps.source ?? "ui") {
@@ -459,7 +473,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           if (!ok) for (const p of Object.keys(moved)) live(p, baseOf(p));
           reportSet();
           director.stage(journey, "commit", ok, ok ? `revision ${store.getState().song.revision}${commands.length ? "" : ", unchanged"}` : store.getState().error ?? "Automation destination unavailable");
-          const cabled = params.filter((p) => cablesOn(store.getState().song, address, p) > 0);
+          const cabled = params.filter((p) => cablesOn(store.getState().song, address, p) > 0 || nativeCablesOn(p) > 0);
           if (ok && cabled.length && engine.ready()) {
             void Promise.all(cabled.map(async (p) => {
               const target = engineTargetOf(store.getState().song, address, p);
@@ -559,6 +573,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     ...(engine.spectrum ? { analysis: { watch: () => { const t = engineTargetOf(store.getState().song, address, ""); return t ? engine.spectrum!(t.key) : undefined; } } } : {}),
     ...(audition ? { audition } : {}),
     ...(context ? { context } : {}),
+    ...(tableView ? { table: tableView.table } : {}),
     scale: deps.scale ?? 1,
   };
 
@@ -574,7 +589,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     } satisfies ParamBridge,
     /** Stop listening to the song and the engine (the face's window closed). */
     // A face closed mid-drag: its open gestures are cancelled, so the engine returns to the song and render-ahead to normal (DK4 review 2).
-    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); offTransport(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
+    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); tableView?.dispose(); offTransport(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
     /** For tests and the contract: stand in for a cable's applied value. */
     moveApplied(p: string, v: number | undefined) { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); },
   };

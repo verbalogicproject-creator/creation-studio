@@ -2,7 +2,7 @@
 // touches its module. In the studio an adapter (apps/web/src/pages/Synth/pluginbridge.ts, DK3) turns it into command
 // envelopes and engine reads; in a CLAP/VST3 webview a host adapter turns it into host parameters and automation
 // gestures. A face never imports the web app or a store (the boundary test enforces it).
-import { PresetTag, type ModuleSpec } from "@creation-studio/synth";
+import { PresetTag, factoryFrames, WT_TABLE_INFO, WT_MOD_TARGETS, type ModuleSpec } from "@creation-studio/synth";
 
 /** What a face knows about one parameter at this moment. Amber shows `base`/`gesture`; patina shows `applied`. */
 export type ParamValue = {
@@ -81,7 +81,42 @@ export interface PatternContext {
 /** Flat menu entries, grouped by action. Host adapters may omit the menu entirely. */
 export type MenuItem = { id: string; label: string; group?: string; disabled?: boolean; hint?: string };
 
+/** Read-only table data. Refs use `factory:<id>` or `asset:<id>` and are passed unchanged to the table action. */
+export interface TableView {
+  frames(osc: 1 | 2): Float32Array[] | undefined;
+  name(osc: 1 | 2): string | undefined;
+  list(): { ref: string; name: string; frames: number }[];
+  subscribe(fn: () => void): () => void;
+}
+
+export function tableReference(ref: string): { kind: "factory" | "asset"; id: string } | undefined {
+  const at = ref.indexOf(":");
+  const kind = ref.slice(0, at), id = ref.slice(at + 1);
+  return at > 0 && id && (kind === "factory" || kind === "asset") ? { kind, id } : undefined;
+}
+
+/** WT's native slots have static ranges; live per-voice values remain engine read-back, never a UI oscillator. */
+export function tableModulation(spec: ModuleSpec, param: string, read: (p: string) => number, baseRange?: [number, number]): ParamValue["modulation"] {
+  if (spec.id !== "wavetable") return undefined;
+  const p = spec.params.find((p) => p.name === param);
+  if (!p) return undefined;
+  let cables = 0, low = 0, high = 0;
+  for (let i = 1; i <= 8; i++) {
+    const source = Math.round(read(`mod${i}_source`)), target = Math.round(read(`mod${i}_target`)), depth = read(`mod${i}_depth`);
+    if (source <= 0 || WT_MOD_TARGETS[target] !== param || depth === 0) continue;
+    cables++;
+    if (source === 2 || source === 3) { low -= Math.abs(depth); high += Math.abs(depth); }
+    else { low += Math.min(0, depth); high += Math.max(0, depth); }
+  }
+  if (!cables) return undefined;
+  const base = read(param);
+  const scale = (value: number, offset: number) => Math.min(p.max, Math.max(p.min, p.curve === "log" && p.min > 0 ? value * (p.max / p.min) ** offset : value + offset * (p.max - p.min)));
+  return { cables, range: [scale(baseRange ? Math.min(...baseRange) : base, low), scale(baseRange ? Math.max(...baseRange) : base, high)] };
+}
+
 export interface ParamBridge {
+  /** Optional: table selection belongs to node data, never to numeric ports. */
+  table?: TableView;
   menu?: { items(param: string): MenuItem[]; run(param: string, id: string): Promise<true | false | { problem: string }> };
   /** The bound node: `addressKey` in the studio, a host id in a plugin. */
   readonly address: string;
@@ -131,18 +166,24 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
   const checkedName = (name: string) => { const n = name.trim(); if (!n || n.length > 60) throw new Error("Give the preset a name of 1 to 60 characters."); return n; };
   const base = new Map(spec.params.map((p) => [p.name, p.default]));
   const applied = new Map<string, number>();
+  const modulation = new Map<string, NonNullable<ParamValue["modulation"]>>();
   const gesture = new Map<string, number>();
   const listeners = new Set<(c: readonly string[]) => void>();
   const undo: Record<string, number>[] = [];
   const slots: { a?: Map<string, number>; b?: Map<string, number> } = {};
   const auditions: { kind: "on" | "off"; note: number; velocity?: number; accent?: boolean }[] = [];
-  const emit = (c: readonly string[]) => { for (const f of listeners) f(c); };
+  const emit = (c: readonly string[]) => { const changed = spec.id === "wavetable" && c.some((n) => /^mod[1-8]_/.test(n)) ? spec.params.map((p) => p.name) : c; for (const f of listeners) f(changed); };
   const known = (p: string) => { if (!base.has(p)) throw new Error(`${spec.id} has no parameter ${p}.`); };
   const writable = (p: string) => { known(p); const s = spec.params.find((x) => x.name === p)!; return s.caps.editable; };
+  const tableListeners = new Set<() => void>();
+  const tableCache = new Map<string, Float32Array[]>();
+  const tables = { 1: "analog", 2: "analog" };
+  const tableActions: { name: string; payload: unknown }[] = [];
+  const generated = (id: string) => { let f = tableCache.get(id); if (!f) { f = factoryFrames(id); tableCache.set(id, f); } return f; };
   const bridge: ParamBridge = {
     address: opts.address ?? `mock/${spec.id}`,
     spec,
-    get: (p) => { known(p); const a = applied.get(p); return { base: base.get(p)!, ...(gesture.has(p) ? { gesture: gesture.get(p)! } : {}), ...(a === undefined ? {} : { applied: a }), available: true, voicePolicy: "unit" }; },
+    get: (p) => { known(p); const a = applied.get(p); const external = modulation.get(p), internal = tableModulation(spec, p, (n) => gesture.get(n) ?? base.get(n)!, external?.range); const m = internal ? { cables: internal.cables + (external?.cables ?? 0), range: internal.range } : external; return { base: base.get(p)!, ...(gesture.has(p) ? { gesture: gesture.get(p)! } : {}), ...(a === undefined ? {} : { applied: a }), available: true, voicePolicy: "unit", ...(m ? { modulation: m } : {}) }; },
     begin(params) {
       for (const p of params) known(p);
       let open = true;
@@ -161,7 +202,21 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
       };
     },
     set(p, v) { const g = bridge.begin([p]); g.set(p, v); return g.commit(); },
-    action: () => false,
+    action(name, payload) {
+      if (name !== "table" || spec.id !== "wavetable" || !payload || typeof payload !== "object") return false;
+      const a = payload as { osc?: unknown; ref?: unknown };
+      const ref = typeof a.ref === "string" ? tableReference(a.ref) : a.ref as { kind?: string; id?: string } | undefined;
+      if ((a.osc !== 1 && a.osc !== 2) || ref?.kind !== "factory" || !WT_TABLE_INFO.some((t) => t.id === ref.id)) return false;
+      tables[a.osc] = ref.id!; undo.push({}); tableActions.push({ name, payload });
+      for (const fn of tableListeners) fn();
+      return true;
+    },
+    ...(spec.id === "wavetable" ? { table: {
+      frames: (osc: 1 | 2) => generated(tables[osc]),
+      name: (osc: 1 | 2) => WT_TABLE_INFO.find((t) => t.id === tables[osc])?.name,
+      list: () => WT_TABLE_INFO.map((t) => ({ ref: `factory:${t.id}`, name: t.name, frames: t.id === "sine" ? 1 : 32 })),
+      subscribe: (fn: () => void) => { tableListeners.add(fn); return () => { tableListeners.delete(fn); }; },
+    } } : {}),
     menu: {
       items: () => [{ id: "lfo", label: "New LFO", group: "Modulate with…" }, { id: "macro1", label: "Macro 1", group: "Connect to macro" }, { id: "automate", label: "Automate" }],
       async run(p, id) { known(p); if (!["lfo", "macro1", "automate"].includes(id)) return false; if (!writable(p)) return { problem: "This parameter cannot be edited." }; undo.push({}); emit([p]); return true; },
@@ -202,7 +257,7 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
     },
     scale: 1,
   };
-  return { bridge, auditions, undoSteps: () => undo.length, moveApplied: (p: string, v: number | undefined) => { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); } };
+  return { bridge, auditions, tableActions, moveModulation: (p: string, value: ParamValue["modulation"]) => { known(p); if (value) modulation.set(p, value); else modulation.delete(p); emit([p]); }, undoSteps: () => undo.length, moveApplied: (p: string, v: number | undefined) => { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); } };
 }
 
 /**

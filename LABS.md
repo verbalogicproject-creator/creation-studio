@@ -1095,3 +1095,11 @@ parameter contracts currently have no graph nodes; those edits fail closed.
 Saved presets also fail closed when their identities are not packed. This lane
 cannot change the packer. These are coverage limits, not verified model-quality
 claims. Validation uses injected chat only; no live model, browser or audio run.
+
+## 86. WT3: a native route's display must read the voice, not its parameter target (2026-10-12, worker branch)
+
+The Wavetable face uses the generated or decoded raw frames through an optional read-only table bridge, cached per reference. The table action accepts a stable string (`factory:<id>` / `asset:<id>`) as well as the existing `{ kind, id }` reference and remains one command envelope. Tabs declare their panel ports and read the bridge's modulation state, including native slots; their cable marks do not inspect the DOM. Each panel is a fixed 236 px well, with hidden controls mounted for port discovery and parameter reveal.
+
+Native Wavetable `param()` returns the saved target, which cannot show its internal matrix. A separate `appliedParam()` reads voice 0 (oscillator Position includes its smoothing), and EngineCore's `appliedValue()` uses it. Base reads for the patch bay keep their existing contract. The adapter polls native matrix destinations as well as song cables. Regression checks compare observed/unobserved audio buffers exactly and verify the saved target stays fixed while the applied frame moves. Runtime bundles were regenerated. No descriptor CPU value or audio algorithm changed.
+
+Static wave previews follow the engine's bend, sync, PWM and mirror phases; Quantise steps the table position rather than the waveform amplitude. FM is frequency modulation driven by the other oscillator and a played note, including a delayed reverse path. The raw-frame contract cannot supply its actual post-FM cycle, so the face shows the dashed raw frame and a plain hint rather than inventing a phase-warp curve. Browser/live read-back timing, sharpness and audition sound remain for the coordinator at 100 % and 200 %. Details and gate results: `docs/reviews/wt3-face-report.md`.

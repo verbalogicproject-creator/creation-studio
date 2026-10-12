@@ -212,3 +212,27 @@
 
 .pf-midi-badge { font-size: 10px; color: var(--pf-trace); border: 1px solid var(--pf-tint); border-radius: 3px; padding: 1px 3px; }
 .pf .pf-record-arc { fill: none; stroke: var(--pf-fault); stroke-width: 3; stroke-linecap: round; }
+
+/* Compact decks: tab lip, a fixed panel well, and the performance rail. */
+.pf .pf-tabbed { border-radius: var(--pf-r-plate); background: var(--pf-plate); }
+.pf .pf-tabbar { display: flex; gap: 2px; padding: 4px 4px 0; background: var(--pf-chassis); }
+.pf .pf-tab { height: 28px; padding: 0 14px; border-radius: 3px 3px 0 0; color: var(--pf-legend-dim); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+.pf .pf-tab:hover, .pf .pf-tabbed.is-hover .pf-tab { color: var(--pf-legend); }
+.pf .pf-tab[aria-selected="true"] { background: var(--pf-plate); color: var(--pf-engrave); box-shadow: inset 0 2px 0 var(--pf-trace); }
+.pf .pf-tab:active, .pf .pf-tabbed.is-active .pf-tab[aria-selected="true"] { color: var(--pf-trace); }
+.pf .pf-tabbed.is-focus .pf-tab[aria-selected="true"] { outline: 2px solid var(--pf-trace); outline-offset: 2px; }
+.pf .pf-tabbed.is-disabled .pf-tab { opacity: .48; }
+.pf .pf-tab-live { width: 6px; height: 6px; border-radius: 50%; background: var(--pf-patina); }
+.pf .pf-tab-count { min-width: 16px; padding: 1px 4px; border-radius: 8px; background: var(--pf-chassis); color: var(--pf-legend); font-size: 11px; }
+.pf .pf-tabbody { display: flex; min-height: 0; }
+.pf .pf-tabpanels { flex: 1 1 auto; min-width: 0; }
+.pf .pf-tabpanels > [role="tabpanel"] { overflow: auto; }
+.pf .pf-tabpanels > [hidden] { display: none; }
+.pf .pf-tabpanels .pf-deck { margin: 0; border-radius: 0; min-height: 100%; }
+.pf .pf-rail { flex: none; width: 176px; border-left: 1px solid var(--pf-chassis); display: flex; overflow: auto; }
+.pf .pf-rail > .pf-plate { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 8px 6px; padding: 10px 12px; }
+.pf .pf-rail.is-hover { box-shadow: inset 0 1px var(--pf-legend-dim); }
+.pf .pf-rail.is-focus { outline: 2px solid var(--pf-trace); outline-offset: 2px; }
+.pf .pf-rail.is-active { box-shadow: inset 0 2px var(--pf-trace); }
+.pf .pf-rail.is-modulated { border-left-color: var(--pf-patina); }
+.pf .pf-rail.is-disabled :is(button, input, .pf-dial) { opacity: .48; }
