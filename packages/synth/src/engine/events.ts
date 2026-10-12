@@ -95,6 +95,23 @@ export function shiftEvent(e: EngineEvent, by: number): EngineEvent {
   return { ...e, frame: e.frame + by, ...(e.audio ? { audio: { ...e.audio, startFrame: e.audio.startFrame + by, endFrame: e.audio.endFrame + by } } : {}) };
 }
 
+/** How an audio pattern plays against the tempo: "tape" (speed and pitch together) or "stretch" (follows the tempo, keeps the pitch). */
+export type StretchMode = "tape" | "stretch";
+
+/**
+ * The mode of an audio pattern: `stretch.mode`. The song format has no such field yet (a coordinator request, INV-008): until it
+ * does, the schema drops it on parse and every pattern is tape; an object built by hand (a test, a later schema) can carry it.
+ * "stretch" needs the `stretch` object (the tempo the take was made at); a pattern without one is always tape.
+ */
+export function stretchModeOf(pat: { stretch?: object }): StretchMode {
+  return pat.stretch && (pat.stretch as { mode?: unknown }).mode === "stretch" ? "stretch" : "tape";
+}
+
+/** How many audio patterns of the song play in stretch mode (a live engine warms that many stretchers ahead). */
+export function stretchedPatterns(song: Song): number {
+  return song.patterns.filter((p) => p.kind === "audio" && stretchModeOf(p) === "stretch").length;
+}
+
 /**
  * `audio` events for the regions of the song's audio channels that cover playback beats [from, to): one per placement
  * (a region, and each loop cycle it is played in), at the later of its start and the window's start, so a region that is
@@ -118,8 +135,10 @@ export function audioEvents(song: Song, compiled: Compiled, from: number, to: nu
       if (!pat) continue;
       const pStart = seg.play + (rs - seg.from), pEnd = pStart + (re - rs);
       const bpm = bpmAt(song.tempo, pStart);
-      // "rate" stretch (the tape mode): the asset's own tempo against the song's, and the semitones as a further rate.
-      const rate = pat.stretch ? (bpm / pat.stretch.sourceBpm) * 2 ** (pat.stretch.semitones / 12) : 1;
+      // "rate" stretch (the tape mode): the asset's own tempo against the song's, and the semitones as a further rate. In "stretch"
+      // mode (INV-008) the rate is the tempo ratio alone and the semitones go to the pitch shifter of the pitch-keeping stretch.
+      const mode = stretchModeOf(pat);
+      const rate = pat.stretch ? (bpm / pat.stretch.sourceBpm) * (mode === "stretch" ? 1 : 2 ** (pat.stretch.semitones / 12)) : 1;
       const at = Math.max(frame(pStart), frame(seg.play)), endFrame = frame(pEnd);
       if (endFrame <= at) continue;
       const k = regionKey(r);
@@ -127,8 +146,9 @@ export function audioEvents(song: Song, compiled: Compiled, from: number, to: nu
         frame: at, key: compiled.channels[r.channel]!.audio!,
         audio: {
           id: `${k}:${frame(pStart)}`, asset: r.asset.id, startFrame: frame(pStart), endFrame, src0: r.srcIn + (r.patternOffset * 60 * rate) / bpm,
-          rate, srcIn: r.srcIn, ...(r.srcOut === undefined ? {} : { srcOut: r.srcOut }), loop: pat.loop,
-          fadeIn: !seams.prev.has(k) || (looping && rs <= loop.start), fadeOut: !seams.next.has(k) || re < re0 || (looping && re0 >= loop.end),
+          rate, ...(mode === "stretch" ? { stretch: { semitones: pat.stretch!.semitones } } : {}), srcIn: r.srcIn, ...(r.srcOut === undefined ? {} : { srcOut: r.srcOut }), loop: pat.loop,
+          // A stretched voice restarts its stretcher at every region, whose phase need not continue the last one's: it keeps the fades at seams.
+          fadeIn: mode === "stretch" || !seams.prev.has(k) || (looping && rs <= loop.start), fadeOut: mode === "stretch" || !seams.next.has(k) || re < re0 || (looping && re0 >= loop.end),
         },
       });
     }

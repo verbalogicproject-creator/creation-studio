@@ -8,8 +8,12 @@
 // region that is entered in the middle (a seek, a loop wrap, a sample that arrived late) starts at the right place, and
 // nothing drifts. The playback rate is constant within a region (the tempo at its start).
 //
-// Stretch, first version ("rate", the tape mode): a pattern with `stretch.sourceBpm` plays at songBpm / sourceBpm times
-// the speed, times 2^(semitones/12); the pitch moves with it. Time-stretch that keeps the pitch is a later task.
+// Stretch has two modes. "Rate", the tape mode: a pattern with `stretch.sourceBpm` plays at songBpm / sourceBpm times the
+// speed, times 2^(semitones/12); the pitch moves with it. "Stretch" (INV-008): the event carries `stretch: { semitones }` and
+// `rate` is the tempo ratio alone; the voice then reads its source through the Signalsmith Stretch library (stretch.ts), which
+// follows the tempo and keeps the pitch (shifted by `semitones`). The library works in 128-frame blocks on its own clock (the
+// absolute engine frame); the voice starts it one latency early, so the audio lands on the frame the tape voice would have
+// had it, and the work happens where the engine renders, in the render-ahead Worker, never on the audio thread.
 //
 // Reading. 4-point Hermite on the decoded samples (mono is played on both sides), resampled to the engine rate. With
 // `loop` the source wraps inside srcIn..srcOut, the neighbours too, so a periodic source has no step at the seam.
@@ -17,6 +21,7 @@
 // is left alone). A region entered in the middle fades in once. Regions that overlap on a channel sum. Each asset is decoded
 // once and shared (`Program.samples`), however many regions and channels play it.
 import { hermite, type SampleData } from "./sampler.ts";
+import { channelsAt, giveStretcher, STRETCH_BLOCK, takeStretcher, type Stretcher } from "./stretch.ts";
 
 const FADE_MS = 5;
 
@@ -38,14 +43,27 @@ export type AudioPlay = {
   loop: boolean;
   fadeIn: boolean;
   fadeOut: boolean;
+  /** Pitch-keeping stretch (INV-008): `rate` is then the tempo ratio only, and the pitch moves by `semitones` alone. */
+  stretch?: { semitones: number };
 };
 
 /** `cut`: the engine frame from which the voice fades out over FADE_MS (its placement was moved, resized, muted or deleted). */
-type Voice = { p: AudioPlay; data: SampleData; from: number; fadeIn: boolean; lo: number; hi: number; ratio: number; done: boolean; cut?: number };
+type Voice = { p: AudioPlay; data: SampleData; from: number; fadeIn: boolean; lo: number; hi: number; ratio: number; done: boolean; cut?: number; st?: StretchVoice };
+
+/** The state of a voice read through the stretcher: its frames are in blocks of STRETCH_BLOCK from `base`; `block` is the one in `l`, `r`. */
+type StretchVoice = { s: Stretcher; base: number; block: number; l: Float32Array; r: Float32Array; lo: number; hi: number };
 
 const samePlay = (a: AudioPlay, b: AudioPlay) =>
   a.id === b.id && a.asset === b.asset && a.startFrame === b.startFrame && a.endFrame === b.endFrame && a.src0 === b.src0 && a.rate === b.rate &&
-  a.srcIn === b.srcIn && a.srcOut === b.srcOut && a.loop === b.loop && a.fadeIn === b.fadeIn && a.fadeOut === b.fadeOut;
+  a.srcIn === b.srcIn && a.srcOut === b.srcOut && a.loop === b.loop && a.fadeIn === b.fadeIn && a.fadeOut === b.fadeOut && a.stretch?.semitones === b.stretch?.semitones;
+
+const mod = (x: number, m: number) => ((x % m) + m) % m;
+/** Loop source for the stretcher: the slice with `pad` frames of its own tail before it and of its own head after it, so the library's window never sees the seam. */
+function loopBuffer(ch: Float32Array, lo: number, hi: number, pad: number): Float32Array {
+  const span = hi - lo, out = new Float32Array(span + 2 * pad);
+  for (let j = 0; j < out.length; j++) out[j] = ch[lo + mod(j - pad, span)]!;
+  return out;
+}
 
 export class AudioPlayer {
   private voices: Voice[] = [];
@@ -65,10 +83,42 @@ export class AudioPlayer {
     const len = data.channels[0]!.length, dr = data.rate;
     const lo = Math.min(len, p.srcIn * dr), hi = Math.min(len, p.srcOut === undefined ? len : p.srcOut * dr);
     if (hi - lo < 1) return;
-    this.voices.push({ p, data, from: Math.max(frame, p.startFrame), fadeIn: p.fadeIn || frame > p.startFrame, lo, hi, ratio: (p.rate * dr) / this.sampleRate, done: false });
+    const from = Math.max(frame, p.startFrame), fadeIn = p.fadeIn || frame > p.startFrame;
+    if (p.stretch) {
+      const st = this.startStretch(p, data, from);
+      if (st) { this.voices.push({ p, data, from, fadeIn, lo, hi, ratio: (p.rate * dr) / this.sampleRate, done: false, st }); return; }
+      // No stretcher (the library cannot run here, or too many voices stretch): play as tape, the pitch following the speed.
+      p = { ...p, rate: p.rate * 2 ** (p.stretch.semitones / 12) };
+      delete p.stretch;
+    }
+    this.voices.push({ p, data, from, fadeIn, lo, hi, ratio: (p.rate * dr) / this.sampleRate, done: false });
   }
 
-  panic(): void { this.voices.length = 0; }
+  /** Hand a stretched voice its stretcher, started one library latency before `from` so its output is settled when the voice is heard. */
+  private startStretch(p: AudioPlay, data: SampleData, from: number): StretchVoice | undefined {
+    const sr = this.sampleRate, s = takeStretcher(sr);
+    if (!s) return undefined;
+    const ch = channelsAt(data, sr), len = ch[0]!.length;
+    const lo = Math.min(len, Math.round(p.srcIn * sr)), hi = Math.min(len, p.srcOut === undefined ? len : Math.round(p.srcOut * sr));
+    if (hi - lo < 1) { giveStretcher(s); return undefined; }
+    const base = from - Math.ceil(s.latencyFrames / STRETCH_BLOCK) * STRETCH_BLOCK;
+    const pos = p.src0 * sr + (base - p.startFrame) * p.rate - lo; // input frames into the slice at `base`
+    const c0 = ch[0]!, c1 = ch[1] ?? c0;
+    if (p.loop) {
+      const span = hi - lo, pad = s.latencyFrames * 2 + 1024;
+      const l = loopBuffer(c0, lo, hi, pad), r = c1 === c0 ? l : loopBuffer(c1, lo, hi, pad);
+      s.start(l, r, base / sr, (pad + mod(pos, span)) / sr, p.rate, p.stretch!.semitones, { start: pad / sr, end: (pad + span) / sr });
+    } else {
+      s.start(c0.subarray(lo, hi), c1.subarray(lo, hi), base / sr, pos / sr, p.rate, p.stretch!.semitones);
+    }
+    return { s, base, block: -1, l: new Float32Array(0), r: new Float32Array(0), lo, hi };
+  }
+
+  private release(v: Voice): void {
+    if (v.st) { giveStretcher(v.st.s); v.st = undefined; }
+  }
+
+  panic(): void { for (const v of this.voices) this.release(v); this.voices.length = 0; }
 
   /**
    * The song changed under the playing voices: `keep` is what the new song places over engine frame `frame` (every placement that
@@ -98,22 +148,34 @@ export class AudioPlayer {
         const fr = first + (k - pos);
         if (fr < v.from) continue;
         if (fr >= p.endFrame) { v.done = true; break; }
-        let idx = p.src0 * data.rate + (fr - p.startFrame) * ratio;
-        if (idx >= hi) {
-          if (!p.loop) { v.done = true; break; }
-          idx = lo + ((idx - lo) % span);
+        let yl: number, yr: number;
+        if (v.st) {
+          const st = v.st;
+          if (!p.loop && p.src0 * this.sampleRate + (fr - p.startFrame) * p.rate >= st.hi) { v.done = true; break; }
+          const j = Math.floor((fr - st.base) / STRETCH_BLOCK);
+          while (st.block < j) { st.block++; [st.l, st.r] = st.s.block((st.base + st.block * STRETCH_BLOCK) / this.sampleRate); }
+          const o = fr - st.base - j * STRETCH_BLOCK;
+          yl = st.l[o] ?? 0; yr = st.r[o] ?? 0;
+        } else {
+          let idx = p.src0 * data.rate + (fr - p.startFrame) * ratio;
+          if (idx >= hi) {
+            if (!p.loop) { v.done = true; break; }
+            idx = lo + ((idx - lo) % span);
+          }
+          const i = Math.floor(idx), f = idx - i, i0 = at(i - 1), i1 = at(i), i2 = at(i + 1), i3 = at(i + 2);
+          yl = hermite(ch0[i0]!, ch0[i1]!, ch0[i2]!, ch0[i3]!, f);
+          yr = stereo ? hermite(ch1[i0]!, ch1[i1]!, ch1[i2]!, ch1[i3]!, f) : yl;
         }
-        const i = Math.floor(idx), f = idx - i, i0 = at(i - 1), i1 = at(i), i2 = at(i + 1), i3 = at(i + 2);
         let g = 1;
         if (v.fadeIn) { const d = fr - v.from; if (d < F) g *= (d + 1) / (F + 1); }
         if (p.fadeOut) { const d = p.endFrame - 1 - fr; if (d < F) g *= (d + 1) / (F + 1); }
         if (v.cut !== undefined && fr >= v.cut) { const d = v.cut + F - fr; if (d <= 0) { v.done = true; break; } g *= d / (F + 1); }
-        const yl = hermite(ch0[i0]!, ch0[i1]!, ch0[i2]!, ch0[i3]!, f);
         f32[oL + k] += yl * g;
-        f32[oR + k] += (stereo ? hermite(ch1[i0]!, ch1[i1]!, ch1[i2]!, ch1[i3]!, f) : yl) * g;
+        f32[oR + k] += yr * g;
       }
       if (end >= p.endFrame || (v.cut !== undefined && end >= v.cut + F)) v.done = true;
     }
+    for (const v of this.voices) if (v.done) this.release(v);
     this.voices = this.voices.filter((v) => !v.done);
   }
 }

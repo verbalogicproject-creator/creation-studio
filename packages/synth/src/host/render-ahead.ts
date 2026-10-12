@@ -7,7 +7,8 @@ import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
 import { assetFrames } from "../engine/wavetable.ts";
-import { audioEvents, frozenEvents, songEvents } from "../engine/events.ts";
+import { audioEvents, frozenEvents, songEvents, stretchedPatterns } from "../engine/events.ts";
+import { warmStretchers } from "../engine/stretch.ts";
 import type { Song } from "../schema/song.ts";
 import { beatAt, secondsAt } from "../time.ts";
 import { unroll, type Unrolled } from "../unroll.ts";
@@ -354,6 +355,9 @@ export class RenderAhead {
 
   /** A fresh engine for a compiled song, with the hand-over of the control and macro cables as the page last set it. */
   private makeCore(compiled: Compiled): EngineCore {
+    // Pitch-keeping blocks (INV-008): their stretchers start up here, in the Worker, not at the first block's first sample.
+    const stretched = stretchedPatterns(this.song);
+    if (stretched > 0) warmStretchers(this.init.sampleRate, Math.min(4, stretched + 1));
     const core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
     core.setEngineControls(this.engineControls);
     return core;
