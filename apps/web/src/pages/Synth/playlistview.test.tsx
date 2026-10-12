@@ -37,9 +37,9 @@ beforeEach(() => {
 describe("the view", () => {
   const m = html(<PlaylistView onOpen={() => undefined} />);
   it("has the tool row, the snap, the zoom, the ruler with the loop handles, the lanes and the strip", () => {
-    for (const id of ["playlist", "playlist.tools", "playlist.tool.paint", "playlist.tool.select", "playlist.tool.erase", "playlist.snap.bar", "playlist.snap.beat", "playlist.snap.1/16", "playlist.zoom.in", "playlist.zoom.out", "playlist.loop", "playlist.ruler", "playlist.loop.start", "playlist.loop.end", "playlist.lanes", "playlist.lane.1", "playlist.lane.add", "playlist.strip", "playlist.strip.new", "playlist.strip.kind.all", "playlist.strip.kind.notes", "playlist.strip.kind.audio", "playlist.strip.kind.modulation"]) expect(m, id).toContain(`data-ctl="${id}"`);
+    for (const id of ["playlist", "playlist.tools", "playlist.tool.paint", "playlist.tool.select", "playlist.tool.erase", "playlist.snap.auto", "playlist.snap.bar", "playlist.snap.beat", "playlist.snap.1/16", "playlist.zoom.in", "playlist.zoom.out", "playlist.loop", "playlist.ruler", "playlist.loop.start", "playlist.loop.end", "playlist.lanes", "playlist.lane.1", "playlist.lane.add", "playlist.strip", "playlist.strip.new", "playlist.strip.kind.all", "playlist.strip.kind.notes", "playlist.strip.kind.audio", "playlist.strip.kind.modulation"]) expect(m, id).toContain(`data-ctl="${id}"`);
     expect(tagOf(m, "playlist.tool.select")).toContain('aria-pressed="true"');
-    expect(tagOf(m, "playlist.snap.bar")).toContain('aria-pressed="true"');
+    expect(tagOf(m, "playlist.snap.auto")).toContain('aria-pressed="true"');
     expect(m).toContain("Select: tap a block");
   });
   it("draws the template's block with its name, a miniature of its notes and a seam where its pattern repeats, and lists the patterns in the strip", () => {
@@ -49,6 +49,11 @@ describe("the view", () => {
     expect(m).toContain("cs-pl__mini");
     expect(m).toContain("cs-pl__seam");
     expect(m).toContain('data-ctl="playlist.strip.pattern.roll"');
+  });
+  it("has the sections row, the grid name, the arrangement end and the pattern search with its count", () => {
+    for (const id of ["playlist.sections", "playlist.section.add", "playlist.grid", "playlist.end", "playlist.strip.search", "playlist.strip.count"]) expect(m, id).toContain(`data-ctl="${id}"`);
+    expect(m).toContain("Grid: Bar (auto)");
+    expect(m).toMatch(/\d+ of \d+ patterns?/);
   });
   it("gives each lane a mute latch and a draggable row", () => {
     expect(tagOf(m, "playlist.lane.1.mute")).toContain('aria-pressed="false"');
