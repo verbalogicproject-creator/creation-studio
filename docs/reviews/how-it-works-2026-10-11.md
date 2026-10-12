@@ -17,7 +17,7 @@
 | Routing depth | **Full modular graph.** Any effect in any slot of any track, bus or master. Inside a chain: splits, parallel branches, dry/wet blends and feedback. Buses, groups, sends and an output picker. A real sidechain. Multi-out instruments. Modulation edges |
 | Faces | **Auto face plus custom glass.** Every module gets a plugin-family face built from its layout map, and a test fails if one lacks a face. Hand-made glass for Pro EQ, Pro Filter, Acid, FM and the Drum Kit |
 | Old Synth page | The desktop workspace ("the desk") is built behind `?desk=1` until the parity checklist passes, then becomes the desktop default. The old page stays the phone version |
-| Workers | **Sol 6.1 at `high`** builds the big UI lanes; `xhigh` is kept for DSP spikes. Claude (the coordinator plus Sonnet) does contracts, engine, faces, integration and Chrome checks. At most 2 Sol and 1 Sonnet worker at a time |
+| Workers | **Sol 6.1 at `high`** builds the design-heavy lanes (mixer, editors, Routing view); mostly mechanical lanes (preset data, CLI and MCP wrappers) run at `medium` (the user, DK3); `xhigh` is kept for DSP spikes. Claude (the coordinator plus Sonnet) does contracts, engine, faces, integration and Chrome checks. At most 3 Sol and 1 Sonnet worker at a time (raised from 2 Sol in DK3: commands are about 15 % of a run, and workers run focused tests only) |
 
 ---
 
@@ -287,7 +287,14 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 - The state-matrix and preset "not yet" lists shrink by every face and module done.
 - The user looks at the Pro EQ and Pro Filter faces.
 
-Concurrency: at most 2 Sol and 1 Sonnet at once, so the lanes run in two waves.
+Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk lane, so it starts beside wave 1; P and AL0 follow when A or B and the Kit merge.
+
+**Saving Sol's time** (measured on DK2: about 2.5 h a lane, of which about 20 min ran commands; the rest is reading and reasoning, about 300k tokens):
+- a gap check before launch: the coordinator checks each brief against the code for missing commands, fields and targets;
+- a missing contract never stops a lane (`rules.txt` 12): build the rest, leave that piece out, report it;
+- briefs name the exact sections to read and paste the signatures to call, instead of whole specs;
+- workers typecheck while they work (`npx tsc -p apps/web --noEmit`) and build once at the end;
+- follow-up fixes resume the same run (`codex exec resume`) rather than starting fresh.
 
 **After DK, on the desk:**
 - **The L track** (§7.12): the local LLM; L1 starts after DK2.

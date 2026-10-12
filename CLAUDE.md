@@ -37,7 +37,7 @@ Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work
 
 | Tool | Guide | Models (2026-10-11) | Default picks |
 |---|---|---|---|
-| `codex exec` | `prompting-headless-codex.md` | `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, `gpt-reserve`, `gpt-5.6-terra` (no GPT-6 Terra) | Stage reviews: concise, by the coordinator, with improvements for the next stage (the user, 2026-10-11); Astra `high` only on request; implementation: 6.1 Sol `high`; chores: Luna `medium`; second opinion: Terra `xhigh` |
+| `codex exec` | `prompting-headless-codex.md` | `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, `gpt-reserve`, `gpt-5.6-terra` (no GPT-6 Terra) | Stage reviews: concise, by the coordinator, with improvements for the next stage (the user, 2026-10-11); Astra `high` only on request; implementation: 6.1 Sol `high` (design-heavy lanes) or `medium` (mechanical lanes), up to 3 at once; chores: Luna `medium`; second opinion: Terra `xhigh` |
 | `grok` | `prompting-headless-grok.md` | `grok-4.7` only | Reviews `xhigh`, implementation `high` |
 | `agy` (Antigravity) | `prompting-headless-antigravity.md` | `gemini-3.8-flash-*`, `gemini-3.1-pro-*`, `claude-opus/sonnet-5-5-*`, `gpt-oss-120b-medium` (effort is in the slug) | Reviews: `gemini-3.1-pro-high`; implementation: `gemini-3.8-flash-high` |
 
