@@ -1,3 +1,4 @@
+import { PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES } from "@creation-studio/synth";
 import { director } from "../../debug/director.ts";
 import { cableJourney } from "../../debug/reporters.ts";
 // The studio's ParamBridge adapter (DK3 step 0, `docs/reviews/how-it-works-2026-10-11.md` §7.7): the one path from a plugin
@@ -178,7 +179,15 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const known = (p: string) => { const s = specs.get(p); if (!s) throw new Error(`${spec.name} has no parameter ${p}.`); return s; };
   const writable = (p: string) => { const s = specs.get(p); return s !== undefined && s.caps.editable && !s.caps.readOnly && !s.caps.hostOwned && !s.caps.noteDriven; };
   const node = () => nodeAt(store.getState().song, address);
-  const baseOf = (p: string) => node()?.state.params[p] ?? known(p).default;
+  const baseOf = (p: string) => {
+    const current = node(), saved = current?.state.params[p];
+    if (saved !== undefined) return saved;
+    if (spec.id === "psyfx" && ["seq_steps", "seq_rate", "seq_swing"].includes(p)) {
+      const seq = parsePsyfxSeq(current?.state.data?.seq);
+      return ({ seq_steps: seq.steps, seq_rate: SEQ_RATES.indexOf(seq.rate), seq_swing: seq.swing } as Record<string, number>)[p]!;
+    }
+    return known(p).default;
+  };
   const emit = (changed: readonly string[]) => { if (changed.length) for (const f of [...listeners]) f(changed); };
   const live = (p: string, v: number) => { const t = engineTargetOf(store.getState().song, address, p); if (t) engine.live(t.target, v); };
   const values = () => Object.fromEntries(spec.params.filter((p) => writable(p.name)).map((p) => [p.name, baseOf(p.name)]));
@@ -218,7 +227,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   };
   const patternListeners = new Set<() => void>();
   const offPatterns = channelId === undefined ? () => undefined : store.subscribe((s, prev) => {
-    if (s.song === prev.song || (s.song.patterns === prev.song.patterns && s.song.lanes === prev.song.lanes)) return;
+    if (s.song === prev.song || (s.song.patterns === prev.song.patterns && s.song.lanes === prev.song.lanes && nodeAt(s.song, address) === nodeAt(prev.song, address))) return;
     for (const f of [...patternListeners]) f();
   });
 
@@ -285,6 +294,27 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     return cmd !== undefined && store.getState().edit(`${spec.name} oscillator ${a.osc} table`, [cmd]);
   };
 
+  /** `seq` takes the complete pattern. Existing channel update + set_params,
+   * one envelope/undo step; there is no node-data command in this command set.
+   */
+  const seqAction = (payload: unknown): boolean => {
+    if (channelId === undefined || spec.id !== "psyfx" || !node()) return false;
+    const parsed = PsyfxSeq.safeParse(payload);
+    if (!parsed.success) return false;
+    const song = store.getState().song;
+    const channel = song.channels.find((c) => c.id === channelId);
+    if (!channel?.instrument) return false;
+    const instrument = structuredClone(channel.instrument);
+    const current = instrument.nodes.find((n) => n.id === address.node);
+    if (!current) return false;
+    const seq = parsed.data;
+    current.state.data = { ...current.state.data, seq };
+    return store.getState().edit(`${spec.name} sequencer`, [
+      { op: "update", coll: "channels", id: channelId, patch: { instrument } },
+      { op: "set_params", address, params: { seq_steps: seq.steps, seq_rate: SEQ_RATES.indexOf(seq.rate), seq_swing: seq.swing } },
+    ]);
+  };
+
   // Song changes (this bridge's commits, undo, an agent, a preset) reach subscribers as the parameters whose base moved.
   let last = node()?.state.params;
   const offSong = store.subscribe((s, prev) => {
@@ -329,6 +359,14 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     : undefined;
   const context: PatternContext | undefined = channelId === undefined ? undefined : {
     pattern: patternView,
+    ...(spec.id === "psyfx" ? { seq: () => {
+      const current = node();
+      const pattern = seqWithParams(parsePsyfxSeq(current?.state.data?.seq), current?.state.params ?? {});
+      // A frozen detached view: a face cannot mutate the song through context.
+      for (const lane of Object.values(pattern.lanes)) Object.freeze(lane);
+      Object.freeze(pattern.lanes);
+      return Object.freeze(pattern);
+    } } : {}),
     subscribe(fn) { patternListeners.add(fn); return () => { patternListeners.delete(fn); }; },
   };
 
@@ -487,6 +525,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       if (name === "note-toggle" || name === "note-accent" || name === "note-slide" || name === "note-pitch") return noteAction(name, payload);
       if (name === "pad-sample" || name === "pad-copy" || name === "pad-clear") return padAction(name, payload);
       if (name === "table") return tableAction(payload);
+      if (name === "seq") return seqAction(payload);
       return false;
     },
     subscribe(f) {

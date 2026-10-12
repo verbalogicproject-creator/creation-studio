@@ -247,3 +247,53 @@ describe("DK4 review fixes", () => {
     expect(rec.live.at(-1)?.value).toBe(p.default);
   });
 });
+
+describe("Psy FX sequencer bridge", () => {
+  it("uses saved data timing when params are missing, and persists a move back to defaults", async () => {
+    const { addTrackCommands } = await import("./addtrack.ts");
+    const store = createSynthStore(psyTemplate());
+    store.getState().edit("Psy FX", addTrackCommands(store.getState().song, "psyfx")!);
+    const channel = store.getState().song.channels.at(-1)!, instrument = structuredClone(channel.instrument)!;
+    instrument.nodes[0]!.state.data.seq = { steps: 64, rate: "1/8", swing: 0.5 };
+    store.getState().edit("saved pattern", [{ op: "update", coll: "channels", id: channel.id, patch: { instrument } }]);
+    const address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: instrument.nodes[0]!.id };
+    const b = studioBridge(address, spec("psyfx"), { store, engine: recorder().engine });
+    expect(b.bridge.get("seq_steps").base).toBe(64);
+    expect(b.bridge.get("seq_rate").base).toBe(1);
+    expect(b.bridge.get("seq_swing").base).toBe(0.5);
+    const before = store.getState().undoStack.length;
+    expect(b.bridge.set("seq_steps", 16)).toBe(true);
+    expect(store.getState().undoStack.length).toBe(before + 1);
+    expect(b.bridge.context!.seq!().steps).toBe(16);
+    b.dispose();
+  });
+  it("stores seq and timing in one undo step, exposes a detached read-only context and follows undo/redo", async () => {
+    const { addTrackCommands } = await import("./addtrack.ts");
+    const store = createSynthStore(psyTemplate());
+    expect(store.getState().edit("Psy FX", addTrackCommands(store.getState().song, "psyfx")!)).toBe(true);
+    const channel = store.getState().song.channels.at(-1)!, node = headNode(channel)!;
+    const address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: node.id };
+    const b = studioBridge(address, spec("psyfx"), { store, engine: recorder().engine });
+    const baseline = store.getState().undoStack.length;
+    let changes = 0;
+    const off = b.bridge.context!.subscribe(() => changes++);
+    const pattern = { steps: 32, rate: "1/8T", swing: 0.4, lanes: { pitch: [12, -7], gate: [1, 0], prob: [1, 0.5], filter: [0.8], fx: [0.3] } };
+    expect(b.bridge.action!("seq", pattern)).toBe(true);
+    expect(store.getState().undoStack.length).toBe(baseline + 1);
+    const current = headNode(store.getState().song.channels.at(-1)!)!;
+    expect(current.state.data.seq).toMatchObject({ steps: 32, rate: "1/8T", swing: 0.4 });
+    expect(current.state.params).toMatchObject({ seq_steps: 32, seq_rate: 3, seq_swing: 0.4 });
+    const view = b.bridge.context!.seq!();
+    expect(view.lanes.pitch.slice(0, 2)).toEqual([12, -7]);
+    expect(Object.isFrozen(view)).toBe(true); expect(Object.isFrozen(view.lanes.pitch)).toBe(true);
+    pattern.lanes.pitch[0] = 20;
+    expect(b.bridge.context!.seq!().lanes.pitch[0]).toBe(12);
+    expect(changes).toBe(1);
+    store.getState().undo(); expect(b.bridge.context!.seq!().lanes.gate.every((x) => x === 0)).toBe(true);
+    store.getState().redo(); expect(b.bridge.context!.seq!().steps).toBe(32); expect(changes).toBe(3);
+    const before = store.getState().undoStack.length;
+    expect(b.bridge.action!("seq", { rate: "bad" })).toBe(false);
+    expect(store.getState().undoStack.length).toBe(before);
+    off(); b.dispose();
+  });
+});

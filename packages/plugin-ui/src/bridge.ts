@@ -74,6 +74,10 @@ export interface Audition {
  */
 export interface PatternContext {
   pattern(): PatternView | undefined;
+  /** Psy FX's current lanes and effective timing, detached from the song. Edit with action("seq", pattern). */
+  seq?(): Readonly<{ steps: number; rate: "1/16" | "1/8" | "1/32" | "1/8T" | "1/16T"; swing: number;
+    lanes: Readonly<{ pitch: readonly number[]; filter: readonly number[]; gate: readonly number[]; fx: readonly number[]; prob: readonly number[] }> }>;
+
   /** Called when the pattern may have changed (any song change that touches patterns or lanes); returns an unsubscribe. */
   subscribe(fn: () => void): () => void;
 }

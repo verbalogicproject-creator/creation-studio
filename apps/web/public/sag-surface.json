@@ -3,7 +3,7 @@
     "windows": 27,
     "commands": 45,
     "modules": 31,
-    "parameters": 626
+    "parameters": 634
   },
   "windows": [
     {
@@ -12340,7 +12340,7 @@
           "idPattern": "p:{addressKey}#mod1_source",
           "range": [
             0,
-            4
+            7
           ],
           "default": 0,
           "step": 1,
@@ -12350,7 +12350,10 @@
             "LFO 2",
             "Velocity",
             "Progress",
-            "Random per note"
+            "Random per note",
+            "Seq Pitch",
+            "Seq Filter",
+            "Seq FX"
           ],
           "cablable": true,
           "editable": true,
@@ -12439,7 +12442,7 @@
           "idPattern": "p:{addressKey}#mod2_source",
           "range": [
             0,
-            4
+            7
           ],
           "default": 0,
           "step": 1,
@@ -12449,7 +12452,10 @@
             "LFO 2",
             "Velocity",
             "Progress",
-            "Random per note"
+            "Random per note",
+            "Seq Pitch",
+            "Seq Filter",
+            "Seq FX"
           ],
           "cablable": true,
           "editable": true,
@@ -12538,7 +12544,7 @@
           "idPattern": "p:{addressKey}#mod3_source",
           "range": [
             0,
-            4
+            7
           ],
           "default": 0,
           "step": 1,
@@ -12548,7 +12554,10 @@
             "LFO 2",
             "Velocity",
             "Progress",
-            "Random per note"
+            "Random per note",
+            "Seq Pitch",
+            "Seq Filter",
+            "Seq FX"
           ],
           "cablable": true,
           "editable": true,
@@ -12637,7 +12646,7 @@
           "idPattern": "p:{addressKey}#mod4_source",
           "range": [
             0,
-            4
+            7
           ],
           "default": 0,
           "step": 1,
@@ -12647,7 +12656,10 @@
             "LFO 2",
             "Velocity",
             "Progress",
-            "Random per note"
+            "Random per note",
+            "Seq Pitch",
+            "Seq Filter",
+            "Seq FX"
           ],
           "cablable": true,
           "editable": true,
@@ -13115,6 +13127,212 @@
             }
           ],
           "placement": "declared"
+        },
+        {
+          "name": "seq_on",
+          "label": "On",
+          "words": [
+            "Psy FX",
+            "seq on",
+            "On",
+            "Sequencer"
+          ],
+          "idPattern": "p:{addressKey}#seq_on",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "seq",
+              "name": "Sequencer"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "seq_rate",
+          "label": "Rate",
+          "words": [
+            "Psy FX",
+            "seq rate",
+            "Rate",
+            "Sequencer"
+          ],
+          "idPattern": "p:{addressKey}#seq_rate",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "1/16",
+            "1/8",
+            "1/32",
+            "1/8T",
+            "1/16T"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "seq",
+              "name": "Sequencer"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "seq_steps",
+          "label": "Steps",
+          "words": [
+            "Psy FX",
+            "seq steps",
+            "Steps",
+            "Sequencer"
+          ],
+          "idPattern": "p:{addressKey}#seq_steps",
+          "range": [
+            16,
+            64
+          ],
+          "default": 16,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "seq",
+              "name": "Sequencer"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "seq_swing",
+          "label": "Swing",
+          "words": [
+            "Psy FX",
+            "seq swing",
+            "Swing",
+            "Sequencer"
+          ],
+          "idPattern": "p:{addressKey}#seq_swing",
+          "range": [
+            0,
+            0.75
+          ],
+          "default": 0,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "seq",
+              "name": "Sequencer"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "seq_value_filter",
+          "label": "seq_value_filter",
+          "words": [
+            "Psy FX",
+            "seq value filter",
+            "seq_value_filter"
+          ],
+          "idPattern": "p:{addressKey}#seq_value_filter",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "seq_value_fx",
+          "label": "seq_value_fx",
+          "words": [
+            "Psy FX",
+            "seq value fx",
+            "seq_value_fx"
+          ],
+          "idPattern": "p:{addressKey}#seq_value_fx",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "seq_value_gate",
+          "label": "seq_value_gate",
+          "words": [
+            "Psy FX",
+            "seq value gate",
+            "seq_value_gate"
+          ],
+          "idPattern": "p:{addressKey}#seq_value_gate",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "seq_value_pitch",
+          "label": "seq_value_pitch",
+          "words": [
+            "Psy FX",
+            "seq value pitch",
+            "seq_value_pitch"
+          ],
+          "idPattern": "p:{addressKey}#seq_value_pitch",
+          "range": [
+            -24,
+            24
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": "st",
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
         },
         {
           "name": "shift_hz",

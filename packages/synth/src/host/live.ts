@@ -13,6 +13,7 @@
 // The player cannot recover from missing its deadline (there is no thread behind it), so `LiveGuard` watches the time each quantum
 // takes (where the worklet has a clock) and the gaps between quanta, and disarms the live engine with a 5 ms fade when it keeps
 // being slow or late. The transport sees `FLAG.LIVE_STATE` fall to 0 and `FLAG.LIVE_DISARMS` rise.
+import type { PsyfxSeqPlan } from "../engine/psyfxseq.ts";
 import { HOLD_KEY, NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type EngineEvent, type FaustMeta, type ModuleCode, type Program } from "../engine/core.ts";
 import { compileSong, type Compiled, type ModuleInfo } from "../engine/compile.ts";
@@ -118,6 +119,7 @@ export type LiveProgram = {
   events?: { key: string; param: string; value: number }[];
   /** The song's tempo map, for note repeat (the grid is the song's own). */
   tempo?: TempoMap;
+  loop?: Song["loop"];
 };
 
 export type LiveAudition = LiveProgram & { note: number; velocity: number; ms: number };
@@ -179,6 +181,7 @@ export class LivePlayer {
       slot.seen[b.slot] = seq;
       if (seq !== 0) core.push([{ frame: 0, key: b.key, param: b.param, value: this.v.params[b.slot]!, rampFrames: 0 }]);
     }
+    if (p.tempo) core.setSeqTempo(p.tempo, p.loop);
     if (p.events?.length) core.push(p.events.map((e) => ({ frame: 0, key: e.key, param: e.param, value: e.value, rampFrames: 0 })));
     return slot;
   }
@@ -209,11 +212,12 @@ export class LivePlayer {
   }
 
   /** The song's tempo map (note repeat follows it). */
-  setTempo(t: TempoMap): void { this.tempo = t; }
+  setTempo(t: TempoMap, loop?: Song["loop"]): void { this.tempo = t; this.main?.core.setSeqTempo(t, loop); }
 
   /** New values for the running program (a song edit that is only values): applied at the next quantum. */
-  values(changes: { key: string; param: string; value: number }[]): void {
+  values(changes: { key: string; param: string; value: number }[], sequencers?: PsyfxSeqPlan[]): void {
     const s = this.main;
+    if (s && sequencers) s.core.updateSequencers(sequencers);
     if (s && changes.length) s.core.push(changes.map((e) => ({ frame: s.frame, key: e.key, param: e.param, value: e.value })));
   }
 
@@ -241,10 +245,10 @@ export class LivePlayer {
   handle(msg: { type: string } & Record<string, unknown>): void {
     if (msg.type === "arm") this.arm(msg.live as LiveProgram);
     else if (msg.type === "disarm") this.disarm();
-    else if (msg.type === "values") this.values(msg.changes as { key: string; param: string; value: number }[]);
+    else if (msg.type === "values") this.values(msg.changes as { key: string; param: string; value: number }[], msg.sequencers as PsyfxSeqPlan[] | undefined);
     else if (msg.type === "audition") this.startAudition(msg.audition as LiveAudition);
     else if (msg.type === "bind") this.bind(msg.bind as { slot: number; key: string; param: string });
-    else if (msg.type === "tempo") this.setTempo(msg.tempo as TempoMap);
+    else if (msg.type === "tempo") this.setTempo(msg.tempo as TempoMap, msg.loop as Song["loop"] | undefined);
     else if (msg.type === "engineControls") this.setEngineControls(!!msg.on);
   }
 
@@ -294,6 +298,11 @@ export class LivePlayer {
     const sc = this.scratch;
     if (sc[0]!.length < n) this.scratch = [new Float32Array(n), new Float32Array(n)];
     const [l, r] = this.scratch as [Float32Array, Float32Array];
+    // The armed instrument follows the audible song position during playback;
+    // stopped auditions run from their own frame zero at the song tempo.
+    if (s === this.main && Atomics.load(this.v.flags, FLAG.STATE) === PLAYING_STATE) {
+      s.core.setSeqClockOffset(audibleFrame(this.v) - s.frame);
+    } else s.core.setSeqClockOffset(0);
     s.core.render(s.frame, n, [l, r]);
     s.frame += n;
     const L = out[0]!, R = out[1];
@@ -375,5 +384,5 @@ export function buildLiveProgram(
   const mods: Record<string, LiveModule> = {};
   for (const t of compiled.types) if (modules[t]) mods[t] = { module: modules[t]!.module, meta: modules[t]!.meta };
   const program = compiled.program;
-  return { compiled, live: { program, modules: mods, ...(opts.samples ? { samples: opts.samples } : {}), instrument, binds: (opts.binds ?? []).filter((b) => b.key.startsWith(`${channelId}/`) || b.key === NODE_KEY || b.key === HOLD_KEY), events: tempo, tempo: song.tempo } };
+  return { compiled, live: { program, modules: mods, ...(opts.samples ? { samples: opts.samples } : {}), instrument, binds: (opts.binds ?? []).filter((b) => b.key.startsWith(`${channelId}/`) || b.key === NODE_KEY || b.key === HOLD_KEY), events: tempo, tempo: song.tempo, loop: song.loop } };
 }

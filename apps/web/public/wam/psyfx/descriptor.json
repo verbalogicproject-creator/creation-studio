@@ -2,7 +2,7 @@
   "identifier": "studio.synth.psyfx",
   "name": "Psy FX",
   "vendor": "Creation Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": "2.0.0",
   "isInstrument": true,
   "hasAudioInput": false,
@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 4
   },
-  "sourceHash": "229e863ca96387cf",
+  "sourceHash": "b59ed41e46e1ff3a",
   "imports": [
     "_expf",
     "_powf",
@@ -38,7 +38,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206852
+      "index": 206892
     },
     {
       "address": "/Psy_FX/amp_end",
@@ -49,7 +49,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 206848
+      "index": 206888
     },
     {
       "address": "/Psy_FX/amp_start",
@@ -60,7 +60,7 @@
       "default": 0.35,
       "step": 0.01,
       "curve": "lin",
-      "index": 206844
+      "index": 206884
     },
     {
       "address": "/Psy_FX/bpm",
@@ -84,7 +84,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 87388
+      "index": 87404
     },
     {
       "address": "/Psy_FX/comb_hz",
@@ -96,7 +96,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 87512
+      "index": 87528
     },
     {
       "address": "/Psy_FX/comb_vox",
@@ -107,7 +107,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 304
+      "index": 320
     },
     {
       "address": "/Psy_FX/crackle",
@@ -118,7 +118,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 564
+      "index": 580
     },
     {
       "address": "/Psy_FX/cutoff_bend",
@@ -129,7 +129,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 348
+      "index": 364
     },
     {
       "address": "/Psy_FX/cutoff_end",
@@ -141,7 +141,7 @@
       "step": 0.1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 344
+      "index": 360
     },
     {
       "address": "/Psy_FX/cutoff_start",
@@ -153,7 +153,7 @@
       "step": 0.1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 340
+      "index": 356
     },
     {
       "address": "/Psy_FX/drive",
@@ -165,7 +165,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 604
+      "index": 620
     },
     {
       "address": "/Psy_FX/feedback",
@@ -176,7 +176,7 @@
       "default": 0.35,
       "step": 0.01,
       "curve": "lin",
-      "index": 748
+      "index": 764
     },
     {
       "address": "/Psy_FX/filter_mode",
@@ -187,7 +187,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 316
+      "index": 332
     },
     {
       "address": "/Psy_FX/flanger",
@@ -198,7 +198,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 38192
+      "index": 38208
     },
     {
       "address": "/Psy_FX/freq",
@@ -209,7 +209,7 @@
       "default": 261.626,
       "step": 0.01,
       "curve": "lin",
-      "index": 212,
+      "index": 228,
       "hidden": true
     },
     {
@@ -255,7 +255,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "lin",
-      "index": 33884
+      "index": 33900
     },
     {
       "address": "/Psy_FX/fx_sync",
@@ -266,7 +266,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 33880
+      "index": 33896
     },
     {
       "address": "/Psy_FX/gain",
@@ -301,7 +301,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 336
+      "index": 352
     },
     {
       "address": "/Psy_FX/length",
@@ -325,7 +325,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 206880
+      "index": 206920
     },
     {
       "address": "/Psy_FX/lfo1_rate",
@@ -337,7 +337,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "lin",
-      "index": 124
+      "index": 140
     },
     {
       "address": "/Psy_FX/lfo1_shape",
@@ -348,7 +348,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 112
+      "index": 128
     },
     {
       "address": "/Psy_FX/lfo1_sync",
@@ -359,7 +359,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 120
+      "index": 136
     },
     {
       "address": "/Psy_FX/lfo2_rate",
@@ -371,7 +371,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "lin",
-      "index": 176
+      "index": 192
     },
     {
       "address": "/Psy_FX/lfo2_shape",
@@ -382,7 +382,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 168
+      "index": 184
     },
     {
       "address": "/Psy_FX/lfo2_sync",
@@ -393,7 +393,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 172
+      "index": 188
     },
     {
       "address": "/Psy_FX/mod1_amount",
@@ -404,7 +404,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 224
+      "index": 240
     },
     {
       "address": "/Psy_FX/mod1_dest",
@@ -422,7 +422,7 @@
       "name": "mod1_source",
       "type": "hslider",
       "min": 0,
-      "max": 4,
+      "max": 7,
       "default": 0,
       "step": 1,
       "curve": "lin",
@@ -437,7 +437,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 244
+      "index": 260
     },
     {
       "address": "/Psy_FX/mod2_dest",
@@ -448,18 +448,18 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 236
+      "index": 252
     },
     {
       "address": "/Psy_FX/mod2_source",
       "name": "mod2_source",
       "type": "hslider",
       "min": 0,
-      "max": 4,
+      "max": 7,
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 240
+      "index": 256
     },
     {
       "address": "/Psy_FX/mod3_amount",
@@ -470,7 +470,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 264
+      "index": 280
     },
     {
       "address": "/Psy_FX/mod3_dest",
@@ -481,18 +481,18 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 256
+      "index": 272
     },
     {
       "address": "/Psy_FX/mod3_source",
       "name": "mod3_source",
       "type": "hslider",
       "min": 0,
-      "max": 4,
+      "max": 7,
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 260
+      "index": 276
     },
     {
       "address": "/Psy_FX/mod4_amount",
@@ -503,7 +503,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 284
+      "index": 300
     },
     {
       "address": "/Psy_FX/mod4_dest",
@@ -514,18 +514,18 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 276
+      "index": 292
     },
     {
       "address": "/Psy_FX/mod4_source",
       "name": "mod4_source",
       "type": "hslider",
       "min": 0,
-      "max": 4,
+      "max": 7,
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 280
+      "index": 296
     },
     {
       "address": "/Psy_FX/mode",
@@ -548,7 +548,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 576
+      "index": 592
     },
     {
       "address": "/Psy_FX/pan_bend",
@@ -559,7 +559,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206716
+      "index": 206732
     },
     {
       "address": "/Psy_FX/pan_end",
@@ -570,7 +570,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206712
+      "index": 206728
     },
     {
       "address": "/Psy_FX/pan_start",
@@ -581,7 +581,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206708
+      "index": 206724
     },
     {
       "address": "/Psy_FX/phaser",
@@ -592,7 +592,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 33868
+      "index": 33884
     },
     {
       "address": "/Psy_FX/pink",
@@ -603,7 +603,7 @@
       "default": 0.2,
       "step": 0.01,
       "curve": "lin",
-      "index": 536
+      "index": 552
     },
     {
       "address": "/Psy_FX/pitch_bend",
@@ -614,7 +614,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 420
+      "index": 436
     },
     {
       "address": "/Psy_FX/pitch_end",
@@ -626,7 +626,7 @@
       "step": 0.1,
       "unit": "st",
       "curve": "lin",
-      "index": 416
+      "index": 432
     },
     {
       "address": "/Psy_FX/pitch_start",
@@ -638,7 +638,7 @@
       "step": 0.1,
       "unit": "st",
       "curve": "lin",
-      "index": 412
+      "index": 428
     },
     {
       "address": "/Psy_FX/release",
@@ -650,7 +650,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 206812
+      "index": 206856
     },
     {
       "address": "/Psy_FX/reso",
@@ -661,7 +661,7 @@
       "default": 0.2,
       "step": 0.01,
       "curve": "lin",
-      "index": 624
+      "index": 640
     },
     {
       "address": "/Psy_FX/ring",
@@ -672,7 +672,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 480
+      "index": 496
     },
     {
       "address": "/Psy_FX/ring_hz",
@@ -684,7 +684,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 508
+      "index": 524
     },
     {
       "address": "/Psy_FX/ring_mode",
@@ -695,7 +695,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 492
+      "index": 508
     },
     {
       "address": "/Psy_FX/ring_ratio",
@@ -706,7 +706,100 @@
       "default": 2,
       "step": 0.001,
       "curve": "lin",
-      "index": 496
+      "index": 512
+    },
+    {
+      "address": "/Psy_FX/seq_on",
+      "name": "seq_on",
+      "type": "checkbox",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 112
+    },
+    {
+      "address": "/Psy_FX/seq_rate",
+      "name": "seq_rate",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 206820
+    },
+    {
+      "address": "/Psy_FX/seq_steps",
+      "name": "seq_steps",
+      "type": "hslider",
+      "min": 16,
+      "max": 64,
+      "default": 16,
+      "step": 1,
+      "curve": "lin",
+      "index": 206816
+    },
+    {
+      "address": "/Psy_FX/seq_swing",
+      "name": "seq_swing",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.75,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206824
+    },
+    {
+      "address": "/Psy_FX/seq_value_filter",
+      "name": "seq_value_filter",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 120,
+      "hidden": true
+    },
+    {
+      "address": "/Psy_FX/seq_value_fx",
+      "name": "seq_value_fx",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 124,
+      "hidden": true
+    },
+    {
+      "address": "/Psy_FX/seq_value_gate",
+      "name": "seq_value_gate",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 206828,
+      "hidden": true
+    },
+    {
+      "address": "/Psy_FX/seq_value_pitch",
+      "name": "seq_value_pitch",
+      "type": "hslider",
+      "min": -24,
+      "max": 24,
+      "default": 0,
+      "step": 0.001,
+      "unit": "st",
+      "curve": "lin",
+      "index": 116,
+      "hidden": true
     },
     {
       "address": "/Psy_FX/shift_hz",
@@ -718,7 +811,7 @@
       "step": 0.1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 87420
+      "index": 87436
     },
     {
       "address": "/Psy_FX/shifter",
@@ -729,7 +822,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 87408
+      "index": 87424
     },
     {
       "address": "/Psy_FX/sub",
@@ -740,7 +833,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 206764
+      "index": 206780
     },
     {
       "address": "/Psy_FX/sub_decay",
@@ -752,7 +845,7 @@
       "step": 0.001,
       "unit": "s",
       "curve": "lin",
-      "index": 206776
+      "index": 206792
     },
     {
       "address": "/Psy_FX/sub_drop",
@@ -764,7 +857,7 @@
       "step": 0.1,
       "unit": "st",
       "curve": "lin",
-      "index": 206744
+      "index": 206760
     },
     {
       "address": "/Psy_FX/tail_mode",
@@ -775,7 +868,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 120292
+      "index": 120308
     },
     {
       "address": "/Psy_FX/tone",
@@ -786,7 +879,7 @@
       "default": 0.15,
       "step": 0.01,
       "curve": "lin",
-      "index": 468
+      "index": 484
     },
     {
       "address": "/Psy_FX/tone_shape",
@@ -797,7 +890,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 456
+      "index": 472
     },
     {
       "address": "/Psy_FX/vox_bite",
@@ -808,7 +901,7 @@
       "default": 0.3,
       "step": 0.01,
       "curve": "lin",
-      "index": 33552
+      "index": 33568
     },
     {
       "address": "/Psy_FX/vox_mouth",
@@ -819,7 +912,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 33536
+      "index": 33552
     },
     {
       "address": "/Psy_FX/white",
@@ -830,7 +923,7 @@
       "default": 0.6,
       "step": 0.01,
       "curve": "lin",
-      "index": 384
+      "index": 400
     },
     {
       "address": "/Psy_FX/width",
@@ -841,7 +934,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 206696
+      "index": 206712
     },
     {
       "address": "/Psy_FX/zap_ms",
@@ -1079,20 +1172,20 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 8.369,
+    "percentOfCore": 8.577,
     "per": "voice",
     "runs": [
-      8.375,
-      8.369,
-      8.369,
-      8.363,
-      8.358
+      8.596,
+      8.577,
+      8.832,
+      8.57,
+      8.51
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "x64 PC (Ryzen 7 5800XT), Node 22; phone-core estimate against Pro EQ's 4.335 % phone measurement",
+    "device": "phone-core estimate from x64, Node 22 against Pro EQ's 4.335% phone measurement",
     "date": "2026-10-12",
-    "method": "EngineCore, 4 held texture notes minus the same program asleep, divided by 4; five alternating 20 s runs after 2 s warm-up, median; PC \u00d7 4.335 / 2.101 (Pro EQ PC)"
+    "method": "EngineCore: 4 held Texture notes minus same program asleep / 4; five alternating 20 s runs after 2 s warm-up, median; sequencer on, three matrix lanes, all FX; PC \u00d7 4.335 / 2.243 (Pro EQ PC)"
   }
 }

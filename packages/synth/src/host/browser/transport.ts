@@ -3,7 +3,7 @@
 // knob slots, the ahead time (short while touching, with an adaptive floor the Worker raises after
 // underruns, ahead.ts), panic and status.
 import type { ModuleInfo } from "../../engine/compile.ts";
-import { canonicalModuleId, compileSong, moduleInfoOf, sampleAssets, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
+import { canonicalModuleId, compileSong, moduleInfoOf, sampleAssets, sequencerPlans, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
 import { HOLD_KEY, NODE_KEY } from "../../engine/bay.ts";
 import { TEMPO_SYNCED } from "../../engine/events.ts";
 import { liveSong } from "../../engine/live.ts";
@@ -270,7 +270,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       songChain = songChain.then(async () => {
         if (!(await prepareModules(next))) return;
         worker.postMessage({ type: "song", song: next, atBeat: heard });
-        node.port.postMessage({ type: "tempo", tempo: next.tempo }); // note repeat's grid follows the song
+        node.port.postMessage({ type: "tempo", tempo: next.tempo, loop: next.loop }); // note repeat's grid follows the song
         void ensureSamples(next);
         // The live engine follows the song: values go to it as parameter events; a change of the channel's structure rebuilds it.
         // Shared monitoring needs nothing here: the Worker's engine is the song's.
@@ -280,7 +280,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
           const compiled = compileSong(one, infos);
           if (liveCompiled && structureKey(compiled) === structureKey(liveCompiled)) {
             const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmNow(next) }] : []));
-            node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo] });
+            node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo], sequencers: sequencerPlans(compiled.program) });
             liveCompiled = compiled;
           } else void armChannel(channel);
         }

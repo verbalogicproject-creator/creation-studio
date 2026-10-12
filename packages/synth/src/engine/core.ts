@@ -16,6 +16,7 @@ import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { WavetableSynth, type WavetableData } from "./wavetable.ts";
 import { SampleSynth } from "./samplesynth.ts";
+import { seqFrame, seqWithParams, type PsyfxPattern, type PsyfxSeqClock, type PsyfxSeqPlan } from "./psyfxseq.ts";
 import { guard, RingDelay } from "./ringdelay.ts";
 
 export const BLOCK = 128;
@@ -31,7 +32,7 @@ export type ModuleCode = { module: WebAssembly.Module; meta: FaustMeta };
 /** One step of the program. Buffers are stereo scratch buffers numbered 0..buffers-1. */
 export type Unit =
   | { kind: "clear"; buf: number }
-  | { kind: "instrument"; key: string; type: string; voices: number; out: number }
+  | { kind: "instrument"; key: string; type: string; voices: number; out: number; seq?: { pattern: PsyfxPattern; seed: number } }
   /** A native sample player (the Drum Kit, sampler.ts): `pads` are the asset ids of the 8 pads (null = empty), looked up in `Program.samples`. */
   | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[]; padOuts?: (number | null)[] }
   /** Native two-table instrument; factory pyramids are generated/cached in the Worker. */
@@ -69,6 +70,8 @@ export type Program = {
   samples?: Record<string, SampleData>;
   /** The patch-bay rows the engine applies itself (note, meter and song sources), from `compileSong`. */
   bay?: BayPlan;
+  /** Psy FX uses the same playback clock live and offline. */
+  seqClock?: PsyfxSeqClock;
 };
 
 /**
@@ -162,10 +165,15 @@ export class EngineCore {
   /** The patch bay's runtime, when the song has rows the engine owns. */
   private bay?: BayRuntime;
   private bayStarted = false;
+  private seqClock?: PsyfxSeqClock;
+  private clockOffset = 0;
+  private sequencers: FaustUnit[] = [];
+  private seqPlans = new Map<string, Omit<PsyfxSeqPlan, "key">>();
   private baySink: BaySink = { stripPeak: (key) => this.strips.get(key)?.blk ?? 0, readParam: (key, name) => this.readParam(key, name) };
 
   constructor(program: Program, sampleRate: number) {
     this.sampleRate = sampleRate;
+    this.seqClock = program.seqClock;
     this.output = program.output;
     const align = (n: number) => (n + 15) & ~15;
     let off = 16;
@@ -201,6 +209,7 @@ export class EngineCore {
       for (const [p, v] of Object.entries(program.params?.[u.key] ?? {})) this.setFaustParam(fu, p, v);
       if (u.kind === "effect") fu.voices[0]!.asleep = false;
       this.faust.set(u.key, fu);
+      if (u.kind === "instrument" && u.seq) { this.sequencers.push(fu); this.seqPlans.set(u.key, u.seq); }
       this.stats.dspInstances += dsps.length;
     }
     const rings = new Map<string, RingDelay>();
@@ -280,7 +289,20 @@ export class EngineCore {
 
   /** Engine frame + `offset` = the playback frame, for the song sources (export starts at a beat, with latency). */
   setBayClock(offsetFrames: number) {
+    this.clockOffset = offsetFrames;
     if (this.bay) this.bay.offsetFrames = offsetFrames;
+  }
+
+  /** Lane/seed edits keep the held voices and their sweep history. */
+  updateSequencers(plans: readonly PsyfxSeqPlan[]) {
+    for (const plan of plans) if (this.seqPlans.has(plan.key)) this.seqPlans.set(plan.key, plan);
+  }
+
+  /** Live monitoring follows the audible playhead and current tempo. */
+  setSeqClockOffset(offsetFrames: number) { this.clockOffset = offsetFrames; }
+
+  setSeqTempo(tempo: PsyfxSeqClock["tempo"], loop?: PsyfxSeqClock["loop"]) {
+    if (this.seqClock) this.seqClock = { ...this.seqClock, tempo, ...(loop ? { loop } : {}) };
   }
 
   /**
@@ -595,7 +617,8 @@ export class EngineCore {
     while (pos < len) {
       while (this.head < this.queue.length && this.queue[this.head]!.frame <= start + pos) this.apply(this.queue[this.head++]!, start + pos);
       const nextFrame = this.head < this.queue.length ? this.queue[this.head]!.frame - start : len;
-      const next = Math.min(len, Math.max(pos + 1, nextFrame));
+      const seqEnd = this.tickSequencers(start + pos);
+      const next = Math.min(len, Math.max(pos + 1, Math.min(nextFrame, seqEnd - start)));
       this.renderSpan(pos, next, (start + next) % BLOCK === 0);
       pos = next;
     }
@@ -608,6 +631,25 @@ export class EngineCore {
     this.stats.activeVoices = active;
     this.stats.maxActiveVoices = Math.max(this.stats.maxActiveVoices, active);
     this.stats.blocks++;
+  }
+
+  /** Host-written lanes, after this frame's parameter events and bay writes.
+   * Split at a step/loop boundary, independent of the caller's chunk size.
+   */
+  private tickSequencers(frame: number): number {
+    if (!this.seqClock) return Infinity;
+    let next = Infinity;
+    for (const u of this.sequencers) {
+      const plan = this.seqPlans.get(u.key)!;
+      const params = Object.fromEntries(["seq_on", "seq_steps", "seq_rate", "seq_swing"].map((p) => [p, this.readParam(u.key, p) ?? 0]));
+      if (params.seq_on! < 0.5) continue;
+      const pattern = seqWithParams(plan.pattern, params);
+      const at = seqFrame(pattern, frame + this.clockOffset, this.sampleRate, this.seqClock, plan.seed);
+      next = Math.min(next, at.nextFrame - this.clockOffset);
+      for (const [p, v] of Object.entries({ seq_value_pitch: at.value.pitch, seq_value_filter: at.value.filter,
+        seq_value_fx: at.value.fx, seq_value_gate: at.value.gate })) this.setFaustParam(u, p, v);
+    }
+    return next;
   }
 
   /** Run every unit, in program order, over frames [pos, next) of the current block. */

@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 206892,
+    "size": 206932,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -96,7 +96,7 @@
             "platform.lib/version": "1.3.0"
         },
         {
-            "version": "0.1.0"
+            "version": "0.2.0"
         }
     ],
     "ui": [
@@ -107,10 +107,10 @@
                 {
                     "type": "hslider",
                     "label": "amp_bend",
-                    "varname": "fHslider70",
+                    "varname": "fHslider77",
                     "shortname": "amp_bend",
                     "address": "/Psy_FX/amp_bend",
-                    "index": 206852,
+                    "index": 206892,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -119,10 +119,10 @@
                 {
                     "type": "hslider",
                     "label": "amp_end",
-                    "varname": "fHslider69",
+                    "varname": "fHslider76",
                     "shortname": "amp_end",
                     "address": "/Psy_FX/amp_end",
-                    "index": 206848,
+                    "index": 206888,
                     "init": 1,
                     "min": 0,
                     "max": 1,
@@ -131,10 +131,10 @@
                 {
                     "type": "hslider",
                     "label": "amp_start",
-                    "varname": "fHslider68",
+                    "varname": "fHslider75",
                     "shortname": "amp_start",
                     "address": "/Psy_FX/amp_start",
-                    "index": 206844,
+                    "index": 206884,
                     "init": 0.35,
                     "min": 0,
                     "max": 1,
@@ -163,10 +163,10 @@
                 {
                     "type": "hslider",
                     "label": "chorus",
-                    "varname": "fHslider55",
+                    "varname": "fHslider58",
                     "shortname": "chorus",
                     "address": "/Psy_FX/chorus",
-                    "index": 87388,
+                    "index": 87404,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -175,10 +175,10 @@
                 {
                     "type": "hslider",
                     "label": "comb_hz",
-                    "varname": "fHslider58",
+                    "varname": "fHslider61",
                     "shortname": "comb_hz",
                     "address": "/Psy_FX/comb_hz",
-                    "index": 87512,
+                    "index": 87528,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -192,10 +192,10 @@
                 {
                     "type": "hslider",
                     "label": "comb_vox",
-                    "varname": "fHslider27",
+                    "varname": "fHslider30",
                     "shortname": "comb_vox",
                     "address": "/Psy_FX/comb_vox",
-                    "index": 304,
+                    "index": 320,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -204,10 +204,10 @@
                 {
                     "type": "hslider",
                     "label": "crackle",
-                    "varname": "fHslider44",
+                    "varname": "fHslider47",
                     "shortname": "crackle",
                     "address": "/Psy_FX/crackle",
-                    "index": 564,
+                    "index": 580,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -216,10 +216,10 @@
                 {
                     "type": "hslider",
                     "label": "cutoff_bend",
-                    "varname": "fHslider32",
+                    "varname": "fHslider35",
                     "shortname": "cutoff_bend",
                     "address": "/Psy_FX/cutoff_bend",
-                    "index": 348,
+                    "index": 364,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -228,10 +228,10 @@
                 {
                     "type": "hslider",
                     "label": "cutoff_end",
-                    "varname": "fHslider31",
+                    "varname": "fHslider34",
                     "shortname": "cutoff_end",
                     "address": "/Psy_FX/cutoff_end",
-                    "index": 344,
+                    "index": 360,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -245,10 +245,10 @@
                 {
                     "type": "hslider",
                     "label": "cutoff_start",
-                    "varname": "fHslider30",
+                    "varname": "fHslider33",
                     "shortname": "cutoff_start",
                     "address": "/Psy_FX/cutoff_start",
-                    "index": 340,
+                    "index": 356,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -262,10 +262,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider46",
+                    "varname": "fHslider49",
                     "shortname": "drive",
                     "address": "/Psy_FX/drive",
-                    "index": 604,
+                    "index": 620,
                     "meta": [
                         {
                             "unit": "dB"
@@ -279,10 +279,10 @@
                 {
                     "type": "hslider",
                     "label": "feedback",
-                    "varname": "fHslider48",
+                    "varname": "fHslider51",
                     "shortname": "feedback",
                     "address": "/Psy_FX/feedback",
-                    "index": 748,
+                    "index": 764,
                     "init": 0.35,
                     "min": -0.95,
                     "max": 0.95,
@@ -291,10 +291,10 @@
                 {
                     "type": "hslider",
                     "label": "filter_mode",
-                    "varname": "fHslider28",
+                    "varname": "fHslider31",
                     "shortname": "filter_mode",
                     "address": "/Psy_FX/filter_mode",
-                    "index": 316,
+                    "index": 332,
                     "init": 0,
                     "min": 0,
                     "max": 8,
@@ -303,10 +303,10 @@
                 {
                     "type": "hslider",
                     "label": "flanger",
-                    "varname": "fHslider54",
+                    "varname": "fHslider57",
                     "shortname": "flanger",
                     "address": "/Psy_FX/flanger",
-                    "index": 38192,
+                    "index": 38208,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -315,10 +315,10 @@
                 {
                     "type": "hslider",
                     "label": "freq",
-                    "varname": "fHslider16",
+                    "varname": "fHslider19",
                     "shortname": "freq",
                     "address": "/Psy_FX/freq",
-                    "index": 212,
+                    "index": 228,
                     "meta": [
                         {
                             "hidden": "1"
@@ -368,10 +368,10 @@
                 {
                     "type": "hslider",
                     "label": "fx_rate",
-                    "varname": "fHslider53",
+                    "varname": "fHslider56",
                     "shortname": "fx_rate",
                     "address": "/Psy_FX/fx_rate",
-                    "index": 33884,
+                    "index": 33900,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -385,10 +385,10 @@
                 {
                     "type": "hslider",
                     "label": "fx_sync",
-                    "varname": "fHslider52",
+                    "varname": "fHslider55",
                     "shortname": "fx_sync",
                     "address": "/Psy_FX/fx_sync",
-                    "index": 33880,
+                    "index": 33896,
                     "init": 0,
                     "min": 0,
                     "max": 10,
@@ -427,10 +427,10 @@
                 {
                     "type": "hslider",
                     "label": "keytrack",
-                    "varname": "fHslider29",
+                    "varname": "fHslider32",
                     "shortname": "keytrack",
                     "address": "/Psy_FX/keytrack",
-                    "index": 336,
+                    "index": 352,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -456,10 +456,10 @@
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider71",
+                    "varname": "fHslider78",
                     "shortname": "level",
                     "address": "/Psy_FX/level",
-                    "index": 206880,
+                    "index": 206920,
                     "meta": [
                         {
                             "unit": "dB"
@@ -473,10 +473,10 @@
                 {
                     "type": "hslider",
                     "label": "lfo1_rate",
-                    "varname": "fHslider12",
+                    "varname": "fHslider15",
                     "shortname": "lfo1_rate",
                     "address": "/Psy_FX/lfo1_rate",
-                    "index": 124,
+                    "index": 140,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -490,10 +490,10 @@
                 {
                     "type": "hslider",
                     "label": "lfo1_shape",
-                    "varname": "fHslider10",
+                    "varname": "fHslider13",
                     "shortname": "lfo1_shape",
                     "address": "/Psy_FX/lfo1_shape",
-                    "index": 112,
+                    "index": 128,
                     "init": 0,
                     "min": 0,
                     "max": 4,
@@ -502,10 +502,10 @@
                 {
                     "type": "hslider",
                     "label": "lfo1_sync",
-                    "varname": "fHslider11",
+                    "varname": "fHslider14",
                     "shortname": "lfo1_sync",
                     "address": "/Psy_FX/lfo1_sync",
-                    "index": 120,
+                    "index": 136,
                     "init": 0,
                     "min": 0,
                     "max": 10,
@@ -514,10 +514,10 @@
                 {
                     "type": "hslider",
                     "label": "lfo2_rate",
-                    "varname": "fHslider15",
+                    "varname": "fHslider18",
                     "shortname": "lfo2_rate",
                     "address": "/Psy_FX/lfo2_rate",
-                    "index": 176,
+                    "index": 192,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -531,10 +531,10 @@
                 {
                     "type": "hslider",
                     "label": "lfo2_shape",
-                    "varname": "fHslider13",
+                    "varname": "fHslider16",
                     "shortname": "lfo2_shape",
                     "address": "/Psy_FX/lfo2_shape",
-                    "index": 168,
+                    "index": 184,
                     "init": 0,
                     "min": 0,
                     "max": 4,
@@ -543,10 +543,10 @@
                 {
                     "type": "hslider",
                     "label": "lfo2_sync",
-                    "varname": "fHslider14",
+                    "varname": "fHslider17",
                     "shortname": "lfo2_sync",
                     "address": "/Psy_FX/lfo2_sync",
-                    "index": 172,
+                    "index": 188,
                     "init": 0,
                     "min": 0,
                     "max": 10,
@@ -555,10 +555,10 @@
                 {
                     "type": "hslider",
                     "label": "mod1_amount",
-                    "varname": "fHslider17",
+                    "varname": "fHslider20",
                     "shortname": "mod1_amount",
                     "address": "/Psy_FX/mod1_amount",
-                    "index": 224,
+                    "index": 240,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -585,16 +585,16 @@
                     "index": 108,
                     "init": 0,
                     "min": 0,
-                    "max": 4,
+                    "max": 7,
                     "step": 1
                 },
                 {
                     "type": "hslider",
                     "label": "mod2_amount",
-                    "varname": "fHslider20",
+                    "varname": "fHslider23",
                     "shortname": "mod2_amount",
                     "address": "/Psy_FX/mod2_amount",
-                    "index": 244,
+                    "index": 260,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -603,10 +603,10 @@
                 {
                     "type": "hslider",
                     "label": "mod2_dest",
-                    "varname": "fHslider18",
+                    "varname": "fHslider21",
                     "shortname": "mod2_dest",
                     "address": "/Psy_FX/mod2_dest",
-                    "index": 236,
+                    "index": 252,
                     "init": 0,
                     "min": 0,
                     "max": 7,
@@ -615,33 +615,9 @@
                 {
                     "type": "hslider",
                     "label": "mod2_source",
-                    "varname": "fHslider19",
+                    "varname": "fHslider22",
                     "shortname": "mod2_source",
                     "address": "/Psy_FX/mod2_source",
-                    "index": 240,
-                    "init": 0,
-                    "min": 0,
-                    "max": 4,
-                    "step": 1
-                },
-                {
-                    "type": "hslider",
-                    "label": "mod3_amount",
-                    "varname": "fHslider23",
-                    "shortname": "mod3_amount",
-                    "address": "/Psy_FX/mod3_amount",
-                    "index": 264,
-                    "init": 0,
-                    "min": -1,
-                    "max": 1,
-                    "step": 0.01
-                },
-                {
-                    "type": "hslider",
-                    "label": "mod3_dest",
-                    "varname": "fHslider21",
-                    "shortname": "mod3_dest",
-                    "address": "/Psy_FX/mod3_dest",
                     "index": 256,
                     "init": 0,
                     "min": 0,
@@ -650,23 +626,11 @@
                 },
                 {
                     "type": "hslider",
-                    "label": "mod3_source",
-                    "varname": "fHslider22",
-                    "shortname": "mod3_source",
-                    "address": "/Psy_FX/mod3_source",
-                    "index": 260,
-                    "init": 0,
-                    "min": 0,
-                    "max": 4,
-                    "step": 1
-                },
-                {
-                    "type": "hslider",
-                    "label": "mod4_amount",
+                    "label": "mod3_amount",
                     "varname": "fHslider26",
-                    "shortname": "mod4_amount",
-                    "address": "/Psy_FX/mod4_amount",
-                    "index": 284,
+                    "shortname": "mod3_amount",
+                    "address": "/Psy_FX/mod3_amount",
+                    "index": 280,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -674,10 +638,22 @@
                 },
                 {
                     "type": "hslider",
-                    "label": "mod4_dest",
+                    "label": "mod3_dest",
                     "varname": "fHslider24",
-                    "shortname": "mod4_dest",
-                    "address": "/Psy_FX/mod4_dest",
+                    "shortname": "mod3_dest",
+                    "address": "/Psy_FX/mod3_dest",
+                    "index": 272,
+                    "init": 0,
+                    "min": 0,
+                    "max": 7,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mod3_source",
+                    "varname": "fHslider25",
+                    "shortname": "mod3_source",
+                    "address": "/Psy_FX/mod3_source",
                     "index": 276,
                     "init": 0,
                     "min": 0,
@@ -686,14 +662,38 @@
                 },
                 {
                     "type": "hslider",
-                    "label": "mod4_source",
-                    "varname": "fHslider25",
-                    "shortname": "mod4_source",
-                    "address": "/Psy_FX/mod4_source",
-                    "index": 280,
+                    "label": "mod4_amount",
+                    "varname": "fHslider29",
+                    "shortname": "mod4_amount",
+                    "address": "/Psy_FX/mod4_amount",
+                    "index": 300,
+                    "init": 0,
+                    "min": -1,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "mod4_dest",
+                    "varname": "fHslider27",
+                    "shortname": "mod4_dest",
+                    "address": "/Psy_FX/mod4_dest",
+                    "index": 292,
                     "init": 0,
                     "min": 0,
-                    "max": 4,
+                    "max": 7,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mod4_source",
+                    "varname": "fHslider28",
+                    "shortname": "mod4_source",
+                    "address": "/Psy_FX/mod4_source",
+                    "index": 296,
+                    "init": 0,
+                    "min": 0,
+                    "max": 7,
                     "step": 1
                 },
                 {
@@ -711,10 +711,10 @@
                 {
                     "type": "hslider",
                     "label": "noise_density",
-                    "varname": "fHslider45",
+                    "varname": "fHslider48",
                     "shortname": "noise_density",
                     "address": "/Psy_FX/noise_density",
-                    "index": 576,
+                    "index": 592,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -728,10 +728,10 @@
                 {
                     "type": "hslider",
                     "label": "pan_bend",
-                    "varname": "fHslider63",
+                    "varname": "fHslider66",
                     "shortname": "pan_bend",
                     "address": "/Psy_FX/pan_bend",
-                    "index": 206716,
+                    "index": 206732,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -740,10 +740,10 @@
                 {
                     "type": "hslider",
                     "label": "pan_end",
-                    "varname": "fHslider62",
+                    "varname": "fHslider65",
                     "shortname": "pan_end",
                     "address": "/Psy_FX/pan_end",
-                    "index": 206712,
+                    "index": 206728,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -752,10 +752,10 @@
                 {
                     "type": "hslider",
                     "label": "pan_start",
-                    "varname": "fHslider61",
+                    "varname": "fHslider64",
                     "shortname": "pan_start",
                     "address": "/Psy_FX/pan_start",
-                    "index": 206708,
+                    "index": 206724,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -764,10 +764,10 @@
                 {
                     "type": "hslider",
                     "label": "phaser",
-                    "varname": "fHslider51",
+                    "varname": "fHslider54",
                     "shortname": "phaser",
                     "address": "/Psy_FX/phaser",
-                    "index": 33868,
+                    "index": 33884,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -776,10 +776,10 @@
                 {
                     "type": "hslider",
                     "label": "pink",
-                    "varname": "fHslider43",
+                    "varname": "fHslider46",
                     "shortname": "pink",
                     "address": "/Psy_FX/pink",
-                    "index": 536,
+                    "index": 552,
                     "init": 0.2,
                     "min": 0,
                     "max": 1,
@@ -788,10 +788,10 @@
                 {
                     "type": "hslider",
                     "label": "pitch_bend",
-                    "varname": "fHslider36",
+                    "varname": "fHslider39",
                     "shortname": "pitch_bend",
                     "address": "/Psy_FX/pitch_bend",
-                    "index": 420,
+                    "index": 436,
                     "init": 0,
                     "min": -1,
                     "max": 1,
@@ -800,10 +800,10 @@
                 {
                     "type": "hslider",
                     "label": "pitch_end",
-                    "varname": "fHslider35",
+                    "varname": "fHslider38",
                     "shortname": "pitch_end",
                     "address": "/Psy_FX/pitch_end",
-                    "index": 416,
+                    "index": 432,
                     "meta": [
                         {
                             "unit": "st"
@@ -817,10 +817,10 @@
                 {
                     "type": "hslider",
                     "label": "pitch_start",
-                    "varname": "fHslider34",
+                    "varname": "fHslider37",
                     "shortname": "pitch_start",
                     "address": "/Psy_FX/pitch_start",
-                    "index": 412,
+                    "index": 428,
                     "meta": [
                         {
                             "unit": "st"
@@ -834,10 +834,10 @@
                 {
                     "type": "hslider",
                     "label": "release",
-                    "varname": "fHslider67",
+                    "varname": "fHslider74",
                     "shortname": "release",
                     "address": "/Psy_FX/release",
-                    "index": 206812,
+                    "index": 206856,
                     "meta": [
                         {
                             "unit": "s"
@@ -851,10 +851,10 @@
                 {
                     "type": "hslider",
                     "label": "reso",
-                    "varname": "fHslider47",
+                    "varname": "fHslider50",
                     "shortname": "reso",
                     "address": "/Psy_FX/reso",
-                    "index": 624,
+                    "index": 640,
                     "init": 0.2,
                     "min": 0,
                     "max": 1,
@@ -863,10 +863,10 @@
                 {
                     "type": "hslider",
                     "label": "ring",
-                    "varname": "fHslider39",
+                    "varname": "fHslider42",
                     "shortname": "ring",
                     "address": "/Psy_FX/ring",
-                    "index": 480,
+                    "index": 496,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -875,10 +875,10 @@
                 {
                     "type": "hslider",
                     "label": "ring_hz",
-                    "varname": "fHslider42",
+                    "varname": "fHslider45",
                     "shortname": "ring_hz",
                     "address": "/Psy_FX/ring_hz",
-                    "index": 508,
+                    "index": 524,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -892,10 +892,10 @@
                 {
                     "type": "hslider",
                     "label": "ring_mode",
-                    "varname": "fHslider40",
+                    "varname": "fHslider43",
                     "shortname": "ring_mode",
                     "address": "/Psy_FX/ring_mode",
-                    "index": 492,
+                    "index": 508,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -904,22 +904,137 @@
                 {
                     "type": "hslider",
                     "label": "ring_ratio",
-                    "varname": "fHslider41",
+                    "varname": "fHslider44",
                     "shortname": "ring_ratio",
                     "address": "/Psy_FX/ring_ratio",
-                    "index": 496,
+                    "index": 512,
                     "init": 2,
                     "min": 0.125,
                     "max": 16,
                     "step": 0.001
                 },
                 {
+                    "type": "checkbox",
+                    "label": "seq_on",
+                    "varname": "fCheckbox0",
+                    "shortname": "seq_on",
+                    "address": "/Psy_FX/seq_on",
+                    "index": 112
+                },
+                {
+                    "type": "hslider",
+                    "label": "seq_rate",
+                    "varname": "fHslider71",
+                    "shortname": "seq_rate",
+                    "address": "/Psy_FX/seq_rate",
+                    "index": 206820,
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "seq_steps",
+                    "varname": "fHslider70",
+                    "shortname": "seq_steps",
+                    "address": "/Psy_FX/seq_steps",
+                    "index": 206816,
+                    "init": 16,
+                    "min": 16,
+                    "max": 64,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "seq_swing",
+                    "varname": "fHslider72",
+                    "shortname": "seq_swing",
+                    "address": "/Psy_FX/seq_swing",
+                    "index": 206824,
+                    "init": 0,
+                    "min": 0,
+                    "max": 0.75,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "seq_value_filter",
+                    "varname": "fHslider11",
+                    "shortname": "seq_value_filter",
+                    "address": "/Psy_FX/seq_value_filter",
+                    "index": 120,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "seq_value_fx",
+                    "varname": "fHslider12",
+                    "shortname": "seq_value_fx",
+                    "address": "/Psy_FX/seq_value_fx",
+                    "index": 124,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "seq_value_gate",
+                    "varname": "fHslider73",
+                    "shortname": "seq_value_gate",
+                    "address": "/Psy_FX/seq_value_gate",
+                    "index": 206828,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "seq_value_pitch",
+                    "varname": "fHslider10",
+                    "shortname": "seq_value_pitch",
+                    "address": "/Psy_FX/seq_value_pitch",
+                    "index": 116,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        },
+                        {
+                            "unit": "st"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -24,
+                    "max": 24,
+                    "step": 0.001
+                },
+                {
                     "type": "hslider",
                     "label": "shift_hz",
-                    "varname": "fHslider57",
+                    "varname": "fHslider60",
                     "shortname": "shift_hz",
                     "address": "/Psy_FX/shift_hz",
-                    "index": 87420,
+                    "index": 87436,
                     "meta": [
                         {
                             "unit": "Hz"
@@ -933,10 +1048,10 @@
                 {
                     "type": "hslider",
                     "label": "shifter",
-                    "varname": "fHslider56",
+                    "varname": "fHslider59",
                     "shortname": "shifter",
                     "address": "/Psy_FX/shifter",
-                    "index": 87408,
+                    "index": 87424,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -945,10 +1060,10 @@
                 {
                     "type": "hslider",
                     "label": "sub",
-                    "varname": "fHslider65",
+                    "varname": "fHslider68",
                     "shortname": "sub",
                     "address": "/Psy_FX/sub",
-                    "index": 206764,
+                    "index": 206780,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -957,10 +1072,10 @@
                 {
                     "type": "hslider",
                     "label": "sub_decay",
-                    "varname": "fHslider66",
+                    "varname": "fHslider69",
                     "shortname": "sub_decay",
                     "address": "/Psy_FX/sub_decay",
-                    "index": 206776,
+                    "index": 206792,
                     "meta": [
                         {
                             "unit": "s"
@@ -974,10 +1089,10 @@
                 {
                     "type": "hslider",
                     "label": "sub_drop",
-                    "varname": "fHslider64",
+                    "varname": "fHslider67",
                     "shortname": "sub_drop",
                     "address": "/Psy_FX/sub_drop",
-                    "index": 206744,
+                    "index": 206760,
                     "meta": [
                         {
                             "unit": "st"
@@ -991,10 +1106,10 @@
                 {
                     "type": "hslider",
                     "label": "tail_mode",
-                    "varname": "fHslider59",
+                    "varname": "fHslider62",
                     "shortname": "tail_mode",
                     "address": "/Psy_FX/tail_mode",
-                    "index": 120292,
+                    "index": 120308,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -1003,10 +1118,10 @@
                 {
                     "type": "hslider",
                     "label": "tone",
-                    "varname": "fHslider38",
+                    "varname": "fHslider41",
                     "shortname": "tone",
                     "address": "/Psy_FX/tone",
-                    "index": 468,
+                    "index": 484,
                     "init": 0.15,
                     "min": 0,
                     "max": 1,
@@ -1015,10 +1130,10 @@
                 {
                     "type": "hslider",
                     "label": "tone_shape",
-                    "varname": "fHslider37",
+                    "varname": "fHslider40",
                     "shortname": "tone_shape",
                     "address": "/Psy_FX/tone_shape",
-                    "index": 456,
+                    "index": 472,
                     "init": 1,
                     "min": 0,
                     "max": 2,
@@ -1027,10 +1142,10 @@
                 {
                     "type": "hslider",
                     "label": "vox_bite",
-                    "varname": "fHslider50",
+                    "varname": "fHslider53",
                     "shortname": "vox_bite",
                     "address": "/Psy_FX/vox_bite",
-                    "index": 33552,
+                    "index": 33568,
                     "init": 0.3,
                     "min": 0,
                     "max": 1,
@@ -1039,10 +1154,10 @@
                 {
                     "type": "hslider",
                     "label": "vox_mouth",
-                    "varname": "fHslider49",
+                    "varname": "fHslider52",
                     "shortname": "vox_mouth",
                     "address": "/Psy_FX/vox_mouth",
-                    "index": 33536,
+                    "index": 33552,
                     "init": 1,
                     "min": 0.5,
                     "max": 2,
@@ -1051,10 +1166,10 @@
                 {
                     "type": "hslider",
                     "label": "white",
-                    "varname": "fHslider33",
+                    "varname": "fHslider36",
                     "shortname": "white",
                     "address": "/Psy_FX/white",
-                    "index": 384,
+                    "index": 400,
                     "init": 0.6,
                     "min": 0,
                     "max": 1,
@@ -1063,10 +1178,10 @@
                 {
                     "type": "hslider",
                     "label": "width",
-                    "varname": "fHslider60",
+                    "varname": "fHslider63",
                     "shortname": "width",
                     "address": "/Psy_FX/width",
-                    "index": 206696,
+                    "index": 206712,
                     "init": 1,
                     "min": 0,
                     "max": 2,
