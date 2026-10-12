@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TransportBar } from "../pages/Synth/parts/TransportBar.tsx";
 import { session, useSession } from "../pages/Synth/session.ts";
 import { COMMANDS, PINNED, WINDOWS } from "./registry.ts";
-import { useWorkspace, workspaceStore } from "./workspace.ts";
+import { reconcileWorkspace, useWorkspace, workspaceStore } from "./workspace.ts";
 import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
 import { Window } from "./Window.tsx";
 import { Browser } from "./Browser.tsx";
@@ -26,7 +26,6 @@ export default function Desk({ onBack }: { onBack(): void }) {
   const snap = useWorkspace((s) => s.snap);
   const layouts = useWorkspace((s) => s.layouts);
   const problem = useWorkspace((s) => s.problem);
-  const songId = useSession("songId");
   const title = useSession("title");
   const notice = useSession("notice");
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -47,7 +46,8 @@ export default function Desk({ onBack }: { onBack(): void }) {
     if (result instanceof Promise) result.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [openPalette, openSave]);
   useEffect(() => { void session.open().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
-  useEffect(() => { workspaceStore.getState().switchSong(songId); }, [songId]);
+  // The workspace follows the open song: its own layout per song, and windows whose subject is gone are closed.
+  useEffect(() => session.onSong((song, id) => reconcileWorkspace(song, id)), []);
   useEffect(() => {
     const element = bench.current;
     if (!element) throw new Error("The desk needs a mounted bench.");

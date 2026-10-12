@@ -8,6 +8,7 @@
 //
 // Lane C owns this file. Lanes A and B call it; if you need something it does not offer, say so in your report.
 import { useSyncExternalStore } from "react";
+import type { Song } from "@creation-studio/synth";
 import { disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
 import { saveBadge, synthStore, type SaveBadge } from "./store.ts";
 import { currentSongId, openSongSync, refreshSync, startSync } from "./sync.ts";
@@ -56,6 +57,12 @@ export interface Session {
   ackLost(): void;
   undo(): boolean;
   redo(): boolean;
+  /**
+   * Called with the song whenever it changes (an edit, an undo, a reload, another song opened), and once now. For views
+   * that keep their own state about the song's parts (the desk's windows, pruned when their subject goes). Returns an
+   * unsubscribe. The song is read-only: edits go through commands.
+   */
+  onSong(fn: (song: Song, songId: string | undefined) => void): () => void;
   /** Tear the engine down (the page is closing, or the user's "Stop audio"). The next Play starts from a tap again. */
   close(): void;
 }
@@ -79,6 +86,10 @@ export const session: Session = {
   ackLost,
   undo: () => synthStore.getState().undo(),
   redo: () => synthStore.getState().redo(),
+  onSong(fn) {
+    fn(synthStore.getState().song, currentSongId());
+    return synthStore.subscribe((s, prev) => { if (s.song !== prev.song) fn(s.song, currentSongId()); });
+  },
   close: () => disposeAudio(),
 };
 

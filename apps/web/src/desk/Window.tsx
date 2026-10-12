@@ -6,7 +6,7 @@ import { useWorkspace, workspaceStore } from "./workspace.ts";
 
 export function PlaceholderWindow({ type }: { type: string }) {
   const def = WINDOWS.find((w) => w.type === type);
-  return <div className="desk-placeholder"><h2>{def?.title ?? type}</h2><p>{def?.wraps.length ? `Will hold ${def.wraps.join(", ")}.` : "Will hold the project's tools and views."}</p><p>Built in DK3</p></div>;
+  return <div className="desk-placeholder"><h2>{def?.title ?? type}</h2><p>{def?.wraps.length ? `Will hold ${def.wraps.join(", ")}.` : "Will hold the project's tools and views."}</p><p>{def ? `Built in ${def.stage}` : "Not in the registry"}</p></div>;
 }
 
 type Drag = { pointer: number; x: number; y: number; edge: Edges; rect: Rect };

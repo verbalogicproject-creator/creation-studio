@@ -5,7 +5,7 @@ import { HqFxView } from "./parts/HqFxView.tsx";
 //
 // Before the audio has started the Rack view shows the first-run "tap to start audio" state; a
 // browser that can't run the engine gets one screen saying what is missing.
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useAudio } from "./audio.ts";
 import { MIGRATION_NOTICE, migrationCommands, needsMigration } from "./bay.ts";
 import { setAgentControl } from "./bridge-control.ts";
@@ -35,9 +35,17 @@ import "./playlist.css";
 
 type Sheets = "dev" | "sing" | null;
 
+// The desktop workspace (DK2–DK5) is built behind a switch until its parity lists reach zero: `?desk=1` in the address,
+// or `#synth?desk=1`. The phone page below stays what it is.
+const Desk = lazy(() => import("../../desk/Desk.tsx"));
+export const deskWanted = (loc: { search: string; hash: string } | undefined = globalThis.location) => loc !== undefined && (
+  new URLSearchParams(loc.search).get("desk") === "1" || new URLSearchParams(loc.hash.split("?")[1] ?? "").get("desk") === "1");
+
 /** Ctrl/Cmd+Z undoes, Shift+Ctrl/Cmd+Z and Ctrl+Y redo, except while typing in a field. */
-function useUndoKeys() {
+function useUndoKeys(on: boolean) {
   useEffect(() => {
+    // The desk has its own key map (desk/commands.ts): two listeners would undo twice.
+    if (!on) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const t = e.target;
@@ -50,7 +58,7 @@ function useUndoKeys() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [on]);
 }
 
 /**
@@ -102,12 +110,21 @@ export default function Synth({ onBack }: { onBack: () => void }) {
     window.addEventListener("synth:open-hqfx", open);
     return () => window.removeEventListener("synth:open-hqfx", open);
   }, []);
-  useUndoKeys();
+  const desk = useMemo(() => missing.length === 0 && deskWanted(), [missing]);
+  useUndoKeys(!desk);
   useSongSync();
   useMigration();
   // Leaving the tab keeps the session (P2.1): the engine and the transport belong to it, so playback carries on and the
   // dock shows it. Agent control goes off: it is only ever on while the tab is open and the user allowed it.
   useEffect(() => () => setAgentControl(false), []);
+
+  if (desk) {
+    return (
+      <Suspense fallback={<p className="empty" style={{ padding: 24 }}>Loading the desk...</p>}>
+        <Desk onBack={onBack} />
+      </Suspense>
+    );
+  }
 
   if (missing.length > 0) {
     return (
