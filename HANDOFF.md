@@ -17,7 +17,7 @@
 | **WT (Wavetable)** | WT0 to WT4 done: engine, tables, the compact face with tabs (WT3), 30 Sounds, the live post-FM cycle in the face (voice feed) |
 | **FX (Psy FX)** | FX0 to FX4 done: effects, engine, step sequencer (FX2), the compact face (FX3), 40 Sounds (level-matched); CPU 8.4 to 7.3 % of a phone core per voice |
 | **RV (Space 3D)** | RV0, RV1 done; RV2 to RV4 wait for the user's ear on RV1 |
-| **Effects** | Pro Filter Stage B+ (0.2.0); Pro EQ per-band listen (0.2.0, zero cost when off); `procomp` the Pro Compressor; Drive (`drive`) in its second pass (aliasing) |
+| **Effects** | Pro Filter Stage B+ (0.2.0); Pro EQ per-band listen (0.2.0, zero cost when off); `procomp` the Pro Compressor; Drive (`drive`, six characters, Eco/HQ: HQ meets −60 dBc in every shaping mode at 6.1–7.2 % of a phone core, Eco 2.2 %; LABS §102) |
 | **Instruments** | `perc` the Hats and Perc synth (8 models, 16 Sounds; 4.5 % of a phone core for four voices, above its 2 % target: open) |
 | **Engine** | The final output guard (LABS §91); track freeze (INV-011); modulators in any patch and as cable targets (INV-016, validation in `validate.ts`); bus latency compensation (INV-015); per-insert taps (INV-013); pitch-keeping time-stretch for audio patterns (INV-008, `stretch.mode`); the real CPU readout (P3.6) |
 | **Arrange and mix** | Sections row, song-end handle (`lengthBeats`), lane mute and reorder, pattern search, adaptive snap, the modulation recorder, the kick and bass fit lamp, export bit depth and rate with the release report, MIDI patterns from packs |
@@ -26,12 +26,11 @@
 
 ## Next, in order
 
-1. Merge Drive's second pass if it meets the aliasing bar (−60 dBc on the shaping modes, Bit exempt).
-2. The user's ear: `~/Downloads/{wt4-wavetable-sounds,fx4-psyfx-sounds,fx2-sequencer-audition}/` and the RV1 renders (unlocks RV2 to RV4).
-3. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
-4. Perc's CPU (4.5 % for four voices) and Psy FX's (7.3 % per voice): optimisation lanes.
-5. Chrome checks of today's UI: the faces check and keys gate on a bridge-on throwaway server; the Copilot's priced Ask; the end handle; the modulation recorder; freeze from the menu; time-stretch from the take sheet.
-6. The yardstick: one full song made, exported and opened in FL Studio; the §1 ear gate. Wob stays parked until after 2026-10-23.
+1. The user's ear: `~/Downloads/{wt4-wavetable-sounds,fx4-psyfx-sounds,fx2-sequencer-audition}/` and the RV1 renders (unlocks RV2 to RV4).
+2. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
+3. Perc's CPU (4.5 % for four voices), Psy FX's (7.3 % per voice) and Drive HQ's (7.2 %): optimisation lanes.
+4. Chrome checks of today's UI: the faces check and keys gate on a bridge-on throwaway server; the Copilot's priced Ask; the end handle; the modulation recorder; freeze from the menu; time-stretch from the take sheet.
+5. The yardstick: one full song made, exported and opened in FL Studio; the §1 ear gate. Wob stays parked until after 2026-10-23.
 
 ## Open for the user
 
@@ -160,4 +159,4 @@ B21's listed page/engine cases are verified on its branch. Still unverified: a m
 
 ### INV-044 Drive worker implementation (2026-10-12, codex/drive)
 
-The worker clone contains `drive` 0.1.0, six character modes, a complete AutoFace layout, descriptor-driven effect catalogue registration and six factory presets. CPU calibration and all soloed preset renders are recorded in `docs/reviews/inv-044-drive-report.md`; read its quality and delivery status before admission. Evidence WAVs are in this clone's ignored `auditions/drive/`. The detailed lane report is the source for outstanding work.
+Merged 2026-10-12 with the coordinator's Eco/HQ switch (LABS §102). The worker clone contained `drive` 0.1.0, six character modes, a complete AutoFace layout, descriptor-driven effect catalogue registration and six factory presets. CPU calibration and all soloed preset renders are recorded in `docs/reviews/inv-044-drive-report.md`; read its quality and delivery status before admission. Evidence WAVs are in this clone's ignored `auditions/drive/`. The detailed lane report is the source for outstanding work.

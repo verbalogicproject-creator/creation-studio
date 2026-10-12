@@ -325,7 +325,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **INV-047 Playlist extras** | A sections row (add, rename, resize, delete), adaptive snap with a grid name, loop handle keys, pattern search | ✅ |
 | **INV-036 Kick and bass fit** | The kick's tail against the first bass note (30 to 120 Hz overlap, a verdict), measured offline on one rendered bar (`POST /api/songs/:id/fit`) and live from the analysis feed; a lamp on the bass strip | ✅ |
 | **INV-051 Modulation recorder** | Arm a macro or surface control, ride it while playing, the moves thinned in memory, one envelope per control on stop (punch over an existing take); a Rec key on each macro | ✅ |
-| **INV-044 Drive insert** | A Drive effect (Soft, Tube, Tape, Hard, Fold, Bit), presets | Second pass running (oversampling for the −60 dBc aliasing bar) |
+| **INV-044 Drive insert** | A Drive effect (Soft, Tube, Tape, Hard, Fold, Bit), presets | ✅ Merged with an Eco/HQ switch: HQ (4x) meets −60 dBc in every shaping mode at 6.1–7.2 % of a phone core; Eco (1x ADAA) 2.2 %; LABS §102 |
 | **INV-011 Track freeze** | Render a track to an audio asset and play it through the strip; stale by hash; unfreeze one undo step; `Channel.frozen` | ✅ (a frozen four-voice Psy FX: 15.5 to 0.2 % of a PC core) |
 | **INV-016 Modulators everywhere** | Modulators in insert, bus and master patches, their parameters as cable targets; validation in `validate.ts` | ✅ |
 | **INV-015 Bus latency** | Keys from latent channels and buses aligned, stems and freeze aligned, the transport's latency figure | ✅ (LABS §100) |
