@@ -1,7 +1,7 @@
 // The meter maths: peak in dBFS with fall-off, the clip hold, gain reduction in dB, the text, and one
 // frame's reading from what the transport gives. No DOM.
 import { describe, expect, it } from "vitest";
-import { CLIP_HOLD_MS, FALL_DB_PER_S, dbText, isClipping, levelFill, peakToDb, readingOf, reductionDb, reductionFill, stepPeak, type MeterSource } from "./meters.ts";
+import { CLIP_HOLD_MS, FALL_DB_PER_S, dbText, isClipping, levelFill, peakToDb, readingOf, reductionDb, reductionFill, reductionReadout, SIGNAL_FLOOR_DB, type MeterReading, stepPeak, type MeterSource } from "./meters.ts";
 
 describe("peak in dBFS", () => {
   it("is 20 log10 of the linear peak, floored", () => {
@@ -103,5 +103,27 @@ describe("one frame's reading", () => {
     expect(r.reading).toMatchObject({ kind: "reduction" });
     expect((r.reading as { db: number }).db).toBeCloseTo(-6.02, 1);
     expect(r.state).toBeUndefined();
+  });
+});
+
+describe("the keyed compressor's reduction readout (P3.7)", () => {
+  const red = (x: number): MeterReading => ({ kind: "reduction", db: reductionDb(x), fill: reductionFill(reductionDb(x)) });
+  const lvl = (db: number): MeterReading => ({ kind: "level", db, fill: levelFill(db), clip: false });
+  it("shows the reduction while there is a signal", () => {
+    const r = reductionReadout(red(0.5), lvl(-12));
+    expect(r.kind).toBe("reduction");
+    expect(r.kind === "reduction" && r.db).toBeCloseTo(reductionDb(0.5), 9);
+  });
+  it("reads a full-reduction meter on silence as no signal, not as a reduction (LABS 67: 0.99 on silence)", () => {
+    expect(reductionReadout(red(0.99), lvl(-120)).kind).toBe("nosignal");
+    expect(reductionReadout(red(0), lvl(-120)).kind).toBe("nosignal");
+    // The same 0.99 with a loud strip is real: the input is estimated above the floor.
+    expect(reductionReadout(red(0.99), lvl(-30)).kind).toBe("reduction");
+    // The estimate is the level plus the reduction, so the floor is on the input, not on the output.
+    expect(reductionReadout(red(0.5), lvl(SIGNAL_FLOOR_DB + reductionDb(0.5) - 1)).kind).toBe("nosignal");
+  });
+  it("waits while either meter is missing", () => {
+    expect(reductionReadout(undefined, lvl(-12)).kind).toBe("waiting");
+    expect(reductionReadout(red(0.5), undefined).kind).toBe("waiting");
   });
 });

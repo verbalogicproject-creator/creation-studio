@@ -20,12 +20,12 @@ import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
 import { setTouched } from "../audio.ts";
 import { COMP_MAIN_ITEMS, COMP_MORE_ITEMS, EQ_FREQ_ITEMS, EQ_GAIN_ITEMS, controlsFor } from "../fxlayouts.ts";
-import { COMP_NODE, DEFAULT_DUCK_DB, DELAY_BUS, EQ_NODE, REVERB_BUS, duckCommand, lacksLiteEffects, liteEffectsCommands, useFxMemory } from "../fx.ts";
+import { COMP_NODE, DEFAULT_DUCK_DB, isKeyedComp, DELAY_BUS, EQ_NODE, REVERB_BUS, duckCommand, lacksLiteEffects, liteEffectsCommands, useFxMemory } from "../fx.ts";
 import { loadModuleFacts, useModules, type ModuleFacts } from "../modules.ts";
 import { paramValue } from "../params.ts";
 import { instrumentLabel } from "../params.ts";
 import { synthStore, useSynth } from "../store.ts";
-import { Disclosure, FxKnob, InsertToggle, MeterPlace, SendControl } from "./FxControls.tsx";
+import { Disclosure, FxKnob, InsertToggle, MeterPlace, ReductionPlace, SendControl } from "./FxControls.tsx";
 import { VowelSection } from "./VowelSection.tsx";
 import type { ParamSpec } from "../controls/logic.ts";
 
@@ -110,6 +110,7 @@ function DuckSection({ channelId }: { channelId: string }) {
   const duck = useSynth((s) => s.song.channels.find((c) => c.id === channelId)?.duckFrom);
   const sourceName = useSynth((s) => s.song.channels.find((c) => c.id === s.song.channels.find((x) => x.id === channelId)?.duckFrom?.channel)?.name);
   const name = useSynth((s) => s.song.channels.find((c) => c.id === channelId)?.name ?? channelId);
+  const keyedComp = useSynth((s) => s.song.channels.find((c) => c.id === channelId)?.inserts.nodes.find(isKeyedComp)?.id);
   if (duck === undefined) return null;
   const on = duck.depthDb > 0;
   const set = (depthDb: number, label: string) => {
@@ -136,7 +137,9 @@ function DuckSection({ channelId }: { channelId: string }) {
         <Knob ctl="fx.duck.amount" label="Amount" size="md" value={duck.depthDb} spec={DUCK_SPEC} onCommit={(v) => set(v, "duck amount")} onTouch={setTouched} />
         <div className="cs-fx__ducked">
           <span data-ctl="fx.duck.text">{on ? `Ducked by ${sourceName ?? duck.channel}` : `Duck off (was from ${sourceName ?? duck.channel})`}</span>
-          <MeterPlace ctl="fx.duck.reduction" label="Reduction" unit="dB" />
+          {keyedComp !== undefined
+            ? <ReductionPlace ctl="fx.duck.reduction" label="Reduction" owner={{ kind: "channel", id: channelId }} node={keyedComp} />
+            : <MeterPlace ctl="fx.duck.reduction" label="Reduction" unit="dB" />}
         </div>
       </div>
     </section>
@@ -156,7 +159,7 @@ function CompSection({ channelId, given }: { channelId: string; given?: ModuleFa
       <h3 className="cs-fx__h"><Tape size="s">Compressor</Tape></h3>
       <div className="cs-fx__row cs-fx__row--comp">
         <InsertToggle owner={owner} node={COMP_NODE} ctl="fx.comp.on" label="Comp" />
-        <MeterPlace ctl="fx.comp.reduction" label="Gain reduction" unit="dB" source={{ kind: "reduction", owner: channelId, node: COMP_NODE }} />
+        <ReductionPlace ctl="fx.comp.reduction" label="Gain reduction" owner={owner} node={COMP_NODE} />
       </div>
       <div className="cs-fx__row">
         {main.map((m) => (

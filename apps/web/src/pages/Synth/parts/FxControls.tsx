@@ -3,7 +3,7 @@
 // (liveParam, to the engine), and ONE command when the gesture ends.
 import { useMemo, useState, type ReactNode } from "react";
 import { liveParam, setTouched } from "../audio.ts";
-import { dbText, useMeter, type MeterSource } from "../meters.ts";
+import { dbText, reductionReadout, useMeter, type MeterSource } from "../meters.ts";
 import { Key } from "../controls/Key.tsx";
 import { Knob } from "../controls/Knob.tsx";
 import { formatParam, type ParamSpec } from "../controls/logic.ts";
@@ -36,6 +36,27 @@ export function MeterPlace({ ctl, label, unit, source }: { ctl: string; label: s
         </i>
       )}
       {r?.kind === "level" && <span className="cs-readout__clip">{r.clip ? "CLIP" : "OK"}</span>}
+    </div>
+  );
+}
+
+/** The strip meter of an owner: the level after its inserts, which tells whether the insert had anything to work on. */
+export const levelSourceOf = (owner: Owner): MeterSource =>
+  ({ kind: "strip", target: owner.kind === "channel" ? { kind: "strip", channel: owner.id, param: "gainDb" } : owner.kind === "bus" ? { kind: "bus", bus: owner.id, param: "gainDb" } : { kind: "master", param: "gainDb" } });
+
+/**
+ * A compressor's gain reduction, live, for a keyed compressor (a duck): read from its `reduction` meter, never written. With no signal on the strip the meter's
+ * reading is not trusted (it reads 0.99 on silence): the place says "No signal" instead of a full reduction.
+ */
+export function ReductionPlace({ ctl, label, owner, node }: { ctl: string; label: string; owner: Owner; node: string }) {
+  const reduction = useMeter({ kind: "reduction", owner: ownerKey(owner), node });
+  const level = useMeter(levelSourceOf(owner));
+  const r = reductionReadout(reduction, level);
+  return (
+    <div className="cs-readout" data-ctl={ctl} data-waiting={r.kind === "waiting" ? "meter" : undefined} data-live={r.kind === "reduction" ? "reduction" : undefined} data-signal={r.kind === "nosignal" ? "none" : undefined}>
+      <span className="cs-lbl">{label}</span>
+      <b aria-label={r.kind === "reduction" ? `${label}: ${dbText(r.db)}` : r.kind === "nosignal" ? `${label}: no signal` : `${label}: not available`}>{r.kind === "reduction" ? dbText(r.db) : r.kind === "nosignal" ? "No signal" : "—"}</b>
+      {r.kind === "reduction" && <i className="cs-readout__bar" aria-hidden="true"><u style={{ width: `${Math.round(r.fill * 100)}%` }} /></i>}
     </div>
   );
 }
