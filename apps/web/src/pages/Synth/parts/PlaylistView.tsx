@@ -4,6 +4,7 @@
 // The pieces: playlist.ts is the model (pure), playlistgesture.ts is what one finger means in each tool (pure), playlistui.ts is what the view remembers, this file wires
 // them to pointers and the store (every gesture is ONE envelope through `edit`). Two fingers scroll and pinch-zoom the time; one finger never scrolls the lanes. Every
 // drag has a tap alternative: the inspector keys (Open, Duplicate, Make unique, Mute, Delete) and the lane menu.
+import { watchPlayhead } from "./RollView.tsx";
 import { freshPointerGesture } from "../../../desk/editors/gesture.ts";
 import type { Command } from "@creation-studio/synth";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent } from "react";
@@ -87,11 +88,12 @@ function Miniature({ kind, dashes, curve, peaks }: { kind: ReturnType<typeof kin
   );
 }
 
-export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = false }: {
+export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = false, visible = true }: {
   onOpen: (t: Extract<OpenTarget, { kind: "roll" | "drums" }>) => void;
   onPatternDrop?: (event: DragEvent<HTMLDivElement>, beat: number, lane: string | undefined) => void;
   onDragOver?: (event: DragEvent<HTMLDivElement>) => void;
   desktop?: boolean;
+  visible?: boolean;
 }) {
   const separator = desktop ? ", " : " · ";
   const song = useSynth((s) => s.song);
@@ -158,10 +160,8 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
       const at = positionBeat();
       return old !== undefined && Math.abs(old - at) < 0.02 ? old : at;
     });
-    read();
-    const id = window.setInterval(read, playing ? 90 : 400);
-    return () => window.clearInterval(id);
-  }, [playing]);
+    return watchPlayhead(read, visible, playing);
+  }, [playing, visible]);
 
   const peaks = usePeaks(useMemo(() => [...new Set(song.patterns.flatMap((p) => (p.kind === "audio" ? [p.asset.id] : [])))], [song.patterns]));
 

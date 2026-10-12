@@ -2,7 +2,7 @@
 // last second (the engine's live value, `transport.watch("<channel>/<node>", "value")`). A tap opens the PANEL, built from the module's descriptor: the LFO's shape
 // (segmented keys), Sync as a stepper with the note value's name, Rate, Phase, Retrigger and Smooth; the follower's source track, Attack, Release and Floor;
 // the random source's Sync, Rate, Retrigger and Glide. "Cables…" opens the cable sheet with the modulator as the source. The engine applies the cables.
-import { useEffect, useMemo, useState, type ComponentType, type SelectHTMLAttributes } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type SelectHTMLAttributes } from "react";
 import { modulatorValue, useAudio } from "../audio.ts";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { Key } from "../controls/Key.tsx";
@@ -18,6 +18,10 @@ import { synthStore, useSynth } from "../store.ts";
 import { connectionsFrom } from "../bay.ts";
 import { channelCap } from "../tracks.ts";
 import { CableSheet } from "./CableSheet.tsx";
+
+/** Desk bodies provide visibility without coupling the reusable panels to workspace state. */
+export const PanelVisibility = createContext(true);
+export const panelPolling = (visible: boolean, playing: boolean) => visible && playing;
 
 const COLOUR: Record<string, string> = { red: "var(--cs-cap-red)", yellow: "var(--cs-cap-yellow)", blue: "var(--cs-cap-blue)", white: "var(--cs-cap-white)", green: "var(--cs-cap-green)" };
 type SelectControl = "select" | ComponentType<SelectHTMLAttributes<HTMLSelectElement>>;
@@ -38,7 +42,8 @@ export function useTrace(channel: string, node: string, playing: boolean): numbe
 
 function Tile({ mod, song, onOpen }: { mod: ModNode; song: ReturnType<typeof synthStore.getState>["song"]; onOpen: () => void }) {
   const playing = useAudio((s) => s.playing);
-  const trace = useTrace(mod.channel, mod.node, playing);
+  const visible = useContext(PanelVisibility);
+  const trace = useTrace(mod.channel, mod.node, panelPolling(visible, playing));
   const track = song.channels.findIndex((c) => c.id === mod.channel);
   const channel = song.channels[track];
   const cables = connectionsFrom(song, mod.source).length;

@@ -106,6 +106,17 @@ function Nudge({ ctl, label, onMinus, onPlus, disabled, children }: { ctl: strin
   );
 }
 
+/** Hidden editors have no timer; stopped visible editors only sample seeks at the slow period. */
+export const playheadPeriod = (visible: boolean, playing: boolean): number | undefined => visible ? (playing ? 90 : 400) : undefined;
+
+export function watchPlayhead(read: () => void, visible: boolean, playing: boolean): (() => void) | undefined {
+  const period = playheadPeriod(visible, playing);
+  if (period === undefined) return;
+  read();
+  const timer = setInterval(read, period);
+  return () => clearInterval(timer);
+}
+
 export type RollViewProps = {
   /** The landscape back key: leave the Roll (the nav is hidden there). */
   onLeave?: () => void;
@@ -114,17 +125,18 @@ export type RollViewProps = {
   /** A desk window keeps its own selection, view and clipboard. Omitted on the phone. */
   memory?: typeof useRoll;
   active?: boolean;
+  visible?: boolean;
   onSubject?: (pattern: string, channel?: string) => void;
   Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
 };
 
-export function RollView({ onLeave, tools, memory = useRoll, active = true, onSubject, Select = "select" }: RollViewProps) {
+export function RollView({ onLeave, tools, memory = useRoll, active = true, visible = true, onSubject, Select = "select" }: RollViewProps) {
   const setRoll = memory.setState;
   const storedTools = useTools((s) => s.open.roll);
   const toolsOpen = tools ?? storedTools;
   const song = useSynth((s) => s.song);
   const mem = memory((s) => s);
-  const playing = useAudio((s) => s.status === "ready");
+  const playing = useAudio((s) => s.playing);
   const [size, setSize] = useState(FALLBACK);
   const [draft, setDraft] = useState<Note[] | undefined>(undefined);
   const [box, setBox] = useState<{ a: Pt; b: Pt } | undefined>(undefined);
@@ -195,10 +207,8 @@ export function RollView({ onLeave, tools, memory = useRoll, active = true, onSu
       const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), memory.getState().block);
       setPlayhead((old) => (old !== undefined && at !== undefined && Math.abs(old - at) < 0.01 ? old : at));
     };
-    read();
-    const id = window.setInterval(read, playing ? 90 : 400);
-    return () => window.clearInterval(id);
-  }, [patternId, playing]);
+    return watchPlayhead(read, visible, playing);
+  }, [patternId, playing, visible, memory]);
 
   // ----- editing -----
   const edit = (label: string, commands: Command[]) => {

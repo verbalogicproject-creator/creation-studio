@@ -5,8 +5,9 @@
 // Tools: Draw (the finger, smoothed to points), Points (drag, tap to add, number fields and arrow keys to edit one), Stamp (a waveform over a span), Steps (a
 // value per grid step), Record (a control's movement while the transport plays), Paint z (a drag sets the second value; the height stays). Every gesture is ONE
 // command: one undo. The page only draws and edits; the engine applies shape cables.
+import { PanelVisibility, panelPolling } from "./ModulatorPanel.tsx";
 import type { ConnectionSource, Shape, ShapeLayer, ShapePoint } from "@creation-studio/synth";
-import { useEffect, useMemo, useRef, useState, type ComponentType, type PointerEvent, type SelectHTMLAttributes } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ComponentType, type PointerEvent, type SelectHTMLAttributes } from "react";
 import { positionBeat, shapeValue, useAudio } from "../audio.ts";
 import { Key } from "../controls/Key.tsx";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
@@ -159,7 +160,8 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points", Se
   const song = given ?? liveSong;
   const shape = shapeOf(song, shapeId);
   const playing = useAudio((s) => s.playing);
-  const songBeat = useSongBeat(playing);
+  const visible = useContext(PanelVisibility);
+  const songBeat = useSongBeat(panelPolling(visible, playing));
   const [layerId, setLayerId] = useState<string | undefined>(undefined);
   const [axis, setAxis] = useState<Axis>("y");
   const [tool, setTool] = useState<Tool>(startTool);

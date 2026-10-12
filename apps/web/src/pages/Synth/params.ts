@@ -1,7 +1,7 @@
 // What the Rack can edit, and how each value is read back out of a song. The store writes these
 // values as commands; the audio session reads the same values to keep the engine's parameter
 // slots in step (after a commit, an undo or a redo).
-import type { Channel, Song } from "@creation-studio/synth";
+import { instrumentRoot, type Channel, type Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
 
 import { bayApplied, bayOf, type BayEval } from "./bay.ts";
@@ -31,7 +31,7 @@ export type Cap = (typeof CAPS)[number];
 export const capOf = (index: number): Cap => CAPS[((index % CAPS.length) + CAPS.length) % CAPS.length]!;
 
 /** The head instrument node of a channel, the one the Rack edits. */
-export const headNode = (channel: Channel) => channel.instrument?.nodes[0];
+export const headNode = (channel: Channel) => instrumentRoot(channel.instrument);
 export const instrumentLabel = (channel: Channel): string => {
   const id = headNode(channel)?.module.id;
   return id === undefined ? (channel.kind === "audio" ? "Audio" : "Empty") : moduleLabel(id);
