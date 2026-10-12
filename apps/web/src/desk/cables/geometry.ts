@@ -22,3 +22,6 @@ export function cableGeometry(source: Anchor | undefined, target: Anchor | undef
   const a = source ?? tail, b = target ?? tail;
   return { a, b, path: cablePath(a, b), stub: !source || !target, labelAt: !source ? a : b, ends: [source?.window, target?.window] };
 }
+
+/** Source-jack clicks and pointer jitter do not begin a cable drop. */
+export const cableDragged = (from: Point, to: Point) => Math.hypot(to.x - from.x, to.y - from.y) >= 4;

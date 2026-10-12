@@ -9,6 +9,7 @@ import { addCable, targetCatalog } from "../../pages/Synth/bay.ts";
 import { CableDrawing } from "./CableLayer.tsx";
 import { CablePopover } from "./CablePopover.tsx";
 import { sourceAnchor, stripAnchor, targetAnchor } from "./anchors.ts";
+import { cableDragged } from "./geometry.ts";
 import { editCable } from "./model.ts";
 
 setModuleFacts(parseDescriptor("psybass", JSON.parse(readFileSync(new URL("../../../public/wam/psybass/descriptor.json", import.meta.url), "utf8"))));
@@ -53,5 +54,16 @@ describe("desk cable layer", () => {
     const { song, cable } = fixture();
     const html = renderToStaticMarkup(<CablePopover song={song} cable={cable} x={0} y={0} close={() => undefined} />);
     for (const label of ["Depth (%)", "Reach min", "Reach max", "Mode", "Invert", "Smoothing (ms)", "Delete cable"]) expect(html).toContain(label);
+    expect(html).not.toContain("<select");
+    expect(html).toContain('role="radiogroup" aria-label="Mode"');
+    expect(html.match(/role="radio"/g)).toHaveLength(2);
   });
+});
+
+it("DK5 ignores source clicks and jitter below four pixels", () => {
+  const from = { x: 10, y: 10 };
+  expect(cableDragged(from, from)).toBe(false);
+  expect(cableDragged(from, { x: 12, y: 13 })).toBe(false);
+  expect(cableDragged(from, { x: 14, y: 10 })).toBe(true);
+  expect(cableDragged(from, { x: 13, y: 13 })).toBe(true);
 });

@@ -9,7 +9,7 @@ export type LocalHealth = { state: "on" | "off" | "busy"; reason?: string; start
 
 const baseURL = () => {
   const url = new URL(process.env.STUDIO_LOCAL_LLM ?? "http://127.0.0.1:8080");
-  if (url.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || url.username || url.password || url.search || url.hash) {
+  if (url.protocol !== "http:" || !["127.0.0.1", "[::1]"].includes(url.hostname) || url.username || url.password || url.search || url.hash) {
     throw new Error("STUDIO_LOCAL_LLM must be an HTTP loopback address for the local helper.");
   }
   return url.href.replace(/\/$/, "");

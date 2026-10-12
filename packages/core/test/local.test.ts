@@ -52,9 +52,16 @@ describe("local provider (fake fetch only)", () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "{" }, finish_reason: "length" }] })));
     vi.stubGlobal("fetch", fetch);
     await expect(localChat(input)).rejects.toThrow("unfinished"); fetch.mockClear();
-    for (const url of ["https://api.openai.com", "http://user:secret@localhost:8080"]) {
+    for (const url of ["http://localhost:8080", "https://api.openai.com", "http://user:secret@localhost:8080"]) {
       vi.stubEnv("STUDIO_LOCAL_LLM", url); await expect(localChat(input)).rejects.toThrow("loopback");
     }
     expect(fetch).not.toHaveBeenCalled();
   });
+});
+
+it("accepts the IPv6 loopback literal", async () => {
+  vi.stubEnv("STUDIO_LOCAL_LLM", "http://[::1]:8080");
+  const fetch = vi.fn(async () => new Response("{}")); vi.stubGlobal("fetch", fetch);
+  expect(await localHealth()).toMatchObject({ state: "on" });
+  expect(fetch).toHaveBeenCalledWith("http://[::1]:8080/health", expect.any(Object));
 });

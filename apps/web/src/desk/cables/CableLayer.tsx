@@ -6,7 +6,7 @@ import { addCable, sourceName, targetCatalog } from "../../pages/Synth/bay.ts";
 import { cableSourceChoices } from "../panels/model.ts";
 import { useWorkspace } from "../workspace.ts";
 import { sourceAnchor, targetAnchor } from "./anchors.ts";
-import { COLOURS, cableGeometry, cableOpacity, cablePath, portShape, type Anchor, type Box, type CableMode, type Point } from "./geometry.ts";
+import { COLOURS, cableDragged, cableGeometry, cableOpacity, cablePath, portShape, type Anchor, type Box, type CableMode, type Point } from "./geometry.ts";
 import { targetName, cableWords } from "./model.ts";
 import { CablePopover } from "./CablePopover.tsx";
 import "./cables.css";
@@ -139,7 +139,8 @@ export function CableLayer({ bench }: { bench: RefObject<HTMLDivElement | null> 
     const move = (e: PointerEvent) => { if (pending?.pointer === e.pointerId) setDrag({ key: pending.key, from: pending.from, to: point(e) }); };
     const up = (e: PointerEvent) => {
       if (!pending || pending.pointer !== e.pointerId) return;
-      const key = pending.key, songId = pending.songId; pending = undefined; setDrag(undefined);
+      const key = pending.key, songId = pending.songId, from = pending.from; pending = undefined; setDrag(undefined);
+      if (!cableDragged(from, point(e))) return;
       if (current.current.mode === "off" || current.current.song.id !== songId) return;
       const state = synthStore.getState(), song = state.song;
       const sources = [...cableSourceChoices(song).map((s) => s.source), ...song.surface.controls.filter((c) => c.type === "xy").map((c) => ({ kind: "control" as const, ref: c.id, axis: "y" as const }))];

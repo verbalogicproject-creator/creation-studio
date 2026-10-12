@@ -17,7 +17,7 @@ describe("the Lite Synth instrument face", () => {
     expect(html).toContain('data-waves="2"');
     expect(html.match(/pf-lite-wave-card/g)?.length).toBe(2);
     expect(html).toContain("Filter curve with envelope");
-    expect(html.match(/pf-env-handle/g)?.length).toBe(6);
+    expect(html.match(/pf-env-handle/g)?.length).toBe(8);
   });
 
   it("only names real parameters as ports and keeps the family text rules", () => {
