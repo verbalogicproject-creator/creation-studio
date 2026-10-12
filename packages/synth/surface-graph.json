@@ -1432,6 +1432,105 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#auto",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#bias",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#bits",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#drive",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#high_cut",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#low_cut",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#mix",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#mode",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#output",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#rate",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "param::drive#tone",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "module::drumkit",
       "tgt": "param::drumkit#accent_gain",
       "type": "has_param"
@@ -7939,6 +8038,24 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "module::drive",
+      "tgt": "port::drive/in",
+      "type": "has_port"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
+      "tgt": "port::drive/out",
+      "type": "has_port"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "module::drumkit",
       "tgt": "port::drumkit/notes",
       "type": "has_port"
@@ -8435,6 +8552,15 @@
       "extra": {},
       "origin": "declared",
       "src": "module::delay",
+      "tgt": "category::effect",
+      "type": "in_category"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::drive",
       "tgt": "category::effect",
       "type": "in_category"
     },
@@ -14403,6 +14529,60 @@
       "origin": "declared",
       "src": "preset::delay/slap",
       "tgt": "module::delay",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::drive/crunch",
+      "tgt": "module::drive",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::drive/fold-growl",
+      "tgt": "module::drive",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::drive/lo-fi",
+      "tgt": "module::drive",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::drive/tape-glue",
+      "tgt": "module::drive",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::drive/tube-push",
+      "tgt": "module::drive",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::drive/warm",
+      "tgt": "module::drive",
       "type": "preset_for"
     },
     {
@@ -21288,6 +21468,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 93,
+        "title": "INV-044: Drive, shared antiderivatives and output underflow (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::93",
+      "lines": [
+        1237,
+        1246
+      ],
+      "name": "LABS §93: INV-044: Drive, shared antiderivatives and output underflow (2026-10-12, worker clone)",
+      "qualname": "93",
+      "source_hash": "sha256:bc3abc0b182c86cabf1500ccf599a032f6d83601af5819d2199e1698a6ce4d41",
+      "summary": "INV-044: Drive, shared antiderivatives and output underflow (2026-10-12, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "category": "instrument",
         "id": "acid",
         "latencySamples": 0,
@@ -21454,6 +21655,33 @@
       "qualname": "delay",
       "source_hash": "sha256:b570d491972c3f898e9918361a9724b078fbb278fe8ca260934060295c927512",
       "summary": "Delay: effect.",
+      "tags": [
+        "effect"
+      ],
+      "type": "module"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "category": "effect",
+        "id": "drive",
+        "latencySamples": 0,
+        "licence": "LicenseRef-STK-4.3",
+        "name": "Drive",
+        "runtime": "faust",
+        "version": "0.1.0",
+        "voices": 0
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "module::drive",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Drive",
+      "qualname": "drive",
+      "source_hash": "sha256:0a662fef23ad4a07de56d62e2047b964c34c5760f070b2b0331d2768dc99aa1e",
+      "summary": "Drive: effect.",
       "tags": [
         "effect"
       ],
@@ -25213,6 +25441,441 @@
         "editable",
         "effect",
         "time ms"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "label": "Auto gain",
+        "max": 1,
+        "min": 0,
+        "module": "drive",
+        "name": "auto",
+        "plate": "Output",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#auto",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Auto gain",
+      "qualname": "drive#auto",
+      "source_hash": "sha256:749d79de9f51bc48f7c4dabc0bfd58484e0f8b2a3bca2d2f7c42214cd37d8188",
+      "summary": "Drive auto: 0..1.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "label": "Bias",
+        "max": 0.8,
+        "min": -0.8,
+        "module": "drive",
+        "name": "bias",
+        "plate": "Character",
+        "step": 0.01
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#bias",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Bias",
+      "qualname": "drive#bias",
+      "source_hash": "sha256:8543d016bf7c12d99784ba44a5396a6cea5e2c3e4036b0e1124cfea92d359728",
+      "summary": "Drive bias: -0.8..0.8.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 8,
+        "label": "Bit depth",
+        "max": 16,
+        "min": 2,
+        "module": "drive",
+        "name": "bits",
+        "plate": "Bit",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#bits",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Bit depth",
+      "qualname": "drive#bits",
+      "source_hash": "sha256:0a6eb36937c9343c1e765dfe25d10d32fd501888da56847f9a7e4b9063aea30f",
+      "summary": "Drive bits: 2..16.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 6,
+        "label": "Drive",
+        "max": 24,
+        "min": 0,
+        "module": "drive",
+        "name": "drive",
+        "plate": "Character",
+        "step": 0.1,
+        "unit": "dB"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#drive",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Drive",
+      "qualname": "drive#drive",
+      "source_hash": "sha256:838a45e78024d25a699013d2c9b0aecc4571d4ffd580889a75c82c12f8a9b6e6",
+      "summary": "Drive drive: 0..24 dB.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "log",
+        "default": 20000,
+        "label": "High cut",
+        "max": 20000,
+        "min": 2000,
+        "module": "drive",
+        "name": "high_cut",
+        "plate": "Band",
+        "step": 1,
+        "unit": "Hz"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#high_cut",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "High cut",
+      "qualname": "drive#high_cut",
+      "source_hash": "sha256:944d028d123be10e3c2812d8b8560cc2cf0807235bdd7de343a23d93d8eefd86",
+      "summary": "Drive high_cut: 2000..20000 Hz.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "log",
+        "default": 20,
+        "label": "Low cut",
+        "max": 2000,
+        "min": 20,
+        "module": "drive",
+        "name": "low_cut",
+        "plate": "Band",
+        "step": 1,
+        "unit": "Hz"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#low_cut",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Low cut",
+      "qualname": "drive#low_cut",
+      "source_hash": "sha256:8b6a4e28d1358c77b73ac9e72dbe3a7b94c2f3b77763daf44fb93734fa0afa4a",
+      "summary": "Drive low_cut: 20..2000 Hz.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 1,
+        "label": "Mix",
+        "max": 1,
+        "min": 0,
+        "module": "drive",
+        "name": "mix",
+        "plate": "Output",
+        "step": 0.01
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#mix",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Mix",
+      "qualname": "drive#mix",
+      "source_hash": "sha256:f48f80abca2fc49ab9f60d5675e9c226116cd898658c2418509e06a32ca95c14",
+      "summary": "Drive mix: 0..1.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "label": "Mode",
+        "max": 5,
+        "min": 0,
+        "module": "drive",
+        "name": "mode",
+        "plate": "Character",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#mode",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Mode",
+      "qualname": "drive#mode",
+      "source_hash": "sha256:9b33ba201e364f5fbca9aaca0993508d2fa8628d523dff0f21189d0a438c535c",
+      "summary": "Drive mode: 0..5.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "label": "Output",
+        "max": 12,
+        "min": -24,
+        "module": "drive",
+        "name": "output",
+        "plate": "Output",
+        "step": 0.1,
+        "unit": "dB"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#output",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Output",
+      "qualname": "drive#output",
+      "source_hash": "sha256:ab487be45ba7c404b3b6e59627aa7fa905a409953f482151ea3f1e03bddf8907",
+      "summary": "Drive output: -24..12 dB.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "log",
+        "default": 12000,
+        "label": "Sample rate",
+        "max": 48000,
+        "min": 1000,
+        "module": "drive",
+        "name": "rate",
+        "plate": "Bit",
+        "step": 1,
+        "unit": "Hz"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#rate",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Sample rate",
+      "qualname": "drive#rate",
+      "source_hash": "sha256:9dfd705a0b68310d8bf77a944f7b0ac5f02c40dc05b57e487848caeebe5a5697",
+      "summary": "Drive rate: 1000..48000 Hz.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "label": "Tilt",
+        "max": 6,
+        "min": -6,
+        "module": "drive",
+        "name": "tone",
+        "plate": "Tone",
+        "step": 0.1,
+        "unit": "dB"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "param::drive#tone",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "Tilt",
+      "qualname": "drive#tone",
+      "source_hash": "sha256:bd12aa4c5a7d497afab3427071a530811acd90cfed5051ba63d22ed9bd3d3c11",
+      "summary": "Drive tone: -6..6 dB.",
+      "tags": [
+        "cablable",
+        "editable",
+        "effect"
       ],
       "type": "param"
     },
@@ -54169,6 +54832,62 @@
     {
       "admission": "admitted",
       "extra": {
+        "channels": 2,
+        "direction": "in",
+        "kind": "audio",
+        "module": "drive",
+        "name": "in",
+        "optional": false,
+        "role": "main"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "port::drive/in",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "in",
+      "qualname": "drive/in",
+      "source_hash": "sha256:8bda9186afa62186b4c742a8e3db967ee306331f2ba739b19df3373a51be3936",
+      "summary": "Drive in audio main port.",
+      "tags": [
+        "audio",
+        "in",
+        "main"
+      ],
+      "type": "port"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "channels": 2,
+        "direction": "out",
+        "kind": "audio",
+        "module": "drive",
+        "name": "out",
+        "optional": false,
+        "role": "main"
+      },
+      "file_path": "apps/web/public/wam/drive/descriptor.json",
+      "id": "port::drive/out",
+      "lines": [
+        1,
+        309
+      ],
+      "name": "out",
+      "qualname": "drive/out",
+      "source_hash": "sha256:ded62828e00882e719f1d2e0199dea32a9f7a5e16a10ac1e4514cf8316bf49a9",
+      "summary": "Drive out audio main port.",
+      "tags": [
+        "audio",
+        "main",
+        "out"
+      ],
+      "type": "port"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "channels": 1,
         "direction": "in",
         "kind": "event",
@@ -55941,6 +56660,114 @@
       "qualname": "delay/slap",
       "source_hash": "sha256:8b01c0cf14e1d9ff280ed347c272faddb31afd72e85aea0fea7c624a7df36e2c",
       "summary": "Slap",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "crunch"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::drive/crunch",
+      "lines": [
+        1108,
+        1108
+      ],
+      "name": "Crunch",
+      "qualname": "drive/crunch",
+      "source_hash": "sha256:f648aea26e3b4da60d67ee7e12e8ae6447f2d023784fc80c84d572bda1a0e212",
+      "summary": "Crunch",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fold-growl"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::drive/fold-growl",
+      "lines": [
+        1120,
+        1120
+      ],
+      "name": "Fold growl",
+      "qualname": "drive/fold-growl",
+      "source_hash": "sha256:8f7d5e5a8c63c5ca02cb88a2d52fb93ada7724a808d1e4bd5412a095cde32768",
+      "summary": "Fold growl",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "lo-fi"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::drive/lo-fi",
+      "lines": [
+        1132,
+        1132
+      ],
+      "name": "Lo-fi",
+      "qualname": "drive/lo-fi",
+      "source_hash": "sha256:4c3254aa25d01e1e51a90048ad221524a11cb1eebe08cd3f5456dcfd364ab020",
+      "summary": "Lo-fi",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "tape-glue"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::drive/tape-glue",
+      "lines": [
+        1096,
+        1096
+      ],
+      "name": "Tape glue",
+      "qualname": "drive/tape-glue",
+      "source_hash": "sha256:074a5ad39cf34dcf6e22e93e11f600ea7d3987e7fa9140fd175d1ca2e8f6ab4f",
+      "summary": "Tape glue",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "tube-push"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::drive/tube-push",
+      "lines": [
+        1084,
+        1084
+      ],
+      "name": "Tube push",
+      "qualname": "drive/tube-push",
+      "source_hash": "sha256:0b6396c75bde41e267860b7cee7d5e3039fd81ed96eb8af18a7ff8a2510f3c2a",
+      "summary": "Tube push",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "warm"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::drive/warm",
+      "lines": [
+        933,
+        933
+      ],
+      "name": "Warm",
+      "qualname": "drive/warm",
+      "source_hash": "sha256:a56ace0d502c4e5770472670be3b3c050d4aa0f32b53d47c3cffe3fc6e8c13f4",
+      "summary": "Warm",
       "tags": [],
       "type": "preset"
     },

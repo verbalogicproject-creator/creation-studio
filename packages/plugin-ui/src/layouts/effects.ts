@@ -106,6 +106,18 @@ export const LIMITER_ITEMS: Item[] = [
 const MOD_SYNC_ITEMS = DELAY_SYNC_NAMES.slice();
 const MOD_LFO_SHAPES = ["Sine", "Triangle", "Saw", "Square"];
 
+export const DRIVE_LAYOUT: LayoutMap = {
+  module: "drive",
+  quick: [{ param: "drive", label: "Drive" }, { param: "tone", label: "Tilt" }, { param: "mix", label: "Mix", percent: true }, { param: "output", label: "Output" }],
+  plates: [
+    { id: "character", title: "Character", items: [{ param: "mode", label: "Mode", control: "steps", choices: ["Soft", "Tube", "Tape", "Hard", "Fold", "Bit"] }, { param: "drive", label: "Drive" }, { param: "bias", label: "Bias" }] },
+    { id: "tone", title: "Tone", items: [{ param: "tone", label: "Tilt" }] },
+    { id: "band", title: "Drive band", items: [{ param: "low_cut", label: "Low cut", taper: "log" }, { param: "high_cut", label: "High cut", taper: "log" }] },
+    { id: "bit", title: "Bit", items: [{ param: "bits", label: "Bit depth", control: "stepper" }, { param: "rate", label: "Sample rate", taper: "log" }] },
+    { id: "output", title: "Output", items: [{ param: "auto", label: "Auto gain", control: "switch" }, { param: "mix", label: "Mix", percent: true }, { param: "output", label: "Output" }] },
+  ],
+};
+
 /** Space 3D MVP. Every musical control is a port; only host-written bpm is hidden. */
 export const SPACE3D_LAYOUT: LayoutMap = {
   module: "space3d",

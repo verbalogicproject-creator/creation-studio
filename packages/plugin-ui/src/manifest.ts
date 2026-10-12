@@ -43,6 +43,7 @@ export const FACES: readonly FaceEntry[] = [
   custom("proeq", "the eight-band curve with the band strip", TINTS.proeq, "map"),
   custom("profilter", "the response curve, the vowel pair and the note envelope", TINTS.profilter, "map"),
   // Effects.
+  auto("drive", "map"),
   auto("eq3", "fx-items"),
   auto("comp", "fx-items"),
   auto("limiter", "fx-items"),

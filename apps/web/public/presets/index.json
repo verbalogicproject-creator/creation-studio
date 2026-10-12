@@ -1066,6 +1066,78 @@
       ],
       "description": "Small sixteenth note shift movement that shimmers a lead.",
       "file": "shifter/lead-shimmer.json"
+    },
+    {
+      "file": "drive/warm.json",
+      "id": "warm",
+      "name": "Warm",
+      "module": "drive",
+      "tags": [
+        "character",
+        "bass",
+        "lead"
+      ],
+      "description": "Soft cubic knee with a little warmth; full-band parallel saturation."
+    },
+    {
+      "file": "drive/tube-push.json",
+      "id": "tube-push",
+      "name": "Tube push",
+      "module": "drive",
+      "tags": [
+        "character",
+        "bass",
+        "lead"
+      ],
+      "description": "Asymmetric positive and negative knees add even harmonics to a pushed line."
+    },
+    {
+      "file": "drive/tape-glue.json",
+      "id": "tape-glue",
+      "name": "Tape glue",
+      "module": "drive",
+      "tags": [
+        "character",
+        "bass",
+        "lead"
+      ],
+      "description": "Soft knee, gentle 9 kHz high loss and a darker tilt for glue."
+    },
+    {
+      "file": "drive/crunch.json",
+      "id": "crunch",
+      "name": "Crunch",
+      "module": "drive",
+      "tags": [
+        "character",
+        "bass",
+        "lead"
+      ],
+      "description": "Hard clipping focused above the sub, with a bright tilt."
+    },
+    {
+      "file": "drive/fold-growl.json",
+      "id": "fold-growl",
+      "name": "Fold growl",
+      "module": "drive",
+      "tags": [
+        "character",
+        "bass",
+        "lead"
+      ],
+      "description": "Repeated triangular folds in the mids, blended with the clean line."
+    },
+    {
+      "file": "drive/lo-fi.json",
+      "id": "lo-fi",
+      "name": "Lo-fi",
+      "module": "drive",
+      "tags": [
+        "character",
+        "bass",
+        "lead"
+      ],
+      "description": "Six-bit quantization and a 6 kHz sample hold for deliberate digital texture."
     }
   ]
 }

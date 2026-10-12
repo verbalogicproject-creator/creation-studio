@@ -3,15 +3,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ModulePreset } from "@creation-studio/synth";
+import { MODULE_CATALOG } from "../../desk/catalog.ts";
 const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../public");
 const dir = path.join(publicDir, "presets");
 const files = fs.readdirSync(dir).filter((m) => fs.statSync(path.join(dir, m)).isDirectory()).flatMap((m) => fs.readdirSync(path.join(dir, m)).filter((f) => f.endsWith(".json")).map((f) => `${m}/${f}`));
 describe("factory module presets", () => {
+  it("Drive is an effect in the desk's descriptor-driven catalogue and has six factory presets", () => {
+    expect(MODULE_CATALOG.find((m) => m.id === "drive")).toEqual({ id: "drive", name: "Drive", version: "0.1.0", category: "effect" });
+    expect(files.filter((file) => file.startsWith("drive/"))).toHaveLength(6);
+  });
   for (const file of files) it(`${file} parses and uses descriptor parameters within range`, () => {
     const preset = ModulePreset.parse(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")));
     expect(file).toBe(`${preset.module.id}/${preset.id}.json`);
     expect(preset.origin).toBe("factory");
-    expect(preset.created).toBe("2026-10-11");
+    expect(preset.created).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(preset.description).toBeTruthy();
     const descriptor = JSON.parse(fs.readFileSync(path.join(publicDir, "wam", preset.module.id, "descriptor.json"), "utf8"));
     expect(preset.module.version).toBe(descriptor.version);
