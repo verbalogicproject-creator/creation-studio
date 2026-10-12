@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Psy Bass face</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="family.css">
+<style>
+  .beat { height: 250px; }
+  .beat .kick { fill: #ffffff10; }
+  .beat .kick-line { fill: none; stroke: #ffffff2e; stroke-width: 1.5; }
+  .beat .echo { fill: none; stroke: var(--pf-trace); stroke-width: 1.5; opacity: .4; }
+  .beat .echo-fill { fill: color-mix(in srgb, var(--pf-trace) 6%, transparent); }
+  .beat .filt { fill: none; stroke: var(--pf-legend-dim); stroke-width: 1.3; stroke-dasharray: 5 4; }
+  .beat .step-label { fill: var(--pf-legend-dim); font-size: 11px; }
+  .beat .step-label.is-kick { fill: #ffffff55; }
+  .osc-well { width: 120px; height: 56px; background: var(--pf-glass); border-radius: 2px; box-shadow: inset 2px 2px 4px #000c; display: flex; align-items: center; justify-content: center; }
+  .osc-well svg { width: 104px; height: 44px; }
+  .osc-well path { fill: none; stroke: var(--pf-trace); stroke-width: 1.6; stroke-linejoin: round; }
+  .lip-y { position: absolute; left: -2px; top: 8px; bottom: 8px; width: 0; }
+  .lip-x { display: flex; justify-content: space-around; margin-top: 4px; }
+  .tempo-chip { font-size: 12px; color: var(--pf-legend-dim); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <p class="stage-note"><span>Psy Bass face mockup. Drag the amber handles; Shift for fine; double-click a knob to reset. Play the keys at the foot.</span><span id="steps"></span></p>
+  <div class="pf" id="face" data-plugin="psybass">
+    <div class="pf-head">
+      <span class="pf-wordmark">Psy Bass</span>
+      <div class="pf-presets"><button class="pf-key">Previous</button><span class="pf-well">Rolling (link)</span><button class="pf-key">Next</button><button class="pf-key" aria-pressed="true">A</button><button class="pf-key">B</button><button class="pf-key">Copy A to B</button><button class="pf-key">Undo</button><button class="pf-key">Redo</button></div>
+      <div class="pf-head-end" id="head-end"></div>
+    </div>
+    <div class="pf-bezel">
+      <div class="pf-glass beat" id="glass">
+        <svg id="beat" viewBox="0 0 920 250" preserveAspectRatio="none" role="group" aria-label="One beat: the kick, then three bass notes with their envelope"></svg>
+        <div class="pf-readout"><div class="what" id="ro-what"></div><div class="big" id="ro-big"></div></div>
+      </div>
+    </div>
+    <div class="pf-deck">
+      <section class="pf-plate" aria-label="Oscillator"><div class="pf-col"><span class="pf-legend">Wave</span><div class="osc-well"><svg viewBox="0 0 104 44"><path id="osc"/></svg></div></div><div id="osc-knobs" class="pf-row"></div></section>
+      <section class="pf-plate" aria-label="Filter" id="filter"></section>
+      <section class="pf-plate" aria-label="Filter envelope" id="fenv"></section>
+      <section class="pf-plate" aria-label="Amp and output" id="amp"></section>
+    </div>
+    <div id="keys"></div>
+  </div>
+</div>
+<script src="family.js"></script>
+<script>
+"use strict";
+const b = PF.bridge([
+  ["wave", 0, 1, 0, { label: "Saw to pulse", percent: true }], ["pulse_width", 0.1, 0.5, 0.5, { label: "Pulse width", percent: true }],
+  ["sub", 0, 1, 0, { label: "Sub", percent: true }], ["slide_time", 0.005, 0.5, 0.06, { label: "Slide", unit: "s", curve: "log" }],
+  ["cutoff", 40, 8000, 250, { label: "Cutoff", unit: "Hz", curve: "log", step: 1 }], ["reso", 0, 0.95, 0.4, { label: "Resonance", percent: true }],
+  ["drive", 0, 1, 0, { label: "Drive", percent: true }], ["env_amount", 0, 8000, 2200, { label: "Amount", unit: "Hz", step: 1 }],
+  ["env_link", 0, 1, 1, { label: "Follows the amp" }], ["fenv_attack", 0.0005, 0.5, 0.0005, { label: "Attack", unit: "s", curve: "log" }],
+  ["fenv_hold", 0, 0.5, 0.02, { label: "Hold", unit: "s" }], ["filter_decay", 0.005, 1, 0.09, { label: "Decay", unit: "s", curve: "log" }],
+  ["attack", 0.0005, 0.5, 0.001, { label: "Attack", unit: "s", curve: "log" }], ["hold", 0, 0.5, 0.025, { label: "Hold", unit: "s" }],
+  ["decay", 0.005, 2, 0.12, { label: "Decay", unit: "s" }], ["sustain", 0, 1, 0.35, { label: "Sustain", percent: true }],
+  ["release", 0.002, 2, 0.03, { label: "Release", unit: "s" }], ["sync", 0, 1, 1, { label: "Locked to the beat" }],
+  ["sync_decay", 0, 1, 0.5, { label: "Decay", percent: true }], ["sync_release", 0, 1, 0.25, { label: "Release", percent: true }],
+  ["level", -40, 6, -6, { label: "Level", unit: "dB", step: 0.1 }],
+], document.getElementById("steps"));
+const BPM = 145, STEP = 15 / BPM; // one sixteenth, seconds
+
+// ---------- the deck ----------
+const oscKnobs = document.getElementById("osc-knobs");
+PF.knob(oscKnobs, b, "wave", { size: "S" }); PF.knob(oscKnobs, b, "pulse_width", { size: "S" }); PF.knob(oscKnobs, b, "sub", { size: "S" }); PF.knob(oscKnobs, b, "slide_time", { size: "S" });
+const filter = document.getElementById("filter");
+PF.knob(filter, b, "cutoff", { size: "L", mod: { depth: 0.08, t: 0 } }); PF.knob(filter, b, "reso", { size: "L" }); PF.knob(filter, b, "drive", { size: "S" });
+const fenv = document.getElementById("fenv");
+PF.knob(fenv, b, "env_amount", { size: "S" }); PF.latch(fenv, b, "env_link", "Follows amp");
+const fk = [PF.knob(fenv, b, "fenv_attack"), PF.knob(fenv, b, "fenv_hold"), PF.knob(fenv, b, "filter_decay")];
+const dimLinked = () => fk.forEach((k) => k.classList.toggle("is-disabled", b.get("env_link") >= 0.5)); b.on(dimLinked); dimLinked();
+const amp = document.getElementById("amp");
+PF.knob(amp, b, "sustain"); PF.knob(amp, b, "level", { size: "L" });
+const head = document.getElementById("head-end");
+PF.latch(head, b, "sync", "Lock to beat");
+const chip = PF.el("span", { class: "tempo-chip" }, head);
+
+const osc = document.getElementById("osc");
+const drawOsc = () => osc.setAttribute("d", PF.wavePath("morph", 104, 44, b.get("pulse_width"), b.get("wave")));
+b.on(drawOsc); drawOsc();
+
+// ---------- the glass: one beat ----------
+const svg = document.getElementById("beat"), W = 920, H = 250, TOP = 78, BOT = H - 22, cell = W / 4;
+const g = (tag, attrs, parent = svg) => PF.el(tag, attrs, parent);
+for (let i = 1; i < 4; i++) g("line", { class: "g-grid is-strong", x1: i * cell, x2: i * cell, y1: 0, y2: H });
+for (let i = 1; i < 4; i++) g("line", { class: "g-grid", x1: 0, x2: W, y1: TOP + (BOT - TOP) * i / 4, y2: TOP + (BOT - TOP) * i / 4 });
+["Kick", "Bass", "Bass", "Bass"].forEach((t, i) => g("text", { class: `step-label${i === 0 ? " is-kick" : ""}`, x: i * cell + 10, y: H - 8, text: i === 0 ? "Kick (ducks the bass)" : `${t}, sixteenth ${i + 1}` }));
+// The kick's ghost: a fast pitch and amp drop across the first sixteenth.
+const kick = Array.from({ length: 60 }, (_, i) => { const t = i / 59; return [t * cell, BOT - (BOT - TOP) * 0.95 * Math.exp(-t * 3.2)]; });
+g("path", { class: "kick", d: `M0 ${BOT} L${kick.map((p) => p.join(" ")).join(" L")} L${cell} ${BOT} Z` });
+g("path", { class: "kick-line", d: `M${kick.map((p) => p.join(" ")).join(" L")}` });
+// The key: which line is which.
+g("line", { class: "g-trace", x1: 12, x2: 34, y1: 22, y2: 22 }); g("text", { class: "step-label", x: 40, y: 26, text: "Amp" });
+g("line", { class: "filt", x1: 76, x2: 98, y1: 22, y2: 22 }); g("text", { class: "step-label", x: 104, y: 26, text: "Filter, 40 Hz to 8 kHz" });
+const echoes = [g("path", { class: "echo-fill" }), g("path", { class: "echo-fill" })];
+const echoLines = [g("path", { class: "echo" }), g("path", { class: "echo" })];
+const fillMain = g("path", { class: "g-fill" });
+const filt = g("path", { class: "filt" });
+const line = g("path", { class: "g-trace" });
+
+const sec = () => (b.get("sync") >= 0.5 ? STEP : STEP * 1.0); // the drawn window is always one sixteenth
+// The amp envelope's stage times, from the knobs (sync: decay and release are shares of what attack and hold leave).
+function stages() {
+  const a = b.get("attack"), h = b.get("hold"), s = b.get("sustain");
+  if (b.get("sync") >= 0.5) { const rem = Math.max(0, STEP - a - h); return { a, h, d: b.get("sync_decay") * rem, s, r: b.get("sync_release") * rem, gate: STEP - b.get("sync_release") * rem }; }
+  return { a, h, d: b.get("decay"), s, r: b.get("release"), gate: Math.max(a + h, STEP * 0.75) };
+}
+// Level at time t within a note (0..1).
+function level(t, st) {
+  if (t < st.a) return t / st.a;
+  if (t < st.a + st.h) return 1;
+  if (t < st.gate) { const td = t - st.a - st.h; return st.s + (1 - st.s) * Math.exp(-td / Math.max(1e-4, st.d / 4)); }
+  const lg = level(st.gate - 1e-6, st), tr = t - st.gate; return st.r <= 0 ? 0 : lg * Math.max(0, 1 - tr / st.r);
+}
+const X = (t, k = 1) => k * cell + (t / STEP) * cell, Y = (l) => BOT - l * (BOT - TOP);
+function envPath(k) { const st = stages(); const pts = []; for (let i = 0; i <= 120; i++) { const t = i / 120 * STEP; pts.push(`${X(t, k).toFixed(1)} ${Y(level(t, st)).toFixed(1)}`); } return pts; }
+// The filter's cutoff over the note, on a log axis 40 Hz to 8 kHz.
+function filterPath(k) {
+  const st = stages(), link = b.get("env_link") >= 0.5, c = b.get("cutoff"), amt = b.get("env_amount");
+  const pts = [];
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120 * STEP; let e;
+    if (link) e = level(t, st); else { const fa = b.get("fenv_attack"), fh = b.get("fenv_hold"), fd = b.get("filter_decay"); e = t < fa ? t / fa : t < fa + fh ? 1 : Math.exp(-(t - fa - fh) / Math.max(1e-4, fd / 4)); }
+    const hz = Math.min(8000, c + amt * e); pts.push(`${X(t, k).toFixed(1)} ${(BOT - Math.log(hz / 40) / Math.log(200) * (BOT - TOP)).toFixed(1)}`);
+  }
+  return pts;
+}
+
+// The handles: attack end, hold end, decay end (sets sustain too), release start.
+const H_ = {};
+const mk = (key, label, names, move) => { H_[key] = PF.handle(svg, { label, onStart() { H_[key].g = b.begin(names); }, onMove(p, k) { move(p, k, H_[key].g); }, onEnd() { H_[key].g.end(); } }); };
+const tOf = (x) => Math.max(0, (x - cell) / cell * STEP);
+mk("a", "Attack", ["attack"], (p, k, gg) => gg.move("attack", PF.clamp(b.get("attack") + (tOf(p.x) - (b.get("attack"))) * k, 0.0005, 0.5)));
+mk("h", "Hold", ["hold"], (p, k, gg) => gg.move("hold", PF.clamp(tOf(p.x) - b.get("attack"), 0, 0.5)));
+mk("d", "Decay and sustain", ["sync_decay", "decay", "sustain"], (p, k, gg) => {
+  const st = stages(), start = st.a + st.h, t = tOf(p.x) - start;
+  if (b.get("sync") >= 0.5) gg.move("sync_decay", PF.clamp(t / Math.max(1e-4, STEP - start), 0, 1)); else gg.move("decay", PF.clamp(t, 0.005, 2));
+  gg.move("sustain", PF.clamp((BOT - p.y) / (BOT - TOP), 0, 1));
+});
+mk("r", "Release", ["sync_release", "release"], (p, k, gg) => {
+  const st = stages(), rem = STEP - st.a - st.h, t = STEP - tOf(p.x);
+  if (b.get("sync") >= 0.5) gg.move("sync_release", PF.clamp(t / Math.max(1e-4, rem), 0, 1)); else gg.move("release", PF.clamp(t, 0.002, 2));
+});
+
+function draw() {
+  const main = envPath(1);
+  line.setAttribute("d", `M${main.join(" L")}`);
+  fillMain.setAttribute("d", `M${cell} ${BOT} L${main.join(" L")} L${2 * cell} ${BOT} Z`);
+  [2, 3].forEach((k, i) => { const e = envPath(k); echoLines[i].setAttribute("d", `M${e.join(" L")}`); echoes[i].setAttribute("d", `M${k * cell} ${BOT} L${e.join(" L")} L${(k + 1) * cell} ${BOT} Z`); });
+  filt.setAttribute("d", `M${[1, 2, 3].map((k) => filterPath(k).join(" L")).join(" M")}`);
+  const st = stages();
+  H_.a.place(X(st.a), Y(1)); H_.h.place(X(st.a + st.h), Y(1) - 10); H_.d.place(X(st.a + st.h + st.d), Y(st.s)); H_.r.place(X(st.gate), Y(level(st.gate - 1e-6, st)));
+  const sync = b.get("sync") >= 0.5;
+  chip.textContent = sync ? `One sixteenth at ${BPM} BPM is ${Math.round(STEP * 1000)} ms` : "Free: times in seconds";
+  document.getElementById("ro-what").textContent = sync ? "Locked to the beat" : "Free envelope";
+  document.getElementById("ro-big").textContent = sync ? `Decay ${Math.round(b.get("sync_decay") * 100)} %, release ${Math.round(b.get("sync_release") * 100)} %` : `Decay ${b.format("decay")}, release ${b.format("release")}`;
+}
+b.on(draw); draw();
+
+// ---------- the key strip, with a rough voice so it can be heard ----------
+const voice = PF.voice((ctx, hz) => {
+  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), a = ctx.createGain(), t = ctx.currentTime, st = stages();
+  o.type = b.get("wave") > 0.5 ? "square" : "sawtooth"; o.frequency.value = hz; f.type = "lowpass"; f.Q.value = 1 + b.get("reso") * 12;
+  f.frequency.setValueAtTime(b.get("cutoff") + b.get("env_amount"), t); f.frequency.exponentialRampToValueAtTime(Math.max(40, b.get("cutoff")), t + 0.15);
+  a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(0.25, t + st.a); a.gain.setTargetAtTime(0.25 * st.s, t + st.a + st.h, Math.max(0.01, st.d / 4));
+  o.connect(f).connect(a).connect(ctx.destination); o.start(t);
+  return { stop() { o.stop(); }, release() { const n = ctx.currentTime; a.gain.cancelScheduledValues(n); a.gain.setTargetAtTime(0, n, Math.max(0.005, st.r / 4)); o.stop(n + 0.5); } };
+});
+PF.keys(document.getElementById("keys"), { from: 28, octaves: 2, onDown: (n) => voice.on(n), onUp: () => voice.off() });
+PF.scaleButtons(document.querySelector(".stage-note"), document.getElementById("face"));
+</script>
+</body>
+</html>

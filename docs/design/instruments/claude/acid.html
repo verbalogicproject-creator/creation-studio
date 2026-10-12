@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acid face</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="family.css">
+<style>
+  .ride { height: 170px; }
+  .ride .acc-peak { fill: var(--pf-trace); }
+  .ride .cut { stroke: #ffffff30; stroke-dasharray: 4 4; }
+  .ride .now { stroke: var(--pf-legend); stroke-width: 1; opacity: .5; }
+  .lane-wrap { padding: 8px 10px 10px; background: var(--pf-glass); border-top: 1px solid #ffffff0a; }
+  .lane-help { display: flex; justify-content: space-between; color: var(--pf-legend-dim); font-size: 11px; margin-top: 6px; }
+  .big-four { gap: 18px; }
+  .play { height: 30px; padding: 0 14px; border-radius: 2px; background: #3a3e43; box-shadow: inset 1px 1px 0 #ffffff14, 1px 1px 2px #0007; color: var(--pf-legend); }
+  .play[aria-pressed="true"] { color: var(--pf-trace); box-shadow: inset 1px 1px 3px #000a; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <p class="stage-note"><span>Acid face mockup. Click a step to turn a note on or off; Alt-click for accent, Shift-click for slide; the wheel over a step changes its note. Play the line to hear it.</span><span id="steps"></span></p>
+  <div class="pf" id="face" data-plugin="acid">
+    <div class="pf-head">
+      <span class="pf-wordmark">Acid</span>
+      <div class="pf-presets"><button class="pf-key">Previous</button><span class="pf-well">Squelch line</span><button class="pf-key">Next</button><button class="pf-key" aria-pressed="true">A</button><button class="pf-key">B</button><button class="pf-key">Copy A to B</button><button class="pf-key">Undo</button><button class="pf-key">Redo</button></div>
+      <div class="pf-head-end"><button class="play" id="play" aria-pressed="false">Play the line</button></div>
+    </div>
+    <div class="pf-bezel">
+      <div class="pf-glass">
+        <div class="ride"><svg id="ride" viewBox="0 0 920 170" preserveAspectRatio="none" role="img" aria-label="The filter ride across the bar"></svg>
+          <div class="pf-readout"><div class="what" id="ro-what">Filter ride, one bar</div><div class="big" id="ro-big"></div></div>
+        </div>
+        <div class="lane-wrap"><div class="lane" id="lane" role="group" aria-label="The pattern's sixteen steps"></div>
+          <div class="lane-help"><span>Pattern "Squelch", read from the song; edits are song edits, one undo each</span><span>Accent: dot, slide: tie</span></div></div>
+      </div>
+    </div>
+    <div class="pf-deck">
+      <section class="pf-plate big-four" aria-label="Filter" id="four"></section>
+      <section class="pf-plate" aria-label="Accent and slide" id="acc"></section>
+    </div>
+    <div class="pf-deck" style="margin-top:0">
+      <section class="pf-plate" aria-label="Oscillator" id="osc"></section>
+      <section class="pf-plate" aria-label="Distortion" id="dist"></section>
+      <section class="pf-plate" aria-label="Output" id="out"></section>
+    </div>
+    <details class="fold"><summary>Envelope shapes</summary><div class="pf-deck" style="margin-top:6px"><section class="pf-plate" id="envs"></section></div></details>
+  </div>
+</div>
+<script src="family.js"></script>
+<script>
+"use strict";
+const b = PF.bridge([
+  ["cutoff", 300, 2400, 640, { label: "Cutoff", unit: "Hz", curve: "log", step: 1 }], ["reso", 0, 1, 0.72, { label: "Resonance", percent: true }],
+  ["env_mod", 0, 1, 0.55, { label: "Env mod", percent: true }], ["decay", 0.2, 2, 0.45, { label: "Decay", unit: "s", curve: "log" }],
+  ["decay_sync", 0, 16, 0, { label: "Decay sync", unit: "sixteenths", step: 0.25 }], ["accent", 0, 1, 0.6, { label: "Accent", percent: true }],
+  ["slide_time", 0.005, 0.1, 0.02, { label: "Slide", unit: "s" }], ["wave", 0, 1, 0, { label: "Wave" }], ["tune", -24, 24, 0, { label: "Tune", unit: "st" }],
+  ["dist_type", 0, 3, 1, { label: "Distortion" }], ["drive", 0, 1, 0.35, { label: "Drive", percent: true }], ["dist_tone", 0, 1, 0.5, { label: "Tone", percent: true }],
+  ["level", -40, 6, -12, { label: "Level", unit: "dB", step: 0.1 }],
+  ["amp_attack", 0, 0.5, 0, { label: "Amp attack", unit: "s" }], ["amp_sustain", 0, 1, 0, { label: "Amp sustain", percent: true }], ["amp_release", 0, 2, 0, { label: "Amp release", unit: "s" }],
+  ["fenv_attack", 0, 0.5, 0, { label: "Filter attack", unit: "s" }], ["fenv_sustain", 0, 1, 0, { label: "Filter sustain", percent: true }], ["fenv_release", 0, 2, 0, { label: "Filter release", unit: "s" }],
+], document.getElementById("steps"));
+
+// ---------- the line (the song's pattern, as the bridge's read-only context would give it) ----------
+const N = (s) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[s[0]] + (s[1] === "#" ? 1 : 0) + 12 * (Number(s.at(-1)) + 1);
+let steps = ["A2", "A2", "A3", "-", "A2", "C3", "A2", "G2", "A2", "-", "E3", "A2", "D3", "A2", "C3", "G2"].map((n, i) => ({ note: n === "-" ? null : N(n), accent: [2, 6, 10, 12].includes(i), slide: [6, 13].includes(i) }));
+let edits = 0; const stepsOut = document.getElementById("steps");
+const songEdit = (f) => { f(); edits++; stepsOut.textContent = `${edits} song edit${edits === 1 ? "" : "s"}, one undo each`; drawLane(); drawRide(); };
+const lane = document.getElementById("lane");
+function drawLane() {
+  lane.replaceChildren();
+  steps.forEach((s, i) => {
+    const c = PF.el("button", { type: "button", class: `st${s.note === null ? " is-rest" : ""}${s.slide ? " slide" : ""}${i % 4 === 0 ? " beat" : ""}${i === playing ? " is-now" : ""}`, "aria-label": `Step ${i + 1}: ${s.note === null ? "rest" : PF.noteName(s.note)}${s.accent ? ", accent" : ""}${s.slide ? ", slide" : ""}` }, lane);
+    PF.el("span", { class: "n", text: s.note === null ? "Rest" : PF.noteName(s.note) }, c);
+    PF.el("i", { class: `acc${s.accent ? " on" : ""}` }, c);
+    c.addEventListener("click", (e) => songEdit(() => { if (e.altKey) s.accent = !s.accent; else if (e.shiftKey) s.slide = !s.slide; else s.note = s.note === null ? N("A2") : null; }));
+    c.addEventListener("wheel", (e) => { e.preventDefault(); if (s.note !== null) songEdit(() => { s.note = PF.clamp(s.note + (e.deltaY < 0 ? 1 : -1), 24, 72); }); }, { passive: false });
+  });
+}
+
+// ---------- the ride: where the filter's cutoff goes over the bar ----------
+const svg = document.getElementById("ride"), W = 920, H = 170, TOP = 52, BOT = H - 12;
+const g = (tag, a) => PF.el(tag, a, svg);
+for (let i = 1; i < 16; i++) g("line", { class: `g-grid${i % 4 === 0 ? " is-strong" : ""}`, x1: i * W / 16, x2: i * W / 16, y1: 0, y2: H });
+const fill = g("path", { class: "g-fill" }), cutLine = g("line", { class: "cut", x1: 0, x2: W }), ride = g("path", { class: "g-trace" }), peaks = g("g", {}), now = g("line", { class: "now", y1: 0, y2: H, x1: -9, x2: -9 });
+const STEP = 15 / 145;
+const yHz = (hz) => BOT - Math.log(hz / 200) / Math.log(12000 / 200) * (BOT - TOP);
+function rideAt() {
+  // A 303-style sketch: every note that does not slide in restarts the filter envelope; an accent adds a sharper extra kick
+  // that builds when accents come close together; the envelope decays by Decay (or the sixteenths when Decay sync is set).
+  const pts = [], c = b.get("cutoff"), mod = b.get("env_mod"), acc = b.get("accent");
+  const tau = b.get("decay_sync") > 0 ? b.get("decay_sync") * STEP / 3 : b.get("decay") / 5;
+  let env = 0, build = 0;
+  const marks = [];
+  for (let i = 0; i < 16; i++) {
+    const s = steps[i], prev = steps[(i + 15) % 16];
+    if (s.note !== null && !(prev.slide && prev.note !== null)) { env = 1; build = s.accent ? Math.min(1, build * 0.6 + acc) : build * 0.4; if (s.accent) marks.push(i); }
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12 * STEP, e = env * Math.exp(-t / tau), a = build * Math.exp(-t / (STEP / 4));
+      const hz = Math.min(12000, c * (1 + 6 * mod * e + 4 * a));
+      pts.push([(i + k / 12) / 16 * W, yHz(hz)]);
+    }
+    env *= Math.exp(-STEP / tau);
+  }
+  return { pts, marks };
+}
+function drawRide() {
+  const { pts, marks } = rideAt(), d = pts.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join(" L");
+  ride.setAttribute("d", `M${d}`); ride.style.strokeWidth = 1.5 + 2.5 * b.get("reso");
+  fill.setAttribute("d", `M0 ${BOT} L${d} L${W} ${BOT} Z`);
+  cutLine.setAttribute("y1", yHz(b.get("cutoff"))); cutLine.setAttribute("y2", yHz(b.get("cutoff")));
+  peaks.replaceChildren(); for (const i of marks) PF.el("circle", { class: "acc-peak", cx: i / 16 * W + 3, cy: pts[i * 12][1], r: 3.5 }, peaks);
+  document.getElementById("ro-big").textContent = `${b.format("cutoff")} to ${PF.format(Math.min(12000, b.get("cutoff") * (1 + 6 * b.get("env_mod"))), { unit: "Hz" })}`;
+}
+b.on(drawRide);
+
+// ---------- the deck ----------
+const four = document.getElementById("four");
+["cutoff", "reso", "env_mod", "decay"].forEach((n) => PF.knob(four, b, n, { size: "L", ...(n === "cutoff" ? { mod: { depth: 0.06, t: 0 } } : {}) }));
+PF.knob(four, b, "decay_sync", { size: "S" });
+const acc = document.getElementById("acc"); PF.knob(acc, b, "accent", { size: "L" }); PF.knob(acc, b, "slide_time", { size: "S" });
+const osc = document.getElementById("osc"); PF.seg(osc, b, "wave", ["Saw", "Square"], { glyphs: ["saw", "square"] }); PF.knob(osc, b, "tune");
+const dist = document.getElementById("dist"); PF.seg(dist, b, "dist_type", ["Off", "Overdrive", "Distortion", "Fuzz"]); PF.knob(dist, b, "drive"); PF.knob(dist, b, "dist_tone");
+PF.knob(document.getElementById("out"), b, "level", { size: "L" });
+const envs = document.getElementById("envs"); ["amp_attack", "amp_sustain", "amp_release", "fenv_attack", "fenv_sustain", "fenv_release"].forEach((n) => PF.knob(envs, b, n));
+// Decay is ruled by the sixteenths when they are set: the knob dims and says so.
+const decayKnob = four.children[3]; const dimDecay = () => decayKnob.classList.toggle("is-disabled", b.get("decay_sync") > 0); b.on(dimDecay); dimDecay();
+
+// ---------- playing the line (a rough 303-ish voice, so the mockup can be heard) ----------
+let playing = -1, timer, ctx;
+document.getElementById("play").addEventListener("click", (e) => {
+  const bt = e.currentTarget, on = bt.getAttribute("aria-pressed") !== "true"; bt.setAttribute("aria-pressed", on); bt.textContent = on ? "Stop" : "Play the line";
+  clearInterval(timer); playing = -1; now.setAttribute("x1", -9); now.setAttribute("x2", -9); drawLane();
+  if (!on) return;
+  ctx ??= new AudioContext();
+  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), a = ctx.createGain(); o.connect(f).connect(a).connect(ctx.destination); a.gain.value = 0; o.start();
+  bt.stop = () => { o.stop(); };
+  timer = setInterval(() => {
+    if (bt.getAttribute("aria-pressed") !== "true") { o.stop(); clearInterval(timer); return; }
+    playing = (playing + 1) % 16; const s = steps[playing], prev = steps[(playing + 15) % 16], t = ctx.currentTime;
+    o.type = b.get("wave") >= 0.5 ? "square" : "sawtooth"; f.type = "lowpass"; f.Q.value = 1 + b.get("reso") * 18;
+    if (s.note !== null) {
+      const hz = 440 * 2 ** ((s.note + b.get("tune") - 69) / 12);
+      if (prev.slide && prev.note !== null) o.frequency.linearRampToValueAtTime(hz, t + b.get("slide_time")); else { o.frequency.setValueAtTime(hz, t); const peak = b.get("cutoff") * (1 + 6 * b.get("env_mod") + (s.accent ? 4 * b.get("accent") : 0)); f.frequency.setValueAtTime(Math.min(12000, peak), t); f.frequency.setTargetAtTime(b.get("cutoff"), t, b.get("decay") / 5); }
+      a.gain.setTargetAtTime(s.accent ? 0.22 : 0.15, t, 0.003); if (!s.slide) a.gain.setTargetAtTime(0, t + STEP * 0.8, 0.01);
+    } else a.gain.setTargetAtTime(0, t, 0.01);
+    now.setAttribute("x1", (playing + 0.5) / 16 * W); now.setAttribute("x2", (playing + 0.5) / 16 * W); drawLane();
+  }, STEP * 1000);
+});
+drawLane(); drawRide();
+PF.scaleButtons(document.querySelector(".stage-note"), document.getElementById("face"));
+</script>
+</body>
+</html>

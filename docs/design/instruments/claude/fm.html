@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM face</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="family.css">
+<style>
+  .fm-glass { display: grid; grid-template-columns: 1fr 330px; height: 260px; }
+  .map { position: relative; border-right: 1px solid #ffffff0d; }
+  .env { position: relative; }
+  .link { fill: none; stroke: var(--pf-trace); stroke-linecap: round; }
+  .link-hit { fill: none; stroke: transparent; stroke-width: 22; cursor: ns-resize; }
+  .link-hit:hover + .link, .link.is-hot { filter: drop-shadow(0 0 0 #0000); stroke: #f4d48f; }
+  .link-val { fill: var(--pf-legend); font-size: 12px; }
+  .link-name { fill: var(--pf-legend-dim); font-size: 11px; }
+  .op { cursor: pointer; }
+  .op circle.body { fill: #2a2d31; stroke: #ffffff30; stroke-width: 1.5; }
+  .op.is-on circle.body { stroke: var(--pf-trace); stroke-width: 2; }
+  .op .name { font: 600 18px/1 "Barlow Condensed", Arial, sans-serif; fill: var(--pf-legend); }
+  .op .ratio-t { font-size: 12px; fill: var(--pf-legend-dim); }
+  .op path.wav { fill: none; stroke: var(--pf-legend-dim); stroke-width: 1.3; }
+  .out { fill: var(--pf-legend-dim); font-size: 11px; }
+  .env .title { position: absolute; left: 12px; top: 10px; font: 600 13px/1.2 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend-dim); }
+  .env .vals { position: absolute; left: 12px; bottom: 8px; right: 12px; display: flex; justify-content: space-between; font-size: 11px; color: var(--pf-legend-dim); }
+  .card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--pf-plate); position: relative; flex: 1 1 0; }
+  .card + .card { border-left: 1px solid #0007; box-shadow: -1px 0 0 #ffffff12; }
+  .card .who { display: flex; align-items: baseline; gap: 8px; }
+  .card .who b { font: 600 18px/1 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend); }
+  .card .who span { color: var(--pf-legend-dim); font-size: 11px; }
+  .card.is-on::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--pf-trace); }
+  .card .pf-row { align-items: flex-end; }
+  #lfo { align-items: center; padding-top: 8px; padding-bottom: 8px; }
+  #lfo .lfo-name { font: 600 15px/1 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend); margin-right: 6px; }
+  .fm-glass { height: 236px; }
+  .env svg { position: absolute; inset: 0; }
+  .env .vals { z-index: 1; }
+  .card { min-width: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <p class="stage-note"><span>FM face mockup. Drag a line up or down to set how hard one operator drives another; click an operator to edit its envelope; turn a ratio drum by dragging or with the wheel.</span><span id="steps"></span></p>
+  <div class="pf" id="face" data-plugin="fm">
+    <div class="pf-head">
+      <span class="pf-wordmark">FM</span>
+      <div class="pf-presets"><button class="pf-key">Previous</button><span class="pf-well">Glass bell</span><button class="pf-key">Next</button><button class="pf-key" aria-pressed="true">A</button><button class="pf-key">B</button><button class="pf-key">Copy A to B</button><button class="pf-key">Undo</button><button class="pf-key">Redo</button></div>
+    </div>
+    <div class="pf-bezel">
+      <div class="pf-glass fm-glass">
+        <div class="map"><svg id="map" viewBox="0 0 590 260" role="group" aria-label="Operator map"></svg></div>
+        <div class="env"><span class="title" id="env-title"></span><svg id="env" viewBox="0 0 330 236" role="group" aria-label="Envelope of the selected operator"></svg><div class="vals" id="env-vals"></div></div>
+      </div>
+    </div>
+    <div class="pf-deck" id="ops"></div>
+    <div class="pf-deck" style="margin-top:0">
+      <section class="pf-plate" aria-label="Voice" id="voice"></section>
+      <section class="pf-plate" aria-label="Pitch" id="pitch"></section>
+      <section class="pf-plate" aria-label="Tone and output" id="tone"></section>
+    </div>
+    <div class="pf-deck" style="margin-top:0">
+      <section class="pf-plate" aria-label="LFO" id="lfo"></section>
+    </div>
+    <div id="keys"></div>
+  </div>
+</div>
+<script src="family.js"></script>
+<script>
+"use strict";
+const WAVES = ["Sine", "Half", "Abs", "Pulse"], WK = ["sine", "half", "abs", "pulse"];
+const env = (p, l) => [[`${p}a`, 0.0005, 4, 0.002, { label: `${l} attack`, unit: "s", curve: "log" }], [`${p}d`, 0.005, 4, 0.3, { label: `${l} decay`, unit: "s", curve: "log" }], [`${p}s`, 0, 1, 0.4, { label: `${l} sustain`, percent: true }], [`${p}r`, 0.002, 6, 0.25, { label: `${l} release`, unit: "s", curve: "log" }]];
+const b = PF.bridge([
+  ["c_ratio", 0, 16, 1, { label: "C ratio" }], ["c_fine", -50, 50, 0, { label: "Fine", unit: "cents" }], ["c_wave", 0, 3, 0, { label: "Wave" }],
+  ["m1_ratio", 0, 16, 2, { label: "M1 ratio" }], ["m1_fine", -50, 50, 0, { label: "Fine", unit: "cents" }], ["m1_wave", 0, 3, 0, { label: "Wave" }],
+  ["m2_ratio", 0, 16, 7, { label: "M2 ratio" }], ["m2_fine", -50, 50, 3.5, { label: "Fine", unit: "cents" }], ["m2_wave", 0, 3, 0, { label: "Wave" }],
+  ["m1_index", 0, 10, 3.2, { label: "M1 to C" }], ["m2_to_m1", 0, 10, 1.4, { label: "M2 to M1" }], ["m2_to_c", 0, 10, 0.6, { label: "M2 to C" }], ["feedback", 0, 1, 0.15, { label: "Feedback", percent: true }],
+  ["attack", 0.0005, 4, 0.003, { label: "Attack", unit: "s", curve: "log" }], ["decay", 0.005, 4, 1.2, { label: "Decay", unit: "s", curve: "log" }], ["sustain", 0, 1, 0.2, { label: "Sustain", percent: true }], ["release", 0.002, 6, 0.9, { label: "Release", unit: "s", curve: "log" }],
+  ...env("m1_", "M1"), ...env("m2_", "M2"),
+  ["mono", 0, 1, 0, { label: "Mono" }], ["unison", 0, 1, 0, { label: "Unison" }], ["detune", 0, 50, 12, { label: "Detune", unit: "cents" }], ["width", 0, 1, 0.7, { label: "Width", percent: true }], ["glide", 0.005, 0.5, 0.06, { label: "Glide", unit: "s", curve: "log" }],
+  ["p_amount", -48, 48, 0, { label: "Pitch env", unit: "st" }], ["p_decay", 0.005, 2, 0.08, { label: "Pitch decay", unit: "s", curve: "log" }],
+  ["lfo_shape", 0, 3, 0, { label: "Shape" }], ["lfo_target", 0, 2, 1, { label: "Target" }], ["lfo_rate", 0.05, 30, 5, { label: "Rate", unit: "Hz", curve: "log" }], ["lfo_amount", 0, 1, 0, { label: "Amount", percent: true }],
+  ["tone", 200, 18000, 12000, { label: "Tone", unit: "Hz", curve: "log" }], ["keyscale", 0, 1, 0, { label: "Key scale", percent: true }], ["vel_index", 0, 1, 0.5, { label: "Velocity to depth", percent: true }],
+  ["level", -40, 6, -8, { label: "Level", unit: "dB", step: 0.1 }],
+], document.getElementById("steps"));
+const ratioText = (v) => (Math.round(v) === 0 ? "½" : String(Math.round(v)));
+let sel = "m1";
+
+// ---------- the operator map ----------
+const svg = document.getElementById("map"), g = (t, a, p = svg) => PF.el(t, a, p);
+const OPS = { m2: { x: 100, y: 150, name: "M2" }, m1: { x: 300, y: 150, name: "M1" }, c: { x: 480, y: 150, name: "C" } };
+const LINKS = [
+  { param: "m2_to_m1", max: 10, d: () => "M 132 150 L 268 150", lx: 200, ly: 138, name: "M2 to M1" },
+  { param: "m1_index", max: 10, d: () => "M 332 150 L 448 150", lx: 390, ly: 138, name: "M1 to C" },
+  { param: "m2_to_c", max: 10, d: () => "M 112 120 Q 290 20 468 120", lx: 290, ly: 64, name: "M2 to C" },
+  { param: "feedback", max: 1, d: () => "M 84 122 C 40 60 160 60 116 122", lx: 100, ly: 66, name: "Feedback" },
+];
+g("defs", {}).innerHTML = '<marker id="head" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#EBBE6A"/></marker>';
+g("line", { x1: 512, y1: 150, x2: 560, y2: 150, stroke: "#ffffff40", "stroke-width": 2, "marker-end": "url(#head)" }); g("text", { class: "out", x: 548, y: 172, text: "Out" });
+const linkEls = LINKS.map((L) => {
+  const hit = g("path", { class: "link-hit", d: L.d(), tabindex: "0", role: "slider", "aria-label": L.name });
+  const path = g("path", { class: "link", d: L.d(), "marker-end": "url(#head)" });
+  const val = g("text", { class: "link-val", x: L.lx, y: L.ly, "text-anchor": "middle" });
+  let gg, y0, v0;
+  hit.addEventListener("pointerdown", (e) => { hit.setPointerCapture(e.pointerId); gg = b.begin([L.param]); y0 = e.clientY; v0 = b.get(L.param); path.classList.add("is-hot"); });
+  hit.addEventListener("pointermove", (e) => { if (gg) gg.move(L.param, PF.clamp(v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 60) * L.max / 2, 0, L.max)); });
+  hit.addEventListener("pointerup", () => { gg?.end(); gg = undefined; path.classList.remove("is-hot"); });
+  hit.addEventListener("wheel", (e) => { e.preventDefault(); b.set(L.param, PF.clamp(b.get(L.param) + (e.deltaY < 0 ? 1 : -1) * L.max / (e.shiftKey ? 200 : 40), 0, L.max)); }, { passive: false });
+  hit.addEventListener("keydown", (e) => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); b.set(L.param, PF.clamp(b.get(L.param) + d * L.max / 40, 0, L.max)); } });
+  hit.addEventListener("dblclick", () => b.set(L.param, b.p(L.param).def));
+  return { L, path, val };
+});
+const opEls = Object.entries(OPS).map(([id, o]) => {
+  const grp = g("g", { class: "op", tabindex: "0", role: "button", "aria-label": `Operator ${o.name}` });
+  g("circle", { class: "body", cx: o.x, cy: o.y, r: 32 }, grp);
+  g("text", { class: "name", x: o.x, y: o.y - 2, "text-anchor": "middle", text: o.name }, grp);
+  const rt = g("text", { class: "ratio-t", x: o.x, y: o.y + 16, "text-anchor": "middle" }, grp);
+  const wv = g("path", { class: "wav", transform: `translate(${o.x - 13} ${o.y + 40})` }, grp);
+  const pick = () => { sel = id; drawAll(); };
+  grp.addEventListener("click", pick); grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  return { id, grp, rt, wv };
+});
+function drawMap() {
+  for (const { L, path, val } of linkEls) { const v = b.get(L.param), t = v / L.max; path.style.strokeWidth = 1.2 + 6 * t; path.style.opacity = v > 0 ? 0.35 + 0.65 * t : 0.18; val.textContent = L.param === "feedback" ? `${Math.round(v * 100)} %` : v.toFixed(1); }
+  for (const o of opEls) { o.grp.classList.toggle("is-on", o.id === sel); o.rt.textContent = `× ${ratioText(b.get(`${o.id}_ratio`))}`; o.wv.setAttribute("d", PF.wavePath(WK[Math.round(b.get(`${o.id}_wave`))])); }
+}
+
+// ---------- the selected operator's envelope ----------
+const esvg = document.getElementById("env"), EW = 330, EH = 236, T = 36, B_ = EH - 30, L0 = 14, R0 = EW - 14;
+const eg = (t, a) => PF.el(t, a, esvg);
+for (let i = 1; i < 4; i++) eg("line", { class: "g-grid", x1: L0, x2: R0, y1: T + (B_ - T) * i / 4, y2: T + (B_ - T) * i / 4 });
+const efill = eg("path", { class: "g-fill" }), eline = eg("path", { class: "g-trace" });
+const names = () => (sel === "c" ? { a: "attack", d: "decay", s: "sustain", r: "release" } : { a: `${sel}_a`, d: `${sel}_d`, s: `${sel}_s`, r: `${sel}_r` });
+// Times on a square-root axis so a 2 ms attack and a 3 s release both stay grabbable.
+const SPAN = Math.sqrt(4) * 2 + Math.sqrt(6), HELD = 0.16;
+const xs = (sec) => Math.sqrt(sec) / SPAN * (R0 - L0) * (1 - HELD);
+function geom() { const n = names(), a = b.get(n.a), d = b.get(n.d), s = b.get(n.s), r = b.get(n.r); const xa = L0 + xs(a), xd = xa + xs(d), xh = xd + (R0 - L0) * HELD, xr = xh + xs(r); const y = (l) => B_ - l * (B_ - T); return { n, a, d, s, r, xa, xd, xh, xr, y }; }
+const hA = PF.handle(esvg, { label: "Attack", onStart() { hA.g = b.begin([names().a]); }, onMove(p) { const n = names(); hA.g.move(n.a, PF.clamp(((p.x - L0) / ((R0 - L0) * (1 - HELD)) * SPAN) ** 2, 0.0005, 4)); }, onEnd() { hA.g.end(); } });
+const hD = PF.handle(esvg, { label: "Decay and sustain", onStart() { const n = names(); hD.g = b.begin([n.d, n.s]); }, onMove(p) { const k = geom(); hD.g.move(k.n.d, PF.clamp(((p.x - k.xa) / ((R0 - L0) * (1 - HELD)) * SPAN) ** 2, 0.005, 4)); hD.g.move(k.n.s, PF.clamp((B_ - p.y) / (B_ - T), 0, 1)); }, onEnd() { hD.g.end(); } });
+const hR = PF.handle(esvg, { label: "Release", onStart() { hR.g = b.begin([names().r]); }, onMove(p) { const k = geom(); hR.g.move(k.n.r, PF.clamp(((p.x - k.xh) / ((R0 - L0) * (1 - HELD)) * SPAN) ** 2, 0.002, 6)); }, onEnd() { hR.g.end(); } });
+function drawEnv() {
+  const k = geom(), d = `M${L0} ${B_} L${k.xa} ${k.y(1)} C ${k.xa + (k.xd - k.xa) * 0.25} ${k.y(k.s)}, ${k.xd - 4} ${k.y(k.s)}, ${k.xd} ${k.y(k.s)} L${k.xh} ${k.y(k.s)} C ${k.xh + (k.xr - k.xh) * 0.25} ${B_}, ${k.xr - 2} ${B_}, ${k.xr} ${B_}`;
+  eline.setAttribute("d", d); efill.setAttribute("d", `${d} Z`);
+  hA.place(k.xa, k.y(1)); hD.place(k.xd, k.y(k.s)); hR.place(k.xr, B_);
+  document.getElementById("env-title").textContent = sel === "c" ? "C, the carrier: the note's volume" : `${sel.toUpperCase()}: how its depth moves over the note`;
+  document.getElementById("env-vals").replaceChildren(...[["Attack", k.n.a], ["Decay", k.n.d], ["Sustain", k.n.s], ["Release", k.n.r]].map(([t, n]) => PF.el("span", { text: `${t} ${b.format(n)}` })));
+}
+
+// ---------- the deck: the operators as cards, in signal order ----------
+const ops = document.getElementById("ops");
+const cards = ["m2", "m1", "c"].map((id) => {
+  const c = PF.el("section", { class: "card", "aria-label": `Operator ${id.toUpperCase()}` }, ops);
+  const who = PF.el("div", { class: "who" }, c); PF.el("b", { text: id.toUpperCase() }, who); PF.el("span", { text: id === "c" ? "The carrier: what you hear" : id === "m1" ? "Modulates C" : "Modulates M1 and C" }, who);
+  const row = PF.el("div", { class: "pf-row" }, c);
+  PF.ratio(row, b, `${id}_ratio`, "Ratio"); PF.knob(row, b, `${id}_fine`, { label: "Fine" });
+  PF.seg(c, b, `${id}_wave`, WAVES, { glyphs: WK, label: "Wave", compact: true });
+  c.addEventListener("pointerdown", () => { if (sel !== id) { sel = id; drawAll(); } });
+  return { id, c };
+});
+const voice = document.getElementById("voice"); PF.latch(voice, b, "mono", "Mono"); PF.latch(voice, b, "unison", "Unison"); PF.knob(voice, b, "detune"); PF.knob(voice, b, "width"); PF.knob(voice, b, "glide");
+const pitch = document.getElementById("pitch"); PF.knob(pitch, b, "p_amount"); PF.knob(pitch, b, "p_decay");
+const lfo = document.getElementById("lfo"); PF.el("span", { class: "pf-legend lfo-name", text: "LFO" }, lfo);
+PF.seg(lfo, b, "lfo_shape", ["Sine", "Triangle", "Saw", "Square"], { glyphs: ["sine", "triangle", "saw", "square"], label: "Shape", compact: true });
+PF.seg(lfo, b, "lfo_target", ["Pitch", "M1 depth", "Tone"], { label: "Moves" }); PF.knob(lfo, b, "lfo_rate"); PF.knob(lfo, b, "lfo_amount");
+const tone = document.getElementById("tone"); PF.knob(tone, b, "tone"); PF.knob(tone, b, "vel_index"); PF.knob(tone, b, "keyscale"); PF.knob(tone, b, "level");
+
+function drawAll() { drawMap(); drawEnv(); cards.forEach((k) => k.c.classList.toggle("is-on", k.id === sel)); }
+b.on(drawAll); drawAll();
+
+// ---------- audition: a two-operator sketch of the patch through WebAudio ----------
+const vc = PF.voice((ctx, hz) => {
+  const t = ctx.currentTime, r = (n) => (Math.round(b.get(n)) || 0.5);
+  const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), out = ctx.createGain();
+  car.frequency.value = hz * r("c_ratio"); mod.frequency.value = hz * r("m1_ratio");
+  mg.gain.setValueAtTime(0, t); mg.gain.linearRampToValueAtTime(hz * b.get("m1_index"), t + b.get("m1_a")); mg.gain.setTargetAtTime(hz * b.get("m1_index") * b.get("m1_s"), t + b.get("m1_a"), b.get("m1_d") / 4);
+  out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.2, t + b.get("attack")); out.gain.setTargetAtTime(0.2 * b.get("sustain"), t + b.get("attack"), b.get("decay") / 4);
+  mod.connect(mg).connect(car.frequency); car.connect(out).connect(ctx.destination); car.start(t); mod.start(t);
+  return { stop() { car.stop(); mod.stop(); }, release() { const n = ctx.currentTime; out.gain.cancelScheduledValues(n); out.gain.setTargetAtTime(0, n, b.get("release") / 4); car.stop(n + b.get("release") * 2 + 0.1); mod.stop(n + b.get("release") * 2 + 0.1); } };
+});
+PF.keys(document.getElementById("keys"), { from: 48, octaves: 2, onDown: (n) => vc.on(n), onUp: () => vc.off() });
+PF.scaleButtons(document.querySelector(".stage-note"), document.getElementById("face"));
+</script>
+</body>
+</html>
