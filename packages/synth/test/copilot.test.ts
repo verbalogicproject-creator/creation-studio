@@ -106,3 +106,12 @@ describe("focused command schema", () => {
     expect(chat.mock.calls[1][0].messages.at(-1)?.content).toContain("backwards");
   });
 });
+
+it("allows the noop envelope in the unchanged top-level grammar and rejects model-written cites", () => {
+  const validate = new Ajv({ strict: false }).compile(copilotSchema);
+  for (const code of ["already_done", "unsupported", "out_of_scope", "insufficient_evidence"]) {
+    expect(validate({ noop: { code, reason: "No routing change is needed." } })).toBe(true);
+  }
+  for (const v of [{ noop: { code: "invented", reason: "No" } }, { noop: { code: "unsupported" } }, { ...valid, cites: { 0: ["module::profilter"] } }]) expect(validate(v)).toBe(false);
+  expect(copilotSchema).toHaveProperty("anyOf");
+});

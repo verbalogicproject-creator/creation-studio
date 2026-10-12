@@ -18,6 +18,7 @@ const contains = (request: string, value: string) => {
 };
 export function eligible(n: Node, includeCandidates = false): boolean {
   return (n.admission === "admitted" || includeCandidates && n.admission === "candidate") &&
+    n.extra.songNode !== true &&
     !["labs", "file", "category"].includes(n.type) && (n.type !== "op" || n.extra.copilot === true || n.extra.copilot_cable === true);
 }
 
@@ -56,6 +57,11 @@ export function retrieve(graph: Graph, request: string, { song, includeCandidate
     if (seeds.has(e.src)) neighbours.add(e.tgt);
     if (seeds.has(e.tgt)) neighbours.add(e.src);
   }
+  // Category nodes are not prompt evidence, but their admitted accepts edges supply
+  // operation contracts for named/retrieved modules (e.g. Pro Filter -> effect -> add_insert).
+  const categories = new Set([...seeds].map((id) => byId.get(id)).filter((n) => n?.type === "module")
+    .map((n) => `category::${n!.extra.category}`).filter((id) => live.nodes.some((n) => n.id === id)));
+  for (const e of live.edges) if (e.type === "accepts" && e.admission === "admitted" && categories.has(e.tgt) && byId.has(e.src)) neighbours.add(e.src);
   const looking = context ? contextSeeds(live, context).filter((id) => byId.has(id) && (seeds.has(id) || neighbours.has(id))).sort(compare) : [];
   // Context breaks ties toward what is on screen; alone it adds nothing the request did not reach.
   const sources = [{ label: "exact", weight: 1, ids: [...exact].sort(compare) }, { label: "text", weight: 1, ids: text }, { label: "graph", weight: 1, ids: [...neighbours].sort(compare) }, { label: "context", weight: 0.5, ids: looking }];

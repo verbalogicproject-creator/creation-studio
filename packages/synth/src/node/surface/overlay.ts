@@ -1,6 +1,7 @@
 import { contentHash, declare, stableJson, type Edge, type Graph, type Node } from "@creation-studio/glassbox";
 import { addressKey, allNodes, ownerKey, type OwnerRef } from "../../schema/address.ts";
 import type { Song } from "../../schema/song.ts";
+import type { ConnectionSource, ConnectionTarget } from "../../schema/bay.ts";
 import { surfaceSchema } from "./schema.ts";
 
 // Tiny SAG mint copied from plugin-ui/src/kit/sag.ts, re-exported by desk/sag/ids.ts.
@@ -10,6 +11,9 @@ export const overlayIds = {
   window: (type: string, ref?: string) => `w:${type}${ref ? `:${ref}` : ""}`,
 };
 export const trackId = (owner: OwnerRef) => `track::${ownerKey(owner)}`;
+// Song-owned control/modulation nodes are structural identities, not module contracts.
+export const songNodeId = (ref: ConnectionSource | Extract<ConnectionTarget, { kind: "control" | "macro" }>) =>
+  `module::${overlayIds.window(ref.kind, ["channel" in ref ? ref.channel : "", ref.ref, "layer" in ref ? ref.layer : "", ref.kind === "control" ? ("axis" in ref ? ref.axis ?? "x" : "x") : "axis" in ref ? ref.axis ?? "y" : ""].filter(Boolean).join("/"))}`;
 
 /** Ephemeral song facts. Neither the supplied graph nor the song is modified. */
 export function overlay(graph: Graph, song: Song): Graph {
@@ -26,6 +30,24 @@ export function overlay(graph: Graph, song: Song): Graph {
     { owner: { kind: "master" as const }, name: "Master" },
   ];
   for (const t of tracks) nodes.push(make("track", ownerKey(t.owner), t.name, `${t.name} ${t.owner.kind}.`, { owner: t.owner, songId: song.id }));
+  const songNode = (ref: Parameters<typeof songNodeId>[0], name: string) => {
+    const id = songNodeId(ref);
+    if (!nodes.some((n) => n.id === id)) nodes.push(make("module", id.slice("module::".length), name, name, { songNode: true, instance: true, ref }));
+  };
+  for (const c of song.surface.controls) {
+    songNode({ kind: "control", ref: c.id }, c.name);
+    if (c.type === "xy") songNode({ kind: "control", ref: c.id, axis: "y" }, `${c.name} Y`);
+  }
+  for (const s of song.shapes) for (const l of s.layers) {
+    songNode({ kind: "shape", ref: s.id, layer: l.id, axis: "y" }, `${s.name} ${l.name}`);
+    if (l.z) songNode({ kind: "shape", ref: s.id, layer: l.id, axis: "z" }, `${s.name} ${l.name} Z`);
+  }
+  for (const c of song.channels) {
+    for (const m of c.instrument?.macros ?? []) songNode({ kind: "macro", channel: c.id, ref: m.id }, m.name);
+    for (const ref of ["velocity", "pitch", "accent", "accent_build"] as const) songNode({ kind: "note", channel: c.id, ref }, `${c.name} ${ref}`);
+    for (const ref of ["level", "reduction"] as const) songNode({ kind: "meter", channel: c.id, ref }, `${c.name} ${ref}`);
+  }
+  for (const ref of ["section", "bar", "beat"] as const) songNode({ kind: "song", ref }, `Song ${ref}`);
   for (const { address, node } of allNodes(song)) {
     const module = staticNodes.get(`module::${node.module.id}`);
     if (!module) throw new Error(`Song module does not resolve: ${node.module.id}`);

@@ -1059,3 +1059,31 @@ no song address and therefore cannot identify a module. The desk currently sends
 those type ids as requested. The route forwards context at the proposal seam;
 SG2's coordinator must connect retrieval on merge. Context changing model output
 and real browser behavior remain unverified in this lane.
+
+## 81. SG3: derived citations withhold ungrounded edits (2026-10-12, worker branch)
+
+Copilot citations come from parsed commands, never from model text. Each command
+gets sorted, deduplicated graph identities for its operation, modules, parameter
+names, role-resolved ports and song owners/nodes. Sequential snapshots retain
+new buses/nodes and removed nodes within an envelope. The host validates first,
+then checks those identities against admitted overlay facts and the packing
+receipt. Invented identities receive at most one repair naming the missing
+facts in plain words; a remaining failure carries the rejected preview. Known
+but unpacked static contracts are withheld immediately. Only song-derived
+track and node identities are exempt from packing; static parameter and port
+contracts are not exempt.
+
+The answer envelope also accepts `noop` with a fixed reason code. Host rule
+refusals carry stable finding ids, including the LABS §71 backwards-sidechain
+finding. The supplied JSON grammar keeps its existing top-level union for both
+providers. `studio surface relocate` moves finding evidence only when its exact
+quote occurs uniquely; missing/ambiguous quotes are reported without guesses.
+
+Operation packing needed one additional declared join: a module's category
+can supply the admitted `accepts` operations (Pro Filter -> effect -> add_insert).
+Static acceptance tests now call the actual validator directly: being legal is
+separate from having enough packed evidence to offer a preview. Strip cable
+parameter contracts currently have no graph nodes; those edits fail closed.
+Saved presets also fail closed when their identities are not packed. This lane
+cannot change the packer. These are coverage limits, not verified model-quality
+claims. Validation uses injected chat only; no live model, browser or audio run.

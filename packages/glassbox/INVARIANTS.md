@@ -20,7 +20,7 @@ Tests run with `npx vitest run packages/glassbox packages/synth/test/surface-gra
 | Citations known AND packed; failed evidence withheld | `test/gates.test.ts` / cites must be both known and packed… |
 | Two DAW builds identical, committed bytes current, no volatile keys, zero integrity errors | `../synth/test/surface-graph.test.ts` / rebuilds byte-identically twice… |
 | DAW nodes match shared loader facts, slim library entries and exact LABS ranges/hashes | `../synth/test/surface-graph.test.ts` / has positive structure…; keeps presets/Sounds slim…; splits LABS… |
-| Static acceptance agrees with actual Copilot validation (mock chat only) | `../synth/test/surface-graph.test.ts` / accepts mirrors validateProposal via real propose fixtures (five tests) |
+| Static acceptance agrees with actual Copilot validation (runtime fixtures) | `../synth/test/surface-graph.test.ts` / accepts mirrors validateProposal via runtime command fixtures (five tests) |
 | No web imports; findings schema handles LABS/Copilot and requires evidence/admission | `../synth/test/surface-graph.test.ts` / does not import web code…; the findings schema accepts LABS and named Copilot sections… |
 | CLI check, show and find inspect facts locally; unknown/empty results explicit | `../cli/test/surface-tools.test.ts` (all tests) |
 | Findings retain all admissions, resolve about/source edges, and reject stale quotes/hashes | `../synth/test/surface-findings.test.ts` (all tests) |
@@ -28,3 +28,6 @@ Tests run with `npx vitest run packages/glassbox packages/synth/test/surface-gra
 | Sidechain retrieval is grounded; rejected facts never retrieve, candidates require opt-in, absent names clarify | `../synth/test/surface-retrieve.test.ts` (all tests) |
 | Only admitted editable contracts pack; priority/rank trimming, byte accounting and two-part context fit | `../synth/test/surface-pack.test.ts` (all tests) |
 | Clarification never calls chat; prompt/receipt repeat byte-identically; valid previews carry receipts | `../synth/test/copilot-grounding.test.ts` (all tests) |
+| Command cites are derived, sorted and reflect sequential song identities | `../synth/test/surface-cite.test.ts` (all tests) |
+| Invented identities get one repair then withhold; known unpacked contracts withhold; noop codes and finding refusals are explicit | `../synth/test/copilot-grounding.test.ts` (all tests) |
+| Finding relocation uses unique exact quotes and preserves absent/ambiguous evidence | `../cli/test/surface-tools.test.ts` / relocates exact single/multiline quotes… |

@@ -2,9 +2,10 @@ import fs from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { canonicalDump, contentHash, integrity } from "@creation-studio/glassbox";
+import { Command } from "../src/commands.ts";
 import { Song } from "../src/index.ts";
 import { listModules, moduleInfo } from "../src/node/agent.ts";
-import { COPILOT_OPS, propose } from "../src/node/copilot.ts";
+import { COPILOT_OPS, validateProposal } from "../src/node/copilot.ts";
 import { factoryPresets, factorySounds } from "../src/node/presets.ts";
 import { extractSurfaceGraph, labsNodes, surfaceChecks, surfaceGraphPath, surfaceRoot } from "../src/node/surface/extract.ts";
 import { surfaceSchema } from "../src/node/surface/schema.ts";
@@ -28,8 +29,8 @@ function fixture(module: string, inInstrument = false) {
   });
 }
 const preview = async (song: Song, command: unknown) => {
-  const result = await propose(song, "Target Surface fixture", async () => ({ content: JSON.stringify({ commands: [command], explanation: "Surface fixture" }) }));
-  return "commands" in result;
+  // Static acceptance mirrors validation only; proposal grounding additionally requires packed facts.
+  try { validateProposal(song, [Command.parse(command)]); return true; } catch { return false; }
 };
 const acceptsCategory = (op: string, category: string) => graph.edges.some((e) => e.type === "accepts" && e.src === `op::${op}` && e.tgt === `category::${category}`);
 
@@ -111,7 +112,7 @@ describe("surface artifact", () => {
   });
 });
 
-describe("accepts mirrors validateProposal via real propose fixtures (no model)", () => {
+describe("accepts mirrors validateProposal via runtime command fixtures (no model)", () => {
   it("agrees on add_insert and add_branch for every module category", async () => {
     const seen = new Set<string>();
     for (const m of modules) {

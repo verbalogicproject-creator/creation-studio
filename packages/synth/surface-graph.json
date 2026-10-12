@@ -16980,11 +16980,11 @@
       "id": "file::packages/synth/src/node/copilot.ts",
       "lines": [
         1,
-        248
+        323
       ],
       "name": "packages/synth/src/node/copilot.ts",
       "qualname": "packages/synth/src/node/copilot.ts",
-      "source_hash": "sha256:3556030355208d739a4c44670b0bf911feed3b9400c5041ba80ede90e6bf6ef9",
+      "source_hash": "sha256:ac1dca6f55c1e4c2152f4504648755f35726808c2b27bcba413f2ded9e66bbec",
       "summary": "Copilot host contracts.",
       "tags": [],
       "type": "file"
@@ -17243,8 +17243,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            91,
-            91
+            103,
+            103
           ],
           "quote": "Acid is a melody synth, never the bass; Psy Bass is the bass.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17256,12 +17256,12 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-acid-not-bass",
       "lines": [
-        91,
-        91
+        103,
+        103
       ],
       "name": "copilot-acid-not-bass",
       "qualname": "copilot-acid-not-bass",
-      "source_hash": "sha256:cc6bd53230f73f3d2f7a0ca3e5cea5c1b6fc020f5a499bc6107457c0d7943082",
+      "source_hash": "sha256:2c291666afeb71981ab0580f3301ebb4535ab21ae97aa269536d9e227308cfaf",
       "summary": "Acid is a melody synth, never the bass; Psy Bass is the bass.",
       "tags": [
         "CONVENTION"
@@ -17274,8 +17274,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            93,
-            93
+            105,
+            105
           ],
           "quote": "add_insert without onEdge appends before out; otherwise use an existing edge id.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17287,8 +17287,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-insert-appends-before-out",
       "lines": [
-        93,
-        93
+        105,
+        105
       ],
       "name": "copilot-insert-appends-before-out",
       "qualname": "copilot-insert-appends-before-out",
@@ -17305,8 +17305,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            93,
-            93
+            105,
+            105
           ],
           "quote": "Keys need a module with a key input.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17318,8 +17318,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-keys-need-key-port",
       "lines": [
-        93,
-        93
+        105,
+        105
       ],
       "name": "copilot-keys-need-key-port",
       "qualname": "copilot-keys-need-key-port",
@@ -17336,8 +17336,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            94,
-            94
+            106,
+            106
           ],
           "quote": "Targets are parameters only; no structural targets, self-targets or cycles.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17349,8 +17349,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-no-structural-cable-targets",
       "lines": [
-        94,
-        94
+        106,
+        106
       ],
       "name": "copilot-no-structural-cable-targets",
       "qualname": "copilot-no-structural-cable-targets",
@@ -17367,8 +17367,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            92,
-            92
+            104,
+            104
           ],
           "quote": "Do not change notes, arrangement, structural data, samples or instrument modules.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17380,8 +17380,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-no-structural-edits",
       "lines": [
-        92,
-        92
+        104,
+        104
       ],
       "name": "copilot-no-structural-edits",
       "qualname": "copilot-no-structural-edits",
@@ -17398,8 +17398,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            93,
-            93
+            105,
+            105
           ],
           "quote": "Output null means master.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17411,8 +17411,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-output-null-master",
       "lines": [
-        93,
-        93
+        105,
+        105
       ],
       "name": "copilot-output-null-master",
       "qualname": "copilot-output-null-master",
@@ -17429,8 +17429,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            93,
-            93
+            105,
+            105
           ],
           "quote": "set_pad_output.channel is the receiving track, source names the kit track and pad (1..8).",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17442,8 +17442,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-pad-output-receiver",
       "lines": [
-        93,
-        93
+        105,
+        105
       ],
       "name": "copilot-pad-output-receiver",
       "qualname": "copilot-pad-output-receiver",
@@ -17460,8 +17460,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            92,
-            92
+            104,
+            104
           ],
           "quote": "Do not invent parameter names, exceed their ranges, or write host-owned, note-driven or read-only parameters.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17473,8 +17473,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-params-real-and-in-range",
       "lines": [
-        92,
-        92
+        104,
+        104
       ],
       "name": "copilot-params-real-and-in-range",
       "qualname": "copilot-params-real-and-in-range",
@@ -17491,8 +17491,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            93,
-            93
+            105,
+            105
           ],
           "quote": "Sends need an existing bus; create it first if requested.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17504,8 +17504,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sends-need-bus",
       "lines": [
-        93,
-        93
+        105,
+        105
       ],
       "name": "copilot-sends-need-bus",
       "qualname": "copilot-sends-need-bus",
@@ -17522,8 +17522,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            140,
-            140
+            172,
+            172
           ],
           "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71).",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17535,8 +17535,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sidechain-direction-check",
       "lines": [
-        140,
-        140
+        172,
+        172
       ],
       "name": "copilot-sidechain-direction-check",
       "qualname": "copilot-sidechain-direction-check",
@@ -17553,8 +17553,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            93,
-            93
+            105,
+            105
           ],
           "quote": "Sidechain: add a compressor if needed, then set_key on that node from the requested channel or bus.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17566,8 +17566,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sidechain-recipe",
       "lines": [
-        93,
-        93
+        105,
+        105
       ],
       "name": "copilot-sidechain-recipe",
       "qualname": "copilot-sidechain-recipe",
@@ -19831,6 +19831,27 @@
       "qualname": "8",
       "source_hash": "sha256:fce5125f13a842f142c30392a36ba765160800079e3b1c6524ac29926186e7c3",
       "summary": "Headless RealTime is fast, and maybe the cheapest long-bed source",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "content": "## 80. SG3: derived citations withhold ungrounded edits (2026-10-12, worker branch)\n\nCopilot citations come from parsed commands, never from model text. Each command\ngets sorted, deduplicated graph identities for its operation, modules, parameter\nnames, role-resolved ports and song owners/nodes. Sequential snapshots retain\nnew buses/nodes and removed nodes within an envelope. The host validates first,\nthen checks those identities against admitted overlay facts and the packing\nreceipt. Invented identities receive at most one repair naming the missing\nfacts in plain words; a remaining failure carries the rejected preview. Known\nbut unpacked static contracts are withheld immediately. Only song-derived\ntrack and node identities are exempt from packing; static parameter and port\ncontracts are not exempt.\n\nThe answer envelope also accepts `noop` with a fixed reason code. Host rule\nrefusals carry stable finding ids, including the LABS §71 backwards-sidechain\nfinding. The supplied JSON grammar keeps its existing top-level union for both\nproviders. `studio surface relocate` moves finding evidence only when its exact\nquote occurs uniquely; missing/ambiguous quotes are reported without guesses.\n\nOperation packing needed one additional declared join: a module's category\ncan supply the admitted `accepts` operations (Pro Filter -> effect -> add_insert).\nStatic acceptance tests now call the actual validator directly: being legal is\nseparate from having enough packed evidence to offer a preview. Strip cable\nparameter contracts currently have no graph nodes; those edits fail closed.\nSaved presets also fail closed when their identities are not packed. This lane\ncannot change the packer. These are coverage limits, not verified model-quality\nclaims. Validation uses injected chat only; no live model, browser or audio run.\n",
+        "section": 80
+      },
+      "file_path": "LABS.md",
+      "id": "labs::80",
+      "lines": [
+        1063,
+        1090
+      ],
+      "name": "LABS §80: SG3: derived citations withhold ungrounded edits (2026-10-12, worker branch)",
+      "qualname": "80",
+      "source_hash": "sha256:57d26a53550f3d69720d71ae9e10aa6349a676351ea24d69d407be68a904fdc4",
+      "summary": "SG3: derived citations withhold ungrounded edits (2026-10-12, worker branch)",
       "tags": [
         "labs"
       ],
