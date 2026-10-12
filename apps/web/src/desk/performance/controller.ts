@@ -135,7 +135,7 @@ export function learnedCC(channel: number, controller: number, value: number, no
     if (!node || !spec || !p || !p.caps.editable || p.caps.readOnly || p.caps.hostOwned || p.caps.noteDriven) continue;
     const key = mappingKey(m.address, m.param);
     let run = rides.get(key);
-    if (!run) { const adapter = studioBridge(m.address, spec); run = { ride: new RestGesture(adapter.bridge, m.param, `${input} → ${key}`), dispose: adapter.dispose }; rides.set(key, run); }
+    if (!run) { const adapter = studioBridge(m.address, spec); run = { ride: new RestGesture(adapter.bridge, m.param, `${input} → ${key}`, key), dispose: adapter.dispose }; rides.set(key, run); }
     const mapped = fromUnit(conversionSpec({ ...p, curve: p.curve === "log" ? "log" : "lin" }), value / 127);
     run.ride.move(mapped, now); previewMidi(key, mapped);
     used = true;

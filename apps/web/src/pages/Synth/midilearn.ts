@@ -31,14 +31,14 @@ export class RestGesture {
   private journey?: string;
   private first = 0;
   private value = 0;
-  constructor(private bridge: ParamBridge, private param: string, private input?: string) {}
+  constructor(private bridge: ParamBridge, private param: string, private input?: string, private mapping?: string) {}
   move(value: number, now: number) {
     if (!this.gesture) {
       this.gesture = this.bridge.begin([this.param]); this.first = value;
       if (this.input) {
         this.journey = director.begin("cc", this.input);
         director.stage(this.journey, "input", true, this.input);
-        director.stage(this.journey, "learn", true, this.param);
+        director.stage(this.journey, "learn", true, this.mapping ?? this.param);
       }
     }
     this.gesture.set(this.param, value); this.value = value; this.last = now;

@@ -28,6 +28,13 @@ describe("signal path sensors", () => {
     const pending = noteTail(noteInput("stalled"), live, () => live, async () => "quiet");
     await vi.advanceTimersByTimeAsync(100); await pending; expect(last().broken).toBe("worklet");
   });
+  it("checks the intended light path after arming failed instead of calling it shared monitoring", async () => {
+    const before = { armed: null, mode: "shared" as const, workletArmed: false, quanta: 0 };
+    const pending = noteTail(noteInput("auto-arm failed"), before, () => before, async () => "quiet", { channel: "bass", mode: "light" });
+    await vi.advanceTimersByTimeAsync(100); await pending;
+    expect(last().broken).toBe("worklet");
+    expect(last().stages.at(-2)?.detail).toContain("not armed, 0 quanta");
+  });
   it("records the router refusal before any engine work", () => {
     noteInput("other keyboard", false, "Input filter refused this device");
     expect(last()).toMatchObject({ done: true, broken: "router" });

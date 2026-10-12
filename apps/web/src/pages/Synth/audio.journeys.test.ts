@@ -50,6 +50,26 @@ describe("audio journey integration", () => {
     expect(of("note").broken).toBe("track"); expect(of("note").done).toBe(true);
     expect(of("note").stages.map((s) => s.name)).toEqual(["input", "router", "track"]); expect(fake.noteOn).not.toHaveBeenCalled();
   });
+  it("waits for a slow auto-arm before sending the first note", async () => {
+    let finishArm!: () => void;
+    fake.arm.mockImplementation(async (channel: string | null, mode: "light" | "shared") => {
+      await new Promise<void>((resolve) => { finishArm = resolve; });
+      fake.armed = channel; Object.assign(fake.live, { armed: channel, mode, monitoring: mode === "shared" });
+      return true;
+    });
+    useLive.setState({ wanted: "bass" });
+    const arming = syncArm();
+    const note = pressNote("bass", 60);
+    expect(fake.noteOn).not.toHaveBeenCalled();
+    expect(fake.arm).toHaveBeenCalledTimes(1);
+    finishArm();
+    await arming;
+    expect(await note).toBe(true);
+    expect(fake.noteOn).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(of("note").broken).toBe("worklet");
+    expect(of("note").stages[5]?.detail).toContain("not armed");
+  });
   it("checks shared monitoring and emits single-stage play and stop events", async () => {
     useLive.setState({ wanted: "bass" }); play(); await Promise.resolve();
     expect(await pressNote("bass", 60)).toBe(true); await vi.advanceTimersByTimeAsync(150);

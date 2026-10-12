@@ -718,8 +718,9 @@ const setLive = (patch: Partial<LiveState>) => { rememberNotice(patch.notice); i
  */
 let armedMode: "shared" | "light" | undefined;
 const modeNow = (): "shared" | "light" => (useAudio.getState().playing ? "shared" : "light");
+let armFlight: { transport: typeof transport; wanted: string | null; mode: "shared" | "light"; promise: Promise<boolean> } | undefined;
 
-export async function syncArm(): Promise<boolean> {
+export function syncArm(): Promise<boolean> {
   const t = transport;
   const wanted = useLive.getState().wanted;
   if (t === undefined) {
@@ -727,13 +728,26 @@ export async function syncArm(): Promise<boolean> {
       const id = director.begin("arm", `Arm ${wanted}`); director.stage(id, "wanted", null, wanted);
       director.stage(id, "arm", null, "Waiting for the sound engine to start"); director.end(id);
     }
-    return false;
+    return Promise.resolve(false);
   }
   const mode = modeNow();
+  // A note can arrive while auto-arming is still loading a module. Share that request,
+  // and serialize a later mode/track switch behind it so the last request wins.
+  if (armFlight) {
+    if (armFlight.transport === t && armFlight.wanted === wanted && armFlight.mode === mode) return armFlight.promise;
+    return armFlight.promise.then(() => syncArm(), () => syncArm());
+  }
   if ((t.armed ?? null) === wanted && (wanted === null || armedMode === mode)) {
     setLive({ armed: wanted });
-    return true;
+    return Promise.resolve(true);
   }
+  const promise = performArm(t, wanted, mode);
+  armFlight = { transport: t, wanted, mode, promise };
+  void promise.finally(() => { if (armFlight?.promise === promise) armFlight = undefined; });
+  return promise;
+}
+
+async function performArm(t: NonNullable<typeof transport>, wanted: string | null, mode: "shared" | "light"): Promise<boolean> {
   const journey = director.begin("arm", `Arm ${wanted ?? "none"} (${mode})`);
   director.stage(journey, "wanted", null, wanted ?? "none");
   try {
@@ -792,6 +806,8 @@ export async function auditionNote(channelId: string, note: number, velocity = 1
     if (useAudio.getState().status !== "ready" && !(await startAudio())) {
       director.stage(id, "engine", false, useAudio.getState().issue?.title ?? "Sound engine is off"); director.end(id); return false;
     }
+    const expectsLive = useLive.getState().wanted === channelId;
+    if (expectsLive && (useLive.getState().armed !== channelId || armedMode !== modeNow() || armFlight)) await syncArm();
     void ctx?.resume().catch(() => undefined);
     const t = transport;
     director.stage(id, "engine", t !== undefined && ctx?.state === "running", `Engine ${useAudio.getState().status}, context ${ctx?.state ?? "off"}`);
@@ -799,7 +815,7 @@ export async function auditionNote(channelId: string, note: number, velocity = 1
     const before = (() => { try { return t.stats().live; } catch { return undefined; } })();
     const ok = playNote(t, channelId, note, velocity, { accent, holdMs });
     director.stage(id, "transport", ok, ok ? "noteOn accepted" : "noteOn refused");
-    if (ok && before) void noteTail(id, before, () => t === transport ? t.stats().live : {}, noteOutput);
+    if (ok && before) void noteTail(id, before, () => t === transport ? t.stats().live : {}, noteOutput, expectsLive ? { channel: channelId, mode: modeNow() } : null);
     else if (ok) { director.stage(id, "worklet", null, "Live stats unavailable"); director.stage(id, "output", null, "Output not observed"); director.end(id); }
     else director.end(id);
     return ok;

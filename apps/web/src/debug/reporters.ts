@@ -11,17 +11,22 @@ export function noteInput(detail: string, accepted = true, reason = "passes inpu
 }
 const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** Called after noteOn, and deliberately not awaited by the player. */
-export async function noteTail(id: string, before: LiveSnapshot, stats: () => LiveSnapshot, output: () => Promise<string>) {
+export async function noteTail(id: string, before: LiveSnapshot, stats: () => LiveSnapshot, output: () => Promise<string>, expected?: { channel: string; mode: "light" | "shared" } | null) {
   try {
     // Start the 150 ms level window at noteOn, in parallel with the 100 ms worklet check.
     const level = Promise.resolve().then(output).catch((e: unknown) => `Output unavailable: ${String(e)}`);
     await later(100);
     try {
       const live = stats();
-      const light = before.mode === "light";
-      const ok = live.armed === before.armed && live.mode === before.mode && (light ? live.workletArmed === true && (live.quanta ?? 0) > (before.quanta ?? 0) : live.monitoring === true);
-      if (!ok) rememberProblem(light ? `Worklet ${live.workletArmed ? "stalled" : "not armed"}, ${live.quanta ?? 0} quanta` : "Shared monitoring off");
-      director.stage(id, "worklet", ok, light ? `${live.workletArmed ? "armed" : "not armed"}, ${live.quanta ?? 0} quanta (${(live.quanta ?? 0) - (before.quanta ?? 0)} new)` : `shared monitoring ${live.monitoring === true ? "on" : "off"}`);
+      if (expected === null || (!expected && before.armed === null)) {
+        director.stage(id, "worklet", null, "Unarmed note used the render-ahead path");
+      } else {
+        const light = (expected?.mode ?? before.mode) === "light";
+        const channel = expected?.channel ?? before.armed;
+        const ok = live.armed === channel && live.mode === (expected?.mode ?? before.mode) && (light ? live.workletArmed === true && (live.quanta ?? 0) > (before.quanta ?? 0) : live.monitoring === true);
+        if (!ok) rememberProblem(light ? `Worklet ${live.workletArmed ? "stalled" : "not armed"}, ${live.quanta ?? 0} quanta` : "Shared monitoring off");
+        director.stage(id, "worklet", ok, light ? `${live.workletArmed ? "armed" : "not armed"}, ${live.quanta ?? 0} quanta (${(live.quanta ?? 0) - (before.quanta ?? 0)} new)` : `shared monitoring ${live.monitoring === true ? "on" : "off"}`);
+      }
     } catch (e) { director.stage(id, "worklet", false, `Live stats unavailable: ${String(e)}`); }
     director.stage(id, "output", null, await level);
   } finally { director.end(id); }
