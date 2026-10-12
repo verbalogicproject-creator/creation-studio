@@ -216,6 +216,15 @@ server.registerTool(
 
 // ---------- Synth songs (commands only: every edit carries the revision it was made against) ----------
 
+server.registerTool("save_project", {
+  description: "Save a Synth project to .csp, or collect its samples into .cspz. Free; no cloud calls or spending.",
+  inputSchema: { songId: z.string(), path: z.string(), collect: z.boolean().optional() },
+}, async ({ songId, path, collect }) => json(await (await import("@creation-studio/synth/node")).saveProjectFile(songId, path, collect)));
+server.registerTool("open_project", {
+  description: "Open a .csp or .cspz project as a new song, relinking samples by checksum and reporting missing media. Free; no cloud calls or spending.",
+  inputSchema: { path: z.string() },
+}, async ({ path }) => json(await (await import("@creation-studio/synth/node")).openProjectFile(path)));
+
 server.registerTool("list_songs", { description: "Synth songs (id, title, revision, last change). Free." }, async () => json((await import("@creation-studio/synth/node")).listSongs()));
 
 server.registerTool(

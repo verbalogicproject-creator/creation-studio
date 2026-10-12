@@ -35,6 +35,8 @@ export type ApplyReply = { revision: number; changes: unknown[]; inverse: unknow
 export type NewSong = { title: string; bpm?: number; template?: "empty" | "psy" };
 
 export type SongApi = {
+  applied?(id: string, keys: string[]): Promise<string[]>;
+  branch?(id: string, revision: number, title?: string): Promise<Song>;
   list(): Promise<SongSummary[]>;
   create(input: NewSong): Promise<Song>;
   get(id: string): Promise<Song>;
@@ -74,6 +76,16 @@ export function createSongApi(fetchImpl: FetchLike = (input, init) => globalThis
   }
 
   return {
+    async applied(id, keys) {
+      const r = await call(`/${encodeURIComponent(id)}/applied`, { method: "POST", body: { keys } });
+      if (!r.ok) fail(r);
+      return (r.body as { applied: string[] }).applied;
+    },
+    async branch(id, revision, title) {
+      const r = await call(`/${encodeURIComponent(id)}/branch`, { method: "POST", body: { revision, title } });
+      if (!r.ok) fail(r);
+      return Song.parse(r.body);
+    },
     async list() {
       const r = await call("");
       if (!r.ok || !Array.isArray(r.body)) fail(r);

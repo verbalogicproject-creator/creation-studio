@@ -4,11 +4,11 @@ import { useRef, useState } from "react";
 import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { exportProblem, formatBytes, runExport, StaleExportError, type ExportOptions, type ExportReply } from "../exportApi.ts";
+import { CancelledExportError, cancelExportJob, exportProblem, formatBytes, runExport, StaleExportError, type ExportOptions, type ExportReply } from "../exportApi.ts";
 import { saveBadge, synthStore, useSynth, type SynthStore } from "../store.ts";
 import { refreshSync } from "../sync.ts";
 
-export type ExportStatus = { kind: "idle" } | { kind: "saving" } | { kind: "working" } | { kind: "done"; reply: ExportReply } | { kind: "failed"; message: string; stale?: boolean };
+export type ExportStatus = { kind: "idle" } | { kind: "saving" } | { kind: "working"; progress?: number; jobId?: string } | { kind: "cancelled" } | { kind: "done"; reply: ExportReply } | { kind: "failed"; message: string; stale?: boolean };
 
 /** Observe the existing sync queue; never send a separate save or export an unacknowledged edit. */
 export function waitForExportSave(songId: string, store: SynthStore = synthStore): Promise<number> {
@@ -44,7 +44,7 @@ const FORMATS: { key: "wav" | "mp3" | "stems" | "midi"; label: string }[] = [
 ];
 
 /** The sheet's markup, with no store and no network: the options and the status are given. */
-export function ExportView({ options, status, unsaved = false, onChange, onExport }: { options: ExportOptions; status: ExportStatus; unsaved?: boolean; onChange: (o: ExportOptions) => void; onExport: () => void }) {
+export function ExportView({ options, status, unsaved = false, onChange, onExport, onCancel }: { options: ExportOptions; status: ExportStatus; unsaved?: boolean; onChange: (o: ExportOptions) => void; onExport: () => void; onCancel?: () => void }) {
   const problem = exportProblem(options);
   const working = status.kind === "working" || status.kind === "saving";
   const label = status.kind === "saving" ? "Saving…" : working ? "Rendering…" : unsaved || (status.kind === "failed" && status.stale) ? "Save, then export" : "Export";
@@ -75,7 +75,9 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
       {problem !== undefined && !working && <p className="cs-entry__sub" data-ctl="export.problem" role="status">{problem}</p>}
       <Key ctl="export.go" variant="default" label={label} ariaLabel={label} disabled={working || problem !== undefined} onClick={onExport} />
       {status.kind === "saving" && <p className="cs-entry__sub" role="status">Waiting for the song’s changes to be saved.</p>}
-      {status.kind === "working" && <p className="cs-entry__sub" data-ctl="export.working" role="status">Rendering the whole song. This can take a while; keep this open.</p>}
+      {status.kind === "working" && <p className="cs-entry__sub" data-ctl="export.working" role="status">Rendering the whole song.</p>}
+      {status.kind === "working" && <div><progress aria-label="Export progress" value={status.progress ?? 0} max={1} /><span style={{ fontVariantNumeric: "tabular-nums" }}>{Math.round((status.progress ?? 0) * 100)}%</span><Key ctl="export.cancel" label="Cancel" disabled={!status.jobId} onClick={() => onCancel?.()} /></div>}
+      {status.kind === "cancelled" && <p role="status">Export cancelled. No unfinished files were kept.</p>}
       {status.kind === "failed" && <div className="cs-banner cs-banner--error" data-ctl="export.error" role="alert">The export failed. <span className="cs-banner__detail">{status.message}</span></div>}
       {status.kind === "done" && (
         <div data-ctl="export.done" role="status">
@@ -108,18 +110,18 @@ export function ExportSheet({ open, onClose }: { open: boolean; onClose: () => v
       await waitForExportSave(songId);
       if (status.kind === "failed" && status.stale) await refreshSync();
       const revision = await waitForExportSave(songId);
-      setStatus({ kind: "working" });
-      const reply = await runExport(songId, { ...options, revision });
+      setStatus({ kind: "working", progress: 0 });
+      const reply = await runExport(songId, { ...options, revision }, undefined, (job) => setStatus({ kind: "working", progress: job.progress, jobId: job.id }));
       setStatus({ kind: "done", reply });
     } catch (e) {
-      setStatus({ kind: "failed", message: e instanceof Error ? e.message : String(e), stale: e instanceof StaleExportError });
+      setStatus(e instanceof CancelledExportError ? { kind: "cancelled" } : { kind: "failed", message: e instanceof Error ? e.message : String(e), stale: e instanceof StaleExportError });
     } finally {
       busy.current = false;
     }
   };
   return (
     <Sheet open={open} onClose={onClose} label="Export" ctl="export.sheet" title={<Tape size="m">Export</Tape>}>
-      <ExportView options={options} status={status} unsaved={unsaved} onChange={setOptions} onExport={go} />
+      <ExportView options={options} status={status} unsaved={unsaved} onChange={setOptions} onExport={go} onCancel={() => { if (status.kind === "working" && status.jobId) void cancelExportJob(status.jobId).catch((e: unknown) => setStatus({ kind: "failed", message: e instanceof Error ? e.message : String(e) })); }} />
     </Sheet>
   );
 }

@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { dataDir } from "@creation-studio/core";
-import { applyEnvelope, type ApplyResult, type EnvelopeInput } from "../commands.ts";
+import { Envelope, applyEnvelope, type ApplyResult, type EnvelopeInput } from "../commands.ts";
 import { migrateSong } from "../migrate.ts";
 import { psyPattern } from "../core/patterns/psy.ts";
 import { Song } from "../schema/song.ts";
@@ -36,7 +36,7 @@ export function writeAtomic(target: string, value: unknown) {
 
 export function listSongs(): { id: string; title: string; updated: string; revision: number }[] {
   if (!fs.existsSync(dir())) return [];
-  return fs.readdirSync(dir()).filter((f) => f.endsWith(".json") && !f.endsWith(".last-good.json")).flatMap((f) => {
+  return fs.readdirSync(dir()).filter((f) => f.endsWith(".json") && !f.endsWith(".last-good.json") && !f.endsWith(".applied.json") && !f.endsWith(".project.json")).flatMap((f) => {
     try {
       const s = JSON.parse(fs.readFileSync(path.join(dir(), f), "utf8"));
       return [{ id: s.id, title: s.title, updated: s.updated, revision: s.revision ?? 0 }];
@@ -74,28 +74,81 @@ export function createSong(title: string, opts: { bpm?: number; template?: "empt
   return song;
 }
 
-// Idempotency results per song (the last 200 envelopes), and one write at a time per song.
-const recent = new Map<string, Map<string, ApplyResult>>();
+// Receipts contain only the replay answer, never a song per key. The atomic song write
+// also carries receipts: a crash between that rename and the sidecar rename is recoverable.
+type Receipt = Omit<ApplyResult, "song">;
+const recent = new Map<string, Map<string, Receipt>>();
+const recentStamp = new Map<string, string>();
 const queues = new Map<string, Promise<unknown>>();
+const appliedFile = (id: string) => path.join(dir(), `${safe(id)}.applied.json`);
 
-/** Apply a command envelope and persist the result. Throws StaleRevisionError / InvalidCommandError. */
+function receipts(id: string): Map<string, Receipt> {
+  const stat = fs.statSync(file(id)), stamp = `${stat.mtimeMs}:${stat.size}`;
+  let seen = recent.get(id);
+  if (!seen || recentStamp.get(id) !== stamp) {
+    const raw = JSON.parse(fs.readFileSync(file(id), "utf8"));
+    const rows: [string, Receipt][] = raw._applied ?? (fs.existsSync(appliedFile(id)) ? JSON.parse(fs.readFileSync(appliedFile(id), "utf8")) : []);
+    seen = new Map(rows);
+    recent.set(id, seen);
+    recentStamp.set(id, stamp);
+  }
+  return seen;
+}
+
+export function appliedKeys(id: string, keys: readonly string[]): string[] {
+  getSong(id);
+  const seen = receipts(id);
+  return keys.filter((key) => seen.has(key));
+}
+
+/** One write at a time per song, including replay receipts. */
 export function applyToSong(id: string, envelope: EnvelopeInput): Promise<ApplyResult> {
   const run = async () => {
-    const song = getSong(id);
-    const seen = recent.get(id) ?? new Map<string, ApplyResult>();
-    recent.set(id, seen);
-    const result = applyEnvelope(song, envelope, seen);
-    if (seen.size > 200) seen.delete(seen.keys().next().value!);
-    if (!result.replayed) {
-      writeAtomic(file(id), result.song);
-      const last = listVersions(id)[0];
-      if (!last || Date.now() - Date.parse(last.at) > VERSION_EVERY_MS) saveVersion(result.song, envelope.label ?? "autosave");
-    }
+    const input = Envelope.parse(envelope);
+    const song = getSong(id), seen = receipts(id);
+    const cached = seen.get(input.idempotencyKey);
+    if (cached) return { ...cached, song, replayed: true };
+    const result = applyEnvelope(song, input);
+    const { song: _song, ...receipt } = result;
+    const nextSeen = new Map(seen).set(input.idempotencyKey, receipt);
+    if (nextSeen.size > 200) nextSeen.delete(nextSeen.keys().next().value!);
+    writeAtomic(file(id), { ...result.song, _applied: [...nextSeen] });
+    recent.set(id, nextSeen);
+    writeAtomic(appliedFile(id), [...nextSeen]);
+    const last = listVersions(id)[0];
+    if (!last || Date.now() - Date.parse(last.at) > VERSION_EVERY_MS) saveVersion(result.song, envelope.label ?? "autosave");
     return result;
   };
   const next = (queues.get(id) ?? Promise.resolve()).then(run, run);
   queues.set(id, next.catch(() => {}));
   return next;
+}
+
+/** Persist a newly imported or branched song. */
+export function storeNewSong(song: Song): Song {
+  if (fs.existsSync(file(song.id))) throw new Error("That song id already exists. Open the project again.");
+  writeAtomic(file(song.id), song);
+  saveVersion(song, "created");
+  return song;
+}
+
+function versionSong(id: string, revision: number): Song | undefined {
+  const target = path.join(versionsDir(id), `${String(revision).padStart(8, "0")}.json`);
+  return fs.existsSync(target) ? migrateSong(JSON.parse(fs.readFileSync(target, "utf8")).song).song : undefined;
+}
+
+export function branchSong(id: string, revision: number, title?: string, requireVersion = false): Song {
+  const current = getSong(id), old = versionSong(id, revision);
+  if (!old && requireVersion) throw new Error(`Song ${id} has no version ${revision}.`);
+  const now = new Date().toISOString();
+  return storeNewSong(Song.parse({ ...(old ?? current), id: `song-${crypto.randomBytes(8).toString("hex")}`, title: title ?? (requireVersion ? `${old!.title} (copy)` : `${current.title} (recovered)`), revision: 0, created: now, updated: now }));
+}
+
+/** Keep receipts across non-envelope revisions too. */
+export function writeSongRevision(song: Song, label: string): Song {
+  writeAtomic(file(song.id), { ...song, _applied: [...receipts(song.id)] });
+  saveVersion(song, label);
+  return song;
 }
 
 export type VersionInfo = { revision: number; at: string; label: string };
@@ -124,7 +177,6 @@ export function restoreVersion(id: string, revision: number): Song {
   const current = getSong(id);
   const old = migrateSong(JSON.parse(fs.readFileSync(f, "utf8")).song).song;
   const restored = Song.parse({ ...old, revision: current.revision + 1, updated: new Date().toISOString() });
-  writeAtomic(file(id), restored);
-  saveVersion(restored, `restored ${revision}`);
+  writeSongRevision(restored, `restored ${revision}`);
   return restored;
 }

@@ -14,6 +14,7 @@ function tagOf(markup: string, ctl: string): string {
   if (at < 0) throw new Error(`no element with data-ctl="${ctl}"`);
   return markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
 }
+const doneJob = { id: "job-test", kind: "export", songId: "song-1", revision: 0, status: "done", progress: 1, createdAt: "t", files: [], options: {} };
 const reply: ExportReply = { seconds: 12.5, peakDb: -3, truePeakDb: -2.5, warnings: ["The mix clips."], files: [{ kind: "wav", name: "song.wav", bytes: 2_500_000, url: "/api/songs/s1/export/file?path=song.wav" }] };
 
 describe("export options", () => {
@@ -32,8 +33,8 @@ describe("export options", () => {
 
 describe("the client", () => {
   it("posts to the song's export route and returns the reply", async () => {
-    const fetchImpl = vi.fn<ExportFetch>(async () => ({ ok: true, status: 200, json: async () => reply }));
-    expect(await runExport("song-1", base, fetchImpl)).toEqual(reply);
+    const fetchImpl = vi.fn<ExportFetch>(async () => ({ ok: true, status: 200, json: async () => doneJob }));
+    expect((await runExport("song-1", base, fetchImpl)).files).toEqual([]);
     expect(fetchImpl).toHaveBeenCalledWith("/api/songs/song-1/export", expect.objectContaining({ method: "POST", body: JSON.stringify({ wav: true, tailSeconds: 2 }) }));
   });
   it("throws the server's own words, or says it could not be reached", async () => {
@@ -56,7 +57,7 @@ describe("save before export", () => {
   }
   it("waits for queued edits to be acknowledged and sends that revision", async () => {
     const store = setup();
-    const fetchImpl = vi.fn<ExportFetch>(async () => ({ ok: true, status: 200, json: async () => reply }));
+    const fetchImpl = vi.fn<ExportFetch>(async () => ({ ok: true, status: 200, json: async () => doneJob }));
     const exportAfterSave = waitForExportSave(store.getState().song.id, store).then((revision) => runExport(store.getState().song.id, { ...base, revision }, fetchImpl));
     await Promise.resolve();
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -67,7 +68,7 @@ describe("save before export", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     store.getState().acknowledge(second!.idempotencyKey, 2);
     await exportAfterSave;
-    expect(JSON.parse(fetchImpl.mock.calls[0]![1].body).revision).toBe(2);
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1].body!).revision).toBe(2);
   });
   it("refuses an offline song or a failed save", async () => {
     const store = createSynthStore(psyTemplate());
