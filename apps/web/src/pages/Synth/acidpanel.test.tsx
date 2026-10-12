@@ -18,8 +18,9 @@ const raw = JSON.parse(acidRaw) as { parameters: { name: string; label?: string;
 const facts = parseDescriptor("acid", raw);
 setModuleFacts(facts);
 const panel = buildPanel(facts, ACID_LAYOUT);
-const sounds = Object.keys(import.meta.glob("../../../public/sounds/acid/*.json")).sort();
-const soundFiles = import.meta.glob("../../../public/sounds/acid/*.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+// The Acid's own eight (acid-*.json); the psychedelic pack adds more Acid Sounds with their own tests (soundspsy.test.ts).
+const sounds = Object.keys(import.meta.glob("../../../public/sounds/acid/acid-*.json")).sort();
+const soundFiles = import.meta.glob("../../../public/sounds/acid/acid-*.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const t = psyTemplate();
 
 describe("the Acid's layout, held to its descriptor", () => {
