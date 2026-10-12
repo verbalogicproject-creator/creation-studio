@@ -89,8 +89,17 @@ function takeRuns(samples: readonly RideSample[], loop: Song["loop"]): RideSampl
 export function rideCommands(song: Song, address: NodeAddress, spec: ModuleSpec, param: string, take: Take): Command[] | undefined {
   const p = spec.params.find((p) => p.name === param);
   if (!p || !take.samples.length) return undefined;
-  const converter = specOf(p);
-  const cable = automationOn(song, parameterTarget(song, address, spec, param));
+  return rideCore(song, { target: parameterTarget(song, address, spec, param), converter: specOf(p), base: nodeAt(song, address)?.state.params[param] ?? p.default, build: (span) => automationCommands(song, address, spec, param, span) }, take);
+}
+
+/** What a ride is recorded onto: the target (a parameter, a macro or a surface control), its converter and base value, and how to build a NEW shape, block and cable for a span. */
+export type RideTarget = { target: ConnectionTarget | undefined; converter: ReturnType<typeof specOf>; base: number; build: (span: { start: number; lengthBeats: number; points?: ShapePoint[] }) => Command[] | { problem: string } | undefined };
+
+/** One recorded take as ONE list of commands: it punches over an existing automation shape of the target (only the recorded range changes), or makes a new shape, block and cable. */
+export function rideCore(song: Song, t: RideTarget, take: Take): Command[] | undefined {
+  const { converter } = t;
+  if (!take.samples.length) return undefined;
+  const cable = automationOn(song, t.target);
   const source = cable?.source;
   const shape = source?.kind === "shape" ? song.shapes.find((s) => s.id === source.ref) : undefined;
   const layer = source?.kind === "shape" ? shape?.layers.find((l) => l.id === source.layer) : undefined;
@@ -98,7 +107,7 @@ export function rideCommands(song: Song, address: NodeAddress, spec: ModuleSpec,
     const v = toUnit(converter, value);
     if (!cable) return v;
     const c = conv(capRow(song, cable));
-    const at = (source: number) => toUnit(converter, resolve(converter, nodeAt(song, address)?.state.params[param] ?? p.default, [{ c, source }]));
+    const at = (source: number) => toUnit(converter, resolve(converter, t.base, [{ c, source }]));
     const ascending = at(1) >= at(0);
     let low = 0, high = 1;
     for (let i = 0; i < 32; i++) {
@@ -156,6 +165,6 @@ export function rideCommands(song: Song, address: NodeAddress, spec: ModuleSpec,
     span = { start, lengthBeats, points };
   }
   if (span.lengthBeats > 1024) return undefined;
-  const plan = automationCommands(song, address, spec, param, span);
+  const plan = t.build(span);
   return Array.isArray(plan) ? plan : undefined;
 }

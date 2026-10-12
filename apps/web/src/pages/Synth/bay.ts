@@ -109,7 +109,7 @@ export const STRIP_FACTS: Record<"volDb" | "sendLevel" | "pan", ModuleParam> = {
   sendLevel: DB_FACTS("sendLevel", -96, 6, -12),
   pan: { name: "pan", address: "pan", type: "slider", min: -1, max: 1, default: 0, step: 0.01, unit: undefined, curve: "lin" },
 };
-const MACRO_FACTS: ModuleParam = { name: "value", address: "value", type: "slider", min: 0, max: 1, default: 0, step: undefined, unit: undefined, curve: "lin" };
+export const MACRO_FACTS: ModuleParam = { name: "value", address: "value", type: "slider", min: 0, max: 1, default: 0, step: undefined, unit: undefined, curve: "lin" };
 
 // The channel's instrument is its root node, not `nodes[0]`: a modulator may sit first in the patch.
 const headOf = (song: Song, channelId: string) => instrumentRoot(song.channels.find((c) => c.id === channelId)?.instrument);

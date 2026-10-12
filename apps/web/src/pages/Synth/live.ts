@@ -3,6 +3,7 @@
 import type { ConnectionSource, Song } from "@creation-studio/synth";
 import { holdNode, sendNode, setTouched } from "./audio.ts";
 import { sourceKey, type Override } from "./bay.ts";
+import { modRecCapture, modRecRelease } from "./modrec.ts";
 
 const lastLive = new Map<string, number>();
 /** The value a control or macro was last moved to (live, before its gesture was committed), or undefined if it has not been moved in this page. Recording reads it. */
@@ -16,11 +17,15 @@ export function driveLive(_song: Song, overrides: readonly Override[]): void {
   for (const o of overrides) {
     lastLive.set(sourceKey(o.source), o.value);
     sendNode(o.source, o.value);
+    modRecCapture(o.source, o.value);
   }
 }
 
 /** onTouch for a control or macro: the finger counts as a touch (the engine renders close to the playhead) and HOLDS the sources, so cables into them yield to the hand. */
 export const touching = (sources: readonly ConnectionSource[]) => (active: boolean) => {
   setTouched(active);
-  for (const s of sources) holdNode(s, active);
+  for (const s of sources) {
+    holdNode(s, active);
+    if (!active) modRecRelease(s);
+  }
 };
