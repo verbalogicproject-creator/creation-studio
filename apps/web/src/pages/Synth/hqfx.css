@@ -4,3 +4,6 @@
 .cs-hqfx .cs-fx__row { flex-wrap: wrap; gap: 6px; }
 .cs-hqfx .cs-fx__sec { min-width: 0; }
 .cs-hqfx > ol { margin: 8px 0; }
+
+.cs-procomp-face-scroll { max-width: 100%; overflow-x: auto; }
+.cs-procomp-editor > label { display: block; margin: 8px 0; }

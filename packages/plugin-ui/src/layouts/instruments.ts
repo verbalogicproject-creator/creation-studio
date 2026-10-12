@@ -4,6 +4,7 @@
 // descriptor. A parameter the map does not place lands on "More" in the panel; the face manifest (manifest.ts) lists it.
 import { WT_MOD_TARGETS } from "@creation-studio/synth";
 import type { LayoutMap, PlateDef } from "./types.ts";
+import { PROCOMP_LAYOUT } from "./procomp.ts";
 import { CHORUS_LAYOUT, FLANGER_LAYOUT, PHASER_LAYOUT, SHIFTER_LAYOUT, SPACE3D_LAYOUT } from "./effects.ts";
 
 
@@ -664,6 +665,7 @@ export const PSYFX_LAYOUT: LayoutMap = {
 };
 
 export const LAYOUTS: Record<string, LayoutMap> = {
+  procomp: PROCOMP_LAYOUT,
   blend: BLEND_LAYOUT,
   utility: UTILITY_LAYOUT,
   crossover: CROSSOVER_LAYOUT,

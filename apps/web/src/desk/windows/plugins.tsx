@@ -5,6 +5,7 @@ import { PluginFrame } from "../plugin/PluginFrame.tsx";
 import { registerFace } from "@creation-studio/plugin-ui";
 import { ProEqFace } from "@creation-studio/plugin-ui/proeq";
 import { ProFilterFace } from "@creation-studio/plugin-ui/profilter";
+import { ProCompFace } from "@creation-studio/plugin-ui/procomp";
 import { PsyFxFace } from "@creation-studio/plugin-ui/instruments/psyfx";
 import "@creation-studio/plugin-ui/instruments/psyfx.css";
 import { WavetableFace } from "@creation-studio/plugin-ui/instruments/wavetable";
@@ -24,6 +25,7 @@ import "@creation-studio/plugin-ui/instruments/drumkit.css";
 
 registerFace("proeq", ProEqFace);
 registerFace("profilter", ProFilterFace);
+registerFace("procomp", ProCompFace);
 registerFace("acid", AcidFace);
 registerFace("wavetable", WavetableFace);
 registerFace("psyfx", PsyFxFace);

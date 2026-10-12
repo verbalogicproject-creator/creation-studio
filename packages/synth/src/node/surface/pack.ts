@@ -109,8 +109,15 @@ export function pack(hits: readonly Hit[], budget: PackBudget): Packed {
   const order: Part[] = ["rules", "song", "modules", "findings", "ops", "request"];
   const kept: Unit[] = [];
   let remaining = budget.tokens - Object.values(fixed).reduce((sum, text) => sum + tokenEstimate(text!), 0);
+  // An op the request names (an exact anchor) claims its room first: the model cannot act without that op's shape, and a new
+  // module's facts once crowded out the very op the request named. Other ops keep their place after findings.
+  const namedOps = new Set(selected.filter((h) => byId.get(h.id)?.type === "op" && h.signals.exact).map((h) => h.id));
+  for (const u of units.filter((u) => u.part === "ops" && u.ids.some((id) => namedOps.has(id)))) {
+    if (tokenEstimate(u.text) > remaining) break;
+    kept.push(u); remaining -= tokenEstimate(u.text);
+  }
   for (const part of ["song", "modules", "findings", "ops"] as const) {
-    const bucket = units.filter((u) => u.part === part).sort((a, b) => b.rank - a.rank || compare(a.ids[0] ?? a.text, b.ids[0] ?? b.text));
+    const bucket = units.filter((u) => u.part === part && !kept.includes(u)).sort((a, b) => b.rank - a.rank || compare(a.ids[0] ?? a.text, b.ids[0] ?? b.text));
     let size = bucket.reduce((sum, u) => sum + tokenEstimate(u.text), 0);
     while (bucket.length && size > remaining) size -= tokenEstimate(bucket.pop()!.text);
     kept.push(...bucket); remaining -= size;

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "drum-punch",
+  "name": "Drum punch",
+  "module": {
+    "id": "procomp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -20,
+    "ratio": 4,
+    "knee": 3,
+    "attack": 20,
+    "release": 80,
+    "detector": 0.1,
+    "sc_hp": 80,
+    "stereo_link": 1,
+    "mix": 1,
+    "makeup": 2
+  },
+  "tags": [
+    "drums",
+    "punchy"
+  ],
+  "origin": "factory",
+  "description": "Let the transient through, then bring up the body. Compare against bypass.",
+  "created": "2026-10-12"
+}

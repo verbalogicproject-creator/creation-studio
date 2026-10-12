@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "parallel-smash",
+  "name": "Parallel smash",
+  "module": {
+    "id": "procomp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -30,
+    "ratio": 20,
+    "knee": 6,
+    "attack": 1,
+    "release": 60,
+    "auto_release": 1,
+    "detector": 0.1,
+    "sc_hp": 60,
+    "stereo_link": 1,
+    "mix": 0.35,
+    "makeup": 20,
+    "lookahead": 3
+  },
+  "tags": [
+    "drums",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "Blend a heavily compressed layer with the exact delayed dry signal for parallel density.",
+  "created": "2026-10-12"
+}

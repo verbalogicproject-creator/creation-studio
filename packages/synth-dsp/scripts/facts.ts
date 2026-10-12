@@ -102,6 +102,10 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: the glide, attack and release coefficients exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the threshold and the make-up gain, once per block. The gain computer's ln and exp are square roots and polynomials, not calls",
   },
+  procomp: {
+    _expf: "control rate: glide, attack/release/RMS/meter and detector high-pass poles, once per block or init",
+    _powf: "control rate: threshold and manual makeup dB conversion, once per block; audio gain uses roots and polynomials",
+  },
   limiter: {
     _expf: "control rate: the glide and release coefficients exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the ceiling, once per block",
@@ -306,6 +310,7 @@ export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: Faus
 type PortDecl = { name: string; kind: "audio"; direction: "in" | "out"; channels: number; role: "main" | "key" };
 const stereo = (name: string, direction: "in" | "out"): PortDecl => ({ name, kind: "audio", direction, channels: 2, role: "main" });
 export const PORTS: Record<string, PortDecl[]> = {
+  procomp: [stereo("in", "in"), { name: "key", kind: "audio", direction: "in", channels: 2, role: "key" }, stereo("out", "out")],
   /** Two summed-and-crossfaded mains, A and B: neither is a key. */
   blend: [stereo("in", "in"), stereo("b", "in"), stereo("out", "out")],
   /** Four mains, each with its level. */

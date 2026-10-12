@@ -21,6 +21,7 @@ import { forgetFacePresets, loadFacePresets, type FacePresets } from "./presets.
 import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
 import "@creation-studio/plugin-ui/profilter.css";
+import "@creation-studio/plugin-ui/procomp.css";
 import "@fontsource/barlow-condensed/400.css";
 import "@fontsource/barlow-semi-condensed/400.css";
 import "@fontsource/barlow-semi-condensed/500.css";

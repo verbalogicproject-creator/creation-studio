@@ -5,6 +5,7 @@
 
 /** The bezel tint (plugin-spec §1). Effects and modulators without their own use graphite. */
 export const TINTS = {
+  procomp: "#55574F",
   proeq: "#6B5236", profilter: "#6E4231", grind: "#3E4A57", squash: "#55574F", instrument: "#4E4A5E", graphite: "#45484C",
 } as const;
 
@@ -42,6 +43,7 @@ export const FACES: readonly FaceEntry[] = [
   // The plugin line.
   custom("proeq", "the eight-band curve with the band strip", TINTS.proeq, "map"),
   custom("profilter", "the response curve, the vowel pair and the note envelope", TINTS.profilter, "map"),
+  custom("procomp", "the transfer curve, live levels and scrolling gain reduction", TINTS.procomp, "map"),
   // Effects.
   auto("eq3", "fx-items"),
   auto("comp", "fx-items"),

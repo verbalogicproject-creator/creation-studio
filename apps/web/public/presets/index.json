@@ -1138,6 +1138,73 @@
       ],
       "description": "Small sixteenth note shift movement that shimmers a lead.",
       "file": "shifter/lead-shimmer.json"
+    },
+    {
+      "file": "procomp/bus-glue.json",
+      "id": "bus-glue",
+      "name": "Bus glue",
+      "module": "procomp",
+      "tags": [
+        "bus",
+        "subtle"
+      ],
+      "description": "Slow attack, soft knee and programme-dependent recovery for a bus."
+    },
+    {
+      "file": "procomp/drum-punch.json",
+      "id": "drum-punch",
+      "name": "Drum punch",
+      "module": "procomp",
+      "tags": [
+        "drums",
+        "punchy"
+      ],
+      "description": "Let the transient through, then bring up the body. Compare against bypass."
+    },
+    {
+      "file": "procomp/bass-sidechain-duck.json",
+      "id": "bass-sidechain-duck",
+      "name": "Bass sidechain duck",
+      "module": "procomp",
+      "tags": [
+        "bass",
+        "kick",
+        "rhythmic"
+      ],
+      "description": "Keys from a separate Kick track when available. Otherwise choose the kick source with Sidechain key in High-quality FX."
+    },
+    {
+      "file": "procomp/vocal-style-leveler.json",
+      "id": "vocal-style-leveler",
+      "name": "Vocal-style leveler",
+      "module": "procomp",
+      "tags": [
+        "vocal",
+        "clean"
+      ],
+      "description": "RMS detection and a broad knee smooth changing phrase levels; auto gain predicts loss at a -12 dBFS reference."
+    },
+    {
+      "file": "procomp/limiter-safety.json",
+      "id": "limiter-safety",
+      "name": "Limiter safety",
+      "module": "procomp",
+      "tags": [
+        "master",
+        "clean"
+      ],
+      "description": "Infinite-ratio peak control with lookahead. This is not a brickwall or true-peak limiter; keep the master safety limiter last."
+    },
+    {
+      "file": "procomp/parallel-smash.json",
+      "id": "parallel-smash",
+      "name": "Parallel smash",
+      "module": "procomp",
+      "tags": [
+        "drums",
+        "heavy"
+      ],
+      "description": "Blend a heavily compressed layer with the exact delayed dry signal for parallel density."
     }
   ]
 }
