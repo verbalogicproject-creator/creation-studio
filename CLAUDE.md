@@ -53,7 +53,7 @@ Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work
 | Command | Does |
 |---|---|
 | `npm start` | API + built web app on http://127.0.0.1:5174 |
-| `npm run build` | Build `apps/web` to `dist/` (restart the server to serve it) |
+| `npm run build` | Build `apps/web` to `dist/` (the running server serves the new files at once: it reads `dist/` on every request, so only server code changes need a restart; never restart the user's server while they test) |
 | `npm test` | vitest (uses a throwaway `STUDIO_DATA`; never touches the real library) |
 | `npm run typecheck` | tsc over all packages |
 | `npm run studio -- <cmd>` | The CLI (`studio help`) |

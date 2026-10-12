@@ -145,7 +145,9 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     else if (data?.type === "error") errors.push(String(data.message));
   };
   const postToPlayer = (msg: Record<string, unknown>) => {
-    try { node.port.postMessage(msg); return; } catch { /* a WebAssembly.Module could not be cloned into the worklet: send the module bytes to compile there instead */ }
+    // Always send module BYTES to the worklet, never compiled WebAssembly.Module objects: posting a Module into an AudioWorklet can succeed
+    // on this side and still fail to arrive (a silent `messageerror` in the worklet), which left the light live engine unarmed and every
+    // key played while the song was stopped silent (2026-10-12, found with the Launchkey).
     void (async () => {
       const live = (msg.live ?? msg.audition) as LiveProgram;
       for (const type of Object.keys(live.modules)) {
@@ -153,7 +155,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
         if (url) live.modules[type] = { bytes: await (await fetch(url)).arrayBuffer(), meta: live.modules[type]!.meta } as LiveModule;
       }
       node.port.postMessage(msg);
-    })();
+    })().catch((e) => { errors.push(`player: the arm message could not be sent (${String((e as Error)?.message ?? e)})`); });
   };
   /** Decode what a one-channel song needs, for the live engine. */
   const needSamples = async (one: Song) => {
@@ -537,7 +539,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
         floorMs: ms(Atomics.load(v.flags, FLAG.FLOOR_FRAMES)),
         errors: [...errors],
         /** The live engine: armed channel, quanta it has rendered, quanta it was slow or late in, times the guard disarmed it by itself. */
-        live: { armed, mode: armMode, monitoring: Atomics.load(v.flags, FLAG.MONITOR) === 1, quanta: Atomics.load(v.flags, FLAG.LIVE_QUANTA), overruns: Atomics.load(v.flags, FLAG.LIVE_OVERRUNS), disarms: Atomics.load(v.flags, FLAG.LIVE_DISARMS), lastDisarmReason: disarmReason },
+        live: { armed, mode: armMode, workletArmed: Atomics.load(v.flags, FLAG.LIVE_STATE) === 1, monitoring: Atomics.load(v.flags, FLAG.MONITOR) === 1, quanta: Atomics.load(v.flags, FLAG.LIVE_QUANTA), overruns: Atomics.load(v.flags, FLAG.LIVE_OVERRUNS), disarms: Atomics.load(v.flags, FLAG.LIVE_DISARMS), lastDisarmReason: disarmReason },
       };
     },
     destroy() {

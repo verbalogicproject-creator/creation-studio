@@ -20,6 +20,8 @@ class StudioPlayer extends AudioWorkletProcessor {
     // worklet: then the guard sees only late quanta (gaps in currentFrame).
     const clock = typeof performance !== "undefined" && typeof performance.now === "function" ? () => performance.now() : undefined;
     this.live = new LivePlayer(this.v, sampleRate, { ...(clock ? { now: clock } : {}), onDisarm: (reason) => this.port.postMessage({ type: "disarmed", reason }) });
+    // A message the worklet could not unpack must say so instead of vanishing.
+    (this.port as MessagePort & { onmessageerror: ((e: MessageEvent) => void) | null }).onmessageerror = () => { this.port.postMessage({ type: "error", message: "live: a message to the player could not be unpacked" }); };
     this.port.onmessage = ({ data }: MessageEvent) => {
       try { this.live.handle(data); } catch (e) { this.port.postMessage({ type: "error", message: `live: ${String((e as Error)?.message ?? e)}` }); }
     };

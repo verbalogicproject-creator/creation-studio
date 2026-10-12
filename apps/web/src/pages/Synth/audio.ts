@@ -315,6 +315,8 @@ export async function startAudio(): Promise<boolean> {
     }
     ctx = c;
     transport = t;
+    // A debugging handle for the coordinator's headless checks, only with ?dev=1 in the address.
+    if (typeof location !== "undefined" && new URLSearchParams(location.search).has("dev")) (globalThis as { __transport?: unknown }).__transport = t;
     syncedSong = song;
     slots = new Map();
     for (const target of rackTargets(song)) {
@@ -385,6 +387,7 @@ export function play() {
   transport.play();
   set({ playing: true });
   void acquireWakeLock();
+  void syncArm(); // the armed track moves to the shared path (its whole chain)
 }
 
 /** Pause keeps the position. */
@@ -394,6 +397,7 @@ export function pause() {
   transport.stop();
   set({ playing: false });
   releaseWakeLock();
+  void syncArm(); // stopped: the armed track moves to the light path so keys still sound
 }
 
 /** Stop pauses and returns to the start (the loop start when looping). */
@@ -403,6 +407,7 @@ export function stop() {
   transport.stop();
   set({ playing: false });
   releaseWakeLock();
+  void syncArm(); // stopped: the armed track moves to the light path so keys still sound
   transport.seek(startBeat(synthStore.getState().song));
 }
 
@@ -690,16 +695,28 @@ export const useLive = create<LiveState>()(() => ({ wanted: null, armed: null, n
 const setLive = (patch: Partial<LiveState>) => useLive.setState(patch);
 
 /** Make the engine's armed channel the one that is wanted. Errors become sentences in `notice`; the notes still sound by the old path. */
+/**
+ * How the armed track is heard. While the song plays: "shared", through the song's own engine (its effects, sends and master, LABS §66).
+ * While it is stopped the player outputs nothing from that engine, so a key played then would be silent: the track is armed "light" (the dry
+ * instrument on the audio thread, heard at once) and moves back to "shared" when playback starts. Held notes are released at the switch.
+ */
+let armedMode: "shared" | "light" | undefined;
+const modeNow = (): "shared" | "light" => (useAudio.getState().playing ? "shared" : "light");
+
 export async function syncArm(): Promise<boolean> {
   const t = transport;
   const wanted = useLive.getState().wanted;
   if (t === undefined) return false;
-  if ((t.armed ?? null) === wanted) {
+  const mode = modeNow();
+  if ((t.armed ?? null) === wanted && (wanted === null || armedMode === mode)) {
     setLive({ armed: wanted });
     return true;
   }
   try {
-    const ok = await t.arm(wanted);
+    let ok = await t.arm(wanted, mode);
+    // An instrument the light engine cannot run (it reports false) still plays through the shared path while the song plays.
+    if (!ok && wanted !== null && mode === "light") { ok = await t.arm(wanted, "shared"); armedMode = ok ? "shared" : undefined; }
+    else armedMode = ok && wanted !== null ? mode : undefined;
     if (t !== transport) return false;
     setLive({ armed: t.armed ?? null, notice: ok ? undefined : LIVE_NO_INSTRUMENT });
     return ok;
