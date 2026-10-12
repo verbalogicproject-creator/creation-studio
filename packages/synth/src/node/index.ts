@@ -9,3 +9,5 @@ export { commandSchema, commandCatalog, listModules, moduleInfo } from "./agent.
 export * from "./presets.ts";
 export * from "./copilot.ts";
 export * from "./surface/context.ts";
+export * from "./surface/eval.ts";
+export * from "./surface/eval-naive.ts";

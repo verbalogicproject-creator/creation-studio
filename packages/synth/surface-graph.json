@@ -19991,6 +19991,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 83,
+        "title": "SG5: evaluation scaffolding cannot establish model quality (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::83",
+      "lines": [
+        1107,
+        1124
+      ],
+      "name": "LABS §83: SG5: evaluation scaffolding cannot establish model quality (2026-10-12, worker branch)",
+      "qualname": "83",
+      "source_hash": "sha256:2b96417e155fa0a3ae1872d0882d64ed1cbf7953345de661f178bec9ba9fef06",
+      "summary": "SG5: evaluation scaffolding cannot establish model quality (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 9,
         "title": "Cross-modal embeddings connect pictures and music"
       },

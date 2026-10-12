@@ -1103,3 +1103,21 @@ The Glassbox desk window reads local GET routes for search, a node and integrity
 The strict loader rejects stale source hashes before it returns a graph. An inspector needs to describe that failure, so the node and integrity routes may read the committed artifact for inspection after a strict-load failure. LABS excerpts are verified afresh; findings verify their quote range and enclosing source. Failed verification returns `stale: true` without an excerpt. This inspection fallback never enters search or the Copilot's evidence path.
 
 Status is encoded with the approved five shapes, alongside words. Candidate edges remain hidden by default and show a dashed mark with their recorded confidence when requested; inspection does not invent a confidence score. The SVG uses fixed elliptical arcs grouped by edge type. No audio, DSP, engine controls, song schemas or command contracts changed. Focused gates and coordinator checks are recorded in `docs/reviews/sgui-a-report.md`.
+
+## 84. SG5: evaluation scaffolding cannot establish model quality (2026-10-12, worker branch)
+
+The harness separates model-free retrieval/evidence/packing assertions from
+live proposals. Five coordinator-written queries cover the result shapes;
+none is independent user evidence. Qualification requires at least 20 distinct
+independent user-written requests, passing expectations and no degraded
+component. A model without observed responses, or one that fails even once,
+prevents qualification. Token usage is taken from provider replies, with null
+when absent; character estimates are not tokenizer measurements.
+
+The naive variant restores the pre-SG2 likely-module details and whole module
+list through the injected chat seam. Both variants retain current host gates,
+so this compares prompts, not legacy ungated behavior. Frozen song fixtures
+are copied in memory and never applied or saved as songs. Cloud evaluation
+confirms the prices-table estimate for two rounds before chat, checks the daily
+budget, and retains the provider's per-call reservation. Tests inject every chat;
+no live run or spend was made. Model quality and live A/B are NOT_ESTABLISHED.
