@@ -7,3 +7,4 @@ export * from "./bay.ts";
 export * from "./spec.ts";
 export * from "./address.ts";
 export * from "./workspace.ts";
+export * from "./preset.ts";

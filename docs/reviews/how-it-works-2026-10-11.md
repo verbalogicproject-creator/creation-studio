@@ -262,7 +262,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK0** | Docs | Coordinator | This doc, the contradiction fixes, Astra's review |
 | **DK1a** ✅ | Identities | Coordinator | The state and service registry (§7.9); normalized module facts with ports (§7.3); node addresses and reserved ids (§7.3); the workspace format and its id remapping; the reference walker (§7.5). Preinstall the dependencies (`@fontsource` IBM Plex Sans and Barlow, `fflate` as a direct dependency, licences checked) |
 | **DK1b** ✅ | Engine spikes | Coordinator | Live monitoring (§7.1); buffers per port, feedback and the combined dependency graph (§7.2, §7.4); prototypes and fixtures only. Nothing executable reaches the old runtime |
-| **DK1c** | Graph schema | Coordinator | The module preset schema and `apply_preset` (§7.11); song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
+| **DK1c** ✅ | Graph schema | Coordinator | The module preset schema and `apply_preset` (§7.11); song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
 | **DK1d** | Persistence | Coordinator | `schema/project.ts` (`.csp`/`.cspz`), journal and revision boundaries, versions, job APIs, migration entry points (§7.2) |
 | **DK1e** | UI contracts | Coordinator | `ParamBridge` v1 (§7.7), the pure layout data moved into `packages/plugin-ui/layouts/` (§7.6), the face manifest, `desk/registry.ts` with placeholder factories, the opener `openPlugin(address)`, drag payload types, port anchors, the four tests |
 | **DK2** | A | Sol | In narrow briefs, one after another: P1.1 journal; P1.2 render jobs; P1.3 versions; P1.4 routes, CLI and MCP; the Project window with Versions, Recover and Missing media |
@@ -367,7 +367,17 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
   - the bundle freshness test (the committed bundles were stale; now rebuilt).
 
   The live spike (LABS §66) recommends **option A, the shared graph**: B and C clip at +1.8 dBFS, and A costs 4.5 % of a block. **The user chose A (2026-10-11).** Review: `docs/reviews/dk1b-review.md`.
-- **Next:** DK1c, the graph schema (song v2, migration, domain commands, `validate.ts`, `apply_sound` v2, the phone's writers).
+- **DK1c done (2026-10-11).** It added:
+  - song format 2 (graph patches, keys, bus sends, master pan and mute);
+  - the upgrade on parse;
+  - the compiler on explicit chains;
+  - the v2 validation rules;
+  - 18 routing and preset commands with exact undo;
+  - `apply_sound` v2 and the preset schema;
+  - the page's writers moved onto the commands.
+
+  **One deliberate deviation from §7.2:** format 2 is live now, because all 36 real songs compile to the identical program. Review: `docs/reviews/dk1c-review.md`.
+- **Next:** DK1d, the persistence contracts (`.csp`/`.cspz`, journal boundaries, versions, job APIs).
 
 ## 7. Contracts settled after Astra's review (DK0)
 

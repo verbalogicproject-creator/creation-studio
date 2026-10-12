@@ -12,6 +12,12 @@ export const PatchNode = z.object({
   /** Position on the Patch canvas (optional; the Rack ignores it). */
   pos: z.object({ x: z.number(), y: z.number() }).optional(),
   bypass: z.boolean().default(false),
+  /**
+   * Song format v2: where this node's sidechain key comes from: another channel's or bus's signal, tapped before its fader
+   * (`pre`: after its inserts) or after it (`post`: after fader and pan, before its sends). Only a module with a key port
+   * uses it; with no key, a module listens to its own input.
+   */
+  key: z.object({ from: z.discriminatedUnion("kind", [z.object({ kind: z.literal("channel"), id: Id }), z.object({ kind: z.literal("bus"), id: Id })]), tap: z.enum(["pre", "post"]).default("pre") }).optional(),
 });
 export type PatchNode = z.infer<typeof PatchNode>;
 
@@ -55,6 +61,8 @@ export const PatchEdge = z.object({
   curve: Curve.optional(),
   /** An explicit delay (samples) makes a feedback loop legal. */
   delaySamples: z.number().int().min(0).default(0),
+  /** Song format v2: an audio edge's level (linear). A feedback edge's gain is capped below 1 when it runs. */
+  gain: z.number().min(0).max(4).optional(),
 });
 export type PatchEdge = z.infer<typeof PatchEdge>;
 
@@ -91,6 +99,14 @@ export const Patch = z.object({
 });
 export type Patch = z.infer<typeof Patch>;
 
+/**
+ * The implicit ends of a patch graph (song format v2): `in` is the patch's input (its owner's signal; an instrument
+ * patch has none, its root makes the sound), `out` its output. Edges may start at `in` and end at `out`; no node uses these ids.
+ */
+export const PATCH_IN = "in";
+export const PATCH_OUT = "out";
+const isEnd = (id: string) => id === PATCH_IN || id === PATCH_OUT;
+
 export type PatchProblem = { code: "unknown-node" | "unknown-port" | "unknown-param" | "duplicate-id" | "audio-cycle" | "event-cycle" | "kind-mismatch"; message: string };
 
 /**
@@ -102,6 +118,7 @@ export function validatePatch(patch: Patch, modules?: Map<string, ModuleDescript
   const problems: PatchProblem[] = [];
   const nodes = new Map<string, PatchNode>();
   for (const n of patch.nodes) {
+    if (isEnd(n.id)) problems.push({ code: "duplicate-id", message: `A node can't be called "${n.id}": that name is the patch's ${n.id === PATCH_IN ? "input" : "output"}.` });
     if (nodes.has(n.id)) problems.push({ code: "duplicate-id", message: `Two nodes are called ${n.id}.` });
     nodes.set(n.id, n);
   }
@@ -109,7 +126,9 @@ export function validatePatch(patch: Patch, modules?: Map<string, ModuleDescript
   for (const e of patch.edges) {
     if (edgeIds.has(e.id)) problems.push({ code: "duplicate-id", message: `Two cables are called ${e.id}.` });
     edgeIds.add(e.id);
+    if (e.from.node === PATCH_OUT || e.to.node === PATCH_IN) problems.push({ code: "unknown-port", message: `Cable ${e.id} runs the wrong way through the patch's ends.` });
     for (const end of [e.from.node, e.to.node]) {
+      if (isEnd(end)) continue;
       if (!nodes.has(end)) problems.push({ code: "unknown-node", message: `Cable ${e.id} connects to ${end}, which isn't in the patch.` });
     }
     const desc = (id: string) => (modules && nodes.has(id) ? modules.get(nodes.get(id)!.module.id) : undefined);
@@ -135,7 +154,7 @@ export function validatePatch(patch: Patch, modules?: Map<string, ModuleDescript
   const cycle = (kind: "audio" | "event", skip: (e: PatchEdge) => boolean) => {
     const next = new Map<string, string[]>();
     for (const e of patch.edges) {
-      if (e.kind !== kind || skip(e) || "param" in e.to) continue;
+      if (e.kind !== kind || skip(e) || "param" in e.to || isEnd(e.from.node) || isEnd(e.to.node)) continue;
       next.set(e.from.node, [...(next.get(e.from.node) ?? []), e.to.node]);
     }
     const state = new Map<string, 1 | 2>();
@@ -168,7 +187,7 @@ export function executionOrder(patch: Patch): string[] {
   const indeg = new Map(patch.nodes.map((n) => [n.id, 0]));
   const next = new Map<string, string[]>();
   for (const e of patch.edges) {
-    if (e.kind === "mod" || e.delaySamples > 0 || "param" in e.to) continue;
+    if (e.kind === "mod" || e.delaySamples > 0 || "param" in e.to || isEnd(e.from.node) || isEnd(e.to.node)) continue;
     next.set(e.from.node, [...(next.get(e.from.node) ?? []), e.to.node]);
     indeg.set(e.to.node, (indeg.get(e.to.node) ?? 0) + 1);
   }

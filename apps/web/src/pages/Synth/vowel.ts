@@ -22,11 +22,9 @@ export const vowelNodeOf = (song: Song, channelId: string) => song.channels.find
 export function addVowelCommand(song: Song, channelId: string): Command | undefined {
   const channel = song.channels.find((c) => c.id === channelId);
   if (channel === undefined || vowelNodeOf(song, channelId) !== undefined) return undefined;
-  const inserts = structuredClone(channel.inserts);
   let id: string = VOWEL_NODE;
-  for (let n = 2; inserts.nodes.some((x) => x.id === id); n++) id = `${VOWEL_NODE}${n}`;
-  inserts.nodes.push({ id, module: { id: VOWEL_MODULE, version: "0.1.0" }, state: { params: {}, data: {} }, bypass: false });
-  return { op: "update", coll: "channels", id: channelId, patch: { inserts } };
+  for (let n = 2; channel.inserts.nodes.some((x) => x.id === id); n++) id = `${VOWEL_NODE}${n}`;
+  return { op: "add_insert", owner: { kind: "channel", id: channelId }, patch: "inserts", node: { id, module: { id: VOWEL_MODULE, version: "0.1.0" }, params: {} } };
 }
 
 /** The ids of a syllable's parts for one effect node. */

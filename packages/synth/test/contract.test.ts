@@ -48,6 +48,6 @@ describe("contract", () => {
     expect(applyEnvelope(song(), { ...env, source: "agent" }).source).toBe("agent");
     expect(() => Envelope.parse({ ...env, source: "robot" })).toThrow();
     expect(() => Envelope.parse({ ...env, idempotencyKey: "short" })).toThrow();
-    expect(SONG_SCHEMA_VERSION).toBe(1);
+    expect(SONG_SCHEMA_VERSION).toBe(2);
   });
 });

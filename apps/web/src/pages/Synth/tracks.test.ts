@@ -88,7 +88,7 @@ describe("duplicate", () => {
 describe("delete", () => {
   it("removes the track and its notes as ONE envelope; undo brings both back exactly", () => {
     const cmds = deleteTrackCommands(t, "drums")!;
-    expect(cmds.map((c) => c.op)).toEqual(["update", "remove"]);
+    expect(cmds.map((c) => c.op)).toEqual(["remove_track"]);
     const r = apply(t, ...cmds);
     expect(idsOf(r.song)).toEqual(["kick", "bass"]);
     const pattern = r.song.patterns[0]!;

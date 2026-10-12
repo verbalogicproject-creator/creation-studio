@@ -59,22 +59,19 @@ export function duplicateTrackCommand(song: Song, id: string): Command | undefin
 export function deleteTrackProblem(song: Song, id: string): string | undefined {
   const channel = song.channels.find((c) => c.id === id);
   if (channel === undefined) return "That track is not in the song.";
-  const user = song.channels.find((c) => c.id !== id && (c.duckFrom?.channel === id || c.sidechainFrom === id));
+  // remove_track could clear these, but the page asks first: a duck or key is something the user set up on purpose.
+  const user = song.channels.find((c) => c.id !== id && (c.duckFrom?.channel === id || c.inserts.nodes.some((n) => n.key?.from.kind === "channel" && n.key.from.id === id)));
   if (user !== undefined) return `${user.name} ducks from ${channel.name}. Switch that off first.`;
   const audio = song.patterns.find((p) => p.kind === "audio" && p.channel === id);
   if (audio !== undefined) return `${audio.name} plays on ${channel.name}. Remove it from the playlist first.`;
   return undefined;
 }
 
-/** Delete a track: its notes leave every pattern, then the track goes. Applied as ONE envelope, so one undo brings all of it back. */
+/**
+ * Delete a track with `remove_track` (routing.ts): its notes, cables, note-clock shapes, and the ducks, keys and followers that
+ * listened to it go in the same step, so nothing is left pointing at it and one undo brings all of it back.
+ */
 export function deleteTrackCommands(song: Song, id: string): Command[] | undefined {
   if (deleteTrackProblem(song, id) !== undefined) return undefined;
-  const commands: Command[] = [];
-  for (const p of song.patterns) {
-    if (p.kind !== "midi" || p.notes[id] === undefined) continue;
-    const { [id]: _gone, ...notes } = p.notes;
-    commands.push({ op: "update", coll: "patterns", id: p.id, patch: { notes } });
-  }
-  commands.push({ op: "remove", coll: "channels", id });
-  return commands;
+  return [{ op: "remove_track", channel: id }];
 }

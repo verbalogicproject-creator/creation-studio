@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Song } from "@creation-studio/synth";
 import { MASTER, insertBypassCommand, insertParamsCommand, type Owner } from "./fx.ts";
-import { addHqFx, hqNodes, hqOwners, hqPatch, moveHqFx, removeHqFx } from "./hqfx.ts";
+import { addHqFx, hqNodes, hqOwners, hqPatch, moveHqFx, removeHqFx, chainOrder } from "./hqfx.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
 
@@ -38,7 +38,8 @@ describe("HQ insert command envelopes", () => {
     expect(store.getState().edit("Remove EQ", removeHqFx(before, bass, "proeq"))).toBe(true);
     const after = store.getState().song;
     expect(after.connections.map((c) => c.id)).toEqual(["kept"]);
-    expect(hqPatch(after, bass)!.edges).toEqual([]);
+    // The node's wire goes with it; the chain's own wires stay.
+    expect(hqPatch(after, bass)!.edges).toEqual(inserts.edges.filter((e) => e.id !== "eq-link"));
     expect(hqPatch(after, bass)!.macros[0]!.targets.map((t) => t.target.node)).toEqual(["eq"]);
     expect(hqPatch(after, bass)!.nodes).toEqual(inserts.nodes.filter((n) => n.id !== "proeq"));
     expect(store.getState().undoStack).toHaveLength(1);
@@ -46,15 +47,16 @@ describe("HQ insert command envelopes", () => {
     expect(hqPatch(store.getState().song, bass)).toEqual(hqPatch(before, bass));
     expect(store.getState().song.connections).toEqual(before.connections);
   });
-  it("reorders HQ slots without changing Lite slots, node states or graph references", () => {
+  it("moves an HQ effect past its HQ neighbour in signal order, keeping node states and macros; one undo", () => {
     const store = createSynthStore(psyTemplate());
     for (let i = 0; i < 2; i++) store.getState().edit("Add EQ", addHqFx(store.getState().song, bass, "proeq")!.commands);
     const before = hqPatch(store.getState().song, bass)!;
     expect(store.getState().edit("Move EQ", moveHqFx(store.getState().song, bass, "proeq2", -1))).toBe(true);
     const after = hqPatch(store.getState().song, bass)!;
-    expect(after.nodes.slice(0, -2)).toEqual(before.nodes.slice(0, -2));
-    expect(after.nodes.slice(-2)).toEqual(before.nodes.slice(-2).reverse());
-    expect(after.edges).toEqual(before.edges);
+    expect(chainOrder(before).slice(-2)).toEqual(["proeq", "proeq2"]);
+    expect(chainOrder(after).slice(-2)).toEqual(["proeq2", "proeq"]);
+    expect(chainOrder(after).slice(0, -2)).toEqual(chainOrder(before).slice(0, -2));
+    expect([...after.nodes].sort((a, b) => a.id.localeCompare(b.id))).toEqual([...before.nodes].sort((a, b) => a.id.localeCompare(b.id)));
     expect(after.macros).toEqual(before.macros);
     expect(moveHqFx(store.getState().song, bass, "proeq2", -1)).toEqual([]);
     store.getState().undo();

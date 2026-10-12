@@ -107,7 +107,7 @@ const song = () => Song.parse({
     },
     { id: "vox", name: "Vox", kind: "audio" },
   ],
-  buses: [{ id: "verb", name: "Verb", kind: "return", output: "grp", inserts: { nodes: [{ id: "room", module: { id: "room", version: "1" } }] } }, { id: "grp", name: "Grp", kind: "group" }],
+  buses: [{ id: "verb", name: "Verb", kind: "return", output: "grp", inserts: { nodes: [{ id: "room", module: { id: "room", version: "1" } }] } }, { id: "grp", name: "Grp", kind: "group" }, { id: "dly", name: "Dly", kind: "return", output: "grp", sends: [{ bus: "verb" }] }],
   master: { inserts: { nodes: [{ id: "lim", module: { id: "limiter", version: "1" } }] } },
   shapes: [{ id: "sh1", clock: { kind: "note", channel: "bass" } }, { id: "sh2", clock: { kind: "blocks" } }],
   surface: { controls: [{ id: "c1", type: "slider", x: 0, y: 0 }, { id: "t1", type: "shape", shape: "sh1", x: 1, y: 0 }] },
@@ -190,7 +190,7 @@ describe("the reference walker", () => {
 
   it("answers what refers to a channel: notes, duck, sidechain, follower source, cable sources and the note clock", () => {
     const refs = refsTo(song(), { kind: "channel", id: "kick" });
-    expect(refs.map((r) => r.kind).sort()).toEqual(["channel.duckFrom", "channel.sidechainFrom", "connection.source", "node.sourceChannel", "pattern.notes"]);
+    expect(refs.map((r) => r.kind).sort()).toEqual(["channel.duckFrom", "connection.source", "node.key", "node.key", "node.sourceChannel", "pattern.notes"]);
     const bass = refsTo(song(), { kind: "channel", id: "bass" }).map((r) => r.kind);
     expect(bass).toContain("shape.noteClock");
     expect(bass).toContain("connection.target");
@@ -200,22 +200,26 @@ describe("the reference walker", () => {
     const verb = refsToOwner(song(), { kind: "bus", id: "verb" }).map((r) => `${r.kind} ${r.path.join("/")}`);
     expect(verb).toEqual([
       "channel.send channels/bass/sends/0",
+      "patch.edge buses/verb/inserts/edges/e-in-room/to",
+      "patch.edge buses/verb/inserts/edges/e-room-out/from",
+      "bus.send buses/dly/sends/0",
       "connection.target connections/k2/target",
       "connection.target connections/k2/target",
       "connection.targetBus connections/k3/target",
     ]);
-    expect(refsTo(song(), { kind: "bus", id: "grp" }).map((r) => r.kind)).toEqual(["channel.output", "bus.output"]);
+    expect(refsTo(song(), { kind: "bus", id: "grp" }).map((r) => r.kind)).toEqual(["channel.output", "bus.output", "bus.output"]);
   });
 
   it("names insert targets by full address, so a node's cables are found when the node goes", () => {
     const refs = refsTo(song(), { kind: "node", address: { owner: { kind: "channel", id: "bass" }, patch: "inserts", node: "comp" } });
-    expect(refs.map((r) => r.kind).sort()).toEqual(["connection.target", "patch.edge"]);
+    // The cable, and the two chain edges the v2 upgrade drew through it (eq → comp, comp → out).
+    expect(refs.map((r) => r.kind).sort()).toEqual(["connection.target", "patch.edge", "patch.edge"]);
   });
 
   it("reports what a delete would leave dangling", () => {
     const s = song();
     s.channels = s.channels.filter((c) => c.id !== "kick");
     const left = danglingRefs(s).map((r) => r.kind).sort();
-    expect(left).toEqual(["channel.duckFrom", "channel.sidechainFrom", "connection.source", "node.sourceChannel", "pattern.notes"]);
+    expect(left).toEqual(["channel.duckFrom", "connection.source", "node.key", "node.key", "node.sourceChannel", "pattern.notes"]);
   });
 });

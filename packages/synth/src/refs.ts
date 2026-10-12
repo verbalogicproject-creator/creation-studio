@@ -4,7 +4,7 @@
 // so they all ask here. A new id-holding field in the schema must be added here too; the test
 // `refs.test.ts` holds a song with one of every reference kind.
 import { addressKey, instrumentRoot, type NodeAddress, type OwnerRef } from "./schema/address.ts";
-import type { Patch } from "./schema/patch.ts";
+import { PATCH_IN, PATCH_OUT, type Patch } from "./schema/patch.ts";
 import type { Song } from "./schema/song.ts";
 
 /** Something a song can refer to. */
@@ -21,7 +21,7 @@ export type Entity =
 /** Every kind of reference the schema has. */
 export const REF_KINDS = [
   "pattern.notes", "pattern.audioChannel", "pattern.automationShape", "block.pattern",
-  "channel.output", "channel.send", "channel.duckFrom", "channel.sidechainFrom", "bus.output",
+  "channel.output", "channel.send", "channel.duckFrom", "node.key", "bus.output", "bus.send",
   "connection.source", "connection.target", "connection.targetBus",
   "shape.noteClock", "surface.shapeTile", "node.sourceChannel", "patch.edge", "patch.macroTarget",
 ] as const;
@@ -55,12 +55,14 @@ const ownerEntity = (o: OwnerRef): Entity => (o.kind === "master" ? { kind: "mas
 function patchRefs(out: Ref[], owner: OwnerRef, slot: "instrument" | "inserts", patch: Patch | undefined, base: (string | number)[]) {
   if (patch === undefined) return;
   const node = (id: string): Entity => ({ kind: "node", address: { owner, patch: slot, node: id } });
+  // An edge's ends `in` and `out` are the patch's own, not nodes.
   for (const e of patch.edges) {
-    out.push({ kind: "patch.edge", path: [...base, "edges", e.id, "from"], to: node(e.from.node) });
-    out.push({ kind: "patch.edge", path: [...base, "edges", e.id, "to"], to: node(e.to.node) });
+    if (e.from.node !== PATCH_IN && e.from.node !== PATCH_OUT) out.push({ kind: "patch.edge", path: [...base, "edges", e.id, "from"], to: node(e.from.node) });
+    if (e.to.node !== PATCH_IN && e.to.node !== PATCH_OUT) out.push({ kind: "patch.edge", path: [...base, "edges", e.id, "to"], to: node(e.to.node) });
   }
   for (const m of patch.macros) m.targets.forEach((t, i) => out.push({ kind: "patch.macroTarget", path: [...base, "macros", m.id, "targets", i], to: node(t.target.node) }));
   for (const n of patch.nodes) {
+    if (n.key) out.push({ kind: "node.key", path: [...base, "nodes", n.id, "key"], to: n.key.from.kind === "channel" ? { kind: "channel", id: n.key.from.id } : { kind: "bus", id: n.key.from.id } });
     const src = n.state.data?.source_channel;
     if (typeof src === "string" && src !== "") out.push({ kind: "node.sourceChannel", path: [...base, "nodes", n.id, "state", "data", "source_channel"], to: { kind: "channel", id: src } });
   }
@@ -80,12 +82,12 @@ export function walkRefs(song: Song): Ref[] {
     if (c.output !== undefined) out.push({ kind: "channel.output", path: ["channels", c.id, "output"], to: { kind: "bus", id: c.output } });
     c.sends.forEach((s, i) => out.push({ kind: "channel.send", path: ["channels", c.id, "sends", i], to: { kind: "bus", id: s.bus } }));
     if (c.duckFrom !== undefined) out.push({ kind: "channel.duckFrom", path: ["channels", c.id, "duckFrom"], to: { kind: "channel", id: c.duckFrom.channel } });
-    if (c.sidechainFrom !== undefined) out.push({ kind: "channel.sidechainFrom", path: ["channels", c.id, "sidechainFrom"], to: { kind: "channel", id: c.sidechainFrom } });
     patchRefs(out, owner, "instrument", c.instrument, ["channels", c.id, "instrument"]);
     patchRefs(out, owner, "inserts", c.inserts, ["channels", c.id, "inserts"]);
   }
   for (const b of song.buses) {
     if (b.output !== undefined) out.push({ kind: "bus.output", path: ["buses", b.id, "output"], to: { kind: "bus", id: b.output } });
+    b.sends.forEach((s, i) => out.push({ kind: "bus.send", path: ["buses", b.id, "sends", i], to: { kind: "bus", id: s.bus } }));
     patchRefs(out, { kind: "bus", id: b.id }, "inserts", b.inserts, ["buses", b.id, "inserts"]);
   }
   patchRefs(out, { kind: "master" }, "inserts", song.master.inserts, ["master", "inserts"]);

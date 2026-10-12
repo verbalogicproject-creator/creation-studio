@@ -7,7 +7,7 @@ import { DELAY_BUS, REVERB_BUS } from "./fx.ts";
 import { CAPS } from "./params.ts";
 import { FEEL_GATE_SHARE } from "./roll.ts";
 import { BASS_DB, KICK_DB } from "./template.ts";
-import { snapBeat } from "@creation-studio/synth";
+import { chainOf, snapBeat } from "@creation-studio/synth";
 
 export type TrackModule = { id: "litesynth" | "fm" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
 
@@ -92,7 +92,7 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
         colour: CAPS[song.channels.length % CAPS.length],
         volDb: TRACK_DB[moduleId],
         instrument: { nodes: [{ id: "inst", module: { id: mod.id, version: mod.version }, state: { params: moduleId === "drumkit" ? { ...STARTER_PARAMS } : moduleId === "acid" ? { dist_type: 0 } : {}, data } }], macros: [] },
-        inserts: { nodes: [{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: moduleId === "acid" ? { ...ACID_EQ } : {}, data: {} }, bypass: false }], edges: [], macros: [] },
+        inserts: chainOf([{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: moduleId === "acid" ? { ...ACID_EQ } : {}, data: {} }, bypass: false }]),
         sends: song.buses.map((b) => (moduleId === "acid" && ACID_SENDS[b.id] !== undefined ? { bus: b.id, levelDb: ACID_SENDS[b.id]!, pre: false, on: true } : { bus: b.id, levelDb: -12, pre: false, on: false })),
       },
     },

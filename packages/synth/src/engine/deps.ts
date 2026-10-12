@@ -17,18 +17,27 @@ export const chNode = (id: string): RouteNode => `ch:${id}`;
 export const busNode = (id: string): RouteNode => `bus:${id}`;
 export const MASTER: RouteNode = "master";
 
+/** Where a node's key reads from, as a routing node. */
+const keyNode = (k: { from: { kind: "channel" | "bus"; id: string } }) => (k.from.kind === "channel" ? chNode(k.from.id) : busNode(k.from.id));
+
 /**
- * The routing edges a v1 song has: outputs, channel sends and the legacy `sidechainFrom`. Song
- * format v2 adds bus sends, per-node keys and pad sources; callers pass those as `extra` until then.
+ * The routing edges of a song: outputs, channel and bus sends, and sidechain keys on any node of a channel's or bus's
+ * inserts. Pad-output sources arrive with the graph engine; callers may pass them as `extra` until then.
  */
 export function routeEdges(song: Song, extra: readonly RouteEdge[] = []): RouteEdge[] {
   const out: RouteEdge[] = [];
   for (const c of song.channels) {
     out.push({ kind: "output", from: chNode(c.id), to: c.output === undefined ? MASTER : busNode(c.output) });
     for (const s of c.sends) out.push({ kind: "send", from: chNode(c.id), to: busNode(s.bus) });
+    for (const n of c.inserts.nodes) if (n.key) out.push({ kind: "key", from: keyNode(n.key), to: chNode(c.id) });
     if (c.sidechainFrom !== undefined) out.push({ kind: "key", from: chNode(c.sidechainFrom), to: chNode(c.id) });
   }
-  for (const b of song.buses) out.push({ kind: "output", from: busNode(b.id), to: b.output === undefined ? MASTER : busNode(b.output) });
+  for (const b of song.buses) {
+    out.push({ kind: "output", from: busNode(b.id), to: b.output === undefined ? MASTER : busNode(b.output) });
+    for (const s of b.sends) out.push({ kind: "send", from: busNode(b.id), to: busNode(s.bus) });
+    for (const n of b.inserts.nodes) if (n.key) out.push({ kind: "key", from: keyNode(n.key), to: busNode(b.id) });
+  }
+  for (const n of song.master.inserts.nodes) if (n.key) out.push({ kind: "key", from: keyNode(n.key), to: MASTER });
   return [...out, ...extra];
 }
 
@@ -54,7 +63,7 @@ export function routeOrder(nodes: readonly RouteNode[], edges: readonly RouteEdg
   if (order.length !== all.length) {
     const stuck = all.filter((n) => !order.includes(n));
     const kinds = [...new Set(live.filter((e) => stuck.includes(e.from) && stuck.includes(e.to)).map((e) => e.kind))].sort();
-    problems.push(`Routing loop through ${stuck.join(", ")} (${kinds.join(" and ")}). Audio can't feed back between tracks and buses.`);
+    problems.push(`Routing loops through ${stuck.join(", ")} (${kinds.join(" and ")}). Audio can't feed back between tracks and buses.`);
   }
   return { order, problems };
 }

@@ -7,6 +7,8 @@ import { Id, snapBeat } from "./schema/common.ts";
 import { Note, type Song } from "./schema/song.ts";
 import { Sound } from "./schema/sound.ts";
 import { validateSong, type Problem } from "./validate.ts";
+import { expandRouting, RoutingCommand, RoutingError } from "./routing.ts";
+import { chainPatch } from "./schema/upgrade.ts";
 
 // ---------- primitives ----------
 
@@ -53,7 +55,7 @@ export const DomainCommand = z.discriminatedUnion("op", [
 ]);
 export type DomainCommand = z.infer<typeof DomainCommand>;
 
-export const Command = z.union([Primitive, DomainCommand]);
+export const Command = z.union([Primitive, DomainCommand, RoutingCommand]);
 export type Command = z.infer<typeof Command>;
 
 export const COMMAND_SOURCES = ["ui", "agent", "midi", "cli", "unknown"] as const;
@@ -213,17 +215,31 @@ export function expand(song: Song, c: Command): Primitive[] {
       const MODULATORS = new Set(["lfo", "envfollow", "random"]);
       const headId = ch.instrument?.nodes.find((n) => !MODULATORS.has(n.module.id))?.id ?? "inst";
       const keep = (ch.instrument?.nodes ?? []).filter((n) => MODULATORS.has(n.module.id)).map((n) => structuredClone(n));
+      // Format 2: the instrument plays straight to the patch's output; the Sound's inserts (stored v1-shaped) become a chain,
+      // and a Sound never carries keys to another song's tracks.
       const instrument = {
         nodes: [{ id: headId, module: { ...s.module }, state: { params: { ...s.params }, data: structuredClone(s.data ?? {}) }, bypass: false }, ...keep],
-        edges: [],
+        edges: [{ id: `e-${headId}-out`, kind: "audio" as const, from: { node: headId, port: "out" }, to: { node: "out", port: "in" }, delaySamples: 0 }],
         macros: s.macros ? structuredClone(s.macros) : (ch.instrument?.macros ?? []),
       };
       const patch: Record<string, unknown> = { instrument };
-      if (s.inserts) patch.inserts = structuredClone(s.inserts);
+      const prims: Primitive[] = [];
+      if (s.inserts) {
+        const given = structuredClone(s.inserts);
+        const inserts = given.edges.some((e) => e.kind === "audio") ? given : chainPatch(given, false);
+        patch.inserts = { ...inserts, nodes: inserts.nodes.map(({ key: _k, ...n }) => n) };
+        // Cables into the old inserts that the Sound does not have would name nothing.
+        const kept = new Set(inserts.nodes.map((n) => n.id));
+        for (const k of song.connections) if (k.target.kind === "insert" && k.target.owner === ch.id && !kept.has(k.target.node)) prims.push({ op: "remove", coll: "connections", id: k.id });
+      }
       if (s.sends) patch.sends = structuredClone(s.sends);
       if (s.duckFrom) patch.duckFrom = structuredClone(s.duckFrom);
-      return [{ op: "update", coll: "channels", id: ch.id, patch }];
+      return [{ op: "update", coll: "channels", id: ch.id, patch }, ...prims];
     }
+    case "add_insert": case "remove_insert": case "move_insert": case "add_branch": case "connect_audio": case "disconnect_audio": case "set_edge":
+    case "set_params": case "set_bypass": case "set_key": case "add_bus": case "remove_bus": case "set_output": case "add_send": case "remove_send":
+    case "set_send": case "remove_track": case "apply_preset":
+      try { return expandRouting(song, c); } catch (e) { if (e instanceof RoutingError) throw new InvalidCommandError(e.message); throw e; }
     case "make_unique": {
       const lane = song.lanes.find((l) => l.id === c.lane);
       const block = lane?.blocks.find((b) => b.id === c.block);

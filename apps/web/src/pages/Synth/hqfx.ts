@@ -1,6 +1,6 @@
 // Pure HQ insert edits. Each result belongs to one command envelope and one undo step.
-import type { Command, Patch, Song } from "@creation-studio/synth";
-import { MASTER, ownerKey, type Owner } from "./fx.ts";
+import type { Command, OwnerRef, Patch, Song } from "@creation-studio/synth";
+import { MASTER, type Owner } from "./fx.ts";
 
 export const HQ_FX: readonly string[] = ["proeq", "profilter"];
 export const hqFxLabel = (module: string) => module === "proeq" ? "Pro EQ" : module === "profilter" ? "Pro Filter" : module;
@@ -14,41 +14,45 @@ export function hqPatch(song: Song, owner: Owner): Patch | undefined {
     ? song.channels.find((c) => c.id === owner.id)?.inserts : song.buses.find((b) => b.id === owner.id)?.inserts;
 }
 export const hqNodes = (song: Song, owner: Owner) => hqPatch(song, owner)?.nodes.filter((n) => HQ_FX.includes(n.module.id)) ?? [];
-function writePatch(song: Song, owner: Owner, inserts: Patch): Command {
-  return owner.kind === "master" ? { op: "set", field: "master", value: { ...song.master, inserts } }
-    : { op: "update", coll: owner.kind === "channel" ? "channels" : "buses", id: owner.id, patch: { inserts } };
-}
+/** The page's owner as the song's owner reference (the master has no id). */
+export const ownerRefOf = (o: Owner): OwnerRef => (o.kind === "master" ? { kind: "master" } : { kind: o.kind, id: o.id });
 export function addHqFx(song: Song, owner: Owner, module: string, version = "0.1.0"): { node: string; commands: Command[] } | undefined {
   const patch = hqPatch(song, owner);
   if (!patch || !HQ_FX.includes(module)) return undefined;
   let id = module;
   for (let i = 2; patch.nodes.some((n) => n.id === id); i++) id = `${module}${i}`;
-  const inserts = structuredClone(patch);
-  inserts.nodes.push({ id, module: { id: module, version }, state: { params: {}, data: {} }, bypass: false });
-  return { node: id, commands: [writePatch(song, owner, inserts)] };
+  return { node: id, commands: [{ op: "add_insert", owner: ownerRefOf(owner), patch: "inserts", node: { id, module: { id: module, version }, params: {} } }] };
 }
 export function removeHqFx(song: Song, owner: Owner, node: string): Command[] {
   const patch = hqPatch(song, owner);
   if (!patch?.nodes.some((n) => n.id === node && HQ_FX.includes(n.module.id))) return [];
-  const inserts = structuredClone(patch);
-  inserts.nodes = inserts.nodes.filter((n) => n.id !== node);
-  inserts.edges = inserts.edges.filter((e) => e.from.node !== node && e.to.node !== node);
-  inserts.macros = inserts.macros.map((m) => ({ ...m, targets: m.targets.filter((t) => t.target.node !== node) }));
-  const commands: Command[] = song.connections.filter((c) => c.target.kind === "insert" && c.target.owner === ownerKey(owner) && c.target.node === node)
-    .map((c) => ({ op: "remove", coll: "connections", id: c.id }));
-  commands.push(writePatch(song, owner, inserts));
-  return commands;
+  // remove_insert heals the wire and removes the node's cables (routing.ts).
+  return [{ op: "remove_insert", address: { owner: ownerRefOf(owner), patch: "inserts", node } }];
 }
-/** Swap neighboring HQ slots; intervening Lite effects keep their original positions. */
+/** The chain's nodes in signal order: from `in` along the wires to `out` (format 2). Nodes off the path are left out. */
+export function chainOrder(patch: Patch): string[] {
+  const order: string[] = [];
+  for (let at = "in", guard = 0; guard <= patch.nodes.length; guard++) {
+    const e = patch.edges.find((x) => x.kind === "audio" && x.from.node === at);
+    if (!e || e.to.node === "out") break;
+    order.push(e.to.node);
+    at = e.to.node;
+  }
+  return order;
+}
+/**
+ * Move an HQ effect past its neighbouring HQ effect in signal order (Lite effects between them keep their order): one
+ * `move_insert` onto the wire just after the neighbour (moving later) or just before it (moving earlier).
+ */
 export function moveHqFx(song: Song, owner: Owner, node: string, direction: -1 | 1): Command[] {
   const patch = hqPatch(song, owner);
   if (!patch) return [];
-  const slots = patch.nodes.flatMap((n, i) => HQ_FX.includes(n.module.id) ? [i] : []);
-  const at = slots.findIndex((i) => patch.nodes[i]!.id === node);
+  const byId = new Map(patch.nodes.map((n) => [n.id, n]));
+  const slots = chainOrder(patch).filter((id) => HQ_FX.includes(byId.get(id)?.module.id ?? ""));
+  const at = slots.indexOf(node);
   const other = slots[at + direction];
   if (at < 0 || other === undefined) return [];
-  const inserts = structuredClone(patch);
-  const mine = slots[at]!;
-  [inserts.nodes[mine], inserts.nodes[other]] = [inserts.nodes[other]!, inserts.nodes[mine]!];
-  return [writePatch(song, owner, inserts)];
+  const wire = patch.edges.find((e) => e.kind === "audio" && (direction === 1 ? e.from.node === other : e.to.node === other));
+  if (!wire) return [];
+  return [{ op: "move_insert", address: { owner: ownerRefOf(owner), patch: "inserts", node }, onEdge: wire.id }];
 }

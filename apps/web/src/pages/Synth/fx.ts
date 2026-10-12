@@ -11,7 +11,7 @@
 //  - an insert has `bypass: true` in the schema (the compiler leaves the node out, so switching it
 //    rebuilds the engine graph at the audible position instead of moving a value);
 //  - the duck has no flag: "off" is depthDb 0, and the depth it had is remembered in this page (useFxMemory).
-import { Song, type Command, type Patch } from "@creation-studio/synth";
+import { appendInsert, chainOf, Song, type Command, type Patch } from "@creation-studio/synth";
 import { create } from "zustand";
 import { drumsChannel, psyDrumNotes } from "./drumkit.ts";
 import { REVERB_DECAY, REVERB_PARAMS, isReverbModule, type ReverbModule } from "./fxlayouts.ts";
@@ -44,15 +44,16 @@ const isBass = (song: Song, channelId: string) => {
 export function withLiteEffects(song: Song): Song {
   const next = structuredClone(song);
   const has = (id: string) => next.buses.some((b) => b.id === id);
-  if (!has(REVERB_BUS)) next.buses.push({ id: REVERB_BUS, name: "Reverb", kind: "return", inserts: { nodes: [node(REVERB_NODE, "room", { wet: 1 })], edges: [], macros: [] }, volDb: 0, pan: 0, mute: false });
-  if (!has(DELAY_BUS)) next.buses.push({ id: DELAY_BUS, name: "Delay", kind: "return", inserts: { nodes: [node("delay", "delay")], edges: [], macros: [] }, volDb: 0, pan: 0, mute: false });
+  if (!has(REVERB_BUS)) next.buses.push({ id: REVERB_BUS, name: "Reverb", kind: "return", inserts: chainOf([node(REVERB_NODE, "room", { wet: 1 })]), volDb: 0, pan: 0, mute: false, sends: [] });
+  if (!has(DELAY_BUS)) next.buses.push({ id: DELAY_BUS, name: "Delay", kind: "return", inserts: chainOf([node("delay", "delay")]), volDb: 0, pan: 0, mute: false, sends: [] });
   for (const c of next.channels) {
     if (c.kind !== "instrument") continue;
     for (const bus of [REVERB_BUS, DELAY_BUS]) if (!c.sends.some((s) => s.bus === bus)) c.sends.push({ bus, levelDb: NEW_SEND_DB, pre: false, on: false });
-    if (!c.inserts.nodes.some((n) => n.module.id === "eq3")) c.inserts.nodes.push(node(EQ_NODE, "eq3"));
-    if (isBass(next, c.id) && !c.inserts.nodes.some((n) => n.module.id === "comp")) c.inserts.nodes.push(node(COMP_NODE, "comp", {}, true));
+    // Format 2: an added effect is wired onto the end of the chain, never left unconnected.
+    if (!c.inserts.nodes.some((n) => n.module.id === "eq3")) c.inserts = appendInsert(c.inserts, node(EQ_NODE, "eq3"));
+    if (isBass(next, c.id) && !c.inserts.nodes.some((n) => n.module.id === "comp")) c.inserts = appendInsert(c.inserts, node(COMP_NODE, "comp", {}, true));
   }
-  if (!next.master.inserts.nodes.some((n) => n.module.id === "limiter")) next.master.inserts.nodes.push(node(LIMITER_NODE, "limiter"));
+  if (!next.master.inserts.nodes.some((n) => n.module.id === "limiter")) next.master.inserts = appendInsert(next.master.inserts, node(LIMITER_NODE, "limiter"));
   return Song.parse(next);
 }
 

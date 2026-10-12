@@ -2,7 +2,7 @@
 // exactly 15000 / BPM ms wide -> the chunk becomes the sample of a Sample Synth track you play. Less control over how the note is made: you play until you
 // find the one. Dozens of sounds from one paid generation, and nothing here spends: the recipe runs free on the server, the grab is a free derived asset.
 // No DOM here (the audio and the view are in forgeAudio.ts and parts/ForgeView.tsx).
-import type { Command, Song } from "@creation-studio/synth";
+import { chainOf, type Command, type Song } from "@creation-studio/synth";
 import type { PadSample } from "./drumkit.ts";
 import { padsOf, setPadCommand } from "./drumkit.ts";
 import type { SoundDraft } from "./sounds.ts";
@@ -233,7 +233,7 @@ export function newTrackCommands(song: Song, c: Chunk): Command[] {
         kind: "instrument",
         volDb: FORGE_TRACK_DB,
         instrument: { nodes: [{ id: "inst", module: { id: "samplesynth", version: "0.1.0" }, state: { params: { ...FORGE_PARAMS }, data: chunkData(c) } }], macros: [] },
-        inserts: { nodes: [{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: {}, data: {} }, bypass: false }], edges: [], macros: [] },
+        inserts: chainOf([{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: {}, data: {} }, bypass: false }]),
         sends: song.buses.map((b) => ({ bus: b.id, levelDb: -12, pre: false, on: false })),
       },
     },

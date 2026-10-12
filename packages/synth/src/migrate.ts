@@ -2,12 +2,13 @@
 // a migration never throws away data it doesn't understand, and a failed migration leaves the
 // original document untouched (the store keeps it).
 import { moduleMajor } from "./schema/module.ts";
-import { SONG_SCHEMA_VERSION, Song } from "./schema/song.ts";
+import { SONG_SCHEMA_VERSION, Song, SongObject } from "./schema/song.ts";
+import { upgradeSong } from "./schema/upgrade.ts";
 
 type Raw = Record<string, unknown>;
 
-/** Song migrations, keyed by the version they upgrade FROM. None yet: v1 is the first format. */
-const SONG_MIGRATIONS: Record<number, (song: Raw) => Raw> = {};
+/** Song migrations, keyed by the version they upgrade FROM. 1 → 2 is `upgradeSong` (schema/upgrade.ts), which `Song.parse` also runs on its own. */
+const SONG_MIGRATIONS: Record<number, (song: Raw) => Raw> = { 1: (song) => upgradeSong(SongObject.parse(song)) as unknown as Raw };
 
 /** Module state migrations, keyed by module id and the major version they upgrade FROM. */
 export const MODULE_MIGRATIONS: Record<string, Record<number, (state: Raw) => Raw>> = {};

@@ -1,8 +1,27 @@
 // Song-level checks that a schema can't express: references between parts of the document.
-import { validatePatch } from "./schema/patch.ts";
+import { PATCH_IN, PATCH_OUT, validatePatch, type Patch } from "./schema/patch.ts";
+import { RESERVED_OWNER_IDS } from "./schema/address.ts";
+import { planGraph, type GraphNode } from "./engine/graph.ts";
+import { songRouteOrder } from "./engine/deps.ts";
 import { Song } from "./schema/song.ts";
 
 export type Problem = { severity: "error" | "warning"; path: string; message: string };
+
+/**
+ * A patch's audio graph through the planner (engine/graph.ts): loops without a delay, feedback shorter than a block, and
+ * delays out of range. Ports are taken from the edges themselves, so this runs without module descriptors; a port a module
+ * lacks is caught where descriptors are known (the compiler and the faces).
+ */
+function graphProblems(patch: Patch): string[] {
+  const audio = patch.edges.filter((e) => e.kind === "audio" && "port" in e.to);
+  if (audio.length === 0) return [];
+  const ports = new Map<string, Map<string, "in" | "out">>();
+  const add = (node: string, port: string, dir: "in" | "out") => { if (node === PATCH_IN || node === PATCH_OUT) return; (ports.get(node) ?? ports.set(node, new Map()).get(node)!).set(`${dir}:${port}`, dir); };
+  for (const e of audio) { add(e.from.node, e.from.port, "out"); add(e.to.node, (e.to as { port: string }).port, "in"); }
+  const nodes: GraphNode[] = patch.nodes.map((n) => ({ id: n.id, latency: 0, ports: [...(ports.get(n.id) ?? new Map()).entries()].map(([k, dir]) => ({ name: k.slice(dir.length + 1), kind: "audio" as const, direction: dir, channels: 2, role: "main" as const, optional: false })) }));
+  const edges = audio.map((e) => ({ id: e.id, from: e.from, to: e.to as { node: string; port: string }, delaySamples: e.delaySamples, ...(e.gain === undefined ? {} : { gain: e.gain }) }));
+  return planGraph(nodes, edges).problems.filter((m) => !/reserved or repeated/.test(m));
+}
 
 /** Parse and check a song. Errors make it invalid; warnings are shown but allowed. */
 export function validateSong(input: unknown): { song: Song | null; problems: Problem[] } {
@@ -25,6 +44,18 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
   };
   const channels = unique(song.channels, "channels");
   const buses = unique(song.buses, "buses");
+  // Format 2: a cable or a key names its owner by id alone, so a channel and a bus may not share one, and "master" is the master's.
+  for (const id of channels) if (buses.has(id)) err(`buses.${id}`, `A channel and a bus are both called ${id}. Rename one.`);
+  for (const id of [...channels, ...buses]) if (RESERVED_OWNER_IDS.includes(id)) err(id, `"${id}" is the master's name; a track or bus can't use it.`);
+  const patchChecks = (where: string, patch: Patch | undefined) => {
+    if (!patch) return;
+    for (const p of validatePatch(patch)) err(where, p.message);
+    for (const m of graphProblems(patch)) err(where, m);
+    for (const n of patch.nodes) if (n.key) {
+      const ok = n.key.from.kind === "channel" ? channels.has(n.key.from.id) : buses.has(n.key.from.id);
+      if (!ok) err(`${where}.${n.id}.key`, `${n.id} takes its key from ${n.key.from.kind} ${n.key.from.id}, which isn't in the song.`);
+    }
+  };
   const patterns = new Map(song.patterns.map((p) => [p.id, p]));
   for (const p of song.patterns) {
     if (p.kind !== "automation") continue;
@@ -60,18 +91,17 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     if (ch.duckFrom && !channels.has(ch.duckFrom.channel)) err(`channels.${ch.id}.duckFrom`, `Channel ${ch.id} ducks from ${ch.duckFrom.channel}, which doesn't exist.`);
     if (ch.sidechainFrom && !channels.has(ch.sidechainFrom)) err(`channels.${ch.id}.sidechainFrom`, `Channel ${ch.id} takes a sidechain from ${ch.sidechainFrom}, which doesn't exist.`);
     if (ch.kind === "instrument" && !ch.instrument) warn(`channels.${ch.id}`, `Instrument channel ${ch.id} has no instrument yet.`);
-    for (const [where, patch] of [["instrument", ch.instrument], ["inserts", ch.inserts]] as const) {
-      for (const p of patch ? validatePatch(patch) : []) err(`channels.${ch.id}.${where}`, p.message);
-    }
+    patchChecks(`channels.${ch.id}.instrument`, ch.instrument);
+    patchChecks(`channels.${ch.id}.inserts`, ch.inserts);
   }
-  // Group routing must not loop (a group feeding itself through another group).
   for (const bus of song.buses) {
-    const seen = new Set<string>([bus.id]);
-    for (let at = bus.output; at; at = song.buses.find((b) => b.id === at)?.output) {
-      if (seen.has(at)) { err(`buses.${bus.id}.output`, `Bus routing loops back to ${at}.`); break; }
-      seen.add(at);
-    }
+    if (bus.output && !buses.has(bus.output)) err(`buses.${bus.id}.output`, `Bus ${bus.id} outputs to ${bus.output}, which isn't a bus.`);
+    for (const s of bus.sends) if (!buses.has(s.bus)) err(`buses.${bus.id}.sends`, `Bus ${bus.id} sends to ${s.bus}, which doesn't exist.`);
+    patchChecks(`buses.${bus.id}.inserts`, bus.inserts);
   }
+  patchChecks("master.inserts", song.master.inserts);
+  // One routing graph for outputs, sends and keys (engine/deps.ts): no loop of any mix of them.
+  for (const m of songRouteOrder(song).problems) if (!/isn't in the song/.test(m)) err("routing", m);
   const nodeIds = new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].map((n) => n.id));
   for (const m of song.macros) for (const t of m.targets) if (!nodeIds.has(t.target.node)) err(`macros.${m.id}`, `Macro ${m.name} targets node ${t.target.node}, which isn't in the song.`);
   // The patch bay (bay.ts): every cable names things that exist, never targets itself, and chains never loop.

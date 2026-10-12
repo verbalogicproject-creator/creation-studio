@@ -5,8 +5,14 @@ import { z } from "zod";
 import { AssetRef, Beats, Curve, Duration, Id } from "./common.ts";
 import { Connection, Shape, Surface } from "./bay.ts";
 import { Macro, Patch } from "./patch.ts";
+import { upgradeSong } from "./upgrade.ts";
 
-export const SONG_SCHEMA_VERSION = 1;
+/**
+ * 2 (2026-10-11, DK1c): patches are graphs with explicit audio edges between the implicit ends `in` and `out`; buses have sends;
+ * the master has mute and pan; a sidechain key belongs to a node (`PatchNode.key`), not a channel. A v1 document is upgraded
+ * as it is parsed (`upgrade.ts`), to exactly what the old engine played.
+ */
+export const SONG_SCHEMA_VERSION = 2;
 
 export const TempoPoint = z.object({ beat: Beats, bpm: z.number().min(20).max(400) });
 export const MeterPoint = z.object({ beat: Beats, numerator: z.number().int().min(1).max(32), denominator: z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8), z.literal(16), z.literal(32)]) });
@@ -121,7 +127,7 @@ export const Channel = z.object({
   colour: z.string().max(24).optional(),
   /** Duck this channel from another channel's notes (the deterministic psy sidechain). */
   duckFrom: z.object({ channel: Id, depthDb: z.number().min(0).max(24).default(3), attackMs: z.number().min(0).default(1), releaseMs: z.number().min(1).default(60), /** `on: false` keeps the settings and ducks nothing. */ on: z.boolean().default(true) }).optional(),
-  /** A real sidechain key input for a compressor on this channel. */
+  /** @deprecated Format 1 only: read when a v1 song is upgraded, which moves it to the compressor's `key` and removes it. */
   sidechainFrom: Id.optional(),
 });
 export type Channel = z.infer<typeof Channel>;
@@ -135,6 +141,8 @@ export const Bus = z.object({
   pan: z.number().min(-1).max(1).default(0),
   mute: z.boolean().default(false),
   output: Id.optional(),
+  /** Format 2: a return or group can send on to another return (delay into reverb). Routing loops are refused (`engine/deps.ts`). */
+  sends: z.array(Send).default([]),
 });
 
 /** A recording (Sing an idea, keys, MIDI in) and the clock facts needed to place it on the grid. */
@@ -163,8 +171,9 @@ export const AnalysisResult = z.object({
   created: z.string(),
 });
 
-export const Song = z.object({
-  schemaVersion: z.literal(SONG_SCHEMA_VERSION),
+export const SongObject = z.object({
+  /** 1 is accepted and upgraded on parse; documents are always written as 2. */
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   id: Id,
   title: z.string(),
   /** Increases with every applied command batch; the base for revisions and drafts. */
@@ -184,7 +193,7 @@ export const Song = z.object({
   lanes: z.array(Lane).default([]),
   channels: z.array(Channel).default([]),
   buses: z.array(Bus).default([]),
-  master: z.object({ inserts: Patch.default({}), volDb: z.number().min(-96).max(12).default(0) }).default({}),
+  master: z.object({ inserts: Patch.default({}), volDb: z.number().min(-96).max(12).default(0), pan: z.number().min(-1).max(1).default(0), mute: z.boolean().default(false) }).default({}),
   macros: z.array(Macro).default([]),
   /** The patch bay: every cable in the song (bay.ts). */
   connections: z.array(Connection).default([]),
@@ -197,5 +206,7 @@ export const Song = z.object({
   takes: z.array(Take).default([]),
   analyses: z.array(AnalysisResult).default([]),
 });
-export type Song = z.infer<typeof Song>;
-export type SongInput = z.input<typeof Song>;
+/** The song: a v2 document, or a v1 document upgraded on the way in. */
+export const Song = SongObject.transform(upgradeSong);
+export type Song = z.output<typeof SongObject>;
+export type SongInput = z.input<typeof SongObject>;
