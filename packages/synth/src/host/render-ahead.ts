@@ -21,6 +21,8 @@ import type { EngineEvent } from "../engine/core.ts";
 import { restartBeat, timingChanged } from "./timing.ts";
 export { audibleFrame, playerQuantum, type PlayerState } from "./player.ts";
 
+import { RenderTelemetry } from "./telemetry.ts";
+
 const WINDOW_BEATS = 1;
 /** Shared monitoring (LABS §66, option A): the render-ahead floor while a track is armed, its steps, and the chunk it renders in. */
 export const MONITOR_AHEAD = { minMs: 20, raiseMs: 10, lowerMs: 5, settleMs: 200, cleanMs: 10_000 } as const;
@@ -39,6 +41,7 @@ export type RenderAheadInit = {
 
 /** The Worker's side: keeps the ring filled ahead of the player, from the current song. */
 export class RenderAhead {
+  readonly telemetry = new RenderTelemetry();
   private song!: Song;
   private compiled!: Compiled;
   private unrolled!: Unrolled;
@@ -440,6 +443,7 @@ export class RenderAhead {
     for (;;) {
       const written = load(v, RING.WRITTEN), read = Math.max(load(v, RING.READ), load(v, RING.EPOCH_START));
       if (written - read >= this.aheadFrames()) break;
+      const started = this.clock();
       this.applyParams();
       const n = this.monitored ? Math.min(this.chunk, MONITOR_CHUNK) : this.chunk, until = this.songFrame + n;
       while (this.frame(this.sentTo) <= until) {
@@ -462,6 +466,9 @@ export class RenderAhead {
       this.publishMeters(written);
       store(v, RING.WRITTEN, written + n);
       Atomics.add(v.flags, FLAG.HEARTBEAT, 1);
+      const finished = this.clock();
+      this.telemetry.record(finished, finished - started, n * 1000 / this.init.sampleRate);
+      Atomics.store(v.flags, FLAG.RENDER_LOAD_PPM, Math.min(2147483647, Math.round(this.telemetry.load * 1_000_000)));
       rendered += n;
     }
     return rendered;

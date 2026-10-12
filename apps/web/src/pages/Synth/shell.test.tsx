@@ -82,7 +82,7 @@ describe("the shell", () => {
     expect(m).toContain("145.0");
     expect(tagOf(m, "transport.tempo")).toContain("Tempo 145.0 BPM");
     expect(m).toContain('data-ctl="transport.cpu"');
-    expect(m).toContain("CPU load not measured yet");
+    expect(m).toContain("Render load unavailable. Start audio to measure it.");
     expect(tagOf(m, "transport.play")).toContain('aria-pressed="false"');
     expect(tagOf(m, "transport.play")).toContain('aria-label="Play"');
     expect(tagOf(m, "transport.stop")).toContain('aria-label="Stop"');

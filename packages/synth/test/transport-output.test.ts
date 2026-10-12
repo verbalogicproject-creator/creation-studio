@@ -39,16 +39,23 @@ describe("browser final output graph", () => {
       onmessage: ((e: { data: unknown }) => void) | undefined;
       terminate = terminate;
       postMessage(msg: { type: string }) {
-        if (msg.type === "init") queueMicrotask(() => this.onmessage?.({ data: { type: "ready", keys: { channels: {}, buses: {}, master: "master/strip" } } }));
+        if (msg.type === "init") queueMicrotask(() => {
+          this.onmessage?.({ data: { type: "ready", keys: { channels: {}, buses: {}, master: "master/strip" } } });
+          this.onmessage?.({ data: { type: "cpu", cpu: { load: 0.25, loadPeak: 0.6, ringMs: 400, underruns: 0 } } });
+        });
       }
     });
     vi.stubGlobal("AudioWorkletNode", Node);
     // Fetch is fixture-backed: no network. compileStreaming returns the committed limiter module.
-    vi.stubGlobal("fetch", async (url: URL) => ({ json: async () => JSON.parse(fs.readFileSync(path.join(wamDir, "limiter", path.basename(url.pathname)), "utf8")) }));
+    vi.stubGlobal("fetch", async (url: URL) => ({ json: async () => ({ ...JSON.parse(fs.readFileSync(path.join(wamDir, "limiter", path.basename(url.pathname)), "utf8")), cpu: { percentOfCore: 12, per: "instance" } }) }));
     vi.spyOn(WebAssembly, "compileStreaming").mockResolvedValue(loadModuleCode("limiter").module);
     const song = Song.parse({ schemaVersion: 1, id: "t", title: "T", created: "x", updated: "x" });
+    song.master.inserts.nodes.push({ id: "fx", module: { id: "limiter", version: "1" }, state: { params: {} } });
     const t = await createTransport(ctx as unknown as AudioContext, song, { runtimeUrl: "http://fixture/wam/_runtime/" });
     try {
+      expect(t.stats().cpu).toEqual({ load: 0.25, loadPeak: 0.6, ringMs: 0, underruns: 0 });
+      expect(t.stats().budget).toBe(12);
+      expect(Object.keys(t.stats().cpu).sort()).toEqual(["load", "loadPeak", "ringMs", "underruns"]);
       const output = t.output as unknown as Node;
       const player = t.node as unknown as Node;
       expect(output.name).toBe("studio-output-limiter");

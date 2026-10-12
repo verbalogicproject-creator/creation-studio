@@ -19,6 +19,9 @@ import { repeatTicks, type RepeatRate } from "../repeat.ts";
 import { audibleFrame } from "../player.ts";
 import { createShared, FLAG, load, METER, readMeter, readSpectrum, RING, SPEC_ROWS, views, writeParam } from "../ring.ts";
 
+import type { CpuStats } from "../telemetry.ts";
+import { descriptorBudget, type DescriptorCost } from "../budget.ts";
+
 export type TransportOptions = {
   /** URL of the runtime folder (…/wam/_runtime/); module folders are its siblings. */
   runtimeUrl: string;
@@ -54,14 +57,15 @@ export type Keys = { channels: Record<string, { instrument?: string; audio?: str
   /** Sample asset ids the song needs and the engine does not have (not delivered, not decoded, or empty), sorted; updated with every `keys` message (after a song edit and after samples arrive). */
   missingSamples?: string[] };
 
-async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo; wasmUrl?: URL }> {
+async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo; cost: DescriptorCost; wasmUrl?: URL }> {
   const dir = new URL(`../${type}/`, base);
   const desc = await (await fetch(new URL("descriptor.json", dir))).json();
+  const cost: DescriptorCost = { ...desc.cpu, voices: desc.faustMeta?.voices ?? 1 };
   // A native module (the Drum Kit) is run by the engine core itself: no WASM to load.
-  if (desc.native) return { info: moduleInfoOf(type, desc) };
+  if (desc.native) return { info: moduleInfoOf(type, desc), cost };
   const meta: FaustMeta = await (await fetch(new URL("dsp-meta.json", dir))).json();
   const module = await WebAssembly.compileStreaming(fetch(new URL(desc.sharedModule, dir)));
-  return { wasmUrl: new URL(desc.sharedModule, dir), code: { module, meta }, info: moduleInfoOf(type, desc, meta) };
+  return { cost, wasmUrl: new URL(desc.sharedModule, dir), code: { module, meta }, info: moduleInfoOf(type, desc, meta) };
 }
 
 /** Fetch and decode the samples the ids name. Built-in kit sounds come from <site>/kits/ and shipped wavetables (`wt:`) from <site>/wavetables/; anything else from `resolve`. A sample that cannot be had is left out (its pad stays empty). */
@@ -101,11 +105,15 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const worker = new Worker(new URL("transport-worker.js", opts.runtimeUrl), { type: "module" });
   const errors: string[] = [];
   let keys: Keys | undefined;
+  let cpu: CpuStats = { load: 0, loadPeak: 0, ringMs: 0, underruns: 0 };
+  const costs = new Map(loaded.map((l) => [l.info.type, l.cost]));
+  let budget = descriptorBudget(song, costs);
   /** Read-backs in flight (`appliedValue`): message id to the resolver of the promise. */
   const appliedWaiting = new Map<number, (value: number | undefined) => void>();
   const ready = new Promise<void>((resolve, reject) => {
     worker.onmessage = ({ data }) => {
       if (data.type === "ready" || data.type === "keys") { keys = data.keys; resolve(); }
+      if (data.type === "cpu") cpu = data.cpu;
       if (data.type === "applied") { const r = appliedWaiting.get(data.id); appliedWaiting.delete(data.id); r?.(data.value ?? undefined); }
       if (data.type === "error") { errors.push(data.message); reject(new Error(data.message)); }
     };
@@ -179,6 +187,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       if (infos.has(t)) continue;
       const l = await loadModule(opts.runtimeUrl, t);
       infos.set(t, l.info);
+      costs.set(t, l.cost);
       if (l.code) codes[t] = l.code;
       if (l.wasmUrl) wasmUrls.set(t, l.wasmUrl);
     }
@@ -292,6 +301,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       // (the page fetches it from the runtime folder) and handed to the Worker, then the song itself goes.
       songChain = songChain.then(async () => {
         if (!(await prepareModules(next))) return;
+        budget = descriptorBudget(next, costs);
         worker.postMessage({ type: "song", song: next, atBeat: heard });
         node.port.postMessage({ type: "tempo", tempo: next.tempo, loop: next.loop }); // note repeat's grid follows the song
         void ensureSamples(next);
@@ -549,7 +559,14 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       if (hb !== lastBeat.hb) lastBeat = { hb, at: now };
       const playing = Atomics.load(v.flags, FLAG.PLAYING) === 1;
       const ms = (frames: number) => Math.round((frames / sr) * 1000);
+      const underruns = Atomics.load(v.flags, FLAG.UNDERRUNS);
+      const ringMs = Math.max(0, load(v, RING.WRITTEN) - Math.max(load(v, RING.READ), load(v, RING.EPOCH_START))) * 1000 / sr;
       return {
+        cpu: { load: cpu.load, loadPeak: cpu.loadPeak, ringMs, underruns },
+        /** Descriptor budget in percent of a phone core, never a measured load. */
+        budget,
+        underrunLoad: Atomics.load(v.flags, FLAG.UNDERRUN_LOAD_PPM) / 1_000_000,
+        underrunRingMs: Atomics.load(v.flags, FLAG.UNDERRUN_FRAMES) * 1000 / sr,
         state: (["idle", "priming", "playing", "rebuffering"] as const)[Atomics.load(v.flags, FLAG.STATE)] ?? "idle",
         /** Dropouts: times the player ran dry while playing and had to rebuffer. */
         underruns: Atomics.load(v.flags, FLAG.UNDERRUNS),

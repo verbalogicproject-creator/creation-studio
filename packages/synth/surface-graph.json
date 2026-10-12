@@ -21274,12 +21274,33 @@
       "id": "labs::92",
       "lines": [
         1229,
-        1236
+        1237
       ],
       "name": "LABS §92: AL3: live measurement needs PCM and channel power (2026-10-12, worker branch)",
       "qualname": "92",
-      "source_hash": "sha256:2db8ffc31523c0c6d28852595bc0a079855ed7ff5f873a091819414c8bfc92da",
+      "source_hash": "sha256:b0902879ac056d323eb020f253d0e4465c29b1dc58a87d980d8866f256b75a6c",
       "summary": "AL3: live measurement needs PCM and channel power (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 93,
+        "title": "P3.6: measured render load and the descriptor budget use different clocks (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::93",
+      "lines": [
+        1238,
+        1245
+      ],
+      "name": "LABS §93: P3.6: measured render load and the descriptor budget use different clocks (2026-10-12, worker clone)",
+      "qualname": "93",
+      "source_hash": "sha256:e908eed22a92a5ab69a03b7a7c05ea3f017b5aa614563a2cd9c6ea646b6ac0ee",
+      "summary": "P3.6: measured render load and the descriptor budget use different clocks (2026-10-12, worker clone)",
       "tags": [
         "labs"
       ],
@@ -22085,8 +22106,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "module::strip",
       "lines": [
-        24,
-        24
+        25,
+        25
       ],
       "name": "Mixer strip",
       "qualname": "strip",
@@ -45923,8 +45944,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#pan",
       "lines": [
-        24,
-        24
+        25,
+        25
       ],
       "name": "Pan",
       "qualname": "strip#pan",
@@ -45960,8 +45981,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#sendLevel",
       "lines": [
-        24,
-        24
+        25,
+        25
       ],
       "name": "Send level",
       "qualname": "strip#sendLevel",
@@ -45997,8 +46018,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#volDb",
       "lines": [
-        24,
-        24
+        25,
+        25
       ],
       "name": "Volume",
       "qualname": "strip#volDb",

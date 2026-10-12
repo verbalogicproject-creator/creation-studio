@@ -45,6 +45,8 @@ export function playerQuantum(v: Views, out: Float32Array[], n: number, st: Play
     st.fade = 0;
   }
   if (avail < n) {
+    Atomics.store(flags, FLAG.UNDERRUN_FRAMES, Math.max(0, avail));
+    Atomics.store(flags, FLAG.UNDERRUN_LOAD_PPM, Atomics.load(flags, FLAG.RENDER_LOAD_PPM));
     Atomics.add(flags, FLAG.UNDERRUNS, 1);
     Atomics.store(flags, FLAG.STATE, 3);
     return;

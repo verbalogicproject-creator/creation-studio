@@ -30,6 +30,9 @@ export const FLAG = {
   LIVE_OVERRUNS: 12, // written by the player: quanta in which the live engine was too slow or late
   LIVE_DISARMS: 13, // written by the player: times the guard disarmed the live engine by itself
   LIVE_QUANTA: 14, // written by the player: quanta rendered by the live engine
+  RENDER_LOAD_PPM: 17, // Worker: short smoothed render load, millionths
+  UNDERRUN_LOAD_PPM: 18, // player: render load when the latest underrun occurred
+  UNDERRUN_FRAMES: 16, // player: ring depth when the latest underrun occurred
   MONITOR: 15, // written by the Worker: 1 while an armed track plays through the song's own graph (shared monitoring, render-ahead.ts `monitor`)
 } as const;
 
@@ -40,7 +43,7 @@ const LIVE_QUEUE_BYTES = (2 + 4 * LIVE_QUEUE_ENTRIES) * 4;
 export type Shared = {
   data: SharedArrayBuffer; // Float32 [L × cap | R × cap]
   counters: SharedArrayBuffer; // BigInt64 × 4
-  flags: SharedArrayBuffer; // Int32 × 16
+  flags: SharedArrayBuffer; // Int32 × 19
   /** Parameter block: Float32 values and an Int32 "changed" sequence per slot (improvement C). */
   params: SharedArrayBuffer;
   paramSeq: SharedArrayBuffer;
@@ -66,7 +69,7 @@ export function createShared(cap: number, paramSlots = 256): Shared {
   const s: Shared = {
     data: new SharedArrayBuffer(cap * 2 * 4),
     counters: new SharedArrayBuffer(4 * 8),
-    flags: new SharedArrayBuffer(16 * 4),
+    flags: new SharedArrayBuffer(19 * 4),
     params: new SharedArrayBuffer(paramSlots * 4),
     paramSeq: new SharedArrayBuffer(paramSlots * 4),
     master: new SharedArrayBuffer(4),

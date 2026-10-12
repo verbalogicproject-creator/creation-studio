@@ -59,7 +59,7 @@ export const WINDOWS: readonly WindowDef[] = [
 
 /** Parts that are not windows: always on screen, or shown before the desk can run. */
 export const PINNED: Readonly<Record<string, string[]>> = {
-  transport: ["parts/TransportBar.tsx"],
+  transport: ["parts/TransportBar.tsx", "parts/CpuReadout.tsx"],
   "window bar and menus": ["parts/Header.tsx"],
   "status bar": ["parts/LiveLamp.tsx", "parts/SyncNotice.tsx"],
   "before audio starts": ["parts/StartAudio.tsx", "parts/Unsupported.tsx"],

@@ -274,7 +274,7 @@ function statusTick() {
   if (transport === undefined) return;
   const s = transport.stats();
   const cur = useAudio.getState();
-  if (s.underruns !== cur.underruns) { director.event("engine", "Underrun", false, `${s.underruns} total`); set({ underruns: s.underruns }); }
+  if (s.underruns !== cur.underruns) { director.event("engine", "Underrun", false, `${s.underruns} total, render load ${(s.underrunLoad * 100).toFixed(1)} %, ring depth ${s.underrunRingMs.toFixed(1)} ms`); set({ underruns: s.underruns }); }
   if (s.errors.length !== cur.engineErrors.length) { for (const error of s.errors.slice(cur.engineErrors.length)) { rememberProblem(error); director.event("engine", "Engine error", false, error); } set({ engineErrors: [...s.errors] }); }
   const live = useLive.getState();
   if (s.live.overruns !== live.overruns || s.live.disarms !== live.disarms) setLive({ overruns: s.live.overruns, disarms: s.live.disarms });
@@ -847,6 +847,8 @@ export function setTouched(active: boolean) {
 // ---------- for the Dev panel ----------
 
 export type EngineSnapshot = {
+  cpu: { load: number; loadPeak: number; ringMs: number; underruns: number } | undefined;
+  budget: number | undefined;
   /** idle, priming, playing or rebuffering. */
   state: string;
   underruns: number;
@@ -868,6 +870,8 @@ export function snapshot(): EngineSnapshot {
   const raw: Record<string, unknown> = transport === undefined ? {} : { ...transport.stats() };
   const latency = ctx === undefined ? undefined : ((ctx.outputLatency || ctx.baseLatency || 0) + (transport?.outputLatencySeconds ?? 0)) * 1000;
   return {
+    cpu: raw.cpu as EngineSnapshot["cpu"],
+    budget: num(raw.budget),
     state: typeof raw.state === "string" ? raw.state : "off",
     underruns: num(raw.underruns) ?? 0,
     workerStalledMs: num(raw.workerStalledMs) ?? 0,

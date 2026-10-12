@@ -7,13 +7,14 @@ import type { ModuleCode } from "../../engine/core.ts";
 import type { SampleData } from "../../engine/sampler.ts";
 import type { Song } from "../../schema/song.ts";
 import { RenderAhead } from "../render-ahead.ts";
-import { RING, load, views, type Shared } from "../ring.ts";
+import { FLAG, RING, load, views, type Shared } from "../ring.ts";
 
 type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; samples?: Record<string, SampleData>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
 type Msg = Init | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "monitor"; channel: string | null } | { type: "spectrum"; slot: number; key: string | null } | { type: "live"; kind: number; a: number; b: number; c: number } | { type: "engineControls"; on: boolean } | { type: "applied"; id: number; key: string; param: string } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
+let sampleRate = 48000;
 const channel = new MessageChannel();
 /** Let queued messages run (a macrotask), without the 4 ms clamp of setTimeout. */
 const yieldNow = () => new Promise<void>((r) => { channel.port1.onmessage = () => r(); channel.port2.postMessage(0); });
@@ -21,6 +22,7 @@ const yieldNow = () => new Promise<void>((r) => { channel.port1.onmessage = () =
 self.onmessage = ({ data }: MessageEvent<Msg>) => {
   try {
     if (data.type === "init") {
+      sampleRate = data.sampleRate;
       ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, samples: data.samples, infos: new Map(data.infos), sampleRate: data.sampleRate, floor: data.floor });
       postMessage({ type: "ready", keys: ra.keys });
       void loop(views(data.shared));
@@ -51,6 +53,12 @@ async function loop(v: ReturnType<typeof views>) {
     let n = 0;
     try {
       n = ra!.step();
+      const now = performance.now(), telemetry = ra!.telemetry;
+      if (telemetry.shouldPost(now)) postMessage({ type: "cpu", cpu: {
+        load: telemetry.load, loadPeak: telemetry.peak(now),
+        ringMs: Math.max(0, load(v, RING.WRITTEN) - Math.max(load(v, RING.READ), load(v, RING.EPOCH_START))) * 1000 / sampleRate,
+        underruns: Atomics.load(v.flags, FLAG.UNDERRUNS),
+      }, loadLong: telemetry.loadLong });
     } catch (e) {
       postMessage({ type: "error", message: String((e as Error)?.message ?? e) });
       running = false;

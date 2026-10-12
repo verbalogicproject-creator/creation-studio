@@ -1,0 +1,10 @@
+.transport-cpu { position: relative; display: flex; align-items: center; gap: 6px; color: var(--paper, var(--cs-text)); font-size: 11px; }
+.transport-cpu__bar { position: relative; display: block; width: 48px; height: 8px; background: var(--well, var(--cs-well)); border: 1px solid var(--edge, var(--cs-seam)); }
+.transport-cpu__bar i { display: block; height: 100%; background: var(--pulse, var(--cs-amber)); }
+.transport-cpu__bar em { position: absolute; top: -2px; bottom: -2px; width: 2px; transform: translateX(-1px); background: var(--etched, var(--cs-text-dim)); }
+.transport-cpu[data-state="fault"] { color: var(--fault, var(--cs-tally)); }
+.transport-cpu[data-state="fault"] .transport-cpu__bar i { background: var(--fault, var(--cs-tally)); }
+.transport-cpu:focus-visible { outline: 1px solid var(--pitch, var(--cs-blue-text)); }
+.transport-cpu__detail { display: none; position: absolute; z-index: 100; width: 260px; padding: 8px; background: var(--well, var(--cs-well)); color: var(--paper, var(--cs-text)); border: 1px solid var(--edge, var(--cs-seam)); top: 100%; left: 0; }
+.transport-cpu:hover .transport-cpu__detail, .transport-cpu:focus .transport-cpu__detail { display: block; }
+.desk-status .transport-cpu__detail { top: auto; bottom: 100%; }

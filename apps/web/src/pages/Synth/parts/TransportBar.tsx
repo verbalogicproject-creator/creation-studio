@@ -15,7 +15,7 @@ import { NumberEntry } from "../controls/NumberEntry.tsx";
 import { synthStore, useSynth } from "../store.ts";
 
 const TEMPO: ParamSpec = { min: 20, max: 400, unit: "BPM", default: 145, step: 0.5, fineStep: 0.1, pageStep: 5, decimals: 1 };
-const CPU_SEGMENTS = 10;
+import { CpuReadout } from "./CpuReadout.tsx";
 
 function PositionLcd() {
   const perBar = useSynth((s) => s.song.meter[0]?.numerator ?? 4);
@@ -61,17 +61,7 @@ export function TransportBar({ enableRecording = false }: { enableRecording?: bo
         <b>{formatBpm(bpm)}</b>
       </button>
       <div className="cs-tp__cpu">
-        <div className="cs-tp__cpu-text">
-          <span className="cs-lbl">CPU</span>
-          <span className="cs-tp__cpu-num" data-ctl="transport.cpu">
-            {"—"}
-          </span>
-        </div>
-        <div className="cs-cpu" role="img" aria-label="CPU load not measured yet">
-          {Array.from({ length: CPU_SEGMENTS }, (_, i) => (
-            <i key={i} />
-          ))}
-        </div>
+        <CpuReadout />
         <LostKey lost={lost} onAck={ackLost} />
       </div>
       <div className="cs-tp__btns">

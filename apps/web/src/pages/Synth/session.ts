@@ -55,7 +55,7 @@ export interface Session {
   /** The beat the listener hears now; read it in a requestAnimationFrame loop, never store it in state. */
   position(): number;
   /** Output latency and buffer state for the status bar, read on demand. */
-  stats(): { latencyMs: number | undefined; aheadMs: number | undefined; underruns: number; state: string };
+  stats(): { cpu: ReturnType<typeof snapshot>["cpu"]; budget: number | undefined; latencyMs: number | undefined; aheadMs: number | undefined; underruns: number; state: string };
   ackLost(): void;
   undo(): boolean;
   redo(): boolean;
@@ -84,7 +84,7 @@ export const session: Session = {
   position: positionBeat,
   stats() {
     const s = snapshot();
-    return { latencyMs: s.latencyMs, aheadMs: s.aheadMs, underruns: s.underruns, state: s.state };
+    return { cpu: s.cpu, budget: s.budget, latencyMs: s.latencyMs, aheadMs: s.aheadMs, underruns: s.underruns, state: s.state };
   },
   ackLost,
   undo: () => synthStore.getState().undo(),
