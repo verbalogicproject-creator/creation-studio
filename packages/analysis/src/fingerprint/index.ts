@@ -187,6 +187,19 @@ function excerptMatches(query: LandmarkFingerprint, exclude?: string): IdentifyM
   return matches.sort((a, b) => b.confidence - a.confidence || a.id.localeCompare(b.id));
 }
 
+/** Live identify: the browser sends only landmark hashes with times (no audio). Same voting as excerpt files. */
+export type LiveMatch = { takeId: string; offsetSeconds: number; confidence: number };
+export function identifyLiveLandmarks(landmarks: { hash: number; timeSeconds: number }[]): { matches: LiveMatch[] } {
+  if (!landmarks.length) return { matches: [] };
+  const hashes = landmarks.map((l) => ({ hash: l.hash, frame: Math.round(l.timeSeconds / LANDMARK_FRAME_SECONDS) }));
+  const durationSeconds = Math.max(...hashes.map((h) => h.frame)) * LANDMARK_FRAME_SECONDS;
+  const found = excerptMatches({ schema: "fingerprint.landmarks/v1", version: LANDMARK_VERSION, durationSeconds, hashes, provenance: [landmarkProvenance] });
+  const seen = new Set<string>(), matches: LiveMatch[] = [];
+  // A take is a library asset; reference files are copy-check material, not takes.
+  for (const m of found) if (m.kind === "asset" && !seen.has(m.id)) { seen.add(m.id); matches.push({ takeId: m.id, offsetSeconds: Math.max(0, m.offsetSeconds), confidence: m.confidence }); }
+  return { matches };
+}
+
 type IdentifyOptions = { excerpt?: boolean; exclude?: string };
 function identifyComputed(chroma: ChromaFingerprint, marks: LandmarkFingerprint | undefined, duration: number, source: IdentifyReport["source"], opts: IdentifyOptions): IdentifyReport {
   const db = database(), matches: IdentifyMatch[] = [];

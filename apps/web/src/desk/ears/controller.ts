@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import workletUrl from "./worklet.ts?worker&url";
 import { fingerprintLive } from "../../../../../packages/analysis/src/live/identify.ts";
+import "./fingerprint.ts";
 import { director } from "../../debug/director.ts";
 import { masterAnalysisSource } from "../../pages/Synth/audio.ts";
 import { liveReadings, useEars, type EarsSource } from "./state.ts";

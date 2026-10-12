@@ -11,7 +11,7 @@ it("queries the local AL2 adapter with landmarks only, preserving the take offse
 it("distinguishes no match from an unavailable index and rejects audio", async () => {
   const noMatch = await createEarsRoutes(async () => ({ matches: [] })).fetch(post({ landmarks: [] }));
   expect(await noMatch.json()).toEqual({ matches: [] });
-  expect((await createEarsRoutes().fetch(post({ landmarks: [] }))).status).toBe(503);
+  expect((await createEarsRoutes(async () => { throw new Error("index offline"); }).fetch(post({ landmarks: [] }))).status).toBe(503);
   expect((await createEarsRoutes().fetch(post({ landmarks: [], pcm: [0, 1] }))).status).toBe(400);
   expect((await createEarsRoutes().fetch(post({ landmarks: [{ hash: 1, timeSeconds: 9 }] }))).status).toBe(400);
   expect((await createEarsRoutes().fetch(new Request("http://localhost/identify"))).status).toBe(404);

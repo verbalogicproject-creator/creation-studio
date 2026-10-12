@@ -43,6 +43,9 @@ describe("Synth MCP registration", () => {
     const options = { wav: false, midi: true, fromBar: 2, toBar: 4, tailSeconds: 0 };
     await call("export_song", { id: "song", ...options }); expect(node.exportSong).toHaveBeenCalledWith({ id: "song" }, { ...options, releaseReport: expect.any(Function) });
     await call("export_song", { id: "song" }); expect(node.exportSong).toHaveBeenLastCalledWith({ id: "song" }, { releaseReport: expect.any(Function) });
+    await call("export_song", { id: "song", format: "s16", sampleRate: 44100 }); expect(node.exportSong).toHaveBeenLastCalledWith({ id: "song" }, { format: "s16", sampleRate: 44100, releaseReport: expect.any(Function) });
+    expect(() => call("export_song", { id: "song", format: "s32" })).toThrow();
+    expect(() => call("export_song", { id: "song", sampleRate: 96000 })).toThrow();
     await call("missing_media", { id: "song" }); expect(node.missingProjectMedia).toHaveBeenCalledWith("song");
     await call("relink_media", { id: "song", from: "lost", to: "found" }); expect(node.relinkSong).toHaveBeenCalledWith("song", "lost", "found");
     expect(() => call("branch_song", { id: "song", revision: -1 })).toThrow();
