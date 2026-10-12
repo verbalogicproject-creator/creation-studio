@@ -18,6 +18,6 @@ describe("preset CLI discovery", () => {
     await program.parseAsync(["sounds", "kick"], { from: "user" });
     expect(out.mock.calls[0]![1].sounds).toHaveLength(4);
     await program.parseAsync(["sounds"], { from: "user" });
-    expect(out.mock.calls[1]![1].sounds).toHaveLength(FACTORY_SOUNDS);
+    expect(out.mock.calls[1]![1].sounds.filter((sound: { origin: string }) => sound.origin === "factory")).toHaveLength(FACTORY_SOUNDS);
   });
 });

@@ -1,0 +1,7 @@
+.desk-copilot { height: 100%; overflow: auto; padding: 16px; color: var(--desk-text, #ddd); }
+.desk-copilot form { display: grid; gap: 8px; margin: 16px 0; }
+.desk-copilot textarea { width: 100%; resize: vertical; min-height: 80px; background: #171a20; color: inherit; border: 1px solid #626978; padding: 8px; }
+.desk-copilot code { overflow-wrap: anywhere; }
+.desk-copilot li { margin-bottom: 8px; }
+.desk-copilot [role="alert"] { color: #ffba98; }
+.desk .desk-dev-lamp[data-tone="busy"] .desk-dev-dot { background: #e9b64c; }

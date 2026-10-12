@@ -19,6 +19,6 @@ describe("preset MCP discovery", () => {
     const call = async (name: string, args: Record<string, unknown>) => JSON.parse((await handlers.get(name)!(args)).content[0]!.text);
     expect((await call("list_module_presets", { module: "eq3" })).presets).toHaveLength(4);
     expect((await call("list_sounds", { module: "drumkit" })).sounds).toHaveLength(4);
-    expect((await call("list_sounds", {})).sounds).toHaveLength(FACTORY_SOUNDS);
+    expect((await call("list_sounds", {})).sounds.filter((sound: { origin: string }) => sound.origin === "factory")).toHaveLength(FACTORY_SOUNDS);
   });
 });

@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+// Fake settlements must not share their positive ledger rows with other zero-budget tests.
+const ledgerDir = vi.hoisted(async () => {
+  const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
+  return process.env.STUDIO_DATA = fs.mkdtempSync(path.join(os.tmpdir(), "studio-ledger-test-"));
+});
+import fs from "node:fs";
+afterAll(async () => fs.rmSync(await ledgerDir, { recursive: true, force: true }));
 import { billedCall, cached, database, embeddingUsd, imageUsd, rate, spentToday, tokenUsd, usageOf } from "@creation-studio/core";
 import { renderRealtime } from "@creation-studio/labs";
 
