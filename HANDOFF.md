@@ -2,45 +2,51 @@
 
 > **Start with `docs/reviews/how-it-works-2026-10-11.md`** (how the desk is built and the order of work, §4), then `docs/synth/plans/wavetable-psyfx-2026-10-12.md` (the engine tracks now running) and `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6).
 
-*Updated 2026-10-12, late (DK1–DK5, WM, P4 and P4.4, L1–L2, AL1, WT0–WT2, FX0–FX1, RV0 merged; review `docs/reviews/dk3-dk5-review.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
+*Updated 2026-10-12, night (after the Track SG wave, the synth faces and Sounds, Phase 3, the inventory lanes; reviews `docs/reviews/terra-review-2026-10-12.md`, `grok-wave-oct12.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
-*Gates on master (2026-10-12, late): 240 test files, 3,697 tests pass (30 skipped); typecheck, build and the sellable licence audit pass. Last pushed: `d6780f2`; everything after it is local until the user says push.*
+*Gates on master (2026-10-12, night): the synth, DSP, plugin-ui, page, desk, server, CLI and MCP suites pass (about 4,000 tests in the last combined runs; 30 skipped); typecheck, build and the sellable licence audit pass. Last pushed: `56b8cf3`; everything after it is local until the user says push.*
 
 | Track | State |
 |---|---|
-| **DK (the desk)** | **Done** (DK1–DK5). 22 of 22 windows built; the desk is the desktop's Synth tab (`?desk=0` and `?desk=1` force either); every module has a face (hand-made: Pro EQ, Pro Filter, Psy Bass, Acid, FM, Lite Synth, Kick, Drum Kit) and at least 4 presets; cables drawn across the desk; a parameter menu on every control. Reviews: `dk3-dk5-review.md`, Grok's `dk4-grok-review.md` and `dk5-grok-review.md` (all findings fixed) |
-| **WM (wiring mode)** | **Done.** W lights every port on every window (faces included), the source shelf holds every source, connect in either direction or by keyboard, legal ends only with reasons, marks in the parameter menu (workspace-spec §3.1) |
-| **P4 (play and record)** | **Done:** MIDI input (Project, MIDI), computer keys (K; piano layout A W S E D F T G Y H U J K O L P), the Record key (R) with count-in, metronome and quantise (a take is one undo step), note repeat, tap tempo, MIDI learn on every control; **P4.4** "Record automation" on every control with touch takeover. Recording arms the track on screen |
-| **L (local model)** | L1 and L2 done: the local provider, the lamp, the Copilot window, CLI `studio song copilot` (asks before `--apply`), MCP `copilot_propose`; a sidechain meaning check. Qwen3.5-9B stays the model (LABS §71) |
-| **AL (listening)** | AL0 and AL1 done (`studio listen`, `listen diff`, MCP `listen_take`/`listen_diff`/`listen_region`). AL2+ next |
-| **WT (Wavetable)** | **WT0, WT1, WT2 done:** the `wavetable` instrument (LABS §72), 41 generated tables, 46 AKWF tables (CC0), import (`clm` chunk) and resample routes, the Wavetables section in Samples. **WT3 face designed** (`docs/design/instruments/claude/wavetable.html`, waiting for the user's look). Next: WT3 build, WT4 Sounds |
-| **FX (Psy FX)** | **FX0 and FX1 done:** four effects with 22 presets; the `psyfx` instrument (LABS §73; 8.4 % of a phone core per voice, an optimisation item). **FX3 face designed** (`psyfx.html`, waiting for the user's look). Next: FX2 sequencer, FX3 build, FX4 Sounds |
-| **RV (Space 3D reverb)** | RV0 done (LABS §74). **RV1 done: `space3d`** (LABS §75), our own FDN, meets every line of RV0's bar (decays within 20 %, ringing and mud far below Room, 2.6 % of a phone core, correlation under 0.2); five presets; renders in `~/Downloads/rv1-space3d-auditions/`. Next: RV2 early reflections and 3D, RV3 binaural, RV4 the face |
+| **DK, WM, P4** | Done (the desk, wiring mode, play and record). 28 window types (Glassbox, Findings, Copilot, Journeys, Ears added today) |
+| **SG (glassbox surface graph)** | **Done through SG5:** `packages/glassbox`; the drift-gated `surface-graph.json`; 83 findings (73 admitted, 8 candidates, 2 rejected; one REFUTED by INV-016); retrieval, packing and receipts; the evidence gate (surface identity only); derived cites and the citation gate; the noop envelope; SAG feed and workspace context; the Glassbox, Findings and grounded Copilot windows; `studio surface`, `studio copilot eval`. Quality NOT_ESTABLISHED until 20 user-written queries |
+| **Copilot providers** | Local Qwen (free) or Claude Haiku 5.5 (paid, about $0.001 an ask) in the window, CLI and MCP; two-round pricing confirmed before a call; the ledger settles to real usage |
+| **SAG and checks** | SAG on every control (`window.__sag`, bridge `ui.*`, MCP `desk_*`); geometry sweep, keys gate (545 keys pass), faces check (`apps/web/scripts/{sag-geometry,keys-gate,faces-check}.ts`) |
+| **WT (Wavetable)** | WT0 to WT4 done: engine, tables, the compact face with tabs (WT3), 30 Sounds, the live post-FM cycle in the face (voice feed) |
+| **FX (Psy FX)** | FX0 to FX4 done: effects, engine, step sequencer (FX2), the compact face (FX3), 40 Sounds (level-matched); CPU 8.4 to 7.3 % of a phone core per voice |
+| **RV (Space 3D)** | RV0, RV1 done; RV2 to RV4 wait for the user's ear on RV1 |
+| **Effects** | Pro Filter Stage B+ (0.2.0); Pro EQ per-band listen (0.2.0, zero cost when off); `procomp` the Pro Compressor; Drive (`drive`) in its second pass (aliasing) |
+| **Instruments** | `perc` the Hats and Perc synth (8 models, 16 Sounds; 4.5 % of a phone core for four voices, above its 2 % target: open) |
+| **Engine** | The final output guard (LABS §91); track freeze (INV-011); modulators in any patch and as cable targets (INV-016, validation in `validate.ts`); bus latency compensation (INV-015); per-insert taps (INV-013); pitch-keeping time-stretch for audio patterns (INV-008, `stretch.mode`); the real CPU readout (P3.6) |
+| **Arrange and mix** | Sections row, song-end handle (`lengthBeats`), lane mute and reorder, pattern search, adaptive snap, the modulation recorder, the kick and bass fit lamp, export bit depth and rate with the release report, MIDI patterns from packs |
+| **AL (listening)** | AL0 to AL3 done: fingerprints and `studio identify`, the Ears window (tuner, loudness, tempo, live identify), `listen_live` |
+| **Director** | The Journey console and `@creation-studio/director` |
 
 ## Next, in order
 
-1. The user's ear on RV1 (`~/Downloads/rv1-space3d-auditions/`: Space 3D against Room, Zita and Space, plus freeze and duck).
-2. After the user's look at the two mockups: WT3 and FX3 face lanes; FX2 sequencer; WT4 and FX4 Sounds (soloed, measured auditions).
-3. RV2 (early reflections, 3D), RV3 (binaural), RV4 (the face).
-4. The yardstick: one full song made, exported and opened in FL Studio; the §1 ear gate.
+1. Merge Drive's second pass if it meets the aliasing bar (−60 dBc on the shaping modes, Bit exempt).
+2. The user's ear: `~/Downloads/{wt4-wavetable-sounds,fx4-psyfx-sounds,fx2-sequencer-audition}/` and the RV1 renders (unlocks RV2 to RV4).
+3. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
+4. Perc's CPU (4.5 % for four voices) and Psy FX's (7.3 % per voice): optimisation lanes.
+5. Chrome checks of today's UI: the faces check and keys gate on a bridge-on throwaway server; the Copilot's priced Ask; the end handle; the modulation recorder; freeze from the menu; time-stretch from the take sheet.
+6. The yardstick: one full song made, exported and opened in FL Studio; the §1 ear gate. Wob stays parked until after 2026-10-23.
 
 ## Open for the user
 
-- **Look:** the Wavetable and Psy FX face mockups (`docs/design/instruments/claude/{wavetable,psyfx}.html`); the Pro EQ and Pro Filter faces; History's Surface; the cable layer and wiring mode in use.
-- **Ear:** `~/Downloads/{fx0-preset-auditions,wt1-wavetable-auditions,rv0-reverb-auditions}/`.
-- **Hardware:** the Launchkey Mini MK3 (MIDI and keys window, Connect MIDI, allow Chrome's prompt; velocity, bend, mod strip, knobs by MIDI learn); live monitoring on real hardware.
-- **Push:** the local commits after `d6780f2`.
+- **Ear:** the WT4, FX4 and FX2 renders above; RV1; the Pro Filter B+ and procomp presets (renders in their lane folders).
+- **Look:** the Glassbox, Findings and grounded Copilot windows; the Wavetable and Psy FX faces; the Ears window.
+- **Queries:** 20 Copilot test requests in your own words.
+- **Push:** the local commits after `56b8cf3`.
 - **Machine:** a zram or swap setup in `../setup-sudo.sh` (needs your sudo).
-- **Wavetables:** which free packs to download for import (FM Legacy, BVKER, KRC, Chiqui, Kimura Taro).
 
 ## Unverified right now
 
-- Count-in and metronome alignment by ear (a 25 ms page timer hands over to playback).
-- Touch takeover clicks at touch-down and release, by ear.
-- The cable layer and wiring under heavy real use (many cables, detached faces).
-- The Copilot on large songs (its 8k-context guard refuses them in words).
+- Most of today's UI in a browser (listed in Next, 5).
+- Live playback stopping at the song's end handle (export and offline render do).
+- Time-stretch in the browser's Worker (it runs the library's WASM through a scope wrapper; Node is verified).
+- Count-in and metronome alignment by ear; touch takeover clicks by ear.
 
 ## Decisions to respect
 
