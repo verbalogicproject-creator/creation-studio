@@ -41,10 +41,21 @@ describe("Synth MCP registration", () => {
     expect(await call("list_modules", { category: "effect" })).toEqual([{ id: "comp", category: "effect" }]);
     await call("module_spec", { id: "comp" }); expect(node.moduleInfo).toHaveBeenCalledWith("comp");
     const options = { wav: false, midi: true, fromBar: 2, toBar: 4, tailSeconds: 0 };
-    await call("export_song", { id: "song", ...options }); expect(node.exportSong).toHaveBeenCalledWith({ id: "song" }, options);
-    await call("export_song", { id: "song" }); expect(node.exportSong).toHaveBeenLastCalledWith({ id: "song" }, {});
+    await call("export_song", { id: "song", ...options }); expect(node.exportSong).toHaveBeenCalledWith({ id: "song" }, { ...options, releaseReport: expect.any(Function) });
+    await call("export_song", { id: "song" }); expect(node.exportSong).toHaveBeenLastCalledWith({ id: "song" }, { releaseReport: expect.any(Function) });
     await call("missing_media", { id: "song" }); expect(node.missingProjectMedia).toHaveBeenCalledWith("song");
     await call("relink_media", { id: "song", from: "lost", to: "found" }); expect(node.relinkSong).toHaveBeenCalledWith("song", "lost", "found");
     expect(() => call("branch_song", { id: "song", revision: -1 })).toThrow();
+  });
+  it("export_song hands the export the analysis package's release report, so its result carries the report", async () => {
+    const handlers = new Map<string, (args: Record<string, unknown>) => Promise<unknown>>();
+    const server = { registerTool: (name: string, _c: unknown, handler: (args: Record<string, unknown>) => Promise<unknown>) => { handlers.set(name, handler); } };
+    registerSynthTools(server as unknown as McpServer, { text: vi.fn(), json: vi.fn((data) => data) as never });
+    const report = { integratedLufs: -13.2, truePeakDb: -1.4, loudnessRange: 6, targets: { lufs: -14, truePeakDb: -1 }, lufsOverTarget: 0.8, truePeakOk: true };
+    let given: unknown;
+    node.exportSong.mockImplementationOnce((async (_s: unknown, o: { releaseReport?: unknown }) => { given = o.releaseReport; return { dir: "/tmp/render", report }; }) as never);
+    const result = (await handlers.get("export_song")!({ id: "song" })) as { report: unknown };
+    expect(typeof given).toBe("function");
+    expect(result.report).toEqual(report);
   });
 });

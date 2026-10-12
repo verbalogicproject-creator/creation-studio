@@ -1,0 +1,28 @@
+// `studio song export`: the render, its file list, and the release report as plain lines (integrated LUFS, true peak and loudness range against the streaming targets).
+import { releaseReport } from "@creation-studio/analysis";
+import type { ExportOptions, ExportResult, ReleaseSummary } from "@creation-studio/synth/node";
+
+type Node = { getSong: (id: string) => never; exportSong: (song: never, o: ExportOptions) => Promise<ExportResult> };
+
+/** The release report in plain words, one line per fact; silence is said, never a number. */
+export function releaseLines(r: ReleaseSummary): string[] {
+  const t = r.targets;
+  const lufs = r.integratedLufs === null ? "silent" : `${r.integratedLufs.toFixed(1)} LUFS (streaming target ${t.lufs} LUFS${r.lufsOverTarget === null ? "" : r.lufsOverTarget === 0 ? ", on target" : `, ${Math.abs(r.lufsOverTarget).toFixed(1)} LU ${r.lufsOverTarget > 0 ? "louder" : "quieter"}`})`;
+  const peak = r.truePeakDb === null ? "silent" : `${r.truePeakDb.toFixed(1)} dBTP (limit ${t.truePeakDb} dBTP, ${r.truePeakOk ? "ok" : "over"})`;
+  return ["Release report", `  integrated loudness  ${lufs}`, `  true peak            ${peak}`, `  loudness range       ${r.loudnessRange === null ? "silent" : `${r.loudnessRange.toFixed(1)} LU`}`];
+}
+
+/** The text `studio song export` prints for a result. */
+export function exportLines(r: ExportResult): string[] {
+  return [
+    `Exported to ${r.dir} (beats ${r.from}-${r.to}, ${r.seconds.toFixed(1)} s)`,
+    ...r.files.map((f) => `  ${f.kind.padEnd(7)} ${f.file.slice(r.dir.length + 1)}${f.detail ? `  ${f.detail}` : ""}`),
+    ...(r.report ? releaseLines(r.report) : []),
+    ...r.warnings.map((w) => `WARNING: ${w}`),
+  ];
+}
+
+/** Export a song with the analysis package's `releaseReport` measuring the mix (so the result carries the report, like the server's). */
+export async function exportWithReport(node: Node, id: string, options: ExportOptions, measure: typeof releaseReport = releaseReport): Promise<ExportResult> {
+  return node.exportSong(node.getSong(id), { ...options, releaseReport: measure });
+}

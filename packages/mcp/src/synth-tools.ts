@@ -48,14 +48,15 @@ export function registerSynthTools(server: McpServer, { json }: Helpers) {
     inputSchema: { id: z.string() },
   }, async ({ id }) => json((await import("@creation-studio/synth/node")).moduleInfo(id)));
   server.registerTool("export_song", {
-    description: "Render a song locally and synchronously to WAV (default), MP3, stems or MIDI with sidecars. Bars count from 1; toBar is inclusive. Free.",
+    description: "Render a song locally and synchronously to WAV (default), MP3, stems or MIDI with sidecars and a release report (loudness, true peak, range against streaming targets). Bars count from 1; toBar is inclusive. Free.",
     inputSchema: {
       id: z.string(), wav: z.boolean().optional(), mp3: z.boolean().optional(), stems: z.boolean().optional(), midi: z.boolean().optional(),
       fromBar: z.number().int().min(1).optional(), toBar: z.number().int().min(1).optional(), tailSeconds: z.number().min(0).optional(),
     },
   }, async ({ id, ...options }) => {
     const node = await import("@creation-studio/synth/node");
-    return json(await node.exportSong(node.getSong(id), options));
+    const { releaseReport } = await import("@creation-studio/analysis");
+    return json(await node.exportSong(node.getSong(id), { ...options, releaseReport }));
   });
   server.registerTool("missing_media", {
     description: "List missing library sample ids referenced by a song or its project. Free.",
