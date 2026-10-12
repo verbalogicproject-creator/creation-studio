@@ -5,6 +5,7 @@ import { bayChanged, compileSong, paramsDropped, structureKey, valueChanges, typ
 import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
+import { assetFrames } from "../engine/wavetable.ts";
 import { audioEvents, songEvents } from "../engine/events.ts";
 import type { Song } from "../schema/song.ts";
 import { beatAt, secondsAt } from "../time.ts";
@@ -118,13 +119,14 @@ export class RenderAhead {
   }
 
   private missingSamples(): string[] {
-    const need = new Set<string>();
+    const need = new Set<string>(), tables = new Set<string>();
     for (const u of this.compiled.program.units) {
       if (u.kind === "sampler") for (const id of u.pads) { if (id) need.add(id); }
       else if (u.kind === "samplesynth" && u.sample) need.add(u.sample);
+      else if (u.kind === "wavetable") { for (const ref of [u.data.osc1Table, u.data.osc2Table]) if (ref.kind === "asset") { need.add(ref.id); tables.add(ref.id); } }
     }
     for (const p of this.song.patterns) if (p.kind === "audio" && this.compiled.channels[p.channel]?.audio) need.add(p.asset.id);
-    return [...need].filter((id) => { const d = this.samples[id]; return !d || d.channels.length === 0 || d.channels[0]!.length === 0; }).sort();
+    return [...need].filter((id) => { const d = this.samples[id]; if (tables.has(id)) return assetFrames(d) === undefined; return !d || d.channels.length === 0 || d.channels[0]!.length === 0; }).sort();
   }
 
   /**
