@@ -63,7 +63,7 @@ export function HistoryBody({ window: win }: WindowBodyProps) {
       </div>
       <button type="button" aria-pressed={paused} className={paused ? "on" : ""} onClick={() => setPaused((p) => !p)}>{paused ? "Resume" : "Pause"}</button>
       <output className="history-read" aria-live="off">
-        {hover ? `${Math.round(hover.hz)} Hz${hover.note ? ` · ${hover.note}` : ""} · ${hover.db.toFixed(1)} dB · ${hover.secondsAgo.toFixed(1)} s ago` : " "}
+        {hover ? `${Math.round(hover.hz)} Hz${hover.note ? ` (${hover.note})` : ""}, ${hover.db.toFixed(1)} dB, ${hover.secondsAgo.toFixed(1)} s ago` : " "}
       </output>
     </div>
     {choice.reason && <p className="history-why" role="status">{choice.reason}</p>}

@@ -1,5 +1,9 @@
 // The History window's 2D painters (Flat and Ridges), on a canvas, from the ring. Monochrome in the workspace tokens.
-import { levelOf, type SpectrumRing } from "./model.ts";
+import type { SpectrumRing } from "./model.ts";
+
+/** The painters' shading range: a mix sits between about -72 and -6 dB, so the full -90 dB floor would wash every view out. */
+const SHADE_LO = -72, SHADE_HI = -6;
+export const shadeOf = (db: number): number => Math.min(1, Math.max(0, (db - SHADE_LO) / (SHADE_HI - SHADE_LO)));
 
 /** Level 0..1 to a grey on the bench: well (dark) to paper (light), as 0xRRGGBB parts. */
 const WELL = [0x22, 0x27, 0x2b] as const;
@@ -30,7 +34,7 @@ export function paintFlat(el: HTMLCanvasElement | null, ring: SpectrumRing): voi
     const row = ring.at(age);
     const x = ring.rows - 1 - age;
     for (let b = 0; b < ring.bands; b++) {
-      const t = row ? levelOf(row[b]!) : 0;
+      const t = row ? shadeOf(row[b]!) : 0;
       const o = ((ring.bands - 1 - b) * ring.rows + x) * 4;
       img.data[o] = WELL[0] + (PAPER[0] - WELL[0]) * t;
       img.data[o + 1] = WELL[1] + (PAPER[1] - WELL[1]) * t;
@@ -52,14 +56,15 @@ export function paintRidges(el: HTMLCanvasElement | null, ring: SpectrumRing): n
   const { g, w, h } = fit;
   g.fillStyle = "#22272b"; g.fillRect(0, 0, w, h);
   const step = Math.max(1, Math.floor(ring.rows / RIDGE_COUNT));
-  const top = h * 0.18, base = h * 0.94, amp = h * 0.34;
+  // A ridge rises at most four spacings, so the ones behind stay readable and the oldest stays inside the window.
+  const base = h * 0.96, spacing = (h * 0.7) / (RIDGE_COUNT - 1), top = base - spacing * (RIDGE_COUNT - 1), amp = spacing * 4;
   const baselines: number[] = [];
   for (let i = RIDGE_COUNT - 1; i >= 0; i--) {
     const age = i * step, row = ring.at(age);
-    const y0 = base - ((RIDGE_COUNT - 1 - i) / (RIDGE_COUNT - 1)) * (base - top);
+    const y0 = base - (i / (RIDGE_COUNT - 1)) * (base - top);
     baselines[i] = y0 / h;
     g.beginPath(); g.moveTo(0, y0);
-    for (let b = 0; b < ring.bands; b++) g.lineTo((b / (ring.bands - 1)) * w, y0 - (row ? levelOf(row[b]!) : 0) * amp);
+    for (let b = 0; b < ring.bands; b++) g.lineTo((b / (ring.bands - 1)) * w, y0 - (row ? shadeOf(row[b]!) : 0) * amp);
     g.lineTo(w, y0);
     g.fillStyle = "#22272b"; g.fill();
     g.strokeStyle = `rgba(232, 236, 235, ${(0.9 - (i / RIDGE_COUNT) * 0.75).toFixed(3)})`;
