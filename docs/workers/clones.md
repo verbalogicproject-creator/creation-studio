@@ -58,4 +58,4 @@ find /tmp -maxdepth 1 -user $(id -u) -mmin +120 \( -name 'studio-test*' -o -name
 
 ## Clone status (2026-10-12, night)
 
-All 67 clones beside the checkout (`../cs-al2` … `../cs-wt4`) are merged into `master`: 65 by their own commits, `cs-cpu` as `8efdc3c` and `cs-rv0` folded in as `654a7a9`. None has uncommitted tracked changes. They can all be removed with the clean-up recipe above, **on the user's word** (removal is not undoable; their ignored audition folders go with them, so copy any WAV the user still wants to hear to `~/Downloads/` first).
+All 67 clones were merged into `master` (65 by their own commits; `cs-cpu` as `8efdc3c`, `cs-rv0` folded in as `654a7a9`), had no uncommitted tracked changes, and were **removed on the user's word**. This freed about 26 GB. Their renders and reports, which were never in git (`auditions/`, `sound-auditions*/`, `artifacts/`, `tools/overs/`, 4 GB from 18 clones), were moved first to `~/Desktop/codex/my_project/clone-archive-2026-10-12/<clone>/`. New clones follow the recipe above.

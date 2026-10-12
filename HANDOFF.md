@@ -34,7 +34,7 @@
 
 ## Open for the user
 
-- **Ear:** the WT4, FX4 and FX2 renders above; RV1; the Pro Filter B+ and procomp presets (renders in their lane folders).
+- **Ear:** the WT4, FX4 and FX2 renders above; RV1; the Pro Filter B+ and procomp presets (the lane renders are in `~/Desktop/codex/my_project/clone-archive-2026-10-12/<clone>/`).
 - **Look:** the Glassbox, Findings and grounded Copilot windows; the Wavetable and Psy FX faces; the Ears window.
 - **Queries:** 20 Copilot test requests in your own words.
 - **Machine:** a zram or swap setup in `../setup-sudo.sh` (needs your sudo).
