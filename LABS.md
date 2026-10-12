@@ -1137,3 +1137,9 @@ are copied in memory and never applied or saved as songs. Cloud evaluation
 confirms the prices-table estimate for two rounds before chat, checks the daily
 budget, and retains the provider's per-call reservation. Tests inject every chat;
 no live run or spend was made. Model quality and live A/B are NOT_ESTABLISHED.
+
+## 85. FIXB: SAG opening must observe the rendered identity (2026-10-12, worker branch)
+
+Workspace opening is synchronous, but a store mutation is not proof that React has drawn the window. SAG previously retried only face/Glassbox-control identities; ordinary `w:` titlebars received a short frame wait and the reply unconditionally said `ok: true`, even with `drawn: false`. Window identities now join the bounded retry, including background-tab timer fallback, and missing titlebars return an explicit deadline failure. Consent and song identity are checked again after the final wait. Agent actions propagate that failure rather than proceeding.
+
+Overlay display names use distinct track/module/parameter parts, with case-insensitive adjacent-word cleanup shared with retrieval. This changes display names only; song data, SAG identities and graph relationships are preserved. Focused fake-document tests exercise new and restored single-instance windows plus separate per-target Plugin windows; surface tests exercise deterministic overlays and module-named tracks.

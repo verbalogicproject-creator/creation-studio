@@ -4,6 +4,8 @@ import { sagIds } from "../../plugin-ui/src/kit/sag.ts";
 import { psyTemplate } from "../../../apps/web/src/pages/Synth/template.ts";
 import { extractSurfaceGraph } from "../src/node/surface/extract.ts";
 import { overlay, overlayIds } from "../src/node/surface/overlay.ts";
+import { instanceName } from "../src/node/surface/words.ts";
+import { allNodes } from "../src/schema/address.ts";
 import { surfaceSchema } from "../src/node/surface/schema.ts";
 
 describe("ephemeral SAG song overlay", () => {
@@ -29,4 +31,28 @@ describe("ephemeral SAG song overlay", () => {
     expect(canonicalDump(graph)).toBe(before); expect(JSON.stringify(song)).toBe(songBefore);
     expect(canonicalDump(overlay(graph, song))).toBe(canonicalDump(live));
   });
+});
+
+it("builds distinct instance parts and collapses adjacent words", () => {
+  expect(instanceName("Wavetable", "Wavetable", "Key tracking")).toBe("Wavetable Key tracking");
+  expect(instanceName("Bass", "Comp", "Bass")).toBe("Bass Comp");
+  expect(instanceName("Psy Bass", "Psy Bass", "Cutoff")).toBe("Psy Bass Cutoff");
+  expect(instanceName("Delay", "delay", "Delay feedback")).toBe("Delay feedback");
+});
+
+it("has no adjacent repeated words on the starter or module-named tracks", () => {
+  const graph = extractSurfaceGraph();
+  for (const sameNames of [false, true]) {
+    const song = psyTemplate();
+    if (sameNames) for (const { address, node } of allNodes(song)) {
+      if (address.owner.kind === "channel" && address.patch === "instrument") {
+        song.channels.find((c) => c.id === (address.owner as { id: string }).id)!.name = graph.nodes.find((n) => n.id === `module::${node.module.id}`)!.name;
+      }
+    }
+    const live = overlay(graph, song);
+    for (const node of live.nodes.filter((n) => n.file_path === "song")) {
+      const words = node.name.toLowerCase().split(/\s+/);
+      expect(words.some((word, i) => i > 0 && word === words[i - 1]), node.name).toBe(false);
+    }
+  }
 });

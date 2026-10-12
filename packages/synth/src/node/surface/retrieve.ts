@@ -5,6 +5,8 @@ import type { Song } from "../../schema/song.ts";
 import { contextSeeds, type CopilotContext } from "./context.ts";
 import { overlay, type PresetRef } from "./overlay.ts";
 import { surfaceSchema } from "./schema.ts";
+import { plainWords } from "./words.ts";
+export { plainWords } from "./words.ts";
 
 export type Hit = { id: string; name: string; type: string; signals: { exact: number; text: number; graph: number; context?: number }; rank: number; admitted: boolean };
 export type Retrieval = { hits: Hit[]; evidence: EvidenceResult };
@@ -83,8 +85,7 @@ const stem = (w: string) => {
   const t = w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   return t.length > 4 ? t.replace(/(?:ing|est|er|ed|s)$/, "") : t;
 };
-/** No two equal words in a row, ignoring case: "Delay Delay feedback" becomes "Delay feedback". */
-export const plainWords = (text: string) => text.split(/\s+/).filter((w, i, all) => w && (i === 0 || w.toLowerCase() !== all[i - 1]!.toLowerCase())).join(" ");
+
 
 /**
  * Clarify candidates when the request names nothing. Ranked by (a) what the user is looking at (the context seeds),

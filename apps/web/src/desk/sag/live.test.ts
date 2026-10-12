@@ -4,6 +4,8 @@ import { createSag } from "./live.ts";
 import { createSynthStore } from "../../pages/Synth/store.ts";
 import { psyTemplate } from "../../pages/Synth/template.ts";
 import { director } from "../../debug/director.ts";
+import { snapshotOf, workspaceStore } from "../workspace.ts";
+import { windowRefKey } from "./ids.ts";
 import { sagIds } from "./ids.ts";
 
 it("live act set commits exactly one agent envelope and a completed director journey", async () => {
@@ -98,4 +100,53 @@ it("word actions return tied candidates without opening or editing", async () =>
     expect(store.getState().pending).toHaveLength(0);
     expect(opener).not.toHaveBeenCalled(); expect(command).not.toHaveBeenCalled();
   } finally { sag.dispose(); }
+});
+
+// The fake renderer reads the real workspace, but commits its DOM only on a later frame.
+it.each(["glassbox", "findings", "mixer", "plugin"] as const)("opens, restores and focuses %s after its titlebar draws", async (type) => {
+  const previous = snapshotOf(workspaceStore.getState());
+  workspaceStore.getState().load({ ...previous, windows: [], focused: undefined });
+  const store = createSynthStore(psyTemplate());
+  const address = [...allNodes(store.getState().song)][0]!.address;
+  const id = sagIds.window(type, type === "plugin" ? addressKey(address) : undefined);
+  let frames = 0;
+  const focus = vi.fn();
+  const doc = { querySelectorAll: () => frames < 5 ? [] : workspaceStore.getState().windows.map((w) => {
+    const sagId = sagIds.window(w.type, windowRefKey(w.ref));
+    return { dataset: { sagId }, getClientRects: () => [{}],
+      closest: (selector: string) => selector === ".desk-window" ? { querySelector: () => ({ dataset: { sagId } }) } : w.minimised || w.detached ? {} : null,
+      scrollIntoView: vi.fn(), focus };
+  }) } as unknown as Document;
+  vi.stubGlobal("requestAnimationFrame", (fn: () => void) => { frames++; fn(); return frames; });
+  const sag = createSag(doc, vi.fn(), () => true, { store });
+  try {
+    expect(await sag.open(id)).toMatchObject({ ok: true, id, drawn: true, window: id });
+    const win = workspaceStore.getState().windows[0]!;
+    expect(workspaceStore.getState().focused).toBe(win.id);
+    workspaceStore.getState().minimise(win.id);
+    workspaceStore.getState().detach(win.id);
+    expect(await sag.open(id)).toMatchObject({ ok: true, drawn: true });
+    expect(workspaceStore.getState().windows).toHaveLength(1);
+    expect(workspaceStore.getState().windows[0]).toMatchObject({ id: win.id, minimised: false, detached: false });
+    expect(focus).toHaveBeenCalled();
+    if (type === "plugin") {
+      const second = [...allNodes(store.getState().song)][1]!.address;
+      expect(await sag.open(sagIds.window(type, addressKey(second)))).toMatchObject({ ok: true, drawn: true });
+      expect(workspaceStore.getState().windows).toHaveLength(2);
+      expect(workspaceStore.getState().windows.find((w) => w.id === workspaceStore.getState().focused)?.ref).toEqual({ kind: "node", address: second });
+    }
+  } finally { sag.dispose(); workspaceStore.getState().load(previous); vi.unstubAllGlobals(); }
+});
+
+it("returns a bounded failure when an opened window never draws", async () => {
+  const previous = snapshotOf(workspaceStore.getState());
+  const store = createSynthStore(psyTemplate());
+  const sag = createSag({ querySelectorAll: () => [] } as unknown as Document, vi.fn(), () => true, { store });
+  vi.useFakeTimers();
+  vi.stubGlobal("requestAnimationFrame", () => 1); // Also exercises a background tab with no frames.
+  try {
+    const opening = sag.open("w:glassbox");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await opening).toMatchObject({ ok: false, drawn: false, reason: expect.stringContaining("deadline") });
+  } finally { sag.dispose(); workspaceStore.getState().load(previous); vi.useRealTimers(); vi.unstubAllGlobals(); }
 });
