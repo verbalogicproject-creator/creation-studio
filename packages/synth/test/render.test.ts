@@ -36,6 +36,13 @@ describe("continuous export", () => {
     expect(fs.readFileSync(a.file).equals(fs.readFileSync(b.file))).toBe(true);
     expect(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name", "-of", "default=nw=1", a.file], { encoding: "utf8" })).toContain("pcm_s24le");
   });
+  it("a muted lane renders silence and an unmuted one does not (P3.1)", () => {
+    const open = song(), muted = Song.parse({ ...open, lanes: open.lanes.map((l) => ({ ...l, muted: true })) });
+    const quiet = renderSongToFile(muted, tmp("m.wav"), { to: 8, tailSeconds: 0.2 });
+    const loud = renderSongToFile(open, tmp("n.wav"), { tailSeconds: 0.2 });
+    expect(quiet.peakDb).toBe(-Infinity);
+    expect(loud.peakDb).toBeGreaterThan(-60);
+  });
   it("gives the same identity for the same music and a new one when a note changes", () => {
     const s = song();
     const renamed = { ...s, title: "Other", revision: 9 };

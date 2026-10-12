@@ -15,6 +15,8 @@ import { dbTaper, FADER_POINTS, type ParamSpec } from "../../pages/Synth/control
 import { stripAnchor, sourceAnchor } from "../cables/anchors.ts";
 import { dbText, type MeterReading } from "../../pages/Synth/meters.ts";
 import type { Owner } from "../../pages/Synth/fx.ts";
+import { ReductionPlace } from "../../pages/Synth/parts/FxControls.tsx";
+import { isKeyedComp } from "../../pages/Synth/fx.ts";
 import { useMixerMeters } from "../mixer/meters.ts";
 import { mixerStrips, insertList, outputChoices, sendChoices, keyChoices, planAction, planDrop, stripTarget, sendTarget, mixLiveWrites, liveSendValue, removeBusNotice, type MixerAction, type Strip, type CommandPlan } from "../mixer/model.ts";
 import "../mixer/mixer.css";
@@ -98,6 +100,7 @@ function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: {
           <div className="desk-mixer-slot-row"><button type="button" className="desk-mixer-plugin" draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ kind: "node", address: slot.address })); e.dataTransfer.effectAllowed = "copyMove"; }} onClick={() => openPlugin(slot.address)} title={`Open ${slot.name}. Drag to reorder.`}>{slot.name}</button>
             <button type="button" aria-label={`Bypass ${strip.name} ${slot.name}`} aria-pressed={slot.node.bypass} onClick={() => run({ type: "bypass", address: slot.address, on: !slot.node.bypass }, `${slot.name} bypass`)}>Byp</button>
             <button type="button" aria-label={`Remove ${strip.name} ${slot.name}`} onClick={() => run({ type: "remove-insert", address: slot.address }, `Remove ${slot.name}`)}>×</button></div>
+          {isKeyedComp(slot.node) && <ReductionPlace ctl={`desk.mixer.${strip.key}.${slot.node.id}.reduction`} label="Reduction" owner={strip.owner} node={slot.node.id} />}
           <div className="desk-mixer-slot-tools"><button type="button" disabled={!earlier} aria-label={`Move ${slot.name} earlier`} onClick={() => earlier && run({ type: "move", address: slot.address, edge: earlier.id }, `Move ${slot.name} earlier`)}>Earlier</button><button type="button" disabled={!later} aria-label={`Move ${slot.name} later`} onClick={() => later && run({ type: "move", address: slot.address, edge: later.id }, `Move ${slot.name} later`)}>Later</button>
             {slot.hasKey && <button type="button" aria-label={`${strip.name} ${slot.name} key source`} onClick={() => show({ type: "key", address: slot.address })}>{slot.node.key ? "Key set" : "Key"}</button>}</div>
         </div>;
