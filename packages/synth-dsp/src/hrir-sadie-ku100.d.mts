@@ -1,0 +1,1 @@
+export const hrir: { sampleRate: number; ringSize: number; taps: number; fftSize: number; errorBandHz: number[]; notice: string; licenseText: string; speakers: { angle: number; itdFrames: number; fir: number[][]; error: { discardedEnergyDb: number; rmsMagnitudeErrorDb: number; maxMagnitudeErrorDb: number }[] }[] };

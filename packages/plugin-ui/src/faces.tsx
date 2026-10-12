@@ -2,6 +2,7 @@
 // face a module registered, else AutoFace: the module's layout (layouts/) laid out with the kit under the module's tint.
 // A face is driven by a ParamBridge only; it never imports the web app or a store.
 import type { ComponentType } from "react";
+import { Delay3dFace } from "./delay3d/Delay3dFace.tsx";
 import type { ModuleSpec, ParamSpecN } from "@creation-studio/synth";
 import type { ParamBridge } from "./bridge.ts";
 import { faceOf, TINTS } from "./manifest.ts";
@@ -41,6 +42,8 @@ export const hasCustomFace = (module: string) => registry.has(module);
 export function faceFor(spec: Pick<ModuleSpec, "id">): FaceComponent {
   return registry.get(spec.id) ?? AutoFace;
 }
+
+registerFace("delay3d", Delay3dFace);
 
 // ---------- the layout of an auto module ----------
 

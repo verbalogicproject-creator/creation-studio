@@ -14,15 +14,19 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "4db1ec333e025d8f",
+  "sourceHash": "e32f76fff4e97e69",
   "imports": [
-    "_expf"
+    "_expf",
+    "_powf",
+    "_tanf"
   ],
   "importsAllowed": {
-    "_expf": "control rate: dyn_glide parameter poles, once per block or init"
+    "_expf": "control rate: parameter, crossfade and duck poles",
+    "_powf": "control rate: tap and output dB gains",
+    "_tanf": "control rate: loop TPT filter warps"
   },
   "latency": 0,
-  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "latencyMethod": "effect: compensation delay measured through the exact dry path at mix 0. Oversampling wet phase may vary with frequency; the graph compensates this fixed integer timeline delay",
   "ports": [
     {
       "name": "in",
@@ -56,7 +60,7 @@
       "default": 0,
       "step": 0.0001,
       "curve": "lin",
-      "index": 4,
+      "index": 8402428,
       "hidden": true
     },
     {
@@ -68,8 +72,123 @@
       "default": 145,
       "step": 0.01,
       "curve": "lin",
-      "index": 0,
+      "index": 2097300,
       "hidden": true
+    },
+    {
+      "address": "/3D_Delay/diffusion",
+      "name": "diffusion",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 6295104
+    },
+    {
+      "address": "/3D_Delay/drive",
+      "name": "drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 6295292
+    },
+    {
+      "address": "/3D_Delay/duck",
+      "name": "duck",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 8406408
+    },
+    {
+      "address": "/3D_Delay/duck_release",
+      "name": "duck_release",
+      "type": "hslider",
+      "min": 20,
+      "max": 2000,
+      "default": 250,
+      "step": 1,
+      "unit": "ms",
+      "curve": "log",
+      "index": 8406432
+    },
+    {
+      "address": "/3D_Delay/fb_highpass",
+      "name": "fb_highpass",
+      "type": "hslider",
+      "min": 20,
+      "max": 2000,
+      "default": 120,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 6295180
+    },
+    {
+      "address": "/3D_Delay/fb_lowpass",
+      "name": "fb_lowpass",
+      "type": "hslider",
+      "min": 500,
+      "max": 20000,
+      "default": 6000,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 6295136
+    },
+    {
+      "address": "/3D_Delay/fb_route",
+      "name": "fb_route",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 88
+    },
+    {
+      "address": "/3D_Delay/feedback",
+      "name": "feedback",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.95,
+      "default": 0.45,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 6295268
+    },
+    {
+      "address": "/3D_Delay/key_on",
+      "name": "key_on",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 8406420,
+      "hidden": true
+    },
+    {
+      "address": "/3D_Delay/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 8406396
     },
     {
       "address": "/3D_Delay/mix",
@@ -80,21 +199,352 @@
       "default": 0.3,
       "step": 0.001,
       "curve": "lin",
-      "index": 8,
-      "plate": "Output",
-      "taper": "lin"
+      "index": 0
     },
     {
-      "address": "/3D_Delay/stub",
-      "name": "stub",
-      "type": "hbargraph",
+      "address": "/3D_Delay/mode",
+      "name": "mode",
+      "type": "hslider",
       "min": 0,
-      "max": 10000000,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 32
+    },
+    {
+      "address": "/3D_Delay/orbit_az1",
+      "name": "orbit_az1",
+      "type": "hbargraph",
+      "min": -450,
+      "max": 450,
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 36,
+      "index": 8402468,
       "hidden": true
+    },
+    {
+      "address": "/3D_Delay/orbit_az2",
+      "name": "orbit_az2",
+      "type": "hbargraph",
+      "min": -450,
+      "max": 450,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 8402584,
+      "hidden": true
+    },
+    {
+      "address": "/3D_Delay/orbit_az3",
+      "name": "orbit_az3",
+      "type": "hbargraph",
+      "min": -450,
+      "max": 450,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 8402704,
+      "hidden": true
+    },
+    {
+      "address": "/3D_Delay/orbit_az4",
+      "name": "orbit_az4",
+      "type": "hbargraph",
+      "min": -450,
+      "max": 450,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 8402820,
+      "hidden": true
+    },
+    {
+      "address": "/3D_Delay/orbit_depth",
+      "name": "orbit_depth",
+      "type": "hslider",
+      "min": 0,
+      "max": 90,
+      "default": 0,
+      "step": 0.1,
+      "unit": "deg",
+      "curve": "lin",
+      "index": 8402384
+    },
+    {
+      "address": "/3D_Delay/orbit_rate",
+      "name": "orbit_rate",
+      "type": "hslider",
+      "min": 0.02,
+      "max": 8,
+      "default": 0.3,
+      "step": 0.001,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 8402412
+    },
+    {
+      "address": "/3D_Delay/orbit_sync",
+      "name": "orbit_sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 10,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 8402404
+    },
+    {
+      "address": "/3D_Delay/spread",
+      "name": "spread",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 8402364
+    },
+    {
+      "address": "/3D_Delay/sync",
+      "name": "sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 10,
+      "default": 4,
+      "step": 1,
+      "curve": "lin",
+      "index": 2097292
+    },
+    {
+      "address": "/3D_Delay/tap_count",
+      "name": "tap_count",
+      "type": "hslider",
+      "min": 1,
+      "max": 4,
+      "default": 4,
+      "step": 1,
+      "curve": "lin",
+      "index": 64
+    },
+    {
+      "address": "/3D_Delay/tap1_az",
+      "name": "tap1_az",
+      "type": "hslider",
+      "min": -180,
+      "max": 180,
+      "default": -60,
+      "step": 0.1,
+      "unit": "deg",
+      "curve": "lin",
+      "index": 8402344
+    },
+    {
+      "address": "/3D_Delay/tap1_dist",
+      "name": "tap1_dist",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 44
+    },
+    {
+      "address": "/3D_Delay/tap1_level",
+      "name": "tap1_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 0,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 8402296
+    },
+    {
+      "address": "/3D_Delay/tap1_mult",
+      "name": "tap1_mult",
+      "type": "hslider",
+      "min": 0.25,
+      "max": 4,
+      "default": 1,
+      "step": 0.25,
+      "curve": "lin",
+      "index": 6291876
+    },
+    {
+      "address": "/3D_Delay/tap2_az",
+      "name": "tap2_az",
+      "type": "hslider",
+      "min": -180,
+      "max": 180,
+      "default": 60,
+      "step": 0.1,
+      "unit": "deg",
+      "curve": "lin",
+      "index": 8402556
+    },
+    {
+      "address": "/3D_Delay/tap2_dist",
+      "name": "tap2_dist",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 8402492
+    },
+    {
+      "address": "/3D_Delay/tap2_level",
+      "name": "tap2_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 0,
+      "default": -3,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 8402512
+    },
+    {
+      "address": "/3D_Delay/tap2_mult",
+      "name": "tap2_mult",
+      "type": "hslider",
+      "min": 0.25,
+      "max": 4,
+      "default": 2,
+      "step": 0.25,
+      "curve": "lin",
+      "index": 2097288
+    },
+    {
+      "address": "/3D_Delay/tap3_az",
+      "name": "tap3_az",
+      "type": "hslider",
+      "min": -180,
+      "max": 180,
+      "default": -30,
+      "step": 0.1,
+      "unit": "deg",
+      "curve": "lin",
+      "index": 8402676
+    },
+    {
+      "address": "/3D_Delay/tap3_dist",
+      "name": "tap3_dist",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 8402612
+    },
+    {
+      "address": "/3D_Delay/tap3_level",
+      "name": "tap3_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 0,
+      "default": -6,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 8402632
+    },
+    {
+      "address": "/3D_Delay/tap3_mult",
+      "name": "tap3_mult",
+      "type": "hslider",
+      "min": 0.25,
+      "max": 4,
+      "default": 3,
+      "step": 0.25,
+      "curve": "lin",
+      "index": 8395748
+    },
+    {
+      "address": "/3D_Delay/tap4_az",
+      "name": "tap4_az",
+      "type": "hslider",
+      "min": -180,
+      "max": 180,
+      "default": 30,
+      "step": 0.1,
+      "unit": "deg",
+      "curve": "lin",
+      "index": 8402792
+    },
+    {
+      "address": "/3D_Delay/tap4_dist",
+      "name": "tap4_dist",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.7,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 8402728
+    },
+    {
+      "address": "/3D_Delay/tap4_level",
+      "name": "tap4_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 0,
+      "default": -9,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 8402748
+    },
+    {
+      "address": "/3D_Delay/tap4_mult",
+      "name": "tap4_mult",
+      "type": "hslider",
+      "min": 0.25,
+      "max": 4,
+      "default": 4,
+      "step": 0.25,
+      "curve": "lin",
+      "index": 4194608
+    },
+    {
+      "address": "/3D_Delay/time_ms",
+      "name": "time_ms",
+      "type": "hslider",
+      "min": 1,
+      "max": 2000,
+      "default": 375,
+      "step": 0.1,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 2097316
+    },
+    {
+      "address": "/3D_Delay/tone",
+      "name": "tone",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 6295224
+    },
+    {
+      "address": "/3D_Delay/width",
+      "name": "width",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 8406384
     }
   ],
   "licence": "LicenseRef-STK-4.3",
@@ -106,9 +556,23 @@
     },
     "functions": [
       {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
         "fn": "ba.if",
         "file": "basics.lib",
         "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.take",
+        "file": "basics.lib",
+        "line": 1057,
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
@@ -118,6 +582,27 @@
         "line": 249,
         "licence": "LicenseRef-STK-4.3",
         "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "de.fdelay",
+        "file": "delays.lib",
+        "line": 116,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "delays::delay",
+        "file": "delays.lib",
+        "line": 89,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
       },
       {
         "fn": "ma.PI",
@@ -139,6 +624,13 @@
         "line": 60,
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "declaredAt": "platform.lib:12-42 (file header)"
+      },
+      {
+        "fn": "si.bus",
+        "file": "signals.lib",
+        "line": 94,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "signals.lib:20-53 (GRAME)"
       }
     ],
     "declarations": [
@@ -148,9 +640,19 @@
         "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
       },
       {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
         "at": "basics.lib:514-515 (GRAME, INFERRED)",
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "delays.lib:19-49 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 39: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
       },
       {
         "at": "maths.lib:30-60 (file header)",
@@ -161,28 +663,59 @@
         "at": "platform.lib:12-42 (file header)",
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "signals.lib:20-53 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 43: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
       }
     ],
     "derived": [],
     "notes": [
-      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+      "SADIE II D1 (Neumann KU100), modified minimum-phase horizontal HRIRs. Copyright 2018 University of York. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0 . Armstrong, Thresh, Murphy and Kearney (2018), Applied Sciences 8(11), 2029, doi:10.3390/app8112029. Common onset removed; mirror-averaged magnitude; onset ITD retained separately. Fixed 48 kHz coefficients; no raw WAVs shipped.",
+      "\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.",
+      "Not stated in the library, inferred (see declarations): ba.if, ba.take. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
-    "percentOfCore": 0.032,
+    "percentOfCore": 7.4250975836431214,
     "per": "instance",
     "runs": [
-      0.031,
-      0.032,
-      0.033,
-      0.034,
-      0.032
+      7.423083178438661,
+      7.406967936802974,
+      7.46337128252788,
+      7.4271119888475825,
+      7.4250975836431214
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "x64, Node 22",
+    "device": "phone-core estimate calibrated to Pro EQ 0.1.0 = 4.335%; measured on x64, Node 22",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "method": "EngineCore, 5 alternating 20-second runs per mode (4 taps, orbit/drive/diffusion on) and same-session Pro EQ 0.1.0 reference; new_pc \u00d7 4.335 / reference_pc",
+    "modes": [
+      {
+        "mode": "headphones",
+        "percentOfCore": 7.4250975836431214,
+        "runs": [
+          7.423083178438661,
+          7.406967936802974,
+          7.46337128252788,
+          7.4271119888475825,
+          7.4250975836431214
+        ]
+      },
+      {
+        "mode": "speakers",
+        "percentOfCore": 3.7082287308228734,
+        "runs": [
+          3.7082287308228734,
+          3.688075313807532,
+          3.6921059972106,
+          3.7162900976290105,
+          3.7283821478382153
+        ]
+      }
+    ]
   }
 }

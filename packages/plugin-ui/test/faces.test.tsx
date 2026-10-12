@@ -18,6 +18,7 @@ import { PsyBassFace } from "../src/instruments/psybass/index.ts";
 import { KickFace } from "../src/instruments/kick/index.ts";
 import { LiteSynthFace } from "../src/instruments/litesynth/index.ts";
 import { AutoPanFace } from "../src/autopan/index.ts";
+import { Delay3dFace } from "../src/delay3d/Delay3dFace.tsx";
 import { AutoFace, FACES, faceFor, hasCustomFace, levelDbOf, mockBridge, platesFor, platesItems, portAnchor, registerFace, STATE_MATRIX_NOT_YET } from "../src/index.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -34,7 +35,7 @@ const customs = FACES.filter((f) => f.face === "custom").map((f) => f.module).so
 describe("the face registry", () => {
   it("resolves a face for every shipped module, AutoFace until a custom one is registered", () => {
     expect(FACES.map((f) => f.module).sort()).toEqual(modules);
-    for (const id of modules) expect(faceFor(specOf(id)), id).toBe(id === "autopan" ? AutoPanFace : AutoFace);
+    for (const id of modules) expect(faceFor(specOf(id)), id).toBe(id === "autopan" ? AutoPanFace : id === "delay3d" ? Delay3dFace : AutoFace);
   });
   it("returns a registered face, and AutoFace again when it is removed", () => {
     const Custom = () => null;
@@ -49,7 +50,7 @@ describe("the face registry", () => {
     expect([...autos, ...customs].sort()).toEqual(modules);
     expect(customs).toContain("wavetable");
     expect(customs).toContain("psyfx");
-    expect(customs).toEqual(["acid", "autopan", "drumkit", "fm", "perc", "procomp", "proeq", "profilter", "progate", "promb", "psyfx", "wavetable"]);
+    expect(customs).toEqual(["acid", "autopan", "delay3d", "drumkit", "fm", "perc", "procomp", "proeq", "profilter", "progate", "promb", "psyfx", "wavetable"]);
   });
 });
 

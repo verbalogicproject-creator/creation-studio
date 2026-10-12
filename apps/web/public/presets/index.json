@@ -1574,6 +1574,94 @@
       ],
       "description": "Hard, fast mid and high bands flatten a growl while the sub band stays untouched in shape.",
       "file": "promb/wob-squash.json"
+    },
+    {
+      "id": "huge-spiral",
+      "name": "Huge spiral",
+      "module": "delay3d",
+      "tags": [
+        "heavy",
+        "fx"
+      ],
+      "description": "Long circulating FX trails with a two-beat horizontal orbit. Keep the sub dry.",
+      "file": "delay3d/huge-spiral.json"
+    },
+    {
+      "id": "kick-ducked-dub",
+      "name": "Kick-ducked dub",
+      "module": "delay3d",
+      "tags": [
+        "space",
+        "rhythmic"
+      ],
+      "description": "Wire a kick into key to duck the echoes under it. Falls back to self-duck without a key.",
+      "file": "delay3d/kick-ducked-dub.json"
+    },
+    {
+      "id": "mono-safe-room-echo",
+      "name": "Mono-safe room echo",
+      "module": "delay3d",
+      "tags": [
+        "subtle",
+        "space"
+      ],
+      "description": "Speaker mode: short, narrow repeats with no interaural delay.",
+      "file": "delay3d/mono-safe-room-echo.json"
+    },
+    {
+      "id": "psy-dotted-ping",
+      "name": "Psy dotted ping",
+      "module": "delay3d",
+      "tags": [
+        "bass",
+        "rhythmic"
+      ],
+      "description": "Dotted eighth-note taps cross the listener. Headphones show binaural arrival cues.",
+      "file": "delay3d/psy-dotted-ping.json"
+    },
+    {
+      "id": "slapback-centre",
+      "name": "Slapback centre",
+      "module": "delay3d",
+      "tags": [
+        "tight",
+        "subtle"
+      ],
+      "description": "One centred 90 ms echo. Left and right match exactly in both modes.",
+      "file": "delay3d/slapback-centre.json"
+    },
+    {
+      "id": "tape-orbit",
+      "name": "Tape orbit",
+      "module": "delay3d",
+      "tags": [
+        "warm",
+        "space"
+      ],
+      "description": "Driven dark repeats orbit the head. Two-beat orbit; no wow or Doppler is implemented.",
+      "file": "delay3d/tape-orbit.json"
+    },
+    {
+      "id": "triplet-cascade",
+      "name": "Triplet cascade",
+      "module": "delay3d",
+      "tags": [
+        "rhythmic",
+        "fx"
+      ],
+      "description": "Four eighth-triplet multiples circulate through the repeat lines.",
+      "file": "delay3d/triplet-cascade.json"
+    },
+    {
+      "id": "wide-stab-trail",
+      "name": "Wide stab trail",
+      "module": "delay3d",
+      "tags": [
+        "lead",
+        "wide"
+      ],
+      "description": "A wide quarter-note trail with diffusion and self-duck.",
+      "file": "delay3d/wide-stab-trail.json"
     }
   ]
 }

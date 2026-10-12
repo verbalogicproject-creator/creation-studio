@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 772
+    "parameters": 811
   },
   "windows": [
     {
@@ -2701,6 +2701,284 @@
           "placement": "host"
         },
         {
+          "name": "diffusion",
+          "label": "Diffusion",
+          "words": [
+            "3D Delay",
+            "diffusion",
+            "Diffusion",
+            "Loop"
+          ],
+          "idPattern": "p:{addressKey}#diffusion",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "loop",
+              "name": "Loop"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "drive",
+          "label": "Drive",
+          "words": [
+            "3D Delay",
+            "drive",
+            "Drive",
+            "Loop"
+          ],
+          "idPattern": "p:{addressKey}#drive",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "loop",
+              "name": "Loop"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "duck",
+          "label": "Duck",
+          "words": [
+            "3D Delay",
+            "duck",
+            "Duck",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#duck",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "duck_release",
+          "label": "Duck release",
+          "words": [
+            "3D Delay",
+            "duck release",
+            "Duck release",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#duck_release",
+          "range": [
+            20,
+            2000
+          ],
+          "default": 250,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "fb_highpass",
+          "label": "High-pass",
+          "words": [
+            "3D Delay",
+            "fb highpass",
+            "High-pass",
+            "Loop"
+          ],
+          "idPattern": "p:{addressKey}#fb_highpass",
+          "range": [
+            20,
+            2000
+          ],
+          "default": 120,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "loop",
+              "name": "Loop"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "fb_lowpass",
+          "label": "Low-pass",
+          "words": [
+            "3D Delay",
+            "fb lowpass",
+            "Low-pass",
+            "Loop"
+          ],
+          "idPattern": "p:{addressKey}#fb_lowpass",
+          "range": [
+            500,
+            20000
+          ],
+          "default": 6000,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "loop",
+              "name": "Loop"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "fb_route",
+          "label": "Route",
+          "words": [
+            "3D Delay",
+            "fb route",
+            "Route",
+            "Loop"
+          ],
+          "idPattern": "p:{addressKey}#fb_route",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Ping-pong",
+            "Circular",
+            "Parallel"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "loop",
+              "name": "Loop"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "feedback",
+          "label": "Feedback",
+          "words": [
+            "3D Delay",
+            "feedback",
+            "Feedback",
+            "Loop"
+          ],
+          "idPattern": "p:{addressKey}#feedback",
+          "range": [
+            0,
+            0.95
+          ],
+          "default": 0.45,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "loop",
+              "name": "Loop"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "key_on",
+          "label": "key_on",
+          "words": [
+            "3D Delay",
+            "key on",
+            "key_on"
+          ],
+          "idPattern": "p:{addressKey}#key_on",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "level",
+          "label": "Return level",
+          "words": [
+            "3D Delay",
+            "level",
+            "Return level",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#level",
+          "range": [
+            -40,
+            6
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "mix",
           "label": "Mix",
           "words": [
@@ -2729,17 +3007,48 @@
           "placement": "declared"
         },
         {
-          "name": "stub",
-          "label": "stub",
+          "name": "mode",
+          "label": "Listening mode",
           "words": [
             "3D Delay",
-            "stub",
-            "stub"
+            "mode",
+            "Listening mode",
+            "Space"
           ],
-          "idPattern": "p:{addressKey}#stub",
+          "idPattern": "p:{addressKey}#mode",
           "range": [
             0,
-            10000000
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Headphones",
+            "Speakers"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "space",
+              "name": "Space"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "orbit_az1",
+          "label": "orbit_az1",
+          "words": [
+            "3D Delay",
+            "orbit az1",
+            "orbit_az1"
+          ],
+          "idPattern": "p:{addressKey}#orbit_az1",
+          "range": [
+            -450,
+            450
           ],
           "default": 0,
           "step": 0,
@@ -2749,6 +3058,796 @@
           "editable": false,
           "plates": [],
           "placement": "host"
+        },
+        {
+          "name": "orbit_az2",
+          "label": "orbit_az2",
+          "words": [
+            "3D Delay",
+            "orbit az2",
+            "orbit_az2"
+          ],
+          "idPattern": "p:{addressKey}#orbit_az2",
+          "range": [
+            -450,
+            450
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "orbit_az3",
+          "label": "orbit_az3",
+          "words": [
+            "3D Delay",
+            "orbit az3",
+            "orbit_az3"
+          ],
+          "idPattern": "p:{addressKey}#orbit_az3",
+          "range": [
+            -450,
+            450
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "orbit_az4",
+          "label": "orbit_az4",
+          "words": [
+            "3D Delay",
+            "orbit az4",
+            "orbit_az4"
+          ],
+          "idPattern": "p:{addressKey}#orbit_az4",
+          "range": [
+            -450,
+            450
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "orbit_depth",
+          "label": "Orbit depth",
+          "words": [
+            "3D Delay",
+            "orbit depth",
+            "Orbit depth",
+            "Space"
+          ],
+          "idPattern": "p:{addressKey}#orbit_depth",
+          "range": [
+            0,
+            90
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "deg",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "space",
+              "name": "Space"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "orbit_rate",
+          "label": "Orbit rate",
+          "words": [
+            "3D Delay",
+            "orbit rate",
+            "Orbit rate",
+            "Space"
+          ],
+          "idPattern": "p:{addressKey}#orbit_rate",
+          "range": [
+            0.02,
+            8
+          ],
+          "default": 0.3,
+          "step": 0.001,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "space",
+              "name": "Space"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "orbit_sync",
+          "label": "Orbit sync",
+          "words": [
+            "3D Delay",
+            "orbit sync",
+            "Orbit sync",
+            "Space"
+          ],
+          "idPattern": "p:{addressKey}#orbit_sync",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "ms / Hz",
+            "1/4",
+            "1/4 dotted",
+            "1/8",
+            "1/8 dotted",
+            "1/16",
+            "1/16 dotted",
+            "1/8 triplet",
+            "1/4 triplet",
+            "1/2",
+            "1/16 triplet"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "space",
+              "name": "Space"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "spread",
+          "label": "Spread",
+          "words": [
+            "3D Delay",
+            "spread",
+            "Spread",
+            "Space"
+          ],
+          "idPattern": "p:{addressKey}#spread",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "space",
+              "name": "Space"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sync",
+          "label": "Time sync",
+          "words": [
+            "3D Delay",
+            "sync",
+            "Time sync",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#sync",
+          "range": [
+            0,
+            10
+          ],
+          "default": 4,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "ms / Hz",
+            "1/4",
+            "1/4 dotted",
+            "1/8",
+            "1/8 dotted",
+            "1/16",
+            "1/16 dotted",
+            "1/8 triplet",
+            "1/4 triplet",
+            "1/2",
+            "1/16 triplet"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap_count",
+          "label": "Tap count",
+          "words": [
+            "3D Delay",
+            "tap count",
+            "Tap count",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap_count",
+          "range": [
+            1,
+            4
+          ],
+          "default": 4,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap1_az",
+          "label": "Tap 1 angle",
+          "words": [
+            "3D Delay",
+            "tap1 az",
+            "Tap 1 angle",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap1_az",
+          "range": [
+            -180,
+            180
+          ],
+          "default": -60,
+          "step": 0.1,
+          "unit": "deg",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap1_dist",
+          "label": "Tap 1 distance",
+          "words": [
+            "3D Delay",
+            "tap1 dist",
+            "Tap 1 distance",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap1_dist",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.2,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap1_level",
+          "label": "Tap 1 level",
+          "words": [
+            "3D Delay",
+            "tap1 level",
+            "Tap 1 level",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap1_level",
+          "range": [
+            -60,
+            0
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap1_mult",
+          "label": "Tap 1 time ×",
+          "words": [
+            "3D Delay",
+            "tap1 mult",
+            "Tap 1 time ×",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap1_mult",
+          "range": [
+            0.25,
+            4
+          ],
+          "default": 1,
+          "step": 0.25,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap2_az",
+          "label": "Tap 2 angle",
+          "words": [
+            "3D Delay",
+            "tap2 az",
+            "Tap 2 angle",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap2_az",
+          "range": [
+            -180,
+            180
+          ],
+          "default": 60,
+          "step": 0.1,
+          "unit": "deg",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap2_dist",
+          "label": "Tap 2 distance",
+          "words": [
+            "3D Delay",
+            "tap2 dist",
+            "Tap 2 distance",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap2_dist",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.3,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap2_level",
+          "label": "Tap 2 level",
+          "words": [
+            "3D Delay",
+            "tap2 level",
+            "Tap 2 level",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap2_level",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -3,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap2_mult",
+          "label": "Tap 2 time ×",
+          "words": [
+            "3D Delay",
+            "tap2 mult",
+            "Tap 2 time ×",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap2_mult",
+          "range": [
+            0.25,
+            4
+          ],
+          "default": 2,
+          "step": 0.25,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap3_az",
+          "label": "Tap 3 angle",
+          "words": [
+            "3D Delay",
+            "tap3 az",
+            "Tap 3 angle",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap3_az",
+          "range": [
+            -180,
+            180
+          ],
+          "default": -30,
+          "step": 0.1,
+          "unit": "deg",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap3_dist",
+          "label": "Tap 3 distance",
+          "words": [
+            "3D Delay",
+            "tap3 dist",
+            "Tap 3 distance",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap3_dist",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap3_level",
+          "label": "Tap 3 level",
+          "words": [
+            "3D Delay",
+            "tap3 level",
+            "Tap 3 level",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap3_level",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -6,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap3_mult",
+          "label": "Tap 3 time ×",
+          "words": [
+            "3D Delay",
+            "tap3 mult",
+            "Tap 3 time ×",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap3_mult",
+          "range": [
+            0.25,
+            4
+          ],
+          "default": 3,
+          "step": 0.25,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap4_az",
+          "label": "Tap 4 angle",
+          "words": [
+            "3D Delay",
+            "tap4 az",
+            "Tap 4 angle",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap4_az",
+          "range": [
+            -180,
+            180
+          ],
+          "default": 30,
+          "step": 0.1,
+          "unit": "deg",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap4_dist",
+          "label": "Tap 4 distance",
+          "words": [
+            "3D Delay",
+            "tap4 dist",
+            "Tap 4 distance",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap4_dist",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.7,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap4_level",
+          "label": "Tap 4 level",
+          "words": [
+            "3D Delay",
+            "tap4 level",
+            "Tap 4 level",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap4_level",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -9,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tap4_mult",
+          "label": "Tap 4 time ×",
+          "words": [
+            "3D Delay",
+            "tap4 mult",
+            "Tap 4 time ×",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#tap4_mult",
+          "range": [
+            0.25,
+            4
+          ],
+          "default": 4,
+          "step": 0.25,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "time_ms",
+          "label": "Time",
+          "words": [
+            "3D Delay",
+            "time ms",
+            "Time",
+            "Time & taps"
+          ],
+          "idPattern": "p:{addressKey}#time_ms",
+          "range": [
+            1,
+            2000
+          ],
+          "default": 375,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "time",
+              "name": "Time & taps"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "tone",
+          "label": "Tone",
+          "words": [
+            "3D Delay",
+            "tone",
+            "Tone",
+            "Loop"
+          ],
+          "idPattern": "p:{addressKey}#tone",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "loop",
+              "name": "Loop"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "width",
+          "label": "Width",
+          "words": [
+            "3D Delay",
+            "width",
+            "Width",
+            "Space"
+          ],
+          "idPattern": "p:{addressKey}#width",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "space",
+              "name": "Space"
+            }
+          ],
+          "placement": "declared"
         }
       ]
     },
