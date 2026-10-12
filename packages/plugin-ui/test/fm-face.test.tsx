@@ -17,7 +17,7 @@ describe("the FM instrument face", () => {
     expect(html).toContain('data-operators="3"');
     expect(html.match(/pf-fm-link-hit/g)?.length).toBe(4);
     expect(html.match(/pf-fm-operator-body/g)?.length).toBe(3);
-    expect(html.match(/pf-env-handle/g)?.length).toBe(3);
+    expect(html.match(/pf-env-handle/g)?.length).toBe(4);
     expect(html).toContain("Modulates M1 and C");
   });
 

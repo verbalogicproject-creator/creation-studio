@@ -79,7 +79,7 @@ export interface PatternContext {
 export type MenuItem = { id: string; label: string; group?: string; disabled?: boolean; hint?: string };
 
 export interface ParamBridge {
-  menu?: { items(param: string): MenuItem[]; run(param: string, id: string): Promise<boolean> };
+  menu?: { items(param: string): MenuItem[]; run(param: string, id: string): Promise<true | false | { problem: string }> };
   /** The bound node: `addressKey` in the studio, a host id in a plugin. */
   readonly address: string;
   readonly spec: ModuleSpec;
@@ -161,7 +161,7 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
     action: () => false,
     menu: {
       items: () => [{ id: "lfo", label: "New LFO", group: "Modulate with…" }, { id: "macro1", label: "Macro 1", group: "Connect to macro" }, { id: "automate", label: "Automate" }],
-      async run(p, id) { known(p); if (!["lfo", "macro1", "automate"].includes(id) || !writable(p)) return false; undo.push({}); emit([p]); return true; },
+      async run(p, id) { known(p); if (!["lfo", "macro1", "automate"].includes(id)) return false; if (!writable(p)) return { problem: "This parameter cannot be edited." }; undo.push({}); emit([p]); return true; },
     },
     subscribe: (f) => { listeners.add(f); return () => listeners.delete(f); },
     presets: {

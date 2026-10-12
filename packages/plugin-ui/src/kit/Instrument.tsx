@@ -149,12 +149,12 @@ export function KeyStrip({ bridge, from = 36, octaves = 2, state }: { bridge: Pa
 
 export type EnvelopeParams = { attack: string; hold?: string; decay: string; sustain: string; release: string };
 
-/** Horizontal arrows edit time; vertical arrows on decay edit sustain. One bridge write per key. */
-export function envelopeKey(bridge: ParamBridge, params: EnvelopeParams, which: "a" | "d" | "r", key: string, fine = false): boolean {
+/** All arrows edit the focused handle’s parameter. One bridge write per key. */
+export function envelopeKey(bridge: ParamBridge, params: EnvelopeParams, which: "a" | "d" | "s" | "r", key: string, fine = false): boolean {
   const dx = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
   const dy = key === "ArrowUp" ? 1 : key === "ArrowDown" ? -1 : 0;
   if (!dx && !dy) return false;
-  const name = which === "a" ? params.attack : which === "r" ? params.release : dy ? params.sustain : params.decay;
+  const name = which === "a" ? params.attack : which === "r" ? params.release : which === "s" ? params.sustain : params.decay;
   const p = bridge.spec.params.find((p) => p.name === name)!;
   const v = bridge.get(name);
   void bridge.set(name, clamp((v.gesture ?? v.base) + (dx || dy) * (p.max - p.min) * (fine ? 0.005 : 0.03), p.min, p.max));
@@ -162,7 +162,7 @@ export function envelopeKey(bridge: ParamBridge, params: EnvelopeParams, which: 
 }
 
 /**
- * Attack, (hold,) decay to sustain and release on a glass, with handles: attack, decay and sustain (one handle, both),
+ * Attack, (hold,) decay to sustain and release on a glass, with handles: attack, decay and sustain (separate handles),
  * release. Times sit on a square-root axis so a 2 ms attack and a 4 s release are both reachable. Each drag is one gesture.
  */
 export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title }: { bridge: ParamBridge; params: EnvelopeParams; width?: number; height?: number; title?: string }) {
@@ -179,25 +179,26 @@ export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title
   const y = (l: number) => B - l * (B - T);
   const path = `M${L} ${B} L${xa} ${y(1)} L${xh} ${y(1)} C ${xh + (xd - xh) * 0.25} ${y(s)}, ${xd - 3} ${y(s)}, ${xd} ${y(s)} L${xk} ${y(s)} C ${xk + (xr - xk) * 0.25} ${B}, ${xr - 2} ${B}, ${xr} ${B}`;
   const svg = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ g: Gesture; which: "a" | "d" | "r" } | undefined>(undefined);
+  const drag = useRef<{ g: Gesture; which: "a" | "d" | "s" | "r" } | undefined>(undefined);
   const local = (e: { clientX: number; clientY: number }) => { const b = svg.current!.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * width, y: (e.clientY - b.top) / b.height * height }; };
-  const start = (which: "a" | "d" | "r") => (e: PointerEvent<SVGGElement>) => {
+  const start = (which: "a" | "d" | "s" | "r") => (e: PointerEvent<SVGGElement>) => {
     e.stopPropagation(); (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    drag.current = { which, g: bridge.begin(which === "a" ? [params.attack] : which === "d" ? [params.decay, params.sustain] : [params.release]) };
+    drag.current = { which, g: bridge.begin(which === "a" ? [params.attack] : which === "d" ? [params.decay, params.sustain] : which === "s" ? [params.sustain] : [params.release]) };
   };
   const move = (e: PointerEvent<SVGSVGElement>) => {
     const dr = drag.current; if (!dr) return;
     const p = local(e);
     if (dr.which === "a") dr.g.set(params.attack, clamp(back(p.x - L), spec(params.attack).min, spec(params.attack).max));
     if (dr.which === "d") { dr.g.set(params.decay, clamp(back(p.x - xh), spec(params.decay).min, spec(params.decay).max)); dr.g.set(params.sustain, clamp((B - p.y) / (B - T), 0, 1)); }
+    if (dr.which === "s") dr.g.set(params.sustain, clamp((B - p.y) / (B - T), spec(params.sustain).min, spec(params.sustain).max));
     if (dr.which === "r") dr.g.set(params.release, clamp(back(p.x - xk), spec(params.release).min, spec(params.release).max));
   };
   const end = () => { const dr = drag.current; drag.current = undefined; if (dr) void dr.g.commit(); };
-  const handle = (which: "a" | "d" | "r", x: number, yy: number, label: string) => (
+  const handle = (which: "a" | "d" | "s" | "r", x: number, yy: number, label: string) => (
     <g className="pf-env-handle" onPointerDown={start(which)} role="slider" tabIndex={0} aria-label={label}
-      aria-valuemin={spec(which === "a" ? params.attack : which === "d" ? params.decay : params.release).min}
-      aria-valuemax={spec(which === "a" ? params.attack : which === "d" ? params.decay : params.release).max}
-      aria-valuenow={which === "a" ? a : which === "d" ? d : r} aria-valuetext={label}
+      aria-valuemin={spec(which === "a" ? params.attack : which === "d" ? params.decay : which === "s" ? params.sustain : params.release).min}
+      aria-valuemax={spec(which === "a" ? params.attack : which === "d" ? params.decay : which === "s" ? params.sustain : params.release).max}
+      aria-valuenow={which === "a" ? a : which === "d" ? d : which === "s" ? s : r} aria-valuetext={label}
       onKeyDown={(e) => { if (envelopeKey(bridge, params, which, e.key, e.shiftKey)) e.preventDefault(); }}><circle className="pf-env-hit" cx={x} cy={yy} r={16} /><circle className="pf-env-dot" cx={x} cy={yy} r={6.5} /></g>
   );
   return (
@@ -206,7 +207,8 @@ export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title
       <path className="pf-env-fill" d={`${path} Z`} />
       <path className="pf-env-line" d={path} />
       {handle("a", xa, y(1), `Attack ${a.toFixed(3)} s`)}
-      {handle("d", xd, y(s), `Decay ${d.toFixed(3)} s, sustain ${Math.round(s * 100)} %`)}
+      {handle("d", xd, y(s), `Decay ${d.toFixed(3)} s`)}
+      {handle("s", xk, y(s), `Sustain ${Math.round(s * 100)} %`)}
       {handle("r", xr, B, `Release ${r.toFixed(3)} s`)}
     </svg>
   );

@@ -111,10 +111,11 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
   const channel = song.channels.find((c) => c.id === ownerId);
   const home = channel?.instrument ? channel.id : undefined;
   const items: MenuItem[] = [];
-  const plans = new Map<string, () => Command[] | undefined>();
-  if (!target || !p) return { items: [{ id: "unavailable", label: "This parameter cannot take cables", disabled: true }], commands: (_id: string): Command[] | undefined => undefined };
+  type Plan = Command[] | { problem: string } | undefined;
+  const plans = new Map<string, () => Plan>();
+  if (!target || !p) return { items: [{ id: "unavailable", label: "This parameter cannot take cables", disabled: true }], commands: (_id: string): Command[] | undefined => undefined, plan: (_id: string): Plan => undefined };
   const entry = targetCatalog(song, home).find((e) => sameTarget(e.target, target)) ?? { target, param: { name: param, address: param, type: "slider" as const, min: p.min, max: p.max, default: p.default, step: p.step, unit: p.unit, curve: p.curve === "log" ? "log" as const : "lin" as const } };
-  const add = (item: MenuItem, plan: () => Command[] | undefined) => { items.push(item); plans.set(item.id, plan); };
+  const add = (item: MenuItem, plan: () => Plan) => { items.push(item); plans.set(item.id, plan); };
   if (home) {
     for (const kind of ["lfo", "random"] as const) add({ id: `new:${kind}`, label: `New ${kind === "lfo" ? "LFO" : "Random"}`, group: "Modulate with…" }, () => {
       const commands = addModulatorCommands(song, home, kind);
@@ -123,10 +124,10 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
       const before = new Set(modulatorsOf(song).map((m) => `${m.channel}/${m.node}`));
       const mod = modulatorsOf(next).find((m) => m.channel === home && !before.has(`${m.channel}/${m.node}`));
       const cable = mod && addCable(next, mod.source, entry);
-      return cable?.commands ? [...commands, ...cable.commands] : undefined;
+      return cable?.commands ? [...commands, ...cable.commands] : cable?.problem ? { problem: cable.problem } : undefined;
     });
-    for (const mod of modulatorsOf(song).filter((m) => m.channel === home)) add({ id: `mod:${mod.node}`, label: mod.name, group: "Modulate with…" }, () => addCable(song, mod.source, entry).commands);
-    for (const [i, macro] of macrosOf(song, home).entries()) add({ id: `macro:${macro.id}`, label: `${i + 1}: ${macro.name}`, group: "Connect to macro" }, () => addCable(song, macroSource(home, macro.id), entry).commands);
+    for (const mod of modulatorsOf(song).filter((m) => m.channel === home)) add({ id: `mod:${mod.node}`, label: mod.name, group: "Modulate with…" }, () => { const cable = addCable(song, mod.source, entry); return cable.commands ?? { problem: cable.problem! }; });
+    for (const [i, macro] of macrosOf(song, home).entries()) add({ id: `macro:${macro.id}`, label: `${i + 1}: ${macro.name}`, group: "Connect to macro" }, () => { const cable = addCable(song, macroSource(home, macro.id), entry); return cable.commands ?? { problem: cable.problem! }; });
   } else {
     items.push({ id: "no-modulators", group: "Modulate with…", label: "Modulators on bus or master inserts aren't supported", disabled: true, hint: "Drag a channel modulator here instead." });
     items.push({ id: "no-macros", group: "Connect to macro", label: "No instrument macros on this owner", disabled: true, hint: "Drag a channel macro here instead." });
@@ -149,11 +150,12 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
     const next = { ...song, shapes: [...song.shapes, shape] };
     const place = placeShapeCommands(next, shape.id);
     const cable = addCable(next, { kind: "shape", ref: shape.id, layer: shape.layers[0]!.id, axis: "y" }, entry, { mode: "set", min, max });
-    if (!place || !cable.commands) return undefined;
-    return [addShapeCommand(shape), ...place.commands.map((c) => c.op === "add" && c.coll === `lanes/${place.lane}/blocks` ? { ...c, item: { ...c.item, start, length: end - start } } : c), ...cable.commands];
+    if (!cable.commands) return { problem: cable.problem! };
+    if (!place) return undefined;
+    return [addShapeCommand(shape), ...place.commands.map((c) => c.op === "add" && c.coll === `lanes/${place.lane}/blocks` ? { ...c, item: { ...c.item, start, length } } : c), ...cable.commands];
   });
   for (const cable of song.connections.filter((c) => sameTarget(c.target, target))) add({ id: `remove:${cable.id}`, label: sourceName(song, cable.source), group: "Remove cables" }, () => [removeCable(cable.id)]);
-  return { items, commands: (id: string) => plans.get(id)?.() };
+  return { items, plan: (id: string) => plans.get(id)?.(), commands: (id: string) => { const plan = plans.get(id)?.(); return Array.isArray(plan) ? plan : undefined; } };
 }
 /** The studio reports every A/B refusal; legacy host bridges may still return void. */
 export type StudioParamBridge = Omit<ParamBridge, "presets"> & {
@@ -319,8 +321,10 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     menu: {
       items: (p) => parameterMenu(store.getState().song, address, spec, p).items,
       async run(p, id) {
-        const commands = parameterMenu(store.getState().song, address, spec, p, usePlaylist.getState().selected).commands(id);
-        return commands !== undefined && store.getState().edit(`${spec.name} ${p} ${id}`, commands);
+        const plan = parameterMenu(store.getState().song, address, spec, p, usePlaylist.getState().selected).plan(id);
+        if (!plan) return false;
+        if (!Array.isArray(plan)) return plan;
+        return store.getState().edit(`${spec.name} ${p} ${id}`, plan);
       },
     },
     spec,

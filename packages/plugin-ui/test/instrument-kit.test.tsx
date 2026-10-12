@@ -31,9 +31,9 @@ describe("instrument kit", () => {
     const off = { ...m.bridge, capabilities: { ...m.bridge.capabilities, audition: false } };
     expect(renderToStaticMarkup(<KeyStrip bridge={off} />)).toContain("is-disabled");
   });
-  it("the envelope graph has three handles", () => {
+  it("the envelope graph has four handles", () => {
     const html = renderToStaticMarkup(<EnvelopeGraph bridge={mockBridge(specOf("fm")).bridge} params={{ attack: "attack", decay: "decay", sustain: "sustain", release: "release" }} />);
-    expect(html.match(/pf-env-handle/g)?.length).toBe(3);
+    expect(html.match(/pf-env-handle/g)?.length).toBe(4);
   });
   it("the step lane has sixteen cells and says when there is no pattern", () => {
     const m = mockBridge(specOf("acid"));

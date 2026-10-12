@@ -90,3 +90,29 @@ describe("parameter action menu", () => {
     expect(result.commands).toBeDefined(); expect(store.getState().edit("cross-owner cable", result.commands!)).toBe(true);
   });
 });
+
+for (const span of [0, 2048]) it(`DK5 automation clamps a ${span}-beat span for shape and block`, () => {
+  const { store, s, address, param } = fixture("instrument");
+  const song = { ...store.getState().song, loop: { enabled: false, start: 8, end: 8 + span } };
+  const commands = parameterMenu(song, address, s, param).commands("automate")!;
+  const next = applyEnvelope(song, { commands, baseRevision: song.revision, idempotencyKey: `clamp-span-${span}` }).song;
+  const shape = next.shapes.at(-1)!;
+  const pattern = next.patterns.find((p) => p.kind === "automation" && p.shape === shape.id)!;
+  const block = next.lanes.flatMap((l) => l.blocks).find((b) => b.pattern === pattern.id)!;
+  expect(shape.lengthBeats).toBe(span === 0 ? 0.25 : 1024);
+  expect(block.length).toBe(shape.lengthBeats);
+  expect(block.start).toBe(8);
+});
+it("DK5 returns the cable's specific duplicate refusal without adding undo", async () => {
+  const { store, s, address, param } = fixture("instrument");
+  const adapter = studioBridge(address, s, { store, engine });
+  expect(await adapter.bridge.menu!.run(param, "macro:m1")).toBe(true);
+  const before = store.getState().undoStack.length;
+  const song = store.getState().song;
+  const cable = song.connections.at(-1)!;
+  const entry = targetCatalog(song).find((e) => JSON.stringify(e.target) === JSON.stringify(cable.target))!;
+  const refused = addCable(song, cable.source, entry);
+  expect(await adapter.bridge.menu!.run(param, "macro:m1")).toEqual({ problem: refused.problem });
+  expect(store.getState().undoStack.length).toBe(before);
+  adapter.dispose();
+});

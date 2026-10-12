@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Segments } from "@creation-studio/plugin-ui/kit";
 import type { Connection, Song } from "@creation-studio/synth";
 import { reachCap } from "../../pages/Synth/bay.ts";
 import { synthStore, type SynthStore } from "../../pages/Synth/store.ts";
@@ -24,7 +25,7 @@ export function CablePopover({ song, cable, x, y, close, store = synthStore }: {
     {numeric("depth", "Depth (%)", 0, 100, 100)}
     <div className="desk-cable-reach">{numeric("min", "Reach min")}{numeric("max", "Reach max")}</div>
     {reachCap(song, cable.target) !== undefined && <small>Reach is capped on returns and master.</small>}
-    <label>Mode<select value={cable.mode} onChange={(e) => editCable(store, cable.id, { mode: e.target.value as "add" | "set" })}><option value="add">Adds to knob</option><option value="set">Sets value</option></select></label>
+    <Segments label="Mode" options={["Adds to knob", "Sets value"]} index={cable.mode === "add" ? 0 : 1} onSelect={(i) => { const mode = i === 0 ? "add" : "set"; if (mode !== cable.mode) editCable(store, cable.id, { mode }); }} />
     <label><input type="checkbox" checked={cable.invert} onChange={(e) => editCable(store, cable.id, { invert: e.target.checked })} />Invert</label>
     {numeric("smoothMs", "Smoothing (ms)", 0, 5000)}
     <label><input type="checkbox" checked={cable.on} onChange={(e) => editCable(store, cable.id, { on: e.target.checked })} />On</label>

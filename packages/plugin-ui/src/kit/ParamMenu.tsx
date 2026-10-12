@@ -46,7 +46,7 @@ function Menu({ bridge, param, at, close }: { bridge: ParamBridge; param: string
       {item.group && item.group !== items[i - 1]?.group && <div className="pf-menu-group">{item.group}</div>}
       <button type="button" role="menuitem" disabled={item.disabled || busy} title={item.hint} className="pf-menu-item" onClick={async () => {
         setBusy(true);
-        try { if (await bridge.menu!.run(param, item.id)) close(); else setProblem("This action was refused. The target or source may have changed."); }
+        try { const result = await bridge.menu!.run(param, item.id); if (result === true) close(); else setProblem(result === false ? "This action was refused. The target or source may have changed." : result.problem); }
         catch (e) { setProblem(e instanceof Error ? e.message : String(e)); }
         finally { setBusy(false); }
       }}>{item.label}</button>
