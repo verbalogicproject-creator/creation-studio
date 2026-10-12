@@ -1,6 +1,6 @@
 # Review: the DK5 and L merges (History, the Copilot and the local model, the cable layer and knob menus, the DK4 Minor fixes), read-only. Grok 4.7 at `medium`
 
-You are reviewing Creation Studio (React 19 and zustand web app in `apps/web/`, Hono server in `apps/server/`, shared packages in `packages/`). Read only; change nothing.
+Read the files directly with your file tools; do not invoke any skill or plan tool. You are reviewing Creation Studio (React 19 and zustand web app in `apps/web/`, Hono server in `apps/server/`, shared packages in `packages/`). Read only; change nothing.
 
 ## What to review (merged today; see `git log --oneline -15`)
 

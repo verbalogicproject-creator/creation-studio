@@ -268,7 +268,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK2** ✅ | A | Sol | In narrow briefs, one after another: P1.1 journal; P1.2 render jobs; P1.3 versions; P1.4 routes, CLI and MCP; the Project window with Versions, Recover and Missing media |
 | | B | Sol | Tokens and IBM Plex; the window manager (workspace store, snap, Tile, layouts, browser, status bar); the P2.3 command registry; the desk shell behind `?desk=1`; shared grid and gesture helpers deduplicated (roll, playlist, droll) |
 | | C | Claude | P2.1: the session owns the engine (the session API lands first, so A and B build on it), plus the coexistence rules (§7.9); `graph()`, keys, latency (P2.5), pad outputs, live monitoring from the DK1b decision; the utility modules and comp 2.0; the T22 feed with per-instance taps; runtime bundle regeneration and its freshness test; golden renders and the whole-song benchmark |
-| **DK3** (updated after the DK2 review) | Step 0 ✅ | Coordinator | Before any lane starts:<br/>• the studio adapter `pluginbridge.ts`, passing `bridgeContract` with the real store and engine values;<br/>• `DragPayload` song and pack-file kinds;<br/>• window bodies registered through `Desk.tsx` `bodyOf`;<br/>• `~/pw/desk-reach.mjs` (every built window and dialog, 0 page errors, on the check song);<br/>• the receipts kept in the sidecar only (DK2 finding 4);<br/>• the briefs, with the test rules (workers run focused tests, the coordinator runs the whole suite) |
+| **DK3** ✅ (updated after the DK2 review) | Step 0 ✅ | Coordinator | Before any lane starts:<br/>• the studio adapter `pluginbridge.ts`, passing `bridgeContract` with the real store and engine values;<br/>• `DragPayload` song and pack-file kinds;<br/>• window bodies registered through `Desk.tsx` `bodyOf`;<br/>• `~/pw/desk-reach.mjs` (every built window and dialog, 0 page errors, on the check song);<br/>• the receipts kept in the sidecar only (DK2 finding 4);<br/>• the briefs, with the test rules (workers run focused tests, the coordinator runs the whole suite) |
 | | B | Sol (wave 1) | The Playlist, Piano roll, Step sequencer and Channel rack moved into windows, with their logic kept and `grid.ts` reused. The Project window gets the desk tokens and a dated version list (finding 3) |
 | | A | Sol (wave 1) | The full mixer (P2.4), on the DK1c commands that the graph engine now runs:<br/>• every strip, including groups;<br/>• slots, with the "+" list of every effect and the utilities;<br/>• the send matrix, including bus to bus;<br/>• output and key pickers (any channel or bus, before or after the fader);<br/>• pad outputs (`set_pad_output`) and parallel branches (`add_branch` with a Blend);<br/>• bus and group create and delete;<br/>• drop targets;<br/>• strip meters from the ring |
 | | Kit | Sonnet (wave 1) | The PF3 kit with state-matrix tests, then AutoFace and the face registry for all 24 modules |
@@ -276,10 +276,13 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | | M (agent surface) | Sol (wave 2) | The CLI and MCP catch up with DK1–DK3 (audit of 2026-10-11): a `command_schema` tool and `studio song commands` (the JSON schema of `Command`, the routing commands named in `apply_commands`, examples); versions, restore and branch (`studio song versions/restore/branch`, MCP `song_versions`, `restore_version`, `branch_song`; P1.4 promised them); the module catalogue (`studio modules [id]`, MCP `list_modules`, `module_spec`: parameters, ranges, ports); MCP `export_song` with `render_job_status` and `cancel_render_job`; `relink`/`missing` for project media. New tools live in their own files (`packages/mcp/src/synth-tools.ts`, `packages/cli/src/song-tools.ts`), registered by one line each, so AL0 merges beside them |
 | | AL0 | Sonnet (wave 2, after Kit) | The AL track's first step (§7.13): the listening report from what we already measure, `studio listen` and MCP `listen_take`, spectrogram PNGs. It does not touch the desk |
 | | Faces | Coordinator | • **Pro EQ and Pro Filter glass** (PF4): the curve maths moved from `proeq/` and `profilter/`, the band strip, the spectrum backdrops on the T22 feed (`transport.spectrum`), presets and A/B. This is where the features the user found missing arrive.<br/>• Acid, FM and the Drum Kit.<br/>• `PluginFrame`; the instrument face layout (the user looks first).<br/>• The comp meter checked in Chrome (finding 5) |
-| **DK4** | A | Sol | The Routing view |
+| **IF** ✅ | Instrument faces | Coordinator designs, Sonnet, Terra, Sol | Psy Bass, Acid, FM, Lite Synth, Kick and the Drum Kit as hand-made faces (`docs/design/instrument-spec.md`), with the kit's envelope graph, step lane, key strip, ratio drum and wave glyphs |
+| **DK4** ✅ | A | Sol | The Routing view |
 | | B | Sol | Modulators, Macros and surface, Shape editor, Cables, Sounds, Samples/packs/kits, Magic, Export dialog, the Dev lamps into the status bar |
-| | C | Coordinator or Sonnet | The cable layer (spec §3 and §5.1); "Modulate with…", "Connect" and "Automate"; design pass and window for Forge and the Lyria designer (the user looks first) |
-| **DK5** | Finish | Mixed | 3D history (spec §4) and Detach; workspace-token pass for Create, Edit, Studio, Voice, Projects, Costs and Library; dead code removed (`controls/index.ts`, the `EmptyView` leftovers, stale comments in `ab.ts` and `DevPanel`). The parity "not yet" lists reach zero, the desk becomes the desktop default, and a concise review of the whole desk (Astra if the user asks) |
+| | C | Sol (cables), coordinator (Forge, designer) | The cable layer (spec §3 and §5.1); "Modulate with…", "Connect" and "Automate" on every control (`ParamBridge.menu`); Forge and the Lyria designer as windows |
+| **DK5** ✅ | Finish | Mixed | 3D history (spec §4) and Detach; workspace-token pass for Create, Edit, Studio, Voice, Projects, Costs and Library; dead code removed (`controls/index.ts`, the `EmptyView` leftovers, stale comments in `ab.ts` and `DevPanel`). The parity "not yet" lists reach zero, the desk becomes the desktop default, and a concise review of the whole desk (Astra if the user asks) |
+
+**The engine tracks (from 2026-10-12, plan `docs/synth/plans/wavetable-psyfx-2026-10-12.md`):** WT (the Wavetable instrument: WT0 ✅, WT1 to WT4), FX (the Psy FX instrument: FX0 ✅ with its presets, FX1 to FX4), and RV (Space 3D, the reverb: RV0 to RV4). Their faces wait for the coordinator's designs and the user's look, as IF did.
 
 **DK3 exit gates:**
 - `desk-reach.mjs`: every built window opens with 0 page errors.
@@ -299,8 +302,8 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
 - follow-up fixes resume the same run (`codex exec resume`) rather than starting fresh.
 
 **After DK, on the desk:**
-- **The L track** (§7.12): the local LLM; L1 starts after DK2.
-- **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 runs in DK3; AL1–AL6 and FT0–FT2 follow, beside the L track.
+- **The L track** (§7.12): the local LLM. L1 and L2 (the local provider and the Copilot) are done; the model stays Qwen3.5-9B (LABS §71).
+- **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 and AL1 are done; AL2–AL6 and FT0–FT2 follow, beside the L track. Qwen2.5-Omni's own hearing was tried and is too coarse to be the ears (LABS §71).
 - **Phase 3:**
   - P3.4 / P3.4c: the Pro Filter Stage B+/C DSP. Its UI goes into its face.
   - P3.1, P3.2, P3.3, P3.5–P3.7.
@@ -417,7 +420,15 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
     - Drum Kit pad outputs (`Channel.source`, `set_pad_output`);
     - shared monitoring (§7.1 option A, LABS §68);
     - the T22 analysis feed and the whole-song benchmark (LABS §69).
-- **Next: DK3**, with the improvements listed in `dk2-review.md`. `pluginbridge.ts` comes first.
+- **DK3, IF, DK4 and DK5 done (2026-10-12).** Review: `docs/reviews/dk3-dk5-review.md`; Grok's reviews: `docs/reviews/dk4-grok-review.md` and `dk5-grok-review.md`.
+  - **DK3:** the studio bridge (`pluginbridge.ts`, passing `bridgeContract`); the kit, the state matrix and AutoFace; Pro EQ and Pro Filter faces; the Mixer; the editor windows; lane M (CLI and MCP); AL0; factory and user presets.
+  - **IF:** six hand-made instrument faces.
+  - **DK4:** the Routing view; the panel and tool windows; Forge and the Lyria designer; the cable layer and the parameter menu on every control.
+  - **DK5:** the token pass; Detach; History (the master's spectrum over time in 3D); the desk is the desktop's Synth tab (a wide screen with a mouse; `?desk=0` and `?desk=1` force either); the state-matrix and preset not-yet lists are empty; dead code removed.
+  - **Alongside:** the psychedelic Sound pack (87 factory Sounds), Sounds carrying modulators, AL1, L1 and L2 (the local model and the Copilot), WT0 and FX0.
+  - **Gates:** 22 of 22 windows built (`~/pw/desk-reach.mjs`); the wording gate (`apps/web/src/desk/wording.test.ts`).
+  - **Open:** the user's look (Pro EQ, Pro Filter, History's Surface, the cable layer) and the ear gates (§5).
+- **Next:** the engine tracks WT, FX and RV, then Phase 3+.
 
 ## 7. Contracts settled after Astra's review (DK0)
 

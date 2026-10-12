@@ -2,8 +2,8 @@
 flowchart LR
   subgraph clients["Clients"]
     web["Web app (React 19 PWA)<br/>Create · Studio · Voice · Edit<br/>Library · Projects · Costs<br/>dock lamp: the synth plays on"]
-    synthtab["Synth tab (phone page)<br/>Rack · Playlist · Mixer · FX · Roll · Drums<br/>Patch · Macros · panels (FM Flow plate)<br/>Sound sheet · Forge · Sing · Wire mode<br/>picker · packs · Dev panel + bridge"]
-    desk["The desk (?desk=1, DK2–DK5)<br/>floating windows · snap · Tile · layouts<br/>browser · status bar · menus · palette<br/>Project window (versions, recover, media)"]
+    synthtab["Synth tab, phone page (and ?desk=0)<br/>Rack · Playlist · Mixer · FX · Roll · Drums<br/>Patch · Macros · panels (FM Flow plate)<br/>Sound sheet · Forge · Sing · Wire mode<br/>picker · packs · Dev panel + bridge"]
+    desk["The desk: the desktop Synth tab (DK2–DK5)<br/>22 floating windows · snap · Tile · layouts · Detach<br/>Playlist · Roll · Steps · Rack · Mixer · Routing<br/>plugin faces (PluginFrame) · panels · tools<br/>cable layer + parameter menus · History (3D)<br/>Copilot · Project · browser · status bar lamps"]
     session["Song session (session.ts)<br/>owns engine + transport (P2.1)<br/>sync + edit journal (IndexedDB)"]
     worker["Render Worker + AudioWorklet<br/>(SharedArrayBuffer ring, meters,<br/>parameter block)"]
     cli["CLI: studio / lyria"]
@@ -13,7 +13,8 @@ flowchart LR
 
   subgraph server["apps/server (Hono, 127.0.0.1:5174)"]
     api["/api: generate + SSE jobs, assets,<br/>labs, voice, edits, sfx, renders"]
-    synthapi["/api/songs (command envelopes, replay receipts,<br/>versions, branch, relink, inspect,<br/>.csp/.cspz project out + import)<br/>/api/render-jobs (export in a child process)<br/>/api/samples (upload, slice, process, chop)<br/>/api/sounds · /api/kits · /api/packs"]
+    synthapi["/api/songs (command envelopes, replay receipts,<br/>versions, branch, relink, inspect,<br/>.csp/.cspz project out + import)<br/>/api/render-jobs (export in a child process)<br/>/api/samples (upload, slice, process, chop)<br/>/api/sounds · /api/module-presets · /api/kits · /api/packs"]
+    localapi["/api/local (health, chat)<br/>/api/songs/:id/copilot (propose;<br/>the page applies in one undo)"]
     bridge["/api/dev/bridge (off by default,<br/>no spend verbs, Origin guard)"]
     rt["RealTime WebSocket relay + recorder"]
   end
@@ -21,14 +22,14 @@ flowchart LR
   subgraph pkgs["packages"]
     prompt["prompt<br/>spec → prompt, lint,<br/>rewrite, generateSmart"]
     labs["labs<br/>judge, describe, vary, search,<br/>score-video, section loops, beds"]
-    analysis["analysis<br/>own tempo/beat/key DSP,<br/>ffmpeg loudness/peak/tail,<br/>Python loops + MIDI"]
+    analysis["analysis<br/>own tempo/beat/key DSP,<br/>ffmpeg loudness/peak/tail,<br/>Python loops + MIDI<br/>listen: the listening report,<br/>chords, timing, sections, diff"]
     voice["voice<br/>scene lines, takes, lock,<br/>build app audio"]
     image["image<br/>jobs, references, store:false"]
     edit["edit<br/>edit-list schema → ffmpeg<br/>filter_complex, sampler, SFX"]
-    core["core<br/>config, library, ledger,<br/>ffmpeg, presets, models"]
-    synth["synth (pure core)<br/>schema: song v2 (graph patches) · patch · Sound<br/>module presets · specs + ports · addresses<br/>workspace · project file · journal · jobs<br/>commands + routing commands + inverses<br/>validate · migrate · refs · .csp/.cspz<br/>engine: core · compile graph() · planner<br/>routing order · bus latency compensation<br/>Drum Kit (pad outputs) · Sample Synth<br/>modulators · bay runtime · converter<br/>analysis feed (spectra per unit)<br/>host: render-ahead · shared live monitoring<br/>ring · meters · light live · record · repeat<br/>midi · shapes · ride · sing<br/>node: render · export · jobs · store · projectio"]
-    pluginui["plugin-ui<br/>layouts (pure data) · ParamBridge v1<br/>face manifest · no-loose-ends gates"]
-    dsp["synth-dsp<br/>Faust .dsp (+ our .lib, inlined) → WASM<br/>+ descriptor.json (imports, CPU,<br/>latency, licence) · auditions<br/>kick · psybass · acid · litesynth · fm<br/>eq3 · proeq · profilter · comp (key) · limiter<br/>delay · zita · space · room · vowel<br/>blend · utility · crossover · mix"]
+    core["core<br/>config, library, ledger,<br/>ffmpeg, presets, models,<br/>local provider ($0, loopback only)"]
+    synth["synth (pure core)<br/>schema: song v2 (graph patches) · patch · Sound<br/>module presets · specs + ports · addresses<br/>workspace · project file · journal · jobs<br/>commands + routing commands + inverses<br/>validate · migrate · refs · .csp/.cspz<br/>engine: core · compile graph() · planner<br/>routing order · bus latency compensation<br/>Drum Kit (pad outputs) · Sample Synth<br/>modulators · bay runtime · converter<br/>analysis feed (spectra per unit)<br/>host: render-ahead · shared live monitoring<br/>ring · meters · light live · record · repeat<br/>midi · shapes · ride · sing<br/>node: render · export · jobs · store · projectio<br/>presets · Copilot (prompt, schema, validation)"]
+    pluginui["plugin-ui (the plugin family)<br/>layouts (pure data) · ParamBridge v1<br/>kit · AutoFace · ParamMenu<br/>faces: Pro EQ · Pro Filter · Psy Bass · Acid<br/>FM · Lite Synth · Kick · Drum Kit<br/>face manifest · no-loose-ends gates"]
+    dsp["synth-dsp<br/>Faust .dsp (+ our .lib, inlined) → WASM<br/>+ descriptor.json (imports, CPU,<br/>latency, licence) · auditions<br/>kick · psybass · acid · litesynth · fm<br/>eq3 · proeq · profilter · comp (key) · limiter<br/>delay · zita · space · room · vowel<br/>phaser · flanger · chorus · shifter (modfx.lib)<br/>blend · utility · crossover · mix"]
   end
 
   subgraph cloud["Cloud APIs (store:false)"]
@@ -41,6 +42,7 @@ flowchart LR
   subgraph local["Local tools"]
     ff["ffmpeg + Rubber Band"]
     py["PyMusicLooper, Basic Pitch"]
+    llm["llama.cpp on the GPU (../ai-llm)<br/>Qwen3.5-9B, 127.0.0.1:8080<br/>started by the user"]
   end
 
   subgraph data["~/creation-studio-data (not in git)"]
@@ -63,6 +65,10 @@ flowchart LR
   synthtab --> pluginui
   pluginui --> synth
   session --> synthapi
+  desk --> localapi
+  localapi --> core
+  localapi --> synth
+  core -->|local provider| llm
   session <-->|"song is the bus:<br/>commands down, meters + spectra up"| worker
   synthtab --> synthapi
   synthtab --> static
@@ -70,7 +76,8 @@ flowchart LR
   synthapi --> synth
   synthapi --> edit
   mcp -->|synth_live_*| bridge
-  mcp -->|songs: create, apply, inspect,<br/>save + open projects| synth
+  mcp -->|songs: create, apply, inspect,<br/>save + open projects, presets,<br/>copilot_propose| synth
+  mcp -->|listen_take, listen_diff,<br/>listen_region| analysis
   bridge --> synthtab
   dsp --> static
   synth --> dsp
