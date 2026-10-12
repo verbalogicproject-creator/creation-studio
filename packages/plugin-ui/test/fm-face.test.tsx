@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
 import { mockBridge } from "../src/bridge.ts";
+import { GhostCurve } from "../src/kit/Instrument.tsx";
 import { FmFace } from "../src/instruments/fm/index.ts";
 import { beginLinkDrag, linkAppearance, linkNudge, linkValueFromDrag, nudgeLink } from "../src/instruments/fm/link-map.ts";
 
@@ -29,6 +30,47 @@ describe("the FM instrument face", () => {
     expect(html).not.toContain("<select");
     expect(html).not.toContain("·");
     expect(html).not.toContain(">VOICE<");
+  });
+});
+
+describe("FM envelope ghosts", () => {
+  const ghostNames = (html: string) => [...html.matchAll(/data-ghost="([^"]+)"/g)].map((m) => m[1]!);
+  const ghostPaths = (html: string) => [...html.matchAll(/class="pf-env-ghost-line" d="([^"]+)"/g)].map((m) => m[1]!);
+
+  it("draws the two unselected operators, not the selected one, and keeps four handles", () => {
+    const html = renderToStaticMarkup(<FmFace bridge={mockBridge(spec).bridge} />);
+    expect(ghostNames(html)).toEqual(["M2 envelope", "C envelope"]);
+    expect(html.match(/pf-env-handle/g)?.length).toBe(4);
+  });
+
+  it("is not focusable, not a slider and hidden from assistive tech", () => {
+    const html = renderToStaticMarkup(<FmFace bridge={mockBridge(spec).bridge} />);
+    const ghosts = [...html.matchAll(/<g class="pf-env-ghost"[^>]*>.*?<\/g>/g)].map((m) => m[0]);
+    expect(ghosts).toHaveLength(2);
+    for (const g of ghosts) {
+      expect(g).toContain('aria-hidden="true"');
+      expect(g).not.toMatch(/tabindex|role=|pf-env-handle|data-port/i);
+    }
+  });
+
+  it("follows parameter changes", () => {
+    const m = mockBridge(spec);
+    const before = ghostPaths(renderToStaticMarkup(<FmFace bridge={m.bridge} />));
+    void m.bridge.set("m2_s", 0.05);
+    void m.bridge.set("m2_a", 0.9);
+    const after = ghostPaths(renderToStaticMarkup(<FmFace bridge={m.bridge} />));
+    expect(after[0]).not.toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+  });
+
+  it("a click on a ghost selects its operator and nothing else is clickable", () => {
+    let picked = 0;
+    const el = GhostCurve({ d: "M0 0", label: "M2 envelope", onSelect: () => { picked++; } });
+    const hit = (el.props.children as { props: { className: string; onClick?: () => void } }[]).find((c) => c.props.className === "pf-env-ghost-hit")!;
+    hit.props.onClick!();
+    expect(picked).toBe(1);
+    const line = (el.props.children as { props: { className: string; onClick?: () => void } }[]).find((c) => c.props.className === "pf-env-ghost-line")!;
+    expect(line.props.onClick).toBeUndefined();
   });
 });
 

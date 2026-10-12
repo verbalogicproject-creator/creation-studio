@@ -27,7 +27,7 @@ Spend the boldness in one place: **each instrument's glass shows what makes its 
 
 | Piece | What it is |
 |---|---|
-| `EnvelopeGraph` | Attack, hold, decay and sustain, and release on a glass, with draggable handles. Takes the parameter names, a time axis (linear in one window, a sixteenth when locked, or square root) and an optional `echo` count. One gesture per drag, through `bridge.begin` and `commit` |
+| `EnvelopeGraph` | Attack, hold, decay and sustain, and release on a glass, with draggable handles. Takes the parameter names, a time axis (linear in one window, a sixteenth when locked, or square root) and an optional `echo` count, and optional `ghosts` (other envelopes as faint dashed, non-focusable traces on the same scale; a click calls `onSelect`; unchanged where not passed). One gesture per drag, through `bridge.begin` and `commit` |
 | `WaveGlyph` / `Segments` glyphs | Waveforms drawn as shapes (sine, half, abs, pulse, saw, square, triangle, and a saw-to-pulse morph). `Segments` gains `glyphs` and `compact` (glyph only, with the name as the accessible label) |
 | `KeyStrip` | A two-octave audition keyboard on `bridge.audition`. It is disabled with a hint when the bridge has no audition |
 | `RatioDrum` | A drum of values read through a window (FM ratios, with ½ for 0); drag, wheel and arrows; one undo per gesture |
