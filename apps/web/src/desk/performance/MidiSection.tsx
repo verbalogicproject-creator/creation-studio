@@ -26,7 +26,7 @@ export function MidiSection() {
     {learning && <p role="status">Move a MIDI CC to learn {learning}. <button type="button" onClick={() => useMidiLearn.setState({ learning: undefined })}>Cancel learn</button></p>}
     <h3>Computer keys</h3>
     <button type="button" aria-pressed={keys} onClick={() => configure({ keys: !keys })}>Keys {keys ? "on" : "off"} (K)</button>
-    <p>A to L and Q to P play two chromatic rows; punctuation finishes each octave. Z / X shift octave. Space plays; Escape turns Keys off.</p>
+    <p>Like a piano: A S D F G H J K L are the white keys from C, and W E T Y U O P the black keys above them. Z and X change the octave. R records, Space plays, Escape turns Keys off.</p>
     <p>Lower octave {octave - 1}</p>
     <label>Velocity <input aria-label="Key velocity" type="range" min={1} max={127} value={velocity} onChange={(e) => configure({ velocity: Number(e.target.value) })} /> {velocity}</label>
     <h3>Recording</h3>
