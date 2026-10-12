@@ -8,6 +8,7 @@ import { PresetTag, type ModuleSpec } from "@creation-studio/synth";
 export type ParamValue = {
   /** The value saved in the song (or the host's current parameter value). */
   base: number;
+  automation?: { armed: boolean; playing: boolean };
   /** The value of an uncommitted drag, while a gesture is open. */
   gesture?: number;
   /** What the engine is applying now (a cable or the host moving it), when it differs from `base`. Never written back as the base. */

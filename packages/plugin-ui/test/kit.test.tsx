@@ -259,3 +259,12 @@ describe("what each component says to assistive technology", () => {
     expect(html).toContain("Keep current settings");
   });
 });
+
+it("a knob shows the armed ring and patina automation playback", () => {
+  const spec = specOf("psybass");
+  const mock = mockBridge(spec);
+  const bridge = { ...mock.bridge, get: (p: string) => ({ ...mock.bridge.get(p), applied: 500, automation: { armed: true, playing: true } }) };
+  const markup = renderToStaticMarkup(<Knob bridge={bridge} param="cutoff" />);
+  expect(markup).toContain("pf-record-arc");
+  expect(markup).toContain("pf-mod-arc");
+});

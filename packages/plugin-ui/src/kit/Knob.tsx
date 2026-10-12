@@ -108,7 +108,9 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
           {ticks.map((t, i) => <line key={i} className="pf-tick" x1={ticksIn[i]![0]} y1={ticksIn[i]![1]} x2={t[0]} y2={t[1]} />)}
           <path className="pf-track" d={arcPath(c, c, rad, 0, 1)} />
           {range && <path className="pf-mod-arc" d={arcPath(c, c, rad + 3, toNorm(r, range[0]), toNorm(r, range[1]))} />}
+          {v.automation?.armed && <path className="pf-record-arc" d={arcPath(c, c, rad + 3, 0.85, 1)} />}
           <path className="pf-value-arc" d={arcPath(c, c, rad, bipolar ? zero : 0, n)} />
+          {v.automation?.playing && live !== undefined && <path className="pf-mod-arc" d={arcPath(c, c, rad, 0, live)} />}
           <circle className="pf-cap" cx={c} cy={c} r={rad - 4} />
           <line className="pf-index" x1={cx} y1={cy} x2={ix} y2={iy} />
           {live !== undefined && <circle className="pf-live-dot" cx={polar(c, c, rad + 3, angleOf(live))[0]} cy={polar(c, c, rad + 3, angleOf(live))[1]} r={2} />}

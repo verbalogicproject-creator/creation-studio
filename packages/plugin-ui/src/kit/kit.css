@@ -209,3 +209,5 @@
 .pf-menu-item:disabled { color: var(--pf-legend-dim); }
 .pf-menu-problem { color: var(--pf-fault); margin: 6px 4px 0; }
 .pf-cable-count { color: var(--pf-patina); margin-left: 3px; }
+
+.pf .pf-record-arc { fill: none; stroke: var(--pf-fault); stroke-width: 3; stroke-linecap: round; }

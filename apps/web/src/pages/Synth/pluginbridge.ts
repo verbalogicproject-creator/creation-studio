@@ -3,21 +3,21 @@
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
 // are read back from the render engine only for the parameters a cable moves, only while someone listens. Every face,
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
-import { PresetTag, applyCommands, instrumentRoot, addressKey, nodeAt, snapBeat, type ConnectionTarget, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
+import { PresetTag, applyCommands, addressKey, nodeAt, snapBeat, type ConnectionTarget, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
 import type { Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary, MenuItem } from "@creation-studio/plugin-ui";
-import { appliedValue, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
+import { appliedValue, holdParam, positionBeat, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
 import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
 import { collOf, defaultPattern, freshIds, midiPattern, midiPatterns, SHORT_SHARE, TICK } from "./roll.ts";
 import { headNode, type ParamTarget } from "./params.ts";
 import { loadSoundCommands, soundFromChannel } from "./sounds.ts";
-import { addCable, sameTarget, sourceName, targetCatalog, removeCable, conv, reachCap } from "./bay.ts";
+import { addCable, sameTarget, sourceName, targetCatalog, removeCable, conv } from "./bay.ts";
 import { addModulatorCommands, modulatorsOf } from "./mods.ts";
 import { macrosOf, macroSource } from "./macros.ts";
-import { addShapeCommand, newShape } from "./shapes.ts";
-import { placeShapeCommands, placedOf } from "./playlist.ts";
+import { placedOf } from "./playlist.ts";
 import { usePlaylist } from "./playlistui.ts";
-import { resolve, specOf, toUnit, fromUnit } from "@creation-studio/synth";
+import { resolve, specOf } from "@creation-studio/synth";
 import { synthStore, type SynthStore } from "./store.ts";
+import { automationCommands, rideCommands, automationActive, automationOn, parameterTarget, type Take } from "./automation.ts";
 import { parseTableRef, setTableCommand } from "./wavetable.ts";
 import { isMarked, toggleMark } from "./wire.ts";
 
@@ -25,6 +25,9 @@ import { isMarked, toggleMark } from "./wire.ts";
 export type BridgeEngine = {
   live(target: ParamTarget, value: number): void;
   touch(active: boolean): void;
+  hold?(key: string, param: string, active: boolean): void;
+  playing?(): boolean;
+  beat?(): number;
   applied(key: string, param: string): Promise<number | undefined>;
   ready(): boolean;
   /** The analysis feed of an engine unit (T22); absent in tests that don't need it. */
@@ -36,6 +39,9 @@ export type BridgeEngine = {
 
 export const studioEngine: BridgeEngine = {
   live: liveParam,
+  hold: holdParam,
+  playing: () => useAudio.getState().playing,
+  beat: positionBeat,
   touch: setTouched,
   applied: appliedValue,
   ready: () => useAudio.getState().status === "ready",
@@ -96,14 +102,7 @@ function cablesOn(song: Song, a: NodeAddress, param: string): number {
 }
 
 
-/** Only the channel's root instrument and insert parameters are patch-bay targets. */
-export function parameterTarget(song: Song, address: NodeAddress, spec: ModuleSpec, param: string): ConnectionTarget | undefined {
-  if (!nodeAt(song, address) || !spec.params.find((p) => p.name === param)?.caps.cablable) return undefined;
-  if (address.patch === "inserts") return { kind: "insert", owner: address.owner.kind === "master" ? "master" : address.owner.id, node: address.node, param };
-  const ownerId = address.owner.kind === "channel" ? address.owner.id : undefined;
-  if (ownerId === undefined || instrumentRoot(song.channels.find((c) => c.id === ownerId)?.instrument)?.id !== address.node) return undefined;
-  return { kind: "instrument", channel: ownerId, param };
-}
+export { parameterTarget } from "./automation.ts";
 
 /** Pure menu model; execution rebuilds this against the current song, then submits its whole command list once. */
 export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec, param: string, selected: readonly string[] = []) {
@@ -135,27 +134,13 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
     items.push({ id: "no-modulators", group: "Modulate with…", label: "Modulators on bus or master inserts aren't supported", disabled: true, hint: "Drag a channel modulator here instead." });
     items.push({ id: "no-macros", group: "Connect to macro", label: "No instrument macros on this owner", disabled: true, hint: "Drag a channel macro here instead." });
   }
+  items.push({ id: "record-automation", label: "Record automation" });
   add({ id: "automate", label: "Automate" }, () => {
     const blocks = placedOf(song).filter((b) => selected.includes(b.block.id));
     const start = blocks.length ? Math.min(...blocks.map((b) => b.block.start)) : song.loop.start;
     const end = blocks.length ? Math.max(...blocks.map((b) => b.block.start + b.block.length)) : song.loop.end;
     const length = Math.min(1024, Math.max(0.25, end - start));
-    const shape = newShape(song, { lengthBeats: length, name: `${spec.name} ${p.label ?? param}` });
-    // Start flat at the knob's current value: creating automation must not jump the sound.
-    const base = nodeAt(song, address)?.state.params[param] ?? p.default;
-    const converter = specOf(entry.param), cap = reachCap(song, target);
-    const unitBase = toUnit(converter, base);
-    const low = cap === undefined ? 0 : Math.max(0, Math.min(1 - cap, unitBase - cap / 2));
-    const high = cap === undefined ? 1 : low + cap;
-    const min = fromUnit(converter, low), max = fromUnit(converter, high);
-    const value = (unitBase - low) / (high - low);
-    shape.layers[0]!.points = shape.layers[0]!.points.map((point) => ({ ...point, value: Math.max(0, Math.min(1, value)) }));
-    const next = { ...song, shapes: [...song.shapes, shape] };
-    const place = placeShapeCommands(next, shape.id);
-    const cable = addCable(next, { kind: "shape", ref: shape.id, layer: shape.layers[0]!.id, axis: "y" }, entry, { mode: "set", min, max });
-    if (!cable.commands) return { problem: cable.problem! };
-    if (!place) return undefined;
-    return [addShapeCommand(shape), ...place.commands.map((c) => c.op === "add" && c.coll === `lanes/${place.lane}/blocks` ? { ...c, item: { ...c.item, start, length } } : c), ...cable.commands];
+    return automationCommands(song, address, spec, param, { start, lengthBeats: length });
   });
   for (const cable of song.connections.filter((c) => sameTarget(c.target, target))) add({ id: `remove:${cable.id}`, label: sourceName(song, cable.source), group: "Remove cables" }, () => [removeCable(cable.id)]);
   return { items, plan: (id: string) => plans.get(id)?.(), commands: (id: string) => { const plan = plans.get(id)?.(); return Array.isArray(plan) ? plan : undefined; } };
@@ -173,6 +158,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const engine = deps.engine ?? studioEngine;
   const key = addressKey(address);
   const specs = new Map(spec.params.map((p) => [p.name, p]));
+  const armed = new Set<string>();
   const gesture = new Map<string, number>();
   const applied = new Map<string, number>();
   const listeners = new Set<(changed: readonly string[]) => void>();
@@ -304,10 +290,15 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   // Read-back of cabled parameters, only while subscribed and the audio runs.
   let timer: ReturnType<typeof setTimeout> | undefined;
   let polling = false;
+  const playback = new Map<string, boolean>();
   const poll = async () => {
     if (!polling) return;
     const song = store.getState().song;
     const changed: string[] = [];
+    for (const p of spec.params) {
+      const active = !!engine.playing?.() && automationActive(song, parameterTarget(song, address, spec, p.name), engine.beat?.() ?? 0);
+      if (active !== (playback.get(p.name) ?? false)) { playback.set(p.name, active); changed.push(p.name); }
+    }
     if (engine.ready()) {
       await Promise.all(spec.params.filter((p) => cablesOn(song, address, p.name) > 0).map(async (p) => {
         const t = engineTargetOf(song, address, p.name);
@@ -321,6 +312,8 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     if (polling) timer = setTimeout(() => void poll(), deps.pollMs ?? 100);
   };
 
+  const offTransport = useAudio.subscribe((s, prev) => { if (s.playing !== prev.playing) emit(spec.params.map((p) => p.name)); });
+
   const audition = channelId !== undefined && engine.noteOn !== undefined && engine.noteOff !== undefined
     ? { noteOn: (note: number, velocity = 100, accent = false) => engine.noteOn!(channelId, note, velocity, accent), noteOff: (note: number) => engine.noteOff!(channelId, note) }
     : undefined;
@@ -332,8 +325,13 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const bridge: StudioParamBridge = {
     address: key,
     menu: {
-      items: (p) => parameterMenu(store.getState().song, address, spec, p).items,
+      items: (p) => parameterMenu(store.getState().song, address, spec, p).items.map((item) => item.id === "record-automation" && armed.has(p) ? { ...item, label: "Stop recording automation" } : item),
       async run(p, id) {
+        if (id === "record-automation") {
+          if (!parameterTarget(store.getState().song, address, spec, p) || !writable(p)) return false;
+          if (armed.has(p)) armed.delete(p); else armed.add(p);
+          emit([p]); return true;
+        }
         if (id === "mark") {
           const song = store.getState().song, target = parameterTarget(song, address, spec, p);
           return target !== undefined && toggleMark(song, target);
@@ -357,6 +355,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       const range: [number, number] | undefined = converter ? [sweep(false), sweep(true)] : undefined;
       return {
         base: baseOf(p),
+        automation: { armed: armed.has(p), playing: !!engine.playing?.() && automationActive(song, target, engine.beat?.() ?? 0) },
         ...(gesture.has(p) ? { gesture: gesture.get(p)! } : {}),
         ...(a === undefined ? {} : { applied: a }),
         available: node() !== undefined,
@@ -368,7 +367,35 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       for (const p of params) known(p);
       let open = true;
       engine.touch(true);
-      const close = () => { if (open) { open = false; engine.touch(false); openGestures.delete(handle); } };
+      const takes = new Map<string, Take>();
+      const holds = new Set<string>();
+      let lastSample = -Infinity;
+      const sample = () => {
+        if (!open || !engine.playing?.()) return;
+        if (performance.now() - lastSample < 10) return;
+        lastSample = performance.now();
+        const song = store.getState().song;
+        for (const p of params.filter(writable)) {
+          const target = parameterTarget(song, address, spec, p);
+          if (!armed.has(p) && !automationOn(song, target)) continue;
+          let take = takes.get(p);
+          if (!take) { take = { samples: [], wrapped: false }; takes.set(p, take); }
+          const beat = engine.beat?.() ?? 0;
+          const value = gesture.get(p) ?? applied.get(p) ?? baseOf(p);
+          const last = take.samples.at(-1);
+          if (last && song.loop.enabled && beat < last.beat - 1e-6) take.wrapped = true;
+          take.samples.push({ beat, value });
+          if (!holds.has(p)) { const t = engineTargetOf(song, address, p); if (t) { live(p, value); engine.hold?.(t.key, p, true); } holds.add(p); }
+        }
+      };
+      sample();
+      const sampling = setInterval(sample, 10);
+      const offAudio = useAudio.subscribe((s, prev) => { if (prev.playing && !s.playing) void handle.commit(); });
+      const close = () => { if (open) {
+        open = false; clearInterval(sampling); offAudio();
+        for (const p of holds) { const t = engineTargetOf(store.getState().song, address, p); if (t) engine.hold?.(t.key, p, false); }
+        engine.touch(false); openGestures.delete(handle);
+      } };
       const handle: Gesture = {
         set(p, v) {
           if (!open || !params.includes(p) || !writable(p)) return;
@@ -380,10 +407,28 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         },
         commit() {
           if (!open) return false;
+          sample();
+          // Capture the final value even for a one-shot wheel/key gesture, without an extra timestamp inside 10 ms.
+          for (const [p, take] of takes) {
+            const last = take.samples.at(-1);
+            if (last) last.value = gesture.get(p) ?? last.value;
+          }
+          const song = store.getState().song;
+          const commands: Command[] = [];
+          let next = song;
+          let refused = false;
+          for (const [p, take] of takes) {
+            const plan = rideCommands(next, address, spec, p, take);
+            if (plan) { commands.push(...plan); next = applyCommands(next, plan).song; } else refused = true;
+          }
+          const recorded = new Set(takes.keys());
           close();
           const moved = Object.fromEntries(params.filter((p) => gesture.has(p)).map((p) => [p, gesture.get(p)!]));
           for (const p of params) gesture.delete(p);
-          const ok = write(Object.fromEntries(Object.entries(moved).filter(([p, v]) => baseOf(p) !== v)), `${spec.name} ${params.join(", ")}`);
+          const changes = Object.fromEntries(Object.entries(moved).filter(([p, v]) => !recorded.has(p) && baseOf(p) !== v));
+          if (Object.keys(changes).length) commands.push({ op: "set_params", address, params: changes });
+          const ok = !refused && (commands.length === 0 || store.getState().edit(`${spec.name} ${params.join(", ")} ride`, commands));
+          for (const p of recorded) live(p, baseOf(p));
           if (!ok) for (const p of Object.keys(moved)) live(p, baseOf(p));
           emit(params);
           return ok;
@@ -391,7 +436,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         cancel() {
           if (!open) return;
           close();
-          for (const p of params) if (gesture.delete(p)) live(p, baseOf(p));
+          for (const p of params) { const moved = gesture.delete(p); if (moved || holds.has(p)) live(p, baseOf(p)); }
           emit(params);
         },
       };
@@ -484,7 +529,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     bridge,
     /** Stop listening to the song and the engine (the face's window closed). */
     // A face closed mid-drag: its open gestures are cancelled, so the engine returns to the song and render-ahead to normal (DK4 review 2).
-    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); offPatterns(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
+    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); offTransport(); offPatterns(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
     /** For tests and the contract: stand in for a cable's applied value. */
     moveApplied(p: string, v: number | undefined) { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); },
   };

@@ -27,6 +27,7 @@ describe("parameter action menu", () => {
     it(`offers the correct actions for ${kind}`, () => {
       const { store, s, address, param } = fixture(kind);
       const menu = parameterMenu(store.getState().song, address, s, param);
+      expect(menu.items.some((i) => i.id === "record-automation" && !i.disabled)).toBe(true);
       expect(menu.items.some((i) => i.id === "automate" && !i.disabled)).toBe(true);
       if (kind === "master" || kind === "bus") {
         expect(menu.items.find((i) => i.id === "no-modulators")).toMatchObject({ disabled: true });
@@ -38,7 +39,7 @@ describe("parameter action menu", () => {
     });
     it(`each enabled ${kind} action makes exactly one valid envelope and undo step`, async () => {
       const f = fixture(kind), song = f.store.getState().song;
-      const items = parameterMenu(song, f.address, f.s, f.param).items.filter((i) => !i.disabled && i.id !== "mark");
+      const items = parameterMenu(song, f.address, f.s, f.param).items.filter((i) => !i.disabled && i.id !== "mark" && i.id !== "record-automation");
       for (const item of items) {
         const store = createSynthStore(structuredClone(song));
         const model = parameterMenu(store.getState().song, f.address, f.s, f.param);
