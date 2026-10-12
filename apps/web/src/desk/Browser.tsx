@@ -10,6 +10,18 @@ import { fetchPacks, fetchPackFiles, type PackSummary, type PackFile } from "../
 import { DRAG_MIME, type DragPayload } from "./registry.ts";
 import { useWorkspace, workspaceStore } from "./workspace.ts";
 import { MODULE_CATALOG } from "./catalog.ts";
+import { addTrackCommands, TRACK_MODULES, type TrackModule } from "../pages/Synth/addtrack.ts";
+import { synthStore } from "../pages/Synth/store.ts";
+
+/** A click on an instrument adds a track with it (one undo step); dragging still drops it where you want. */
+function addInstrument(module: string, name: string) {
+  const store = synthStore.getState();
+  if (module === "samplesynth") { store.setNotice("Sample Synth needs a sample: drag a sample onto the Channel rack, or drag Sample Synth there and choose one."); return; }
+  if (!TRACK_MODULES.some((m) => m.id === module)) { store.setNotice(`${name} cannot start a track. Drag it onto a track's insert slot instead.`); return; }
+  const commands = addTrackCommands(store.song, module as TrackModule["id"]);
+  if (commands && store.edit(`Add ${name} track`, commands)) store.setNotice(`Added a ${name} track. Open the Channel rack or Playlist to see it.`);
+  else store.setNotice(`${name} could not be added.`);
+}
 
 export type BrowserItem = { id: string; name: string; keywords?: string; payload?: DragPayload; onOpen?: () => void; hint?: string };
 export const filterItems = <T extends BrowserItem>(items: readonly T[], query: string): T[] => {
@@ -97,6 +109,10 @@ export function Browser() {
     <div className="desk-browser-scroll">
       {loading && <p role="status">Reading the library…</p>}
       {Object.entries(errors).map(([section, error]) => <p role="alert" key={section}>{section}: {error}</p>)}
+      <Section title="Instruments and effects">{(["instrument", "effect", "modulator", "utility"] as const).map((category) => <div key={category}>
+        <h3>{({ instrument: "Instruments", effect: "Effects", modulator: "Modulators", utility: "Utilities" })[category]}</h3>
+        <BrowserItems items={filterItems(MODULE_CATALOG.filter((m) => m.category === category).map((m) => ({ id: m.id, name: facts[m.id]?.name ?? m.name, payload: { kind: "module" as const, module: m.id, version: m.version, category: m.category }, ...(category === "instrument" ? { onOpen: () => addInstrument(m.id, facts[m.id]?.name ?? m.name), hint: `Click to add a ${facts[m.id]?.name ?? m.name} track, or drag it into a window` } : {}) })), query)} />
+      </div>)}{Object.entries(failed).map(([id, error]) => <p key={id} role="alert">{id}: {error}</p>)}</Section>
       <Section title="Project"><BrowserItems items={filterItems(songs.map((s) => ({ id: s.id, name: s.title, onOpen: () => {
         void session.openSong(s.id).catch((e: unknown) => setErrors((old) => ({ ...old, Project: words(e) })));
       }, hint: `Open ${s.title}` })), query)} /></Section>
@@ -106,10 +122,6 @@ export function Browser() {
         <BrowserItems items={soundItems} />
         {soundItems.length === 0 && soundStatus === "ready" && <div className="desk-empty"><strong>{query ? `No Sounds match “${query}”` : "No Sounds found"}</strong><p>Try an instrument name or a shorter search.</p><button type="button" onClick={() => setQuery("")}>Clear search</button></div>}
       </Section>
-      <Section title="Instruments and effects">{(["instrument", "effect", "modulator", "utility"] as const).map((category) => <div key={category}>
-        <h3>{({ instrument: "Instruments", effect: "Effects", modulator: "Modulators", utility: "Utilities" })[category]}</h3>
-        <BrowserItems items={filterItems(MODULE_CATALOG.filter((m) => m.category === category).map((m) => ({ id: m.id, name: facts[m.id]?.name ?? m.name, payload: { kind: "module" as const, module: m.id, version: m.version, category: m.category } })), query)} />
-      </div>)}{Object.entries(failed).map(([id, error]) => <p key={id} role="alert">{id}: {error}</p>)}</Section>
       <Section title="Generated takes"><BrowserItems items={filterItems(takes.filter((a) => a.mime.startsWith("audio/") && ["clip", "pro", "realtime", "sfx"].includes(a.kind)).map((a) => ({ id: a.id, name: a.title, keywords: a.tags.join(" "), payload: { kind: "sample" as const, asset: a.id } })), query)} /></Section>
     </div>
     <div className="desk-browser-resize" role="separator" aria-label="Browser width" aria-orientation="vertical" aria-valuemin={240} aria-valuemax={264} aria-valuenow={width} tabIndex={0} data-hint="Drag or use arrow keys to resize the browser" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, width }; }} onPointerMove={(e) => { if (drag.current) workspaceStore.getState().browserWidthTo(drag.current.width + e.clientX - drag.current.x); }} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }} onLostPointerCapture={() => { drag.current = undefined; }} onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); workspaceStore.getState().browserWidthTo(width + (e.key === "ArrowRight" ? 8 : -8)); } }} />
