@@ -8,7 +8,7 @@
 .glassbox-well { background: var(--well); border-radius: var(--radius-control); }
 .glassbox-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; min-height: 560px; }
 .glassbox-results { display: flex; flex-direction: column; align-self: start; gap: 2px; padding: 4px; overflow: auto; max-height: 640px; }
-.desk .glassbox-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 8px; border: 0; background: none; text-align: left; cursor: pointer; }
+.desk .glassbox-hit { height: auto; min-height: 0; flex: none; line-height: 1.35; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 8px; border: 0; background: none; text-align: left; cursor: pointer; }
 .desk .glassbox-hit:hover { background: color-mix(in srgb, var(--face) 60%, var(--well)); }
 .desk .glassbox-hit[aria-current="true"] { background: var(--face); box-shadow: inset 3px 0 0 var(--pulse); }
 .glassbox-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
