@@ -231,6 +231,4 @@ export const DEFAULT_DUCK_DB = 3;
 
 // ---------- delay note values ----------
 
-/** The delay's `sync` choices (0 = free time in ms). */
-export const DELAY_SYNC_NAMES = ["Free (ms)", "1/4", "1/4 dotted", "1/8", "1/8 dotted", "1/16", "1/16 dotted", "1/8 triplet", "1/4 triplet", "1/2", "1/16 triplet"] as const;
-export const delaySyncName = (n: number) => DELAY_SYNC_NAMES[Math.round(n)] ?? "—";
+export { DELAY_SYNC_NAMES, delaySyncName } from "@creation-studio/plugin-ui/layouts/effects";

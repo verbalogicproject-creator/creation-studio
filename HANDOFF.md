@@ -20,7 +20,7 @@ The long-range plan is `docs/reviews/implementation-plan-2026-10-11.md` (superse
 | 8 | Patch view (nodes, cables, orbs) | Not started (`wire.ts` has the reusable tap logic) |
 | 9 | Export | Engine, CLI and web route done (`node/export.ts`, `POST /api/songs/:id/export`, ExportSheet.tsx); **first full-song export yardstick remains** |
 
-**Next, in order:** the DK track in `docs/reviews/how-it-works-2026-10-11.md` §4: DK0 (Astra reviews the doc) → DK1 (the coordinator's contracts: `.csp` schema, routing graph schema and commands, `ParamBridge`, window registry, the no-loose-ends tests) → DK2 (Sol A: Phase 1; Sol B: the desk shell; Claude C: the session and `graph()`) → DK3–DK5. After DK: Phase 3, Phase 4, Phase 5, the Wob track (after 2026-10-23), PF-E, Phase 6.
+**Next, in order (2026-10-11):** DK1 (the contracts) is done: DK1a–e, with reviews in `docs/reviews/dk1*-review.md`. Song format 2 is live (graph patches, routing commands). The next step is DK2's three lanes: A (Sol: P1.1 journal, P1.2 render jobs, P1.3 versions, P1.4 `.csp`), B (Sol: tokens, window manager, command registry, behind `?desk=1`) and C (Claude: the session owns the engine, `graph()`, live monitoring through the shared graph, pad outputs, utility modules, the T22 feed). Then DK3–DK5, the L track and Phase 3+. Plan: `docs/reviews/how-it-works-2026-10-11.md` §4.
 
 **The handover rule (phase 3):** `transport.setEngineControls(true)` makes the engine apply control and macro cables. In the same change the page must push only each knob's own base value through slots (never the cabled result from `paramValue`) and send controls and macros with `transport.setControl` / `setMacro`; otherwise a cable applies twice. Offline render and export already have it on.
 

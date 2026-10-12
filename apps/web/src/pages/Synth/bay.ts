@@ -421,7 +421,8 @@ export const SUGGESTED_ROLES: Record<ConnectionSource["kind"], readonly Role[]> 
   song: ["quick", "fx"],
 };
 
-const sliderLike = (p: ModuleParam) => p.type === "slider" && !NOTE_DRIVEN.includes(p.name) && !HOST_WRITTEN.includes(p.name);
+// A cable target is what the module spec calls cablable (schema/spec.ts): a slider the user owns. A descriptor's `hidden` tag marks a parameter the host writes (the kick's `accent_on`).
+const sliderLike = (p: ModuleParam) => p.type === "slider" && p.hidden !== true && !NOTE_DRIVEN.includes(p.name) && !HOST_WRITTEN.includes(p.name);
 const padLabel = (name: string) => {
   const m = /^pad(\d+)\//.exec(name);
   return m === null ? undefined : `Pad ${m[1]}`;

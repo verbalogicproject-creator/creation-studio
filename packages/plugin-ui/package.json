@@ -1,0 +1,14 @@
+{
+  "name": "@creation-studio/plugin-ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./layouts": "./src/layouts/index.ts",
+    "./layouts/effects": "./src/layouts/effects.ts",
+    "./layouts/modulators": "./src/layouts/modulators.ts"
+  },
+  "dependencies": {
+    "@creation-studio/synth": "*"
+  }
+}

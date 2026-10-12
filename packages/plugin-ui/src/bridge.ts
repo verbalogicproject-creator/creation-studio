@@ -1,0 +1,169 @@
+// ParamBridge v1 (DK1e, `docs/reviews/how-it-works-2026-10-11.md` §7.7, plugin-spec §4): the ONE way a plugin face
+// touches its module. In the studio an adapter (apps/web/src/pages/Synth/pluginbridge.ts, DK3) turns it into command
+// envelopes and engine reads; in a CLAP/VST3 webview a host adapter turns it into host parameters and automation
+// gestures. A face never imports the web app or a store (the boundary test enforces it).
+import type { ModuleSpec } from "@creation-studio/synth";
+
+/** What a face knows about one parameter at this moment. Amber shows `base`/`gesture`; patina shows `applied`. */
+export type ParamValue = {
+  /** The value saved in the song (or the host's current parameter value). */
+  base: number;
+  /** The value of an uncommitted drag, while a gesture is open. */
+  gesture?: number;
+  /** What the engine is applying now (a cable or the host moving it), when it differs from `base`. Never written back as the base. */
+  applied?: number;
+  /** The engine frame `applied` was read at (render-ahead runs ahead of the speakers; the face may delay its display by the latency). */
+  appliedFrame?: number;
+  /** False when the value can't be read back (a native module without readback, or the engine is off): the face shows the base only. */
+  available: boolean;
+  /** Which voice a per-voice value was read from (Faust instruments report voice 0). */
+  voicePolicy?: "voice0" | "unit";
+  /** Cables moving this parameter: how many, and the range they sweep in the parameter's units. */
+  modulation?: { cables: number; range?: [number, number] };
+};
+
+/** An open gesture: one undo step in the studio, one automation gesture in a host. */
+export interface Gesture {
+  /** Move one of the gesture's parameters (preview: audible at once, not yet a song edit). */
+  set(param: string, value: number): void;
+  /** End it: one command envelope / one host gesture end. Resolves false if the studio refused it (the face falls back to the base). */
+  commit(): Promise<boolean> | boolean;
+  /** Abandon it: the parameters return to their base. */
+  cancel(): void;
+}
+
+export type PresetSummary = { id: string; name: string; origin: "factory" | "user"; tags: string[] };
+
+export interface ParamBridge {
+  /** The bound node: `addressKey` in the studio, a host id in a plugin. */
+  readonly address: string;
+  readonly spec: ModuleSpec;
+  get(param: string): ParamValue;
+  /** Open a gesture over one or more parameters (an EQ handle moves frequency and gain together). */
+  begin(params: string[]): Gesture;
+  /** A one-shot change: begin, set, commit. */
+  set(param: string, value: number): Promise<boolean> | boolean;
+  /**
+   * A typed data action that is not a numeric parameter: a sample or pad assignment, a root note, a loop mode, a
+   * follower's source. Never a cable target. Unknown names are refused.
+   */
+  action(name: string, payload: unknown): Promise<boolean> | boolean;
+  /** Called with the parameters whose values changed (set or applied), batched per frame; returns an unsubscribe. */
+  subscribe(fn: (changed: readonly string[]) => void): () => void;
+  presets: {
+    list(): PresetSummary[];
+    /** Apply one: one undo step. Resolves false when refused (for example, a preset from a newer major version). */
+    apply(id: string): Promise<boolean> | boolean;
+    /** Keep the current settings as A or B, recall one, or copy A to B. Scoped to this address. */
+    ab(op: "store-a" | "store-b" | "recall-a" | "recall-b" | "copy-a-to-b"): void;
+  };
+  capabilities: { audition: boolean; media: boolean; analysis: boolean; presets: boolean };
+  /** The face's scale step (1, 1.25, 1.5 or 2). */
+  readonly scale: number;
+}
+
+/** The port anchor of a parameter on a face: the cable layer finds `data-port` values of this form. */
+export const portAnchor = (address: string, param: string) => `${address}#${param}`;
+
+// ---------- a mock adapter, and the contract every adapter must pass ----------
+
+/** An in-memory bridge for tests and the mockups: it records undo steps and lets a test move `applied` values. */
+export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?: { id: string; name: string; params: Record<string, number> }[] } = {}) {
+  const base = new Map(spec.params.map((p) => [p.name, p.default]));
+  const applied = new Map<string, number>();
+  const gesture = new Map<string, number>();
+  const listeners = new Set<(c: readonly string[]) => void>();
+  const undo: Record<string, number>[] = [];
+  const slots: { a?: Map<string, number>; b?: Map<string, number> } = {};
+  const emit = (c: readonly string[]) => { for (const f of listeners) f(c); };
+  const known = (p: string) => { if (!base.has(p)) throw new Error(`${spec.id} has no parameter ${p}.`); };
+  const writable = (p: string) => { known(p); const s = spec.params.find((x) => x.name === p)!; return s.caps.editable; };
+  const bridge: ParamBridge = {
+    address: opts.address ?? `mock/${spec.id}`,
+    spec,
+    get: (p) => { known(p); const a = applied.get(p); return { base: base.get(p)!, ...(gesture.has(p) ? { gesture: gesture.get(p)! } : {}), ...(a === undefined ? {} : { applied: a }), available: true, voicePolicy: "unit" }; },
+    begin(params) {
+      for (const p of params) known(p);
+      let open = true;
+      return {
+        set: (p, v) => { if (!open || !params.includes(p) || !writable(p)) return; gesture.set(p, v); emit([p]); },
+        commit: () => {
+          if (!open) return false;
+          open = false;
+          const step: Record<string, number> = {};
+          for (const p of params) if (gesture.has(p)) { step[p] = base.get(p)!; base.set(p, gesture.get(p)!); gesture.delete(p); }
+          if (Object.keys(step).length) undo.push(step);
+          emit(params);
+          return true;
+        },
+        cancel: () => { open = false; for (const p of params) gesture.delete(p); emit(params); },
+      };
+    },
+    set(p, v) { const g = bridge.begin([p]); g.set(p, v); return g.commit(); },
+    action: () => false,
+    subscribe: (f) => { listeners.add(f); return () => listeners.delete(f); },
+    presets: {
+      list: () => (opts.presets ?? []).map((x) => ({ id: x.id, name: x.name, origin: "factory", tags: [] })),
+      apply(id) {
+        const pr = opts.presets?.find((x) => x.id === id);
+        if (!pr) return false;
+        undo.push(Object.fromEntries(base));
+        for (const p of spec.params) base.set(p.name, pr.params[p.name] ?? p.default);
+        emit(spec.params.map((p) => p.name));
+        return true;
+      },
+      ab(op) {
+        if (op === "store-a") slots.a = new Map(base);
+        else if (op === "store-b") slots.b = new Map(base);
+        else if (op === "copy-a-to-b") { if (slots.a) slots.b = new Map(slots.a); }
+        else { const s = op === "recall-a" ? slots.a : slots.b; if (s) { undo.push(Object.fromEntries(base)); for (const [k, v] of s) base.set(k, v); emit([...s.keys()]); } }
+      },
+    },
+    capabilities: { audition: false, media: false, analysis: false, presets: true },
+    scale: 1,
+  };
+  return { bridge, undoSteps: () => undo.length, moveApplied: (p: string, v: number | undefined) => { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); } };
+}
+
+/**
+ * The contract every adapter passes (the mock now; the studio adapter in DK3; a host adapter with PF-E). Returns the
+ * failures in words; empty means it passes. `moveApplied` lets the check stand in for a cable.
+ */
+export async function bridgeContract(make: () => { bridge: ParamBridge; undoSteps: () => number; moveApplied: (p: string, v: number | undefined) => void }): Promise<string[]> {
+  const fail: string[] = [];
+  const { bridge, undoSteps, moveApplied } = make();
+  const p = bridge.spec.params.find((x) => x.caps.editable && x.control === "continuous");
+  if (!p) return ["The module has no editable parameter to test with."];
+  const mid = p.min + (p.max - p.min) / 2;
+  let heard: string[] = [];
+  const off = bridge.subscribe((c) => { heard = [...heard, ...c]; });
+
+  const g = bridge.begin([p.name]);
+  g.set(p.name, mid);
+  g.set(p.name, p.max);
+  if (bridge.get(p.name).gesture !== p.max) fail.push("A gesture's value is not visible while the gesture is open.");
+  if (bridge.get(p.name).base !== p.default) fail.push("A gesture changed the base before it was committed.");
+  if ((await g.commit()) !== true) fail.push("A gesture's commit was refused.");
+  if (undoSteps() !== 1) fail.push(`A gesture of two moves made ${undoSteps()} undo steps, not 1.`);
+  if (bridge.get(p.name).base !== p.max) fail.push("The committed value is not the base afterwards.");
+  if (!heard.includes(p.name)) fail.push("Subscribers did not hear the change.");
+
+  const c = bridge.begin([p.name]);
+  c.set(p.name, p.min);
+  c.cancel();
+  if (bridge.get(p.name).base !== p.max || bridge.get(p.name).gesture !== undefined) fail.push("A cancelled gesture left a value behind.");
+  if (undoSteps() !== 1) fail.push("A cancelled gesture made an undo step.");
+
+  moveApplied(p.name, mid);
+  const v = bridge.get(p.name);
+  if (v.applied !== mid || v.base !== p.max) fail.push("An applied value (a cable) must show beside the base, never replace it.");
+  moveApplied(p.name, undefined);
+
+  const ro = bridge.spec.params.find((x) => x.caps.readOnly || x.caps.hostOwned);
+  if (ro) { const before = bridge.get(ro.name).base; await bridge.set(ro.name, ro.max === before ? ro.min : ro.max); if (bridge.get(ro.name).base !== before) fail.push(`A face could write ${ro.name}, which is ${ro.caps.readOnly ? "read-only" : "the host's"}.`); }
+
+  try { bridge.get("no-such-parameter"); fail.push("Reading an unknown parameter did not fail."); } catch { /* expected */ }
+  if ((await bridge.action("no-such-action", null)) !== false) fail.push("An unknown action was accepted.");
+  off();
+  return fail;
+}

@@ -1,0 +1,58 @@
+// The face manifest (DK1e, `docs/reviews/how-it-works-2026-10-11.md` §2.1 test 1 and §7.6): every shipped module and
+// how its plugin face is made. `face: "auto"` is AutoFace built from the module's layout (layouts/); `custom` names a
+// hand-made glass. `notYet` lists the cablable parameters the layout does not place yet: the test fails if the list is
+// wrong in either direction, so it only ever shrinks, to zero by DK5. A generic "More" plate never counts as placed.
+
+/** The bezel tint (plugin-spec §1). Effects and modulators without their own use graphite. */
+export const TINTS = {
+  proeq: "#6B5236", profilter: "#6E4231", grind: "#3E4A57", squash: "#55574F", instrument: "#4E4A5E", graphite: "#45484C",
+} as const;
+
+export type FaceEntry = {
+  module: string;
+  face: "auto" | "custom";
+  /** The hand-made glass, for `custom`: what it draws. */
+  custom?: string;
+  tint: string;
+  /** Where the layout comes from: an instrument or plugin map, the effect item lists, a modulator's items, or the Drum Kit's per-pad map. */
+  layout: "map" | "fx-items" | "mod-items" | "pads";
+  /** Non-numeric settings the face edits through `ParamBridge.action` (never cable targets). */
+  actions: string[];
+  /** Cablable parameters not yet placed by the layout (DK obligations, see the header). */
+  notYet: string[];
+};
+
+const auto = (module: string, layout: FaceEntry["layout"], tint: string = TINTS.graphite, notYet: string[] = [], actions: string[] = []): FaceEntry =>
+  ({ module, face: "auto", tint, layout, actions, notYet });
+const custom = (module: string, what: string, tint: string, layout: FaceEntry["layout"], actions: string[] = [], notYet: string[] = []): FaceEntry =>
+  ({ module, face: "custom", custom: what, tint, layout, actions, notYet });
+
+export const FACES: readonly FaceEntry[] = [
+  // Instruments (the smoked tint).
+  custom("acid", "the step pattern and the filter ride", TINTS.instrument, "map"),
+  custom("fm", "the operator flow (FmFlow)", TINTS.instrument, "map"),
+  custom("drumkit", "eight pads with their waveforms", TINTS.instrument, "pads", ["pad-sample", "pad-name", "pad-recipe"],
+    ["pad1/mute", "pad2/mute", "pad3/mute", "pad4/mute", "pad5/mute", "pad6/mute", "pad7/mute", "pad8/mute", "accent_gain"]),
+  auto("kick", "map", TINTS.instrument),
+  auto("psybass", "map", TINTS.instrument),
+  auto("litesynth", "map", TINTS.instrument),
+  auto("samplesynth", "map", TINTS.instrument, [], ["sample", "root", "loop"]),
+  // The plugin line.
+  custom("proeq", "the eight-band curve with the band strip", TINTS.proeq, "map"),
+  custom("profilter", "the response curve, the vowel pair and the note envelope", TINTS.profilter, "map"),
+  // Effects.
+  auto("eq3", "fx-items"),
+  auto("comp", "fx-items"),
+  auto("limiter", "fx-items"),
+  auto("delay", "fx-items", TINTS.graphite, ["sync"]),
+  auto("room", "fx-items", TINTS.graphite, ["wet"]),
+  auto("zita", "fx-items", TINTS.graphite, ["wet"]),
+  auto("space", "fx-items", TINTS.graphite, ["wet"]),
+  auto("vowel", "map", TINTS.graphite, [], ["syllable"]),
+  // Modulators.
+  auto("lfo", "mod-items"),
+  auto("envfollow", "mod-items", TINTS.graphite, [], ["source-channel"]),
+  auto("random", "mod-items"),
+];
+
+export const faceOf = (module: string): FaceEntry | undefined => FACES.find((f) => f.module === module);

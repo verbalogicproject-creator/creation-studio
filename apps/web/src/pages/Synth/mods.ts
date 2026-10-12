@@ -7,7 +7,8 @@ import { DELAY_SYNC_NAMES } from "./fx.ts";
 import { connectionsFrom } from "./bay.ts";
 import type { Item } from "./layouts.ts";
 
-export type ModKind = "lfo" | "envfollow" | "random";
+export type { ModKind } from "@creation-studio/plugin-ui/layouts/modulators";
+import type { ModKind } from "@creation-studio/plugin-ui/layouts/modulators";
 
 export const MOD_KINDS: readonly { id: ModKind; label: string; short: string; blurb: string }[] = [
   { id: "lfo", label: "LFO", short: "LFO", blurb: "A repeating wave: sine, triangle, saws, square or sample and hold, free in Hz or locked to a note value." },
@@ -17,9 +18,7 @@ export const MOD_KINDS: readonly { id: ModKind; label: string; short: string; bl
 export const isModKind = (id: string): id is ModKind => MOD_KINDS.some((k) => k.id === id);
 export const kindLabel = (k: ModKind) => MOD_KINDS.find((m) => m.id === k)!.label;
 
-export const LFO_SHAPE_NAMES = ["Sine", "Triangle", "Saw up", "Saw down", "Square", "Sample and hold"];
-/** The note values of `sync` (0 is free, in Hz): the delay's table, with Hz for free. */
-export const MOD_SYNC_NAMES: readonly string[] = ["Free (Hz)", ...DELAY_SYNC_NAMES.slice(1)];
+export { LFO_SHAPE_NAMES, MOD_SYNC_NAMES } from "@creation-studio/plugin-ui/layouts/modulators";
 
 export type ModNode = { channel: string; node: string; type: ModKind; /** "Bass LFO", "Bass LFO 2". */ name: string; source: ConnectionSource };
 
@@ -92,28 +91,7 @@ export function removeModulatorCommands(song: Song, channelId: string, nodeId: s
   return [...connectionsFrom(song, modulatorSource(channelId, nodeId)).map((c): Command => ({ op: "remove", coll: "connections", id: c.id })), { op: "update", coll: "channels", id: channelId, patch: { instrument } }];
 }
 
-/** The panel of each kind: the parameters in order, as the descriptor tags them. `choices` makes a stepped parameter keys or a stepper. */
-export const MOD_ITEMS: Record<ModKind, Item[]> = {
-  lfo: [
-    { param: "shape", label: "Shape", control: "steps", choices: LFO_SHAPE_NAMES },
-    { param: "sync", label: "Sync", control: "stepper", choices: [...MOD_SYNC_NAMES] },
-    { param: "rate_hz", label: "Rate" },
-    { param: "phase", label: "Phase", percent: true },
-    { param: "retrig", label: "Retrigger", control: "switch" },
-    { param: "smooth_ms", label: "Smooth" },
-  ],
-  envfollow: [
-    { param: "attack_ms", label: "Attack", taper: "log" },
-    { param: "release_ms", label: "Release", taper: "log" },
-    { param: "floor_db", label: "Floor" },
-  ],
-  random: [
-    { param: "sync", label: "Sync", control: "stepper", choices: [...MOD_SYNC_NAMES] },
-    { param: "rate_hz", label: "Rate" },
-    { param: "retrig", label: "Retrigger", control: "switch" },
-    { param: "smooth_ms", label: "Glide" },
-  ],
-};
+export { MOD_ITEMS } from "@creation-studio/plugin-ui/layouts/modulators";
 
 /** A modulator's stored value of a parameter, else the descriptor's default, else the given fallback. */
 export function modValue(song: Song, channelId: string, nodeId: string, param: string, fallback: number): number {
