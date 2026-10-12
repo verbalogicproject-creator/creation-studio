@@ -13,3 +13,4 @@ import "./glassbox.tsx";
 
 import "./journeys.tsx";
 import "./findings.tsx";
+import "./ears.tsx";

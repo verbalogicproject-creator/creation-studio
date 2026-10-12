@@ -1,0 +1,22 @@
+.ears { padding: 16px; display: grid; gap: 14px; color: var(--paper); font-size: var(--type-body); overflow: auto; height: 100%; box-sizing: border-box; }
+.ears p { margin: 0; }
+.ears-explanation { color: var(--etched); line-height: 1.5; }
+.ears-toolbar, .ears-tempo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ears button { background: var(--face); color: var(--paper); border: 1px solid var(--lip); border-radius: var(--radius-control); padding: 6px 10px; font: inherit; cursor: pointer; }
+.ears button[aria-pressed="true"] { color: var(--pulse); border-color: var(--pulse); }
+.ears button:disabled { color: var(--etched); cursor: default; }
+.ears-tuner { display: grid; gap: 8px; text-align: center; padding: 14px; border: 1px solid var(--edge); background: var(--well); }
+.ears-note { font-size: var(--type-position); color: var(--pitch); }
+.ears-needle { height: 36px; position: relative; display: flex; justify-content: space-between; align-items: end; color: var(--etched); border-top: 1px solid var(--etched); }
+.ears-needle i { position: absolute; width: 2px; height: 17px; top: -4px; }
+.ears-centre { left: 50%; background: var(--etched); }
+.ears-pointer { background: var(--pulse); }
+.ears-loudness { display: grid; gap: 8px; }
+.ears-loudness-row { display: grid; grid-template-columns: 130px minmax(90px, 1fr) 100px; gap: 8px; align-items: center; }
+.ears-loudness-row output { text-align: right; }
+.ears-strip { height: 12px; position: relative; background: var(--well); }
+.ears-level { height: 100%; background: var(--pitch); }
+.ears-strip i { position: absolute; width: 1px; top: -2px; bottom: -2px; background: var(--pulse); }
+.ears-marks { display: flex; gap: 12px; justify-content: end; color: var(--pulse); }
+.ears-lock { color: var(--etched); border: 1px solid var(--edge); padding: 4px 8px; border-radius: var(--radius-control); }
+.ears-lock.is-locked { color: var(--pulse); border-color: var(--pulse); }

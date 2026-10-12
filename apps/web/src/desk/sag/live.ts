@@ -15,6 +15,7 @@ import { requireReady } from "../../pages/Synth/audio.ts";
 import { director, collaborativeReport } from "../../debug/director.ts";
 import { workspaceStore, openPlugin, openGlassbox } from "../workspace.ts";
 import { glassboxTargetOf, isGlassboxIdentity } from "../glassbox/ids.ts";
+import { isEarsIdentity } from "../ears/ids.ts";
 import { WINDOWS, COMMANDS } from "../registry.ts";
 import { specOf } from "../catalog.ts";
 import { buildSurface } from "./surface.ts";
@@ -129,7 +130,12 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
       }
       const face = faceControl(id);
       const action = surface.auxiliary.window.actions.find((a) => id.startsWith(`c:window.${a}:`));
-      if (isGlassboxIdentity(id)) {
+      if (isEarsIdentity(id)) {
+        requireAgentWindow("ears");
+        if (id === "c:ears.open-microphone") throw new Error("Open microphone requires your own click.");
+        win = workspaceStore.getState().open("ears");
+      }
+      else if (isGlassboxIdentity(id)) {
         requireAgentWindow("glassbox");
         const target = glassboxTargetOf(id);
         if (target) openGlassbox(target);
@@ -152,7 +158,7 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
     else if (p && !deps.openPlugin) { const ws = workspaceStore.getState(), host = ws.windows.find((w) => w.id === ws.focused); if (host?.detached) ws.attach(host.id); }
     // Window renders and face presets may settle later. Wait for the identity within the bridge reply budget.
     const until = performance.now() + 1800;
-    const awaitsFace = !!p || !!faceControl(id) || isGlassboxIdentity(id);
+    const awaitsFace = !!p || !!faceControl(id) || isGlassboxIdentity(id) || isEarsIdentity(id);
     do { await settled(); check(); if (store.getState().song.id !== openingSong) throw new Error("The song changed while opening this identity."); if (p) doc.dispatchEvent(new CustomEvent(SAG_REVEAL, { detail: { address: addressKey(p.address), param: p.param } })); if (element(id)) break; } while ((awaitsFace || !!win) && performance.now() < until);
     await settled();
     check();

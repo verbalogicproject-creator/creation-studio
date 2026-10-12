@@ -4,6 +4,7 @@ import { COMMANDS, WINDOWS } from "../registry.ts";
 import { MODULE_CATALOG, specOf } from "../catalog.ts";
 import { sagIds } from "./ids.ts";
 import { GLASSBOX_CONTROLS } from "../glassbox/ids.ts";
+import { EARS_CONTROLS } from "../ears/ids.ts";
 
 /** Joins existing declarations; no geometry, clock or song instances. */
 export function buildSurface(specs: readonly ModuleSpec[] = MODULE_CATALOG.map((m) => specOf(m.id)!)) {
@@ -22,6 +23,7 @@ export function buildSurface(specs: readonly ModuleSpec[] = MODULE_CATALOG.map((
     counts: { windows: windows.length, commands: commands.length, modules: modules.length, parameters: modules.reduce((n, m) => n + m.parameters.length, 0) },
     windows, commands, modules,
     auxiliary: {
+      ears: { controls: EARS_CONTROLS },
       glassbox: { controls: GLASSBOX_CONTROLS, openPattern: "c:glassbox.open:{nodeId}", reference: "Declared graph node type and a 1 to 240 character node id" },
       face: { idPattern: "c:face.{action}:{addressKey}#{ref}", actions: ["note", "operator", "pad", "band", "preset.previous", "preset.next", "preset.save", "preset.a", "preset.b", "preset.copy-a-to-b", "preset.list"], references: { note: "MIDI pitch 0..127", operator: ["m1", "m2", "c"], pad: "Pad number 1..8" } },
       window: { idPattern: "c:window.{action}:{type}:{ref}", actions: ["detach", "minimise", "maximise", "close"] },

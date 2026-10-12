@@ -31,6 +31,18 @@ describe("createDirector", () => {
     expect(d.getState().journeys.map((j) => j.title)).toEqual(["e3", "e4", "e5", "e6", "e7"]);
     expect(seen).toHaveBeenCalled(); un(); seen.mockClear(); d.event("system", "late", true); expect(seen).not.toHaveBeenCalled();
   });
+  it("lets a permission journey wait without disabling ordinary journey deadlines", () => {
+    vi.useFakeTimers();
+    const d = createDirector<Kind>({ timeoutMs: 100 });
+    const permission = d.begin("system", "Chrome permission", { timeoutMs: 0 });
+    const ordinary = d.begin("image", "Cover");
+    vi.advanceTimersByTime(30_000);
+    expect(d.getState().journeys.find((j) => j.id === permission)!.done).toBe(false);
+    expect(d.getState().journeys.find((j) => j.id === ordinary)!.broken).toBe("end");
+    d.stage(permission, "permission", true, "Allowed"); d.end(permission);
+    expect(d.getState().journeys.find((j) => j.id === permission)!.broken).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it("never throws, even from a listener or for unknown ids", () => {
     const d = createDirector<Kind>(); d.subscribe(() => { throw new Error("bad listener"); });
     expect(() => d.event("system", "ok", true)).not.toThrow();

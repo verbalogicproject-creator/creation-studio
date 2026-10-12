@@ -568,6 +568,7 @@ describe("the page-side verb handler", () => {
 
   it("handles every verb on the list, and only those", async () => {
     const { host, calls } = fakeHost();
+    host.liveReadings = () => ({ schema: "listen.live/v1", status: "off", readings: null });
     const handle = createBridgeHandler(host);
     const args: Record<string, object> = {
       "transport.seek": { beat: 8 },

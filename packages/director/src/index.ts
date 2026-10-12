@@ -34,7 +34,7 @@ export type DirectorOptions = {
 
 export type Director<K extends string = string> = {
   /** Start a journey; returns its id (pass it to every later stage). */
-  begin(kind: K, title: string): string;
+  begin(kind: K, title: string, options?: { timeoutMs?: number }): string;
   /** A stage of a journey. A false `ok` marks the journey broken at that stage (the first failure wins). Unknown ids are ignored. */
   stage(id: string, name: string, ok: boolean | null, detail?: string): void;
   /** Close a journey; a reason marks it broken if it was not already (the timeout gives one). */
@@ -70,14 +70,15 @@ export function createDirector<K extends string = string>(opts: DirectorOptions 
     set({ ...state, journeys, broken: state.broken + (before.broken === undefined && after.broken !== undefined ? 1 : 0) });
   };
   const d: Director<K> = {
-    begin(kind, title) {
+    begin(kind, title, options) {
       try {
         const id = `j${++seq}`;
         // The oldest journey leaves the history: its timer goes with it, and it no longer counts as broken.
         const dropped = state.journeys.length >= max ? state.journeys[0] : undefined;
         if (dropped) { clearTimeout(timers.get(dropped.id)); timers.delete(dropped.id); }
         set({ ...state, journeys: [...state.journeys, { id, kind, title, started: now(), stages: [], done: false }].slice(-max), broken: state.broken - (dropped?.broken !== undefined ? 1 : 0) });
-        if (timeoutMs > 0 && state.journeys.some((j) => j.id === id && !j.done)) timers.set(id, setTimeout(() => d.end(id, "timed out: a later stage never reported"), timeoutMs));
+        const deadline = options?.timeoutMs ?? timeoutMs;
+        if (deadline > 0 && state.journeys.some((j) => j.id === id && !j.done)) timers.set(id, setTimeout(() => d.end(id, "timed out: a later stage never reported"), deadline));
         return id;
       } catch { return ""; }
     },

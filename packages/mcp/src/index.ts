@@ -1,4 +1,5 @@
 import { registerDeskTools } from "./desk-tools.ts";
+import { registerLiveListenTools } from "./live-listen-tools.ts";
 import { registerCopilotTools } from "./copilot-tools.ts";
 // Creation Studio as an MCP server (stdio), so Claude Code, Codex or any MCP client can make
 // music inside whatever project it's working on:
@@ -323,6 +324,7 @@ server.registerTool(
 );
 
 registerDeskTools(server, (verb, args) => live("/api/dev/bridge/command", { verb, args }));
+registerLiveListenTools(server, (verb, args) => live("/api/dev/bridge/command", { verb, args }));
 
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));
 

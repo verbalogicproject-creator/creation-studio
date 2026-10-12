@@ -34,6 +34,8 @@ export const BRIDGE_ARGS = {
   "engine.applied": z.object({ key: z.string().min(1).max(240), param: z.string().min(1).max(240) }).strict(),
   /** Measure what is actually sounding for `ms` milliseconds. */
   "engine.observe": z.object({ ms: z.number().int().min(100).max(2000) }).strict(),
+  /** Snapshot only; never opens a microphone or starts analysis. */
+  "listen.live": none,
   "song.get": none,
   "song.inspect": z.object({ from: z.number().min(0), to: z.number().positive() }).strict().refine((a) => a.to > a.from && a.to - a.from <= 4096, "to must be after from, at most 4096 beats apart"),
   /** Goes through the same store path as the UI, as source "agent": undoable and saved. */
