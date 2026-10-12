@@ -18,7 +18,12 @@
     - Sol 6.1 at `high` builds the big UI lanes;
     - Q4 is answered: full graph for live monitoring.
   - **The build is the DK track** (DK0–DK5, in that doc's §4). It runs Phase 1, Phase 2, PF3–PF4 and the routing graph together.
-  - **Next:** DK0 (Astra reviews the doc), then DK1 (the coordinator's contracts), then the DK2 lanes.
+  - **Done:** DK0, DK1 (the contracts) and DK2 (`docs/reviews/dk2-review.md`).
+    - **Phase 1:** P1.1–P1.4 are done.
+    - **Phase 2:** P2.1 (the session) and P2.5 (bus latency) are done. P2.2–P2.3 are built as the desk shell behind `?desk=1`.
+    - **Also done:** the routing graph engine, shared live monitoring and the analysis feed.
+  - **Next:** DK3 (windows, the full mixer P2.4, the plugin kit and faces PF3–PF4, factory presets).
+- **Research ready (2026-10-11):** AI listening and fine-tuning a small local model, `docs/synth/research/ai-listening-2026-10-11.md`. The user decides whether it becomes a track.
 
 ---
 

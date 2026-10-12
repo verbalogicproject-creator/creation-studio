@@ -2,7 +2,7 @@
 
 > **2026-10-11: start with `docs/reviews/how-it-works-2026-10-11.md`** (how the new desk is built: the DK track, full modular routing, a face for every module, who builds what), then `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6, open decisions). The phase table below is historical.
 
-*Updated 2026-10-11 (PC migration, export route, Pro Filter Stage A merged; master pushed at `60450f0`). Active plan: `docs/reviews/implementation-plan-2026-10-11.md`. Update this file whenever a phase lands; it is the one place that says where things stand.*
+*Updated 2026-10-11, late (DK2 merged: persistence, the desk shell behind `?desk=1`, the graph engine, shared monitoring, the analysis feed; review `docs/reviews/dk2-review.md`). Active plan: `docs/reviews/implementation-plan-2026-10-11.md`. Update this file whenever a phase lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
@@ -20,7 +20,22 @@ The long-range plan is `docs/reviews/implementation-plan-2026-10-11.md` (superse
 | 8 | Patch view (nodes, cables, orbs) | Not started (`wire.ts` has the reusable tap logic) |
 | 9 | Export | Engine, CLI and web route done (`node/export.ts`, `POST /api/songs/:id/export`, ExportSheet.tsx); **first full-song export yardstick remains** |
 
-**Next, in order (2026-10-11):** DK1 (the contracts) is done: DK1a–e, with reviews in `docs/reviews/dk1*-review.md`. Song format 2 is live (graph patches, routing commands). The next step is DK2's three lanes: A (Sol: P1.1 journal, P1.2 render jobs, P1.3 versions, P1.4 `.csp`), B (Sol: tokens, window manager, command registry, behind `?desk=1`) and C (Claude: the session owns the engine, `graph()`, live monitoring through the shared graph, pad outputs, utility modules, the T22 feed). Then DK3–DK5, the L track and Phase 3+. Plan: `docs/reviews/how-it-works-2026-10-11.md` §4.
+**Next, in order (2026-10-11):**
+- **Done:**
+  - **DK1 (the contracts):** reviews in `docs/reviews/dk1*-review.md`.
+  - **DK2:** review in `docs/reviews/dk2-review.md`.
+    - A: Phase 1 persistence (journal, render jobs, versions, `.csp`/`.cspz`, the Project window).
+    - B: the desk shell behind `?desk=1`.
+    - C: the session owns the engine; the graph engine (36/36 songs identical); bus latency compensation; Blend, Utility, Crossover and Mix; comp 2.0 with a key; pad outputs; shared live monitoring (LABS §68); the T22 analysis feed and the benchmark (LABS §69).
+- **Next: DK3**, per `dk2-review.md` "Improvements carried into DK3":
+  - `pluginbridge.ts` first;
+  - Sol lane B: Playlist, Roll, Steps and Rack windows;
+  - Sol lane A: the full mixer;
+  - Sonnet: the PF3 kit and AutoFace;
+  - Sol lane P: presets;
+  - coordinator: the Pro EQ, Pro Filter, Acid, FM and Drum Kit faces.
+- **Then:** DK4–DK5, the L track and Phase 3+.
+- **Research ready:** AI listening and fine-tuning a small local model, `docs/synth/research/ai-listening-2026-10-11.md`. Not yet in the plan; the user decides.
 
 **The handover rule (phase 3):** `transport.setEngineControls(true)` makes the engine apply control and macro cables. In the same change the page must push only each knob's own base value through slots (never the cabled result from `paramValue`) and send controls and macros with `transport.setControl` / `setMacro`; otherwise a cable applies twice. Offline render and export already have it on.
 
@@ -48,6 +63,15 @@ See `docs/reviews/implementation-plan-2026-10-11.md` §4 and §8 for the full pl
 The user approved six refinements to `docs/design/bakeoff/sol/index.html`: bounded/compact mixer controls, an enlarged Edit notes layout, linked track selection separate from window focus, scoped library search, editable illustrative EQ controls with one bypass state, and calmer chrome with collapsible history. Implemented in this design checkout; not integrated into the DAW. Chromium checks passed at 1920×1080, 2560×1440 and 1280×800 for all five layouts and the new interactions, with no page errors. See `docs/design/bakeoff/sol/DESIGN.md` for verification and remaining mockup boundaries. The proposed kick/bass comparison remains deferred pending engine data.
 
 ## In progress
+
+- **2026-10-11, DK2 merged on master (not pushed yet):**
+  - **Gates:** 165 test files and 2,747 tests pass; typecheck, build and the sellable audit pass.
+  - **Browser checks:** they use one song, "Browser checks" (`~/pw/check-song.mjs`, id in `~/pw/.check-song`); never the user's songs.
+  - **Open:**
+    - the user's ear on live monitoring on real hardware;
+    - the comp meter reading 0.99 on silence;
+    - the Project window's styling;
+    - see `docs/reviews/dk2-review.md`.
 
 - **2026-10-11 on the PC:** the Export key and route (`sonnet/export`, library samples resolved) and Pro Filter Stage A (Clean + Ladder, `codex/filter`, LABS §63, CPU est. 1.64 % of a phone core) merged into master (`23d7fa8`); 2,452 tests pass. **The user heard `~/Downloads/profilter-sweep.wav` and approved Stage A**, so Stage B (Comb, Formant, Phaser) is unblocked; its order waits for the consolidated plan (Astra review `docs/reviews/full-report-astra.md` + the docs inventory `docs/reviews/docs-inventory.md`).
 

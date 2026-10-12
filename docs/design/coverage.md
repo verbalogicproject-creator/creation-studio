@@ -31,6 +31,9 @@ The user asked (2026-10-11) that the new frontend keep synths, macros and everyt
 | Dev panel, live lamp, notices | `DevPanel.tsx`, `LiveLamp.tsx`, `SyncNotice.tsx`, `Unsupported.tsx` | Workspace status bar | — |
 | 3D history | — | Workspace (spec §4) | Mixer History tab, detachable as a window |
 | Routing view (new) | — | Workspace window | DK4; replaces the phone's Patch placeholder on the desk |
+| **The desk shell** (window chrome, window bar, browser, status bar, palette, menus) | `apps/web/src/desk/` | Workspace | **Built in DK2** behind `?desk=1` (the user's look pending) |
+| **Project window** (versions, recover, missing media, save and open `.csp`/`.cspz`) | `apps/web/src/desk/windows/ProjectWindow.tsx` | Workspace window | **Built in DK2** (content); the workspace-token pass and a dated version list in DK3 |
+| **Utility modules:** Blend, Utility, Crossover, Mix | — | Plugin family, AutoFace | Added in DK2 (layouts placed, faces in DK3) |
 
 ## Other pages
 

@@ -265,7 +265,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK1c** ✅ | Graph schema | Coordinator | The module preset schema and `apply_preset` (§7.11); song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
 | **DK1d** ✅ | Persistence | Coordinator | `schema/project.ts` (`.csp`/`.cspz`), journal and revision boundaries, versions, job APIs, migration entry points (§7.2) |
 | **DK1e** ✅ | UI contracts | Coordinator | `ParamBridge` v1 (§7.7), the pure layout data moved into `packages/plugin-ui/layouts/` (§7.6), the face manifest, `desk/registry.ts` with placeholder factories, the opener `openPlugin(address)`, drag payload types, port anchors, the four tests |
-| **DK2** | A | Sol | In narrow briefs, one after another: P1.1 journal; P1.2 render jobs; P1.3 versions; P1.4 routes, CLI and MCP; the Project window with Versions, Recover and Missing media |
+| **DK2** ✅ | A | Sol | In narrow briefs, one after another: P1.1 journal; P1.2 render jobs; P1.3 versions; P1.4 routes, CLI and MCP; the Project window with Versions, Recover and Missing media |
 | | B | Sol | Tokens and IBM Plex; the window manager (workspace store, snap, Tile, layouts, browser, status bar); the P2.3 command registry; the desk shell behind `?desk=1`; shared grid and gesture helpers deduplicated (roll, playlist, droll) |
 | | C | Claude | P2.1: the session owns the engine (the session API lands first, so A and B build on it), plus the coexistence rules (§7.9); `graph()`, keys, latency (P2.5), pad outputs, live monitoring from the DK1b decision; the utility modules and comp 2.0; the T22 feed with per-instance taps; runtime bundle regeneration and its freshness test; golden renders and the whole-song benchmark |
 | **DK3** | B | Sol | Playlist, Piano roll, Step sequencer and Channel rack moved into windows |
@@ -385,12 +385,18 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
   - all five no-loose-ends gates, live with exact "not yet" lists.
 
   Review: `docs/reviews/dk1e-review.md`.
-- **Next: DK2, three lanes in parallel:**
-  - A: Sol, Phase 1 persistence;
-  - B: Sol, the desk shell and window manager;
-  - C: Claude, the session and the graph engine.
-
-  The Sol runs use `gpt-6.1-sol` at `high`.
+- **DK2 done (2026-10-11).** Review: `docs/reviews/dk2-review.md`.
+  - **A (Sol):** Phase 1 persistence: the journal, render jobs, versions, `.csp`/`.cspz` with the CLI and MCP, and the Project window's content.
+  - **B (Sol):** the desk shell behind `?desk=1`.
+  - **C (coordinator):**
+    - the session owns the engine;
+    - the graph engine (36/36 real songs compile identically) with P2.5 bus latency compensation;
+    - Blend, Utility, Crossover and Mix;
+    - comp 2.0 with a key;
+    - Drum Kit pad outputs (`Channel.source`, `set_pad_output`);
+    - shared monitoring (§7.1 option A, LABS §68);
+    - the T22 analysis feed and the whole-song benchmark (LABS §69).
+- **Next: DK3**, with the improvements listed in `dk2-review.md`. `pluginbridge.ts` comes first.
 
 ## 7. Contracts settled after Astra's review (DK0)
 

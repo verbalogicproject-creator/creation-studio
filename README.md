@@ -15,7 +15,8 @@ Built for **Arrivals**, an illustrated story ([`~/projects/parents`](../parents)
 | **Images** | Job files with labelled references, `store: false`, candidates with provenance. |
 | **Edit** | Tracks and clips (trim, split, move, fade, gain), time-stretch and pitch (Rubber Band), effects (trance-gate, gate, filter sweep, delay, compressor, bitcrush, reverb), undo/redo, cached renders, a 16-pad sampler with a step sequencer, Freesound SFX with automatic credits. |
 | **Library** | Search by sound (cross-modal embeddings), describe, "more like this", smart loops (repeated section, beat-snapped), audio → MIDI. |
-| **Synth** | A modular DAW on a shared-memory WASM engine with render-ahead playback. Instruments: Kick, Psy Bass (envelope locked to one 1/16), Acid, the Lite Synth, the FM synth (three operators, OPL waves, routing knobs, a Flow plate), the Drum Kit and the Sample Synth, each with factory Sounds. Effects: EQ3, Pro EQ, delay, compressor, limiter, reverbs, Vowel. Views: Rack, Playlist, Mixer, FX, piano roll, drum roll, Patch, Macros; the patch bay (any source to any parameter, with wiring mode), painted shapes, the Forge (a Lyria take → a playable note), Sing (voice → notes), sample packs indexed in place. Songs are command envelopes with undo and versions; export renders WAV, MP3, stems and MIDI. |
+| **Synth** | A modular DAW on a shared-memory WASM engine with render-ahead playback. Instruments: Kick, Psy Bass (envelope locked to one 1/16), Acid, the Lite Synth, the FM synth (three operators, OPL waves, routing knobs, a Flow plate), the Drum Kit (with per-pad outputs) and the Sample Synth, each with factory Sounds. Effects: EQ3, Pro EQ, Pro Filter, delay, a compressor with a sidechain key, limiter, reverbs, Vowel. Routing parts: Blend, Utility, Crossover, Mix. **Full modular routing:** any effect in any slot of any track, bus or the master, with parallel branches, feedback, sends between buses, sidechain keys from any track or bus, and latency compensation. Armed tracks are heard through the whole song (their effects, sends and master) at about 20 ms. Playback keeps going when you leave the page. Views: Rack, Playlist, Mixer, FX, piano roll, drum roll, Patch, Macros; the patch bay (any source to any parameter, with wiring mode), painted shapes, the Forge (a Lyria take → a playable note), Sing (voice → notes), sample packs indexed in place. Songs are command envelopes with undo, a crash-safe edit journal and named versions. Export runs as a cancellable job (WAV, MP3, stems, MIDI). Projects save as `.csp` (JSON) or `.cspz` (with media). |
+| **The desk** (in progress, `/?desk=1#synth`) | The desktop workspace that will replace the Synth page on desktops (the phone keeps the page): floating windows with snap, tile and layouts, a browser, a status bar, menus, a command palette (Ctrl+Shift+P) and the Project window. The other windows arrive in DK3–DK4 (`docs/reviews/how-it-works-2026-10-11.md`). |
 | **Costs** | Ledger per call, daily budget, confirm threshold. |
 
 ## Setup
@@ -77,6 +78,8 @@ studio cost
 studio song list ; studio song new "Idea" --bpm 145   # Synth songs (default: psy kick + rolling bass)
 studio song inspect <id> --from 0 --to 16 ; studio song apply <id> envelope.json
 studio song export <id>                    # WAV 24 bit (and optionally MP3, stems, MIDI) with a sidecar JSON
+studio song save <id> song.csp             # a project file (.cspz: with its media, "collect and save")
+studio song open song.cspz                 # opens it as a new song; media relinked by sha256, missing media listed
 studio licence-audit --profile sellable    # what each profile ships; fails on GPL/AGPL in the sellable profile
 npm run build -w packages/synth-dsp         # Faust → WASM with measured facts per module (imports, CPU, latency, licence)
 npm run bundle -w packages/synth            # the browser runtime bundles
@@ -93,7 +96,7 @@ claude mcp add --scope user creation-studio -- npx tsx ~/projects/creation-studi
 
 Tools: `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `cost_status`.
 
-Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision). The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
+Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision), `save_project` and `open_project` (`.csp`/`.cspz`, free). The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
 
 ## Presets
 
@@ -105,6 +108,9 @@ Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `ap
 npm test              # vitest (throwaway data folder): edit renders, analysis, prompt lint, the synth engine and every module, the Synth page
 npm run typecheck
 node ~/pw/studio-edit.mjs   # headless E2E of the Edit page (server must run); ~/pw/synth-*.mjs check the Synth tab at 412 × 900
+node ~/pw/check-song.mjs    # once: the "Browser checks" song every page check uses (never your own songs)
+node ~/pw/desk-smoke.mjs    # the desk (?desk=1): windows, palette, page errors; desk-monitor.mjs: live monitoring underruns
+node --import tsx packages/synth/scripts/bench-songs.ts <copy of songs/> 20   # the engine's cost per block on real songs
 node ~/pw/mermaid-render.mjs architecture.mmd
 ```
 
