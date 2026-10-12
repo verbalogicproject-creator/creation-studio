@@ -20843,6 +20843,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 88,
+        "title": "AL2: local identity evidence, content aliases and excerpt offsets (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::88",
+      "lines": [
+        1159,
+        1170
+      ],
+      "name": "LABS §88: AL2: local identity evidence, content aliases and excerpt offsets (2026-10-12, worker clone)",
+      "qualname": "88",
+      "source_hash": "sha256:545f649504c65c80a0e8a0c4d7ee714cf4d46d28ecda05db75202af26af6ad48",
+      "summary": "AL2: local identity evidence, content aliases and excerpt offsets (2026-10-12, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 9,
         "title": "Cross-modal embeddings connect pictures and music"
       },
