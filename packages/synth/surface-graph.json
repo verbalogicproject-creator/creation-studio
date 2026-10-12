@@ -21487,12 +21487,33 @@
       "id": "labs::94",
       "lines": [
         1246,
-        1257
+        1258
       ],
       "name": "LABS §94: P3.4 Pro Filter B+: shared vowel data and bounded new-mode costs (2026-10-12, worker branch)",
       "qualname": "94",
-      "source_hash": "sha256:d18158500fcba932c92c4c58c27bbc9e837febbb1700930e1e62221b2950df23",
+      "source_hash": "sha256:771f4661615bfababdd11b244f82203b7ae55e24c9705cdc63913435ce12b7ef",
       "summary": "P3.4 Pro Filter B+: shared vowel data and bounded new-mode costs (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 95,
+        "title": "Channel freeze capture and engine cost (INV-011, 2026-10-12)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::95",
+      "lines": [
+        1259,
+        1266
+      ],
+      "name": "LABS §95: Channel freeze capture and engine cost (INV-011, 2026-10-12)",
+      "qualname": "95",
+      "source_hash": "sha256:4bb3996f7fadbf1fc88c90b1372ba42281e9797f2c6cbac2c0c5183e17b484e0",
+      "summary": "Channel freeze capture and engine cost (INV-011, 2026-10-12)",
       "tags": [
         "labs"
       ],
@@ -22298,8 +22319,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "module::strip",
       "lines": [
-        25,
-        25
+        27,
+        27
       ],
       "name": "Mixer strip",
       "qualname": "strip",
@@ -46400,8 +46421,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#pan",
       "lines": [
-        25,
-        25
+        27,
+        27
       ],
       "name": "Pan",
       "qualname": "strip#pan",
@@ -46437,8 +46458,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#sendLevel",
       "lines": [
-        25,
-        25
+        27,
+        27
       ],
       "name": "Send level",
       "qualname": "strip#sendLevel",
@@ -46474,8 +46495,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#volDb",
       "lines": [
-        25,
-        25
+        27,
+        27
       ],
       "name": "Volume",
       "qualname": "strip#volDb",

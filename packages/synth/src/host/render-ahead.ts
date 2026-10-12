@@ -6,7 +6,7 @@ import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
 import { assetFrames } from "../engine/wavetable.ts";
-import { audioEvents, songEvents } from "../engine/events.ts";
+import { audioEvents, frozenEvents, songEvents } from "../engine/events.ts";
 import type { Song } from "../schema/song.ts";
 import { beatAt, secondsAt } from "../time.ts";
 import { unroll, type Unrolled } from "../unroll.ts";
@@ -129,6 +129,7 @@ export class RenderAhead {
       else if (u.kind === "wavetable") { for (const ref of [u.data.osc1Table, u.data.osc2Table]) if (ref.kind === "asset") { need.add(ref.id); tables.add(ref.id); } }
     }
     for (const p of this.song.patterns) if (p.kind === "audio" && this.compiled.channels[p.channel]?.audio) need.add(p.asset.id);
+    for (const f of Object.values(this.compiled.frozen ?? {})) need.add(f.asset.id);
     return [...need].filter((id) => { const d = this.samples[id]; if (tables.has(id)) return assetFrames(d) === undefined; return !d || d.channels.length === 0 || d.channels[0]!.length === 0; }).sort();
   }
 
@@ -305,7 +306,10 @@ export class RenderAhead {
       // Audio blocks edited while their region plays: the sounding voices follow the new song at the render cursor.
       if (compiled.program.units.some((u) => u.kind === "audio")) {
         const cursor = beatAt(song.tempo, this.songFrame / this.init.sampleRate);
-        this.core.replaceAudio(audioEvents(song, compiled, cursor, Math.max(this.sentTo, cursor), this.init.sampleRate, this.unrolled), this.songFrame);
+        this.core.replaceAudio([
+          ...audioEvents(song, compiled, cursor, Math.max(this.sentTo, cursor), this.init.sampleRate, this.unrolled),
+          ...frozenEvents(song, compiled, cursor, Math.max(this.sentTo, cursor), this.init.sampleRate),
+        ], this.songFrame);
       }
       if (changes.length) this.core.push(changes.map((c) => ({ frame: this.songFrame, key: c.key, param: c.param, value: c.value })));
       return { rebuild: false, restarted: false };

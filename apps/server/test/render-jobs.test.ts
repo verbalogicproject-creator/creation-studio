@@ -11,6 +11,19 @@ import { RenderJob } from "@creation-studio/synth";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 describe("render runner", () => {
+  it("saves freeze jobs with the target and acknowledged revision, then completes through the same queue", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "freeze-runner-"));
+    const song = createSong("Freeze job");
+    const runner = createJobRunner((_song, opts, _dir, progress) => {
+      expect(opts.freezeChannel).toBe("bass"); progress(0.5);
+      return { result: Promise.resolve([{ name: "freeze.json", bytes: 100 }]), cancel: async () => {} };
+    }, root);
+    const job = runner.enqueue(song, { freezeChannel: "bass" });
+    expect(job).toMatchObject({ kind: "freeze", revision: song.revision, options: { freezeChannel: "bass" } });
+    await tick();
+    expect(runner.get(job.id)).toMatchObject({ status: "done", progress: 1, files: [{ name: "freeze.json", bytes: 100 }] });
+    fs.rmSync(root, { recursive: true, force: true });
+  });
   it("queues one at a time, progress only rises, and cancellation cleans partial files", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "render-runner-"));
     let notify: (n: number) => void = () => {}, fail: (e: Error) => void = () => {};

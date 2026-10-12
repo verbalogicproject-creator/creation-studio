@@ -15,9 +15,12 @@ import { WavSink } from "./wavsink.ts";
 import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
-export const ENGINE_VERSION = "2026-10-12.output-guard";
+export const ENGINE_VERSION = "2026-10-12.freeze";
 
 export type RenderOptions = {
+  /** Freeze capture: source after instrument/inserts, before fader, pan, duck and sends. */
+  channel?: string;
+  onProgress?: (progress: number) => void;
   from?: number;
   /** End beat; defaults to the end of the last block. */
   to?: number;
@@ -71,7 +74,7 @@ export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
     for (const c of d.channels) h.update(Buffer.from(c.buffer, c.byteOffset, c.byteLength));
     return [id, h.digest("hex").slice(0, 16)];
   }));
-  const settings = { from: opts.from ?? 0, to: opts.to ?? null, sampleRate: opts.sampleRate ?? 48000, format: opts.format ?? "f32", tail: opts.tailSeconds ?? 2, quality: opts.quality ?? "hq" };
+  const settings = { from: opts.from ?? 0, to: opts.to ?? null, sampleRate: opts.sampleRate ?? 48000, format: opts.format ?? "f32", tail: opts.tailSeconds ?? 2, quality: opts.quality ?? "hq", channel: opts.channel };
   return createHash("sha256").update(JSON.stringify({ engine: ENGINE_VERSION, music, modules, ...(Object.keys(samples).length ? { samples } : {}), settings })).digest("hex");
 }
 
@@ -87,6 +90,14 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   const from = opts.from ?? 0, to = opts.to ?? u.endBeat;
   if (!(to > from)) throw new Error("Nothing to render: the song has no blocks in that range.");
   const compiled = compileSong(linear, installedModules(), { quality: opts.quality ?? "hq" });
+  if (opts.channel) {
+    const strip = compiled.program.units.find((u) => u.kind === "strip" && u.key === `${opts.channel}/strip`);
+    if (!strip || strip.kind !== "strip") throw new Error(`There is no channel ${opts.channel} to freeze.`);
+    // Its input is already compensated, but has no mix controls, return wet or master audio.
+    compiled.program.output = strip.in;
+    compiled.latency = Math.max(0, ...Object.values(compiled.channels).map((c) => c.latency));
+    compiled.masterLatency = 0;
+  }
   const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear), resolverOf(opts)) }, sampleRate);
   const frame = (beat: number) => Math.round(secondsAt(linear.tempo, beat) * sampleRate);
   const start = frame(from);
@@ -142,6 +153,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
       if (at === 0 && lat > 0) core.render(0, lat, [new Float32Array(lat), new Float32Array(lat)]);
       core.render(lat + at, n, out);
       sinks.write(out[0]!, out[1]!, n);
+      opts.onProgress?.((at + n) / frames);
     }
   } finally {
     sinks.close();

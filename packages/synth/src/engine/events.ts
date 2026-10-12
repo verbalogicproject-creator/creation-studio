@@ -102,7 +102,7 @@ export function shiftEvent(e: EngineEvent, by: number): EngineEvent {
  * repeats the event and the player ignores it while the placement plays. See audioplayer.ts.
  */
 export function audioEvents(song: Song, compiled: Compiled, from: number, to: number, sampleRate: number, unrolled: Unrolled): EngineEvent[] {
-  const regions = unrolled.audio.filter((r) => compiled.channels[r.channel]?.audio);
+  const regions = unrolled.audio.filter((r) => compiled.channels[r.channel]?.audio && !compiled.frozen?.[r.channel]);
   if (regions.length === 0) return [];
   const frame = (beat: number) => Math.round(secondsAt(song.tempo, beat) * sampleRate);
   const patterns = new Map(song.patterns.map((p) => [p.id, p]));
@@ -136,6 +136,37 @@ export function audioEvents(song: Song, compiled: Compiled, from: number, to: nu
   return out;
 }
 
+/** A freeze is an absolute song-time recording, divided at tempo changes and loop wraps.
+ * Stable placement ids let successive scheduling windows share one sounding voice. */
+export function frozenEvents(song: Song, compiled: Compiled, from: number, to: number, sampleRate: number): EngineEvent[] {
+  const out: EngineEvent[] = [], frame = (beat: number) => Math.round(secondsAt(song.tempo, beat) * sampleRate);
+  for (const [id, f] of Object.entries(compiled.frozen ?? {})) {
+    const end = beatAt(song.tempo, f.seconds), key = compiled.channels[id]!.audio!;
+    for (const seg of loopSegments(song.loop, from, to)) {
+      const repeated = song.loop.enabled && seg.play >= song.loop.end;
+      const sourceStart = repeated ? song.loop.start : 0;
+      const cycleStart = repeated ? seg.play - (seg.from - sourceStart) : 0;
+      const sourceEnd = song.loop.enabled ? Math.min(end, song.loop.end) : end;
+      const boundaries = [...new Set([sourceStart, sourceEnd,
+        ...song.tempo.map((p) => p.beat).filter((b) => b > sourceStart && b < sourceEnd),
+        ...song.tempo.map((p) => p.beat - cycleStart + sourceStart).filter((b) => b > sourceStart && b < sourceEnd),
+      ])].sort((a, b) => a - b);
+      for (let i = 0; i + 1 < boundaries.length; i++) {
+        const a = boundaries[i]!, b = boundaries[i + 1]!;
+        if (b <= seg.from || a >= seg.to) continue;
+        const play = cycleStart + a - sourceStart, finish = cycleStart + b - sourceStart;
+        out.push({ frame: frame(Math.max(play, seg.play)), key, audio: {
+          id: `freeze:${id}:${f.asset.id}:${frame(cycleStart)}:${frame(a)}`, asset: f.asset.id,
+          startFrame: frame(play), endFrame: frame(finish), src0: secondsAt(song.tempo, a),
+          rate: bpmAt(song.tempo, play) / bpmAt(song.tempo, a), srcIn: 0, srcOut: f.seconds,
+          loop: false, fadeIn: false, fadeOut: false,
+        } });
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * Engine events for playback beats [from, to). Muted channels still send their notes (a muted
  * kick keeps ducking the bass, like a pre-fader sidechain); the strip's mute silences them.
@@ -148,6 +179,7 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
   const slides = slideInfo(song, unrolled);
   const accents = accentedNotes(song, unrolled);
   out.push(...audioEvents(song, compiled, from, to, sampleRate, unrolled));
+  out.push(...frozenEvents(song, compiled, from, to, sampleRate));
   for (const e of eventsBetween(song, from, to, unrolled)) {
     const key = compiled.channels[e.trackId]?.instrument;
     if (!key) continue;

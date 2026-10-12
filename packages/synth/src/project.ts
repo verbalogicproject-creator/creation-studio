@@ -12,6 +12,7 @@ import type { Song } from "./schema/song.ts";
 import type { Sound } from "./schema/sound.ts";
 import type { Workspace } from "./schema/workspace.ts";
 import type { AssetRef } from "./schema/common.ts";
+import { frozenState, type FreezeChannel } from "./freeze.ts";
 
 export class ProjectError extends Error {}
 
@@ -26,6 +27,10 @@ type AssetSlot = { id: string; ref?: AssetRef; set: (id: string) => void };
 /** Every place a song names a media asset: audio patterns, Drum Kit pads, Sample Synth samples (and their source), takes. */
 function assetSlots(song: Song): AssetSlot[] {
   const out: AssetSlot[] = [];
+  for (const c of song.channels) {
+    const frozen = frozenState(c);
+    if (frozen) out.push({ id: frozen.asset.id, ref: frozen.asset, set: (id) => { (c as FreezeChannel).frozen = { ...frozen, asset: { ...frozen.asset, id } }; } });
+  }
   for (const p of song.patterns) if (p.kind === "audio") out.push({ id: p.asset.id, ref: p.asset, set: (id) => { p.asset = { ...p.asset, id }; } });
   for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) {
     const data = n.state.data;

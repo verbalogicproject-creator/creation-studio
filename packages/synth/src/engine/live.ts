@@ -1,3 +1,4 @@
+import { freezeStatus } from "../freeze.ts";
 // The live program (task A3d): the song reduced to the ONE channel being played, for the small engine that runs on the
 // audio thread beside the render-ahead ring (host/live.ts). Hand-played notes sound from it at once; the song's own notes
 // still come from the render Worker.
@@ -22,6 +23,7 @@ const ownTarget = (c: Song["connections"][number], id: string) => {
 
 /** The one-channel song for channel `id`, or undefined when it is not an instrument channel with an instrument. */
 export function liveSong(song: Song, id: string): Song | undefined {
+  if (freezeStatus(song, id) === "frozen") return undefined;
   const c = song.channels.find((x) => x.id === id);
   if (!c || c.kind !== "instrument" || !c.instrument?.nodes.length) return undefined;
   const { duckFrom: _d, sidechainFrom: _s, output: _o, ...rest } = c;

@@ -1,3 +1,5 @@
+import { FreezeLine, freezeMenu, useFreezeMessage } from "../../pages/Synth/freeze.tsx";
+import { ContextList } from "../../pages/Synth/controls/ContextSheet.tsx";
 import { ownerKey } from "@creation-studio/synth";
 import { sagIds } from "../sag/ids.ts";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
@@ -25,7 +27,7 @@ import "../mixer/mixer.css";
 const PAN: ParamSpec = { min: -1, max: 1, default: 0, step: 0.01, fineStep: 0.001, pageStep: 0.1 };
 const SEND: ParamSpec = { ...VOLUME_DB, max: 12, default: -12 };
 const SEND_TAPER = dbTaper([...FADER_POINTS.slice(0, -1), [1, 12]]);
-type Menu = { type: "insert" | "branch"; owner: Owner; edge?: string } | { type: "output"; owner: Owner } | { type: "key"; address: NodeAddress } | { type: "bus"; kind: "return" | "group" } | { type: "delete-bus"; id: string } | { type: "delete-pad"; id: string };
+type Menu = { type: "channel"; id: string } | { type: "insert" | "branch"; owner: Owner; edge?: string } | { type: "output"; owner: Owner } | { type: "key"; address: NodeAddress } | { type: "bus"; kind: "return" | "group" } | { type: "delete-bus"; id: string } | { type: "delete-pad"; id: string };
 type Run = (action: MixerAction, label: string) => boolean;
 type Drop = (event: DragEvent, owner: Owner, edge?: string) => void;
 
@@ -77,8 +79,9 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
 
 function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: { song: Song; strip: Strip; selected: boolean; reading: MeterReading; run: Run; show: (m: Menu) => void; drop: Drop; pick: () => void }) {
   const silenced = strip.mute || (strip.kind === "channel" && song.channels.some((c) => c.solo) && !strip.solo);
-  return <article className={`desk-mixer-strip${selected ? " is-selected" : ""}${strip.kind === "master" ? " is-master" : ""}`} aria-label={`${strip.name} strip`} data-strip={strip.key} data-colour={strip.colour} onPointerDown={pick} onFocusCapture={pick}>
+  return <article className={`desk-mixer-strip${selected ? " is-selected" : ""}${strip.kind === "master" ? " is-master" : ""}`} aria-label={`${strip.name} strip`} data-strip={strip.key} data-colour={strip.colour} onPointerDown={pick} onFocusCapture={pick} onContextMenu={(e) => { if (strip.kind === "channel") { e.preventDefault(); show({ type: "channel", id: strip.id }); } }}>
     <button type="button" className="desk-mixer-name" aria-pressed={selected} onClick={pick}>{strip.name}</button>
+    {strip.kind === "channel" && <><button type="button" aria-label={`${strip.name} track menu`} onClick={() => show({ type: "channel", id: strip.id })}>Track menu</button><FreezeLine channel={strip.id} /></>}
     <span className="desk-mixer-kind">{strip.source ? `Pad ${strip.source.pad}` : strip.kind === "channel" ? "Channel" : strip.kind === "master" ? "Main output" : `${strip.kind === "return" ? "Return" : "Group"} bus`}</span>
     {strip.kind === "channel" && !strip.source && <FitLamp channelId={strip.id} ctl={`desk.mixer.${strip.key}.fit`} />}
     <div className={`desk-mixer-level${silenced ? " is-muted" : ""}`}>
@@ -149,6 +152,7 @@ function MixerDetails({ song, strip, run, show, drop }: { song: Song; strip: Str
 }
 
 function MixerMenu({ song, menu, run, close }: { song: Song; menu: Menu; run: Run; close: () => void }) {
+  useFreezeMessage(menu.type === "channel" ? menu.id : undefined);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = panel.current?.ownerDocument.activeElement;
@@ -158,9 +162,10 @@ function MixerMenu({ song, menu, run, close }: { song: Song; menu: Menu; run: Ru
   const [search, setSearch] = useState("");
   const [name, setName] = useState(menu.type === "bus" ? menu.kind === "return" ? "Return" : "Group" : "");
   const choose = (action: MixerAction, label: string) => { if (run(action, label)) close(); };
-  const title = menu.type === "insert" ? "Add insert" : menu.type === "branch" ? "Add a parallel branch" : menu.type === "output" ? "Output" : menu.type === "key" ? "Key source" : menu.type === "bus" ? `New ${menu.kind}` : menu.type === "delete-pad" ? "Return pad to kit" : "Delete bus";
+  const title = menu.type === "channel" ? "Track" : menu.type === "insert" ? "Add insert" : menu.type === "branch" ? "Add a parallel branch" : menu.type === "output" ? "Output" : menu.type === "key" ? "Key source" : menu.type === "bus" ? `New ${menu.kind}` : menu.type === "delete-pad" ? "Return pad to kit" : "Delete bus";
   return <div ref={panel} className="desk-mixer-menu" role="dialog" aria-label={title} onPointerDown={(e) => e.stopPropagation()}>
     <header><strong>{title}</strong><button type="button" aria-label="Close mixer menu" onClick={close}>×</button></header>
+    {menu.type === "channel" && <><ContextList ctl="desk.mixer.track" items={freezeMenu(menu.id)} sub={undefined} onSub={() => {}} onClose={close} /><FreezeLine channel={menu.id} /></>}
     {(menu.type === "insert" || menu.type === "branch") && <><input autoFocus type="search" aria-label="Search effects and utilities" placeholder="Search effects and utilities" value={search} onChange={(e) => setSearch(e.target.value)} />{insertList(search).map((group) => <section key={group.category}><h3>{group.label}</h3>{group.modules.map((m) => <button type="button" key={m.id} onClick={() => menu.type === "branch" && menu.edge ? choose({ type: "branch", owner: menu.owner, module: m.id, edge: menu.edge }, `Parallel ${m.name}`) : choose({ type: "insert", owner: menu.owner, module: m.id, edge: menu.edge }, `Add ${m.name}`)}>{m.name}</button>)}</section>)}{insertList(search).length === 0 && <p>No effects or utilities match “{search}”.</p>}</>}
     {menu.type === "output" && outputChoices(song, menu.owner).map((option) => <div className="desk-mixer-choice" key={option.id ?? "master"}><button type="button" disabled={!!option.reason} onClick={() => choose({ type: "output", owner: menu.owner, to: option.id }, "Set output")}>{option.name}</button>{option.reason && <span>{option.reason}</span>}</div>)}
     {menu.type === "key" && <><p>Before fader reads after inserts. After fader includes level, pan and mute.</p>{keyChoices(song, menu.address).map((option) => <div className="desk-mixer-choice" key={option.id}><button type="button" disabled={!!option.reason} onClick={() => choose({ type: "key", address: menu.address, from: option.from, tap: option.tap }, "Set key source")}>{option.name}</button>{option.reason && <span>{option.reason}</span>}</div>)}</>}

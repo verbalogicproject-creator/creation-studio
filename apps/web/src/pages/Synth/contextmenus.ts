@@ -1,3 +1,4 @@
+import { freezeMenu } from "./freeze.tsx";
 import { cableJourney } from "../../debug/reporters.ts";
 // What each target's context sheet offers (contextmenus are made here, the sheet itself is controls/ContextSheet.tsx).
 // Every builder returns plain items whose `onSelect` issues ONE command through the store it is given (the page's
@@ -224,7 +225,7 @@ export function rowMenu(o: { channelId: string; onRename: () => void; onDelete: 
       },
     },
     { id: "delete", label: "Delete track", danger: true, hint: "Asks first; undo brings it back", disabled: deleteWhy !== undefined, reason: deleteWhy, onSelect: o.onDelete },
-    { id: "freeze", label: "Freeze", disabled: true, reason: "Turning a track into audio is in the Full version", chip: "On PC" },
+    ...freezeMenu(o.channelId, store),
   ];
 }
 
