@@ -20,6 +20,7 @@ const PAGE = 50;
 const FILL_TYPES: HitType[] = ["snare", "clap", "hat-closed", "hat-open", "cymbal", "perc", "other"];
 
 export type PackPanelProps = {
+  desktop?: boolean;
   pad: number;
   state: "loading" | "ready" | "offline";
   error?: string;
@@ -57,7 +58,7 @@ export type PackPanelProps = {
   message?: string;
 };
 
-function FileRow({ f, n, pad, playing, busy, onPlay, onUse, onForge }: { f: PackFile; n: number; pad: number; playing: boolean; busy: boolean; onPlay: () => void; onUse: () => void; onForge: () => void }) {
+function FileRow({ desktop = false, f, n, pad, playing, busy, onPlay, onUse, onForge }: { desktop?: boolean; f: PackFile; n: number; pad: number; playing: boolean; busy: boolean; onPlay: () => void; onUse: () => void; onForge: () => void }) {
   return (
     <li className="cs-srow cs-pfile" data-ctl={`picker.pack.file.${n}`}>
       <Key ctl={`picker.pack.play.${n}`} square variant="ghost" icon={playing ? <IconPause /> : <IconPlay />} ariaLabel={`${playing ? "Stop" : "Play"} ${displayName(f.name)}`} onClick={onPlay} />
@@ -66,7 +67,7 @@ function FileRow({ f, n, pad, playing, busy, onPlay, onUse, onForge }: { f: Pack
           {displayName(f.name)}
         </span>
         <span className="cs-srow__meta" data-ctl={`picker.pack.facts.${n}`}>
-          {[f.dir.includes("/") ? f.dir.split("/").slice(1).join(" / ") : "", ...rowFacts(f)].filter((x) => x !== "").join(" · ")}
+          {[f.dir.includes("/") ? f.dir.split("/").slice(1).join(" / ") : "", ...rowFacts(f)].filter((x) => x !== "").join(desktop ? ", " : " · ")}
         </span>
       </div>
       <span className="cs-chip" data-ctl={`picker.pack.tag.${n}`}>
@@ -74,7 +75,7 @@ function FileRow({ f, n, pad, playing, busy, onPlay, onUse, onForge }: { f: Pack
       </span>
       <div className="cs-srow__acts">
         <Key ctl={`picker.pack.use.${n}`} variant="ghost" label={busy ? "Working…" : `Use for pad ${pad}`} disabled={busy} ariaLabel={`Use ${displayName(f.name)} for pad ${pad}`} onClick={onUse} />
-        <Key ctl={`picker.pack.forge.${n}`} variant="ghost" label="Forge" disabled={busy} ariaLabel={`Send ${displayName(f.name)} to the Forge`} onClick={onForge} />
+        <Key ctl={`picker.pack.forge.${n}`} variant="ghost" label="Forge" disabled={busy || desktop} title={desktop ? "Forge editing is pending its desk controls" : undefined} ariaLabel={`Send ${displayName(f.name)} to the Forge`} onClick={onForge} />
       </div>
     </li>
   );
@@ -138,8 +139,8 @@ export function PackPanelView(p: PackPanelProps) {
       {pack !== undefined && (
         <>
           <p className="cs-fx__none" data-ctl="picker.pack.summary">
-            {pack.files} samples · {sizeText(pack.bytes)}
-            {pack.midi > 0 ? ` · ${pack.midi} MIDI patterns (for the drum roll, later)` : ""}
+            {pack.files} samples{p.desktop ? ", " : " · "}{sizeText(pack.bytes)}
+            {pack.midi > 0 ? `${p.desktop ? ", " : " · "}${pack.midi} MIDI patterns (for the drum roll, later)` : ""}
           </p>
 
           <section className="cs-hits__fill" aria-label="Fill the kit from this pack" data-ctl="picker.pack.fill">
@@ -196,7 +197,7 @@ export function PackPanelView(p: PackPanelProps) {
               ) : (
                 <ul className="cs-srows" aria-label="Samples" data-ctl="picker.pack.files">
                   {p.page.files.map((f, i) => (
-                    <FileRow key={f.path} f={f} n={i + 1} pad={p.pad} playing={p.playing === `pack:${f.path}`} busy={p.busyPath === f.path} onPlay={() => p.onPlay(f)} onUse={() => p.onUse(f)} onForge={() => p.onForge(f)} />
+                    <FileRow desktop={p.desktop} key={f.path} f={f} n={i + 1} pad={p.pad} playing={p.playing === `pack:${f.path}`} busy={p.busyPath === f.path} onPlay={() => p.onPlay(f)} onUse={() => p.onUse(f)} onForge={() => p.onForge(f)} />
                   ))}
                 </ul>
               )}
@@ -216,7 +217,7 @@ export function PackPanelView(p: PackPanelProps) {
 }
 
 /** The Packs tab with its state and calls. `play` hears a file through the picker's one audio element; `onForge` opens the Forge on a used file. */
-export function PackTab({ open, channelId, pad, onClose, play, playing, onForge }: { open: boolean; channelId: string; pad: number; onClose: () => void; play: (row: { key: string; url: string }) => void; playing: string | undefined; onForge: (asset: { id: string; title: string; duration: number | null }) => void }) {
+export function PackTab({ desktop = false, open, channelId, pad, onClose, play, playing, onForge }: { desktop?: boolean; open: boolean; channelId: string; pad: number; onClose: () => void; play: (row: { key: string; url: string }) => void; playing: string | undefined; onForge: (asset: { id: string; title: string; duration: number | null }) => void }) {
   const [state, setState] = useState<"loading" | "ready" | "offline">("loading");
   const [error, setError] = useState<string | undefined>(undefined);
   const [packs, setPacks] = useState<PackSummary[]>([]);
@@ -410,6 +411,7 @@ export function PackTab({ open, channelId, pad, onClose, play, playing, onForge 
 
   return (
     <PackPanelView
+      desktop={desktop}
       pad={pad}
       state={state}
       error={error}

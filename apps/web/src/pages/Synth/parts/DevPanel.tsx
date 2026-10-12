@@ -1,6 +1,7 @@
 // The Dev panel: what the engine and the song are doing, for building and for bug reports.
 // Polled on a setInterval (250 ms), not requestAnimationFrame. Fields the transport doesn't
 // report yet (task A1 adds bufferedMs, aheadMs and floorMs to its stats) show an em dash.
+import { InlineTool } from "../../../desk/tools/InlineTool.tsx";
 import { useEffect, useState } from "react";
 import { localErrors, snapshot, useAudio, useLive, type EngineSnapshot } from "../audio.ts";
 import { setAgentControl } from "../bridge-control.ts";
@@ -70,7 +71,7 @@ function PresetsSetting() {
 }
 
 /** The panel's contents, polled while mounted. Exported for the render tests; the sheet around it is DevPanel. */
-export function DevContent() {
+export function DevContent({ desktop = false }: { desktop?: boolean } = {}) {
   const [snap, setSnap] = useState<EngineSnapshot | undefined>(undefined);
   const status = useAudio((s) => s.status);
   const acked = useAudio((s) => s.acked);
@@ -149,7 +150,7 @@ export function DevContent() {
       )}
 
       <h3 className="cs-h2">
-        Command log {"·"} last {log.length}
+        Command log {desktop ? "," : "·"} last {log.length}
       </h3>
       {recent.length === 0 ? (
         <p className="cs-dev__none">No edits yet.</p>
@@ -161,7 +162,7 @@ export function DevContent() {
               <span className="cs-dev__src">{l.source}</span>
               <span className="cs-dev__label">{l.label}</span>
               <span className="cs-dev__n">
-                {l.changes} {l.changes === 1 ? "change" : "changes"} {"·"} r{l.revision}
+                {l.changes} {l.changes === 1 ? "change" : "changes"} {desktop ? "," : "·"} r{l.revision}
               </span>
             </li>
           ))}
@@ -176,10 +177,11 @@ export function DevContent() {
   );
 }
 
-export function DevPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function DevPanel({ open, onClose, desktop = false }: { desktop?: boolean; open: boolean; onClose: () => void }) {
+  const Frame = desktop ? InlineTool : Sheet;
   return (
-    <Sheet open={open} onClose={onClose} label="Developer panel" ctl="dev" tall title={<Tape size="m">Dev</Tape>}>
-      <DevContent />
-    </Sheet>
+    <Frame open={open} onClose={onClose} label="Developer panel" ctl="dev" tall title={<Tape size="m">Dev</Tape>}>
+      <DevContent desktop={desktop} />
+    </Frame>
   );
 }

@@ -4,6 +4,7 @@
 // command that also keeps the recipe and the ORIGINAL as the asset's parent, so applying again from a
 // changed recipe starts from the original, never from the processed file. Revert puts the original back.
 // Recipe contract: packages/edit/src/process.ts.
+import { InlineTool } from "../../../desk/tools/InlineTool.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { Key } from "../controls/Key.tsx";
 import { Knob } from "../controls/Knob.tsx";
@@ -111,7 +112,7 @@ export function MagicView(p: MagicViewProps) {
   );
 }
 
-export function MagicSheet({ open, onClose, channelId, pad }: { open: boolean; onClose: () => void; channelId: string; pad: number }) {
+export function MagicSheet({ open, onClose, desktop = false, channelId, pad }: { desktop?: boolean; open: boolean; onClose: () => void; channelId: string; pad: number }) {
   const sample = useSynth((s) => padsOf(s.song, channelId)[pad - 1] ?? null);
   const bpm = useSynth((s) => s.song.tempo[0]?.bpm ?? 145);
   const [recipe, setRecipe] = useState<RecipeStepJson[]>([]);
@@ -170,8 +171,9 @@ export function MagicSheet({ open, onClose, channelId, pad }: { open: boolean; o
     }
   };
 
+  const Frame = desktop ? InlineTool : Sheet;
   return (
-    <Sheet open={open} onClose={onClose} label={`Add the magic to pad ${pad}`} ctl="magic.sheet" tall title={<><Tape size="m">Pad {pad}</Tape><span className="cs-entry__sub">Add the magic</span></>}>
+    <Frame open={open} onClose={onClose} label={`Add the magic to pad ${pad}`} ctl="magic.sheet" tall title={<><Tape size="m">Pad {pad}</Tape><span className="cs-entry__sub">Add the magic</span></>}>
       <MagicView
         pad={pad}
         name={sample?.name ?? `Pad ${pad}`}
@@ -190,6 +192,6 @@ export function MagicSheet({ open, onClose, channelId, pad }: { open: boolean; o
         onRevert={revert}
         onClose={onClose}
       />
-    </Sheet>
+    </Frame>
   );
 }
