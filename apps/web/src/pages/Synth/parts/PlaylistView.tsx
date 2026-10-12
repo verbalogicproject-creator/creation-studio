@@ -29,6 +29,7 @@ import { setPlaylist, usePlaylist } from "../playlistui.ts";
 import { fetchPeaks } from "../samplesApi.ts";
 import { beatsPerBar, newPatternCommands, type Pt } from "../roll.ts";
 import { synthStore, useSynth } from "../store.ts";
+import { MODE_HINT, MODE_LABEL, modeOf, PITCH_RANGE, pitchOf, pitchText, setStretchCommand } from "../stretchmode.ts";
 import { channelCap } from "../tracks.ts";
 import { ShapeEditor } from "./ShapeEditor.tsx";
 
@@ -411,7 +412,10 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
     const mine = placed.filter((p) => m.ids.includes(p.block.id));
     const many = mine.length > 1;
     const muted = mine.length > 0 && mine.every((p) => p.block.muted);
+    const take = many ? undefined : (() => { const pat = patternOf(song, mine[0]?.block.pattern ?? ""); return pat?.kind === "audio" ? pat : undefined; })();
+    const playsAs = (mode: "tape" | "stretch"): CtxItem => ({ id: mode, label: MODE_LABEL[mode], hint: MODE_HINT[mode], pressed: take !== undefined && modeOf(take) === mode, onSelect: () => { if (take !== undefined) edit(`Play the take as ${mode}`, [setStretchCommand(song, take, { mode })]); } });
     return [
+      ...(take === undefined ? [] : [playsAs("tape"), playsAs("stretch"), { id: "pitch", label: `Pitch ${pitchText(pitchOf(take))}`, hint: "Shift the take in semitones", onSelect: () => open(m.lane, m.id) } as CtxItem]),
       ...(many ? [] : [{ id: "open", label: "Open", hint: "The editor for this block", onSelect: () => open(m.lane, m.id) } as CtxItem]),
       ...(many ? [] : [{ id: "unique", label: "Make unique", hint: "Its own copy of the pattern", onSelect: () => unique(m.lane, m.id) } as CtxItem]),
       { id: "mute", label: muted ? "Unmute" : "Mute", hint: "The block stays, silent", pressed: muted, onSelect: () => toggleMute(m.ids) },
@@ -729,6 +733,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
                   {seams(p.block, pattern.lengthBeats).map((s) => (
                     <i key={s} className="cs-pl__seam" style={{ left: (s - p.block.start) * view.ppb }} aria-hidden="true" />
                   ))}
+                  {pattern.kind === "audio" && modeOf(pattern) === "stretch" && <i className="cs-pl__mark" data-ctl={`playlist.block.${p.block.id}.stretch`} title="Stretch: follows the tempo, keeps the pitch" aria-hidden="true">S</i>}
                   {w >= 44 && <i className="cs-pl__grip" aria-hidden="true" />}
                 </div>
               );
@@ -839,6 +844,15 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
             <p className="cs-fx__none" data-ctl="playlist.audio.info">
               {(audioPattern.lengthBeats / bpb).toFixed(2)} bars{audioPattern.stretch !== undefined ? `, conformed from ${Math.round(audioPattern.stretch.sourceBpm)} BPM` : ""}. Plays on {song.channels.find((c) => c.id === audioPattern.channel)?.name ?? audioPattern.channel}.
             </p>
+            <div className="cs-seg" role="group" aria-label="How the take follows the tempo">
+              {(["tape", "stretch"] as const).map((mode) => (
+                <Key key={mode} ctl={`playlist.audio.mode.${mode}`} toggle on={modeOf(audioPattern) === mode} label={MODE_LABEL[mode]} ariaLabel={`${MODE_LABEL[mode]}: ${MODE_HINT[mode]}`} onClick={() => edit(`Play the take as ${mode}`, [setStretchCommand(song, audioPattern, { mode })])} />
+              ))}
+            </div>
+            <label className="cs-fx__none">
+              Pitch (semitones){" "}
+              <input className="cs-conn__select" type="number" inputMode="decimal" min={-PITCH_RANGE} max={PITCH_RANGE} step={1} data-ctl="playlist.audio.pitch" aria-label="Pitch shift in semitones" value={pitchOf(audioPattern)} onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) edit("Shift the take's pitch", [setStretchCommand(song, audioPattern, { semitones: v })]); }} />
+            </label>
             <Key ctl="playlist.audio.loop" toggle on={audioPattern.loop} label="Loop the take" ariaLabel="Repeat the take inside a longer block" onClick={() => edit("Loop the take", [{ op: "update", coll: "patterns", id: audioPattern.id, patch: { loop: !audioPattern.loop } }])} />
             <Key ctl="playlist.audio.done" label="Done" onClick={() => setTakeFor(undefined)} />
           </div>

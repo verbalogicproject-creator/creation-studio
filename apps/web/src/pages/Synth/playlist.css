@@ -84,3 +84,5 @@
 .cs-pl__search { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .cs-pl__searchbox { flex: 1 1 140px; min-width: 0; min-height: 36px; padding: 0 10px; font: inherit; font-size: 14px; color: inherit; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: 8px; }
 .cs-pl__count { font-size: 12px; color: var(--cs-text-dim); white-space: nowrap; }
+/* A take that plays in Stretch mode (INV-008): a small mark in the block's corner. */
+.cs-pl__mark { position: absolute; left: 3px; bottom: 2px; font: 600 9px/1 var(--cs-font-mono, monospace); font-style: normal; color: var(--cs-text-dim); pointer-events: none; }

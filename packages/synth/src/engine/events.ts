@@ -107,6 +107,11 @@ export function stretchModeOf(pat: { stretch?: object }): StretchMode {
   return pat.stretch && (pat.stretch as { mode?: unknown }).mode === "stretch" ? "stretch" : "tape";
 }
 
+/** How many audio patterns of the song play in stretch mode (a live engine warms that many stretchers ahead). */
+export function stretchedPatterns(song: Song): number {
+  return song.patterns.filter((p) => p.kind === "audio" && stretchModeOf(p) === "stretch").length;
+}
+
 /**
  * `audio` events for the regions of the song's audio channels that cover playback beats [from, to): one per placement
  * (a region, and each loop cycle it is played in), at the later of its start and the window's start, so a region that is
