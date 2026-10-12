@@ -38,7 +38,7 @@ describe("parameter action menu", () => {
     });
     it(`each enabled ${kind} action makes exactly one valid envelope and undo step`, async () => {
       const f = fixture(kind), song = f.store.getState().song;
-      const items = parameterMenu(song, f.address, f.s, f.param).items.filter((i) => !i.disabled);
+      const items = parameterMenu(song, f.address, f.s, f.param).items.filter((i) => !i.disabled && i.id !== "mark");
       for (const item of items) {
         const store = createSynthStore(structuredClone(song));
         const model = parameterMenu(store.getState().song, f.address, f.s, f.param);

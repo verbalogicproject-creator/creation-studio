@@ -9,6 +9,7 @@ import { sourceAnchor, targetAnchor } from "./anchors.ts";
 import { COLOURS, cableDragged, cableGeometry, cableOpacity, cablePath, portShape, type Anchor, type Box, type CableMode, type Point } from "./geometry.ts";
 import { targetName, cableWords } from "./model.ts";
 import { CablePopover } from "./CablePopover.tsx";
+import { useWire } from "../../pages/Synth/wire.ts";
 import "./cables.css";
 
 type Snapshot = { anchors: ReadonlyMap<string, Anchor>; boxes: Box[]; width: number; height: number };
@@ -96,6 +97,16 @@ export function CableLayer({ bench }: { bench: RefObject<HTMLDivElement | null> 
           if (!clipped && !anchors.has(port.dataset.port!)) anchors.set(port.dataset.port!, { x: x - r.left, y: y - r.top, window: win.id });
         }
       });
+      // The shelf is a bench-owned source surface, not a floating window.
+      for (const port of root.querySelectorAll<HTMLElement>(".desk-source-shelf [data-port]")) {
+        if (!port.getClientRects().length) continue;
+        const p = port.getBoundingClientRect();
+        const x = p.left + p.width / 2, y = p.top + p.height / 2;
+        const group = port.closest(".desk-source-shelf-groups")!.getBoundingClientRect();
+        if (x < Math.max(r.left, group.left) || x > Math.min(r.right, group.right) || y < Math.max(r.top, group.top) || y > Math.min(r.bottom, group.bottom)) continue;
+        // Prefer the shelf while it is visible, so the cable follows the jack the viewer is using.
+        anchors.set(port.dataset.port!, { x: x - r.left, y: y - r.top, window: "source-shelf" });
+      }
       setSnapshot({ anchors, boxes, width: r.width, height: r.height });
     };
     const schedule = () => { if (frame === undefined) frame = view.requestAnimationFrame(measure); };
@@ -132,7 +143,7 @@ export function CableLayer({ bench }: { bench: RefObject<HTMLDivElement | null> 
     const point = (e: PointerEvent) => { const r = root.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const down = (e: PointerEvent) => {
       const key = portAt(e)?.dataset.port;
-      if (e.button !== 0 || !key?.startsWith("source:") || current.current.mode === "off") return;
+      if (useWire.getState().on || e.button !== 0 || !key?.startsWith("source:") || current.current.mode === "off") return;
       e.preventDefault(); e.stopPropagation();
       pending = { key, from: point(e), pointer: e.pointerId, songId: current.current.song.id }; setDrag({ key, from: pending.from, to: pending.from });
     };

@@ -2,16 +2,37 @@
 .desk-cable-svg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .desk-cable-path { fill: none; stroke: currentColor; stroke-width: 2.5; pointer-events: none; }
 .desk-cable-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
-.desk-cable-hit:focus-visible { stroke: #f6dfaa; stroke-width: 5; outline: none; }
-.desk-cable-ports { fill: #252b29; stroke: currentColor; stroke-width: 1.5; pointer-events: none; }
-.desk-cable-stub { fill: #f0e8d6; font: 11px sans-serif; paint-order: stroke; stroke: #252b29; stroke-width: 3; pointer-events: none; }
-.desk-cable-popover { position: absolute; width: 280px; max-height: 360px; overflow: auto; padding: 10px; background: #252b29; color: #f0e8d6; border: 1px solid #91b6a8; border-radius: 5px; box-shadow: 0 5px 24px #0008; pointer-events: auto; }
+.desk-cable-hit:focus-visible { stroke: var(--pulse); stroke-width: 5; outline: none; }
+.desk-cable-ports { fill: var(--well); stroke: currentColor; stroke-width: 1.5; pointer-events: none; }
+.desk-cable-stub { fill: var(--paper); font: 11px sans-serif; paint-order: stroke; stroke: var(--well); stroke-width: 3; pointer-events: none; }
+.desk-cable-popover { position: absolute; width: 280px; max-height: 360px; overflow: auto; padding: 10px; background: var(--well); color: var(--paper); border: 1px solid var(--etched); border-radius: 5px; box-shadow: 0 5px 24px color-mix(in srgb, var(--well) 80%, transparent); pointer-events: auto; }
 .desk-cable-popover header { display: flex; gap: 8px; align-items: start; margin-bottom: 8px; }
 .desk-cable-popover header strong { flex: 1; }
 .desk-cable-popover label { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; align-items: center; }
 .desk-cable-popover input[type=number] { width: 90px; }
-.desk-cable-popover input, .desk-cable-popover select, .desk-cable-popover button { color: #f0e8d6; background: #343c37; border: 1px solid #81958b; border-radius: 3px; padding: 4px; }
-.desk-cable-popover :focus-visible { outline: 2px solid #e7bf77; outline-offset: 2px; }
+.desk-cable-popover input, .desk-cable-popover select, .desk-cable-popover button { color: var(--paper); background: var(--key-face); border: 1px solid var(--edge); border-radius: 3px; padding: 4px; }
+.desk-cable-popover :focus-visible { outline: 2px solid var(--pulse); outline-offset: 2px; }
 .desk-source-ports { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
-.desk-source-port { display: inline-flex; align-items: center; gap: 5px; color: #e9eadf; }
-.desk-source-port [data-port] { display: inline-block; width: 12px; height: 12px; min-width: 12px; padding: 0; background: var(--cable-modulator); border: 1px solid color-mix(in srgb, var(--cable-modulator) 55%, var(--paper)); border-radius: 3px; cursor: crosshair; touch-action: none; }
+.desk-source-port { display: inline-flex; align-items: center; gap: 5px; color: var(--paper); }
+.desk-source-port [data-port] { display: inline-block; width: 12px; height: 12px; min-width: 12px; padding: 0; background: currentColor; border: 1px solid var(--etched); border-radius: 3px; cursor: crosshair; touch-action: none; }
+
+.desk-source-shelf { position: absolute; bottom: 0; left: 0; right: 0; max-height: min(35%, 220px); display: flex; flex-direction: column; background: var(--well); color: var(--paper); border-top: 1px solid var(--pulse); padding: 8px; box-shadow: var(--depth-focus); }
+.desk-source-shelf-new { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.desk-source-shelf-groups { display: flex; gap: 16px; overflow: auto; min-height: 0; padding-top: 8px; }
+.desk-source-shelf-groups section { flex: 0 0 220px; }
+.desk-source-shelf button, .desk-port-menu button { color: var(--paper); background: var(--key-face); border: 1px solid var(--edge); border-radius: 3px; padding: 4px 8px; }
+.desk-source-shelf button:disabled { opacity: .45; }
+.desk-wire-drag { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.desk-bench[data-wiring] [data-port] { cursor: crosshair; touch-action: none; outline: 1px solid var(--pulse); outline-offset: 2px; }
+.desk-bench[data-wiring] .pf [data-port] { outline-color: var(--pf-trace); background: var(--pf-trace); }
+.desk-bench[data-wiring] [data-port][data-wire-legal="false"] { opacity: .3; }
+.desk-bench[data-wiring] [data-port][data-wire-picked="true"] { opacity: 1; outline-width: 3px; }
+.desk-bench [data-port][data-wire-marked="true"] { position: relative; }
+.desk-bench [data-port][data-wire-marked="true"]::after { content: ""; position: absolute; top: -4px; right: -4px; width: 4px; height: 7px; background: var(--pulse); pointer-events: none; }
+.desk-bench .pf [data-port][data-wire-marked="true"]::after { background: var(--pf-trace); }
+.desk-bench[data-wiring] [data-port]:focus-visible, .desk-source-shelf :focus-visible, .desk-port-menu :focus-visible { outline: 2px solid var(--pulse); outline-offset: 3px; }
+.desk-port-menu { position: absolute; padding: 6px; border: 1px solid var(--edge); background: var(--face); color: var(--paper); box-shadow: var(--depth-focus); }
+
+.desk-source-port [data-port-shape="hex"] { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.desk-source-port [data-port-shape="round"] { border-radius: 50%; }
+.desk-source-port [data-port-shape="square"] { border-radius: 0; }

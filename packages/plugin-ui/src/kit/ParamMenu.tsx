@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { ParamBridge } from "../bridge.ts";
+import { portAnchor } from "../bridge.ts";
 
 /** Face-owned presentation, bridge-owned actions. Works in the opener's document, including detached faces. */
 export function ParamMenu({ bridge, param, children }: { bridge: ParamBridge; param: string; children: ReactNode }) {
   const [at, setAt] = useState<{ x: number; y: number; opener: HTMLElement }>();
-  return <div style={{ display: "contents" }} onContextMenu={(e) => {
+  return <div data-param-port={portAnchor(bridge.address, param)} style={{ display: "contents" }} onContextMenu={(e) => {
     if (!bridge.menu) return;
     e.preventDefault(); e.stopPropagation();
     setAt({ x: e.clientX, y: e.clientY, opener: e.target as HTMLElement });
