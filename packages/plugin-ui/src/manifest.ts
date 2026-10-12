@@ -29,7 +29,7 @@ const custom = (module: string, what: string, tint: string, layout: FaceEntry["l
 
 export const FACES: readonly FaceEntry[] = [
   // Instruments (the smoked tint).
-  custom("acid", "the step pattern and the filter ride", TINTS.instrument, "map"),
+  custom("acid", "the filter ride over the step lane", TINTS.instrument, "map"),
   custom("fm", "the operator flow (FmFlow)", TINTS.instrument, "map"),
   custom("drumkit", "eight pads with their waveforms", TINTS.instrument, "pads", ["pad-sample", "pad-name", "pad-recipe"],
     ["pad1/mute", "pad2/mute", "pad3/mute", "pad4/mute", "pad5/mute", "pad6/mute", "pad7/mute", "pad8/mute", "accent_gain"]),

@@ -86,7 +86,7 @@
 
 /* Latch: a square key that sinks when on, with an amber bar. */
 .pf .pf-latch-wrap { display: inline-flex; align-items: center; gap: 5px; }
-.pf .pf-latch { width: 44px; height: 44px; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 4px; border-radius: var(--pf-r-control); background: var(--pf-plate); box-shadow: inset 1px 1px 0 #ffffff12, 1px 2px 2px #0006; }
+.pf .pf-latch { min-width: 44px; width: auto; height: 44px; white-space: nowrap; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 4px; border-radius: var(--pf-r-control); background: var(--pf-plate); box-shadow: inset 1px 1px 0 #ffffff12, 1px 2px 2px #0006; }
 .pf .pf-latch-bar { width: 18px; height: 3px; background: #0a0c0c; border-radius: 1px; }
 .pf .pf-latch[aria-checked="true"] { box-shadow: inset 2px 2px 4px #0008; }
 .pf .pf-latch[aria-checked="true"] .pf-latch-bar { background: var(--pf-trace); }
