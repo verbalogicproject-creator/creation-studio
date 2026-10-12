@@ -1,4 +1,7 @@
-// Claude through the Anthropic Messages API, for the Copilot's cloud option. Same input and reply as the local helper,
+// Claude through the Anthropic Messages API, for the Copilot's cloud option. Follows the Haiku 5.5 migration guide
+// (platform.claude.com, read 2026-10-12): no temperature/top_p/top_k (any non-default value is a 400), no assistant
+// prefill, blocks read by type, `refusal` and `model_context_window_exceeded` handled. A forced named tool is accepted;
+// the reply then starts with the tool call and skips adaptive thinking, which suits a fast JSON routing answer. Same input and reply as the local helper,
 // so `propose` takes either. Paid: every call reserves its worst case in the ledger first (billedCall), then settles to
 // the response's token usage. The key stays on the server. The Messages API has no `store` flag (OpenAI's); API data is
 // not used for training by default.
@@ -29,7 +32,8 @@ export function cloudBody(input: LocalChatInput, model = CLOUD_COPILOT_MODEL) {
   const system = input.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
   const messages = input.messages.filter((m) => m.role !== "system").map(({ role, content }) => ({ role, content }));
   return {
-    model, max_tokens: input.maxTokens, temperature: Math.min(input.temperature, 1), messages,
+    // `input.temperature` is the local model's setting; Haiku 5.5 rejects any non-default value, so it is not sent.
+    model, max_tokens: input.maxTokens, messages,
     ...(system ? { system } : {}),
     ...(input.schema ? { tools: [{ name: "answer", description: "Give the answer in this exact shape.", input_schema: toolSchema(input.schema).schema }], tool_choice: { type: "tool", name: "answer" } } : {}),
   };
@@ -40,6 +44,8 @@ type Reply = { content?: { type: string; text?: string; input?: unknown }[]; sto
 /** Reads the answer: the forced tool's input as JSON text, or the text blocks. */
 export function cloudContent(data: Reply, wantJson: boolean, wrapped = false): string {
   if (data.stop_reason === "max_tokens") throw new Error("The cloud model ran out of answer room. Try a shorter request.");
+  if (data.stop_reason === "refusal") throw new Error("The cloud model declined this request. Reword it as a routing or cable edit.");
+  if (data.stop_reason === "model_context_window_exceeded") throw new Error("The song is too large for the cloud model's context.");
   if (wantJson) {
     const tool = data.content?.find((b) => b.type === "tool_use");
     if (!tool || typeof tool.input !== "object") throw new Error("The cloud model did not answer in the expected shape.");
@@ -56,6 +62,7 @@ export async function cloudChat(input: LocalChatInput, model = CLOUD_COPILOT_MOD
   if (!Number.isInteger(input.maxTokens) || input.maxTokens < 1 || input.maxTokens > 4096 || !input.messages.length) {
     throw new Error("Give the cloud model messages and 1–4096 output tokens.");
   }
+  if (input.messages.at(-1)?.role !== "user") throw new Error("The cloud model needs the conversation to end with a user turn (no prefill).");
   const key = anthropicKey();
   return billedCall({ model, usd: cloudWorstUsd(input, model), note: "provider=anthropic; Copilot" }, async () => {
     const controller = new AbortController();

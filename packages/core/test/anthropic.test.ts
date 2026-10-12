@@ -20,6 +20,8 @@ describe("cloud Copilot provider (fake fetch only)", () => {
     const body = cloudBody(input);
     expect(body).toMatchObject({ model: CLOUD_COPILOT_MODEL, system: "rules", messages: [{ role: "user", content: "sidechain the bass" }], tool_choice: { type: "tool", name: "answer" } });
     expect(body.tools?.[0].input_schema).toBe(schema);
+    // Haiku 5.5: sampling parameters are rejected, so none are sent.
+    expect(body).not.toHaveProperty("temperature"); expect(body).not.toHaveProperty("top_p"); expect(body).not.toHaveProperty("top_k");
     expect(cloudWorstUsd(input)).toBeGreaterThan(0);
   });
   it("wraps a schema that is not an object, keeps $defs at the root, and unwraps the answer", async () => {
@@ -29,6 +31,14 @@ describe("cloud Copilot provider (fake fetch only)", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key"); budget.dailyUsd = 1;
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ stop_reason: "tool_use", content: [{ type: "tool_use", name: "answer", input: { answer: { problem: "Which track?" } } }], usage: { input_tokens: 10, output_tokens: 5 } }))));
     expect(JSON.parse((await cloudChat({ ...input, schema: anyOf })).content)).toEqual({ problem: "Which track?" });
+  });
+  it("explains a refusal stop and refuses a prefill before any request", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key"); budget.dailyUsd = 1;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ stop_reason: "refusal", content: [], usage: { input_tokens: 10, output_tokens: 0 } }))));
+    await expect(cloudChat(input)).rejects.toThrow("declined");
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    await expect(cloudChat({ ...input, messages: [...input.messages, { role: "assistant" as const, content: "{" }] })).rejects.toThrow("prefill");
+    expect(fetch).not.toHaveBeenCalled();
   });
   it("refuses without a key, before any request", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
