@@ -3,7 +3,9 @@ flowchart LR
   subgraph clients["Clients"]
     web["Web app (React 19 PWA)<br/>Create · Studio · Voice · Edit<br/>Library · Projects · Costs<br/>dock lamp: the synth plays on"]
     synthtab["Synth tab, phone page (and ?desk=0)<br/>Rack · Playlist · Mixer · FX · Roll · Drums<br/>Patch · Macros · panels (FM Flow plate)<br/>Sound sheet · Forge · Sing · Wire mode<br/>picker · packs · Dev panel + bridge"]
-    desk["The desk: the desktop Synth tab (DK2–DK5)<br/>26 floating windows · snap · Tile · layouts · Detach<br/>Playlist · Roll · Steps · Rack · Mixer · Routing<br/>plugin faces (PluginFrame) · panels · tools<br/>cable layer + wiring mode (W) + parameter menus<br/>play + record: MIDI · keys · Record · learn · ride<br/>History (3D) · Project · browser · lamps<br/>Glassbox · Findings · Journeys<br/>grounded Copilot (local or Haiku)"]
+    desk["The desk: the desktop Synth tab (DK2–DK5)<br/>28 window types, floating · snap · Tile · layouts · Detach<br/>Playlist · Roll · Steps · Rack · Mixer · Routing<br/>plugin faces (PluginFrame) · panels · tools<br/>cable layer + wiring mode (W) + parameter menus<br/>play + record: MIDI · keys · Record · learn · ride<br/>History (3D) · Project · browser · lamps<br/>Glassbox · Findings · Journeys · Ears<br/>grounded Copilot (local or Haiku, asks first)<br/>CPU readout · fit lamp · mod recorder"]
+    glasswin["Glassbox + Findings windows<br/>search with receipts, node view,<br/>integrity report, admission review"]
+    ears["Ears window + AudioWorklet<br/>tuner, R128 loudness, tempo follow<br/>engine or microphone (PCM stays in the page)"]
     sag["SAG: window.__sag (list, find, open, act)<br/>data-sag-id on every control<br/>sag-surface.json (declared)<br/>geometry sweep + keys gate"]
     director["director (packages/director)<br/>journeys: note, cc, gesture, command,<br/>cable, arm, engine, record<br/>collaborative report"]
     session["Song session (session.ts)<br/>owns engine + transport (P2.1)<br/>sync + edit journal (IndexedDB)"]
@@ -15,8 +17,9 @@ flowchart LR
 
   subgraph server["apps/server (Hono, 127.0.0.1:5174)"]
     api["/api: generate + SSE jobs, assets,<br/>labs, voice, edits, sfx, renders"]
-    synthapi["/api/songs (command envelopes, replay receipts,<br/>versions, branch, relink, inspect,<br/>.csp/.cspz project out + import)<br/>/api/render-jobs (export in a child process)<br/>/api/samples (upload, slice, process, chop)<br/>/api/sounds · /api/module-presets · /api/kits · /api/packs<br/>/api/wavetables (import, resample)"]
+    synthapi["/api/songs (command envelopes, replay receipts,<br/>versions, branch, relink, inspect, fit,<br/>.csp/.cspz project out + import)<br/>/api/render-jobs (export in a child process)<br/>/api/samples (upload, slice, process, chop)<br/>/api/sounds · /api/module-presets · /api/kits · /api/packs<br/>/api/wavetables (import, resample)"]
     localapi["/api/local (health, chat)<br/>/api/songs/:id/copilot (propose, POST only;<br/>provider local or cloud;<br/>the page applies in one undo)"]
+    earsapi["/api/ears/identify (landmarks only;<br/>503 until the fingerprint index is bound)"]
     surfaceapi["/api/surface (GET only: search,<br/>node, integrity) · /api/surface/findings<br/>(admission writes only with the dev flag)"]
     bridge["/api/dev/bridge (off by default,<br/>no spend verbs, Origin guard)"]
     rt["RealTime WebSocket relay + recorder"]
@@ -25,14 +28,15 @@ flowchart LR
   subgraph pkgs["packages"]
     prompt["prompt<br/>spec → prompt, lint,<br/>rewrite, generateSmart"]
     labs["labs<br/>judge, describe, vary, search,<br/>score-video, section loops, beds"]
-    analysis["analysis<br/>own tempo/beat/key DSP,<br/>ffmpeg loudness/peak/tail,<br/>Python loops + MIDI<br/>listen: the listening report,<br/>chords, timing, sections, diff"]
+    analysis["analysis<br/>own tempo/beat/key DSP,<br/>ffmpeg loudness/peak/tail,<br/>Python loops + MIDI<br/>listen: the listening report,<br/>chords, timing, sections, diff<br/>fingerprints: Chromaprint + landmark index<br/>identify · release report · live DSP (Ears)"]
     voice["voice<br/>scene lines, takes, lock,<br/>build app audio"]
     image["image<br/>jobs, references, store:false"]
     edit["edit<br/>edit-list schema → ffmpeg<br/>filter_complex, sampler, SFX"]
     core["core<br/>config, library, ledger,<br/>ffmpeg, presets, models,<br/>local provider ($0, loopback only)<br/>anthropic.ts (Haiku 5.5, ledger-billed)"]
     glassbox["glassbox (generic, no dependencies)<br/>strict declare · integrity · canonical dump<br/>FTS5 · rank fusion<br/>evidence gate · citation gate"]
+    eval["Copilot eval (studio copilot eval)<br/>frozen queries, retrieval-only checks,<br/>naive prompt A/B"]
     surface["synth/src/node/surface<br/>extract · findings · retrieve · pack<br/>overlay · gate · cite · eval<br/>surface-graph.json (drift-gated)"]
-    synth["synth (pure core)<br/>schema: song v2 (graph patches) · patch · Sound<br/>module presets · specs + ports · addresses<br/>workspace · project file · journal · jobs<br/>commands + routing commands + inverses<br/>validate · migrate · refs · .csp/.cspz<br/>engine: core · compile graph() · planner<br/>routing order · bus latency compensation<br/>Drum Kit (pad outputs) · Sample Synth<br/>Wavetable synth (tables, warps, matrix)<br/>modulators · bay runtime · converter<br/>analysis feed (spectra per unit)<br/>host: render-ahead · shared live monitoring<br/>ring · meters · light live · record · repeat<br/>midi · shapes · ride · sing<br/>node: render · export · jobs · store · projectio<br/>presets · Copilot (prompt, schema, validation)"]
+    synth["synth (pure core)<br/>schema: song v2 (graph patches) · patch · Sound<br/>module presets · specs + ports · addresses<br/>workspace · project file · journal · jobs<br/>commands + routing commands + inverses<br/>validate · migrate · refs · .csp/.cspz<br/>engine: core · compile graph() · planner<br/>routing order · bus latency compensation<br/>Drum Kit (pad outputs) · Sample Synth<br/>Wavetable synth (tables, warps, matrix)<br/>modulators · bay runtime · converter<br/>analysis feed (spectra per unit)<br/>host: render-ahead · shared live monitoring<br/>ring · meters · light live · record · repeat<br/>midi · shapes · ride · sing<br/>node: render · export + release report · fit · jobs · store · projectio<br/>presets · Copilot (prompt, schema, validation)"]
     pluginui["plugin-ui (the plugin family)<br/>layouts (pure data) · ParamBridge v1<br/>kit · AutoFace · ParamMenu<br/>faces: Pro EQ · Pro Filter · Psy Bass · Acid<br/>FM · Lite Synth · Kick · Drum Kit<br/>face manifest · no-loose-ends gates"]
     dsp["synth-dsp<br/>Faust .dsp (+ our .lib, inlined) → WASM<br/>+ descriptor.json (imports, CPU,<br/>latency, licence) · auditions<br/>kick · psybass · acid · litesynth · fm · psyfx<br/>eq3 · proeq · profilter · comp (key) · limiter<br/>delay · zita · space · room · vowel<br/>phaser · flanger · chorus · shifter (modfx.lib)<br/>blend · utility · crossover · mix"]
   end
@@ -78,10 +82,19 @@ flowchart LR
   core -->|"paid, per click: reserved then settled"| anth
   surface --> glassbox
   surface -->|"reads: module + command catalogues,<br/>presets, Sounds, SAG declarations,<br/>LABS.md, findings"| synth
-  desk --> surfaceapi
+  desk --> glasswin
+  desk --> ears
+  glasswin --> surfaceapi
+  ears --> earsapi
+  earsapi -.->|"to be bound"| analysis
+  mcp -->|"listen_live (bridge)"| bridge
   surfaceapi --> surface
+  eval --> surface
+  eval -->|"paid only with --provider cloud,<br/>asks first"| anth
   surface -->|"packed, receipted prompt;<br/>derived cites, citation gate"| localapi
-  cli -->|"studio surface · copilot eval"| surface
+  cli -->|"studio surface"| surface
+  cli -->|"studio copilot eval"| eval
+  cli -->|"studio song copilot --provider<br/>studio identify · fingerprint"| core
   desk --> sag
   sag --> director
   sag -->|"ui.* verbs"| bridge
@@ -96,7 +109,8 @@ flowchart LR
   synthapi --> edit
   mcp -->|synth_live_*| bridge
   mcp -->|songs: create, apply, inspect,<br/>save + open projects, presets,<br/>copilot_propose| synth
-  mcp -->|listen_take, listen_diff,<br/>listen_region| analysis
+  mcp -->|"listen_take, listen_diff,<br/>listen_region, identify_audio"| analysis
+  mcp -->|"copilot_propose provider + confirm"| core
   bridge --> synthtab
   dsp --> static
   synth --> dsp

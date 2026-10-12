@@ -287,7 +287,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | Track | Done | Next |
 |---|---|---|
 | **WT** | WT0 to WT2 ✅ (engine, tables, import); **WT3 ✅** the Wavetable face with the kit's `Tabs` and `Rail` (the frame stack, tabs, rail, table picker, read-only table frames on the bridge). The Instrument faces were also made compact with tabs (one tabbed deck, a rail for macros or output) at the user's request | **WT4 ✅** the thirty Wavetable Sounds (leads, pads, plucks, basses, psychedelic), auditioned soloed and measured |
-| **FX** | FX0 and FX1 ✅; **FX2 ✅** the Psy FX step sequencer (16 to 64 steps, tempo-synced with swing, five lanes, seeded chance, deterministic from the song frame; three sequencer mod sources; report `docs/workers/reports/fx2.md`) | FX3 the face with the sequencer tab (designed, briefed); FX4 the Sounds (briefed) |
+| **FX** | FX0 and FX1 ✅; **FX2 ✅** the Psy FX step sequencer (16 to 64 steps, tempo-synced with swing, five lanes, seeded chance, deterministic from the song frame; three sequencer mod sources; report `docs/workers/reports/fx2.md`) | **FX3 ✅** the Psy FX face (the sweep glass drawn from the DSP's curves, tabs, the Time and output rail, the Sequencer tab; report `docs/workers/reports/fx3-face.md`, LABS §89). **FX4 ✅** forty Psy FX Sounds (risers, downlifters, zaps and lasers, impacts, textures; some sequenced), now 157 factory Sounds with WT4's; a level pass set one-shots to peak about -4.5 dBFS and textures to RMS about -17 dBFS. The Psy FX optimisation ✅ removed four zero-weight phaser stages (8.42 to 7.22 % of a phone core per voice, every Sound sample-identical; LABS §90) | A Grok finding on the Psy FX sequencer's gate tick after a voice sleeps is briefed, not merged (`docs/workers/briefs/grok-fixes.md`) |
 | **RV** | RV0 and RV1 ✅ | RV2 to RV4 |
 
 **Track SG, the glassbox surface graph and the grounded Copilot (from 2026-10-12, plan `docs/workers/briefs/sg-plan.md`):** the next step of the L track (§7.12). A deterministic graph of the DAW's declared facts grounds the Copilot, and SAG gives the desk a stable identity for every control. Reviews: `docs/reviews/kg-rag-cookbook-2026-10-12.md` (the pattern it follows), `terra-review-2026-10-12.md` and `terra-fixes-2026-10-12.md`.
@@ -304,7 +304,30 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **SG-UI-a, b, c** | The Glassbox window; the Findings window (admission review); the grounded Copilot window (chips, cited steps, clarify, nothing to do, withheld, the receipt tape) | ✅ (LABS §82) |
 | **SG gaps** | Mixer strip parameters and saved presets grounded; relevant clarify candidates | ✅ |
 | **SG5** | The evaluation harness (`studio copilot eval`, retrieval-only checks, the naive A/B). Five coordinator seed queries stand in; the user's 20 or more queries are missing | Harness ✅ (LABS §84). Live A/B not run; model quality is NOT_ESTABLISHED until it is |
-| **Keys gate** | Every key of every instrument pressed through SAG and judged by its director journey (`apps/web/scripts/keys-gate.ts`, the dev-only `__director`) | ✅ merged (LABS §87); the coordinator's browser run is not recorded here |
+| **Keys gate** | Every key of every instrument pressed through SAG and judged by its director journey (`apps/web/scripts/keys-gate.ts`, the dev-only `__director`) | ✅ merged (LABS §87). The second browser run passed: 9 instruments, 545 keys, every journey complete, stopped and playing (`docs/reviews/keys-gate-run2.json`). It also found the output passing 0 dBFS, which the output guard below fixed |
+| **Faces check** | One script that opens every face and the new windows, clicks every tab, checks heights, clipped controls and errors, and makes a contact sheet (`apps/web/scripts/faces-check.ts`) | Briefed (`docs/workers/briefs/faces-check.md`); the script is not in the tree yet |
+| **Grok's SG-wave review** | 4 Major, 2 Minor (`docs/reviews/grok-wave-oct12.md`) | Majors 1 and 3 fixed (cloud asks pack to the provider's real budget; a billed but unusable reply settles to its usage). Major 2 (price both repair rounds), Major 4 (the Psy FX sequencer tick) and the Minors are briefed |
+
+**Phase 3 and the inventory items (2026-10-12):**
+
+| Item | What | State |
+|---|---|---|
+| **P3.1** | Playlist lane mute latch and reorder (drag, Alt+Up/Down, the lane menu), one undo step | ✅ |
+| **P3.2** | Drum patterns from a pack's MIDI files: list, hear on the kit, load as a new pattern in one undo step, unmapped notes listed | ✅ |
+| **P3.3** | Export options (WAV 16 or 24 bit or 32 float, 44.1 or 48 kHz by soxr) in the Export sheet; the release report (integrated loudness, true peak, range against streaming targets) in the result, as a file beside the export, on the sheet, in `studio song export` and in MCP `export_song`. The CLI and MCP have no bit-depth or rate flag | ✅ |
+| **P3.4** | Pro Filter Stage B+ (0.2.0): Comb, Formant and Phaser types, 6 dB slope, Stereo/Mid/Side, the vowel A to B morph, six presets, the face's controls; legacy audio bit-identical (`docs/reviews/p34-profilter-b-report.md`) | ✅ |
+| **P3.4c** | Pro Filter Stage C (engine and patch bay work) | Not started |
+| **P3.5** | FM face: ghost envelope curves for the two unselected operators | ✅ |
+| **P3.6** | The real CPU readout in the transport bar and status bar (chunk render time against audio time, a 10 s peak, ring depth, underruns), apart from the descriptor budget (`docs/reviews/p3.6-cpu-report.md`) | ✅ (the browser checks were left to the coordinator) |
+| **P3.7** | A keyed compressor's gain reduction read live on the duck row and the desk's insert rows; no signal reads as "No signal" | ✅ |
+| **Output guard** | A fixed -1 dBFS limiter after the master strip when the master has an active limiter, and a dedicated guard at the browser destination. The saved check song had peaked at +4.5 dBFS through limiter, then Pro EQ boost; it now peaks at -1.0 (LABS §91) | ✅ |
+| **Song end** | `lengthBeats` on the song (optional; absent follows the last block); one helper (`songEndBeat`) read by unroll, `songLength`, `arrangementEnd`, export and render; the ruler's End marker is a handle | ✅ |
+| **INV-047 Playlist extras** | A sections row (add, rename, resize, delete), adaptive snap with a grid name, loop handle keys, pattern search | ✅ |
+| **INV-036 Kick and bass fit** | The kick's tail against the first bass note (30 to 120 Hz overlap, a verdict), measured offline on one rendered bar (`POST /api/songs/:id/fit`) and live from the analysis feed; a lamp on the bass strip | ✅ |
+| **INV-051 Modulation recorder** | Arm a macro or surface control, ride it while playing, the moves thinned in memory, one envelope per control on stop (punch over an existing take); a Rec key on each macro | ✅ |
+| **INV-044 Drive insert** | A Drive effect | Briefed (`docs/workers/briefs/inv044-drive.md`), not merged |
+| **INV-011 Track freeze** | Freeze a track to audio | Briefed (`docs/workers/briefs/inv011-freeze.md`), not merged |
+| **INV-016 Modulators everywhere** | Modulators in insert, bus and master patches, their parameters as cable targets | Briefed (`docs/workers/briefs/inv016-modulators-everywhere.md`), not merged |
 
 **DK3 exit gates:**
 - `desk-reach.mjs`: every built window opens with 0 page errors.
@@ -325,10 +348,9 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
 
 **After DK, on the desk:**
 - **The L track** (§7.12): the local LLM. L1 and L2 (the local provider and the Copilot) are done, and Track SG (above) has grounded the Copilot; the local model stays Qwen3.5-9B (LABS §71), with Claude Haiku 5.5 as a paid option per ask.
-- **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 and AL1 are done; AL2–AL6 and FT0–FT2 follow, beside the L track. Qwen2.5-Omni's own hearing was tried and is too coarse to be the ears (LABS §71).
+- **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 and AL1 are done. **AL2 is done** (fingerprints: Chromaprint through ffmpeg for exact and re-encoded matches, our landmark index for excerpts with offsets; indexing on library entry and a resumable backfill; `studio fingerprint`, `studio identify`, MCP `identify_audio`; LABS §88). **AL3 is done except one seam** (the Ears window, a tuner, momentary and short-term loudness, tempo follow, MCP `listen_live`; `docs/workers/reports/al3.md`): its live identify is built and tested against an injected adapter, but the server route still answers 503 until AL2's landmark adapter is bound (`apps/server/src/ears.ts`, `bindLiveFingerprint`). AL4–AL6 and FT0–FT2 follow. Qwen2.5-Omni's own hearing was tried and is too coarse to be the ears (LABS §71).
 - **Phase 3:**
-  - P3.4 / P3.4c: the Pro Filter Stage B+/C DSP. Its UI goes into its face.
-  - P3.1, P3.2, P3.3, P3.5–P3.7.
+  - Done: P3.1 to P3.7 except P3.4c (the Pro Filter Stage C engine work), see the table above. Drive, freeze and modulators everywhere are briefed.
 - **Phase 4:** MIDI, recording and the Record key, which each leave `retired.ts`.
 - **Phase 5:** content-aware arrangement.
 - **The Wob track** after 2026-10-23:
@@ -739,6 +761,8 @@ Every command has typed preconditions, an inverse test and an example in its tes
 | Later | Riffs as notes in the song's scale; a first arrangement draft that respects locked sections; mix hints from DSP meters; search by words over Sounds, presets and packs; offline help over LABS and the docs | After L2 | — |
 
 **The grounded Copilot (Track SG, done 2026-10-12).** The Copilot no longer sends the whole catalogue. `packages/synth/src/node/surface/` retrieves the facts a request touches (exact names, text, one hop, rank fusion) from the committed surface graph and packs them under a budget with a receipt. If the request names nothing real, the host asks a question with candidates before any model call. The model's answer is one of four shapes: commands, a problem, a question, or a noop with a fixed code (`already_done`, `unsupported`, `out_of_scope`, `insufficient_evidence`). The model writes no citations: the host derives them from the ids in each command, and the citation gate withholds a command that names something not in the graph (after one repair). Refusals name the admitted finding behind them, such as LABS §71 for a backwards sidechain. The desk's Copilot window shows the chips, the cited steps and the receipt. The window also chooses the provider: local Qwen (free) or Claude Haiku 5.5 (`packages/core/src/anthropic.ts`, paid per ask at about $0.001, reserved then settled in the ledger, sent only from the user's click). This changed no `schema/**`, `commands.ts` or `validate.ts`. The measured quality of grounding versus the old prompt is not yet established (SG5).
+
+**Providers and cost (merged 2026-10-12).** The CLI (`studio song copilot --provider cloud`) and MCP (`copilot_propose {provider, confirm}`) now take the provider too. A cloud ask is priced first from the real packed prompt (a chat that records its input and throws), shown as a worst case, and sent only after a yes: the CLI asks `[y/N]` (or needs `--yes` without a terminal), and the MCP tool returns only the estimate until `confirm` is true. A request the host answers by itself costs nothing. Grok's review (`docs/reviews/grok-wave-oct12.md`) found two things still open: the estimate covers the first model call and not the repair call, and the desk's Ask key does not show a price before the click. Both are briefed (`docs/workers/briefs/grok-fixes.md`). The ledger fix that did merge: a billed but unusable reply settles to its usage, and a reply with no usage figure keeps its reservation.
 
 **Risks:**
 - **VRAM:** about 7 GB beside Chrome and the 3D view. The engine is on the CPU, so audio is not at risk; the 3D view falls back to Flat if WebGL memory runs short.
