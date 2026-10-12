@@ -38,6 +38,7 @@
 .cs-pl__blk--modulation { --blk: var(--cs-pl-mod); border-style: dashed; }
 .cs-pl__blk.is-sel { box-shadow: 0 0 0 2px var(--cs-text), 0 0 0 4px var(--blk); z-index: 2; }
 .cs-pl__blk.is-muted { opacity: 0.45; }
+.cs-pl__blk.is-past-end { opacity: 0.35; }
 .cs-pl__blkname { position: absolute; top: 2px; left: 5px; right: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
 .cs-pl__mini { position: absolute; left: 0; right: 0; top: 14px; bottom: 2px; width: 100%; height: calc(100% - 16px); }
 .cs-pl__mini rect { fill: var(--blk); }
@@ -64,7 +65,10 @@
 /* INV-047: grid name, sub-ticks, arrangement end, the sections row, pattern search */
 .cs-pl__grid { align-self: center; font-size: 12px; font-weight: 700; color: var(--cs-text-dim); white-space: nowrap; }
 .cs-pl__tick.is-sub { top: 22px; opacity: 0.55; }
-.cs-pl__end { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--cs-text-dim); pointer-events: none; }
+.cs-pl__end { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--cs-text-dim); cursor: ew-resize; touch-action: none; }
+.cs-pl__end::before { content: ""; position: absolute; top: 0; bottom: 0; left: -10px; width: 20px; }
+.cs-pl__end.is-set { border-left-style: solid; border-left-color: var(--cs-amber); }
+.cs-pl__end.is-set b { color: var(--cs-amber); }
 .cs-pl__end b { position: absolute; top: 14px; left: 3px; font-size: 10px; font-weight: 700; color: var(--cs-text-dim); }
 .cs-pl__secrow { display: flex; height: 28px; border-bottom: 1px solid var(--cs-seam); }
 .cs-pl__sections { position: relative; flex: 1 1 0; overflow: hidden; }
