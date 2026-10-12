@@ -20129,6 +20129,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 84,
+        "title": "FIXB: SAG opening must observe the rendered identity (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::84",
+      "lines": [
+        1123,
+        1128
+      ],
+      "name": "LABS §84: FIXB: SAG opening must observe the rendered identity (2026-10-12, worker branch)",
+      "qualname": "84",
+      "source_hash": "sha256:8569474a0a16111532c3063e18f4329581fc9081e9be39e7097a0380976f0d94",
+      "summary": "FIXB: SAG opening must observe the rendered identity (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 9,
         "title": "Cross-modal embeddings connect pictures and music"
       },

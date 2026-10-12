@@ -79,7 +79,10 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
     }
     return undefined;
   };
-  const element = (id: string) => [...doc.querySelectorAll<HTMLElement>("[data-sag-id]")].filter((e) => e.dataset.sagId === id).find((e) => e.getClientRects().length > 0 && !e.closest("[hidden], .is-minimised, .is-detached"));
+  const element = (id: string) => [...doc.querySelectorAll<HTMLElement>("[data-sag-id]")].filter((e) => e.dataset.sagId === id).find((e) => {
+    const style = doc.defaultView?.getComputedStyle(e);
+    return e.getClientRects().length > 0 && style?.visibility !== "hidden" && style?.display !== "none" && !e.closest("[hidden], .is-minimised, .is-detached");
+  });
   const withBridge = async <T,>(id: string, use: (bridge: ParamBridge, param: string) => Promise<T>): Promise<T> => {
     const p = parameter(id, store.getState().song);
     if (!p) throw new Error("Unknown parameter identity.");
@@ -147,12 +150,15 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
     else if (!element(id)) throw new Error("This identity is not drawn and has no known opener.");
     if (win) { const ws = workspaceStore.getState(); if (ws.windows.find((w) => w.id === win)?.detached) ws.attach(win); ws.focus(win); }
     else if (p && !deps.openPlugin) { const ws = workspaceStore.getState(), host = ws.windows.find((w) => w.id === ws.focused); if (host?.detached) ws.attach(host.id); }
-    // Faces load presets asynchronously. Wait for their control, within the bridge's reply budget.
+    // Window renders and face presets may settle later. Wait for the identity within the bridge reply budget.
     const until = performance.now() + 1800;
     const awaitsFace = !!p || !!faceControl(id) || isGlassboxIdentity(id);
-    do { await settled(); check(); if (store.getState().song.id !== openingSong) throw new Error("The song changed while opening this identity."); if (p) doc.dispatchEvent(new CustomEvent(SAG_REVEAL, { detail: { address: addressKey(p.address), param: p.param } })); if (element(id)) break; } while (awaitsFace && performance.now() < until);
+    do { await settled(); check(); if (store.getState().song.id !== openingSong) throw new Error("The song changed while opening this identity."); if (p) doc.dispatchEvent(new CustomEvent(SAG_REVEAL, { detail: { address: addressKey(p.address), param: p.param } })); if (element(id)) break; } while ((awaitsFace || !!win) && performance.now() < until);
     await settled();
+    check();
+    if (store.getState().song.id !== openingSong) throw new Error("The song changed while opening this identity.");
     const el = element(id);
+    if (id.startsWith("w:") && !el) return { ok: false, id, reason: "The window did not draw before the opening deadline.", window: null, drawn: false };
     el?.scrollIntoView({ block: "nearest", inline: "nearest" });
     el?.focus({ preventScroll: true });
     return { ok: true, id, window: el?.closest(".desk-window")?.querySelector<HTMLElement>(".desk-titlebar")?.dataset.sagId ?? null, drawn: !!el };
@@ -174,7 +180,8 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
     let value: unknown = null;
     try {
       const songId = store.getState().song.id, sessionId = workspaceStore.getState().songId;
-      await open(id);
+      const opened = await open(id);
+      if (!opened.ok) throw new Error(opened.reason);
       check();
       if (store.getState().song.id !== songId || workspaceStore.getState().songId !== sessionId) throw new Error("The song changed while opening this control.");
       director.stage(journey, "resolve", true, id);
