@@ -8,8 +8,8 @@
 .desk-copilot .key:disabled { opacity: .45; cursor: default; }
 .desk-copilot-meta { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: center; color: var(--etched); font-size: var(--type-label); }
 .desk-copilot-provider { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius-control); background: var(--well); }
-.desk-copilot-provider button { min-height: 24px; border: 0; border-radius: 2px; padding: 3px 9px; background: none; color: var(--etched); font: inherit; }
-.desk-copilot-provider button[aria-checked="true"] { background: var(--face); color: var(--paper); box-shadow: var(--depth-rest); }
+.desk .desk-copilot-provider button { min-height: 24px; border: 0; border-radius: 2px; padding: 3px 9px; background: none; color: var(--etched); font: inherit; }
+.desk .desk-copilot-provider button[aria-checked="true"] { background: var(--face); color: var(--paper); box-shadow: var(--depth-rest); }
 .desk-copilot-start { color: var(--etched); font-size: var(--type-label); }
 .desk-copilot-start > summary { cursor: pointer; }
 .desk-copilot-start code { display: block; margin-top: 5px; overflow-wrap: anywhere; color: var(--paper); }
