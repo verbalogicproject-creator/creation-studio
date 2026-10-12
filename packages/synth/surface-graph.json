@@ -16980,11 +16980,11 @@
       "id": "file::packages/synth/src/node/copilot.ts",
       "lines": [
         1,
-        236
+        248
       ],
       "name": "packages/synth/src/node/copilot.ts",
       "qualname": "packages/synth/src/node/copilot.ts",
-      "source_hash": "sha256:4086683fe5f0e45c43f15845ec02b52202883706a1521a4d6826e5060702699c",
+      "source_hash": "sha256:3556030355208d739a4c44670b0bf911feed3b9400c5041ba80ede90e6bf6ef9",
       "summary": "Copilot host contracts.",
       "tags": [],
       "type": "file"
@@ -17243,8 +17243,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            88,
-            88
+            91,
+            91
           ],
           "quote": "Acid is a melody synth, never the bass; Psy Bass is the bass.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17256,8 +17256,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-acid-not-bass",
       "lines": [
-        88,
-        88
+        91,
+        91
       ],
       "name": "copilot-acid-not-bass",
       "qualname": "copilot-acid-not-bass",
@@ -17274,8 +17274,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            90,
-            90
+            93,
+            93
           ],
           "quote": "add_insert without onEdge appends before out; otherwise use an existing edge id.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17287,8 +17287,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-insert-appends-before-out",
       "lines": [
-        90,
-        90
+        93,
+        93
       ],
       "name": "copilot-insert-appends-before-out",
       "qualname": "copilot-insert-appends-before-out",
@@ -17305,8 +17305,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            90,
-            90
+            93,
+            93
           ],
           "quote": "Keys need a module with a key input.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17318,8 +17318,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-keys-need-key-port",
       "lines": [
-        90,
-        90
+        93,
+        93
       ],
       "name": "copilot-keys-need-key-port",
       "qualname": "copilot-keys-need-key-port",
@@ -17336,8 +17336,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            91,
-            91
+            94,
+            94
           ],
           "quote": "Targets are parameters only; no structural targets, self-targets or cycles.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17349,8 +17349,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-no-structural-cable-targets",
       "lines": [
-        91,
-        91
+        94,
+        94
       ],
       "name": "copilot-no-structural-cable-targets",
       "qualname": "copilot-no-structural-cable-targets",
@@ -17367,8 +17367,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            89,
-            89
+            92,
+            92
           ],
           "quote": "Do not change notes, arrangement, structural data, samples or instrument modules.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17380,8 +17380,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-no-structural-edits",
       "lines": [
-        89,
-        89
+        92,
+        92
       ],
       "name": "copilot-no-structural-edits",
       "qualname": "copilot-no-structural-edits",
@@ -17398,8 +17398,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            90,
-            90
+            93,
+            93
           ],
           "quote": "Output null means master.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17411,8 +17411,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-output-null-master",
       "lines": [
-        90,
-        90
+        93,
+        93
       ],
       "name": "copilot-output-null-master",
       "qualname": "copilot-output-null-master",
@@ -17429,8 +17429,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            90,
-            90
+            93,
+            93
           ],
           "quote": "set_pad_output.channel is the receiving track, source names the kit track and pad (1..8).",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17442,8 +17442,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-pad-output-receiver",
       "lines": [
-        90,
-        90
+        93,
+        93
       ],
       "name": "copilot-pad-output-receiver",
       "qualname": "copilot-pad-output-receiver",
@@ -17460,8 +17460,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            89,
-            89
+            92,
+            92
           ],
           "quote": "Do not invent parameter names, exceed their ranges, or write host-owned, note-driven or read-only parameters.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17473,8 +17473,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-params-real-and-in-range",
       "lines": [
-        89,
-        89
+        92,
+        92
       ],
       "name": "copilot-params-real-and-in-range",
       "qualname": "copilot-params-real-and-in-range",
@@ -17491,8 +17491,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            90,
-            90
+            93,
+            93
           ],
           "quote": "Sends need an existing bus; create it first if requested.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17504,8 +17504,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sends-need-bus",
       "lines": [
-        90,
-        90
+        93,
+        93
       ],
       "name": "copilot-sends-need-bus",
       "qualname": "copilot-sends-need-bus",
@@ -17522,8 +17522,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            130,
-            130
+            140,
+            140
           ],
           "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71).",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17535,8 +17535,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sidechain-direction-check",
       "lines": [
-        130,
-        130
+        140,
+        140
       ],
       "name": "copilot-sidechain-direction-check",
       "qualname": "copilot-sidechain-direction-check",
@@ -17553,8 +17553,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            90,
-            90
+            93,
+            93
           ],
           "quote": "Sidechain: add a compressor if needed, then set_key on that node from the requested channel or bus.",
           "source": "packages/synth/src/node/copilot.ts"
@@ -17566,8 +17566,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sidechain-recipe",
       "lines": [
-        90,
-        90
+        93,
+        93
       ],
       "name": "copilot-sidechain-recipe",
       "qualname": "copilot-sidechain-recipe",

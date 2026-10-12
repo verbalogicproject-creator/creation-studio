@@ -2,7 +2,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { cloudChat, localChat, localHealth } from "@creation-studio/core";
-import { getSong, propose, type CopilotContext } from "@creation-studio/synth/node";
+import { getSong, propose } from "@creation-studio/synth/node";
 
 export const localRoutes = new Hono();
 const ChatBody = z.object({
@@ -15,8 +15,6 @@ export const CopilotBody = z.object({
   request: z.string().trim().min(1).max(1200), baseRevision: z.number().int().min(0), provider: z.enum(["local", "cloud"]).optional(),
   context: z.object({ focusedWindow: SagId.optional(), openWindows: z.array(SagId).max(40).optional(), selection: z.array(SagId).max(40).optional() }).strict().optional(),
 }).strict();
-// Transport seam only: the coordinator adds this optional fourth argument to SG2's propose.
-const proposeWithContext: (song: Parameters<typeof propose>[0], request: string, chat: Parameters<typeof propose>[2], context?: CopilotContext) => ReturnType<typeof propose> = propose;
 localRoutes.get("/local/health", async (c) => c.json(await localHealth()));
 localRoutes.post("/local/chat", async (c) => {
   const body = ChatBody.safeParse(await c.req.json().catch(() => undefined));
@@ -44,7 +42,9 @@ localRoutes.post("/songs/:id/copilot", async (c) => {
     throw error;
   }
   if (song.revision !== body.data.baseRevision) return c.json({ error: "The song changed. Wait for it to save, then propose again.", current: song.revision }, 409);
-  const result = await proposeWithContext(song, body.data.request, body.data.provider === "cloud" ? cloudChat : localChat, body.data.context);
+  // The cloud model has a 1M context; 32k keeps an ask near a tenth of a cent while leaving the local 8k guard intact.
+  const cloud = body.data.provider === "cloud";
+  const result = await propose(song, body.data.request, cloud ? cloudChat : localChat, { context: body.data.context, contextTokens: cloud ? 32_000 : 7900 });
   // A slow model can finish after an edit from another client; the preview still carries its original revision.
   return c.json({ ...result, baseRevision: song.revision });
 });

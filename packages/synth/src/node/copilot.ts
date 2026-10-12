@@ -9,7 +9,10 @@ import type { Patch } from "../schema/patch.ts";
 import type { Song } from "../schema/song.ts";
 import { commandSchema, listModules, moduleInfo } from "./agent.ts";
 import { COPILOT_OPS } from "./copilot-ops.ts";
+import type { CopilotContext } from "./surface/context.ts";
 import { loadSurfaceGraph } from "./surface/extract.ts";
+import fs from "node:fs";
+import { surfaceGraphPath } from "./surface/extract.ts";
 import { gate, type Clarify } from "./surface/gate.ts";
 import { pack, type Packed } from "./surface/pack.ts";
 import type { Hit } from "./surface/retrieve.ts";
@@ -102,9 +105,16 @@ Reply: {"commands":[{"op":"add","coll":"connections","item":{"id":"motion-cutoff
 
 // The schema estimate and reply reserve match propose's existing 8k guard.
 export const COPILOT_PROMPT_BUDGET = 7900 - 1400 - 3800 / 3;
-export function buildCopilotContext(song: Song, request: string): { text: string; receipt: CopilotReceipt } | Clarify {
-  const graph = loadSurfaceGraph();
-  const retrieved = gate(graph, song, request);
+// The artifact is about 1.5 MB: declare it once, again only when the file changes.
+let loaded: { mtime: number; graph: ReturnType<typeof loadSurfaceGraph> } | undefined;
+function surfaceGraph() {
+  const mtime = fs.statSync(surfaceGraphPath).mtimeMs;
+  if (loaded?.mtime !== mtime) loaded = { mtime, graph: loadSurfaceGraph() };
+  return loaded.graph;
+}
+export function buildCopilotContext(song: Song, request: string, context?: CopilotContext): { text: string; receipt: CopilotReceipt } | Clarify {
+  const graph = surfaceGraph();
+  const retrieved = gate(graph, song, request, context);
   if ("kind" in retrieved) return retrieved;
   const packed = pack(retrieved.hits, { tokens: COPILOT_PROMPT_BUDGET - request.length / 3, graph, song, request, rules: COPILOT_SYSTEM });
   return { text: packed.text, receipt: { hits: retrieved.hits, parts: packed.parts, packedIds: packed.packedIds, dropped: packed.dropped } };
@@ -196,14 +206,16 @@ function validateProposal(song: Song, commands: Command[]) {
   }
 }
 
-export async function propose(song: Song, request: string, chat: CopilotChat): Promise<CopilotResult> {
+/** `contextTokens` is the model's prompt room: the local model's 8k by default; the cloud model passes more. */
+export type ProposeOptions = { context?: CopilotContext; contextTokens?: number };
+export async function propose(song: Song, request: string, chat: CopilotChat, { context, contextTokens = 7900 }: ProposeOptions = {}): Promise<CopilotResult> {
   if (!request.trim() || request.length > 1200) return { problem: "Describe the edit in 1–1200 characters." };
   const snapshot = structuredClone(song);
-  const context = buildCopilotContext(snapshot, request);
-  if ("kind" in context) return context;
-  const messages: LocalChatInput["messages"] = [{ role: "system", content: context.text }, { role: "user", content: request }];
+  const grounded = buildCopilotContext(snapshot, request, context);
+  if ("kind" in grounded) return grounded;
+  const messages: LocalChatInput["messages"] = [{ role: "system", content: grounded.text }, { role: "user", content: request }];
   for (let round = 0; round < 2; round++) {
-    if (Math.ceil((messages.reduce((n, m) => n + m.content.length, 0) + (round === 0 ? 3800 : 0)) / 3) + 1400 > 7900) return { problem: "This song or request is too large for the local model's 8k context. Ask for a smaller edit." };
+    if (Math.ceil((messages.reduce((n, m) => n + m.content.length, 0) + (round === 0 ? 3800 : 0)) / 3) + 1400 > contextTokens) return { problem: contextTokens <= 7900 ? "This song or request is too large for the local model's 8k context. Ask for a smaller edit." : "This song or request is too large for the model's context. Ask for a smaller edit." };
     let content: string;
     try { content = (await chat({ messages: structuredClone(messages), schema: copilotSchema, maxTokens: 1400, temperature: 0.15 })).content; }
     catch (error) { return { problem: error instanceof Error ? error.message : "The local model could not answer. Check its terminal." }; }
@@ -222,7 +234,7 @@ export async function propose(song: Song, request: string, chat: CopilotChat): P
       validateProposal(snapshot, commands);
       const backwards = sidechainProblem(snapshot, request, commands);
       if (backwards) throw new Error(backwards);
-      return { commands, explanation: result.explanation, receipt: context.receipt };
+      return { commands, explanation: result.explanation, receipt: grounded.receipt };
     } catch (error) {
       const reason = error instanceof z.ZodError
         ? `The reply has missing or invalid fields: ${error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "reply"}: ${i.message}`).join("; ")}`.slice(0, 600)

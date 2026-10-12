@@ -2,10 +2,11 @@
 import { compare, evidenceGate, queryTerms, rrf, type EvidenceResult, type Graph, type Node } from "@creation-studio/glassbox";
 import { SqliteIndex } from "@creation-studio/glassbox/sqlite";
 import type { Song } from "../../schema/song.ts";
+import { contextSeeds, type CopilotContext } from "./context.ts";
 import { overlay } from "./overlay.ts";
 import { surfaceSchema } from "./schema.ts";
 
-export type Hit = { id: string; name: string; type: string; signals: { exact: number; text: number; graph: number }; rank: number; admitted: boolean };
+export type Hit = { id: string; name: string; type: string; signals: { exact: number; text: number; graph: number; context?: number }; rank: number; admitted: boolean };
 export type Retrieval = { hits: Hit[]; evidence: EvidenceResult };
 const stop = new Set(["a", "an", "the", "and", "or", "to", "of", "on", "in", "from", "with", "by", "under", "it", "its", "my", "please", "make", "put", "add", "set", "turn", "change", "connect"]);
 export const requestTerms = (request: string) => queryTerms(request).filter((t) => !stop.has(t));
@@ -20,7 +21,9 @@ export function eligible(n: Node, includeCandidates = false): boolean {
     !["labs", "file", "category"].includes(n.type) && (n.type !== "op" || n.extra.copilot === true || n.extra.copilot_cable === true);
 }
 
-export function retrieve(graph: Graph, request: string, { song, includeCandidates = false }: { song?: Song; includeCandidates?: boolean } = {}): Retrieval {
+/** `context` (SAG ids of what the user is looking at) only ranks: it never counts as evidence, so it cannot make a
+ * request that names nothing pass the gate. */
+export function retrieve(graph: Graph, request: string, { song, includeCandidates = false, context }: { song?: Song; includeCandidates?: boolean; context?: CopilotContext } = {}): Retrieval {
   const live = song ? overlay(graph, song) : graph;
   const nodes = live.nodes.filter((n) => eligible(n, includeCandidates)), byId = new Map(nodes.map((n) => [n.id, n]));
   const namedTracks = new Set(nodes.filter((n) => n.type === "track" && [n.id, n.qualname, n.name, String((n.extra.owner as { id?: string }).id ?? "master")].some((v) => contains(request, v))).map((n) => n.id));
@@ -53,11 +56,13 @@ export function retrieve(graph: Graph, request: string, { song, includeCandidate
     if (seeds.has(e.src)) neighbours.add(e.tgt);
     if (seeds.has(e.tgt)) neighbours.add(e.src);
   }
-  const sources = [{ label: "exact", weight: 1, ids: [...exact].sort(compare) }, { label: "text", weight: 1, ids: text }, { label: "graph", weight: 1, ids: [...neighbours].sort(compare) }];
+  const looking = context ? contextSeeds(live, context).filter((id) => byId.has(id) && (seeds.has(id) || neighbours.has(id))).sort(compare) : [];
+  // Context breaks ties toward what is on screen; alone it adds nothing the request did not reach.
+  const sources = [{ label: "exact", weight: 1, ids: [...exact].sort(compare) }, { label: "text", weight: 1, ids: text }, { label: "graph", weight: 1, ids: [...neighbours].sort(compare) }, { label: "context", weight: 0.5, ids: looking }];
   let hits: Hit[] = rrf(sources).map((h) => {
     const n = byId.get(h.id)!;
     const signal = (label: string) => h.signals.find((s) => s.label === label)?.rank ?? 0;
-    return { id: n.id, name: n.name, type: n.type, signals: { exact: signal("exact"), text: signal("text"), graph: signal("graph") }, rank: h.score, admitted: n.admission === "admitted" };
+    return { id: n.id, name: n.name, type: n.type, signals: { exact: signal("exact"), text: signal("text"), graph: signal("graph"), ...(signal("context") ? { context: signal("context") } : {}) }, rank: h.score, admitted: n.admission === "admitted" };
   });
   // No lexical seeds is absence of evidence, but clarification can still offer song controls.
   if (!hits.length) hits = nodes.filter((n) => n.extra.instance === true && n.type === "param" && (n.extra.caps as { editable?: boolean })?.editable)
