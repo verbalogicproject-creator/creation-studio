@@ -781,24 +781,30 @@
     ],
     "derived": [],
     "notes": [
+      "Pro Multiband is our own: the LR4 crossover (xover.lib, RBJ cookbook biquads through fi.tf2), the dB-domain gain computers and soft knee (dyn.lib, after Giannoulis, Massberg and Reiss, JAES 2012, a method reference), the upward branch with its -70 to -80 dBFS floor, the OTT mapping and the soft ceiling are written from mathematics with no third-party code copied.",
+      "Faust's compressors.lib xfer_ott (MIT, David Braun) was read for its structure only (three LR4 bands, a per-band mean-square envelope, up and down gain per band, time as a release scale); none of its fitted constants or code is used. FFcompressor_N_chan and peak_compression_gain_* (GPL-3.0-only) are not used, and the scan lists no function from compressors.lib.",
       "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
-    "percentOfCore": 2.483,
+    "percentOfCore": 4.683,
     "per": "instance",
     "runs": [
-      2.481,
-      2.489,
-      2.479,
-      2.483,
-      2.536
+      4.683,
+      4.725,
+      4.701,
+      4.683,
+      4.691,
+      4.673,
+      4.659
     ],
-    "seconds": 20,
+    "seconds": 5,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "x64, Node 22",
+    "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 7 alternating runs of 5 s after a 2 s warm-up, median; worst of the Pro, OTT and solo views (ott); PC 2.342% x 4.335 / reference PC 2.168%",
+    "referencePc": 2.168,
+    "pcPercentOfCore": 2.342
   }
 }

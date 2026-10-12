@@ -248,6 +248,13 @@ export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[
     ],
   },
   proeq: { derived: [], notes: ["Matched filter equations adapted from Signalsmith DSP filters.h (https://github.com/Signalsmith-Audio/dsp/blob/main/filters.h), MIT. Retained notice in wam/proeq/THIRD_PARTY.md: MIT License. Copyright (c) 2021 Geraint Luff / Signalsmith Audio Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."] },
+  promb: {
+    derived: [],
+    notes: [
+      "Pro Multiband is our own: the LR4 crossover (xover.lib, RBJ cookbook biquads through fi.tf2), the dB-domain gain computers and soft knee (dyn.lib, after Giannoulis, Massberg and Reiss, JAES 2012, a method reference), the upward branch with its -70 to -80 dBFS floor, the OTT mapping and the soft ceiling are written from mathematics with no third-party code copied.",
+      "Faust's compressors.lib xfer_ott (MIT, David Braun) was read for its structure only (three LR4 bands, a per-band mean-square envelope, up and down gain per band, time as a release scale); none of its fitted constants or code is used. FFcompressor_N_chan and peak_compression_gain_* (GPL-3.0-only) are not used, and the scan lists no function from compressors.lib.",
+    ],
+  },
   kick: { derived: [], notes: [] },
   psybass: {
     derived: [{ fn: "os.pulsetrainN", file: "oscillators.lib", note: "pulse(freq, pw) in psybass.dsp is os.pulsetrainN(2, freq, pw) with sawN's x*x replaced by sq(x), divided by the pulse's peak so its level does not change with the width" }],
