@@ -1,3 +1,4 @@
+import { parameterAttributes } from "./sag.ts";
 import { useEffect, useRef, useState } from "react";
 import type { ParamBridge } from "../bridge.ts";
 import type { Item } from "../layouts/types.ts";
@@ -82,6 +83,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
     <ParamMenu bridge={bridge} param={param}><div {...sp} data-param={param} data-cable-count={v.modulation?.cables ?? 0}>
       <span className="pf-legend">{legend}<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />{(v.modulation?.cables ?? 0) > 0 && <span className="pf-cable-count" title={`${v.modulation!.cables} cables`} aria-label={`${v.modulation!.cables} cables`}>{v.modulation!.cables}</span>}</span>
       <div
+        {...parameterAttributes(bridge.address, param)}
         ref={dialRef}
         className="pf-dial"
         role="slider"
@@ -116,7 +118,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
           {live !== undefined && <circle className="pf-live-dot" cx={polar(c, c, rad + 3, angleOf(live))[0]} cy={polar(c, c, rad + 3, angleOf(live))[1]} r={2} />}
         </svg>
       </div>
-      <input
+      <input {...parameterAttributes(bridge.address, param)}
         className="pf-entry"
         type="text"
         inputMode="text"

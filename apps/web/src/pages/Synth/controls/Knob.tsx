@@ -14,6 +14,7 @@ import { useValueControl } from "./useValueControl.ts";
 export type KnobProps = {
   /** data-ctl, e.g. "channel.bass.cutoff". The value tape is `<ctl>.value`. */
   ctl: string;
+  sagId?: string;
   /** Shown above the dial and read out by screen readers. */
   label: string;
   value: number;
@@ -59,7 +60,7 @@ function arc(p0: number, p1: number, r: number): string {
   return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
-export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets, onLongPress, menu }: KnobProps) {
+export function Knob({ sagId, ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets, onLongPress, menu }: KnobProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const taper = useMemo(() => given ?? linearTaper(spec), [given, spec]);
   const c = useValueControl({ spec, taper, value, disabled, axis: "y", travel: () => DRAG_TRAVEL, onChange, onCommit, onTouch, onLongPress: menu === undefined && onLongPress === undefined ? undefined : () => {
@@ -90,7 +91,7 @@ export function Knob({ ctl, label, value, spec, size = "md", taper: given, disab
         className="cs-knob__fig"
         role="slider"
         tabIndex={disabled ? -1 : 0}
-        data-ctl={ctl}
+        data-ctl={ctl} data-sag-id={sagId}
         aria-label={label}
         aria-orientation="vertical"
         aria-valuemin={spec.min}

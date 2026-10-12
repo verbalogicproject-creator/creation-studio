@@ -11,6 +11,15 @@ import { z } from "zod";
 
 export const BRIDGE_TIMEOUT_MS = 3000;
 
+export const SAG_ACTION = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("click") }).strict(),
+  z.object({ type: z.literal("set"), value: z.number().finite() }).strict(),
+  z.object({ type: z.literal("menu"), item: z.string().min(1).max(240) }).strict(),
+  ...(["press", "release"] as const).map((type) => z.object({ type: z.literal(type), key: z.string().min(1).max(40).optional(), note: z.number().int().min(0).max(127).optional(), velocity: z.number().int().min(1).max(127).optional() }).strict()),
+]).refine((a) => a.type !== "press" && a.type !== "release" || (a.key !== undefined) !== (a.note !== undefined), "Supply either key or note").refine((a) => (a.type !== "press" && a.type !== "release") || a.velocity === undefined || (a.type === "press" && a.note !== undefined), "Velocity belongs to a note press");
+export type SagAction = z.infer<typeof SAG_ACTION>;
+const sagId = z.string().min(3).max(500).regex(/^(p:|s:|c:|w:|b:|src:)/);
+
 const none = z.object({}).strict();
 
 /** Each verb and the arguments it takes. Extra arguments are refused. */
@@ -36,6 +45,10 @@ export const BRIDGE_ARGS = {
   "song.redo": none,
   /** The `data-ctl` ids on the page and their current value text. */
   "ui.controls": none,
+  "ui.surface": z.object({ filter: z.string().max(240).optional(), report: z.boolean().optional() }).strict(),
+  "ui.find": z.object({ words: z.string().min(1).max(240) }).strict(),
+  "ui.open": z.object({ id: sagId }).strict(),
+  "ui.act": z.object({ id: sagId, action: SAG_ACTION }).strict(),
 } as const;
 
 export type BridgeVerb = keyof typeof BRIDGE_ARGS;

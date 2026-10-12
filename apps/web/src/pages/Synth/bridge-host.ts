@@ -1,3 +1,4 @@
+import { liveSag } from "../../desk/sag/live.ts";
 // The real BridgeHost: the transport in audio.ts, the song store, and the page's DOM. This is the
 // only file that ties the bridge to the running tab; the logic around it is in bridge-handler.ts.
 import { inspectRegion } from "@creation-studio/synth";
@@ -51,6 +52,10 @@ export function createLiveHost(): BridgeHost {
     songApply: (envelope) => store().commitEnvelope(envelope, "agent"),
     songUndo: () => undoRedo("undo"),
     songRedo: () => undoRedo("redo"),
+    surface: (filter, report) => report ? liveSag().report() : liveSag().surface(filter),
+    find: (words) => liveSag().find(words),
+    open: (id) => liveSag().open(id),
+    act: (id, action) => liveSag().act(id, action),
     controls() {
       const out: { id: string; value: string }[] = [];
       for (const el of document.querySelectorAll("[data-ctl]")) {

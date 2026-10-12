@@ -1,3 +1,4 @@
+import { sagIds, windowRefKey } from "./sag/ids.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { WindowState } from "@creation-studio/synth";
@@ -58,14 +59,14 @@ export function Window({ window: win, bench, onGuides, onBenchFocus, onDetach, c
     return <section role="region" aria-label={`${title} window`} data-window={win.type} className={`desk-window is-detached${focused ? " is-focused" : ""}`} style={{ left: win.x, top: win.y, width: win.w, zIndex: win.z + 1 }} onPointerDownCapture={() => workspaceStore.getState().focus(win.id)}>
       <header className="desk-titlebar desk-detached-bar"><h1>{title}</h1><span className="desk-detached-note">Shown in its own window</span><div className="desk-window-actions">
         <button type="button" aria-label={`Bring back ${title}`} data-hint="Dock the window on the bench again" onClick={() => workspaceStore.getState().attach(win.id)}>Bring back</button>
-        <button type="button" aria-label={`Close ${title}`} onClick={() => { workspaceStore.getState().close(win.id); onBenchFocus(); }}>×</button>
+        <button type="button" data-sag-id={sagIds.windowAction("close", win.type, windowRefKey(win.ref))} aria-label={`Close ${title}`} onClick={() => { workspaceStore.getState().close(win.id); onBenchFocus(); }}>×</button>
       </div></header>
       {createPortal(<div className="desk-window-body desk-detached-body" data-window={win.type}>{children ?? <PlaceholderWindow type={win.type} />}</div>, popup.container)}
     </section>;
   }
   // Hide rather than unmount: future Forge/Designer bodies retain their work while minimised.
   return <section ref={section} hidden={win.minimised} role="region" aria-label={`${title} window`} data-window={win.type} className={`desk-window${focused ? " is-focused" : ""}${dragging ? " is-dragging" : ""}`} style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: win.z + 1 }} onPointerDownCapture={() => workspaceStore.getState().focus(win.id)} onFocusCapture={() => { if (workspaceStore.getState().focused !== win.id) workspaceStore.getState().focus(win.id); }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onBenchFocus(); } }}>
-    <header ref={titlebar} className="desk-titlebar" tabIndex={0} aria-label={`Move ${title}`} data-hint="Drag to move. Arrow keys move by 8 px. Shift and arrows resize." onPointerDown={(e) => begin(e, "move")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onKeyDown={(e) => {
+    <header data-sag-id={sagIds.window(win.type, windowRefKey(win.ref))} ref={titlebar} className="desk-titlebar" tabIndex={0} aria-label={`Move ${title}`} data-hint="Drag to move. Arrow keys move by 8 px. Shift and arrows resize." onPointerDown={(e) => begin(e, "move")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onKeyDown={(e) => {
       if (e.target !== e.currentTarget || !e.key.startsWith("Arrow")) return;
       e.preventDefault(); e.stopPropagation();
       if (win.maximised) return;
@@ -74,10 +75,10 @@ export function Window({ window: win, bench, onGuides, onBenchFocus, onDetach, c
       workspaceStore.getState().geometry(win.id, resizeRect(win, dx, dy, e.shiftKey ? "se" : "move", minimumSize(win.type)));
     }}>
       <h1>{title}</h1><div className="desk-window-actions">
-        <button type="button" aria-label={`Detach ${title}`} data-hint="Show this window in its own browser window, for a second monitor" onClick={() => { onDetach(win, title); }}>Detach</button>
-        <button type="button" aria-label={`Minimise ${title}`} onClick={() => { workspaceStore.getState().minimise(win.id); onBenchFocus(); }}>−</button>
-        <button type="button" aria-label={`${win.maximised ? "Restore" : "Maximise"} ${title}`} onClick={() => workspaceStore.getState().maximise(win.id)}>{win.maximised ? "Restore" : "□"}</button>
-        <button type="button" aria-label={`Close ${title}`} onClick={() => { workspaceStore.getState().close(win.id); onBenchFocus(); }}>×</button>
+        <button type="button" data-sag-id={sagIds.windowAction("detach", win.type, windowRefKey(win.ref))} aria-label={`Detach ${title}`} data-hint="Show this window in its own browser window, for a second monitor" onClick={() => { onDetach(win, title); }}>Detach</button>
+        <button type="button" data-sag-id={sagIds.windowAction("minimise", win.type, windowRefKey(win.ref))} aria-label={`Minimise ${title}`} onClick={() => { workspaceStore.getState().minimise(win.id); onBenchFocus(); }}>−</button>
+        <button type="button" data-sag-id={sagIds.windowAction("maximise", win.type, windowRefKey(win.ref))} aria-label={`${win.maximised ? "Restore" : "Maximise"} ${title}`} onClick={() => workspaceStore.getState().maximise(win.id)}>{win.maximised ? "Restore" : "□"}</button>
+        <button type="button" data-sag-id={sagIds.windowAction("close", win.type, windowRefKey(win.ref))} aria-label={`Close ${title}`} onClick={() => { workspaceStore.getState().close(win.id); onBenchFocus(); }}>×</button>
       </div>
     </header>
     {reopen && !win.minimised && <div className="desk-reopen" role="status"><span>This window was in its own window.</span><button type="button" onClick={() => { onDetach(win, title); }}>Open in its own window</button><button type="button" aria-label="Dismiss" onClick={() => workspaceStore.getState().forgetReopen(win.id)}>×</button></div>}

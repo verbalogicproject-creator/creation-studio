@@ -79,7 +79,7 @@ describe("the verb list", () => {
       "transport.play", "transport.stop", "transport.seek", "transport.panic",
       "engine.stats", "engine.applied", "engine.observe",
       "song.get", "song.inspect", "song.apply", "song.undo", "song.redo",
-      "ui.controls",
+      "ui.controls", "ui.surface", "ui.find", "ui.open", "ui.act",
     ]);
     expect(Object.isFrozen(BRIDGE_VERBS)).toBe(true);
   });

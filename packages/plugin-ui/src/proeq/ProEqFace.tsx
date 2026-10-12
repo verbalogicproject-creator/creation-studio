@@ -1,3 +1,4 @@
+import { useParameterReveal } from "../kit/reveal.ts";
 // The Pro EQ face (PF4, `docs/design/plugin-spec.md` §2): the glass with this EQ's own output spectrum (the T22 feed), the
 // response curves (stereo, and mid and side when a band is set to one), and the band handles; the band strip of eight keys;
 // the deck for the selected band. Every change goes through the ParamBridge, one undo step per gesture.
@@ -61,6 +62,7 @@ function writeBand(bridge: ParamBridge, values: Record<string, number>) {
 export function ProEqFace({ bridge, host, history }: FaceProps) {
   const { set, applied, cabled, defaults } = useEq(bridge);
   const [selected, setSelected] = useState(() => set.bands.find((b) => b.used)?.id ?? 1);
+  useParameterReveal(bridge.address, (param) => { const band = /^b([1-8])_/.exec(param); if (band) setSelected(Number(band[1])); });
   const [size, setSize] = useState({ width: 880, height: 300 });
   const [fine, setFine] = useState(false);
   const glass = useRef<HTMLDivElement>(null);
@@ -228,7 +230,7 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
         <div className="pf-eq-lip-x" aria-hidden="true">{FREQ_MARKS.map((f) => <span key={f} style={{ left: `${xAt(f, 100, SR)}%` }}>{f >= 1000 ? `${f / 1000}k` : f}</span>)}</div>
       </div>
       <div className="pf-eq-strip" role="group" aria-label="Bands">
-        {set.bands.map((b) => <BandKey key={b.id} band={b.id} shape={b.used ? SHORT_TYPES[b.type]! : "Empty"} frequency={b.used ? fmtHz(b.freq) : "Add"} channel={MODES[b.stereo]!}
+        {set.bands.map((b) => <BandKey address={bridge.address} key={b.id} band={b.id} shape={b.used ? SHORT_TYPES[b.type]! : "Empty"} frequency={b.used ? fmtHz(b.freq) : "Add"} channel={MODES[b.stereo]!}
           on={b.used && b.on} selected={selected === b.id}
           onSelect={() => { setSelected(b.id); if (!b.used) void writeBand(bridge, { [`b${b.id}_on`]: 1, [`b${b.id}_freq`]: BAND_HOMES[b.id - 1]!, [`b${b.id}_type`]: b.id === 1 ? 4 : b.id === 8 ? 3 : 0 }); }}
           onToggle={(on) => { if (b.used) toggle(b.id, on); else { setSelected(b.id); void writeBand(bridge, { [`b${b.id}_on`]: 1, [`b${b.id}_freq`]: BAND_HOMES[b.id - 1]! }); } }} />)}

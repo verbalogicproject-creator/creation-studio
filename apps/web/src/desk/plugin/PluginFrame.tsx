@@ -1,3 +1,5 @@
+import { bindSagBridge } from "../sag/bindings.ts";
+import { sagIds } from "../sag/ids.ts";
 // The PluginFrame (DK3 Faces lane, workspace-spec §2): the body of a Plugin window (one insert node) and of an Instrument
 // window (one channel's instrument). It resolves the node, owns its ParamBridge (pluginbridge.ts) for the face, and gives
 // the frame's own controls: bypass for an insert, and the face scale. Modules get their kit face (AutoFace, or a custom
@@ -72,7 +74,7 @@ function Chooser({ song }: { song: Song }) {
   const nodes = [...allNodes(song)];
   if (nodes.length === 0) return <p className="desk-plugin-pending">This song has no instruments or effects yet. Add one from the browser.</p>;
   return <div className="desk-plugin-chooser"><p>Choose a module to open.</p><ul>{nodes.map(({ address, node }) =>
-    <li key={addressKey(address)}><button type="button" onClick={() => openPlugin(address)}>{ownerName(song, address)}, {moduleLabel(node.module.id)}</button></li>)}</ul></div>;
+    <li key={addressKey(address)}><button data-sag-id={sagIds.browser("nodes", addressKey(address))} type="button" onClick={() => openPlugin(address)}>{ownerName(song, address)}, {moduleLabel(node.module.id)}</button></li>)}</ul></div>;
 }
 
 export function PluginFrame({ window: w }: { window: WindowState }) {
@@ -100,13 +102,14 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
     reloadPresets: () => { forgetFacePresets(spec.id); return loadFacePresets(spec.id, address.patch === "instrument"); },
   }) : undefined), [key, spec, presets]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => bound?.dispose(), [bound]);
+  useEffect(() => bound && !w.minimised ? bindSagBridge(w.id, bound.agent) : undefined, [bound, w.id, w.minimised]);
   if (w.ref.kind === "song") return <Chooser song={song} />;
   // A minimised face is unmounted: its spectrum feed, frame loop and read-back poll stop, and its feed slot frees (DK4 review 4).
   if (w.minimised) return null;
   if (!address || !node || !module) return <p className="desk-plugin-pending">This module is no longer in the song.</p>;
   const scale = w.scale ?? 1;
   const bypass = (on: boolean) => synthStore.getState().edit(`${moduleLabel(module)} ${on ? "bypass" : "on"}`, [{ op: "set_bypass", address, on }]);
-  return <div className="desk-plugin" data-node={key}>
+  return <div className="desk-plugin" data-node={key} data-bridge-owner={w.id}>
     <div className="desk-plugin-strip">
       <span className="desk-plugin-name" />
       {address.patch === "inserts" && !spec?.params.some((p) => p.name === "bypass") && <button type="button" aria-pressed={node.bypass} onClick={() => bypass(!node.bypass)} data-hint="Bypass: the effect stays in its slot, silent">Bypass</button>}

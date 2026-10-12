@@ -1,3 +1,4 @@
+import { sagIds } from "./sag/ids.ts";
 import { useEffect, useRef, useState } from "react";
 import { COMMANDS } from "./registry.ts";
 export const filterCommands = (query: string) => COMMANDS.filter((c) => `${c.label} ${c.menu} ${c.id}`.toLowerCase().includes(query.trim().toLowerCase()));
@@ -23,7 +24,7 @@ export function Palette({ onRun, onClose }: { onRun(id: string): void; onClose()
       <label htmlFor="desk-palette-search">Command palette</label>
       <input ref={input} id="desk-palette-search" role="combobox" aria-expanded="true" aria-controls="desk-command-list" aria-autocomplete="list" aria-activedescendant={commands[active] ? `desk-command-${commands[active].id}` : undefined} value={query} placeholder="Find a command" onChange={(e) => { setQuery(e.target.value); setActive(0); }} />
       <div id="desk-command-list" role="listbox" aria-label="Commands" ref={list}>
-        {commands.map((c, i) => <div role="option" id={`desk-command-${c.id}`} aria-selected={active === i} key={c.id} onPointerMove={() => setActive(i)} onClick={() => run(c.id)}><span>{c.menu}: {c.label}</span><span className="desk-shortcut">{c.keys}</span></div>)}
+        {commands.map((c, i) => <div data-sag-id={sagIds.command(c.id)} role="option" id={`desk-command-${c.id}`} aria-selected={active === i} key={c.id} onPointerMove={() => setActive(i)} onClick={() => run(c.id)}><span>{c.menu}: {c.label}</span><span className="desk-shortcut">{c.keys}</span></div>)}
         {commands.length === 0 && <p>No commands match. Try a shorter name.</p>}
       </div>
     </section>

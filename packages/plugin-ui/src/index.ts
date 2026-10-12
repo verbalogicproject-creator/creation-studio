@@ -6,3 +6,6 @@ export * from "./manifest.ts";
 export * from "./gates.ts";
 export * from "./kit/index.ts";
 export * from "./faces.tsx";
+
+export { sagIds, parameterAttributes, SAG_REVEAL } from "./kit/sag.ts";
+export { useParameterReveal } from "./kit/reveal.ts";

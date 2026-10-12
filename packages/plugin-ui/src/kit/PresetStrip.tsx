@@ -1,3 +1,4 @@
+import { sagIds } from "./sag.ts";
 import { useEffect, useState } from "react";
 import type { ParamBridge, PresetSummary } from "../bridge.ts";
 import { stateProps, type ForcedState } from "./state.ts";
@@ -58,24 +59,24 @@ export function PresetStrip({ bridge, state, error, onKeep, onUndo, onRedo, canU
   });
   const name = list.find((p) => p.id === current)?.name ?? "Current settings";
   const off = disabled ? { "aria-disabled": true as const } : {};
-  const key = (label: string, onClick: (() => void) | undefined, extra: Record<string, unknown> = {}, off2 = false) => (
-    <button type="button" className="pf-key" {...extra} {...(off2 ? { "aria-disabled": true } : {})} disabled={off2 || busy} onClick={off2 || busy ? undefined : onClick}>{label}</button>
+  const key = (action: string, label: string, onClick: (() => void) | undefined, extra: Record<string, unknown> = {}, off2 = false) => (
+    <button data-sag-id={action === "undo" ? sagIds.command("edit.undo") : action === "redo" ? sagIds.command("edit.redo") : sagIds.face(action, bridge.address)} type="button" className="pf-key" {...extra} {...(off2 ? { "aria-disabled": true } : {})} disabled={off2 || busy} onClick={off2 || busy ? undefined : onClick}>{label}</button>
   );
   return (
     <div className="pf-presets-wrap">
       <div {...sp} role="group" aria-label="Presets">
-        {key("Previous", () => { void go(-1); }, { "aria-label": "Previous preset" }, disabled || !list.length)}
-        <button type="button" className="pf-well" aria-label={`Presets: ${name}`} aria-expanded={panel === "list"} aria-haspopup="dialog" disabled={disabled || busy} {...off} onClick={() => setPanel(panel === "list" ? undefined : "list")}>{name}</button>
-        {key("Next", () => { void go(1); }, { "aria-label": "Next preset" }, disabled || !list.length)}
-        {key("Save", () => setPanel("save"), { "aria-label": "Save as preset…", "aria-haspopup": "dialog" }, disabled || !bridge.presets.save)}
+        {key("preset.previous", "Previous", () => { void go(-1); }, { "aria-label": "Previous preset" }, disabled || !list.length)}
+        <button data-sag-id={sagIds.face("preset.list", bridge.address)} type="button" className="pf-well" aria-label={`Presets: ${name}`} aria-expanded={panel === "list"} aria-haspopup="dialog" disabled={disabled || busy} {...off} onClick={() => setPanel(panel === "list" ? undefined : "list")}>{name}</button>
+        {key("preset.next", "Next", () => { void go(1); }, { "aria-label": "Next preset" }, disabled || !list.length)}
+        {key("preset.save", "Save", () => setPanel("save"), { "aria-label": "Save as preset…", "aria-haspopup": "dialog" }, disabled || !bridge.presets.save)}
         <span className="pf-ab" role="group" aria-label="A and B">
-          {key("A", () => { void pick("a"); }, { "aria-pressed": active === "a" }, disabled)}
-          {key("B", () => { void pick("b"); }, { "aria-pressed": active === "b" }, disabled)}
-          {key("Copy A to B", () => { void run(async () => { await checkAB(bridge.presets.ab("copy-a-to-b")); setStored((s) => (s.includes("b") ? s : [...s, "b"])); }); }, {}, disabled || !stored.includes("a"))}
+          {key("preset.a", "A", () => { void pick("a"); }, { "aria-pressed": active === "a" }, disabled)}
+          {key("preset.b", "B", () => { void pick("b"); }, { "aria-pressed": active === "b" }, disabled)}
+          {key("preset.copy-a-to-b", "Copy A to B", () => { void run(async () => { await checkAB(bridge.presets.ab("copy-a-to-b")); setStored((s) => (s.includes("b") ? s : [...s, "b"])); }); }, {}, disabled || !stored.includes("a"))}
         </span>
         <span className="pf-history">
-          {key("Undo", onUndo, {}, !canUndo || !onUndo)}
-          {key("Redo", onRedo, {}, !canRedo || !onRedo)}
+          {key("undo", "Undo", onUndo, {}, !canUndo || !onUndo)}
+          {key("redo", "Redo", onRedo, {}, !canRedo || !onRedo)}
         </span>
       </div>
       {panel === "save" && <PresetSave busy={busy} onClose={() => setPanel(undefined)} onSave={(name, tags) => { void run(async () => {

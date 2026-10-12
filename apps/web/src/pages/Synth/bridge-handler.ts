@@ -6,7 +6,7 @@
 // trusts the server to have filtered. A verb that is not on the list is refused before anything
 // else happens, and nothing on the list can spend money or leave this device.
 import type { Command } from "@creation-studio/synth";
-import { BRIDGE_VERBS, checkVerb, type BridgeReply, type BridgeVerb } from "../../../../server/src/bridge-verbs.ts";
+import { BRIDGE_VERBS, checkVerb, type SagAction, type BridgeReply, type BridgeVerb } from "../../../../server/src/bridge-verbs.ts";
 
 export { BRIDGE_VERBS };
 
@@ -41,6 +41,10 @@ export type BridgeHost = {
   songApply(envelope: { baseRevision: number; idempotencyKey: string; commands: Command[]; label?: string }): Applied;
   songUndo(): Applied;
   songRedo(): Applied;
+  surface?(filter?: string, report?: boolean): unknown;
+  find?(words: string): unknown;
+  open?(id: string): Promise<unknown>;
+  act?(id: string, action: SagAction): Promise<unknown>;
   controls(): { id: string; value: string }[];
 };
 
@@ -126,6 +130,18 @@ export function createBridgeHandler(host: BridgeHost): (raw: unknown) => Promise
         const r = host.songRedo();
         return r.ok ? { revision: r.revision } : failed(r);
       }
+      case "ui.surface":
+        if (!host.surface) throw new Error("Desk surface unavailable.");
+        return host.surface(args.filter as string | undefined, args.report as boolean | undefined);
+      case "ui.find":
+        if (!host.find) throw new Error("Desk surface unavailable.");
+        return host.find(args.words as string);
+      case "ui.open":
+        if (!host.open) throw new Error("Desk surface unavailable.");
+        return host.open(args.id as string);
+      case "ui.act":
+        if (!host.act) throw new Error("Desk surface unavailable.");
+        return host.act(args.id as string, args.action as SagAction);
       case "ui.controls":
         return host.controls();
       default: {

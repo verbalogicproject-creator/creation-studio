@@ -1,3 +1,5 @@
+import { installSag } from "./sag/live.ts";
+import { sagIds } from "./sag/ids.ts";
 import { mountPerformance, performanceKey, releaseAll } from "./performance/controller.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TransportBar } from "../pages/Synth/parts/TransportBar.tsx";
@@ -63,6 +65,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
     const result = runCommand(id, commandContext(openPalette, openSave));
     if (result instanceof Promise) result.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [openPalette, openSave]);
+  useEffect(() => installSag(document, (id) => runCommand(id, commandContext(openPalette, openSave))), [openPalette, openSave]);
   // Detach: the popup is opened from the click (a browser refuses it otherwise). Its keys go to the desk's command map.
   const detach = useCallback((w: WindowState, windowTitle: string): boolean => {
     const element = root.current;
@@ -119,15 +122,15 @@ export default function Desk({ onBack }: { onBack(): void }) {
       {menus.map((group) => <div className="desk-menu-anchor" key={group}><button type="button" aria-haspopup="menu" aria-expanded={menu === group} onClick={() => setMenu(menu === group ? undefined : group)}>{group}</button>
         {menu === group && <ContextMenu label={group} commands={group === "Windows" ? windowCommands : COMMANDS.filter((c) => c.menu === group)} onRun={run} onClose={closeMenu} />}
       </div>)}
-      {WINDOWS.filter((w) => ["playlist", "roll", "rack", "mixer"].includes(w.type)).map((w) => <button type="button" key={w.type} aria-pressed={windows.some((win) => win.type === w.type && !win.minimised)} data-hint={`Show or minimise ${w.title}`} onClick={() => {
+      {WINDOWS.filter((w) => ["playlist", "roll", "rack", "mixer"].includes(w.type)).map((w) => <button type="button" key={w.type} data-sag-id={sagIds.command(w.command)} aria-pressed={windows.some((win) => win.type === w.type && !win.minimised)} data-hint={`Show or minimise ${w.title}`} onClick={() => {
         const current = windows.find((win) => win.type === w.type && !win.minimised);
         if (current) workspaceStore.getState().minimise(current.id); else run(w.command);
       }}>{w.title}</button>)}
       <span className="desk-bar-spacer" />
-      <button type="button" onClick={() => run("view.cables")} data-hint="Cycle cable visibility: Full, Dim, Focused, Off">Cables: {cables[0].toUpperCase() + cables.slice(1)}</button>
-      <button type="button" aria-pressed={wiring} onClick={() => run("cables.wire")} data-hint="Wiring mode (W). Pick a source and a parameter. Esc drops the pick or leaves wiring.">Wire: {wiring ? "On" : "Off"}</button>
-      <button type="button" aria-pressed={snap} onClick={() => run("view.snap")} data-hint="Snap window edges within 8 px">Snap</button>
-      <button type="button" onClick={() => run("view.tile")}>Tile</button>
+      <button type="button" data-sag-id={sagIds.command("view.cables")} onClick={() => run("view.cables")} data-hint="Cycle cable visibility: Full, Dim, Focused, Off">Cables: {cables[0].toUpperCase() + cables.slice(1)}</button>
+      <button type="button" aria-pressed={wiring} data-sag-id={sagIds.command("cables.wire")} onClick={() => run("cables.wire")} data-hint="Wiring mode (W). Pick a source and a parameter. Esc drops the pick or leaves wiring.">Wire: {wiring ? "On" : "Off"}</button>
+      <button type="button" aria-pressed={snap} data-sag-id={sagIds.command("view.snap")} onClick={() => run("view.snap")} data-hint="Snap window edges within 8 px">Snap</button>
+      <button type="button" data-sag-id={sagIds.command("view.tile")} onClick={() => run("view.tile")}>Tile</button>
       <div className="desk-menu-anchor"><button type="button" aria-haspopup="menu" aria-expanded={menu === "Layouts"} onClick={() => setMenu(menu === "Layouts" ? undefined : "Layouts")}>Layouts</button>
         {menu === "Layouts" && <ContextMenu label="Layouts" commands={[...COMMANDS.filter((c) => c.id.startsWith("view.layout.")), ...layouts.map((l) => ({ id: `saved:${l.name}`, label: l.name, menu: "Layouts" }))]} onRun={(id) => { if (id.startsWith("saved:")) workspaceStore.getState().applyLayout(id.slice(6)); else run(id); }} onClose={closeMenu} />}
       </div>

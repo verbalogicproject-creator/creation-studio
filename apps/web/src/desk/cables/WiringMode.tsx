@@ -1,3 +1,4 @@
+import { sagIds } from "../sag/ids.ts";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { type ConnectionTarget } from "@creation-studio/synth";
 import { synthStore, useSynth } from "../../pages/Synth/store.ts";
@@ -60,9 +61,9 @@ export function WiringMode({ bench }: { bench: RefObject<HTMLDivElement | null> 
     const annotate = () => {
       // Legacy panel controls have a Wire target but no address anchor. Expose the control's actual box, not display:contents.
       for (const wrapper of root.querySelectorAll<HTMLElement>(".cs-wire[data-wire]")) {
-        const control = wrapper.firstElementChild as HTMLElement | null;
+        const control = wrapper.querySelector<HTMLElement>('[role="slider"], [role="switch"], [role="radiogroup"], button, input') ?? wrapper.firstElementChild as HTMLElement | null;
         if (!control || wrapper.querySelector("[data-port]")) continue;
-        try { const key = targetAnchor(song, JSON.parse(wrapper.dataset.wire!) as ConnectionTarget); if (key) { attr(control, "data-port", key); attr(control, "data-port-role", "target"); } } catch { /* Ignore a stale wrapper. */ }
+        try { const key = targetAnchor(song, JSON.parse(wrapper.dataset.wire!) as ConnectionTarget); if (key) { attr(control, "data-port", key); attr(control, "data-port-role", "target"); if (key.includes("#") && !key.includes("/strip#")) { const at = key.indexOf("#"); attr(control, "data-sag-id", sagIds.parameter(key.slice(0, at), key.slice(at + 1))); } else if (key.startsWith("source:")) attr(control, "data-sag-id", sagIds.source(key)); } } catch { /* Ignore a stale wrapper. */ }
       }
       const entries = targetCatalog(song);
       for (const port of root.querySelectorAll<HTMLElement>("[data-port]")) {
