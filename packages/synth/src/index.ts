@@ -14,6 +14,7 @@ export * from "./shape.ts";
 export * from "./vowels.ts";
 export * from "./ride.ts";
 export * from "./validate.ts";
+export * from "./refs.ts";
 export * from "./migrate.ts";
 export * from "./commands.ts";
 export * from "./unroll.ts";

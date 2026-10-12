@@ -11,6 +11,7 @@
 // (a 0..1 value shown as 0..100 %), `unit` (a display unit for a bare number), `note` (a pitch in Hz).
 //
 // No DOM and no React here, so vitest checks the maps against the real descriptors.
+import { HOST_WRITTEN, NOTE_DRIVEN } from "@creation-studio/synth";
 import { clamp01, logTaper, type ParamSpec, type Taper } from "./controls/logic.ts";
 import type { ModuleFacts, ModuleParam } from "./modules.ts";
 
@@ -74,10 +75,8 @@ export type PlateDef = {
  */
 export type LayoutMap = { module: string; plates: PlateDef[]; quick?: Item[] };
 
-/** Parameters the notes drive (pitch, velocity, gate): not something to turn, so they get no control at all. */
-export const NOTE_DRIVEN: readonly string[] = ["gate", "gain", "freq"];
-/** Parameters the host writes (`bpm` from the tempo, `retrig` on a slide): not knobs and not "More". The descriptor has no hidden flag, so they are skipped by name. */
-export const HOST_WRITTEN: readonly string[] = ["bpm", "retrig", "song_time"];
+// NOTE_DRIVEN (an instrument's per-note parameters) and HOST_WRITTEN (tempo, slide retrigger) live in the module spec (`@creation-studio/synth`, schema/spec.ts), one list for the page, the faces and the engine.
+export { HOST_WRITTEN, NOTE_DRIVEN };
 
 export const KICK_LAYOUT: LayoutMap = {
   module: "kick",

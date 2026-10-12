@@ -260,7 +260,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | Stage | Lane | Owner | Work |
 |---|---|---|---|
 | **DK0** | Docs | Coordinator | This doc, the contradiction fixes, Astra's review |
-| **DK1a** | Identities | Coordinator | The state and service registry (§7.9); normalized module facts with ports (§7.3); node addresses and reserved ids (§7.3); the workspace format and its id remapping; the reference walker (§7.5). Preinstall the dependencies (`@fontsource` IBM Plex Sans and Barlow, `fflate` as a direct dependency, licences checked) |
+| **DK1a** ✅ | Identities | Coordinator | The state and service registry (§7.9); normalized module facts with ports (§7.3); node addresses and reserved ids (§7.3); the workspace format and its id remapping; the reference walker (§7.5). Preinstall the dependencies (`@fontsource` IBM Plex Sans and Barlow, `fflate` as a direct dependency, licences checked) |
 | **DK1b** | Engine spikes | Coordinator | Live monitoring (§7.1); buffers per port, feedback and the combined dependency graph (§7.2, §7.4); prototypes and fixtures only. Nothing executable reaches the old runtime |
 | **DK1c** | Graph schema | Coordinator | Song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
 | **DK1d** | Persistence | Coordinator | `schema/project.ts` (`.csp`/`.cspz`), journal and revision boundaries, versions, job APIs, migration entry points (§7.2) |
@@ -343,6 +343,24 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 
 ---
 
+## DK progress
+
+- **DK1a done (2026-10-11).** It added:
+
+  | Piece | File |
+  |---|---|
+  | `ModuleSpec`: ports, categories, parameter capability flags | `packages/synth/src/schema/spec.ts` |
+  | Node addresses and reserved ids | `schema/address.ts` |
+  | The workspace format and its id remapping | `schema/workspace.ts` |
+  | The reference walker | `packages/synth/src/refs.ts` |
+  | The state and service registry, with a test that fails on an unlisted store | `apps/web/src/desk/state.ts` |
+
+  - **The page's lists:** `NOTE_DRIVEN` and `HOST_WRITTEN` now come from the spec.
+  - **The one change in behaviour:** a descriptor's `hidden` parameter (kick's `accent_on`) is host-owned, so it is no longer offered as a cable target.
+  - **Checked on the real data:** the walker read 366 references across the 36 real songs, with none dangling and no reserved-id collisions.
+  - **Gates:** 142 files and 2,532 tests passed (25 skipped); typecheck, build and the sellable audit passed.
+- **Next:** DK1b, the engine spikes (live monitoring, buffers per port, feedback, the combined dependency graph).
+
 ## 7. Contracts settled after Astra's review (DK0)
 
 **The review:** Astra (`gpt-6-astra`, `xhigh`, read-only) reviewed this doc, and its review is in `docs/reviews/dk0-astra-review.md`. Its verdict: the direction is right, but several contracts were not settled.
@@ -393,7 +411,7 @@ Adding the chain to the separate live engine is not real parity: `limiter(playba
 
 ### 7.3 Module facts, ports and addresses (R1, R3)
 
-- **One normalized `ModuleFacts`** is generated from each descriptor:
+- **One normalized `ModuleSpec`** (`packages/synth/src/schema/spec.ts`; the page's older `ModuleFacts` in `modules.ts` becomes a cache of it in DK1e) is generated from each descriptor:
   - for Faust, a `ports` block written by the DSP build;
   - for natives, a table.
   

@@ -4,3 +4,6 @@ export * from "./patch.ts";
 export * from "./song.ts";
 export * from "./sound.ts";
 export * from "./bay.ts";
+export * from "./spec.ts";
+export * from "./address.ts";
+export * from "./workspace.ts";
