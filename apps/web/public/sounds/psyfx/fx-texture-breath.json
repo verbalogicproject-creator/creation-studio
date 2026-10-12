@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-breath",
+  "name": "Breathing noise",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 1,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.08,
+    "amp_end": 1,
+    "cutoff_start": 350,
+    "cutoff_end": 6500,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.6,
+    "level": 3.4,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 1,
+    "amp_bend": -0.4,
+    "chorus": 0.8
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A soft pink-noise pad breathing once per bar beneath a breakdown.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

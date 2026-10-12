@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-wind",
+  "name": "Desert wind",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.65,
+    "pink": 0.6,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.55,
+    "amp_end": 1,
+    "cutoff_start": 350,
+    "cutoff_end": 2200,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": -2.6,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 4,
+    "filter_mode": 2,
+    "reso": 0.6,
+    "lfo1_rate": 0.31,
+    "mod1_source": 0,
+    "mod1_dest": 1,
+    "mod1_amount": 0.2,
+    "lfo2_rate": 0.09,
+    "mod2_source": 1,
+    "mod2_dest": 4,
+    "mod2_amount": 0.8,
+    "phaser": 0.25
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A band-pass wind with drifting gusts and slow stereo movement behind the track.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

@@ -1109,6 +1109,491 @@
       ],
       "description": "A wide FM tone whose brightness sweeps up and down about every six seconds, with a very long space reverb: a slow ride through the stars.",
       "file": "fm/psy-cosmic-sweep.json"
+    },
+    {
+      "id": "fx-riser-white",
+      "name": "White sweep",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser"
+      ],
+      "description": "A four-bar white-noise sweep opening into the drop.",
+      "file": "psyfx/fx-riser-white.json"
+    },
+    {
+      "id": "fx-riser-tone",
+      "name": "Tone climb",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser"
+      ],
+      "description": "An eight-bar saw climb that gains brightness and width before the drop.",
+      "file": "psyfx/fx-riser-tone.json"
+    },
+    {
+      "id": "fx-riser-ring",
+      "name": "Ring tension",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser"
+      ],
+      "description": "A sixteen-bar inharmonic ring rise for a long tension build.",
+      "file": "psyfx/fx-riser-ring.json"
+    },
+    {
+      "id": "fx-riser-phaser",
+      "name": "Phased lift",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser"
+      ],
+      "description": "An eight-bar pink-noise lift with deep moving phaser notches.",
+      "file": "psyfx/fx-riser-phaser.json"
+    },
+    {
+      "id": "fx-riser-sequence",
+      "name": "Staircase lift",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser",
+        "sequenced"
+      ],
+      "description": "A four-bar riser whose filter climbs a sixty-four-step staircase into the drop.",
+      "file": "psyfx/fx-riser-sequence.json"
+    },
+    {
+      "id": "fx-riser-vox",
+      "name": "Vowel lift",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser"
+      ],
+      "description": "An eight-bar vocal-coloured rise with a trembling pitched core.",
+      "file": "psyfx/fx-riser-vox.json"
+    },
+    {
+      "id": "fx-riser-sub",
+      "name": "Underpressure",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser"
+      ],
+      "description": "A sixteen-bar dark pressure rise with an initial low sub pulse under the noise.",
+      "file": "psyfx/fx-riser-sub.json"
+    },
+    {
+      "id": "fx-riser-snare",
+      "name": "Snare rush",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "riser"
+      ],
+      "description": "A one-bar snare-like noise rush pulsing in sixteenths before the drop.",
+      "file": "psyfx/fx-riser-snare.json"
+    },
+    {
+      "id": "fx-down-noise",
+      "name": "Noise fall",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "downlifter"
+      ],
+      "description": "A four-bar white-noise fall clearing space after a transition.",
+      "file": "psyfx/fx-down-noise.json"
+    },
+    {
+      "id": "fx-down-pitch",
+      "name": "Pitch dive",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "downlifter"
+      ],
+      "description": "A four-bar pitched dive falling six octaves into the low register.",
+      "file": "psyfx/fx-down-pitch.json"
+    },
+    {
+      "id": "fx-down-flanger",
+      "name": "Closing flange",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "downlifter"
+      ],
+      "description": "A four-bar filter close with hollow flanger movement for the end of a phrase.",
+      "file": "psyfx/fx-down-flanger.json"
+    },
+    {
+      "id": "fx-down-sequence",
+      "name": "Staircase fall",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "downlifter",
+        "sequenced"
+      ],
+      "description": "A four-bar ring-and-noise fall whose sixty-four filter steps descend into darkness.",
+      "file": "psyfx/fx-down-sequence.json"
+    },
+    {
+      "id": "fx-down-exhale",
+      "name": "Cosmic exhale",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "downlifter"
+      ],
+      "description": "An eight-bar wide exhale with slowly sinking noise and a soft fading tail.",
+      "file": "psyfx/fx-down-exhale.json"
+    },
+    {
+      "id": "fx-down-reverse",
+      "name": "Backward fall",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "downlifter"
+      ],
+      "description": "A four-bar descending sweep that swells toward a sudden cut for a reverse feel.",
+      "file": "psyfx/fx-down-reverse.json"
+    },
+    {
+      "id": "fx-zap-short",
+      "name": "Short zap",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser"
+      ],
+      "description": "A ninety-millisecond sine zap for sharp punctuation on the beat.",
+      "file": "psyfx/fx-zap-short.json"
+    },
+    {
+      "id": "fx-zap-fall",
+      "name": "Laser fall",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser"
+      ],
+      "description": "A bright saw laser dropping five octaves between beats.",
+      "file": "psyfx/fx-zap-fall.json"
+    },
+    {
+      "id": "fx-zap-rise",
+      "name": "Laser rise",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser"
+      ],
+      "description": "A rounded laser rising out of the low register as a beat pickup.",
+      "file": "psyfx/fx-zap-rise.json"
+    },
+    {
+      "id": "fx-zap-pew",
+      "name": "Pew shot",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser"
+      ],
+      "description": "A short nasal pew with a noisy edge for call-and-response fills.",
+      "file": "psyfx/fx-zap-pew.json"
+    },
+    {
+      "id": "fx-zap-burst",
+      "name": "Laser burst",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser",
+        "sequenced"
+      ],
+      "description": "A beat-long laser chopped into three shots by a thirty-second gate pattern.",
+      "file": "psyfx/fx-zap-burst.json"
+    },
+    {
+      "id": "fx-zap-ring",
+      "name": "Ring zap",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser"
+      ],
+      "description": "An inharmonic ring zap with a small metallic after-ring between beats.",
+      "file": "psyfx/fx-zap-ring.json"
+    },
+    {
+      "id": "fx-zap-bubble",
+      "name": "Bubble pop",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser"
+      ],
+      "description": "A soft sine bubble bending upward for watery fills.",
+      "file": "psyfx/fx-zap-bubble.json"
+    },
+    {
+      "id": "fx-zap-pingpong",
+      "name": "Stereo ricochet",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "laser"
+      ],
+      "description": "A zap sweeping left to right with alternating echoes for stereo beat accents.",
+      "file": "psyfx/fx-zap-pingpong.json"
+    },
+    {
+      "id": "fx-impact-sub",
+      "name": "Sub drop",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "impact"
+      ],
+      "description": "A low sub drop with a short noise strike for the first kick of a drop.",
+      "file": "psyfx/fx-impact-sub.json"
+    },
+    {
+      "id": "fx-impact-crash",
+      "name": "Noise crash",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "impact"
+      ],
+      "description": "A wide high-pass noise crash that leaves room below for the kick.",
+      "file": "psyfx/fx-impact-crash.json"
+    },
+    {
+      "id": "fx-impact-metal",
+      "name": "Metal collision",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "impact"
+      ],
+      "description": "A ring-modulated metal hit feeding a resonant comb for a clang at the transition.",
+      "file": "psyfx/fx-impact-metal.json"
+    },
+    {
+      "id": "fx-impact-boom",
+      "name": "Cinema boom",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "impact"
+      ],
+      "description": "A long low boom with a heavy sub and a dark rumbling decay.",
+      "file": "psyfx/fx-impact-boom.json"
+    },
+    {
+      "id": "fx-impact-tight",
+      "name": "Tight strike",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "impact"
+      ],
+      "description": "A tight pitched strike and short sub pulse for precise bar accents.",
+      "file": "psyfx/fx-impact-tight.json"
+    },
+    {
+      "id": "fx-impact-reverse",
+      "name": "Swell and strike",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "impact"
+      ],
+      "description": "A noise pickup swelling into a ring-and-sub strike on each bar.",
+      "file": "psyfx/fx-impact-reverse.json"
+    },
+    {
+      "id": "fx-texture-gurgle",
+      "name": "Liquid gurgle",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A low liquid gurgle rolling under a held note in the breakdown.",
+      "file": "psyfx/fx-texture-gurgle.json"
+    },
+    {
+      "id": "fx-texture-chatter",
+      "name": "Alien conversation",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A held alien voice with random vowel size and pitch jumps for restless chatter.",
+      "file": "psyfx/fx-texture-chatter.json"
+    },
+    {
+      "id": "fx-texture-water",
+      "name": "Water drops",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A held high sine making triplet water drops with small echoes in a wet room.",
+      "file": "psyfx/fx-texture-water.json"
+    },
+    {
+      "id": "fx-texture-cosmic",
+      "name": "Cosmic drift",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A slow ring-and-noise orbit drifting across the stereo field during a breakdown.",
+      "file": "psyfx/fx-texture-cosmic.json"
+    },
+    {
+      "id": "fx-texture-steps",
+      "name": "Pitch mosaic",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture",
+        "sequenced"
+      ],
+      "description": "A held tone stepping through a sixteen-note psychedelic pitch mosaic.",
+      "file": "psyfx/fx-texture-steps.json"
+    },
+    {
+      "id": "fx-texture-flanger",
+      "name": "Flanger vortex",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A wide swirling noise-and-saw bed with deep flanger feedback under long notes.",
+      "file": "psyfx/fx-texture-flanger.json"
+    },
+    {
+      "id": "fx-texture-crackle",
+      "name": "Crackle field",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A crackling field whose density flickers around the stereo edges.",
+      "file": "psyfx/fx-texture-crackle.json"
+    },
+    {
+      "id": "fx-texture-comb",
+      "name": "Talking comb",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A resonant comb voice with moving filter and ring sidebands for a talking texture.",
+      "file": "psyfx/fx-texture-comb.json"
+    },
+    {
+      "id": "fx-texture-rain",
+      "name": "Laser rain",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A shower of fast falling sine lasers drifting across a held texture note.",
+      "file": "psyfx/fx-texture-rain.json"
+    },
+    {
+      "id": "fx-texture-breath",
+      "name": "Breathing noise",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A soft pink-noise pad breathing once per bar beneath a breakdown.",
+      "file": "psyfx/fx-texture-breath.json"
+    },
+    {
+      "id": "fx-texture-glitch",
+      "name": "Chance stutter",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture",
+        "sequenced"
+      ],
+      "description": "A held noisy tone cut into thirty-second stutters with seeded chance and pitch jumps.",
+      "file": "psyfx/fx-texture-glitch.json"
+    },
+    {
+      "id": "fx-texture-wind",
+      "name": "Desert wind",
+      "module": "psyfx",
+      "tags": [
+        "psy",
+        "fx",
+        "texture"
+      ],
+      "description": "A band-pass wind with drifting gusts and slow stereo movement behind the track.",
+      "file": "psyfx/fx-texture-wind.json"
     }
   ]
 }

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-zap-fall",
+  "name": "Laser fall",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 30,
+    "pitch_end": -30,
+    "amp_start": 1,
+    "amp_end": 0.04,
+    "cutoff_start": 9500,
+    "cutoff_end": 1600,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -4.4,
+    "seq_on": 0,
+    "mode": 2,
+    "zap_ms": 340,
+    "tone_shape": 2,
+    "pitch_bend": 0.5,
+    "length": 0.20541666666666666
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "laser"
+  ],
+  "description": "A bright saw laser dropping five octaves between beats.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

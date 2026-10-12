@@ -15733,6 +15733,366 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "sound::psyfx/fx-down-exhale",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-down-flanger",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-down-noise",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-down-pitch",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-down-reverse",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-down-sequence",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-impact-boom",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-impact-crash",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-impact-metal",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-impact-reverse",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-impact-sub",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-impact-tight",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-phaser",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-ring",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-sequence",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-snare",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-sub",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-tone",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-vox",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-riser-white",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-breath",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-chatter",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-comb",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-cosmic",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-crackle",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-flanger",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-glitch",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-gurgle",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-rain",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-steps",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-water",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-texture-wind",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-bubble",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-burst",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-fall",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-pew",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-pingpong",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-ring",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-rise",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::psyfx/fx-zap-short",
+      "tgt": "module::psyfx",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "sound::samplesynth/keys-reverse-zap",
       "tgt": "module::samplesynth",
       "type": "sound_uses"
@@ -57650,6 +58010,726 @@
       "qualname": "psybass/bass-v2-free",
       "source_hash": "sha256:0f6ac1547a58d0e8f623a2a207965d6c387ce8bda1607ff8e0eafa6928028df2",
       "summary": "v2 free",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-down-exhale"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-down-exhale",
+      "lines": [
+        1260,
+        1260
+      ],
+      "name": "Cosmic exhale",
+      "qualname": "psyfx/fx-down-exhale",
+      "source_hash": "sha256:984b5e0feca23b5d3069078ca3e53479b55197f4db8920f3f6b89bb10d8d0e10",
+      "summary": "Cosmic exhale",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-down-flanger"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-down-flanger",
+      "lines": [
+        1235,
+        1235
+      ],
+      "name": "Closing flange",
+      "qualname": "psyfx/fx-down-flanger",
+      "source_hash": "sha256:8414c12d7c098270ee84c319368c5271df839e9d0acf8986cde993376270a60d",
+      "summary": "Closing flange",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-down-noise"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-down-noise",
+      "lines": [
+        1211,
+        1211
+      ],
+      "name": "Noise fall",
+      "qualname": "psyfx/fx-down-noise",
+      "source_hash": "sha256:3b3e051e4073be5948a23449b285e86885c658e4338bfa0e92fa534ed7afcb71",
+      "summary": "Noise fall",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-down-pitch"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-down-pitch",
+      "lines": [
+        1223,
+        1223
+      ],
+      "name": "Pitch dive",
+      "qualname": "psyfx/fx-down-pitch",
+      "source_hash": "sha256:0b60644740e6cba828fb3c91f7a765a22925040bcb3330346083c34779700ebf",
+      "summary": "Pitch dive",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-down-reverse"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-down-reverse",
+      "lines": [
+        1272,
+        1272
+      ],
+      "name": "Backward fall",
+      "qualname": "psyfx/fx-down-reverse",
+      "source_hash": "sha256:59347bda36eb5118aac9adbf907bf44034b061597805db5c50191988b4017acb",
+      "summary": "Backward fall",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-down-sequence"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-down-sequence",
+      "lines": [
+        1247,
+        1247
+      ],
+      "name": "Staircase fall",
+      "qualname": "psyfx/fx-down-sequence",
+      "source_hash": "sha256:72f527dd99f92aaefce46eb045727c6e399d8f7f22a220c89041fcf024a30343",
+      "summary": "Staircase fall",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-impact-boom"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-impact-boom",
+      "lines": [
+        1417,
+        1417
+      ],
+      "name": "Cinema boom",
+      "qualname": "psyfx/fx-impact-boom",
+      "source_hash": "sha256:9c1182800dbb6f9401881ff5193b3bd66da1dece0af7640574400680bdd66eb6",
+      "summary": "Cinema boom",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-impact-crash"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-impact-crash",
+      "lines": [
+        1393,
+        1393
+      ],
+      "name": "Noise crash",
+      "qualname": "psyfx/fx-impact-crash",
+      "source_hash": "sha256:d1fa0e8bccc872b1569b616b33cfebd0e99e36b7a7bcdec7433eabafa262171d",
+      "summary": "Noise crash",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-impact-metal"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-impact-metal",
+      "lines": [
+        1405,
+        1405
+      ],
+      "name": "Metal collision",
+      "qualname": "psyfx/fx-impact-metal",
+      "source_hash": "sha256:ed1b6b423f19ab20ecbfd5cc1340d0c8749077b992ce4b309b05feeb20e7ae77",
+      "summary": "Metal collision",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-impact-reverse"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-impact-reverse",
+      "lines": [
+        1441,
+        1441
+      ],
+      "name": "Swell and strike",
+      "qualname": "psyfx/fx-impact-reverse",
+      "source_hash": "sha256:4879ed377a5f2bff514364754dedeb52cc4fb8087259975f3d70380967dab00d",
+      "summary": "Swell and strike",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-impact-sub"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-impact-sub",
+      "lines": [
+        1381,
+        1381
+      ],
+      "name": "Sub drop",
+      "qualname": "psyfx/fx-impact-sub",
+      "source_hash": "sha256:457b62b407f81f76801c6542467900b1799ad49b96aab644fb5c09cf4a45487d",
+      "summary": "Sub drop",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-impact-tight"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-impact-tight",
+      "lines": [
+        1429,
+        1429
+      ],
+      "name": "Tight strike",
+      "qualname": "psyfx/fx-impact-tight",
+      "source_hash": "sha256:9e95d91815fe48c8a1ae1dd5f24e47108ea0f8d848ed82b8521d0cb07d335079",
+      "summary": "Tight strike",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-phaser"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-phaser",
+      "lines": [
+        1150,
+        1150
+      ],
+      "name": "Phased lift",
+      "qualname": "psyfx/fx-riser-phaser",
+      "source_hash": "sha256:ff837b561a07c6b2187285d1aed975f11127ae67ead8eec694878d96593342dd",
+      "summary": "Phased lift",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-ring"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-ring",
+      "lines": [
+        1138,
+        1138
+      ],
+      "name": "Ring tension",
+      "qualname": "psyfx/fx-riser-ring",
+      "source_hash": "sha256:7e42431fb427221759200488c7c8027105ae1a4e8772affdd4a1633acedd544f",
+      "summary": "Ring tension",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-sequence"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-sequence",
+      "lines": [
+        1162,
+        1162
+      ],
+      "name": "Staircase lift",
+      "qualname": "psyfx/fx-riser-sequence",
+      "source_hash": "sha256:fa512261e04b9050c21b8d6e0892ab406661c1465172e137982bf1c5c14bf65c",
+      "summary": "Staircase lift",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-snare"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-snare",
+      "lines": [
+        1199,
+        1199
+      ],
+      "name": "Snare rush",
+      "qualname": "psyfx/fx-riser-snare",
+      "source_hash": "sha256:4405e7c839aa607b287b86daaf1c7d6c06917189ba9c0c4e156c9faa9e952e40",
+      "summary": "Snare rush",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-sub"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-sub",
+      "lines": [
+        1187,
+        1187
+      ],
+      "name": "Underpressure",
+      "qualname": "psyfx/fx-riser-sub",
+      "source_hash": "sha256:eacadc4fc45a53400c0f205f2815393a734748b5a820ce429722ad6974b82170",
+      "summary": "Underpressure",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-tone"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-tone",
+      "lines": [
+        1126,
+        1126
+      ],
+      "name": "Tone climb",
+      "qualname": "psyfx/fx-riser-tone",
+      "source_hash": "sha256:b8c9e3a05dfa9153a4110178d12a8d6bd948add8f67de3b5d4568ff57e9d894f",
+      "summary": "Tone climb",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-vox"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-vox",
+      "lines": [
+        1175,
+        1175
+      ],
+      "name": "Vowel lift",
+      "qualname": "psyfx/fx-riser-vox",
+      "source_hash": "sha256:7d1ad1a37f1547db58189d6b151da305f14809098e117e684ed09886e0f14591",
+      "summary": "Vowel lift",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-riser-white"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-riser-white",
+      "lines": [
+        1114,
+        1114
+      ],
+      "name": "White sweep",
+      "qualname": "psyfx/fx-riser-white",
+      "source_hash": "sha256:04ead7213f63e7a200bbec6ec5846a78cff050b811926c9f5798268d56b4a0f7",
+      "summary": "White sweep",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-breath"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-breath",
+      "lines": [
+        1562,
+        1562
+      ],
+      "name": "Breathing noise",
+      "qualname": "psyfx/fx-texture-breath",
+      "source_hash": "sha256:d4044596fcd0ab651794c24f5986a75dc874d93a9a7fb01cce9ca4e76126efc3",
+      "summary": "Breathing noise",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-chatter"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-chatter",
+      "lines": [
+        1465,
+        1465
+      ],
+      "name": "Alien conversation",
+      "qualname": "psyfx/fx-texture-chatter",
+      "source_hash": "sha256:524d922511570f45c4bf82bca2d665641f3858da4803933c86327a5a784b9d42",
+      "summary": "Alien conversation",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-comb"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-comb",
+      "lines": [
+        1538,
+        1538
+      ],
+      "name": "Talking comb",
+      "qualname": "psyfx/fx-texture-comb",
+      "source_hash": "sha256:a02738c3915558b27dcca24b12a60261a7d0e45ba736634f790d45c3b8c9750c",
+      "summary": "Talking comb",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-cosmic"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-cosmic",
+      "lines": [
+        1489,
+        1489
+      ],
+      "name": "Cosmic drift",
+      "qualname": "psyfx/fx-texture-cosmic",
+      "source_hash": "sha256:8e17eafada23b408aac82d5764abd8350c990a2f7686af730062ae7708381d48",
+      "summary": "Cosmic drift",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-crackle"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-crackle",
+      "lines": [
+        1526,
+        1526
+      ],
+      "name": "Crackle field",
+      "qualname": "psyfx/fx-texture-crackle",
+      "source_hash": "sha256:27e023e2abafb055541334871a79db66704606c7f915dd01a1e791b9ea31fa94",
+      "summary": "Crackle field",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-flanger"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-flanger",
+      "lines": [
+        1514,
+        1514
+      ],
+      "name": "Flanger vortex",
+      "qualname": "psyfx/fx-texture-flanger",
+      "source_hash": "sha256:200c804f8928e7bafb6d9114a2ec8901573c0d94843e0516285c79df85cd672d",
+      "summary": "Flanger vortex",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-glitch"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-glitch",
+      "lines": [
+        1574,
+        1574
+      ],
+      "name": "Chance stutter",
+      "qualname": "psyfx/fx-texture-glitch",
+      "source_hash": "sha256:ee0418fb7872f4b332d4ff93fd4d03c86064976dab561c78083b41f76f77db3a",
+      "summary": "Chance stutter",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-gurgle"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-gurgle",
+      "lines": [
+        1453,
+        1453
+      ],
+      "name": "Liquid gurgle",
+      "qualname": "psyfx/fx-texture-gurgle",
+      "source_hash": "sha256:e2a1f361eea7c05acc37d65069e976d4d3e29f56185cbe41c6041100002cea5d",
+      "summary": "Liquid gurgle",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-rain"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-rain",
+      "lines": [
+        1550,
+        1550
+      ],
+      "name": "Laser rain",
+      "qualname": "psyfx/fx-texture-rain",
+      "source_hash": "sha256:ad238032cb36cdcf5cf17c832b6b3658d2d1caad393712738a670d3f200f97ec",
+      "summary": "Laser rain",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-steps"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-steps",
+      "lines": [
+        1501,
+        1501
+      ],
+      "name": "Pitch mosaic",
+      "qualname": "psyfx/fx-texture-steps",
+      "source_hash": "sha256:bbc822e8625deebafe9dac1757ce100048dc488b08d8c2e8ad69c67f67a63bbf",
+      "summary": "Pitch mosaic",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-water"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-water",
+      "lines": [
+        1477,
+        1477
+      ],
+      "name": "Water drops",
+      "qualname": "psyfx/fx-texture-water",
+      "source_hash": "sha256:7b29cc2f8172c5e39aff03383346264996457379c01cbfe64edbb8f515b24df5",
+      "summary": "Water drops",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-texture-wind"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-texture-wind",
+      "lines": [
+        1587,
+        1587
+      ],
+      "name": "Desert wind",
+      "qualname": "psyfx/fx-texture-wind",
+      "source_hash": "sha256:77c87c4bf91b673f65458cac25de0b379d6e5f0940d9ba387f9a5828fe6ae9fd",
+      "summary": "Desert wind",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-bubble"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-bubble",
+      "lines": [
+        1357,
+        1357
+      ],
+      "name": "Bubble pop",
+      "qualname": "psyfx/fx-zap-bubble",
+      "source_hash": "sha256:0e7ae3ec59abfd30b7b6bd3a84cb559cbb14108337263589bd4105b94c40e69d",
+      "summary": "Bubble pop",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-burst"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-burst",
+      "lines": [
+        1332,
+        1332
+      ],
+      "name": "Laser burst",
+      "qualname": "psyfx/fx-zap-burst",
+      "source_hash": "sha256:80c304d457d99445ac009c69844c495573d6de7233d700dc495f0ea95c53c2d0",
+      "summary": "Laser burst",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-fall"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-fall",
+      "lines": [
+        1296,
+        1296
+      ],
+      "name": "Laser fall",
+      "qualname": "psyfx/fx-zap-fall",
+      "source_hash": "sha256:0a014f59275eace5377dd1de590558b08d0a58791386d82c29c406ed3a9b9fdc",
+      "summary": "Laser fall",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-pew"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-pew",
+      "lines": [
+        1320,
+        1320
+      ],
+      "name": "Pew shot",
+      "qualname": "psyfx/fx-zap-pew",
+      "source_hash": "sha256:19a0229937b16ee98b68240674725a91ba2a0a7ddbe7239aa0d30ad767f31f81",
+      "summary": "Pew shot",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-pingpong"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-pingpong",
+      "lines": [
+        1369,
+        1369
+      ],
+      "name": "Stereo ricochet",
+      "qualname": "psyfx/fx-zap-pingpong",
+      "source_hash": "sha256:a6d7fdcd26f1ba7a866476e4947ba7427e2aa7ba8784b4ec01e134c189b9a706",
+      "summary": "Stereo ricochet",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-ring"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-ring",
+      "lines": [
+        1345,
+        1345
+      ],
+      "name": "Ring zap",
+      "qualname": "psyfx/fx-zap-ring",
+      "source_hash": "sha256:a58dfbd43a07708c4228943a2b3ffee90761fd65a1c92190f3d83beae9ac228f",
+      "summary": "Ring zap",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-rise"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-rise",
+      "lines": [
+        1308,
+        1308
+      ],
+      "name": "Laser rise",
+      "qualname": "psyfx/fx-zap-rise",
+      "source_hash": "sha256:054906bf1e68639fdbfda0596bfc5e27267ba9c4f784450b930b0c194fffc0e2",
+      "summary": "Laser rise",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "fx-zap-short"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::psyfx/fx-zap-short",
+      "lines": [
+        1284,
+        1284
+      ],
+      "name": "Short zap",
+      "qualname": "psyfx/fx-zap-short",
+      "source_hash": "sha256:ba5f8807dd85cd6f2c1a8af26a43aa4c1f047b35cfb74104eb3f4a042cf4dc9d",
+      "summary": "Short zap",
       "tags": [],
       "type": "sound"
     },

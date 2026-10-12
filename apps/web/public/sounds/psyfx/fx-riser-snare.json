@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-riser-snare",
+  "name": "Snare rush",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 1,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0.15,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.45,
+    "amp_end": 1,
+    "cutoff_start": 900,
+    "cutoff_end": 5000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -2.1,
+    "seq_on": 0,
+    "mode": 0,
+    "length": 1,
+    "filter_mode": 2,
+    "reso": 0.45,
+    "lfo1_shape": 3,
+    "lfo1_sync": 5,
+    "mod1_source": 0,
+    "mod1_dest": 5,
+    "mod1_amount": 0.5
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "riser"
+  ],
+  "description": "A one-bar snare-like noise rush pulsing in sixteenths before the drop.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

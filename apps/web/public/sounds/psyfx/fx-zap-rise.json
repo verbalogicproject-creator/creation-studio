@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-zap-rise",
+  "name": "Laser rise",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": -24,
+    "pitch_end": 30,
+    "amp_start": 1,
+    "amp_end": 0.35,
+    "cutoff_start": 800,
+    "cutoff_end": 11000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -2.5,
+    "seq_on": 0,
+    "mode": 2,
+    "zap_ms": 280,
+    "tone_shape": 1,
+    "length": 0.16916666666666666
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "laser"
+  ],
+  "description": "A rounded laser rising out of the low register as a beat pickup.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

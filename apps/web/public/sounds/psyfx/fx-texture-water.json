@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-water",
+  "name": "Water drops",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 12,
+    "pitch_end": 24,
+    "amp_start": 0.45,
+    "amp_end": 0.45,
+    "cutoff_start": 5000,
+    "cutoff_end": 5000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": -3.3,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 2,
+    "tone_shape": 0,
+    "lfo1_shape": 2,
+    "lfo1_sync": 10,
+    "mod1_source": 0,
+    "mod1_dest": 0,
+    "mod1_amount": -0.2,
+    "lfo2_shape": 3,
+    "lfo2_sync": 10,
+    "mod2_source": 1,
+    "mod2_dest": 5,
+    "mod2_amount": 0.5
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A held high sine making triplet water drops with small echoes in a wet room.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.4,
+            "pingpong": 1,
+            "level": -10
+          },
+          "data": {}
+        },
+        "bypass": false
+      },
+      {
+        "id": "room2",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "decay": 1.6,
+            "wet": 0.15,
+            "low_cut": 400
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [
+      {
+        "id": "fx-in-delay1",
+        "kind": "audio",
+        "from": {
+          "node": "in",
+          "port": "out"
+        },
+        "to": {
+          "node": "delay1",
+          "port": "in"
+        }
+      },
+      {
+        "id": "fx-in-room2",
+        "kind": "audio",
+        "from": {
+          "node": "in",
+          "port": "out"
+        },
+        "to": {
+          "node": "room2",
+          "port": "in"
+        }
+      },
+      {
+        "id": "fx-delay1-room2",
+        "kind": "audio",
+        "from": {
+          "node": "delay1",
+          "port": "out"
+        },
+        "to": {
+          "node": "room2",
+          "port": "in"
+        }
+      },
+      {
+        "id": "fx-room2-out",
+        "kind": "audio",
+        "from": {
+          "node": "room2",
+          "port": "out"
+        },
+        "to": {
+          "node": "out",
+          "port": "in"
+        }
+      }
+    ],
+    "macros": []
+  },
+  "origin": "factory"
+}

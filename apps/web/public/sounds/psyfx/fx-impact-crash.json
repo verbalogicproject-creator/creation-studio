@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-impact-crash",
+  "name": "Noise crash",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 1,
+    "pink": 0.35,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 1,
+    "amp_end": 0.12,
+    "cutoff_start": 900,
+    "cutoff_end": 4800,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.12,
+    "level": 6,
+    "seq_on": 0,
+    "mode": 3,
+    "zap_ms": 1100,
+    "amp_bend": 0.5,
+    "drive": 24,
+    "filter_mode": 1,
+    "chorus": 0.55,
+    "length": 0.6645833333333333
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "impact"
+  ],
+  "description": "A wide high-pass noise crash that leaves room below for the kick.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 5.3
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

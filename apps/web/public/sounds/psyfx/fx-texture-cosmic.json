@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-cosmic",
+  "name": "Cosmic drift",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0.3,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0.65,
+    "sub": 0,
+    "pitch_start": -12,
+    "pitch_end": 12,
+    "amp_start": 0.85,
+    "amp_end": 1,
+    "cutoff_start": 700,
+    "cutoff_end": 9500,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": -4.2,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 4,
+    "tone_shape": 1,
+    "ring_ratio": 1.618,
+    "phaser": 0.6,
+    "shifter": 0.7,
+    "shift_hz": 61,
+    "fx_rate": 0.08,
+    "pan_start": -0.55,
+    "pan_end": 0.55
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A slow ring-and-noise orbit drifting across the stereo field during a breakdown.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

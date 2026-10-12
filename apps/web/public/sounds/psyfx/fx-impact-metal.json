@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-impact-metal",
+  "name": "Metal collision",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 1,
+    "sub": 0,
+    "pitch_start": 12,
+    "pitch_end": -5,
+    "amp_start": 1,
+    "amp_end": 0.4,
+    "cutoff_start": 10000,
+    "cutoff_end": 2500,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.12,
+    "level": 2.9,
+    "seq_on": 0,
+    "mode": 3,
+    "zap_ms": 750,
+    "amp_bend": -0.6,
+    "ring_ratio": 7.13,
+    "drive": 24,
+    "tone_shape": 1.5,
+    "comb_vox": 0.9,
+    "comb_hz": 327,
+    "feedback": 0.79,
+    "length": 0.453125
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "impact"
+  ],
+  "description": "A ring-modulated metal hit feeding a resonant comb for a clang at the transition.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

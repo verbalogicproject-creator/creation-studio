@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-zap-bubble",
+  "name": "Bubble pop",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": -17,
+    "pitch_end": 7,
+    "amp_start": 1,
+    "amp_end": 0.04,
+    "cutoff_start": 1500,
+    "cutoff_end": 4500,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -2.5,
+    "seq_on": 0,
+    "mode": 2,
+    "zap_ms": 170,
+    "tone_shape": 0,
+    "pitch_bend": 0.8,
+    "length": 0.10270833333333333
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "laser"
+  ],
+  "description": "A soft sine bubble bending upward for watery fills.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

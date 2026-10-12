@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-gurgle",
+  "name": "Liquid gurgle",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0.8,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.85,
+    "amp_end": 1,
+    "cutoff_start": 700,
+    "cutoff_end": 1700,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": 3.8,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 2,
+    "tone_shape": 2,
+    "filter_mode": 5,
+    "reso": 0.72,
+    "lfo1_rate": 5.8,
+    "lfo1_shape": 1,
+    "mod1_source": 0,
+    "mod1_dest": 1,
+    "mod1_amount": 0.25,
+    "mod2_source": 1,
+    "mod2_dest": 0,
+    "mod2_amount": 0.1,
+    "lfo2_rate": 2.3,
+    "comb_vox": 0.4,
+    "tail_mode": 1
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A low liquid gurgle rolling under a held note in the breakdown.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

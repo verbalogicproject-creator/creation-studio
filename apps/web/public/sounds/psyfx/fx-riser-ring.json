@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-riser-ring",
+  "name": "Ring tension",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 1,
+    "sub": 0,
+    "pitch_start": -12,
+    "pitch_end": 30,
+    "amp_start": 0.18,
+    "amp_end": 1,
+    "cutoff_start": 180,
+    "cutoff_end": 14000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -1.1,
+    "seq_on": 0,
+    "mode": 0,
+    "length": 16,
+    "tone_shape": 1,
+    "ring_ratio": 3.713,
+    "shifter": 0.35,
+    "shift_hz": 173
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "riser"
+  ],
+  "description": "A sixteen-bar inharmonic ring rise for a long tension build.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

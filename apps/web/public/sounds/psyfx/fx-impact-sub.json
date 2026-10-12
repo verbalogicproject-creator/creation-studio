@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-impact-sub",
+  "name": "Sub drop",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0.2,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 1,
+    "pitch_start": 0,
+    "pitch_end": -12,
+    "amp_start": 1,
+    "amp_end": 0.4,
+    "cutoff_start": 10000,
+    "cutoff_end": 400,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.12,
+    "level": -5.3,
+    "seq_on": 0,
+    "mode": 3,
+    "zap_ms": 800,
+    "amp_bend": -0.6,
+    "sub_drop": 36,
+    "sub_decay": 0.9,
+    "length": 0.48333333333333334
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "impact"
+  ],
+  "description": "A low sub drop with a short noise strike for the first kick of a drop.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

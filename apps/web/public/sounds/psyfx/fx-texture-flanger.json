@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-flanger",
+  "name": "Flanger vortex",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0.7,
+    "crackle": 0,
+    "tone": 0.4,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.85,
+    "amp_end": 1,
+    "cutoff_start": 1800,
+    "cutoff_end": 6500,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": -2.8,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 2,
+    "tone_shape": 2,
+    "flanger": 1,
+    "chorus": 0.55,
+    "feedback": 0.83,
+    "fx_rate": 0.19,
+    "lfo1_rate": 0.11,
+    "mod1_source": 0,
+    "mod1_dest": 4,
+    "mod1_amount": 0.65
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A wide swirling noise-and-saw bed with deep flanger feedback under long notes.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

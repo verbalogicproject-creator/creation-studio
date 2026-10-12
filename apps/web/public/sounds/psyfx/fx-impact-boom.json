@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-impact-boom",
+  "name": "Cinema boom",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.1,
+    "pink": 0.8,
+    "crackle": 0,
+    "tone": 0.35,
+    "ring": 0,
+    "sub": 0.8,
+    "pitch_start": 0,
+    "pitch_end": -24,
+    "amp_start": 1,
+    "amp_end": 0.12,
+    "cutoff_start": 2300,
+    "cutoff_end": 100,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": -5.6,
+    "seq_on": 0,
+    "mode": 3,
+    "zap_ms": 1500,
+    "amp_bend": 0.35,
+    "tone_shape": 0,
+    "sub_drop": 19,
+    "sub_decay": 0.8,
+    "length": 0.90625
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "impact"
+  ],
+  "description": "A long low boom with a heavy sub and a dark rumbling decay.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}
