@@ -121,7 +121,7 @@ export class RenderAhead {
    * have (never delivered, not decoded, or empty), sorted. It changes with `setSong` and `addSamples`; the Worker posts `keys` after both.
    */
   get keys() {
-    return { channels: this.compiled.channels, buses: this.compiled.buses, master: this.compiled.master, audioTapKeys: this.compiled.program.units.flatMap((u) => u.kind === "effect" ? [u.key] : []), meters: { strips: this.stripCols }, missingSamples: this.missingSamples() };
+    return { channels: this.compiled.channels, buses: this.compiled.buses, master: this.compiled.master, latency: this.compiled.latency, audioTapKeys: this.compiled.program.units.flatMap((u) => u.kind === "effect" ? [u.key] : []), meters: { strips: this.stripCols }, missingSamples: this.missingSamples() };
   }
 
   private missingSamples(): string[] {

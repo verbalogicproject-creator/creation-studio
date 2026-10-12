@@ -1292,3 +1292,33 @@ Same-session `measure.ts`, Node 22 x64, 48 kHz/128 frames, five alternating 20 s
 Actual compiled square probe, 16,384-point Hann spectra at coherent bins after 2 s settling: unwanted-bin power / total is **−46.42 dB at 55.66 Hz to −25.91 dB at 3688.48 Hz**, **14.16–16.54 dB below naive squares** over that bank range. A 6999 Hz stress probe improves 22.54 dB. This includes phase/window residual, not a claim of alias-free oscillators. `count-imports.ts perc` finds **two pow and two exp calls per 128-frame block**, none at sample rate. The closure is permissive STK-4.3; the original source is MIT.
 
 The compact face places all 12 musical parameters, shows eight percussion glyph keys, the static current-model envelope/filter response, applied traces and audition keys. It is registered on the desk and in Add track; the added MIDI line has four velocities on 1/16s. Sixteen factory Sounds are generated in their own `make-sounds.mjs` section. Mono BS.1770 loudness on an identical 32-hit 145 BPM velocity line spans **−24.1…−23.8 LUFS**; init is −33.3 LUFS. Every Sound has a solo render, Kick-only groove and loudness-matched init A/B. Spectral Hellinger distances from init span 0.517…0.986; the smallest pairwise distance is 0.0976 (clap / sand shaker, which have different burst envelopes). Evidence and reproduction commands are in `docs/workers/reports/inv035-hats.md`; local WAVs/JSON remain ignored.
+
+## 96. INV-015: bus latency verified, external keys and strip exports aligned (2026-10-12, worker clone)
+
+The inventory's missing-return-compensation inference was stale: DK2 C already compensated owner outputs/sends at destination merges. The pre-fix impulse measurements confirmed dry, return, group, nested group and format-2 return-to-return paths at the master. Two actual gaps remained: external keys were absent from patch arrival planning (a latent channel/bus key was 37 samples late), and export skipped the same pre-master latency for every stem even though strips sit before downstream compensation/bus inserts.
+
+Measured with a native audio impulse at sample **16**, fake inserts reporting `ModuleInfo.latencySamples = 37`, and pure core delay/copy processors replacing those fixture effect units. Samples are engine frames at 48 kHz, not measured CPU or audio-level goldens. Each route is also rendered separately so a missing wet contribution cannot pass as an aligned dry impulse. `packages/synth/scripts/check-latency.ts` prints the master, strip and key measurements; `packages/synth/test/latency.test.ts` checks exact alignment and 17/128-frame chunk identity.
+
+| Fixture | Master before | Master after | Total latency before / after | Key error before → after | Earliest stem error before → after |
+|---|---:|---:|---:|---:|---:|
+| Channel insert | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+| Return, pre-fader send | 53 | 53 | 37 / 37 | 0 → 0 | −37 → 0 |
+| Return, post-fader send | 53 | 53 | 37 / 37 | 0 → 0 | −37 → 0 |
+| Group | 53 | 53 | 37 / 37 | 0 → 0 | −37 → 0 |
+| Master insert | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+| Groups of groups | 90 | 90 | 74 / 74 | 0 → 0 | −74 → 0 |
+| Return-to-return send | 90 | 90 | 74 / 74 | 0 → 0 | −74 → 0 |
+| Latent channel key | 53 | 53 | 37 / 37 | 37 → 0 | 0 → 0 |
+| Key after latent insert | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+| Latent bus key | 53 | 53 | 37 / 37 | 37 → 0 | −37 → 0 |
+| Master key | 53 | 53 | 37 / 37 | 0 → 0 | 0 → 0 |
+
+Stem error is the strip impulse minus the export's skip minus source sample 16; a negative value means export starts too late and can cut an early impulse entirely. The nested-return fixture's first return was also 37 samples early under the old shared skip. Afterward every strip uses its own reported `stripLatencies` value, including freeze capture's pre-strip input; the final master includes both master inserts and the output limiter. A separate WAV integration test runs the committed limiter on channel, two returns and master, and verifies all exports and both channel captures start at source sample 512.
+
+Owner arrivals are now planned in the existing acyclic routing order, without padding channel audio before a keyed insert reads it. Patch planning compares absolute input and external-key arrival; it delays whichever input is early. Each delayed external key is copied into its own buffer, so one reader cannot shift another reader's key. Audio strips/sends still compensate at their destination, including groups of groups and return sends. Bypassed inserts add zero latency; return send loops (even off sends) remain refused. Intentional edge delays and feedback rings retain §67's musical-delay semantics and are not treated as processing latency; future-dependent routing keys remain refused by the existing dependency cycle check. Latency compensation assumes the descriptor matches the processor's real latency.
+
+The transport Worker now reports the complete graph latency with its keys. The browser audible song clock subtracts that figure as well as the external output limiter/device latency; ring-indexed output meters and spectrum still follow their rendered audio frames. Host changes are restricted to carrying/using the latency figure. Render identity is bumped to `2026-10-12.bus-latency` for changed processing/export timing.
+
+Zero-latency compatibility: **23/23** available real song files compile to completely identical pre/post programs with zero-latency descriptors; **1/1** actual zero-latency song also matches with installed descriptors. This is the same whole-program check as §67, on the current available library rather than its historical 36 files. No user songs are copied into git. Reproduce with `packages/synth/scripts/check-latency-identity.ts <read-only songs dir> <pre-change compiler path>`; put the reference compiler beside `compile.ts` so relative imports resolve, then remove it. Eleven committed fixture fingerprints additionally check the complete zero-latency output against the pre-change compiler; intentional DSP delays/levels are not pinned.
+
+Validation: typecheck, four runtime bundles and web build pass. The requested Synth run has **1,258 passes**, with only five `ffprobe EPERM` sandbox failures (three in `core.test.ts`, two in `render.test.ts`). Final focused run: **69/69** tests across six files, including runtime freshness and the additional transport graph-edit case; the new latency file has 19 tests. Full worker report: `docs/workers/reports/inv015-latency.md`. No persistent process or server was started.

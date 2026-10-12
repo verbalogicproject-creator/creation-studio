@@ -58,7 +58,7 @@ You are a cold-started engineer (human or AI) asked to **research, plan and buil
   ```
   `label`, `plate`, `hidden`, `taper` appear only when tagged (`facts.ts:125–149`).
 - **The build fails when:** a JS import is not in `IMPORT_ALLOW["proeq"]` in `packages/synth-dsp/scripts/facts.ts` (each import needs a reason saying it runs at control rate: e.g. `eq3: { _expf: …, _powf: …, _tanf: … }`); the metadata does not match the compiled module (min, max, default read back); no sound within 1024 frames of an impulse.
-- **Latency** is measured automatically (first output frame above 1e-7 after an impulse). A design with latency (linear phase, oversampling) reports it; the engine compensates channel inserts by padding every channel to the slowest (`compile.ts:298–306`). Return-bus insert latency is **not** compensated (`compile.ts:332`), so the Pro EQ on a return should have zero latency or document why not.
+- **Latency** is measured automatically (first output frame above 1e-7 after an impulse). A design with latency (linear phase, oversampling) reports it; the engine compensates paths at each destination merge, including channel, return, nested group and master inserts and format-2 return sends. External keys align at the keyed node; stem/freeze export skips each strip's actual latency (INV-015, LABS §96).
 - **CPU** is measured by `scripts/measure.ts` (EngineCore at 48 kHz, 128-frame chunks, behind one held Psy Bass note, five alternating 20 s runs, median) and written to `descriptor.cpu`.
 - **Licence scan** (`scripts/licence.ts`): every Faust library function is traced to its declared licence; the module's licence is its most restrictive part (own code < MIT < Faust-LGPL-with-exception < STK-4.3 < LGPL < unknown < GPL < AGPL). Own code is `LicenseRef-Creation-Studio-Original`; anything adapted from outside goes in `LICENCE_EXTRAS["proeq"]` with its notice. `studio licence-audit --profile sellable` **must still pass**: no GPL or AGPL code in shipped modules. You may read GPL sources to understand them; never copy them.
 - **Two hard-coded lists** in `packages/synth-dsp/test/facts.test.ts` ("covers every module", "is read by studio licence-audit") must gain `proeq`.
@@ -154,7 +154,7 @@ The ★ questions have been resolved through implementation (delivered 2026-10-0
 
 ## 6. Later (deliberately out of the first version)
 
-Dynamic EQ per band, linear-phase mode (latency; return-bus compensation missing), mid/side per band, a spectrum "match" or collision view, a piano-key display of band frequencies, per-band solo/listen, oversampling modes, presets beyond a few factory Sounds.
+Dynamic EQ per band, linear-phase mode (reports latency; bus compensation verified in LABS §96), mid/side per band, a spectrum "match" or collision view, a piano-key display of band frequencies, per-band solo/listen, oversampling modes, presets beyond a few factory Sounds.
 
 ## 7. Rules that bind you
 

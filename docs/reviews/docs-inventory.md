@@ -33,7 +33,7 @@
 | INV-012 | Android Worker-pause policy (bigger buffer, audio-lost, Wake Lock) | IDX §5; PLAN risks | **Partly** | LOST key (`TransportBar.tsx:36`), adaptive buffer floor (LABS §23) and Wake Lock (`audio.ts`) exist; the "bigger ahead buffer" and Freeze do not. Only matters if the phone/APK is a target again | INV-065 | S |
 | INV-013 | Per-insert audio tap and spectrum (Pro EQ pre/post) | EQSOT §4.3; EQREF st3; HO | **Not started** | Spectrum is the master output only (`parts/ProEqEditor.tsx:27`); needs a render-Worker ring plus an FFT worker | none | L |
 | INV-014 | Split one instance across Workers | IDX §5; PLAN M11 | **Not started** | No code; urgency fell with the 16-thread PC | none | L |
-| INV-015 | Return-bus insert latency compensation | EQSOT §2.2 | **Not started** | INFERRED: `engine/compile.ts:326-332` pads channels to the slowest; the SOT states returns are not compensated; not re-verified in this pass | none | S |
+| INV-015 | Return-bus insert latency compensation | EQSOT §2.2 | **Done (worker, pending integration)** | Impulse-verified channel/return/group/master/nested/send paths; existing bus PDC confirmed. External keys and per-strip stem/freeze skips fixed; zero-latency programs preserved. LABS §96; `docs/workers/reports/inv015-latency.md` | none | S |
 | INV-016 | Modulators as cable targets / modulators in insert, bus, master patches | LABS §33 | **Not started** | Listed as "not supported" in LABS §33 | none | M |
 | INV-017 | Un-cablable ports (`ParamSpec.automatable` enforced, descriptor flag) | WGR #4; EQSOT §2.4; WOB | **Not started** | `schema/module.ts` has the field; nothing reads it; `validate.ts` has no descriptor lookup. Needed for the Wob sub/crossover | coordinator; INV-028 | S |
 | INV-018 | Per-step parameter locks | INS E9 | **Not started** | No per-note parameter field in `Note` | schema (coordinator) | M |
@@ -295,7 +295,7 @@ See section 3. The oldest are the five multi-provider questions of 2026-09-29 (I
 - **Early LABS items never closed:** whether the start-up dropouts were the `addSamples` rebuild (LABS §30); painting along a drum-roll row by finger (LABS §51); why pack WAV lengths do not show (LABS §51); whether the phone's output runs at 48 kHz (kickbass parity, "could not tell"); speaker/Chrome processing.
 - **Prices and terms:** RealTime price unverified (LABS §8); every provider price and term in MPG is marked UNVERIFIED; Flow Music stems and BPM claims, Stable Audio Open Small in proot, ACE-Step on Colab (research-lyria-hybrid §7).
 - **Research reports' own unverified lists:** acid-303 report (pedal figures are snippets), wob-gap report (only five pages opened; licences not read), research-engine-stack §9 (eight items, now mostly moot).
-- **INFERRED rows in this inventory:** INV-015, INV-115, INV-063, INV-087, INV-101.
+- **INFERRED rows in this inventory:** INV-115, INV-063, INV-087, INV-101.
 
 ### 2e. Housekeeping
 

@@ -1,0 +1,13 @@
+{
+  "channel insert": "c66d265075096d4991868cd75fe44b701cbedcba43b6e3985646fb9f66caa097",
+  "return pre send": "466157dd0565175844f53ac528f5cd6a47ed2410eb73596ac10aa45a27b821cc",
+  "return post send": "466157dd0565175844f53ac528f5cd6a47ed2410eb73596ac10aa45a27b821cc",
+  "group": "6d012f1171a6f36e8a1a4f4b4fa01e10ab105de220d2d31717d617cdafc5f08c",
+  "master": "aa012c4fb63a0d0cbda389ee733d930065efda7473f5a5def3333575e7ea2ae4",
+  "groups of groups": "8a7ba1b7c08c7497dc74233aa6a9de8c6457ee1754895dd982d869cca9ac9578",
+  "return to return": "343f8059c8579cabdc8e7444a75bf0c3e8864e30b14b4fe87716cc4063e43859",
+  "latent channel key": "1a7f46f0597429ca91989b9677dfaa71eb88faf4791d246aeb591d23843074bd",
+  "key after latent insert": "d40ebcf931b9c1a20144aec83c535236049c152db781b379a3b805c6e1bbeb1c",
+  "latent bus key": "7b19ecad9da7acd887d42a5353d52eeb35ad3a8a417234ee639a5392f80c71f9",
+  "master key": "6b67181a0da887c7ebfc9a4f3ad53471aad1243cf49fa329e020232c05bcac60"
+}

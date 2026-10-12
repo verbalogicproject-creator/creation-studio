@@ -15,7 +15,7 @@ import { WavSink } from "./wavsink.ts";
 import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
-export const ENGINE_VERSION = "2026-10-12.freeze";
+export const ENGINE_VERSION = "2026-10-12.bus-latency";
 
 export type RenderOptions = {
   /** Freeze capture: source after instrument/inserts, before fader, pan, duck and sends. */
@@ -93,9 +93,9 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   if (opts.channel) {
     const strip = compiled.program.units.find((u) => u.kind === "strip" && u.key === `${opts.channel}/strip`);
     if (!strip || strip.kind !== "strip") throw new Error(`There is no channel ${opts.channel} to freeze.`);
-    // Its input is already compensated, but has no mix controls, return wet or master audio.
+    // Freeze reads this channel's own input latency, before routing compensation and mix controls.
     compiled.program.output = strip.in;
-    compiled.latency = Math.max(0, ...Object.values(compiled.channels).map((c) => c.latency));
+    compiled.latency = compiled.stripLatencies?.[`${opts.channel}/strip`] ?? compiled.channels[opts.channel]!.latency;
     compiled.masterLatency = 0;
   }
   const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear), resolverOf(opts)) }, sampleRate);
@@ -108,8 +108,8 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
   const frames = end - start;
 
   const sinks = new WavSink(file, frames, sampleRate, format, song.seed);
-  // Stems: the strips of the channels and of the return buses, tapped as they add to their bus. They sit before the master's inserts, so they are earlier than the
-  // output by the master chain's latency: they skip that much less, and so all stems line up with each other and with beat 0 (the master file too).
+  // Strip taps precede destination compensation and downstream buses. Skip each tap's own
+  // latency so channel, return and master files all start on the same song frame.
   const stems: { stem: StemFile; sink: WavSink; skip: number; key: string }[] = [];
   if (opts.stems) {
     const dir = opts.stems.dir, used = new Set<string>();
@@ -125,8 +125,8 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
       stems.push({ stem, sink: new WavSink(f, frames, sampleRate, format, song.seed), skip, key });
     };
     const skipPre = lat - compiled.masterLatency;
-    for (const c of linear.channels) { const k = compiled.channels[c.id]; if (k) add("channel", c.id, c.name, k.strip, skipPre); }
-    for (const b of linear.buses) if (b.kind === "return" && compiled.buses[b.id]) add("return", b.id, b.name, compiled.buses[b.id]!.strip, skipPre);
+    for (const c of linear.channels) { const k = compiled.channels[c.id]; if (k) add("channel", c.id, c.name, k.strip, compiled.stripLatencies?.[k.strip] ?? skipPre); }
+    for (const b of linear.buses) if (b.kind === "return" && compiled.buses[b.id]) add("return", b.id, b.name, compiled.buses[b.id]!.strip, compiled.stripLatencies?.[compiled.buses[b.id]!.strip] ?? skipPre);
     add("master", "master", "master", compiled.master, lat);
     core.tapStrips(stems.map((x) => x.key), (key, l, r, at) => {
       for (const x of stems) {

@@ -7,8 +7,8 @@
 //   - feedback: an edge that closes a loop must carry `delaySamples ≥ minFeedback` (one block), and
 //     is read from a ring delay written later in the block;
 //   - latency: every merge lines its branches up by delaying the earlier ones (intentional delays
-//     on edges are left out of that), and a bypassed node keeps its latency, so bypass never shifts time.
-// Not wired into `compile.ts` yet: song format v2 (DK1c) feeds it, and DK2 C runs its plans.
+//     on edges are left out of that). External keys join the same arrival calculation.
+// Song format v2 feeds it, and compile.ts runs its plans.
 import type { PortSpec } from "../schema/spec.ts";
 
 export const GRAPH_IN = "in";
@@ -46,6 +46,10 @@ export type GraphPlan = {
 };
 
 export type PlanOptions = {
+  /** Absolute latency at the patch input; external keys use the same song-frame origin. */
+  inputLatency?: number;
+  /** External key arrival per node (not an audio edge within this patch). */
+  externalInputs?: Readonly<Record<string, number>>;
   /** The shortest legal feedback delay, in samples (the engine's block). */
   minFeedback?: number;
   /** The longest delay an edge may carry (2 s at 48 kHz). */
@@ -111,7 +115,8 @@ export function planGraph(nodes: readonly GraphNode[], edges: readonly GraphEdge
   for (const id of sorted) {
     const incoming = good.filter((e) => e.to.node === id);
     const arrive = incoming.filter((e) => !isFeedback(e)).map((e) => latencyOut[e.from.node] ?? 0);
-    const at = arrive.length ? Math.max(...arrive) : 0;
+    const external = opts.externalInputs?.[id];
+    const at = Math.max(id === GRAPH_IN ? opts.inputLatency ?? 0 : 0, ...arrive, external ?? 0);
     latencyIn.set(id, at);
     for (const e of incoming) {
       const fb = isFeedback(e);
