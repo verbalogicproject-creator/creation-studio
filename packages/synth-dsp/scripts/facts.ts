@@ -321,6 +321,9 @@ export const PORTS: Record<string, PortDecl[]> = {
   utility: [stereo("in", "in"), stereo("out", "out")],
 };
 
-export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly: true }> = {
+export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly?: true }> = {
+  // FIR group delay is its timeline delay; the first pre-ring sample is not.
+  // The exact delayed dry path measures the same integer delay in every mode.
+  drive: { params: { mix: 0 } },
   delay: { params: { sync: 0, time_ms: 5 }, wetOnly: true },
 };

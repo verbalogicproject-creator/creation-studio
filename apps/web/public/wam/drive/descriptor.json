@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "b34b6f077ae6b37e",
+  "sourceHash": "3e36897ae0aea789",
   "imports": [
     "_expf",
     "_powf",
@@ -25,8 +25,8 @@
     "_powf": "control rate: drive/output/tilt dB gains and Bit depth, once per block; audio-rate powers use drv_sq",
     "_tanf": "control rate: pre/post cut warps, once per block; fixed tilt/tape/DC warps at init"
   },
-  "latency": 0,
-  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "latency": 7,
+  "latencyMethod": "effect: compensation delay measured through the exact dry path at mix 0. Oversampling wet phase may vary with frequency; the graph compensates this fixed integer timeline delay",
   "parameters": [
     {
       "address": "/Drive/auto",
@@ -37,7 +37,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 344,
+      "index": 3644,
       "label": "Auto gain",
       "plate": "Output",
       "taper": "lin"
@@ -51,7 +51,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 120,
+      "index": 476,
       "label": "Bias",
       "plate": "Character",
       "taper": "lin"
@@ -65,7 +65,7 @@
       "default": 8,
       "step": 1,
       "curve": "lin",
-      "index": 240,
+      "index": 3196,
       "label": "Bit depth",
       "plate": "Bit",
       "taper": "lin"
@@ -80,7 +80,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 108,
+      "index": 464,
       "label": "Drive",
       "plate": "Character",
       "taper": "db"
@@ -95,7 +95,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 48,
+      "index": 392,
       "label": "High cut",
       "plate": "Band",
       "taper": "log"
@@ -110,7 +110,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 72,
+      "index": 436,
       "label": "Low cut",
       "plate": "Band",
       "taper": "log"
@@ -138,7 +138,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 140,
+      "index": 416,
       "label": "Mode",
       "plate": "Character",
       "taper": "lin"
@@ -153,7 +153,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 332,
+      "index": 3632,
       "label": "Output",
       "plate": "Output",
       "taper": "db"
@@ -168,7 +168,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 212,
+      "index": 3168,
       "label": "Sample rate",
       "plate": "Bit",
       "taper": "log"
@@ -183,7 +183,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 296,
+      "index": 3276,
       "label": "Tilt",
       "plate": "Tone",
       "taper": "db"
@@ -285,18 +285,19 @@
     "notes": [
       "Original waveshapers, primitives and polyphase filters written from mathematics, with no third-party code copied. Parker, Zavalishin and Le Bivic, Reducing the Aliasing of Nonlinear Waveshaping Using Continuous-Time Convolution (DAFx 2016): first-order antiderivative divided differences with midpoint limit. Esqueda, Bilbao and Valimaki, Antialiasing for the Wavefolding and Wavewrapping Effects (DAFx 2017): periodic shaper antiderivatives. Papers are method references, not code dependencies.",
       "Soft/Tape use a bounded cubic approximation to a tanh-like knee; Tube uses unequal positive/negative saturation voltages; Hard is a unit clip; Fold is a periodic triangle. Bit intentionally quantizes/holds and is outside the shaping antialiasing path. Quality measurements and limits are in docs/reviews/inv-044-drive-report.md.",
+      "All five shaping modes use 4x cascaded polyphase minimum-phase allpass halfbands. Soft/Tube/Tape/Hard use first-order ADAA and a two-tap alignment; Fold uses an original stable triangle-specific second-order ADAA. Four allpass sections per arm, numerically fitted from the phase equations. Exact dry and intentional-aliasing Bit are delayed seven host frames (0.145833 ms at 48 kHz), reported to graph compensation; IIR wet group delay varies with frequency. CPU qualification remains separate from alias qualification; see docs/reviews/inv-044-drive-report.md.",
       "Not stated in the library, inferred (see declarations): ba.if, ba.sAndH. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
-    "percentOfCore": 1.118,
+    "percentOfCore": 6.351,
     "per": "instance",
     "runs": [
-      1.376,
-      1.152,
-      1.102,
-      1.095,
-      1.118
+      6.335,
+      6.371,
+      6.351,
+      6.337,
+      6.363
     ],
     "seconds": 20,
     "sampleRate": 48000,

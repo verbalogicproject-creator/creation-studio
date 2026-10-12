@@ -49,10 +49,12 @@ function render(source: Source, params?: Record<string, number>) {
   const compiled = compileSong(s, installedModules());
   const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types) }, SR);
   core.push(songEvents(s, compiled, 0, BEATS + BPM / 60, SR));
-  const frames = Math.round((BEATS * 60 / BPM + 1) * SR);
+  const frames = Math.round((BEATS * 60 / BPM + 1) * SR) + compiled.latency;
   const out = [new Float32Array(frames), new Float32Array(frames)];
   for (let at = 0; at < frames; at += 128) core.render(at, Math.min(128, frames - at), out, at);
-  return out;
+  // Match the offline export's latency trimming so differences use identical
+  // musical frame positions, including the exact-dry listening reference.
+  return out.map((ch) => ch.subarray(compiled.latency));
 }
 const mono = (channels: Float32Array[]) => Float32Array.from(channels[0]!, (v, i) => 0.5 * (v + channels[1]![i]!));
 const save = (file: string, channels: Float32Array[]) => writeWav(join(outDir, file), channels, "f32");

@@ -137,6 +137,7 @@
 .pf .pf-display-name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 28px/1 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend); opacity: .85; }
 .pf .pf-deck { display: flex; flex-wrap: wrap; gap: 0; }
 .pf .pf-plate { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; padding: 12px 14px; background: var(--pf-plate); }
+.pf .pf-plate-hint { flex-basis: 100%; color: var(--pf-legend); font-size: 11px; line-height: 1.4; }
 .pf .pf-plate + .pf-plate { border-left: 1px solid #0007; box-shadow: -1px 0 0 #ffffff12; }
 .pf .pf-trace { display: block; width: 100%; height: 100%; }
 .pf .pf-trace path { fill: none; stroke: var(--pf-trace); stroke-width: 1.6; }

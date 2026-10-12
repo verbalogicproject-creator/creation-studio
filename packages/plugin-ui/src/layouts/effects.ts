@@ -113,7 +113,7 @@ export const DRIVE_LAYOUT: LayoutMap = {
     { id: "character", title: "Character", items: [{ param: "mode", label: "Mode", control: "steps", choices: ["Soft", "Tube", "Tape", "Hard", "Fold", "Bit"] }, { param: "drive", label: "Drive" }, { param: "bias", label: "Bias" }] },
     { id: "tone", title: "Tone", items: [{ param: "tone", label: "Tilt" }] },
     { id: "band", title: "Drive band", items: [{ param: "low_cut", label: "Low cut", taper: "log" }, { param: "high_cut", label: "High cut", taper: "log" }] },
-    { id: "bit", title: "Bit", items: [{ param: "bits", label: "Bit depth", control: "stepper" }, { param: "rate", label: "Sample rate", taper: "log" }] },
+    { id: "bit", title: "Bit", hint: "Aliasing is intentional in Bit mode", items: [{ param: "bits", label: "Bit depth", control: "stepper" }, { param: "rate", label: "Sample rate", taper: "log" }] },
     { id: "output", title: "Output", items: [{ param: "auto", label: "Auto gain", control: "switch" }, { param: "mix", label: "Mix", percent: true }, { param: "output", label: "Output" }] },
   ],
 };

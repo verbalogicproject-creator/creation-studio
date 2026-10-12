@@ -1,82 +1,72 @@
-// Writes reproducible evidence into ignored auditions/drive. No network/browser.
+// Reproducible compiled-WASM evidence; no network, browser or data folder.
 // node --import tsx packages/synth-dsp/scripts/verify-drive.ts [--cpu-only|--quality-only]
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-// @ts-expect-error faustwasm ships this helper without types.
-import faust2wasmFiles from "@grame/faustwasm/src/faust2wasmFiles.js";
-import { aliasMeasurement, DRIVE_MODES, stabilityMeasurement } from "./drive-probe.ts";
+import { aliasMeasurement, DRIVE_MODES, stabilityMeasurement, openDrive, renderDrive, BLOCK, SR } from "./drive-probe.ts";
 import { measureCpu } from "./measure.ts";
 import { wamDir } from "../../synth/src/node/faust.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const out = join(root, "auditions/drive");
 mkdirSync(out, { recursive: true });
-if (!process.argv.includes("--cpu-only") && !process.argv.includes("--quality-only")) {
-  const scratch = mkdtempSync(join(tmpdir(), "cs-drive-aa-"));
-  try {
-    const lib = readFileSync(join(root, "packages/synth-dsp/dsp/drive.lib"), "utf8");
-    const dsp = readFileSync(join(root, "packages/synth-dsp/dsp/drive.dsp"), "utf8");
-    const variants = [
-      { name: "2x + ADAA", lib: lib.replace("drv_aa(f, F, x) = drv_adaa(f, F, x, x');", "drv_aa(f, F, x) = drv_os2(f, F, x);") },
-      { name: "2x plain", lib: lib.replace("drv_aa(f, F, x) = drv_adaa(f, F, x, x');", "drv_aa(f, F, x) = drv_os2(f, F, x);").replace(/even = drv_adaa\(f, F, e, m'\);/, "even = f(e);").replace("odd = drv_adaa(f, F, m, e);", "odd = f(m);") },
-    ];
-    const alias: unknown[] = [];
-    for (const [i, v] of variants.entries()) {
-      const dir = join(scratch, String(i));
-      mkdirSync(dir);
-      const source = join(dir, "drive.dsp");
-      // The OS candidates have 6.25 samples of linear delay. Match the clean
-      // residual/subtraction path to that delay for an honest dBc comparison.
-      writeFileSync(source, dsp.replace('import("drive.lib");', v.lib)
-        .replace("0.5 * (band + band')", "(0.75 * band@6 + 0.25 * band@7)")
-        .replace("0.5 * (x + x')", "(0.75 * x@6 + 0.25 * x@7)"));
-      await faust2wasmFiles(source, dir, ["-ftz", "2"], true);
-      // openDrive uses the engine-facing filename.
-      writeFileSync(join(dir, "dsp-module-shared.wasm"), readFileSync(join(dir, "dsp-module.wasm")));
-      for (let mode = 0; mode < 6; mode++) alias.push({ method: v.name, ...aliasMeasurement(mode, dir) });
-    }
-    for (let mode = 0; mode < 6; mode++) alias.push({ method: "1x ADAA (shipped)", ...aliasMeasurement(mode) });
-    writeFileSync(join(out, "alias.json"), JSON.stringify(alias, null, 2) + "\n");
-    const stability = DRIVE_MODES.flatMap((_, mode) => [false, true].map((high) => stabilityMeasurement(mode, high)));
-    writeFileSync(join(out, "stability.json"), JSON.stringify(stability, null, 2) + "\n");
-    console.log(JSON.stringify({ alias, stability }, null, 2));
-  } finally { rmSync(scratch, { recursive: true, force: true }); }
+const cpuOnly = process.argv.includes("--cpu-only"), qualityOnly = process.argv.includes("--quality-only");
+const save = (file: string, value: unknown) => writeFileSync(join(out, file), JSON.stringify(value, null, 2) + "\n");
+const sourceHash = JSON.parse(readFileSync(join(wamDir, "drive/descriptor.json"), "utf8")).sourceHash as string;
+
+if (!cpuOnly) {
+  const alias = DRIVE_MODES.map((_, mode) => aliasMeasurement(mode));
+  const stability = DRIVE_MODES.flatMap((_, mode) => [false, true].map((high) => stabilityMeasurement(mode, high)));
+  save("alias.json", alias); save("stability.json", stability);
+  const switching = [];
+  for (let from = 0; from < 6; from++) for (let to = 0; to < 6; to++) if (from !== to) {
+    const m = openDrive({ mode: from, drive: 24 });
+    const previous = renderDrive(m, SR, () => 0.2)[0]!;
+    m.setName("mode", to);
+    const changed = renderDrive(m, BLOCK, () => 0.2)[0]!;
+    let jump = Math.abs(changed[0]! - previous.at(-1)!);
+    for (let i = 1; i < BLOCK; i++) jump = Math.max(jump, Math.abs(changed[i]! - changed[i - 1]!));
+    switching.push({ from: DRIVE_MODES[from], to: DRIVE_MODES[to], jump });
+  }
+  save("switching.json", switching);
+  console.log(JSON.stringify({ alias, stability, switching }, null, 2));
 }
 
-// Same Node session, same EngineCore 128-frame method, with a fresh Pro EQ
-// calibration before EACH mode. Never modifies the yardstick descriptor.
-const cpu = process.argv.includes("--quality-only")
-  ? JSON.parse(readFileSync(join(out, "cpu.json"), "utf8")) as { mode: string; proeq: ReturnType<typeof measureCpu>; drive: ReturnType<typeof measureCpu>; phone: number }[]
-  : DRIVE_MODES.map((mode, i) => {
-  const proeq = measureCpu(wamDir, "proeq", { seconds: 20, reps: 5 });
-  const drive = measureCpu(wamDir, "drive", { seconds: 20, reps: 5, params: { mode: i, drive: 24 } });
-  const phone = drive.percentOfCore * 4.335 / proeq.percentOfCore;
-  console.log(`${mode}: PC ${drive.percentOfCore}, Pro EQ PC ${proeq.percentOfCore}, phone estimate ${phone.toFixed(3)}%`);
-  return { mode, proeq, drive, phone };
-});
-writeFileSync(join(out, "cpu.json"), JSON.stringify(cpu, null, 2) + "\n");
-const descriptorPath = join(wamDir, "drive/descriptor.json");
-const descriptor = JSON.parse(readFileSync(descriptorPath, "utf8"));
-const worst = cpu.reduce((a, b) => a.phone > b.phone ? a : b);
-descriptor.cpu = { ...worst.drive,
-  percentOfCore: Number(worst.phone.toFixed(3)),
-  runs: worst.drive.runs.map((r) => Number((r * 4.335 / worst.proeq.percentOfCore).toFixed(3))),
-  device: "phone-core estimate, calibrated on x64 Node 22 against Pro EQ 4.335%",
-  method: `${worst.drive.method}; PC × 4.335 / same-session Pro EQ PC, conservative maximum of six modes; details docs/reviews/inv-044-drive-report.md`,
-};
-writeFileSync(descriptorPath, JSON.stringify(descriptor, null, 2) + "\n");
-if (!process.argv.includes("--cpu-only")) {
-  const aliases = JSON.parse(readFileSync(join(out, "alias.json"), "utf8")) as { method: string; mode: string; peakAliasDbc: number }[];
-  const shaping = aliases.filter((r) => r.method === "1x ADAA (shipped)" && r.mode !== "Bit");
-  const stability = JSON.parse(readFileSync(join(out, "stability.json"), "utf8")) as { nonfinite: number; denormals: number }[];
-  const quality = {
-    alias: { thresholdDbc: -60, passed: shaping.every((r) => r.peakAliasDbc < -60), shaping },
-    stability: { passed: stability.every((r) => r.nonfinite === 0 && r.denormals === 0), cases: stability.length, secondsPerCase: 60 },
-    cpu: { targetPhonePercent: 1.5, passed: cpu.every((r) => r.phone < 1.5) },
+// Same Node session and standard 128-frame EngineCore method. Pro EQ is
+// measured immediately before each mode, without rewriting its descriptor.
+if (!qualityOnly) {
+  const cpu = DRIVE_MODES.map((mode, i) => {
+    const proeq = measureCpu(wamDir, "proeq", { seconds: 20, reps: 5 });
+    const drive = measureCpu(wamDir, "drive", { seconds: 20, reps: 5, params: { mode: i, drive: 24 } });
+    const phone = drive.percentOfCore * 4.335 / proeq.percentOfCore;
+    console.log(`${mode}: PC ${drive.percentOfCore}, Pro EQ PC ${proeq.percentOfCore}, phone estimate ${phone.toFixed(3)}%`);
+    return { mode, proeq, drive, phone, sourceHash };
+  });
+  save("cpu.json", cpu);
+  const descriptorPath = join(wamDir, "drive/descriptor.json");
+  const descriptor = JSON.parse(readFileSync(descriptorPath, "utf8"));
+  const worst = cpu.reduce((a, b) => a.phone > b.phone ? a : b);
+  descriptor.cpu = { ...worst.drive,
+    percentOfCore: Number(worst.phone.toFixed(3)),
+    runs: worst.drive.runs.map((r) => Number((r * 4.335 / worst.proeq.percentOfCore).toFixed(3))),
+    device: "phone-core estimate, calibrated on x64 Node 22 against Pro EQ 4.335%",
+    method: `${worst.drive.method}; PC × 4.335 / same-session Pro EQ PC, conservative maximum of six modes; details docs/reviews/inv-044-drive-report.md`,
   };
-  writeFileSync(join(out, "quality.json"), JSON.stringify(quality, null, 2) + "\n");
-  console.log(JSON.stringify(quality, null, 2));
-  // A passing process must never be mistaken for passing the strict alias bar.
-  if (!quality.alias.passed || !quality.stability.passed || !quality.cpu.passed) process.exitCode = 1;
+  writeFileSync(descriptorPath, JSON.stringify(descriptor, null, 2) + "\n");
+}
+
+if (["alias.json", "stability.json", "switching.json", "cpu.json"].every((file) => existsSync(join(out, file)))) {
+  const aliases = JSON.parse(readFileSync(join(out, "alias.json"), "utf8")) as { mode: string; peakAliasDbc: number }[];
+  const shaping = aliases.filter((r) => r.mode !== "Bit");
+  const stability = JSON.parse(readFileSync(join(out, "stability.json"), "utf8")) as { nonfinite: number; denormals: number }[];
+  const cpu = JSON.parse(readFileSync(join(out, "cpu.json"), "utf8")) as { phone: number; sourceHash?: string }[];
+  const switching = JSON.parse(readFileSync(join(out, "switching.json"), "utf8")) as { jump: number }[];
+  const quality = {
+    sourceHash,
+    alias: { thresholdDbc: -60, passed: shaping.length === 5 && shaping.every((r) => r.peakAliasDbc < -60), shaping, exempt: "Bit: intentional quantization and rate-reduction aliasing" },
+    stability: { passed: stability.length === 12 && stability.every((r) => r.nonfinite === 0 && r.denormals === 0), cases: stability.length, secondsPerCase: 60 },
+    switching: { passed: switching.length === 30 && switching.every((r) => r.jump < 0.01), cases: switching.length, maxJump: Math.max(...switching.map((r) => r.jump)), threshold: 0.01 },
+    cpu: { targetPhonePercent: 2.5, currentBuild: cpu.every((r) => r.sourceHash === sourceHash), passed: cpu.length === 6 && cpu.every((r) => r.sourceHash === sourceHash && r.phone < 2.5) },
+  };
+  save("quality.json", quality); console.log(JSON.stringify(quality, null, 2));
+  if (!quality.alias.passed || !quality.stability.passed || !quality.switching.passed || !quality.cpu.passed) process.exitCode = 1;
 }

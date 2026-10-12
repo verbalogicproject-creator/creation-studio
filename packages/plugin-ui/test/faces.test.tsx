@@ -51,6 +51,10 @@ describe("the face registry", () => {
 });
 
 describe("AutoFace", () => {
+  it("labels Bit mode's intentional aliasing on the Drive face", () => {
+    const html = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("drive")).bridge} />);
+    expect(html).toContain("Aliasing is intentional in Bit mode");
+  });
   for (const id of autos) {
     it(`${id}: renders every placed parameter by its data-port, and nothing else`, () => {
       const spec = specOf(id);
