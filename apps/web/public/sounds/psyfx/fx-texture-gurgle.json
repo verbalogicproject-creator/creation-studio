@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.4,
-    "level": 3.8,
+    "level": 6,
     "seq_on": 0,
     "mode": 4,
     "length": 2,
@@ -48,5 +48,25 @@
   ],
   "description": "A low liquid gurgle rolling under a held note in the breakdown.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 8.3
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }

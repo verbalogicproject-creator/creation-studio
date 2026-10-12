@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.04,
-    "level": -0.4,
+    "level": 6,
     "seq_on": 0,
     "mode": 2,
     "zap_ms": 320,
@@ -58,6 +58,20 @@
           "data": {}
         },
         "bypass": false
+      },
+      {
+        "id": "utility2",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 4.1
+          },
+          "data": {}
+        },
+        "bypass": false
       }
     ],
     "edges": [
@@ -74,22 +88,34 @@
         }
       },
       {
-        "id": "fx-in-out",
+        "id": "fx-in-utility2",
         "kind": "audio",
         "from": {
           "node": "in",
           "port": "out"
         },
         "to": {
-          "node": "out",
+          "node": "utility2",
           "port": "in"
         }
       },
       {
-        "id": "fx-delay1-out",
+        "id": "fx-delay1-utility2",
         "kind": "audio",
         "from": {
           "node": "delay1",
+          "port": "out"
+        },
+        "to": {
+          "node": "utility2",
+          "port": "in"
+        }
+      },
+      {
+        "id": "fx-utility2-out",
+        "kind": "audio",
+        "from": {
+          "node": "utility2",
           "port": "out"
         },
         "to": {

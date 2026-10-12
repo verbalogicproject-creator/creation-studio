@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.035,
-    "level": 4.3,
+    "level": 6,
     "seq_on": 0,
     "mode": 3,
     "zap_ms": 550,
@@ -53,6 +53,20 @@
             "decay": 1.2,
             "wet": 0.12,
             "low_cut": 180
+          },
+          "data": {}
+        },
+        "bypass": false
+      },
+      {
+        "id": "utility2",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 6.2
           },
           "data": {}
         },

@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.04,
-    "level": -2.2,
+    "level": 6,
     "seq_on": 0,
     "mode": 2,
     "zap_ms": 210,
@@ -40,5 +40,25 @@
   ],
   "description": "An inharmonic ring zap with a small metallic after-ring between beats.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 1.2
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }

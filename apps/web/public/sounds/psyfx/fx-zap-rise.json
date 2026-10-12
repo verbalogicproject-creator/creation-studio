@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.04,
-    "level": -2.5,
+    "level": 6,
     "seq_on": 0,
     "mode": 2,
     "zap_ms": 280,
@@ -36,5 +36,25 @@
   ],
   "description": "A rounded laser rising out of the low register as a beat pickup.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 3
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }
