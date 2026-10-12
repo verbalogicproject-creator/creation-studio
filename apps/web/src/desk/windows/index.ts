@@ -11,3 +11,4 @@ import "./history.tsx";
 import "./copilot.tsx";
 
 import "./journeys.tsx";
+import "./findings.tsx";

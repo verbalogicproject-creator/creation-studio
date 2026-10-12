@@ -6,7 +6,7 @@ import type { WindowType } from "../registry.ts";
 export const AGENT_SAFE_WINDOWS: ReadonlySet<WindowType> = new Set<WindowType>([
   "journeys", "copilot", "playlist", "roll", "steps", "rack", "mixer", "routing",
   "plugin", "instrument", "modulators", "macros", "shape", "cables", "sounds",
-  "samples", "magic", "forge", "export", "midi", "history", "project", "dev",
+  "samples", "magic", "forge", "export", "midi", "history", "project", "dev", "findings",
 ]);
 export const AGENT_REFUSED_WINDOWS: Partial<Record<WindowType, string>> = {
   designer: "The Lyria designer discovers remote models on mount. Open it yourself.",
