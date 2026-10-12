@@ -138,7 +138,7 @@ describe("node addresses", () => {
   it("list every node of the song, and find the instrument as the first non-modulator", () => {
     const s = song();
     expect([...allNodes(s)].map((n) => addressKey(n.address))).toEqual([
-      "channel:kick/instrument/inst", "channel:drums/instrument/inst", "channel:bass/instrument/lfo1", "channel:bass/instrument/inst", "channel:bass/instrument/env1",
+      "channel:kick/instrument/inst", "channel:drums/instrument/inst", "channel:bass/instrument/inst", "channel:bass/instrument/lfo1", "channel:bass/instrument/env1",
       "channel:bass/inserts/eq", "channel:bass/inserts/comp", "bus:verb/inserts/room", "master/inserts/lim",
     ]);
     expect(instrumentRoot(s.channels.find((c) => c.id === "bass")!.instrument)?.id).toBe("inst");

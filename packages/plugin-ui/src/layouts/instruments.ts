@@ -603,6 +603,58 @@ export const WAVETABLE_LAYOUT: LayoutMap = {
   ],
 };
 
+/** FX1: every musical parameter is a patch-bay port; MIDI and host tempo stay hidden. */
+export const PSYFX_LAYOUT: LayoutMap = {
+  module: "psyfx",
+  quick: [
+    { param: "mode", label: "Mode", control: "steps", choices: ["Riser", "Downlifter", "Zap", "Impact", "Texture"] },
+    { param: "length", label: "Bars", taper: "lin" },
+    { param: "cutoff_end", label: "Cutoff end", note: "accept" },
+    { param: "phaser", label: "Phaser", percent: true },
+    { param: "level", label: "Level" },
+  ],
+  plates: [
+    { id: "time", title: "Time", hint: "Texture loops one triangle per length. Riser and Downlifter reverse untouched default endpoints.", items: [
+      { param: "mode", label: "Mode", control: "steps", choices: ["Riser", "Downlifter", "Zap", "Impact", "Texture"] },
+      { param: "length", label: "Bars", taper: "lin" }, { param: "zap_ms", label: "Zap / impact time" }, { param: "release", label: "Release" },
+    ] },
+    { id: "sources", title: "Sources", items: [
+      ...["white", "pink", "crackle", "tone", "ring", "sub"].map((param) => ({ param, label: param[0]!.toUpperCase() + param.slice(1), percent: true })),
+      { param: "noise_density", label: "Crackle density" }, { param: "tone_shape", label: "Sine / triangle / saw", taper: "lin" },
+      { param: "ring_mode", label: "Ring tuning", control: "steps", choices: ["Ratio", "Fixed Hz"] },
+      { param: "ring_ratio", label: "Ring ratio", taper: "lin" }, { param: "ring_hz", label: "Ring frequency" },
+      { param: "sub_drop", label: "Sub drop" }, { param: "sub_decay", label: "Sub decay" },
+    ] },
+    ...([ ["pitch", "Pitch"], ["cutoff", "Cutoff"], ["amp", "Level"], ["pan", "Pan"], ["fx_depth", "FX depth"] ] as const).map(([id, title]): PlateDef => ({
+      id: `sweep-${id}`, title: `${title} sweep`, hint: "Bend: −1 exponential, 0 linear, +1 logarithmic",
+      items: [{ param: `${id}_start`, label: "Start" }, { param: `${id}_end`, label: "End" }, { param: `${id}_bend`, label: "Bend", taper: "lin" }],
+    })),
+    { id: "filter", title: "Filter", items: [
+      { param: "filter_mode", label: "Mode", control: "stepper", choices: ["Low-pass", "High-pass", "Band-pass", "Notch", "Peak", "Ladder", "Comb", "Vox", "Phaser"] },
+      { param: "reso", label: "Resonance", percent: true }, { param: "drive", label: "Drive" }, { param: "keytrack", label: "Keytrack", control: "switch" },
+    ] },
+    { id: "fx", title: "FX chain", hint: "Phaser → flanger → chorus → shifter → comb / vox; scaled by the FX depth sweep",
+      items: [
+        ...["phaser", "flanger", "chorus", "shifter", "comb_vox"].map((param) => ({ param, label: param === "comb_vox" ? "Comb / vox" : param[0]!.toUpperCase() + param.slice(1), percent: true })),
+        { param: "tail_mode", label: "Last stage", control: "steps", choices: ["Comb", "Vox"] },
+        { param: "fx_rate", label: "Rate" }, { param: "fx_sync", label: "Sync", control: "stepper", choices: LITE_LFO_SYNC },
+        { param: "feedback", label: "Feedback", taper: "lin" }, { param: "shift_hz", label: "Shift", taper: "lin" },
+        { param: "comb_hz", label: "Comb frequency" }, { param: "vox_mouth", label: "Mouth", taper: "lin" }, { param: "vox_bite", label: "Bite", percent: true },
+      ],
+    },
+    ...[1, 2].map((n): PlateDef => ({ id: `lfo${n}`, title: `LFO ${n}`, items: [
+      { param: `lfo${n}_shape`, label: "Shape", control: "steps", choices: LITE_LFO_SHAPES },
+      { param: `lfo${n}_rate`, label: "Rate" }, { param: `lfo${n}_sync`, label: "Sync", control: "stepper", choices: LITE_LFO_SYNC },
+    ] })),
+    ...[1, 2, 3, 4].map((n): PlateDef => ({ id: `mod${n}`, title: `Modulation ${n}`, items: [
+      { param: `mod${n}_source`, label: "Source", control: "stepper", choices: ["LFO 1", "LFO 2", "Velocity", "Progress", "Random per note"] },
+      { param: `mod${n}_dest`, label: "Destination", control: "stepper", choices: ["Pitch", "Cutoff", "Resonance", "FX depth", "Pan", "Level", "Ring frequency", "Noise density"] },
+      { param: `mod${n}_amount`, label: "Amount", taper: "lin" },
+    ] })),
+    { id: "output", title: "Output", items: [{ param: "width", label: "Width", taper: "lin" }, { param: "level", label: "Level" }] },
+  ],
+};
+
 export const LAYOUTS: Record<string, LayoutMap> = {
   blend: BLEND_LAYOUT,
   utility: UTILITY_LAYOUT,
@@ -616,6 +668,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   wavetable: WAVETABLE_LAYOUT,
   litesynth: LITESYNTH_LAYOUT,
   fm: FM_LAYOUT,
+  psyfx: PSYFX_LAYOUT,
   acid: ACID_LAYOUT,
   vowel: VOWEL_LAYOUT,
   phaser: PHASER_LAYOUT,

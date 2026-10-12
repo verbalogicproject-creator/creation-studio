@@ -1,0 +1,34 @@
+// Psy FX helpers, our own MIT code. No external audio-rate maths calls.
+pfx_glide(x) = mfx_glide(0.010, x);
+pfx_low(p) = *(1 - p) : + ~ *(p);
+// Wrap inside feedback: an unbounded float accumulator loses audio-rate pitch
+// resolution during a long texture. The phase is retained across note edges.
+pfx_phase(hz) = (+(hz / ma.SR) : ma.frac) ~ _;
+// Range-reduced exp: polynomial on [0, ln(2)), integer shifts for 2^k.
+// Avoid nested squaring trees (the full voice exceeds libfaust's 2 GB limit).
+pfx_exp(c) = poly * scale with {
+  v = max(-24, min(12, c));
+  k = int(floor(v * 1.44269504));
+  z = v - k * 0.69314718;
+  poly = 1 + z * (1 + z * (0.5 + z * (0.166666667 + z * (0.041666667 + z * 0.008333333))));
+  scale = float(1 << max(0, k)) / (float(1 << min(30, max(0, 0 - k))) * float(1 << max(0, 0 - k - 30)));
+};
+// Rational curvature: -1 convex (exponential-like), 0 linear, +1 concave
+// (logarithmic-like). Exact endpoints, monotonic, no singularity at either end.
+pfx_curve(a, b, bend, p) = a + (b - a) * (p / max(0.05, 1 + bend * 0.95 * (p - 1)));
+// Integrating attack/release. Capture the amplitude on the falling edge, so an
+// early note-off releases from that level in exactly release seconds.
+pfx_env(g, release) = (core ~ (_, _)) : (!, !, _) with {
+  falling = g' > g;
+  core(y, origin) = next, start, next with {
+    start = select2(falling, origin, y);
+    next = max(0, min(1, select2(g, y - start / max(1, release * ma.SR), y + 1 / (0.004 * ma.SR))));
+  };
+};
+pfx_lfo(shape, phase) = pfx_glide(mfx_lfo(shape, phase) + (shape == 4) * ba.sAndH(ma.frac(phase) < ma.frac(phase'), no.noise));
+// PolyBLEP saw removes the wrap discontinuity. Triangle has continuous corners;
+// the polynomial sine and continuous shape blend stay entirely in WASM.
+pfx_blep(p, dt) = select2(p < dt, select2(p > 1 - dt, 0, mfx_sq(z) + 2 * z + 1), 2 * u - mfx_sq(u) - 1)
+with { u = p / dt; z = (p - 1) / dt; };
+pfx_tone(shape, p, hz) = mfx_sine(p) * max(0, 1 - shape) + mfx_triangle(p) * (1 - abs(shape - 1))
+ + (2 * p - 1 - pfx_blep(p, max(1e-6, hz / ma.SR))) * max(0, shape - 1);
