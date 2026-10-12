@@ -14,14 +14,18 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "e46e03f5f4a0383a",
+  "sourceHash": "2af9d32d3ec1a63b",
   "imports": [
-    "_expf"
+    "_expf",
+    "_powf",
+    "_tanf"
   ],
   "importsAllowed": {
-    "_expf": "control rate: dyn_glide parameter poles, once per block or init"
+    "_expf": "control rate: dyn_glide parameter poles, once per block or init",
+    "_powf": "control rate: ba.db2linear for makeup, once per block or init; the gate gain uses dyn_expm",
+    "_tanf": "control rate: dyn_tpt_hp/lp coefficient updates for the two key filters"
   },
-  "latency": 0,
+  "latency": 240,
   "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
   "ports": [
     {
@@ -48,6 +52,73 @@
   ],
   "parameters": [
     {
+      "address": "/Pro_Gate/attack",
+      "name": "attack",
+      "type": "hslider",
+      "min": 0.05,
+      "max": 50,
+      "default": 0.5,
+      "step": 0.01,
+      "unit": "ms",
+      "curve": "log",
+      "index": 6420,
+      "plate": "Timing",
+      "taper": "log"
+    },
+    {
+      "address": "/Pro_Gate/detector",
+      "name": "detector",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 2064,
+      "plate": "Key",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Gate/hold",
+      "name": "hold",
+      "type": "hslider",
+      "min": 0,
+      "max": 500,
+      "default": 40,
+      "step": 1,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 6352,
+      "plate": "Timing",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Gate/hysteresis",
+      "name": "hysteresis",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 4,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 6336,
+      "plate": "Gate",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Gate/input_level",
+      "name": "input_level",
+      "type": "hbargraph",
+      "min": 0,
+      "max": 16,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 6480,
+      "hidden": true
+    },
+    {
       "address": "/Pro_Gate/key_on",
       "name": "key_on",
       "type": "hslider",
@@ -56,8 +127,63 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 0,
+      "index": 2100,
       "hidden": true
+    },
+    {
+      "address": "/Pro_Gate/knee",
+      "name": "knee",
+      "type": "hslider",
+      "min": 0,
+      "max": 12,
+      "default": 2,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 6372,
+      "plate": "Gate",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Gate/listen",
+      "name": "listen",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 6496,
+      "plate": "Key",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Gate/lookahead",
+      "name": "lookahead",
+      "type": "hslider",
+      "min": 0,
+      "max": 5,
+      "default": 1,
+      "step": 0.01,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 4196,
+      "plate": "Timing",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Gate/makeup",
+      "name": "makeup",
+      "type": "hslider",
+      "min": -12,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 6508,
+      "plate": "Output",
+      "taper": "db"
     },
     {
       "address": "/Pro_Gate/mix",
@@ -68,8 +194,47 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 32,
+      "index": 6484,
       "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Gate/output_level",
+      "name": "output_level",
+      "type": "hbargraph",
+      "min": 0,
+      "max": 64,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 6528,
+      "hidden": true
+    },
+    {
+      "address": "/Pro_Gate/range",
+      "name": "range",
+      "type": "hslider",
+      "min": -80,
+      "max": 0,
+      "default": -60,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 2052,
+      "plate": "Gate",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Gate/ratio",
+      "name": "ratio",
+      "type": "hslider",
+      "min": 1,
+      "max": 20,
+      "default": 20,
+      "step": 0.1,
+      "curve": "lin",
+      "index": 6392,
+      "plate": "Gate",
       "taper": "lin"
     },
     {
@@ -81,20 +246,63 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 48,
+      "index": 6464,
       "hidden": true
     },
     {
-      "address": "/Pro_Gate/stub",
-      "name": "stub",
-      "type": "hbargraph",
-      "min": -100,
-      "max": 100,
+      "address": "/Pro_Gate/release",
+      "name": "release",
+      "type": "hslider",
+      "min": 5,
+      "max": 2000,
+      "default": 120,
+      "step": 1,
+      "unit": "ms",
+      "curve": "log",
+      "index": 6404,
+      "plate": "Timing",
+      "taper": "log"
+    },
+    {
+      "address": "/Pro_Gate/sc_hp",
+      "name": "sc_hp",
+      "type": "hslider",
+      "min": 0,
+      "max": 1000,
       "default": 0,
-      "step": 0,
+      "step": 1,
+      "unit": "Hz",
       "curve": "lin",
-      "index": 44,
-      "hidden": true
+      "index": 2112,
+      "plate": "Key",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Gate/sc_lp",
+      "name": "sc_lp",
+      "type": "hslider",
+      "min": 1000,
+      "max": 20000,
+      "default": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 2096,
+      "plate": "Key",
+      "taper": "log"
+    },
+    {
+      "address": "/Pro_Gate/stereo_link",
+      "name": "stereo_link",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 4232,
+      "plate": "Key",
+      "taper": "lin"
     },
     {
       "address": "/Pro_Gate/threshold",
@@ -106,7 +314,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 4,
+      "index": 6324,
       "plate": "Gate",
       "taper": "db"
     }
@@ -120,6 +328,13 @@
     },
     "functions": [
       {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
         "fn": "ba.if",
         "file": "basics.lib",
         "line": 2063,
@@ -132,6 +347,27 @@
         "line": 249,
         "licence": "LicenseRef-STK-4.3",
         "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "de.fdelay",
+        "file": "delays.lib",
+        "line": 116,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "delays::delay",
+        "file": "delays.lib",
+        "line": 89,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
       },
       {
         "fn": "ma.PI",
@@ -162,9 +398,19 @@
         "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
       },
       {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
         "at": "basics.lib:514-515 (GRAME, INFERRED)",
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "delays.lib:19-49 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 39: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
       },
       {
         "at": "maths.lib:30-60 (file header)",
@@ -183,20 +429,20 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 0.033,
+    "percentOfCore": 1.243,
     "per": "instance",
     "runs": [
-      0.034,
-      0.031,
-      0.031,
-      0.034,
-      0.033
+      1.229,
+      1.297,
+      1.243,
+      1.233,
+      1.307
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "x64, Node 22",
+    "device": "phone-core estimate (Pro EQ calibration), x64, Node 22",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; PC cost x 4.335 / same-session Pro EQ PC 2.183%, phone-core estimate, not a phone measurement"
   }
 }

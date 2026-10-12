@@ -1,0 +1,23 @@
+/* Pro Gate: the Pro Compressor's pewter family, with a time-domain gate strip. */
+.pf-progate .pf-pg-displays { display: grid; grid-template-columns: 2.2fr 1fr; gap: 10px; margin-bottom: 8px; }
+.pf-progate .pf-pg-strip, .pf-progate .pf-pg-transfer { display: block; width: 100%; height: 220px; }
+.pf-progate .pf-pg-grid { stroke: var(--pf-legend-dim); stroke-width: .5; opacity: .18; }
+.pf-progate .pf-pg-band { fill: var(--pf-trace); opacity: .10; }
+.pf-progate .pf-pg-open { stroke: var(--pf-patina); stroke-width: 1; stroke-dasharray: 5 4; }
+.pf-progate .pf-pg-close { stroke: var(--pf-legend-dim); stroke-width: 1; stroke-dasharray: 2 4; }
+.pf-progate .pf-pg-input { fill: none; stroke: var(--pf-glass); stroke-width: 1.5; }
+.pf-progate .pf-pg-gain { fill: var(--pf-trace); opacity: .25; }
+.pf-progate .pf-pg-unity { fill: none; stroke: var(--pf-legend-dim); stroke-width: 1; stroke-dasharray: 3 5; opacity: .35; }
+.pf-progate .pf-pg-curve { fill: none; stroke: var(--pf-trace); stroke-width: 2; }
+.pf-progate .pf-pg-curve.is-set { stroke: var(--pf-legend-dim); stroke-dasharray: 4 5; }
+.pf-progate .pf-pg-readout { position: absolute; right: 12px; top: 10px; display: grid; gap: 3px; text-align: right; pointer-events: none; }
+.pf-progate .pf-pg-readout span, .pf-progate .pf-pg-status { color: var(--pf-legend-dim); }
+.pf-progate .pf-pg-lamp { display: flex; align-items: center; justify-content: flex-end; gap: 7px; color: var(--pf-legend); font-size: 11px; margin: 4px 8px 0; text-transform: uppercase; letter-spacing: .08em; }
+.pf-progate .pf-pg-lamp i { width: 9px; height: 9px; border-radius: 50%; background: #42433e; box-shadow: inset 0 1px 2px #000; }
+.pf-progate .pf-pg-lamp[data-gate-lamp="open"] i { background: var(--pf-patina); box-shadow: 0 0 8px color-mix(in srgb, var(--pf-patina), transparent 35%); }
+.pf-progate .pf-pg-status { display: flex; justify-content: space-between; padding: 2px 4px 8px; }
+.pf-progate .pf-pg-deck { grid-template-columns: 1.25fr 1fr 1.35fr .7fr; }
+.pf-progate .pf-plate { gap: 8px; padding: 10px 8px; }
+.pf-progate .pf-pg-meters { display: flex; justify-content: flex-end; gap: 12px; height: 62px; padding: 6px 10px; }
+.pf-progate .pf-pg-meters .pf-meter { flex-direction: row; align-items: center; }
+.pf-progate .pf-pg-meters .pf-meter-track { height: 40px; }

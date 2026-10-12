@@ -51,7 +51,7 @@ export const FACES: readonly FaceEntry[] = [
   auto("drive", "map"),
   // The FX wave (2026-10-12): each lane turns its own line into custom(...) when its face lands.
   auto("delay3d", "map", TINTS.delay3d),
-  auto("progate", "map", TINTS.progate),
+  custom("progate", "the input, hysteresis and gain time strip with transfer inset", TINTS.progate, "map"),
   auto("promb", "map", TINTS.squash),
   custom("autopan", "the live pan strip over its DSP motion curve", TINTS.autopan, "map"),
   auto("eq3", "fx-items"),

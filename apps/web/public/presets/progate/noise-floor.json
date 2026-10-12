@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"noise-floor","name":"Noise floor","module":{"id":"progate","version":"0.1.0"},"params":{"threshold":-48,"hysteresis":3,"range":-12,"ratio":2,"knee":8,"attack":4,"hold":60,"release":220,"mix":1},"tags":["subtle","clean"],"origin":"factory","description":"A soft low-ratio expander for constant background noise.","created":"2026-10-12"}

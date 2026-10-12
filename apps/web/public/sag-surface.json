@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 715
+    "parameters": 730
   },
   "windows": [
     {
@@ -12718,6 +12718,140 @@
       "category": "effect",
       "parameters": [
         {
+          "name": "attack",
+          "label": "Attack",
+          "words": [
+            "Pro Gate",
+            "attack",
+            "Attack",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#attack",
+          "range": [
+            0.05,
+            50
+          ],
+          "default": 0.5,
+          "step": 0.01,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "detector",
+          "label": "Peak to RMS",
+          "words": [
+            "Pro Gate",
+            "detector",
+            "Peak to RMS",
+            "Key"
+          ],
+          "idPattern": "p:{addressKey}#detector",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "key",
+              "name": "Key"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "hold",
+          "label": "Hold",
+          "words": [
+            "Pro Gate",
+            "hold",
+            "Hold",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#hold",
+          "range": [
+            0,
+            500
+          ],
+          "default": 40,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "hysteresis",
+          "label": "Hysteresis",
+          "words": [
+            "Pro Gate",
+            "hysteresis",
+            "Hysteresis",
+            "Gate"
+          ],
+          "idPattern": "p:{addressKey}#hysteresis",
+          "range": [
+            0,
+            24
+          ],
+          "default": 4,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "gate",
+              "name": "Gate"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "input_level",
+          "label": "input_level",
+          "words": [
+            "Pro Gate",
+            "input level",
+            "input_level"
+          ],
+          "idPattern": "p:{addressKey}#input_level",
+          "range": [
+            0,
+            16
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
           "name": "key_on",
           "label": "key_on",
           "words": [
@@ -12740,13 +12874,125 @@
           "placement": "host"
         },
         {
+          "name": "knee",
+          "label": "Knee",
+          "words": [
+            "Pro Gate",
+            "knee",
+            "Knee",
+            "Gate"
+          ],
+          "idPattern": "p:{addressKey}#knee",
+          "range": [
+            0,
+            12
+          ],
+          "default": 2,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "gate",
+              "name": "Gate"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "listen",
+          "label": "Listen",
+          "words": [
+            "Pro Gate",
+            "listen",
+            "Listen",
+            "Key"
+          ],
+          "idPattern": "p:{addressKey}#listen",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "key",
+              "name": "Key"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lookahead",
+          "label": "Lookahead",
+          "words": [
+            "Pro Gate",
+            "lookahead",
+            "Lookahead",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#lookahead",
+          "range": [
+            0,
+            5
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "makeup",
+          "label": "Makeup",
+          "words": [
+            "Pro Gate",
+            "makeup",
+            "Makeup",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#makeup",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "mix",
           "label": "Mix",
           "words": [
             "Pro Gate",
             "mix",
             "Mix",
-            "Gate"
+            "Output"
           ],
           "idPattern": "p:{addressKey}#mix",
           "range": [
@@ -12755,6 +13001,84 @@
           ],
           "default": 1,
           "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "output_level",
+          "label": "output_level",
+          "words": [
+            "Pro Gate",
+            "output level",
+            "output_level"
+          ],
+          "idPattern": "p:{addressKey}#output_level",
+          "range": [
+            0,
+            64
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "range",
+          "label": "Range",
+          "words": [
+            "Pro Gate",
+            "range",
+            "Range",
+            "Gate"
+          ],
+          "idPattern": "p:{addressKey}#range",
+          "range": [
+            -80,
+            0
+          ],
+          "default": -60,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "gate",
+              "name": "Gate"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "ratio",
+          "label": "Ratio",
+          "words": [
+            "Pro Gate",
+            "ratio",
+            "Ratio",
+            "Gate"
+          ],
+          "idPattern": "p:{addressKey}#ratio",
+          "range": [
+            1,
+            20
+          ],
+          "default": 20,
+          "step": 0.1,
           "unit": null,
           "choices": null,
           "cablable": true,
@@ -12790,26 +13114,116 @@
           "placement": "host"
         },
         {
-          "name": "stub",
-          "label": "stub",
+          "name": "release",
+          "label": "Release",
           "words": [
             "Pro Gate",
-            "stub",
-            "stub"
+            "release",
+            "Release",
+            "Timing"
           ],
-          "idPattern": "p:{addressKey}#stub",
+          "idPattern": "p:{addressKey}#release",
           "range": [
-            -100,
-            100
+            5,
+            2000
+          ],
+          "default": 120,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sc_hp",
+          "label": "High-pass",
+          "words": [
+            "Pro Gate",
+            "sc hp",
+            "High-pass",
+            "Key"
+          ],
+          "idPattern": "p:{addressKey}#sc_hp",
+          "range": [
+            0,
+            1000
           ],
           "default": 0,
-          "step": 0,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "key",
+              "name": "Key"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sc_lp",
+          "label": "Low-pass",
+          "words": [
+            "Pro Gate",
+            "sc lp",
+            "Low-pass",
+            "Key"
+          ],
+          "idPattern": "p:{addressKey}#sc_lp",
+          "range": [
+            1000,
+            20000
+          ],
+          "default": 20000,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "key",
+              "name": "Key"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "stereo_link",
+          "label": "Stereo link",
+          "words": [
+            "Pro Gate",
+            "stereo link",
+            "Stereo link",
+            "Key"
+          ],
+          "idPattern": "p:{addressKey}#stereo_link",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
           "unit": null,
           "choices": null,
-          "cablable": false,
-          "editable": false,
-          "plates": [],
-          "placement": "host"
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "key",
+              "name": "Key"
+            }
+          ],
+          "placement": "declared"
         },
         {
           "name": "threshold",

@@ -1363,7 +1363,9 @@ To be filled by the lane: the binaural basis (SADIE II KU100, Apache-2.0, Copyri
 
 ## 104. Pro Gate (progate): reserved for lane B (FX wave, 2026-10-12)
 
-To be filled by the lane: hysteresis, hold and lookahead measurements, the key filters, CPU.
+`progate` 0.1.0 is an original downward gate / expander. It keeps the Pro Compressor's fixed 240-frame main delay (5 ms at 48 kHz) while detector lookahead moves from 0 to 5 ms, so every lookahead setting retains the descriptor latency and an exact delayed dry branch at mix zero. The detector has a 4 ms peak-release follower before the peak/RMS blend; this avoids low-frequency sample-ripple chatter. A slow -60 to -10 to -60 dB ramp with threshold -30 dB and 6 dB hysteresis produced exactly one open and one close transition. With 80 ms hold, a -34 dB post-burst signal stayed open at 70 ms and was closing by 120 ms (the 5 ms release was included in the latter observation). A 30 Hz external key at 0.8 passes at the default high-pass off; at 1 kHz high-pass it no longer opens the -30 dB gate. A silent main reports zero `reduction` even under a loud external key.
+
+Same-session EngineCore CPU calibration (five alternating 20-second runs, 48 kHz / 128 frames): Pro EQ reference 2.183% PC; Pro Gate 0.626% PC (0.619, 0.653, 0.626, 0.621, 0.658); conversion `0.626 × 4.335 / 2.183` gives **1.243% of a phone core**, stored in its descriptor. The full-mute range (-80 dB) reaches exact zero after release; 60-second loud and silent extremes stayed finite and normal-or-zero. The descriptor imports `_expf`, `_powf`, and `_tanf` only for control-rate glide, manual-makeup and key-filter coefficients; gain conversion remains polynomial Faust DSP.
 
 ## 105. Pro Multiband (promb): reserved for lane C (FX wave, 2026-10-12)
 

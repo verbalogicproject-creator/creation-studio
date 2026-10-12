@@ -1385,6 +1385,95 @@
       ],
       "description": "An eighth-note M/S width pulse that keeps the mono sum.",
       "file": "autopan/width-pulse.json"
+    },
+    {
+      "id": "drum-room",
+      "name": "Drum room",
+      "module": "progate",
+      "tags": [
+        "drums",
+        "subtle",
+        "space"
+      ],
+      "description": "Keeps the room decay musical while lowering its gaps.",
+      "file": "progate/drum-room.json"
+    },
+    {
+      "id": "gated-verb",
+      "name": "Gated verb",
+      "module": "progate",
+      "tags": [
+        "space",
+        "drums"
+      ],
+      "description": "A full-close gate for a reverb return; key it from the dry source when needed.",
+      "file": "progate/gated-verb.json"
+    },
+    {
+      "id": "hat-de-bleed",
+      "name": "Hat de-bleed",
+      "module": "progate",
+      "tags": [
+        "drums",
+        "clean"
+      ],
+      "description": "Closes the bleed between hi-hat hits without flickering at the threshold.",
+      "file": "progate/hat-de-bleed.json"
+    },
+    {
+      "id": "kick-tight",
+      "name": "Kick tight",
+      "module": "progate",
+      "tags": [
+        "kick",
+        "drums"
+      ],
+      "description": "Shortens a kick or close mic while preserving its first hit.",
+      "file": "progate/kick-tight.json"
+    },
+    {
+      "id": "noise-floor",
+      "name": "Noise floor",
+      "module": "progate",
+      "tags": [
+        "subtle",
+        "clean"
+      ],
+      "description": "A soft low-ratio expander for constant background noise.",
+      "file": "progate/noise-floor.json"
+    },
+    {
+      "id": "psy-bass-cut",
+      "name": "Psy bass cut",
+      "module": "progate",
+      "tags": [
+        "bass",
+        "rhythmic"
+      ],
+      "description": "Tightens a rolling Psy Bass tail without keying from the subsonic rumble.",
+      "file": "progate/psy-bass-cut.json"
+    },
+    {
+      "id": "sub-safe",
+      "name": "Sub safe",
+      "module": "progate",
+      "tags": [
+        "bass",
+        "clean"
+      ],
+      "description": "Lets the lower key band open the gate while reducing bright bleed.",
+      "file": "progate/sub-safe.json"
+    },
+    {
+      "id": "trance-chop",
+      "name": "Trance chop",
+      "module": "progate",
+      "tags": [
+        "rhythmic",
+        "pad"
+      ],
+      "description": "Choose a kick as the external key in High-quality FX for a rhythmic pad chop.",
+      "file": "progate/trance-chop.json"
     }
   ]
 }

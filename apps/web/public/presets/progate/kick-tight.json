@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"kick-tight","name":"Kick tight","module":{"id":"progate","version":"0.1.0"},"params":{"threshold":-28,"hysteresis":4,"range":-40,"ratio":20,"attack":0.1,"hold":18,"release":60,"lookahead":1,"mix":1},"tags":["kick","drums"],"origin":"factory","description":"Shortens a kick or close mic while preserving its first hit.","created":"2026-10-12"}

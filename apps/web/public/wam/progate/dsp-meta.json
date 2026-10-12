@@ -5,6 +5,7 @@
     "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
     "library_list": [
         "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/delays.lib",
         "/usr/share/faust/basics.lib",
         "/usr/share/faust/maths.lib",
         "/usr/share/faust/platform.lib"
@@ -17,7 +18,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 52,
+    "size": 6532,
     "inputs": 4,
     "outputs": 2,
     "meta": [
@@ -32,6 +33,12 @@
         },
         {
             "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "delays.lib/name": "Faust Delay Library"
+        },
+        {
+            "delays.lib/version": "1.2.0"
         },
         {
             "filename": "progate"
@@ -74,11 +81,106 @@
             "items": [
                 {
                     "type": "hslider",
+                    "label": "attack",
+                    "varname": "fHslider13",
+                    "shortname": "attack",
+                    "address": "/Pro_Gate/attack",
+                    "index": 6420,
+                    "meta": [
+                        {
+                            "plate": "Timing"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0.05,
+                    "max": 50,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "detector",
+                    "varname": "fHslider1",
+                    "shortname": "detector",
+                    "address": "/Pro_Gate/detector",
+                    "index": 2064,
+                    "meta": [
+                        {
+                            "plate": "Key"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "hold",
+                    "varname": "fHslider9",
+                    "shortname": "hold",
+                    "address": "/Pro_Gate/hold",
+                    "index": 6352,
+                    "meta": [
+                        {
+                            "plate": "Timing"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 40,
+                    "min": 0,
+                    "max": 500,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "hysteresis",
+                    "varname": "fHslider8",
+                    "shortname": "hysteresis",
+                    "address": "/Pro_Gate/hysteresis",
+                    "index": 6336,
+                    "meta": [
+                        {
+                            "plate": "Gate"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 4,
+                    "min": 0,
+                    "max": 24,
+                    "step": 0.1
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "input_level",
+                    "varname": "fHbargraph1",
+                    "shortname": "input_level",
+                    "address": "/Pro_Gate/input_level",
+                    "index": 6480,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": 0,
+                    "max": 16
+                },
+                {
+                    "type": "hslider",
                     "label": "key_on",
-                    "varname": "fHslider0",
+                    "varname": "fHslider3",
                     "shortname": "key_on",
                     "address": "/Pro_Gate/key_on",
-                    "index": 0,
+                    "index": 2100,
                     "meta": [
                         {
                             "hidden": "1"
@@ -91,11 +193,88 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "knee",
+                    "varname": "fHslider10",
+                    "shortname": "knee",
+                    "address": "/Pro_Gate/knee",
+                    "index": 6372,
+                    "meta": [
+                        {
+                            "plate": "Gate"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 2,
+                    "min": 0,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "listen",
+                    "varname": "fHslider15",
+                    "shortname": "listen",
+                    "address": "/Pro_Gate/listen",
+                    "index": 6496,
+                    "meta": [
+                        {
+                            "plate": "Key"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "lookahead",
+                    "varname": "fHslider5",
+                    "shortname": "lookahead",
+                    "address": "/Pro_Gate/lookahead",
+                    "index": 4196,
+                    "meta": [
+                        {
+                            "plate": "Timing"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 5,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "makeup",
+                    "varname": "fHslider16",
+                    "shortname": "makeup",
+                    "address": "/Pro_Gate/makeup",
+                    "index": 6508,
+                    "meta": [
+                        {
+                            "plate": "Output"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -12,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
                     "label": "mix",
-                    "varname": "fHslider2",
+                    "varname": "fHslider14",
                     "shortname": "mix",
                     "address": "/Pro_Gate/mix",
-                    "index": 32,
+                    "index": 6484,
                     "meta": [
                         {
                             "plate": "Output"
@@ -108,11 +287,63 @@
                 },
                 {
                     "type": "hbargraph",
+                    "label": "output_level",
+                    "varname": "fHbargraph2",
+                    "shortname": "output_level",
+                    "address": "/Pro_Gate/output_level",
+                    "index": 6528,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": 0,
+                    "max": 64
+                },
+                {
+                    "type": "hslider",
+                    "label": "range",
+                    "varname": "fHslider0",
+                    "shortname": "range",
+                    "address": "/Pro_Gate/range",
+                    "index": 2052,
+                    "meta": [
+                        {
+                            "plate": "Gate"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -60,
+                    "min": -80,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "ratio",
+                    "varname": "fHslider11",
+                    "shortname": "ratio",
+                    "address": "/Pro_Gate/ratio",
+                    "index": 6392,
+                    "meta": [
+                        {
+                            "plate": "Gate"
+                        }
+                    ],
+                    "init": 20,
+                    "min": 1,
+                    "max": 20,
+                    "step": 0.1
+                },
+                {
+                    "type": "hbargraph",
                     "label": "reduction",
-                    "varname": "fHbargraph1",
+                    "varname": "fHbargraph0",
                     "shortname": "reduction",
                     "address": "/Pro_Gate/reduction",
-                    "index": 48,
+                    "index": 6464,
                     "meta": [
                         {
                             "hidden": "1"
@@ -122,27 +353,95 @@
                     "max": 1
                 },
                 {
-                    "type": "hbargraph",
-                    "label": "stub",
-                    "varname": "fHbargraph0",
-                    "shortname": "stub",
-                    "address": "/Pro_Gate/stub",
-                    "index": 44,
+                    "type": "hslider",
+                    "label": "release",
+                    "varname": "fHslider12",
+                    "shortname": "release",
+                    "address": "/Pro_Gate/release",
+                    "index": 6404,
                     "meta": [
                         {
-                            "hidden": "1"
+                            "plate": "Timing"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "ms"
                         }
                     ],
-                    "min": -100,
-                    "max": 100
+                    "init": 120,
+                    "min": 5,
+                    "max": 2000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "sc_hp",
+                    "varname": "fHslider4",
+                    "shortname": "sc_hp",
+                    "address": "/Pro_Gate/sc_hp",
+                    "index": 2112,
+                    "meta": [
+                        {
+                            "plate": "Key"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "sc_lp",
+                    "varname": "fHslider2",
+                    "shortname": "sc_lp",
+                    "address": "/Pro_Gate/sc_lp",
+                    "index": 2096,
+                    "meta": [
+                        {
+                            "plate": "Key"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 20000,
+                    "min": 1000,
+                    "max": 20000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "stereo_link",
+                    "varname": "fHslider6",
+                    "shortname": "stereo_link",
+                    "address": "/Pro_Gate/stereo_link",
+                    "index": 4232,
+                    "meta": [
+                        {
+                            "plate": "Key"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
                 },
                 {
                     "type": "hslider",
                     "label": "threshold",
-                    "varname": "fHslider1",
+                    "varname": "fHslider7",
                     "shortname": "threshold",
                     "address": "/Pro_Gate/threshold",
-                    "index": 4,
+                    "index": 6324,
                     "meta": [
                         {
                             "plate": "Gate"

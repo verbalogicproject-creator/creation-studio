@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"drum-room","name":"Drum room","module":{"id":"progate","version":"0.1.0"},"params":{"threshold":-42,"hysteresis":5,"range":-20,"ratio":8,"knee":4,"attack":3,"hold":80,"release":300,"mix":1},"tags":["drums","subtle","space"],"origin":"factory","description":"Keeps the room decay musical while lowering its gaps.","created":"2026-10-12"}
