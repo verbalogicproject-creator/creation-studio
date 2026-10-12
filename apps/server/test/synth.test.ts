@@ -124,7 +124,7 @@ describe("song routes", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { region: { from: number; to: number }; notesPerChannel: Record<string, number> };
     expect(body.region).toEqual({ from: 0, to: 4 });
-    expect(Object.keys(body.notesPerChannel)).toEqual(["kick", "bass"]);
+    expect(Object.keys(body.notesPerChannel)).toEqual(["kick", "bass", "drums"]);
 
     expect((await songRoutes.request(`/${song.id}/inspect?from=8&to=4`)).status).toBe(422);
     expect((await songRoutes.request(`/${song.id}/inspect?from=x&to=4`)).status).toBe(422);

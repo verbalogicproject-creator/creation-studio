@@ -269,7 +269,7 @@ song.command("list").action(async () => {
   const songs = (await import("@creation-studio/synth/node")).listSongs();
   out(songs.map((s) => `${s.id}  r${s.revision}  ${s.title}`).join("\n") || "No songs yet.", songs);
 });
-song.command("new").argument("<title>").option("--bpm <n>", "", "145").option("--empty", "no template (default: psy kick + rolling bass)").action(async (title: string, o) => {
+song.command("new").argument("<title>").option("--bpm <n>", "", "145").option("--empty", "no template (default: the psy starter song: kick, rolling bass, drums, returns)").action(async (title: string, o) => {
   const s = (await import("@creation-studio/synth/node")).createSong(title, { bpm: Number(o.bpm), template: o.empty ? "empty" : "psy" });
   out(`${s.id}  "${s.title}"  ${s.tempo[0]!.bpm} BPM`, s);
 });

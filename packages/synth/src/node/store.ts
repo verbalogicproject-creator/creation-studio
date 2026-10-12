@@ -8,7 +8,6 @@ import path from "node:path";
 import { dataDir } from "@creation-studio/core";
 import { Envelope, applyEnvelope, type ApplyResult, type EnvelopeInput } from "../commands.ts";
 import { migrateSong } from "../migrate.ts";
-import { psyPattern } from "../core/patterns/psy.ts";
 import { Song } from "../schema/song.ts";
 
 const dir = () => path.join(dataDir, "songs");
@@ -52,22 +51,18 @@ export function getSong(id: string): Song {
   return migrateSong(JSON.parse(fs.readFileSync(file(id), "utf8"))).song;
 }
 
-/** A new song: empty, or the psy template (kick + rolling bass, one bar looped over four). */
+/** A new song: empty, or the psy starter song (kick, rolling bass, drums, two returns; 16 bars), the same one the page makes. */
 export function createSong(title: string, opts: { bpm?: number; template?: "empty" | "psy" } = {}): Song {
   const now = new Date().toISOString();
   const id = `song-${crypto.randomBytes(4).toString("hex")}`;
   const base = { schemaVersion: 1, id, title, created: now, updated: now, tempo: [{ beat: 0, bpm: opts.bpm ?? 145 }] };
   let song: Song;
   if (opts.template === "psy") {
-    const p = psyPattern({ idPrefix: "roll", bars: 1 });
-    song = Song.parse({
-      ...base,
-      channels: [{ id: "kick", name: "Kick", kind: "instrument" }, { id: "bass", name: "Psy Bass", kind: "instrument", duckFrom: { channel: "kick", depthDb: 3 } }],
-      patterns: [{ id: "roll", kind: "midi", name: "Rolling bass", lengthBeats: 4, notes: { kick: p.kick, bass: p.bass } }],
-      lanes: [{ id: "lane-1", name: "Groove", blocks: [{ id: "block-1", pattern: "roll", start: 0, length: 16 }] }],
-      sections: [{ id: "sec-1", name: "Groove", role: "drop", start: 0, length: 16 }],
-      loop: { enabled: true, start: 0, end: 16 },
-    });
+    // The page's starter song (kick, rolling bass, drums, returns, Lite effects, master limiter), committed as data by
+    // apps/web/src/pages/Synth/template-file.test.ts: the same song the page makes on first run, with real instruments.
+    const template = JSON.parse(fs.readFileSync(new URL("./templates/psy.json", import.meta.url), "utf8")) as Record<string, unknown>;
+    const { schemaVersion: _v1, ...fresh } = base; // the template keeps its own schema version (2: graph patches)
+    song = Song.parse({ ...template, ...fresh });
   } else song = Song.parse(base);
   writeAtomic(file(id), song);
   saveVersion(song, "created");

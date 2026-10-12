@@ -238,7 +238,7 @@ server.registerTool("list_songs", { description: "Synth songs (id, title, revisi
 
 server.registerTool(
   "create_song",
-  { description: "Create a Synth song: empty, or the psy template (kick + rolling bass, 16 beats). Free.", inputSchema: { title: z.string(), bpm: z.number().min(20).max(400).default(145), template: z.enum(["empty", "psy"]).default("psy") } },
+  { description: "Create a Synth song: empty, or the psy starter song (kick, rolling bass and drums with their instruments, reverb and delay returns, a master limiter; 16 bars), the same one the page makes. Free.", inputSchema: { title: z.string(), bpm: z.number().min(20).max(400).default(145), template: z.enum(["empty", "psy"]).default("psy") } },
   async ({ title, bpm, template }) => {
     const s = (await import("@creation-studio/synth/node")).createSong(title, { bpm, template });
     return json({ id: s.id, revision: s.revision, channels: s.channels.map((c) => c.id), patterns: s.patterns.map((p) => p.id) });

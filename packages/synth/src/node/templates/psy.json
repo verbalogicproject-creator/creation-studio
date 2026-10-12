@@ -1,0 +1,970 @@
+{
+  "schemaVersion": 2,
+  "id": "template-psy",
+  "title": "Psy Roll",
+  "revision": 0,
+  "created": "1970-01-01T00:00:00.000Z",
+  "updated": "1970-01-01T00:00:00.000Z",
+  "tempo": [
+    {
+      "beat": 0,
+      "bpm": 145
+    }
+  ],
+  "meter": [
+    {
+      "beat": 0,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "tuningHz": 440,
+  "swing": 0,
+  "swingSubdivision": "16n",
+  "loop": {
+    "enabled": true,
+    "start": 0,
+    "end": 64
+  },
+  "seed": 1,
+  "sections": [],
+  "patterns": [
+    {
+      "id": "roll",
+      "kind": "midi",
+      "name": "Roll",
+      "lengthBeats": 4,
+      "notes": {
+        "kick": [
+          {
+            "id": "p-k-0",
+            "pitch": 48,
+            "start": 0,
+            "duration": 0.25,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-k-1",
+            "pitch": 48,
+            "start": 1,
+            "duration": 0.25,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-k-2",
+            "pitch": 48,
+            "start": 2,
+            "duration": 0.25,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-k-3",
+            "pitch": 48,
+            "start": 3,
+            "duration": 0.25,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          }
+        ],
+        "bass": [
+          {
+            "id": "p-b-0-1",
+            "pitch": 31,
+            "start": 0.25,
+            "duration": 0.15,
+            "velocity": 0.7,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-0-2",
+            "pitch": 31,
+            "start": 0.5,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-0-3",
+            "pitch": 31,
+            "start": 0.75,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-1-1",
+            "pitch": 31,
+            "start": 1.25,
+            "duration": 0.15,
+            "velocity": 0.7,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-1-2",
+            "pitch": 31,
+            "start": 1.5,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-1-3",
+            "pitch": 31,
+            "start": 1.75,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-2-1",
+            "pitch": 31,
+            "start": 2.25,
+            "duration": 0.15,
+            "velocity": 0.7,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-2-2",
+            "pitch": 31,
+            "start": 2.5,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-2-3",
+            "pitch": 31,
+            "start": 2.75,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-3-1",
+            "pitch": 31,
+            "start": 3.25,
+            "duration": 0.15,
+            "velocity": 0.7,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-3-2",
+            "pitch": 31,
+            "start": 3.5,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "p-b-3-3",
+            "pitch": 31,
+            "start": 3.75,
+            "duration": 0.15,
+            "velocity": 1,
+            "slide": false,
+            "accent": false
+          }
+        ],
+        "drums": [
+          {
+            "id": "d1",
+            "pitch": 38,
+            "start": 0,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d2",
+            "pitch": 38,
+            "start": 0.25,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d3",
+            "pitch": 39,
+            "start": 0.5,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d4",
+            "pitch": 38,
+            "start": 0.75,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d5",
+            "pitch": 38,
+            "start": 1,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d6",
+            "pitch": 38,
+            "start": 1.25,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d7",
+            "pitch": 39,
+            "start": 1.5,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d8",
+            "pitch": 38,
+            "start": 1.75,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d9",
+            "pitch": 36,
+            "start": 1,
+            "duration": 0.25,
+            "velocity": 1,
+            "slide": false,
+            "accent": true
+          },
+          {
+            "id": "d10",
+            "pitch": 38,
+            "start": 2,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d11",
+            "pitch": 38,
+            "start": 2.25,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d12",
+            "pitch": 39,
+            "start": 2.5,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d13",
+            "pitch": 38,
+            "start": 2.75,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d14",
+            "pitch": 38,
+            "start": 3,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d15",
+            "pitch": 38,
+            "start": 3.25,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d16",
+            "pitch": 39,
+            "start": 3.5,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d17",
+            "pitch": 38,
+            "start": 3.75,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          },
+          {
+            "id": "d18",
+            "pitch": 36,
+            "start": 3,
+            "duration": 0.25,
+            "velocity": 1,
+            "slide": false,
+            "accent": true
+          },
+          {
+            "id": "d19",
+            "pitch": 37,
+            "start": 3,
+            "duration": 0.25,
+            "velocity": 0.8,
+            "slide": false,
+            "accent": false
+          }
+        ]
+      }
+    }
+  ],
+  "lanes": [
+    {
+      "id": "L1",
+      "name": "",
+      "blocks": [
+        {
+          "id": "b1",
+          "pattern": "roll",
+          "start": 0,
+          "length": 64,
+          "offset": 0,
+          "muted": false
+        }
+      ],
+      "muted": false
+    }
+  ],
+  "channels": [
+    {
+      "id": "kick",
+      "name": "Kick",
+      "kind": "instrument",
+      "instrument": {
+        "nodes": [
+          {
+            "id": "inst",
+            "module": {
+              "id": "kick",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {
+                "decay": 0.12
+              },
+              "data": {}
+            },
+            "bypass": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-inst-out",
+            "kind": "audio",
+            "from": {
+              "node": "inst",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "inserts": {
+        "nodes": [
+          {
+            "id": "eq",
+            "module": {
+              "id": "eq3",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {},
+              "data": {}
+            },
+            "bypass": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-in-eq",
+            "kind": "audio",
+            "from": {
+              "node": "in",
+              "port": "out"
+            },
+            "to": {
+              "node": "eq",
+              "port": "in"
+            },
+            "delaySamples": 0
+          },
+          {
+            "id": "e-eq-out",
+            "kind": "audio",
+            "from": {
+              "node": "eq",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "volDb": -3,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "sends": [
+        {
+          "bus": "verb",
+          "levelDb": -12,
+          "pre": false,
+          "on": false
+        },
+        {
+          "bus": "delay",
+          "levelDb": -12,
+          "pre": false,
+          "on": false
+        }
+      ],
+      "frozen": null
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "kind": "instrument",
+      "instrument": {
+        "nodes": [
+          {
+            "id": "inst",
+            "module": {
+              "id": "psybass",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {
+                "sync": 1,
+                "attack": 0.001,
+                "hold": 0.025,
+                "reso": 0.4,
+                "sync_decay": 0.5,
+                "sync_release": 0.25,
+                "sustain": 0.35,
+                "cutoff": 250,
+                "env_amount": 2200,
+                "env_link": 1
+              },
+              "data": {}
+            },
+            "bypass": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-inst-out",
+            "kind": "audio",
+            "from": {
+              "node": "inst",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "inserts": {
+        "nodes": [
+          {
+            "id": "eq",
+            "module": {
+              "id": "eq3",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {},
+              "data": {}
+            },
+            "bypass": false
+          },
+          {
+            "id": "comp",
+            "module": {
+              "id": "comp",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {},
+              "data": {}
+            },
+            "bypass": true
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-in-eq",
+            "kind": "audio",
+            "from": {
+              "node": "in",
+              "port": "out"
+            },
+            "to": {
+              "node": "eq",
+              "port": "in"
+            },
+            "delaySamples": 0
+          },
+          {
+            "id": "e-eq-comp",
+            "kind": "audio",
+            "from": {
+              "node": "eq",
+              "port": "out"
+            },
+            "to": {
+              "node": "comp",
+              "port": "in"
+            },
+            "delaySamples": 0
+          },
+          {
+            "id": "e-comp-out",
+            "kind": "audio",
+            "from": {
+              "node": "comp",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "volDb": -6,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "sends": [
+        {
+          "bus": "verb",
+          "levelDb": -12,
+          "pre": false,
+          "on": false
+        },
+        {
+          "bus": "delay",
+          "levelDb": -12,
+          "pre": false,
+          "on": false
+        }
+      ],
+      "duckFrom": {
+        "channel": "kick",
+        "depthDb": 3,
+        "attackMs": 1,
+        "releaseMs": 60,
+        "on": true
+      },
+      "frozen": null
+    },
+    {
+      "id": "drums",
+      "name": "Drums",
+      "kind": "instrument",
+      "instrument": {
+        "nodes": [
+          {
+            "id": "inst",
+            "module": {
+              "id": "drumkit",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {
+                "pad3/choke": 1,
+                "pad4/choke": 1
+              },
+              "data": {
+                "pads": [
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/snare",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Snare"
+                  },
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/clap",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Clap"
+                  },
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/hat-closed",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Closed hat"
+                  },
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/hat-open",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Open hat"
+                  },
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/crash",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Crash"
+                  },
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/ride",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Ride"
+                  },
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/rim",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Rim"
+                  },
+                  {
+                    "asset": {
+                      "id": "kit:psy-starter/zap",
+                      "provider": "kit",
+                      "licence": "LicenseRef-Creation-Studio-Original"
+                    },
+                    "name": "Zap"
+                  }
+                ]
+              }
+            },
+            "bypass": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-inst-out",
+            "kind": "audio",
+            "from": {
+              "node": "inst",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "inserts": {
+        "nodes": [
+          {
+            "id": "eq",
+            "module": {
+              "id": "eq3",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {},
+              "data": {}
+            },
+            "bypass": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-in-eq",
+            "kind": "audio",
+            "from": {
+              "node": "in",
+              "port": "out"
+            },
+            "to": {
+              "node": "eq",
+              "port": "in"
+            },
+            "delaySamples": 0
+          },
+          {
+            "id": "e-eq-out",
+            "kind": "audio",
+            "from": {
+              "node": "eq",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "volDb": -15,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "sends": [
+        {
+          "bus": "verb",
+          "levelDb": -12,
+          "pre": false,
+          "on": false
+        },
+        {
+          "bus": "delay",
+          "levelDb": -12,
+          "pre": false,
+          "on": false
+        }
+      ],
+      "frozen": null
+    }
+  ],
+  "buses": [
+    {
+      "id": "verb",
+      "name": "Reverb",
+      "kind": "return",
+      "inserts": {
+        "nodes": [
+          {
+            "id": "room",
+            "module": {
+              "id": "room",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {
+                "wet": 1
+              },
+              "data": {}
+            },
+            "bypass": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-in-room",
+            "kind": "audio",
+            "from": {
+              "node": "in",
+              "port": "out"
+            },
+            "to": {
+              "node": "room",
+              "port": "in"
+            },
+            "delaySamples": 0
+          },
+          {
+            "id": "e-room-out",
+            "kind": "audio",
+            "from": {
+              "node": "room",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "volDb": 0,
+      "pan": 0,
+      "mute": false,
+      "sends": []
+    },
+    {
+      "id": "delay",
+      "name": "Delay",
+      "kind": "return",
+      "inserts": {
+        "nodes": [
+          {
+            "id": "delay",
+            "module": {
+              "id": "delay",
+              "version": "0.1.0"
+            },
+            "state": {
+              "params": {},
+              "data": {}
+            },
+            "bypass": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-in-delay",
+            "kind": "audio",
+            "from": {
+              "node": "in",
+              "port": "out"
+            },
+            "to": {
+              "node": "delay",
+              "port": "in"
+            },
+            "delaySamples": 0
+          },
+          {
+            "id": "e-delay-out",
+            "kind": "audio",
+            "from": {
+              "node": "delay",
+              "port": "out"
+            },
+            "to": {
+              "node": "out",
+              "port": "in"
+            },
+            "delaySamples": 0
+          }
+        ],
+        "macros": []
+      },
+      "volDb": 0,
+      "pan": 0,
+      "mute": false,
+      "sends": []
+    }
+  ],
+  "master": {
+    "inserts": {
+      "nodes": [
+        {
+          "id": "limiter",
+          "module": {
+            "id": "limiter",
+            "version": "0.1.0"
+          },
+          "state": {
+            "params": {},
+            "data": {}
+          },
+          "bypass": false
+        }
+      ],
+      "edges": [
+        {
+          "id": "e-in-limiter",
+          "kind": "audio",
+          "from": {
+            "node": "in",
+            "port": "out"
+          },
+          "to": {
+            "node": "limiter",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "e-limiter-out",
+          "kind": "audio",
+          "from": {
+            "node": "limiter",
+            "port": "out"
+          },
+          "to": {
+            "node": "out",
+            "port": "in"
+          },
+          "delaySamples": 0
+        }
+      ],
+      "macros": []
+    },
+    "volDb": 0,
+    "pan": 0,
+    "mute": false
+  },
+  "macros": [],
+  "connections": [],
+  "shapes": [],
+  "surface": {
+    "controls": [],
+    "pages": 1
+  },
+  "takes": [],
+  "analyses": []
+}

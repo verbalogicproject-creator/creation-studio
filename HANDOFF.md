@@ -10,7 +10,7 @@
 
 | Track | State |
 |---|---|
-| **DK, WM, P4** | Done (the desk, wiring mode, play and record). 28 window types (Glassbox, Findings, Copilot, Journeys, Ears added today) |
+| **DK, WM, P4** | Done (the desk, wiring mode, play and record; **a MIDI keyboard works on real hardware, confirmed by the user 2026-10-12**). 28 window types (Glassbox, Findings, Copilot, Journeys, Ears added today) |
 | **SG (glassbox surface graph)** | **Done through SG5:** `packages/glassbox`; the drift-gated `surface-graph.json`; 83 findings (73 admitted, 8 candidates, 2 rejected; one REFUTED by INV-016); retrieval, packing and receipts; the evidence gate (surface identity only); derived cites and the citation gate; the noop envelope; SAG feed and workspace context; the Glassbox, Findings and grounded Copilot windows; `studio surface`, `studio copilot eval`. Quality NOT_ESTABLISHED until 20 user-written queries |
 | **Copilot providers** | Local Qwen (free) or Claude Haiku 5.5 (paid, about $0.001 an ask) in the window, CLI and MCP; two-round pricing confirmed before a call; the ledger settles to real usage |
 | **SAG and checks** | SAG on every control (`window.__sag`, bridge `ui.*`, MCP `desk_*`); geometry sweep, keys gate (545 keys pass), faces check (`apps/web/scripts/{sag-geometry,keys-gate,faces-check}.ts`) |
