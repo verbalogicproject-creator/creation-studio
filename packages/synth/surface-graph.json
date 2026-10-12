@@ -20927,6 +20927,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 91,
+        "title": "OVERS: a master insert limiter is not a final output guard (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::91",
+      "lines": [
+        1212,
+        1228
+      ],
+      "name": "LABS §91: OVERS: a master insert limiter is not a final output guard (2026-10-12, worker clone)",
+      "qualname": "91",
+      "source_hash": "sha256:92aa1ff770023eaaae2c47029290d9602ac75efdab8fda172e26192eafc719b5",
+      "summary": "OVERS: a master insert limiter is not a final output guard (2026-10-12, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "category": "instrument",
         "id": "acid",
         "latencySamples": 0,
