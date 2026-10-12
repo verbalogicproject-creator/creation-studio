@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ott-soft",
+  "name": "OTT soft",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mode": 1,
+    "depth": 0.4,
+    "time": 1.5,
+    "upward": 1,
+    "downward": 1,
+    "out_gain": 0.5,
+    "mix": 1
+  },
+  "tags": [
+    "subtle",
+    "bus"
+  ],
+  "origin": "factory",
+  "description": "A fraction of the OTT squash with slower recovery, for glue with lift.",
+  "created": "2026-10-12"
+}

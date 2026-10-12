@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ott-100",
+  "name": "OTT 100",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mode": 1,
+    "depth": 1,
+    "time": 1,
+    "upward": 1,
+    "downward": 1,
+    "out_gain": 1,
+    "mix": 1
+  },
+  "tags": [
+    "heavy",
+    "bus"
+  ],
+  "origin": "factory",
+  "description": "The full three-band up and down squash; sub-safe, so the lows are only compressed.",
+  "created": "2026-10-12"
+}

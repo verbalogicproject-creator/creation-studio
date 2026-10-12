@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 730
+    "parameters": 772
   },
   "windows": [
     {
@@ -13261,6 +13261,1099 @@
       "category": "effect",
       "parameters": [
         {
+          "name": "b1_attack",
+          "label": "Attack",
+          "words": [
+            "Pro Multiband",
+            "b1 attack",
+            "Attack",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_attack",
+          "range": [
+            0.1,
+            100
+          ],
+          "default": 6,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_bypass",
+          "label": "Bypass",
+          "words": [
+            "Pro Multiband",
+            "b1 bypass",
+            "Bypass",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_gain",
+          "label": "Gain",
+          "words": [
+            "Pro Multiband",
+            "b1 gain",
+            "Gain",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_gain",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_ratio",
+          "label": "Ratio",
+          "words": [
+            "Pro Multiband",
+            "b1 ratio",
+            "Ratio",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_ratio",
+          "range": [
+            1,
+            20
+          ],
+          "default": 3,
+          "step": 0.1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_release",
+          "label": "Release",
+          "words": [
+            "Pro Multiband",
+            "b1 release",
+            "Release",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_release",
+          "range": [
+            10,
+            2000
+          ],
+          "default": 120,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_solo",
+          "label": "Solo",
+          "words": [
+            "Pro Multiband",
+            "b1 solo",
+            "Solo",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_solo",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_thr",
+          "label": "Threshold",
+          "words": [
+            "Pro Multiband",
+            "b1 thr",
+            "Threshold",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_thr",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -18,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_up_ratio",
+          "label": "Up ratio",
+          "words": [
+            "Pro Multiband",
+            "b1 up ratio",
+            "Up ratio",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_up_ratio",
+          "range": [
+            1,
+            8
+          ],
+          "default": 1,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_up_thr",
+          "label": "Up threshold",
+          "words": [
+            "Pro Multiband",
+            "b1 up thr",
+            "Up threshold",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_up_thr",
+          "range": [
+            -80,
+            -10
+          ],
+          "default": -45,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_attack",
+          "label": "Attack",
+          "words": [
+            "Pro Multiband",
+            "b2 attack",
+            "Attack",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_attack",
+          "range": [
+            0.1,
+            100
+          ],
+          "default": 6,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_bypass",
+          "label": "Bypass",
+          "words": [
+            "Pro Multiband",
+            "b2 bypass",
+            "Bypass",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_gain",
+          "label": "Gain",
+          "words": [
+            "Pro Multiband",
+            "b2 gain",
+            "Gain",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_gain",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_ratio",
+          "label": "Ratio",
+          "words": [
+            "Pro Multiband",
+            "b2 ratio",
+            "Ratio",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_ratio",
+          "range": [
+            1,
+            20
+          ],
+          "default": 3,
+          "step": 0.1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_release",
+          "label": "Release",
+          "words": [
+            "Pro Multiband",
+            "b2 release",
+            "Release",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_release",
+          "range": [
+            10,
+            2000
+          ],
+          "default": 100,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_solo",
+          "label": "Solo",
+          "words": [
+            "Pro Multiband",
+            "b2 solo",
+            "Solo",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_solo",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_thr",
+          "label": "Threshold",
+          "words": [
+            "Pro Multiband",
+            "b2 thr",
+            "Threshold",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_thr",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -18,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_up_ratio",
+          "label": "Up ratio",
+          "words": [
+            "Pro Multiband",
+            "b2 up ratio",
+            "Up ratio",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_up_ratio",
+          "range": [
+            1,
+            8
+          ],
+          "default": 2,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_up_thr",
+          "label": "Up threshold",
+          "words": [
+            "Pro Multiband",
+            "b2 up thr",
+            "Up threshold",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_up_thr",
+          "range": [
+            -80,
+            -10
+          ],
+          "default": -45,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_attack",
+          "label": "Attack",
+          "words": [
+            "Pro Multiband",
+            "b3 attack",
+            "Attack",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_attack",
+          "range": [
+            0.1,
+            100
+          ],
+          "default": 6,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_bypass",
+          "label": "Bypass",
+          "words": [
+            "Pro Multiband",
+            "b3 bypass",
+            "Bypass",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_gain",
+          "label": "Gain",
+          "words": [
+            "Pro Multiband",
+            "b3 gain",
+            "Gain",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_gain",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_ratio",
+          "label": "Ratio",
+          "words": [
+            "Pro Multiband",
+            "b3 ratio",
+            "Ratio",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_ratio",
+          "range": [
+            1,
+            20
+          ],
+          "default": 3,
+          "step": 0.1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_release",
+          "label": "Release",
+          "words": [
+            "Pro Multiband",
+            "b3 release",
+            "Release",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_release",
+          "range": [
+            10,
+            2000
+          ],
+          "default": 80,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_solo",
+          "label": "Solo",
+          "words": [
+            "Pro Multiband",
+            "b3 solo",
+            "Solo",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_solo",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_thr",
+          "label": "Threshold",
+          "words": [
+            "Pro Multiband",
+            "b3 thr",
+            "Threshold",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_thr",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -18,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_up_ratio",
+          "label": "Up ratio",
+          "words": [
+            "Pro Multiband",
+            "b3 up ratio",
+            "Up ratio",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_up_ratio",
+          "range": [
+            1,
+            8
+          ],
+          "default": 2,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_up_thr",
+          "label": "Up threshold",
+          "words": [
+            "Pro Multiband",
+            "b3 up thr",
+            "Up threshold",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_up_thr",
+          "range": [
+            -80,
+            -10
+          ],
+          "default": -45,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "depth",
+          "label": "Depth",
+          "words": [
+            "Pro Multiband",
+            "depth",
+            "Depth",
+            "OTT macros"
+          ],
+          "idPattern": "p:{addressKey}#depth",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "OTT macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "downward",
+          "label": "Downward",
+          "words": [
+            "Pro Multiband",
+            "downward",
+            "Downward",
+            "OTT macros"
+          ],
+          "idPattern": "p:{addressKey}#downward",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "OTT macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "gr_high",
+          "label": "gr_high",
+          "words": [
+            "Pro Multiband",
+            "gr high",
+            "gr_high"
+          ],
+          "idPattern": "p:{addressKey}#gr_high",
+          "range": [
+            -24,
+            60
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "gr_low",
+          "label": "gr_low",
+          "words": [
+            "Pro Multiband",
+            "gr low",
+            "gr_low"
+          ],
+          "idPattern": "p:{addressKey}#gr_low",
+          "range": [
+            -24,
+            60
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "gr_mid",
+          "label": "gr_mid",
+          "words": [
+            "Pro Multiband",
+            "gr mid",
+            "gr_mid"
+          ],
+          "idPattern": "p:{addressKey}#gr_mid",
+          "range": [
+            -24,
+            60
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "in_gain",
+          "label": "Input",
+          "words": [
+            "Pro Multiband",
+            "in gain",
+            "Input",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#in_gain",
+          "range": [
+            -24,
+            24
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "input_level",
+          "label": "input_level",
+          "words": [
+            "Pro Multiband",
+            "input level",
+            "input_level"
+          ],
+          "idPattern": "p:{addressKey}#input_level",
+          "range": [
+            0,
+            16
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "knee",
+          "label": "Knee",
+          "words": [
+            "Pro Multiband",
+            "knee",
+            "Knee",
+            "Shared"
+          ],
+          "idPattern": "p:{addressKey}#knee",
+          "range": [
+            0,
+            24
+          ],
+          "default": 6,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "dynamics",
+              "name": "Shared"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "link",
+          "label": "Stereo link",
+          "words": [
+            "Pro Multiband",
+            "link",
+            "Stereo link",
+            "Shared"
+          ],
+          "idPattern": "p:{addressKey}#link",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "dynamics",
+              "name": "Shared"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mix",
+          "label": "Mix",
+          "words": [
+            "Pro Multiband",
+            "mix",
+            "Mix",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mode",
+          "label": "View",
+          "words": [
+            "Pro Multiband",
+            "mode",
+            "View",
+            "Mode"
+          ],
+          "idPattern": "p:{addressKey}#mode",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Pro",
+            "OTT"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "mode",
+              "name": "Mode"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "out_gain",
+          "label": "Output",
+          "words": [
+            "Pro Multiband",
+            "out gain",
+            "Output",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#out_gain",
+          "range": [
+            -24,
+            24
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "output_level",
+          "label": "output_level",
+          "words": [
+            "Pro Multiband",
+            "output level",
+            "output_level"
+          ],
+          "idPattern": "p:{addressKey}#output_level",
+          "range": [
+            0,
+            64
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
           "name": "reduction",
           "label": "reduction",
           "words": [
@@ -13281,6 +14374,62 @@
           "editable": false,
           "plates": [],
           "placement": "host"
+        },
+        {
+          "name": "time",
+          "label": "Time",
+          "words": [
+            "Pro Multiband",
+            "time",
+            "Time",
+            "OTT macros"
+          ],
+          "idPattern": "p:{addressKey}#time",
+          "range": [
+            0.1,
+            10
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "OTT macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "upward",
+          "label": "Upward",
+          "words": [
+            "Pro Multiband",
+            "upward",
+            "Upward",
+            "OTT macros"
+          ],
+          "idPattern": "p:{addressKey}#upward",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "OTT macros"
+            }
+          ],
+          "placement": "declared"
         },
         {
           "name": "xover1",

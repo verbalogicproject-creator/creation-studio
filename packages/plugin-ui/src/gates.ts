@@ -10,4 +10,4 @@ export const MIN_PRESETS = 4;
 
 /** Modules with fewer than MIN_PRESETS factory presets today (lane P fills them, DK3). */
 /** The FX wave (2026-10-12): each lane removes its own id when its presets land. */
-export const PRESETS_NOT_YET: readonly string[] = ["delay3d", "promb"];
+export const PRESETS_NOT_YET: readonly string[] = ["delay3d"];

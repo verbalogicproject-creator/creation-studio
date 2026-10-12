@@ -119,9 +119,8 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _tanf: "control rate: dyn_tpt_hp/lp coefficient updates for the two key filters",
   },
   promb: {
-    _expf: "control rate: dyn_glide parameter poles, once per block or init",
-    _cosf: "control rate: xover.lib biquad designs (cos of the crossover frequency), once per block",
-    _sinf: "control rate: xover.lib biquad designs (sin of the crossover frequency), once per block",
+    _expf: "control rate: dyn_glide and attack/release/detector poles exp(-1/(tau*SR)), once per block or init",
+    _powf: "control rate: 10^(dB/20) for the input, output and band makeup gains, once per block; the gain computers use roots and polynomials",
   },
   autopan: {
     _expf: "control rate: the fixed 10 ms parameter/mode glide poles, once per block or init",

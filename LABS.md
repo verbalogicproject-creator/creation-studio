@@ -1367,9 +1367,29 @@ To be filled by the lane: the binaural basis (SADIE II KU100, Apache-2.0, Copyri
 
 Same-session EngineCore CPU calibration (five alternating 20-second runs, 48 kHz / 128 frames): Pro EQ reference 2.183% PC; Pro Gate 0.626% PC (0.619, 0.653, 0.626, 0.621, 0.658); conversion `0.626 × 4.335 / 2.183` gives **1.243% of a phone core**, stored in its descriptor. The full-mute range (-80 dB) reaches exact zero after release; 60-second loud and silent extremes stayed finite and normal-or-zero. The descriptor imports `_expf`, `_powf`, and `_tanf` only for control-rate glide, manual-makeup and key-filter coefficients; gain conversion remains polynomial Faust DSP.
 
-## 105. Pro Multiband (promb): reserved for lane C (FX wave, 2026-10-12)
+## 105. Pro Multiband (promb) 0.1.0 (FX wave lane C, 2026-10-12)
 
-To be filled by the lane: band-sum flatness, the upward branch's silence floor, the static curves, CPU (over budget, accepted).
+**What it is.** Three LR4 bands (`xover.lib`, all-pass compensated), each with its own downward and upward gain computer (`dyn.lib`), a stereo-linked RMS detector, makeup, solo and bypass; `mode` 1 is the OTT view (depth, time, upward, downward drive fixed per-band settings: a mapping, no other DSP). 45 parameters (permanent names `b1_*`..`b3_*`), hidden meters `reduction` (1 - gain of the most reduced band, the patch-bay source), `gr_low/mid/high` (per-band dB, positive = reduced, negative = boosted), `input_level`, `output_level`. Latency 0 (IIR crossover, no look-ahead). One smoother carries `need` = reduction - boost in dB: it grows with the attack pole and shrinks with the release pole, so a boost rises at the release time and leaves at the attack time. Own constants, chosen by the measurements below; `xfer_ott` (MIT) was read for its structure only, and no `compressors.lib` function is used (the scan lists none).
+
+**Band-sum flatness** (impulse, 16384-point FFT, 20 Hz to 20 kHz, every ratio and up ratio 1, gains 0): worst deviation 0.0028 dB at xover 40/12000 and 40/1000, 0.0020 dB at the defaults, 0.0002 dB or less at 1000/1000, 1000/12000, 400/1000; the same at `mix` 0.5 (the dry is fed through the same all-pass network, so a parallel blend does not comb; it fades in over 10 ms as `mix` leaves zero, and at a settled `mix` 0 the output is the input sample for sample). Solo of a band equals the Crossover module's split of that band to under 1e-4.
+
+**Static curves** (1 kHz tone in a wide mid band, soft and hard knee, ratios 2/4/10, levels -30 to 0 dB): the downward curve is within 0.036 dB of the Giannoulis formula, the upward curve (cap 18 dB) within 0.032 dB. Low-frequency bands read a little low under heavy reduction because the RMS window (20 ms in band 1, 6 in band 2, 3 in band 3) ripples at 2f: 0.16 dB at 40 Hz, 0.07 dB at 100 Hz.
+
+**The upward floor.** The upward branch fades out linearly between -70 and -80 dBFS of the band level. Pad dying into a -84 dBFS noise floor, the strongest upward settings (up threshold -10, ratio 8, release 500 to 600 ms): with the floor the last three seconds stay at -88.77 dBFS (the input's level); with the floor removed (a throw-away build, `auditions/promb/_nofloor/`) the tail is lifted to -70.82 dBFS, +18 dB, the cap: the pump. Digital silence in gives exactly 0 out.
+
+**Silence safety.** 60 s of loud programme at extreme settings (thresholds -60, ratios 20, up ratio 8 up to -10, +12 dB makeup, +24 dB in and out, attack 0.1 ms, both modes), then 60 s of silence: every output sample finite and normal or zero (the biquad tails needed an output flush `dyn_zero`; without it a subnormal 6.7e-39 appeared), nothing past the -1 dBFS ceiling, the last sample exactly 0, all six meters 0. Test `promb.test.ts`.
+
+**Crossover smoothing.** A crossover frequency changed once per block clicked (a 0.95 step on a tone sweep), so the frequencies glide per sample (10 ms). `xo_split3` would then call `cos` and `sin` at audio rate, so promb carries its own copy of the LR4 split with polynomial sin and cos (`mb_sinp`, `mb_cosp`, 9th and 10th order, frequency clamped to 0.24 SR; `xover.lib` unchanged). The build imports only `_expf` and `_powf` (control rate); `count-imports` shows 0.04 and 0.05 calls per frame. A 2 s sweep of both crossovers keeps the largest adjacent-sample delta within 2x the input's own.
+
+**Timing.** Attack 40 ms / release 200 ms measured at 63.2 % of the gain change: the 48 and 44.1 kHz results agree within 8 % (the test bound; the detector adds a few ms to the attack).
+
+**OTT view constants** (ours, tuned on the audition programmes): thresholds -22/-28/-32 dB, up thresholds -40/-40/-42, attacks 2/1.5/0.5 ms, releases 120/70/45 ms (x `time`), down slopes 0.75/0.85/0.85, up slopes 0.20/0.55/0.60 (band 1 is sub-safe: 0.20 against 0.55), make-up 5/7.5/7.5 dB (x `depth`), detector windows 10/6/3 ms; macros scale the slopes (`upward`, `downward`, `depth`). Band 1's `b1_up_ratio` defaults to 1 in the Pro view.
+
+**CPU (phone-core units, Pro EQ 0.1.0 reference, same session).** PC 2.378 / 2.317 / 2.382 % for the Pro / OTT / solo views against the reference's 2.318 %: **4.45 / 4.33 / 4.46 % phone-core**, 4.455 % (worst, solo) written to `descriptor.cpu`, `scripts/measure-promb.ts`. Over the 2.5 % budget (accepted by the user, 2026-10-12, as Drive HQ); inside the 0.05 to 25 % bounds. The research estimate was 5 to 9 %.
+
+**Audition results** (synthetic programmes, 145 BPM, each preset alone on its source, BS.1770 against the unprocessed source, `scripts/audition-promb.ts`; no sample difference is reported because the all-pass crossover rotates phase). LU change: Air lift +0.1, Bass tame -2.4, Glue bus -1.3, Kick punch -1.2, OTT 100 +0.2 (level spread 10th to 90th percentile 2.6 to 1.3 dB), OTT soft -0.1, Pad swell +1.5, Parallel crush +0.2, Wob squash -3.9 (the wobbling growl has nothing to lift, so it is squashed). Psy bass ladder: neutral 0.0, OTT 50 % -2.5, OTT 100 % -4.4 (the sub band is only compressed), band solos -7.5 / -9.8 / -16.6. The synthetic programmes are ours; the coordinator's ears decide the constants.
+
+**Not verified.** The face in a browser; a real phone measurement (only the calibrated estimate); the sound on real programmes; the OTT constants against Xfer's (not compared on purpose).
 
 ## 106. Auto-Pan (autopan): reserved for lane D (FX wave, 2026-10-12)
 

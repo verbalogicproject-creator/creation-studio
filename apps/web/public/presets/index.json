@@ -1474,6 +1474,106 @@
       ],
       "description": "Choose a kick as the external key in High-quality FX for a rhythmic pad chop.",
       "file": "progate/trance-chop.json"
+    },
+    {
+      "id": "air-lift",
+      "name": "Air lift",
+      "module": "promb",
+      "tags": [
+        "bright",
+        "drums"
+      ],
+      "description": "Upward compression of the high band only: hats and air come up between the hits.",
+      "file": "promb/air-lift.json"
+    },
+    {
+      "id": "bass-tame",
+      "name": "Bass tame",
+      "module": "promb",
+      "tags": [
+        "bass",
+        "clean"
+      ],
+      "description": "Hold the low band down and lift the quiet mids of a rolling bass.",
+      "file": "promb/bass-tame.json"
+    },
+    {
+      "id": "glue-bus",
+      "name": "Glue bus",
+      "module": "promb",
+      "tags": [
+        "bus",
+        "subtle"
+      ],
+      "description": "Down-only, low ratio, slow recovery: three bands that settle a mix together.",
+      "file": "promb/glue-bus.json"
+    },
+    {
+      "id": "kick-punch",
+      "name": "Kick punch",
+      "module": "promb",
+      "tags": [
+        "kick",
+        "drums",
+        "punchy"
+      ],
+      "description": "A slow attack lets the kick's click through while the body is held; fast release, no lift.",
+      "file": "promb/kick-punch.json"
+    },
+    {
+      "id": "ott-100",
+      "name": "OTT 100",
+      "module": "promb",
+      "tags": [
+        "heavy",
+        "bus"
+      ],
+      "description": "The full three-band up and down squash; sub-safe, so the lows are only compressed.",
+      "file": "promb/ott-100.json"
+    },
+    {
+      "id": "ott-soft",
+      "name": "OTT soft",
+      "module": "promb",
+      "tags": [
+        "subtle",
+        "bus"
+      ],
+      "description": "A fraction of the OTT squash with slower recovery, for glue with lift.",
+      "file": "promb/ott-soft.json"
+    },
+    {
+      "id": "pad-swell",
+      "name": "Pad swell",
+      "module": "promb",
+      "tags": [
+        "pad",
+        "wide"
+      ],
+      "description": "Upward only with a long release: a pad's tail blooms instead of fading.",
+      "file": "promb/pad-swell.json"
+    },
+    {
+      "id": "parallel-crush",
+      "name": "Parallel crush",
+      "module": "promb",
+      "tags": [
+        "heavy",
+        "drums"
+      ],
+      "description": "An aggressive OTT squash blended at 40 percent under the dry signal.",
+      "file": "promb/parallel-crush.json"
+    },
+    {
+      "id": "wob-squash",
+      "name": "Wob squash",
+      "module": "promb",
+      "tags": [
+        "bass",
+        "heavy"
+      ],
+      "description": "Hard, fast mid and high bands flatten a growl while the sub band stays untouched in shape.",
+      "file": "promb/wob-squash.json"
     }
   ]
 }

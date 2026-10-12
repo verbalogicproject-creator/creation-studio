@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "wob-squash",
+  "name": "Wob squash",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "knee": 4,
+    "b1_thr": -18,
+    "b1_ratio": 2,
+    "b1_up_ratio": 1,
+    "b1_attack": 15,
+    "b1_release": 120,
+    "b1_gain": 3,
+    "b2_gain": 7,
+    "b3_gain": 4,
+    "b2_thr": -28,
+    "b2_ratio": 8,
+    "b2_attack": 2,
+    "b2_release": 40,
+    "b2_up_ratio": 1,
+    "b3_thr": -26,
+    "b3_ratio": 4,
+    "b3_attack": 1,
+    "b3_release": 40,
+    "b3_up_ratio": 1
+  },
+  "tags": [
+    "bass",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "Hard, fast mid and high bands flatten a growl while the sub band stays untouched in shape.",
+  "created": "2026-10-12"
+}

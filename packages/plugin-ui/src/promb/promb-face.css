@@ -1,0 +1,45 @@
+/* Pro Multiband, squash tint (graphite). The glass carries the spectrum, the band washes and the two crossover handles;
+   the band strips repeat the three band colours as a top rule. Scoped under .pf like the rest of the family. */
+.pf.pf-promb { display: flex; flex-direction: column; gap: 10px; }
+.pf-promb .pf-pmb-head-mode { margin-left: auto; }
+.pf-promb .pf-pmb-display { position: relative; padding-bottom: 18px; }
+.pf-promb .pf-pmb-display .pf-bezel { display: block; }
+.pf-promb .pf-pmb-glass { position: relative; height: 240px; cursor: default; }
+.pf-promb .pf-pmb-spectrum, .pf-promb .pf-pmb-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pf-promb .pf-pmb-svg { touch-action: none; }
+.pf-promb .pf-pmb-grid { stroke: #ffffff10; stroke-width: 1; }
+.pf-promb .pf-pmb-wash { fill: currentColor; opacity: .05; }
+.pf-promb .pf-pmb-span.is-selected .pf-pmb-wash { opacity: .1; }
+.pf-promb .pf-pmb-cap { fill: currentColor; opacity: .45; pointer-events: none; }
+.pf-promb .pf-pmb-cap.is-boost { opacity: .3; }
+.pf-promb .pf-pmb-name { font: 600 13px/1 "Barlow Condensed", Arial, sans-serif; fill: currentColor; opacity: .85; pointer-events: none; }
+.pf-promb .pf-pmb-handle { cursor: ew-resize; outline: none; }
+.pf-promb .pf-pmb-hit { fill: transparent; }
+.pf-promb .pf-pmb-split { stroke: var(--pf-legend); stroke-width: 1.5; opacity: .7; }
+.pf-promb .pf-pmb-grip { fill: var(--pf-plate); stroke: var(--pf-legend-dim); stroke-width: 1.5; }
+.pf-promb .pf-pmb-handle:hover .pf-pmb-grip, .pf-promb .pf-pmb-handle.is-dragging .pf-pmb-grip { stroke: var(--pf-trace); }
+.pf-promb .pf-pmb-handle:focus-visible .pf-pmb-grip { stroke: var(--pf-trace); stroke-width: 3; }
+.pf-promb .pf-pmb-hz { font: 500 11px/1 "Barlow Semi Condensed", Arial, sans-serif; fill: var(--pf-legend); }
+.pf-promb .pf-pmb-readout { position: absolute; right: 12px; top: 8px; display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
+.pf-promb .pf-pmb-lip { position: absolute; left: 8px; right: 8px; bottom: 0; height: 16px; }
+.pf-promb .pf-pmb-lip span { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--pf-legend); opacity: .7; }
+.pf-promb .pf-pmb-top { display: grid; grid-template-columns: .7fr 1.3fr .7fr 1fr; }
+.pf-promb .pf-pmb-strips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pf-promb .pf-pmb-strip { flex-direction: column; flex-wrap: nowrap; border-top: 2px solid var(--pf-band); background: var(--pf-plate); border-left: 0; box-shadow: none; }
+.pf-promb .pf-pmb-strip.is-selected { background: #363a3f; }
+.pf-promb .pf-pmb-strip-head { display: flex; align-items: center; gap: 8px; width: 100%; }
+.pf-promb .pf-pmb-strip-name { font: 600 14px/1 "Barlow Condensed", Arial, sans-serif; color: var(--pf-band); margin-right: auto; }
+.pf-promb .pf-pmb-strip-head .pf-legend { margin-right: 6px; }
+.pf-promb .pf-pmb-strip-body { display: flex; gap: 10px; width: 100%; }
+.pf-promb .pf-pmb-knobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 4px; flex: 1; }
+.pf-promb .pf-pmb-knobs .pf-knob { min-width: 0; }
+.pf-promb .pf-pmb-knobs .pf-entry { width: 56px; }
+.pf-promb .pf-pmb-gr { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; width: 54px; }
+.pf-promb .pf-pmb-gr-track { position: relative; width: 10px; height: 120px; background: var(--pf-glass); border-radius: 1px; box-shadow: inset 1px 1px 2px #000a; }
+.pf-promb .pf-pmb-gr-fill { position: absolute; left: 0; right: 0; background: var(--pf-trace); }
+.pf-promb .pf-pmb-gr-fill.is-boost { background: var(--pf-patina); }
+.pf-promb .pf-pmb-gr-zero { position: absolute; left: -2px; right: -2px; height: 1px; background: var(--pf-legend-dim); opacity: .7; }
+.pf-promb .pf-pmb-meters { display: flex; justify-content: flex-end; gap: 12px; height: 62px; padding: 6px 10px; }
+.pf-promb .pf-pmb-meters .pf-meter { flex-direction: row; align-items: center; }
+.pf-promb .pf-pmb-meters .pf-meter-track { height: 40px; }
+@media (prefers-reduced-motion: reduce) { .pf-promb * { transition: none !important; } }
