@@ -51,6 +51,30 @@ export function levelDbOf(bands: ArrayLike<number>): number {
 
 export type PresetSummary = { id: string; name: string; origin: "factory" | "user"; tags: string[] };
 
+/** One note of the pattern an instrument face looks at (time in beats, as the song stores it). */
+export type PatternNote = { id: string; pitch: number; start: number; duration: number; velocity: number; slide: boolean; accent: boolean };
+
+/** A read-only view of the pattern an instrument's channel plays: `steps` is the number of 1/16 steps (lengthBeats * 4). */
+export type PatternView = { id: string; name: string; lengthBeats: number; steps: number; notes: PatternNote[] };
+
+/** Hear a note of the bound instrument now. Never an edit: it leaves no undo step. */
+export interface Audition {
+  /** `velocity` is MIDI 0 to 127 (default 100). */
+  noteOn(note: number, velocity?: number, accent?: boolean): void;
+  noteOff(note: number): void;
+}
+
+/**
+ * A read-only view of the pattern the bound instrument plays (the first MIDI pattern with notes for its channel). Edits
+ * stay data actions on the bridge: `note-toggle` {step, pitch}, `note-accent` {id, on}, `note-slide` {id, on},
+ * `note-pitch` {id, pitch}; each is one undo step.
+ */
+export interface PatternContext {
+  pattern(): PatternView | undefined;
+  /** Called when the pattern may have changed (any song change that touches patterns or lanes); returns an unsubscribe. */
+  subscribe(fn: () => void): () => void;
+}
+
 export interface ParamBridge {
   /** The bound node: `addressKey` in the studio, a host id in a plugin. */
   readonly address: string;
@@ -77,6 +101,10 @@ export interface ParamBridge {
   capabilities: { audition: boolean; media: boolean; analysis: boolean; presets: boolean };
   /** Present when `capabilities.analysis`: open the node's analysis feed (undefined when the engine is off or has no free slot). */
   analysis?: { watch(): AnalysisFeed | undefined };
+  /** Present when `capabilities.audition` (an instrument address): play and release a note of the bound instrument. */
+  audition?: Audition;
+  /** Present for an instrument address: the pattern it plays, read-only. */
+  context?: PatternContext;
   /** The face's scale step (1, 1.25, 1.5 or 2). */
   readonly scale: number;
 }
@@ -94,6 +122,7 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
   const listeners = new Set<(c: readonly string[]) => void>();
   const undo: Record<string, number>[] = [];
   const slots: { a?: Map<string, number>; b?: Map<string, number> } = {};
+  const auditions: { kind: "on" | "off"; note: number; velocity?: number; accent?: boolean }[] = [];
   const emit = (c: readonly string[]) => { for (const f of listeners) f(c); };
   const known = (p: string) => { if (!base.has(p)) throw new Error(`${spec.id} has no parameter ${p}.`); };
   const writable = (p: string) => { known(p); const s = spec.params.find((x) => x.name === p)!; return s.caps.editable; };
@@ -138,10 +167,14 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
         else { const s = op === "recall-a" ? slots.a : slots.b; if (s) { undo.push(Object.fromEntries(base)); for (const [k, v] of s) base.set(k, v); emit([...s.keys()]); } }
       },
     },
-    capabilities: { audition: false, media: false, analysis: false, presets: true },
+    capabilities: { audition: true, media: false, analysis: false, presets: true },
+    audition: {
+      noteOn: (note, velocity, accent) => { auditions.push({ kind: "on", note, ...(velocity === undefined ? {} : { velocity }), ...(accent === undefined ? {} : { accent }) }); },
+      noteOff: (note) => { auditions.push({ kind: "off", note }); },
+    },
     scale: 1,
   };
-  return { bridge, undoSteps: () => undo.length, moveApplied: (p: string, v: number | undefined) => { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); } };
+  return { bridge, auditions, undoSteps: () => undo.length, moveApplied: (p: string, v: number | undefined) => { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); } };
 }
 
 /**
@@ -183,6 +216,14 @@ export async function bridgeContract(make: () => { bridge: ParamBridge; undoStep
 
   const ro = bridge.spec.params.find((x) => x.caps.readOnly || x.caps.hostOwned);
   if (ro) { const before = bridge.get(ro.name).base; await bridge.set(ro.name, ro.max === before ? ro.min : ro.max); if (bridge.get(ro.name).base !== before) fail.push(`A face could write ${ro.name}, which is ${ro.caps.readOnly ? "read-only" : "the host's"}.`); }
+
+  if (bridge.audition) {
+    if (!bridge.capabilities.audition) fail.push("The bridge has an audition but does not declare the capability.");
+    const before = undoSteps();
+    bridge.audition.noteOn(60, 100, false);
+    bridge.audition.noteOff(60);
+    if (undoSteps() !== before) fail.push("An audition note made an undo step.");
+  } else if (bridge.capabilities.audition) fail.push("The bridge declares audition but has none.");
 
   try { bridge.get("no-such-parameter"); fail.push("Reading an unknown parameter did not fail."); } catch { /* expected */ }
   if ((await bridge.action("no-such-action", null)) !== false) fail.push("An unknown action was accepted.");
