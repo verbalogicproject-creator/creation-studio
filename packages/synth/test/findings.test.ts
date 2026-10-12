@@ -1,5 +1,4 @@
-// SG1: the candidate findings drafted from LABS.md and the Copilot's rules. Every finding is sourced, its lines hold
-// its quote, and every `about` id names something real. Nothing here is admitted yet.
+// Reviewed SG1 findings retain all admissions and sourced quotes.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +15,7 @@ const Finding = z.object({
   verified_here: z.boolean(),
   evidence: z.object({ source: z.string().min(1), lines: z.tuple([z.number().int().min(1), z.number().int().min(1)]), quote: z.string().min(8) }).strict(),
   about: z.array(z.string()).min(1),
-  admission: z.literal("candidate"),
+  admission: z.enum(["admitted", "candidate", "rejected", "quarantined"]),
 }).strict();
 const findings = z.array(Finding).parse(JSON.parse(readFileSync(resolve(root, "packages/synth/src/node/surface/findings.json"), "utf8")));
 const files = new Map<string, string[]>();
@@ -39,7 +38,7 @@ function resolves(id: string): boolean {
   return false;
 }
 
-describe("SG1 candidate findings", () => {
+describe("SG1 reviewed findings", () => {
   it("has about 20 or more entries with unique ids", () => {
     expect(findings.length).toBeGreaterThanOrEqual(20);
     expect(new Set(findings.map((f) => f.id)).size).toBe(findings.length);
@@ -70,8 +69,8 @@ describe("SG1 candidate findings", () => {
   it("every about id names a real module, op, param or port", () => {
     for (const f of findings) for (const id of f.about) expect(resolves(id), `${f.id}: ${id}`).toBe(true);
   });
-  it("all are candidates and the Copilot rules are conventions", () => {
-    expect(findings.every((f) => f.admission === "candidate")).toBe(true);
+  it("retains admitted, candidate and rejected records and Copilot conventions", () => {
+    for (const admission of ["admitted", "candidate", "rejected"]) expect(findings.some((f) => f.admission === admission)).toBe(true);
     for (const f of findings.filter((x) => x.evidence.source.endsWith("copilot.ts"))) expect(f.status, f.id).toBe("CONVENTION");
   });
 });

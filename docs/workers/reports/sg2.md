@@ -1,0 +1,167 @@
+SG2 implementation report — codex/sg2
+
+- **1. Findings into graph: Done.** [packages/synth/src/node/surface/findings.ts:18](/home/eyaln/Desktop/codex/my_project/cs-sg2/packages/synth/src/node/surface/findings.ts:18) — All admissions retained; about/source integrity, file source nodes, exact quote-line hashes and stale_evidence.
+- **2. Retrieval: Done.** [packages/synth/src/node/surface/retrieve.ts:23](/home/eyaln/Desktop/codex/my_project/cs-sg2/packages/synth/src/node/surface/retrieve.ts:23) — Exact identities and track modules, FTS5 names/summaries/tags/claims, one-hop incident traversable relations, weighted RRF and deterministic ranks. Rejected records excluded; candidates opt-in.
+- **3. Song overlay: Done.** [packages/synth/src/node/surface/overlay.ts:15](/home/eyaln/Desktop/codex/my_project/cs-sg2/packages/synth/src/node/surface/overlay.ts:15) — Ephemeral tracks, module/parameter instances and instance_of joins. SAG mint copied and fixture-tested; package runtime imports no web code.
+- **4. Packing: Done.** [packages/synth/src/node/surface/pack.ts:37](/home/eyaln/Desktop/codex/my_project/cs-sg2/packages/synth/src/node/surface/pack.ts:37) — Mandatory rules/request; touched song tracks plus other-track identities; retrieved editable parameter tuples/ports; admitted claims/status/anchors; runtime-derived op shapes. Per-part priority and rank trimming, characters/3 accounting, packed/dropped IDs.
+- **5. Pre-model gate and receipt: Done.** [packages/synth/src/node/copilot.ts:105](/home/eyaln/Desktop/codex/my_project/cs-sg2/packages/synth/src/node/copilot.ts:105) — buildCopilotContext returns packed prompt/receipt or clarify; buildCopilotPrompt preserves string API. propose gates before injected chat and preserves size/repair/validation checks and existing result fields. Successful proposals carry receipt.
+- **6. Tests: Done.** [packages/synth/test/copilot-grounding.test.ts:5](/home/eyaln/Desktop/codex/my_project/cs-sg2/packages/synth/test/copilot-grounding.test.ts:5) — Sidechain grounding/packing, unnamed wobble without chat, two-part budget, repeatable bytes, admission filtering, stale evidence, SAG identity and relevant cables. Existing Copilot tests remain green.
+
+Validation: `npm run typecheck`; the requested focused Vitest command plus all five new test files (18 files, 111 tests); `node --import tsx packages/cli/src/index.ts surface check` (0 errors; existing orphan warnings); `npm run build`; sellable licence audit; `git diff --check` all pass.
+
+Regenerated `packages/synth/surface-graph.json` once with `UPDATE_SURFACE_GRAPH=1` at the end of implementation; the final gates prove byte-identical rebuilds and current committed-artifact bytes. No network, actual model, spending, browser, full suite, flock, or running server. Nothing was pushed. No process from this task remains running.
+
+Compatibility updates: the SG1 tests now validate reviewed admissions rather than insisting every record is a candidate; the SG0 tests expect finding nodes and admission-preserving edges. The existing size-bound fixture now has 1,000 synthetic channels because retrieval trims unrelated details; its assertion still verifies that unavoidably oversized identity context never calls chat. Test fixtures reuse psyTemplate as the existing Copilot tests do.
+
+`pack` takes an explicit budget/context object `{tokens, graph, song?, request, rules}` to keep public Hit objects small. Signals are one-based per-source ranks, with 0 for absence; `rank` is the RRF score. Within each priority part the lowest-ranked units drop first. Clarification fallback suggestions have zero signals and cannot supply evidence. Operation shapes come from the runtime schemas, with opaque structural data removed. SG3 derives citations; no model citation field was introduced.
+
+The sidechain prompt is 4,024⅓ estimated tokens (characters / 3), with schema and reply reserves checked separately by propose. This is an estimate, not a tokenizer measurement. Live model quality and browser presentation remain for SG3/SG5.
+
+Receipt for `sidechain the bass from the kick`:
+
+```json
+{
+  "request": "sidechain the bass from the kick",
+  "parts": {
+    "rules": 1065.3333333333333,
+    "song": 599.6666666666666,
+    "modules": 694.6666666666666,
+    "findings": 842.6666666666666,
+    "ops": 807.3333333333334,
+    "request": 14.666666666666666
+  },
+  "packedIds": [
+    "finding::bay-meter-duck-follows-tail",
+    "finding::comp-key-on-compiler-set",
+    "finding::comp-reduction-meter-silence",
+    "finding::copilot-acid-not-bass",
+    "finding::copilot-keys-need-key-port",
+    "finding::copilot-sidechain-direction-check",
+    "finding::copilot-sidechain-recipe",
+    "finding::envelope-jump-on-parameter-change",
+    "finding::graph-keys-read-taps",
+    "finding::psybass-envelope-one-sixteenth",
+    "finding::sidechain-backwards-passes-validator",
+    "module::comp",
+    "module::eq3",
+    "module::kick",
+    "module::psybass",
+    "module::w:plugin:channel:bass/inserts/comp",
+    "module::w:plugin:channel:bass/inserts/eq",
+    "module::w:plugin:channel:bass/instrument/inst",
+    "module::w:plugin:channel:kick/inserts/eq",
+    "module::w:plugin:channel:kick/instrument/inst",
+    "op::add_insert",
+    "op::set_key",
+    "param::comp#attack",
+    "param::comp#knee",
+    "param::comp#makeup",
+    "param::comp#mix",
+    "param::comp#ratio",
+    "param::comp#release",
+    "param::comp#threshold",
+    "param::eq3#high_freq",
+    "param::eq3#high_gain",
+    "param::eq3#low_freq",
+    "param::eq3#low_gain",
+    "param::eq3#mid_freq",
+    "param::eq3#mid_gain",
+    "param::kick#accent_gain",
+    "param::kick#click",
+    "param::kick#click_tone",
+    "param::kick#clip",
+    "param::kick#decay",
+    "param::kick#drive",
+    "param::kick#hold",
+    "param::kick#level",
+    "param::kick#pitch_amount",
+    "param::kick#pitch_decay",
+    "param::kick#tune",
+    "param::p:channel:bass/inserts/comp#attack",
+    "param::p:channel:bass/inserts/comp#knee",
+    "param::p:channel:bass/inserts/comp#makeup",
+    "param::p:channel:bass/inserts/comp#mix",
+    "param::p:channel:bass/inserts/comp#ratio",
+    "param::p:channel:bass/inserts/comp#release",
+    "param::p:channel:bass/inserts/comp#threshold",
+    "param::p:channel:bass/inserts/eq#high_freq",
+    "param::p:channel:bass/inserts/eq#high_gain",
+    "param::p:channel:bass/inserts/eq#low_freq",
+    "param::p:channel:bass/inserts/eq#low_gain",
+    "param::p:channel:bass/inserts/eq#mid_freq",
+    "param::p:channel:bass/inserts/eq#mid_gain",
+    "param::p:channel:bass/instrument/inst#attack",
+    "param::p:channel:bass/instrument/inst#cutoff",
+    "param::p:channel:bass/instrument/inst#decay",
+    "param::p:channel:bass/instrument/inst#drive",
+    "param::p:channel:bass/instrument/inst#env_amount",
+    "param::p:channel:bass/instrument/inst#env_link",
+    "param::p:channel:bass/instrument/inst#fenv_attack",
+    "param::p:channel:bass/instrument/inst#fenv_hold",
+    "param::p:channel:bass/instrument/inst#filter_decay",
+    "param::p:channel:bass/instrument/inst#hold",
+    "param::p:channel:bass/instrument/inst#level",
+    "param::p:channel:bass/instrument/inst#pulse_width",
+    "param::p:channel:bass/instrument/inst#release",
+    "param::p:channel:bass/instrument/inst#reso",
+    "param::p:channel:bass/instrument/inst#slide_time",
+    "param::p:channel:bass/instrument/inst#sub",
+    "param::p:channel:bass/instrument/inst#sustain",
+    "param::p:channel:bass/instrument/inst#sync",
+    "param::p:channel:bass/instrument/inst#sync_decay",
+    "param::p:channel:bass/instrument/inst#sync_release",
+    "param::p:channel:bass/instrument/inst#wave",
+    "param::p:channel:kick/inserts/eq#high_freq",
+    "param::p:channel:kick/inserts/eq#high_gain",
+    "param::p:channel:kick/inserts/eq#low_freq",
+    "param::p:channel:kick/inserts/eq#low_gain",
+    "param::p:channel:kick/inserts/eq#mid_freq",
+    "param::p:channel:kick/inserts/eq#mid_gain",
+    "param::p:channel:kick/instrument/inst#accent_gain",
+    "param::p:channel:kick/instrument/inst#click",
+    "param::p:channel:kick/instrument/inst#click_tone",
+    "param::p:channel:kick/instrument/inst#clip",
+    "param::p:channel:kick/instrument/inst#decay",
+    "param::p:channel:kick/instrument/inst#drive",
+    "param::p:channel:kick/instrument/inst#hold",
+    "param::p:channel:kick/instrument/inst#level",
+    "param::p:channel:kick/instrument/inst#pitch_amount",
+    "param::p:channel:kick/instrument/inst#pitch_decay",
+    "param::p:channel:kick/instrument/inst#tune",
+    "param::psybass#attack",
+    "param::psybass#cutoff",
+    "param::psybass#decay",
+    "param::psybass#drive",
+    "param::psybass#env_amount",
+    "param::psybass#env_link",
+    "param::psybass#fenv_attack",
+    "param::psybass#fenv_hold",
+    "param::psybass#filter_decay",
+    "param::psybass#hold",
+    "param::psybass#level",
+    "param::psybass#pulse_width",
+    "param::psybass#release",
+    "param::psybass#reso",
+    "param::psybass#slide_time",
+    "param::psybass#sub",
+    "param::psybass#sustain",
+    "param::psybass#sync",
+    "param::psybass#sync_decay",
+    "param::psybass#sync_release",
+    "param::psybass#wave",
+    "port::comp/in",
+    "port::comp/key",
+    "port::comp/out",
+    "port::eq3/in",
+    "port::eq3/out",
+    "port::kick/notes",
+    "port::kick/out",
+    "port::psybass/notes",
+    "port::psybass/out",
+    "track::channel:bass",
+    "track::channel:kick"
+  ]
+}
+```
+
+Commits: **Blocked; none created.** The attempted step commit used the requested trailer, `Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`, but the sandbox mounts `.git` read-only: Git could not create `.git/index.lock`. Implementation and verified artifact remain in this checkout for the coordinator to commit. No approval was requested and no permission restriction was bypassed.

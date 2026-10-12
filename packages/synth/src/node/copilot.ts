@@ -7,19 +7,25 @@ import { instrumentRoot, nodeAt } from "../schema/address.ts";
 import { Connection } from "../schema/bay.ts";
 import type { Patch } from "../schema/patch.ts";
 import type { Song } from "../schema/song.ts";
-import { commandCatalog, commandSchema, listModules, moduleInfo } from "./agent.ts";
+import { commandSchema, listModules, moduleInfo } from "./agent.ts";
+import { COPILOT_OPS } from "./copilot-ops.ts";
+import { loadSurfaceGraph } from "./surface/extract.ts";
+import { gate, type Clarify } from "./surface/gate.ts";
+import { pack, type Packed } from "./surface/pack.ts";
+import type { Hit } from "./surface/retrieve.ts";
+export { COPILOT_OPS } from "./copilot-ops.ts";
 
-export const COPILOT_OPS = ["add_insert", "remove_insert", "move_insert", "add_branch", "set_params", "set_bypass", "set_key", "add_bus", "add_send", "set_send", "set_output", "set_pad_output", "apply_preset"] as const;
 const ops = new Set<string>(COPILOT_OPS);
 const cableCommand = z.object({ op: z.literal("add"), coll: z.literal("connections"), item: Connection, index: z.number().int().min(0).optional() }).strict();
 const choices = [...Command.options[0].options, ...Command.options[1].options, ...Command.options[2].options].filter((s) => ops.has(s.shape.op.value)).map((s) => s.strict());
 export const CopilotCommand = z.union([...choices, cableCommand] as unknown as [z.ZodTypeAny, z.ZodTypeAny, ...z.ZodTypeAny[]]);
 const Proposal = z.object({ commands: z.array(CopilotCommand).min(1).max(24), explanation: z.string().trim().min(1).max(600) }).strict();
 const Refusal = z.object({ problem: z.string().trim().min(1).max(600) }).strict();
-export type CopilotResult = { commands: Command[]; explanation: string } | { problem: string };
+export type CopilotReceipt = { hits: Hit[]; parts: Packed["parts"]; packedIds: string[]; dropped: string[] };
+export type CopilotResult = ({ commands: Command[]; explanation: string } | { problem: string } | Clarify) & { receipt?: CopilotReceipt };
 export type CopilotChat = (input: LocalChatInput) => Promise<Pick<LocalReply, "content">>;
 
-// Read committed module facts once at Node module initialization. propose does no IO itself.
+// Read committed module facts once; grounded prompts load the drift-gated surface artifact.
 const modules = listModules().map((m) => moduleInfo(m.id));
 const byModule = new Map(modules.map((m) => [m.id, m]));
 
@@ -94,21 +100,20 @@ Reply: {"commands":[{"op":"add_bus","bus":{"id":"space-new","name":"Space","kind
 Request: Connect existing control motion to Acid cutoff (its range is 20..20000).
 Reply: {"commands":[{"op":"add","coll":"connections","item":{"id":"motion-cutoff-new","source":{"kind":"control","ref":"motion"},"target":{"kind":"instrument","channel":"acid","param":"cutoff"},"min":200,"max":2000,"mode":"set"}}],"explanation":"Let Motion move Acid cutoff from 200 to 2000 Hz."}`;
 
+// The schema estimate and reply reserve match propose's existing 8k guard.
+export const COPILOT_PROMPT_BUDGET = 7900 - 1400 - 3800 / 3;
+export function buildCopilotContext(song: Song, request: string): { text: string; receipt: CopilotReceipt } | Clarify {
+  const graph = loadSurfaceGraph();
+  const retrieved = gate(graph, song, request);
+  if ("kind" in retrieved) return retrieved;
+  const packed = pack(retrieved.hits, { tokens: COPILOT_PROMPT_BUDGET - request.length / 3, graph, song, request, rules: COPILOT_SYSTEM });
+  return { text: packed.text, receipt: { hits: retrieved.hits, parts: packed.parts, packedIds: packed.packedIds, dropped: packed.dropped } };
+}
+
+/** Retains the string API for callers that inspect the prompt without invoking a model. */
 export function buildCopilotPrompt(song: Song, request: string): string {
-  const words = request.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !["the", "and", "put", "add", "from", "with", "that", "this", "after", "before"].includes(w));
-  const matches = (s: string) => words.some((w) => s.toLowerCase().includes(w));
-  const relevantIds = new Set<string>();
-  for (const c of song.channels) if (matches(`${c.id} ${c.name}`)) for (const n of [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]) relevantIds.add(n.module.id);
-  for (const b of song.buses) if (matches(`${b.id} ${b.name}`)) b.inserts.nodes.forEach((n) => relevantIds.add(n.module.id));
-  if (/master/i.test(request)) song.master.inserts.nodes.forEach((n) => relevantIds.add(n.module.id));
-  if (/sidechain|duck|compress/i.test(request)) relevantIds.add("comp");
-  modules.filter((m) => matches(`${m.id} ${m.name}`)).forEach((m) => relevantIds.add(m.id));
-  const catalogue = modules.filter((m) => relevantIds.has(m.id)).map((m) => ({
-    id: m.id, name: m.name, version: m.version, category: m.category,
-    ports: m.ports.map(({ name, direction, role }) => ({ name, direction, role })),
-    params: m.params.filter((p) => p.caps.editable).map((p) => [p.name, p.min, p.max, p.default, p.caps.cablable]),
-  }));
-  return `${COPILOT_SYSTEM}\nSong: ${songSummary(song)}\nModules (details for likely needs): ${JSON.stringify(catalogue)}\nOther available modules: ${JSON.stringify(modules.map(({ id, name, version, category }) => ({ id, name, version, category })))}\nAllowed operations: ${JSON.stringify(commandCatalog().filter((c) => ops.has(c.op)).map((c) => c.op))}, plus add on connections only. The exact JSON schema is supplied as response_format. Module param tuples are [name,min,max,default,cablable].`;
+  const context = buildCopilotContext(song, request);
+  return "text" in context ? context.text : `${COPILOT_SYSTEM}\nClarification required: ${context.problem}\nRequest: ${JSON.stringify(request)}`;
 }
 
 function checkParameters(module: string, params: Record<string, number>) {
@@ -194,7 +199,9 @@ function validateProposal(song: Song, commands: Command[]) {
 export async function propose(song: Song, request: string, chat: CopilotChat): Promise<CopilotResult> {
   if (!request.trim() || request.length > 1200) return { problem: "Describe the edit in 1–1200 characters." };
   const snapshot = structuredClone(song);
-  const messages: LocalChatInput["messages"] = [{ role: "system", content: buildCopilotPrompt(snapshot, request) }, { role: "user", content: request }];
+  const context = buildCopilotContext(snapshot, request);
+  if ("kind" in context) return context;
+  const messages: LocalChatInput["messages"] = [{ role: "system", content: context.text }, { role: "user", content: request }];
   for (let round = 0; round < 2; round++) {
     if (Math.ceil((messages.reduce((n, m) => n + m.content.length, 0) + (round === 0 ? 3800 : 0)) / 3) + 1400 > 7900) return { problem: "This song or request is too large for the local model's 8k context. Ask for a smaller edit." };
     let content: string;
@@ -215,7 +222,7 @@ export async function propose(song: Song, request: string, chat: CopilotChat): P
       validateProposal(snapshot, commands);
       const backwards = sidechainProblem(snapshot, request, commands);
       if (backwards) throw new Error(backwards);
-      return { commands, explanation: result.explanation };
+      return { commands, explanation: result.explanation, receipt: context.receipt };
     } catch (error) {
       const reason = error instanceof z.ZodError
         ? `The reply has missing or invalid fields: ${error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "reply"}: ${i.message}`).join("; ")}`.slice(0, 600)

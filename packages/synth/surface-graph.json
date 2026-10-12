@@ -3,6 +3,726 @@
     {
       "admission": "admitted",
       "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-cost-grows-with-moving-sources",
+      "tgt": "op::add",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-db-crossfade-no-silence",
+      "tgt": "op::add",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-master-return-cable-cap",
+      "tgt": "op::add",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-master-return-cable-cap",
+      "tgt": "op::set_send",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-meter-duck-follows-tail",
+      "tgt": "module::comp",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-meter-duck-follows-tail",
+      "tgt": "module::kick",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-meter-duck-follows-tail",
+      "tgt": "param::comp#reduction",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-modulated-voldb-not-in-post-sends",
+      "tgt": "op::add_send",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-modulated-voldb-not-in-post-sends",
+      "tgt": "op::set_send",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-one-shared-converter",
+      "tgt": "op::add",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::comp-key-on-compiler-set",
+      "tgt": "module::comp",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::comp-key-on-compiler-set",
+      "tgt": "param::comp#key_on",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::comp-key-on-compiler-set",
+      "tgt": "port::comp/key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::comp-reduction-meter-silence",
+      "tgt": "module::comp",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::comp-reduction-meter-silence",
+      "tgt": "param::comp#reduction",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-acid-not-bass",
+      "tgt": "module::acid",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-acid-not-bass",
+      "tgt": "module::psybass",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-insert-appends-before-out",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-keys-need-key-port",
+      "tgt": "op::set_key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-keys-need-key-port",
+      "tgt": "port::comp/key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-no-structural-cable-targets",
+      "tgt": "op::add",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-no-structural-cable-targets",
+      "tgt": "op::connect_audio",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-no-structural-edits",
+      "tgt": "op::move_insert",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-no-structural-edits",
+      "tgt": "op::remove_insert",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-output-null-master",
+      "tgt": "op::set_output",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-pad-output-receiver",
+      "tgt": "module::drumkit",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-pad-output-receiver",
+      "tgt": "op::set_pad_output",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-params-real-and-in-range",
+      "tgt": "op::apply_preset",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-params-real-and-in-range",
+      "tgt": "op::set_params",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sends-need-bus",
+      "tgt": "op::add_bus",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sends-need-bus",
+      "tgt": "op::add_send",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sidechain-direction-check",
+      "tgt": "module::comp",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sidechain-direction-check",
+      "tgt": "op::set_key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sidechain-recipe",
+      "tgt": "module::comp",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sidechain-recipe",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sidechain-recipe",
+      "tgt": "op::set_key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::crossover-lr4-allpass",
+      "tgt": "module::crossover",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::crossover-lr4-allpass",
+      "tgt": "port::crossover/out2",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::crossover-lr4-allpass",
+      "tgt": "port::crossover/out3",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::engine-owned-cables-not-written-by-page",
+      "tgt": "op::add",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::envelope-jump-on-parameter-change",
+      "tgt": "module::kick",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::envelope-jump-on-parameter-change",
+      "tgt": "param::kick#decay",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::explicit-ports-for-blend-mix",
+      "tgt": "module::blend",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::explicit-ports-for-blend-mix",
+      "tgt": "module::mix",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::explicit-ports-for-blend-mix",
+      "tgt": "port::blend/b",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::explicit-ports-for-blend-mix",
+      "tgt": "port::mix/in2",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::fx0-inserts-dry-at-mix-zero",
+      "tgt": "module::chorus",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::fx0-inserts-dry-at-mix-zero",
+      "tgt": "module::flanger",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::fx0-inserts-dry-at-mix-zero",
+      "tgt": "module::phaser",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::fx0-inserts-dry-at-mix-zero",
+      "tgt": "module::shifter",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::fx0-inserts-dry-at-mix-zero",
+      "tgt": "param::phaser#mix",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-engine-identical-programs",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-engine-identical-programs",
+      "tgt": "op::connect_audio",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-feedback-ring",
+      "tgt": "op::connect_audio",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-feedback-ring",
+      "tgt": "op::set_edge",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-keys-read-taps",
+      "tgt": "module::comp",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-keys-read-taps",
+      "tgt": "op::set_key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-keys-read-taps",
+      "tgt": "port::comp/key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::host-owned-bpm-retrig",
+      "tgt": "param::psybass#bpm",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::host-owned-bpm-retrig",
+      "tgt": "param::psybass#retrig",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::limited-sums-clip",
+      "tgt": "module::limiter",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::litesynth-level-per-sound",
+      "tgt": "module::litesynth",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::litesynth-level-per-sound",
+      "tgt": "op::apply_sound",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::litesynth-level-per-sound",
+      "tgt": "param::litesynth#level",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-deterministic",
+      "tgt": "module::envfollow",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-deterministic",
+      "tgt": "module::lfo",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-deterministic",
+      "tgt": "module::random",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-patch-limits",
+      "tgt": "module::lfo",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-patch-limits",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "rejected",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::omni-hearing-coarse",
+      "tgt": "module::acid",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psybass-envelope-one-sixteenth",
+      "tgt": "module::psybass",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psybass-envelope-one-sixteenth",
+      "tgt": "param::psybass#sync",
+      "type": "about"
+    },
+    {
+      "admission": "rejected",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::qwen35-stays-copilot-model",
+      "tgt": "op::set_key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::readback-leads-audible",
+      "tgt": "module::acid",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::readback-leads-audible",
+      "tgt": "param::acid#cutoff",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::shared-monitoring-option-a",
+      "tgt": "module::limiter",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::sidechain-backwards-passes-validator",
+      "tgt": "module::comp",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::sidechain-backwards-passes-validator",
+      "tgt": "op::set_key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::sidechain-backwards-passes-validator",
+      "tgt": "port::comp/key",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::sound-applied-by-one-command",
+      "tgt": "op::apply_sound",
+      "type": "about"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
       "extra": {
         "collection": "connections",
         "role": "cable_source",
@@ -8356,6 +9076,357 @@
       "src": "sound::samplesynth/keys-zap",
       "tgt": "module::samplesynth",
       "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-cost-grows-with-moving-sources",
+      "tgt": "labs::31",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-db-crossfade-no-silence",
+      "tgt": "labs::32",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-master-return-cable-cap",
+      "tgt": "labs::32",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-meter-duck-follows-tail",
+      "tgt": "labs::31",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-modulated-voldb-not-in-post-sends",
+      "tgt": "labs::31",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::bay-one-shared-converter",
+      "tgt": "labs::31",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::comp-key-on-compiler-set",
+      "tgt": "labs::67",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::comp-reduction-meter-silence",
+      "tgt": "labs::67",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-acid-not-bass",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-insert-appends-before-out",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-keys-need-key-port",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-no-structural-cable-targets",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-no-structural-edits",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-output-null-master",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-pad-output-receiver",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-params-real-and-in-range",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sends-need-bus",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sidechain-direction-check",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-sidechain-recipe",
+      "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::crossover-lr4-allpass",
+      "tgt": "labs::67",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::engine-owned-cables-not-written-by-page",
+      "tgt": "labs::62",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::envelope-jump-on-parameter-change",
+      "tgt": "labs::23",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::explicit-ports-for-blend-mix",
+      "tgt": "labs::67",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::fx0-inserts-dry-at-mix-zero",
+      "tgt": "labs::70",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-engine-identical-programs",
+      "tgt": "labs::67",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-feedback-ring",
+      "tgt": "labs::67",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::graph-keys-read-taps",
+      "tgt": "labs::67",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::host-owned-bpm-retrig",
+      "tgt": "labs::28",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::limited-sums-clip",
+      "tgt": "labs::66",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::litesynth-level-per-sound",
+      "tgt": "labs::60",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-deterministic",
+      "tgt": "labs::33",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-patch-limits",
+      "tgt": "labs::33",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "rejected",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::omni-hearing-coarse",
+      "tgt": "labs::71",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psybass-envelope-one-sixteenth",
+      "tgt": "labs::28",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "rejected",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::qwen35-stays-copilot-model",
+      "tgt": "labs::71",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::readback-leads-audible",
+      "tgt": "labs::62",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::shared-monitoring-option-a",
+      "tgt": "labs::66",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::sidechain-backwards-passes-validator",
+      "tgt": "labs::71",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::sound-applied-by-one-command",
+      "tgt": "labs::34",
+      "type": "sourced_from"
     }
   ],
   "nodes": [
@@ -8430,6 +9501,1231 @@
         "utility"
       ],
       "type": "category"
+    },
+    {
+      "admission": "admitted",
+      "extra": {},
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "file::packages/synth/src/node/copilot.ts",
+      "lines": [
+        1,
+        236
+      ],
+      "name": "packages/synth/src/node/copilot.ts",
+      "qualname": "packages/synth/src/node/copilot.ts",
+      "source_hash": "sha256:4086683fe5f0e45c43f15845ec02b52202883706a1521a4d6826e5060702699c",
+      "summary": "Copilot host contracts.",
+      "tags": [],
+      "type": "file"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            282,
+            282
+          ],
+          "quote": "It grows with how many sources move, not with how many rows exist.",
+          "source": "LABS.md#31"
+        },
+        "section": "31",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::bay-cost-grows-with-moving-sources",
+      "lines": [
+        282,
+        282
+      ],
+      "name": "bay-cost-grows-with-moving-sources",
+      "qualname": "bay-cost-grows-with-moving-sources",
+      "source_hash": "sha256:cea40b85de7b733c7ed83533ed4059dc53266b6d01b76d8496f022247b4b843a",
+      "summary": "Engine cable cost (about 2% of the block budget for 20 rows on a busy bar) grows with how many sources move, not with the row count.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            293,
+            293
+          ],
+          "quote": "A crossfade in dB space cannot reach silence",
+          "source": "LABS.md#32"
+        },
+        "section": "32",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::bay-db-crossfade-no-silence",
+      "lines": [
+        293,
+        293
+      ],
+      "name": "bay-db-crossfade-no-silence",
+      "qualname": "bay-db-crossfade-no-silence",
+      "source_hash": "sha256:d68bd106a93780a48d65fd6fb5f77ced512a0e35b71d01510170617796f8d63d",
+      "summary": "Two set rows on an exponential dB curve give minus 3 dB at the middle but stop at minus 12 dB at the ends; a gain-domain curve was queued.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            292,
+            292
+          ],
+          "quote": "a cable into the master or a return is limited to ±6 dB on levels",
+          "source": "LABS.md#32"
+        },
+        "section": "32",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::bay-master-return-cable-cap",
+      "lines": [
+        292,
+        292
+      ],
+      "name": "bay-master-return-cable-cap",
+      "qualname": "bay-master-return-cable-cap",
+      "source_hash": "sha256:9546301b1eb8317890c4813a908deffcb847e4901c5b62ed92e9bb4ace9f9e7f",
+      "summary": "A cable into the master or a return is capped at 6 dB on levels and 20 percent of the range otherwise, on edit and in evaluation.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            285,
+            285
+          ],
+          "quote": "**A meter-driven duck follows the kick's audio tail**",
+          "source": "LABS.md#31"
+        },
+        "section": "31",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::bay-meter-duck-follows-tail",
+      "lines": [
+        285,
+        285
+      ],
+      "name": "bay-meter-duck-follows-tail",
+      "qualname": "bay-meter-duck-follows-tail",
+      "source_hash": "sha256:97c8802a05f884c311ced99a160534ab0aa3b3e044efbe843424164d9d73dcf3",
+      "summary": "A meter-driven duck follows the kick's audio tail, so it dips shallower and later than the note-scheduled duck (correlation above 0.6, not the same shape).",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            286,
+            286
+          ],
+          "quote": "a modulated `volDb` does not carry into post-fader sends",
+          "source": "LABS.md#31"
+        },
+        "section": "31",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::bay-modulated-voldb-not-in-post-sends",
+      "lines": [
+        286,
+        286
+      ],
+      "name": "bay-modulated-voldb-not-in-post-sends",
+      "qualname": "bay-modulated-voldb-not-in-post-sends",
+      "source_hash": "sha256:1b7a0abe662b7010ad3107728694572778199bb8a9aa94e9e64cd2e9441c7c82",
+      "summary": "Listed as open in the section: a modulated volDb does not carry into post-fader sends.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            280,
+            280
+          ],
+          "quote": "exported from the package so the page and the engine share it.",
+          "source": "LABS.md#31"
+        },
+        "section": "31",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::bay-one-shared-converter",
+      "lines": [
+        280,
+        280
+      ],
+      "name": "bay-one-shared-converter",
+      "qualname": "bay-one-shared-converter",
+      "source_hash": "sha256:ec81cc35f5a01a4dff2b3298689c6893adb9b1dc21ae834103a2eca72e3689bf",
+      "summary": "The page and the engine share one cable converter library, checked by 21 parity tests.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            715,
+            715
+          ],
+          "quote": "The compiler sets `key_on` when the graph wires a key",
+          "source": "LABS.md#67"
+        },
+        "section": "67",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::comp-key-on-compiler-set",
+      "lines": [
+        715,
+        715
+      ],
+      "name": "comp-key-on-compiler-set",
+      "qualname": "comp-key-on-compiler-set",
+      "source_hash": "sha256:a0fafc804e0a4d8054abc189f1a4921bc0ebfe7a752fcb6ffc7bc39f41ed341d",
+      "summary": "Comp 2.0 has a key input pair and a hidden key_on that the compiler sets when the graph wires a key, so a comp without a key behaves as before.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            731,
+            731
+          ],
+          "quote": "comp's `reduction` meter reads 0.99 on silence",
+          "source": "LABS.md#67"
+        },
+        "section": "67",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::comp-reduction-meter-silence",
+      "lines": [
+        731,
+        731
+      ],
+      "name": "comp-reduction-meter-silence",
+      "qualname": "comp-reduction-meter-silence",
+      "source_hash": "sha256:f08a6a031d20d387aa5bfa98bbd2640242e144a0c67f479798383a74968aeda6",
+      "summary": "Found, not fixed: comp's reduction meter reads 0.99 on silence in the probe, in the old and new builds; check on a quiet track before trusting it.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            88,
+            88
+          ],
+          "quote": "Acid is a melody synth, never the bass; Psy Bass is the bass.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-acid-not-bass",
+      "lines": [
+        88,
+        88
+      ],
+      "name": "copilot-acid-not-bass",
+      "qualname": "copilot-acid-not-bass",
+      "source_hash": "sha256:cc6bd53230f73f3d2f7a0ca3e5cea5c1b6fc020f5a499bc6107457c0d7943082",
+      "summary": "Acid is a melody synth, never the bass; Psy Bass is the bass.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            90,
+            90
+          ],
+          "quote": "add_insert without onEdge appends before out; otherwise use an existing edge id.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-insert-appends-before-out",
+      "lines": [
+        90,
+        90
+      ],
+      "name": "copilot-insert-appends-before-out",
+      "qualname": "copilot-insert-appends-before-out",
+      "source_hash": "sha256:4e071f2ffe181a4d1933f66f2a6028e1a6bc15dfa82aedba9ac1c25be5d2ba99",
+      "summary": "add_insert without onEdge appends before out; otherwise onEdge must be an existing edge id.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            90,
+            90
+          ],
+          "quote": "Keys need a module with a key input.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": true
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-keys-need-key-port",
+      "lines": [
+        90,
+        90
+      ],
+      "name": "copilot-keys-need-key-port",
+      "qualname": "copilot-keys-need-key-port",
+      "source_hash": "sha256:4e071f2ffe181a4d1933f66f2a6028e1a6bc15dfa82aedba9ac1c25be5d2ba99",
+      "summary": "set_key needs a module with a key input; the validator rejects a key on a module without a key-role input port.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            91,
+            91
+          ],
+          "quote": "Targets are parameters only; no structural targets, self-targets or cycles.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-no-structural-cable-targets",
+      "lines": [
+        91,
+        91
+      ],
+      "name": "copilot-no-structural-cable-targets",
+      "qualname": "copilot-no-structural-cable-targets",
+      "source_hash": "sha256:a6c8f269d4cf571f850aa00bbe3edae3ec5ae4dc218b72cae638813757b8bc51",
+      "summary": "Cables (add on connections) target parameters only: no structural targets, self-targets or cycles, and never audio edges.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            89,
+            89
+          ],
+          "quote": "Do not change notes, arrangement, structural data, samples or instrument modules.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-no-structural-edits",
+      "lines": [
+        89,
+        89
+      ],
+      "name": "copilot-no-structural-edits",
+      "qualname": "copilot-no-structural-edits",
+      "source_hash": "sha256:57a81b792b87081eb3e06f6ab55c7864d47c464c092df55c3ba31748c445ff91",
+      "summary": "The Copilot does not change notes, arrangement, structural data, samples or instrument modules.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            90,
+            90
+          ],
+          "quote": "Output null means master.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-output-null-master",
+      "lines": [
+        90,
+        90
+      ],
+      "name": "copilot-output-null-master",
+      "qualname": "copilot-output-null-master",
+      "source_hash": "sha256:4e071f2ffe181a4d1933f66f2a6028e1a6bc15dfa82aedba9ac1c25be5d2ba99",
+      "summary": "An output of null means the master.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            90,
+            90
+          ],
+          "quote": "set_pad_output.channel is the receiving track, source names the kit track and pad (1..8).",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-pad-output-receiver",
+      "lines": [
+        90,
+        90
+      ],
+      "name": "copilot-pad-output-receiver",
+      "qualname": "copilot-pad-output-receiver",
+      "source_hash": "sha256:4e071f2ffe181a4d1933f66f2a6028e1a6bc15dfa82aedba9ac1c25be5d2ba99",
+      "summary": "set_pad_output.channel is the receiving track; source names the kit track and the pad (1 to 8).",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            89,
+            89
+          ],
+          "quote": "Do not invent parameter names, exceed their ranges, or write host-owned, note-driven or read-only parameters.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-params-real-and-in-range",
+      "lines": [
+        89,
+        89
+      ],
+      "name": "copilot-params-real-and-in-range",
+      "qualname": "copilot-params-real-and-in-range",
+      "source_hash": "sha256:57a81b792b87081eb3e06f6ab55c7864d47c464c092df55c3ba31748c445ff91",
+      "summary": "Proposed parameters must exist, stay in range and be editable (not host-owned, note-driven or read-only).",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            90,
+            90
+          ],
+          "quote": "Sends need an existing bus; create it first if requested.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-sends-need-bus",
+      "lines": [
+        90,
+        90
+      ],
+      "name": "copilot-sends-need-bus",
+      "qualname": "copilot-sends-need-bus",
+      "source_hash": "sha256:4e071f2ffe181a4d1933f66f2a6028e1a6bc15dfa82aedba9ac1c25be5d2ba99",
+      "summary": "A send needs an existing bus; create it first (add_bus) when the request names a new return.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            130,
+            130
+          ],
+          "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71).",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": true
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-sidechain-direction-check",
+      "lines": [
+        130,
+        130
+      ],
+      "name": "copilot-sidechain-direction-check",
+      "qualname": "copilot-sidechain-direction-check",
+      "source_hash": "sha256:a76a3d9ab612328e3c3315348ff7d9ca8135ade2c1e81b9292c17a6a2ac25159",
+      "summary": "sidechainProblem rejects a proposal that keys the keyer's compressor from the ducked track: the ducked track's own compressor takes the key from the keyer.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            90,
+            90
+          ],
+          "quote": "Sidechain: add a compressor if needed, then set_key on that node from the requested channel or bus.",
+          "source": "packages/synth/src/node/copilot.ts"
+        },
+        "section": "copilot.ts",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "packages/synth/src/node/copilot.ts",
+      "id": "finding::copilot-sidechain-recipe",
+      "lines": [
+        90,
+        90
+      ],
+      "name": "copilot-sidechain-recipe",
+      "qualname": "copilot-sidechain-recipe",
+      "source_hash": "sha256:4e071f2ffe181a4d1933f66f2a6028e1a6bc15dfa82aedba9ac1c25be5d2ba99",
+      "summary": "A sidechain adds a compressor if needed, then keys that node from the requested channel or bus.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            711,
+            711
+          ],
+          "quote": "LR4, and the bands sum to an all-pass",
+          "source": "LABS.md#67"
+        },
+        "section": "67",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::crossover-lr4-allpass",
+      "lines": [
+        711,
+        711
+      ],
+      "name": "crossover-lr4-allpass",
+      "qualname": "crossover-lr4-allpass",
+      "source_hash": "sha256:88359f99b44a6190870efbf96fcca63338b5691855e522251162ce50b830d0e0",
+      "summary": "Crossover splits with LR4 filters whose bands sum to an all-pass, with three outputs out, out2, out3.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            592,
+            592
+          ],
+          "quote": "a parameter cable is never written through a page slot",
+          "source": "LABS.md#62"
+        },
+        "section": "62",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::engine-owned-cables-not-written-by-page",
+      "lines": [
+        592,
+        592
+      ],
+      "name": "engine-owned-cables-not-written-by-page",
+      "qualname": "engine-owned-cables-not-written-by-page",
+      "source_hash": "sha256:1e577d63a0282222e659539324c5e8dad84ac4c0667ff823a962dd1e435a7cf3",
+      "summary": "Focused audio-session tests prove live values survive unrelated song edits and a parameter cable is never written through a page slot.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            172,
+            172
+          ],
+          "quote": "Changing an attack, decay or sustain while a note sounds makes the level **jump**",
+          "source": "LABS.md#23"
+        },
+        "section": "23",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::envelope-jump-on-parameter-change",
+      "lines": [
+        172,
+        172
+      ],
+      "name": "envelope-jump-on-parameter-change",
+      "qualname": "envelope-jump-on-parameter-change",
+      "source_hash": "sha256:2473d6e13814af0453178ddf2d60669d3e86ba46705bd42d83a9e50f397b7606",
+      "summary": "Library envelopes recompute level from note start time, so changing attack, decay or sustain mid-note makes the level jump (up to 500 times the steepest slope in the test); integrating envelopes fix it.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            714,
+            714
+          ],
+          "quote": "Without them, Blend's and Mix's extra inputs would be taken as a sidechain key.",
+          "source": "LABS.md#67"
+        },
+        "section": "67",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::explicit-ports-for-blend-mix",
+      "lines": [
+        714,
+        714
+      ],
+      "name": "explicit-ports-for-blend-mix",
+      "qualname": "explicit-ports-for-blend-mix",
+      "source_hash": "sha256:d2d43792cafb5d9d381c8af7d73871510f13bf71c8fad3bb3a3c5a8a6493f77c",
+      "summary": "Explicit ports in facts.ts PORTS are needed because otherwise Blend's b and Mix's extra inputs would be taken as a sidechain key.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            790,
+            790
+          ],
+          "quote": "all inserts are exact dry at `mix=0`",
+          "source": "LABS.md#70"
+        },
+        "section": "70",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::fx0-inserts-dry-at-mix-zero",
+      "lines": [
+        790,
+        790
+      ],
+      "name": "fx0-inserts-dry-at-mix-zero",
+      "qualname": "fx0-inserts-dry-at-mix-zero",
+      "source_hash": "sha256:705e6e1b543803d945016db00c4e8aabae785766b968bda1344c8243e63261c8",
+      "summary": "The FX0 modulation inserts (Phaser, Flanger, Chorus, Frequency Shifter) are exact dry at mix=0 and their feedback extremes stay finite for ten seconds.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            700,
+            700
+          ],
+          "quote": "**36 of 36 real songs compile to identical programs.**",
+          "source": "LABS.md#67"
+        },
+        "section": "67",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::graph-engine-identical-programs",
+      "lines": [
+        700,
+        700
+      ],
+      "name": "graph-engine-identical-programs",
+      "qualname": "graph-engine-identical-programs",
+      "source_hash": "sha256:055ea0ad447ced9388f77a8c09c89d345c154295fc70ff87e2a1ab164b9d22b1",
+      "summary": "A straight chain compiles exactly as before under the graph engine: 36 of 36 real songs compile to identical programs.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            699,
+            699
+          ],
+          "quote": "Feedback goes through a ring of at least one block",
+          "source": "LABS.md#67"
+        },
+        "section": "67",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::graph-feedback-ring",
+      "lines": [
+        699,
+        699
+      ],
+      "name": "graph-feedback-ring",
+      "qualname": "graph-feedback-ring",
+      "source_hash": "sha256:2c03478b0d04e8c805169087ad41f93307b989a79bb194f25465c7c4c43b6ff3",
+      "summary": "Feedback edges go through a ring of at least one block with the gain capped at 0.98 and soft-clipped.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            701,
+            701
+          ],
+          "quote": "Keys read taps: pre-fader, or post-fader through a copy of the strip, from channels and from buses.",
+          "source": "LABS.md#67"
+        },
+        "section": "67",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::graph-keys-read-taps",
+      "lines": [
+        701,
+        701
+      ],
+      "name": "graph-keys-read-taps",
+      "qualname": "graph-keys-read-taps",
+      "source_hash": "sha256:d166097e63b99c565d1ec4dc97ff08c4d33076410675bb012aa705bb339f31dc",
+      "summary": "Sidechain keys read taps, pre-fader or post-fader through a copy of the strip, from channels and from buses.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            255,
+            255
+          ],
+          "quote": "`bpm` and `retrig` are host-written parameters",
+          "source": "LABS.md#28"
+        },
+        "section": "28",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::host-owned-bpm-retrig",
+      "lines": [
+        255,
+        255
+      ],
+      "name": "host-owned-bpm-retrig",
+      "qualname": "host-owned-bpm-retrig",
+      "source_hash": "sha256:69d027ccf0bd1f32801027eee1dae8418e0b3f870367aefffb277d6dcf8d0816",
+      "summary": "bpm and retrig on Psy Bass are host-written parameters that the UI skips by name.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            679,
+            679
+          ],
+          "quote": "Two limited signals summed after their limiters exceed the ceiling",
+          "source": "LABS.md#66"
+        },
+        "section": "66",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::limited-sums-clip",
+      "lines": [
+        679,
+        679
+      ],
+      "name": "limited-sums-clip",
+      "qualname": "limited-sums-clip",
+      "source_hash": "sha256:82a82d9c208eae59a28fc543a19e82af40c31f9ced4e8ec88e154c2e85f32502",
+      "summary": "Summing two separately limited signals after their limiters overshoots the ceiling (+1.84 and +1.79 dBFS measured); the shared graph holds minus 1 dBFS.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            574,
+            574
+          ],
+          "quote": "The `level` that gets there varies a lot with the patch",
+          "source": "LABS.md#60"
+        },
+        "section": "60",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::litesynth-level-per-sound",
+      "lines": [
+        574,
+        574
+      ],
+      "name": "litesynth-level-per-sound",
+      "qualname": "litesynth-level-per-sound",
+      "source_hash": "sha256:e3c8a3a0b46336867b6a38cf090e89ca98e7e53fee31cbd8f575df8b8d7c9c86",
+      "summary": "The level that makes one Lite Synth note peak at minus 8 dBFS varies by patch from minus 8.7 to minus 1, so levels are a per-Sound number.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            301,
+            301
+          ],
+          "quote": "A fresh engine at beat 8 gives the same value as playing to beat 8 (to 9 decimals)",
+          "source": "LABS.md#33"
+        },
+        "section": "33",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::modulators-deterministic",
+      "lines": [
+        301,
+        301
+      ],
+      "name": "modulators-deterministic",
+      "qualname": "modulators-deterministic",
+      "source_hash": "sha256:0508b5a910755d99a33364ee8658db13eeb72e21a0a4e1a76ec59fcf99e39dfc",
+      "summary": "LFO, envelope follower and random modulators are deterministic functions of the song frame: a fresh engine at beat 8 matches playing to beat 8, at any chunk size.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            304,
+            304
+          ],
+          "quote": "modulators in insert, bus or master patches",
+          "source": "LABS.md#33"
+        },
+        "section": "33",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::modulators-patch-limits",
+      "lines": [
+        304,
+        304
+      ],
+      "name": "modulators-patch-limits",
+      "qualname": "modulators-patch-limits",
+      "source_hash": "sha256:a34da97d17ccd47578e2bf9542c8c6deda28ffc89ceb8f5df211f8a6950a34b2",
+      "summary": "Modulators are not supported in insert, bus or master patches, nor as cable targets.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "rejected",
+      "extra": {
+        "admission": "rejected",
+        "evidence": {
+          "lines": [
+            801,
+            801
+          ],
+          "quote": "it got 2 of 5, the pad and the acid pluck.",
+          "source": "LABS.md#71"
+        },
+        "section": "71",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::omni-hearing-coarse",
+      "lines": [
+        801,
+        801
+      ],
+      "name": "omni-hearing-coarse",
+      "qualname": "omni-hearing-coarse",
+      "source_hash": "sha256:5abd85ccceeb0042b2015d95c045fda5abe2efa0ade99e05bcdb58bb7e62e80c",
+      "summary": "Qwen2.5-Omni identified 2 of 5 Sounds by ear (5 clips only), so it is not a source of timbre or genre facts.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            252,
+            252
+          ],
+          "quote": "The user's rule: the Psy Bass envelope is always one 1/16 note long",
+          "source": "LABS.md#28"
+        },
+        "section": "28",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psybass-envelope-one-sixteenth",
+      "lines": [
+        252,
+        252
+      ],
+      "name": "psybass-envelope-one-sixteenth",
+      "qualname": "psybass-envelope-one-sixteenth",
+      "source_hash": "sha256:ce5c90d3e91fbfaf4f70ecb155c4f784271cd1f5b656b22c949a5e530654bfad",
+      "summary": "The Psy Bass envelope is always one 1/16 note long (15000 / bpm ms) so no note runs into the next or into the kick.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "rejected",
+      "extra": {
+        "admission": "rejected",
+        "evidence": {
+          "lines": [
+            814,
+            814
+          ],
+          "quote": "**Qwen3.5 stays the Copilot's model.**",
+          "source": "LABS.md#71"
+        },
+        "section": "71",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::qwen35-stays-copilot-model",
+      "lines": [
+        814,
+        814
+      ],
+      "name": "qwen35-stays-copilot-model",
+      "qualname": "qwen35-stays-copilot-model",
+      "source_hash": "sha256:80bc6069fcf829c763db0125bff3b6e111f6a37b7a5654d525ae5e286ba23483",
+      "summary": "Qwen3.5 stays the Copilot's model: Omni is faster but gets meaning wrong in ways the structural validator cannot catch.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            594,
+            594
+          ],
+          "quote": "it is not an audible-frame observation",
+          "source": "LABS.md#62"
+        },
+        "section": "62",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::readback-leads-audible",
+      "lines": [
+        594,
+        594
+      ],
+      "name": "readback-leads-audible",
+      "qualname": "readback-leads-audible",
+      "source_hash": "sha256:3e3a516c90731f3159cc5ab6142fa8c490e08d9f5e2506a4d4fe626a81c75ed5",
+      "summary": "engine.applied read-back is from the render cursor, so it can lead audible playback by the buffered audio.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            683,
+            683
+          ],
+          "quote": "**Decision: option A** (the user, 2026-10-11, after listening).",
+          "source": "LABS.md#66"
+        },
+        "section": "66",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::shared-monitoring-option-a",
+      "lines": [
+        683,
+        683
+      ],
+      "name": "shared-monitoring-option-a",
+      "qualname": "shared-monitoring-option-a",
+      "source_hash": "sha256:af003f8a22ebb201a099e0904e823d8f2bd953a18c0e9178c1ce4f903d192f00",
+      "summary": "While a track is armed its notes enter the main engine and go through the track's graph, sends, buses and master limiter (option A, decided by the user).",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            809,
+            809
+          ],
+          "quote": "**backwards**: a new compressor on the Kick, keyed from the Bass.",
+          "source": "LABS.md#71"
+        },
+        "section": "71",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::sidechain-backwards-passes-validator",
+      "lines": [
+        809,
+        809
+      ],
+      "name": "sidechain-backwards-passes-validator",
+      "qualname": "sidechain-backwards-passes-validator",
+      "source_hash": "sha256:6ecc4d3142128335c8f735482d84ae80abbb333e9d505a2dd06c0cb8c41882fb",
+      "summary": "A structurally valid but backwards sidechain (a new compressor on the Kick keyed from the Bass, for 'sidechain the bass from the kick') passed the structural validator, so direction needs a semantic check.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "admission": "admitted",
+        "evidence": {
+          "lines": [
+            309,
+            309
+          ],
+          "quote": "**A Sound is applied by one command** (`apply_sound`)",
+          "source": "LABS.md#34"
+        },
+        "section": "34",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::sound-applied-by-one-command",
+      "lines": [
+        309,
+        309
+      ],
+      "name": "sound-applied-by-one-command",
+      "qualname": "sound-applied-by-one-command",
+      "source_hash": "sha256:eceb43571044e546f1160e57f296665352b61ffee488359632b3d0b5a0106838",
+      "summary": "A Sound is applied by one command, apply_sound, and one undo restores the channel exactly.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
     },
     {
       "admission": "admitted",
@@ -9988,19 +12284,40 @@
     {
       "admission": "admitted",
       "extra": {
-        "content": "## 77. SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)\n\nThe SG0 worker builds the surface graph through the existing Node module and\nfactory-library loaders, the command catalogue, Copilot op flags and numbered\nLABS sections. The core has strict declaration, schema validation, six ordered\nintegrity checks, canonical JSON, an in-memory Unicode FTS5 index, weighted RRF,\nand evidence/citation gate contracts. This is implemented and structurally\ntested; retrieval quality and a grounded Copilot are not established by SG0.\n\n**Static acceptance has conditions.** `validateProposal` restricts inserted and\nbranched modules to effects/utilities. Remove/move category restrictions apply\ninside the instrument patch, rather than universally. A non-null sidechain key\nrequires an input with role `key`; clearing a key requires none. Editable and\ncablable parameter caps are separate facts. The graph records those conditions;\nfixtures exercise the real `propose()` validator with an injected JSON reply,\nwithout running a model. Song ownership, module versions, ranges, structural\ndata and cycles remain runtime validation responsibilities.\n\n**Stable provenance needs a projection.** Module, parameter and port hashes\ncover the shared loader's semantic facts, without raw descriptor CPU or clock\nfields. LABS hashes cover exact section text and inclusive source lines. Preset\nand Sound nodes keep id/name and the module relationship only. Integrity reads\nall graph facts; retrieval reads admitted facts. LABS and operations without a\nstatic category relation are legitimate orphan warnings until findings attach.\n\n**Source access limit, then checked.** The worker's sandbox had no network, so the toolkit, strict-declare and declared-core contracts were written from the brief (credit in `packages/glassbox/NOTICE`). The coordinator then read `NLKE_kg_toolkit/kg_toolkit/integrity.py` through `gh`: the same six checks in the same order (dangling, undeclared types, endpoint types, cycles as errors; orphans, self-loops as warnings), issues grouped by check in that order. Only the check names are shortened (`dangling_edges` → `dangling`, `orphan_nodes` → `orphans`).\n",
+        "content": "## 77. SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)\n\nThe SG0 worker builds the surface graph through the existing Node module and\nfactory-library loaders, the command catalogue, Copilot op flags and numbered\nLABS sections. The core has strict declaration, schema validation, six ordered\nintegrity checks, canonical JSON, an in-memory Unicode FTS5 index, weighted RRF,\nand evidence/citation gate contracts. This is implemented and structurally\ntested; retrieval quality and a grounded Copilot are not established by SG0.\n\n**Static acceptance has conditions.** `validateProposal` restricts inserted and\nbranched modules to effects/utilities. Remove/move category restrictions apply\ninside the instrument patch, rather than universally. A non-null sidechain key\nrequires an input with role `key`; clearing a key requires none. Editable and\ncablable parameter caps are separate facts. The graph records those conditions;\nfixtures exercise the real `propose()` validator with an injected JSON reply,\nwithout running a model. Song ownership, module versions, ranges, structural\ndata and cycles remain runtime validation responsibilities.\n\n**Stable provenance needs a projection.** Module, parameter and port hashes\ncover the shared loader's semantic facts, without raw descriptor CPU or clock\nfields. LABS hashes cover exact section text and inclusive source lines. Preset\nand Sound nodes keep id/name and the module relationship only. Integrity reads\nall graph facts; retrieval reads admitted facts. LABS and operations without a\nstatic category relation are legitimate orphan warnings until findings attach.\n",
         "section": 77
       },
       "file_path": "LABS.md",
       "id": "labs::77",
       "lines": [
         996,
-        1022
+        1020
       ],
       "name": "LABS §77: SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)",
       "qualname": "77",
-      "source_hash": "sha256:51d1b1cafee3ebf557b4bd3ae400cdb4b1c6abc2a56b0411c81d4e792e0c35cd",
+      "source_hash": "sha256:5f58438633cbcb7ac8e9a5e792100d88642082f2cb88da4ef6e72dc66f234dfd",
       "summary": "SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "content": "## 78. SG2: retrieval receipts and evidence before chat (2026-10-12, worker branch)\n\nReviewed findings enter the graph with their exact quote-line hash and\nadmission. Candidate and rejected records remain inspectable, but the Copilot\nretrieves and packs admitted records only. Missing about ids fail declaration;\nchanged quote ranges or hashes produce `stale_evidence` errors.\n\nRetrieval combines whole names/ids (including song tracks and their modules),\nin-memory FTS5 over names/summaries/tags/claims, and one-hop incident neighbours\non traversable admitted edges through glassbox RRF. Section bodies do not\nbecome evidence. Song instances exist only in a request overlay; their plugin\nand parameter identities match SAG's mint without a web import.\n\nPacking estimates characters / 3 and records each prompt part, packed ids and\ndropped ids. Only touched track details and a list of other track identities\nare sent; module parameter contracts are editable, with cablable recorded\nseparately. Claims retain status and `verified_here`; admission does not mean\nthey were verified on this machine. A request without an exact anchor needs\n0.7 lexical coverage; otherwise the Copilot returns clarification candidates\nbefore injected chat can run. SG3 still owns command-derived citations and\nSG5 still owns real tokenizer measurements and live retrieval-quality evals.\n\n**Source access limit, then checked.** The worker's sandbox had no network, so the toolkit, strict-declare and declared-core contracts were written from the brief (credit in `packages/glassbox/NOTICE`). The coordinator then read `NLKE_kg_toolkit/kg_toolkit/integrity.py` through `gh`: the same six checks in the same order (dangling, undeclared types, endpoint types, cycles as errors; orphans, self-loops as warnings), issues grouped by check in that order. Only the check names are shortened (`dangling_edges` → `dangling`, `orphan_nodes` → `orphans`).\n",
+        "section": 78
+      },
+      "file_path": "LABS.md",
+      "id": "labs::78",
+      "lines": [
+        1021,
+        1044
+      ],
+      "name": "LABS §78: SG2: retrieval receipts and evidence before chat (2026-10-12, worker branch)",
+      "qualname": "78",
+      "source_hash": "sha256:78a0310a0249495d2bbec158dd94565457fb89549fa46360a5c56a288247793a",
+      "summary": "SG2: retrieval receipts and evidence before chat (2026-10-12, worker branch)",
       "tags": [
         "labs"
       ],

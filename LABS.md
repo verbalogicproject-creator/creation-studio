@@ -1018,4 +1018,26 @@ and Sound nodes keep id/name and the module relationship only. Integrity reads
 all graph facts; retrieval reads admitted facts. LABS and operations without a
 static category relation are legitimate orphan warnings until findings attach.
 
+## 79. SG2: retrieval receipts and evidence before chat (2026-10-12, worker branch)
+
+Reviewed findings enter the graph with their exact quote-line hash and
+admission. Candidate and rejected records remain inspectable, but the Copilot
+retrieves and packs admitted records only. Missing about ids fail declaration;
+changed quote ranges or hashes produce `stale_evidence` errors.
+
+Retrieval combines whole names/ids (including song tracks and their modules),
+in-memory FTS5 over names/summaries/tags/claims, and one-hop incident neighbours
+on traversable admitted edges through glassbox RRF. Section bodies do not
+become evidence. Song instances exist only in a request overlay; their plugin
+and parameter identities match SAG's mint without a web import.
+
+Packing estimates characters / 3 and records each prompt part, packed ids and
+dropped ids. Only touched track details and a list of other track identities
+are sent; module parameter contracts are editable, with cablable recorded
+separately. Claims retain status and `verified_here`; admission does not mean
+they were verified on this machine. A request without an exact anchor needs
+0.7 lexical coverage; otherwise the Copilot returns clarification candidates
+before injected chat can run. SG3 still owns command-derived citations and
+SG5 still owns real tokenizer measurements and live retrieval-quality evals.
+
 **Source access limit, then checked.** The worker's sandbox had no network, so the toolkit, strict-declare and declared-core contracts were written from the brief (credit in `packages/glassbox/NOTICE`). The coordinator then read `NLKE_kg_toolkit/kg_toolkit/integrity.py` through `gh`: the same six checks in the same order (dangling, undeclared types, endpoint types, cycles as errors; orphans, self-loops as warnings), issues grouped by check in that order. Only the check names are shortened (`dangling_edges` → `dangling`, `orphan_nodes` → `orphans`).

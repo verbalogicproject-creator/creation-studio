@@ -93,10 +93,33 @@ npm run studio -- surface show module::comp
 npm run studio -- surface find sidechain compressor
 ```
 
-Findings, windows, commands and plates are reserved types; SG1/SG4 populate
-them later. `findings.json` starts empty and `findings.schema.json` is its
-JSON Schema (section numbers or named sections such as `copilot.ts`). Caller integrity hooks reserve source, stale LABS, anchor and
-Copilot op coverage checks.
+Reviewed findings are sourced nodes, including candidate and rejected records.
+Quote ranges and hashes are checked as `stale_evidence`; Copilot sources join a
+`file` node. Windows, commands and plates await SG4.
+
+SG2's DAW `retrieve(graph, request, {song?, includeCandidates?})` returns small
+receipted hits with one-based exact/text/graph ranks (0 means absent) and a
+weighted RRF score in `rank`. It queries name/summary/tags/claims through FTS5,
+resolves whole names and ids, and reads a single incident neighbourhood over
+traversable relations. No section bodies or rejected facts enter retrieval.
+Candidates are indexed only when explicitly requested for Glassbox inspection;
+the evidence gate and Copilot packing still require admitted facts. A fallback
+candidate list has zero signal ranks and cannot manufacture evidence.
+
+The request's song overlay is ephemeral: track owners use the shared address
+mint, module instances carry SAG plugin-window ids, and parameter instances
+carry SAG parameter ids inside the graph's `type::qualname` wrapper. The mint
+is pinned to SAG's fixtures without importing web code into a package.
+
+`pack(hits, {tokens, graph, song?, request, rules})` receives explicit context
+with its budget so each public Hit remains serialisable without graph payloads.
+Rules/request are mandatory, followed by touched tracks (plus the rest's
+identity list), modules with retrieved editable parameter contracts and ports,
+admitted finding claims/status/anchors, then runtime-derived operation shapes.
+Each part drops its lowest RRF ranks first. Token estimates are exactly
+characters / 3, including separators. A budget smaller than mandatory context
+is refused by `propose` before chat. Proposal receipts carry hits, part sizes,
+packed ids and dropped ids. SG3 will derive command cites; the model emits none.
 
 ## Credits
 

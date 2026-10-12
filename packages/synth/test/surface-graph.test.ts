@@ -28,7 +28,7 @@ function fixture(module: string, inInstrument = false) {
   });
 }
 const preview = async (song: Song, command: unknown) => {
-  const result = await propose(song, "Surface fixture", async () => ({ content: JSON.stringify({ commands: [command], explanation: "Surface fixture" }) }));
+  const result = await propose(song, "Target Surface fixture", async () => ({ content: JSON.stringify({ commands: [command], explanation: "Surface fixture" }) }));
   return "commands" in result;
 };
 const acceptsCategory = (op: string, category: string) => graph.edges.some((e) => e.type === "accepts" && e.src === `op::${op}` && e.tgt === `category::${category}`);
@@ -56,9 +56,10 @@ describe("surface artifact", () => {
       expect(n.lines[0]).toBeGreaterThan(0); expect(n.lines[1]).toBeLessThanOrEqual(lines.length);
       expect(n.source_hash).toMatch(/^sha256:[a-f0-9]{64}$/);
     }
-    expect(graph.edges.every((e) => e.confidence === 1 && e.admission === "admitted" && e.origin === "declared")).toBe(true);
+    expect(graph.edges.every((e) => e.confidence === 1 && e.origin === "declared" && e.admission === (graph.nodes.find((n) => n.id === e.src)?.type === "finding" ? graph.nodes.find((n) => n.id === e.src)!.admission : "admitted"))).toBe(true);
     for (const op of COPILOT_OPS) expect(graph.nodes.find((n) => n.id === `op::${op}`)?.extra.copilot).toBe(true);
-    for (const type of ["finding", "window", "command", "plate"]) expect(graph.nodes.some((n) => n.type === type)).toBe(false);
+    expect(graph.nodes.some((n) => n.type === "finding")).toBe(true);
+    for (const type of ["window", "command", "plate", "track"]) expect(graph.nodes.some((n) => n.type === type)).toBe(false);
   });
   it("keeps presets/Sounds slim, with only id/name and the loader's module relationship", () => {
     for (const [type, values] of [["preset", factoryPresets()], ["sound", factorySounds()]] as const) {
