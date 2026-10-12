@@ -13,6 +13,7 @@ import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creat
 import { describe, indexLibrary, judge, pendingIndex, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 
 import { registerSynthTools } from "./synth-tools.ts";
+import { registerListenTools } from "./listen-tools.ts";
 
 import { BRIDGE_VERBS } from "../../../apps/server/src/bridge-verbs.ts";
 
@@ -319,5 +320,7 @@ server.registerTool(
 );
 
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));
+
+registerListenTools(server);
 
 await server.connect(new StdioServerTransport());

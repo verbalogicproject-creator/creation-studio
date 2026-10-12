@@ -737,7 +737,7 @@ Every command has typed preconditions, an inverse test and an example in its tes
 
 | Step | What | When | Who |
 |---|---|---|---|
-| AL0 | The report from what we already measure (`analyze()`, `releaseReport`, ffmpeg loudness series and per-bar spectral statistics); `studio listen <id>`, MCP `listen_take`; spectrogram PNGs (`showspectrumpic`, `showcqt`) | DK3, wave 2 | Sonnet |
+| AL0 | The report from what we already measure (`analyze()`, `releaseReport`, ffmpeg loudness series and per-bar spectral statistics); `studio listen <id>`, MCP `listen_take`; spectrogram PNGs (`showspectrumpic`, `showcqt`) | DK3, wave 2 | Sonnet. **Done** (`packages/analysis/src/listen.ts`, `listen.report/v1`) |
 | AL1 | `packages/listen` in TypeScript: band energies, crest, onsets, timing and swing, chords from beat chroma, key over time, repeats; `listen_diff` (A/B), `listen_region` beside `inspect_region` | After DK3 | Coordinator (contracts) + Sol |
 | AL2 | Fingerprints: Chromaprint for every asset and render; the landmark index; `identify` (duplicates, "which take is this", copy check for generations) | After AL1 | Sol |
 | AL3 | Live ears: tier 1 in an AudioWorklet over the microphone and the engine's analysis feed (T22); a tuner (note and cents), live loudness, tempo follow, live identify; `listen_live` | After AL1 and DK4 | Coordinator + Sol |

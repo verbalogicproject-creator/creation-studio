@@ -9,6 +9,7 @@ import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creat
 import { coverArt, describe, indexLibrary, judge, pendingIndex, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe, vary } from "@creation-studio/labs";
 import { duckUnder, type Asset } from "@creation-studio/core";
 import { analyzeAsset, analyzeLibrary } from "@creation-studio/analysis";
+import { registerListenTools } from "./listen-tools.ts";
 
 const program = new Command().name("studio").description("Creation Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
 const json = () => program.opts().json as boolean;
@@ -310,6 +311,8 @@ program.command("licence-audit").description("What each licence profile ships, w
   out(formatReport(report, { all: o.all }), report);
   if (!report.ok) process.exitCode = 1;
 });
+
+registerListenTools(program, out);
 
 program.parseAsync().catch((err: Error) => {
   console.error(`studio: ${err.message}`);

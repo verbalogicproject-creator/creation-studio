@@ -3,12 +3,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@creation-studio/analysis": "*",
     "@creation-studio/core": "*",
-    "@creation-studio/prompt": "*",
-    "@modelcontextprotocol/sdk": "^1.20.0",
-    "zod": "^3.25.0",
-    "@creation-studio/labs": "*",
     "@creation-studio/edit": "*",
-    "@creation-studio/synth": "*"
+    "@creation-studio/labs": "*",
+    "@creation-studio/prompt": "*",
+    "@creation-studio/synth": "*",
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "zod": "^3.25.0"
   }
 }

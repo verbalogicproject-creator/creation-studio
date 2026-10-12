@@ -75,6 +75,7 @@ studio image scene-01 beat-3 --dry-run
 studio edit new "My mix" ; studio edit render <project-id>
 studio sfx search wind in trees
 studio cost
+studio listen <take-or-song-id> --bars --text   # measured report per bar (loudness, spectrum, events); --png out.png for a spectrogram; free
 studio song list ; studio song new "Idea" --bpm 145   # Synth songs (default: psy kick + rolling bass)
 studio song inspect <id> --from 0 --to 16 ; studio song apply <id> envelope.json
 studio song commands [op]                 # command catalogue; --json includes JSON schemas
@@ -100,7 +101,7 @@ The `studio-mcp` server is registered in Claude Code as `creation-studio`:
 claude mcp add --scope user creation-studio -- npx tsx ~/projects/creation-studio/packages/mcp/src/index.ts
 ```
 
-Tools: `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `cost_status`.
+Tools: `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `listen_take` and `spectrogram` (measured numbers and a spectrogram PNG of a take or song; free), `cost_status`.
 
 Synth songs: `list_songs`, `create_song`, `validate_song`, `inspect_region`, `apply_commands` (a command envelope against a base revision), `save_project` and `open_project` (`.csp`/`.cspz`, free). Discovery: `command_schema` (optional `op`), `list_modules` (optional `category`), `module_spec {id}`. History: `song_versions`, `save_version`, `restore_version` (same song, new revision), `branch_song` (new song; saved revision required). Local synchronous export: `export_song {id, wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?}` (default WAV, bars from 1, inclusive end). Media: `missing_media {id}`, `relink_media {id, from, to}` (library sample ids). All are free. Render-job status and cancellation remain in the web server. The live page (only with `STUDIO_DEV_BRIDGE=1`, no spend verb): `synth_live_status`, `synth_live_command`, `synth_live_observe`.
 
