@@ -2,6 +2,7 @@
 // web app): per module, which parameter goes on which plate, in which order, under which label, as which control and on
 // which taper. Pure data; the web app's panel builder (buildPanel) and the faces' AutoFace both join them to the module's
 // descriptor. A parameter the map does not place lands on "More" in the panel; the face manifest (manifest.ts) lists it.
+import { WT_MOD_TARGETS } from "@creation-studio/synth";
 import type { LayoutMap, PlateDef } from "./types.ts";
 import { CHORUS_LAYOUT, FLANGER_LAYOUT, PHASER_LAYOUT, SHIFTER_LAYOUT, SPACE3D_LAYOUT } from "./effects.ts";
 
@@ -468,8 +469,8 @@ export const MIX_LAYOUT: LayoutMap = {
 };
 
 
-/** WT1 generic face; table selection/editor belongs to WT3. */
-const WAVETABLE_TARGETS = ["off", "osc1_pos", "osc1_warp_amt", "osc1_octave", "osc1_semi", "osc1_fine", "osc1_level", "osc1_pan", "osc1_detune", "osc1_spread", "osc1_blend", "osc2_pos", "osc2_warp_amt", "osc2_octave", "osc2_semi", "osc2_fine", "osc2_level", "osc2_pan", "osc2_detune", "osc2_spread", "osc2_blend", "sub_octave", "sub_level", "noise_level", "noise_colour", "filter_cutoff", "filter_resonance", "filter_drive", "filter_keytrack", "filter_env_amt", "amp_attack", "amp_decay", "amp_sustain", "amp_release", "mod_attack", "mod_decay", "mod_sustain", "mod_release", "lfo1_rate", "lfo1_beats", "lfo1_phase", "lfo2_rate", "lfo2_beats", "lfo2_phase", "glide", "level", "velocity", "mod_wheel", "macro1", "macro2", "macro3", "macro4"];
+/** WT3 uses these plates for its six-tab deck and rail. Table selection is node data; the editor stays in the desk. */
+export const WAVETABLE_TARGETS = [...WT_MOD_TARGETS];
 export const WAVETABLE_LAYOUT: LayoutMap = {
   module: "wavetable",
   quick: [{ param: "osc1_pos", label: "Position" }, { param: "filter_cutoff", label: "Cutoff" }, { param: "macro1", label: "Macro 1" }, { param: "level", label: "Output" }],

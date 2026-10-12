@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
 import {
   arcPath, BandKey, commitTyped, formatValue, fromNorm, Glass, Knob, Latch, Meter, mockBridge, parseValue, Port, portAnchor, PresetStrip, Readout,
-  rangeOf, resetParam, Segments, startDrag, STATES, stepParam, toNorm, type ForcedState,
+  rangeOf, resetParam, Segments, Tabs, Rail, startDrag, STATES, stepParam, toNorm, type ForcedState,
 } from "../src/index.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -166,6 +166,8 @@ const comp = () => mockBridge(specOf("comp"));
 const lfo = () => mockBridge(specOf("lfo"));
 type Case = { name: string; legend: string; render: (state: ForcedState) => string };
 const cases: Case[] = [
+  { name: "Tabs", legend: "Oscillator", render: (s) => renderToStaticMarkup(<Tabs bridge={comp().bridge} face="test" panels={[{ id: "osc", label: "Oscillator", params: ["threshold"], content: null }]} state={s} />) },
+  { name: "Rail", legend: "Output", render: (s) => renderToStaticMarkup(<Rail state={s}><span>Output</span></Rail>) },
   { name: "Knob L", legend: "Threshold", render: (s) => renderToStaticMarkup(<Knob bridge={comp().bridge} param="threshold" label="Threshold" size="L" state={s} />) },
   { name: "Knob S", legend: "Ratio", render: (s) => renderToStaticMarkup(<Knob bridge={comp().bridge} param="ratio" label="Ratio" size="S" state={s} />) },
   { name: "Segments", legend: "Shape", render: (s) => renderToStaticMarkup(<Segments bridge={lfo().bridge} param="shape" label="Shape" options={["Sine", "Triangle", "Saw up"]} state={s} />) },

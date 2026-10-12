@@ -1,7 +1,7 @@
 // The studio adapter passes the ParamBridge contract on the real song store and real descriptors, for an insert, a master
 // insert and an instrument; the engine is a recorder (the page's audio needs a browser).
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { moduleSpec, type ModulePreset, type NodeAddress } from "@creation-studio/synth";
 import { bridgeContract } from "@creation-studio/plugin-ui";
 import { createSynthStore } from "./store.ts";
@@ -296,4 +296,46 @@ describe("Psy FX sequencer bridge", () => {
     expect(store.getState().undoStack.length).toBe(before);
     off(); b.dispose();
   });
+});
+it("WT3 exposes read-only frames and a string table pick as one undoable data action", async () => {
+  const song = psyTemplate(), s = spec("wavetable");
+  const channel = song.channels.find((c) => headNode(c)?.module.id === "psybass")!;
+  const node = headNode(channel)!; node.module = { id: "wavetable", version: s.version }; node.state = { params: {}, data: {} };
+  const store = createSynthStore(song), address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: node.id };
+  const b = studioBridge(address, s, { store, engine: recorder().engine, fetch: (async () => Response.json({ tables: [] })) as typeof fetch });
+  const table = b.bridge.table!; let changes = 0;
+  const off = table.subscribe(() => { changes++; });
+  try {
+    expect(table.frames(1)).toHaveLength(32); expect(table.name(1)).toBe("Analog");
+    const baseline = store.getState().undoStack.length;
+    expect(await b.bridge.action("table", { osc: 2, ref: "factory:sine" })).toBe(true);
+    expect(store.getState().undoStack.length).toBe(baseline + 1);
+    expect(table.frames(2)).toHaveLength(1); expect(table.name(1)).toBe("Analog"); expect(table.name(2)).toBe("Sine");
+    expect(changes).toBeGreaterThan(0);
+    store.getState().undo(); expect(table.name(2)).toBe("Analog");
+    expect(await b.bridge.action("table", { osc: 1, ref: "factory:missing" })).toBe(false);
+    expect(await b.bridge.action("table", { osc: 3, ref: "factory:sine" })).toBe(false);
+  } finally { off(); b.dispose(); }
+});
+
+it("WT3 polls native matrix targets, refreshes their range during edits and removes applied read-back when a slot is off", async () => {
+  const song = psyTemplate(), s = spec("wavetable");
+  const channel = song.channels.find((c) => headNode(c)?.module.id === "psybass")!;
+  const node = headNode(channel)!; node.module = { id: "wavetable", version: s.version };
+  node.state = { params: { osc1_pos: 0.5, mod1_source: 2, mod1_target: 1, mod1_depth: 0.2 }, data: {} };
+  const store = createSynthStore(song), rec = recorder();
+  const address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: node.id };
+  rec.applied.set(`${channel.id}/${node.id}#osc1_pos`, 0.65);
+  const b = studioBridge(address, s, { store, engine: rec.engine, pollMs: 5 });
+  const changed: string[] = []; const off = b.bridge.subscribe((names) => changed.push(...names));
+  try {
+    await vi.waitFor(() => expect(b.bridge.get("osc1_pos").applied).toBe(0.65));
+    expect(b.bridge.get("osc1_pos").modulation).toEqual({ cables: 1, range: [0.3, 0.7] });
+    const g = b.bridge.begin(["mod1_depth"]); g.set("mod1_depth", -0.1);
+    expect(b.bridge.get("osc1_pos").modulation).toEqual({ cables: 1, range: [0.4, 0.6] });
+    g.cancel(); expect(b.bridge.get("osc1_pos").modulation?.range).toEqual([0.3, 0.7]);
+    await b.bridge.set("mod1_source", 0);
+    expect(b.bridge.get("osc1_pos").modulation).toBeUndefined(); expect(b.bridge.get("osc1_pos").applied).toBeUndefined();
+    expect(changed).toContain("osc1_pos");
+  } finally { off(); b.dispose(); }
 });

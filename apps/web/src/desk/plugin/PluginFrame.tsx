@@ -22,6 +22,8 @@ import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
 import "@creation-studio/plugin-ui/profilter.css";
 import "@fontsource/barlow-condensed/400.css";
+import "@fontsource/barlow-semi-condensed/400.css";
+import "@fontsource/barlow-semi-condensed/500.css";
 import "@fontsource/barlow-condensed/600.css";
 import { specOf } from "../catalog.ts";
 import { openPlugin, workspaceStore } from "../workspace.ts";
@@ -52,7 +54,7 @@ function faceOf(song: Song, a: NodeAddress, module: string, bridge: ParamBridge 
     const Face = faceFor(bridge.spec) as React.ComponentType<FaceProps & { media?: unknown }>;
     // The Drum Kit face reads its pads' names and waveforms from the host (drumkitMedia.ts).
     const media = module === "drumkit" && a.owner.kind === "channel" ? drumkitMedia(a.owner.id) : undefined;
-    return <Face bridge={bridge} history={history} {...(media ? { media } : {})} />;
+    return <Face bridge={bridge} history={history} onOpenTool={() => { workspaceStore.getState().open("samples"); }} {...(media ? { media } : {})} />;
   }
   return interimFace(song, a, module);
 }
