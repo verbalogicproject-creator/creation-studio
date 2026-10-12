@@ -1,5 +1,5 @@
 // FX3, "the sweep": one note's five curves, with the shipped Faust bend and a data-only step painter.
-import { parsePsyfxSeq, seqWithParams, SEQ_BEATS, SEQ_RATES, type PsyfxPattern } from "@creation-studio/synth";
+import { parsePsyfxSeq, seqAt, seqWithParams, type PsyfxPattern } from "@creation-studio/synth";
 import type { ParamBridge } from "../../bridge.ts";
 import { startDrag } from "../../kit/gestures.ts";
 import { clamp, rangeOf, toNorm } from "../../kit/values.ts";
@@ -73,12 +73,11 @@ export function beginSeqPaint(bridge: ParamBridge, lane: LaneId) {
     cancel() { open = false; },
   };
 }
-/** Visual audition phase, measured from a held key; swing delays odd steps as in FX2. */
+/** Visual audition step, measured from a held key: the engine's own `seqAt` (swing and the 1e-10 beat bias included), so
+ * the painted cell agrees with the voice at the same beat. The audible song frame and the transport loop are not on the
+ * bridge yet; until a host feed exists this counts from the key, so it can differ from the voice inside a song loop. */
 export function auditionStep(pattern: PsyfxPattern, elapsedSeconds: number, bpm: number) {
-  const beat = Math.max(0, elapsedSeconds) * bpm / 60, rate = SEQ_BEATS[SEQ_RATES.indexOf(pattern.rate)]!;
-  let ordinal = Math.floor(beat / rate);
-  if (ordinal % 2 && beat < (ordinal + pattern.swing) * rate) ordinal--;
-  return ordinal % pattern.steps;
+  return seqAt(pattern, Math.max(0, elapsedSeconds) * bpm / 60, bpm, 0).step;
 }
 
 /** A view-only lane change abandons the previous draft; it never edits the song. */

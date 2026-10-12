@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { moduleSpec, parsePsyfxSeq } from "@creation-studio/synth";
 import { mockBridge } from "../src/bridge.ts";
+import { seqAt } from "@creation-studio/synth";
 import { PsyFxFace, beginCurveDrag, beginSeqPaint, curveValue, bendAt, readSeq, auditionStep, CURVES, LANES } from "../src/instruments/psyfx/index.ts";
 import { switchSeqLane } from "../src/instruments/psyfx/model.ts";
 import { Sequencer, Choices } from "../src/instruments/psyfx/PsyFxFace.tsx";
@@ -132,5 +133,9 @@ describe("sequencer lanes", () => {
     const p = parsePsyfxSeq({ steps: 16, rate: "1/16", swing: 0.5 });
     expect(auditionStep(p, 0, 120)).toBe(0); expect(auditionStep(p, 0.15, 120)).toBe(0); expect(auditionStep(p, 0.2, 120)).toBe(1);
     expect(auditionStep(p, 0.25, 120)).toBe(2); expect(auditionStep(p, 2, 120)).toBe(0);
+  });
+  it("the visual phase is the engine's seqAt, including its beat bias at a step edge", () => {
+    const p = parsePsyfxSeq({ steps: 16, rate: "1/8", swing: 0.3 });
+    for (const beat of [0, 0.5 - 5e-11, 0.5, 0.65, 0.8, 1 - 5e-11, 1.75, 7.9999999999]) expect(auditionStep(p, beat * 60 / 145, 145)).toBe(seqAt(p, beat, 145, 0).step);
   });
 });

@@ -4,7 +4,7 @@ import { Option, type Command } from "commander";
 import { assertBudget, cloudChat, cloudWorstUsd, CLOUD_COPILOT_MODEL, dataDir, localChat,
   type LocalChatInput, type LocalReply } from "@creation-studio/core";
 import { buildCopilotContext, buildNaiveEvalPrompt, copilotSchema, evalFixture, evaluate, liveChecks,
-  propose, readEvalQueries, resultOutcome, retrievalOnly, writeEvalReport,
+  promptBudget, propose, readEvalQueries, resultOutcome, retrievalOnly, writeEvalReport,
   type Components, type EvalQuery, type EvalResult } from "@creation-studio/synth/node";
 import type { Song } from "@creation-studio/synth";
 
@@ -51,8 +51,10 @@ export async function runCopilotEval(options: EvalOptions, out: Out, effects: Pa
   const prepared = deps.queries().map((query) => {
     try {
       const song = structuredClone(deps.fixture(query.fixture));
-      const observation = retrievalOnly(query, song);
-      const context = buildCopilotContext(song, query.request, query.context);
+      // The room `propose` packs for this provider (the cloud model gets more than the local 8k).
+      const budget = promptBudget(options.provider === "cloud" ? 32000 : 7900);
+      const observation = retrievalOnly(query, song, undefined, undefined, budget);
+      const context = buildCopilotContext(song, query.request, query.context, budget);
       const text = options.naive ? buildNaiveEvalPrompt(song, query.request) : "text" in context ? context.text : "";
       return { query, song, observation, text, usd: options.provider !== "cloud" || !query.request.trim() || "kind" in context ? 0 : evalCost(text, query.request) };
     } catch (error) {
@@ -125,9 +127,14 @@ export async function runCopilotEval(options: EvalOptions, out: Out, effects: Pa
   const verdict = evaluate(results, { components });
   const report = { version: 1, provider: options.provider, variant: options.naive ? "naive-prompt-current-host-gates" : "grounded",
     estimateUsd: options.provider === "cloud" ? estimateUsd : 0, components, verdict, results };
-  const file = deps.write(`${new Date().toISOString().replace(/[:.]/g, "-")}-${options.provider}-${options.naive ? "naive" : "grounded"}-${randomUUID()}.json`, report);
-  out(["Query\tExpected\tActual\tChecks\tTime (ms)", ...results.map((r) => `${r.query.id}\t${r.query.expect.outcome}\t${r.outcome}\t${r.failures.length ? r.failures.join("; ") : "pass"}\t${Number(r.milliseconds).toFixed(1)}`),
-    `${verdict.status}: ${verdict.reason}`, `Report: ${file}`].join("\n"), { ...report, file });
+  const table = ["Query\tExpected\tActual\tChecks\tTime (ms)", ...results.map((r) => `${r.query.id}\t${r.query.expect.outcome}\t${r.outcome}\t${r.failures.length ? r.failures.join("; ") : "pass"}\t${Number(r.milliseconds).toFixed(1)}`),
+    `${verdict.status}: ${verdict.reason}`].join("\n");
+  // The run may have spent money: print its results first, then try to save them; a failed save is reported, never lets them be lost.
+  out(table, report);
+  let file: string;
+  try { file = deps.write(`${new Date().toISOString().replace(/[:.]/g, "-")}-${options.provider}-${options.naive ? "naive" : "grounded"}-${randomUUID()}.json`, report); }
+  catch (error) { throw new Error(`The results above are printed, but the report could not be saved: ${error instanceof Error ? error.message : String(error)}`); }
+  out(`Report: ${file}`, { file });
   return report;
 }
 export function registerCopilotEval(program: Command, out: Out, effects: Partial<EvalDependencies> = {}) {

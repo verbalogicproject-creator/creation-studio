@@ -29,7 +29,7 @@ export function registerCopilotTools(songCommand: Command, out: (human: string, 
       if (plan.kind === "done") proposal = plan.result; // needed no model: nothing was spent
       else {
         core.assertCloudBudget(plan); // refuses before asking when today's cap would be crossed
-        const worst = plan.usd === null ? "an unknown price" : `at most $${plan.usd.toFixed(4)}`;
+        const worst = plan.usd === null ? "an unknown price" : `at most $${plan.usd.toFixed(4)} for up to two model calls, the second a repair`;
         if (!options.yes) {
           if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error(`The cloud Copilot costs ${worst} with ${plan.model}. Without a TTY, add --yes to spend it.`);
           const terminal = createInterface({ input: process.stdin, output: process.stdout });
@@ -38,7 +38,7 @@ export function registerCopilotTools(songCommand: Command, out: (human: string, 
           finally { terminal.close(); }
           if (!/^y(es)?$/i.test(answer.trim())) { out("Not asked. Nothing was spent.", { asked: false, estimateUsd: plan.usd }); return; }
         }
-        const spent = await core.runCloud(run, core.cloudChat);
+        const spent = await core.runCloud(run, core.cloudChat, plan.usd ?? 0);
         proposal = spent.result;
         recorded = spent.recordedUsd;
       }

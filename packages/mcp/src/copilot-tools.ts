@@ -14,8 +14,8 @@ export function registerCopilotTools(server: McpServer, { json }: { json: (data:
     const plan = await core.planCloud(run);
     if (plan.kind === "done") return json({ ...plan.result, baseRevision: song.revision }); // needed no model: nothing spent
     core.assertCloudBudget(plan);
-    if (!confirm) return json({ spent: false, provider, model: plan.model, estimateUsd: plan.usd, message: `This would ask ${plan.model} for at most $${plan.usd === null ? "?" : plan.usd.toFixed(4)}. Call again with confirm=true to spend it.`, baseRevision: song.revision });
-    const { result, recordedUsd } = await core.runCloud(run, core.cloudChat);
+    if (!confirm) return json({ spent: false, provider, model: plan.model, estimateUsd: plan.usd, message: `This would ask ${plan.model} for at most $${plan.usd === null ? "?" : plan.usd.toFixed(4)} (up to two model calls: the second is a repair after an invalid proposal). Call again with confirm=true to spend it.`, baseRevision: song.revision });
+    const { result, recordedUsd } = await core.runCloud(run, core.cloudChat, plan.usd ?? 0);
     return json({ ...result, baseRevision: song.revision, spent: true, recordedUsd });
   });
 }

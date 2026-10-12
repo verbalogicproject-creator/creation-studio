@@ -26,7 +26,7 @@ seqFx = hslider("seq_value_fx[hidden:1]", 0, 0, 1, 0.001);
 seqGate = attach(hslider("seq_value_gate[hidden:1]", 1, 0, 1, 0.001), seq_steps + seq_rate + seq_swing);
 // Gate after the wet chain: rests silence tails too, without restarting the
 // note-length sweep. A finite 4 ms ramp reaches exact zero (no zipper/denormal).
-seqAmp = pfx_seqGate(select2(seq_on, 1, seqGate));
+seqAmp = pfx_seqGate(snap, select2(seq_on, 1, seqGate));
 snap = gate > gate';
 mode = hslider("mode", 0, 0, 4, 1);
 length = pfx_glide(hslider("length[unit:bars]", 4, 0.0625, 16, 0.0625));

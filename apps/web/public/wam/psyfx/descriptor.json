@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 4
   },
-  "sourceHash": "d9ce3c5e4722ee37",
+  "sourceHash": "1fbbaa1c0b73d7cf",
   "imports": [
     "_expf",
     "_powf",
@@ -1172,20 +1172,20 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 7.224,
+    "percentOfCore": 7.311,
     "per": "voice",
     "runs": [
-      7.224,
-      7.322,
-      7.22,
-      7.274,
-      7.115
+      7.295,
+      7.395,
+      7.311,
+      7.256,
+      7.327
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "date": "2026-10-12",
     "device": "phone-core estimate from x64, Node 22 against Pro EQ's 4.335% phone measurement",
-    "method": "48 kHz EngineCore, 128 frames, four held Texture notes minus asleep / 4; five alternating/reversed A/B 20 s runs after 2 s warm-up; sequencer enabled, three matrix lanes, all FX; PC × 4.335 / 2.28 (Pro EQ PC)"
+    "date": "2026-10-12",
+    "method": "EngineCore: 4 held Texture notes minus same program asleep / 4; five alternating 20 s runs after 2 s warm-up, median; sequencer on, three matrix lanes, all FX; PC × 4.335 / 2.323 (Pro EQ PC)"
   }
 }

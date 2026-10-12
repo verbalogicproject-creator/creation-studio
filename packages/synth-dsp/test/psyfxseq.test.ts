@@ -95,6 +95,20 @@ describe("FX2 voice integration", () => {
       }
     }
   });
+  it("a note started on a rest after the voice slept stays silent (the gate follower starts at the lane)", () => {
+    const base = { ...params, seq_on: 1, mod1_amount: 0, mod2_amount: 0, mod3_amount: 0 };
+    // One voice: the first note ends, the voice sleeps through the step change to a rest, the next note starts on the rest.
+    const notes = [{ start: 0, duration: 0.05, pitch: 60 }, { start: 0.5, duration: 0.2, pitch: 60 }];
+    const a = renderPsyfx(base, 0.8, notes, [{ frame: Math.round(0.3 * SR), key: "i", param: "seq_value_gate", value: 0 }], 1);
+    const from = Math.round(0.5 * SR);
+    for (const c of a) {
+      let peak = 0;
+      for (let i = from; i < c.length; i++) peak = Math.max(peak, Math.abs(c[i]!));
+      expect(20 * Math.log10(Math.max(1e-30, peak))).toBeLessThan(-90);
+    }
+    // The first note did sound, so the silence is the rest and not a dead voice.
+    expect(a[0]!.slice(0, 2400).some((x) => Math.abs(x) > 1e-3)).toBe(true);
+  });
   it("lane edits reach render-ahead without a new epoch or losing the held note", () => {
     const song = fx2Song(true);
     const seq = parsePsyfxSeq({ lanes: { gate: Array(16).fill(1), prob: Array(16).fill(1) } });

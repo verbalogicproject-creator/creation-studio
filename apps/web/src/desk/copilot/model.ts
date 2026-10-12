@@ -17,7 +17,11 @@ export type Entry = { request: string; songId: string; status: "proposing" | "pr
 export type Provider = "local" | "cloud";
 const PROVIDER_KEY = "creation-studio.copilot.provider";
 const savedProvider = (): Provider => { try { return localStorage.getItem(PROVIDER_KEY) === "cloud" ? "cloud" : "local"; } catch { return "local"; } };
-export const useCopilot = create<{ request: string; provider: Provider; preview?: Preview & { songId: string; request: string }; outcome?: CopilotOutcome; history: Entry[]; busy: boolean; problem?: string }>(() => ({ request: "", provider: savedProvider(), history: [], busy: false }));
+/** What a cloud ask is shown to cost before it is made: both model rounds, for exactly this song, revision and wording. */
+export type Price = { key: string; usd: number | null; spends: boolean };
+export const priceKey = (songId: string, revision: number, request: string) => `${songId}@${revision}:${request.trim()}`;
+export const priceLabel = (price: Price | undefined) => price === undefined ? "pricing…" : !price.spends ? "free, no model needed" : price.usd === null ? "price unknown" : `about $${price.usd < 0.01 ? price.usd.toFixed(4) : price.usd.toFixed(3)}`;
+export const useCopilot = create<{ request: string; provider: Provider; price?: Price; preview?: Preview & { songId: string; request: string }; outcome?: CopilotOutcome; history: Entry[]; busy: boolean; problem?: string }>(() => ({ request: "", provider: savedProvider(), history: [], busy: false }));
 /** Local Qwen (free, nothing leaves the PC) or Claude Haiku 5.5 (paid per ask). Remembered per browser. */
 export function setProvider(provider: Provider) {
   useCopilot.setState({ provider });
@@ -107,7 +111,8 @@ function reportJourney(request: string, result: CopilotResult) {
 export const clarifiedRequest = (request: string, candidate: { name: string }) => `${request.trim()} ${candidate.name}`.trim();
 export function askClarifyCandidate(request: string, candidate: { name: string }, context: CopilotContext = workspaceCopilotContext()) {
   useCopilot.setState({ request: clarifiedRequest(request, candidate), outcome: undefined, problem: undefined });
-  return proposeCurrent(context);
+  // A paid re-ask shows its own price first: the user presses the Ask key, which now says it.
+  return useCopilot.getState().provider === "cloud" ? refreshPrice(context) : proposeCurrent(context);
 }
 function historyStatus(status: Entry["status"], detail?: string) {
   useCopilot.setState((s) => ({ history: s.history.map((entry, i) => i === s.history.length - 1 ? { ...entry, status, detail } : entry) }));
@@ -116,17 +121,36 @@ export function workspaceCopilotContext(): CopilotContext {
   const workspace = workspaceSnapshot(), focused = workspace.windows.find((w) => w.id === workspace.focused);
   return { ...(focused ? { focusedWindow: sagIds.window(focused.type) } : {}), openWindows: [...new Set(workspace.windows.map((w) => sagIds.window(w.type)))].slice(0, 40) };
 }
+/** Asks the server what the cloud ask would cost (it spends nothing) and keeps it for the Ask keys. */
+export async function refreshPrice(context: CopilotContext = workspaceCopilotContext()) {
+  const editor = synthStore.getState(), request = useCopilot.getState().request.trim();
+  if (!request || useCopilot.getState().provider !== "cloud") return;
+  const songId = editor.song.id, baseRevision = editor.song.revision, key = priceKey(songId, baseRevision, request);
+  if (useCopilot.getState().price?.key === key) return;
+  try {
+    const got = await localApi<{ spends: boolean; usd: number | null }>(`/songs/${encodeURIComponent(songId)}/copilot/estimate`, { request, baseRevision, context });
+    if (priceKey(synthStore.getState().song.id, synthStore.getState().song.revision, useCopilot.getState().request) === key) useCopilot.setState({ price: { key, usd: got.usd, spends: got.spends } });
+  } catch { /* the Ask key keeps saying it is pricing; asking re-checks */ }
+}
 export async function proposeCurrent(context: CopilotContext = workspaceCopilotContext()) {
   if (useCopilot.getState().busy) return;
   const editor = synthStore.getState(), request = useCopilot.getState().request.trim();
   if (!request) return;
   if (editor.savedRevision !== editor.song.revision || editor.pending.length) { useCopilot.setState({ problem: "Wait for the song to save before proposing." }); return; }
   const songId = editor.song.id, baseRevision = editor.song.revision;
+  // A paid ask is made only at a price the user has seen on the key: fetch it first when the wording or song changed.
+  let confirmUsd: number | undefined;
+  if (useCopilot.getState().provider === "cloud") {
+    if (useCopilot.getState().price?.key !== priceKey(songId, baseRevision, request)) { await refreshPrice(context); return; }
+    const price = useCopilot.getState().price!;
+    if (price.spends && price.usd === null) { useCopilot.setState({ problem: "The price of the cloud model is unknown, so it was not asked." }); return; }
+    confirmUsd = price.spends ? price.usd! : 0;
+  }
   if (useCopilot.getState().preview) historyStatus("discarded");
   useCopilot.setState((s) => ({ busy: true, problem: undefined, preview: undefined, outcome: undefined, history: [...s.history, { request, songId, status: "proposing" }] }));
   try {
     const provider = useCopilot.getState().provider;
-    const ask = () => localApi<CopilotResult & { baseRevision: number }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision, provider, context });
+    const ask = () => localApi<CopilotResult & { baseRevision: number }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision, provider, context, ...(confirmUsd === undefined ? {} : { confirmUsd }) });
     const result = provider === "cloud" ? await ask() : await withLocalBusy(ask);
     if (synthStore.getState().song.id !== songId || synthStore.getState().song.revision !== baseRevision || result.baseRevision !== baseRevision) {
       const problem = "The song changed while the model was thinking. Propose again.";
@@ -144,7 +168,7 @@ export async function proposeCurrent(context: CopilotContext = workspaceCopilotC
     }
   } catch (error) {
     const problem = error instanceof Error ? error.message : "The local model could not answer.";
-    useCopilot.setState({ problem }); historyStatus("problem", problem);
+    useCopilot.setState({ problem, price: undefined }); historyStatus("problem", problem); // a refused price is looked up again
   } finally { useCopilot.setState({ busy: false }); }
 }
 export function applyPreview(store: SynthStore = synthStore): boolean {

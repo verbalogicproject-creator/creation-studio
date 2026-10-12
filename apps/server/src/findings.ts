@@ -57,6 +57,20 @@ export function makeFindingsRoutes(options: FindingsOptions = {}) {
     for (let n = from; n <= to; n++) excerpt.push([n, all[n - 1]!]);
     return { ...f, excerpt, stale, inGraph: recorded !== undefined };
   }
+  /** One writer at a time (two reviews or two servers would otherwise drop one admission): an exclusive lock file, waited for briefly. */
+  const withLock = <T,>(work: () => T): T => {
+    const lock = `${file}.lock`;
+    for (let tries = 0; ; tries++) {
+      try { fs.closeSync(fs.openSync(lock, "wx")); break; }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        try { if (Date.now() - fs.statSync(lock).mtimeMs > 10_000) fs.rmSync(lock, { force: true }); } catch { /* released meanwhile */ }
+        if (tries > 100) throw new Error("Another review is writing the findings. Try again in a moment.");
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      }
+    }
+    try { return work(); } finally { fs.rmSync(lock, { force: true }); }
+  };
   const routes = new Hono();
   routes.get("/", (c) => {
     sources.clear();
@@ -67,16 +81,26 @@ export function makeFindingsRoutes(options: FindingsOptions = {}) {
     if (env().STUDIO_DEV_BRIDGE !== "1") return c.json({ error: WRITE_OFF }, 403);
     const body = WriteBody.safeParse(await c.req.json().catch(() => undefined));
     if (!body.success) return c.json({ error: "Send {admission: admitted, candidate or rejected, status?, verified_here?}. A claim or quote cannot be edited here." }, 422);
-    const findings = read(), index = findings.findIndex((f) => f.id === c.req.param("id"));
-    if (index < 0) return c.json({ error: "No finding has that id." }, 404);
-    const next = { ...findings[index]!, admission: body.data.admission };
-    if (body.data.status) next.status = body.data.status;
-    if (body.data.verified_here !== undefined) next.verified_here = body.data.verified_here;
-    findings[index] = next;
-    const temp = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(temp, `${JSON.stringify(findings, null, 2)}\n`);
-    fs.renameSync(temp, file);
-    sources.clear();
+    let outcome: { status: 404 | 422; error: string } | { next: Finding };
+    try {
+      outcome = withLock(() => {
+        const findings = read(), index = findings.findIndex((f) => f.id === c.req.param("id"));
+        if (index < 0) return { status: 404 as const, error: "No finding has that id." };
+        sources.clear(); // judge staleness against the files as they are now
+        if (body.data.admission === "admitted" && view(findings[index]!, graphHashes()).stale) return { status: 422 as const, error: "This excerpt no longer matches its source, so it cannot be admitted. Redraft the finding first." };
+        const next = { ...findings[index]!, admission: body.data.admission };
+        if (body.data.status) next.status = body.data.status;
+        if (body.data.verified_here !== undefined) next.verified_here = body.data.verified_here;
+        findings[index] = next;
+        const temp = `${file}.${process.pid}.tmp`, fd = fs.openSync(temp, "w");
+        try { fs.writeFileSync(fd, `${JSON.stringify(findings, null, 2)}\n`); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+        fs.renameSync(temp, file);
+        sources.clear();
+        return { next };
+      });
+    } catch (error) { return c.json({ error: error instanceof Error ? error.message : "The findings could not be written." }, 503); }
+    if ("error" in outcome) return c.json({ error: outcome.error }, outcome.status);
+    const next = outcome.next;
     return c.json({ finding: view(next, graphHashes()), regenerate: REGENERATE });
   });
   return routes;

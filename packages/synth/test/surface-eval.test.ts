@@ -18,6 +18,12 @@ describe("surface evaluation query contracts", () => {
     expect(q.author).toBe("coordinator"); expect(q.independent).toBe(false);
     expect(retrievalChecks(q, retrievalOnly(q, evalFixture(q.fixture)))).toEqual([]);
   });
+  it("scores a query against the same saved presets propose passes, not a different hit list", () => {
+    const q = EvalQuery.parse({ ...readEvalQueries()[0], request: "Apply my Zorblax Sweep preset to the Pro EQ on bass" });
+    const song = evalFixture(q.fixture), saved = [{ id: "zorblax", name: "Zorblax Sweep", module: "proeq" }];
+    expect(retrievalOnly(q, song, undefined, []).retrieved).not.toContain("preset::proeq/zorblax");
+    expect(retrievalOnly(q, song, undefined, saved).retrieved).toContain("preset::proeq/zorblax");
+  });
   it("detects missing, dropped, forbidden evidence and missing clarification", () => {
     const q = EvalQuery.parse({ ...readEvalQueries()[0], expect: { outcome: "clarify", must_retrieve: ["required"], forbidden: ["banned"] } });
     expect(retrievalChecks(q, { retrieved: ["required", "banned"], packed: [], text: "banned", clarified: false })).toEqual([
