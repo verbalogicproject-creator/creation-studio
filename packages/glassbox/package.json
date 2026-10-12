@@ -1,0 +1,8 @@
+{
+  "name": "@creation-studio/glassbox",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Deterministic declared graphs, integrity, lexical retrieval and evidence gates. No dependencies.",
+  "exports": { ".": "./src/index.ts", "./sqlite": "./src/index-sqlite.ts" }
+}

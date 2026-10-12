@@ -992,3 +992,30 @@ A stateful detail matters: a new ParamBridge for each agent request loses a face
 
 
 The repeated focused gate exposed a test-isolation issue: the PID-named temporary data folder could be reused between runs here. Kit creation then returned 409 instead of 201, and a first pack-use returned the cached 200 instead of 201. Vitest now allocates its data folder with `mkdtempSync` per run, keeping the existing zero-spending budget and serial test-file policy. Existing temporary folders and user data were not removed.
+
+## 77. SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)
+
+The SG0 worker builds the surface graph through the existing Node module and
+factory-library loaders, the command catalogue, Copilot op flags and numbered
+LABS sections. The core has strict declaration, schema validation, six ordered
+integrity checks, canonical JSON, an in-memory Unicode FTS5 index, weighted RRF,
+and evidence/citation gate contracts. This is implemented and structurally
+tested; retrieval quality and a grounded Copilot are not established by SG0.
+
+**Static acceptance has conditions.** `validateProposal` restricts inserted and
+branched modules to effects/utilities. Remove/move category restrictions apply
+inside the instrument patch, rather than universally. A non-null sidechain key
+requires an input with role `key`; clearing a key requires none. Editable and
+cablable parameter caps are separate facts. The graph records those conditions;
+fixtures exercise the real `propose()` validator with an injected JSON reply,
+without running a model. Song ownership, module versions, ranges, structural
+data and cycles remain runtime validation responsibilities.
+
+**Stable provenance needs a projection.** Module, parameter and port hashes
+cover the shared loader's semantic facts, without raw descriptor CPU or clock
+fields. LABS hashes cover exact section text and inclusive source lines. Preset
+and Sound nodes keep id/name and the module relationship only. Integrity reads
+all graph facts; retrieval reads admitted facts. LABS and operations without a
+static category relation are legitimate orphan warnings until findings attach.
+
+**Source access limit, then checked.** The worker's sandbox had no network, so the toolkit, strict-declare and declared-core contracts were written from the brief (credit in `packages/glassbox/NOTICE`). The coordinator then read `NLKE_kg_toolkit/kg_toolkit/integrity.py` through `gh`: the same six checks in the same order (dangling, undeclared types, endpoint types, cycles as errors; orphans, self-loops as warnings), issues grouped by check in that order. Only the check names are shortened (`dangling_edges` → `dangling`, `orphan_nodes` → `orphans`).

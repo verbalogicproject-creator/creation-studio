@@ -317,6 +317,7 @@ program.command("licence-audit").description("What each licence profile ships, w
 
 registerListenTools(program, out);
 (await import("./preset-tools.ts")).registerPresetTools(program, out);
+(await import("./surface-tools.ts")).registerSurfaceTools(program, out);
 
 registerDeskTools(program, out);
 
