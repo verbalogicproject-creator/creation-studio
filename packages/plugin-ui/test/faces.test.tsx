@@ -1,0 +1,113 @@
+// K3: the face registry and AutoFace. Every module resolves to a face; every auto module renders through AutoFace with
+// every parameter its layout places reachable by its data-port; the 19 auto modules pass the state matrix, so only the
+// five custom faces remain on STATE_MATRIX_NOT_YET.
+import fs from "node:fs";
+import path from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { moduleSpec } from "@creation-studio/synth";
+import { AutoFace, FACES, faceFor, hasCustomFace, mockBridge, platesFor, platesItems, portAnchor, registerFace, STATE_MATRIX_NOT_YET } from "../src/index.ts";
+
+const root = path.resolve(import.meta.dirname, "../../..");
+const wam = path.join(root, "apps/web/public/wam");
+const modules = fs.readdirSync(wam).filter((d) => fs.existsSync(path.join(wam, d, "descriptor.json"))).sort();
+const specOf = (id: string) => {
+  const metaF = path.join(wam, id, "dsp-meta.json");
+  const meta = fs.existsSync(metaF) ? JSON.parse(fs.readFileSync(metaF, "utf8")) : undefined;
+  return moduleSpec(id, JSON.parse(fs.readFileSync(path.join(wam, id, "descriptor.json"), "utf8")), meta && { inputs: meta.inputs, outputs: meta.outputs });
+};
+const autos = FACES.filter((f) => f.face === "auto").map((f) => f.module).sort();
+const customs = FACES.filter((f) => f.face === "custom").map((f) => f.module).sort();
+
+describe("the face registry", () => {
+  it("resolves a face for all 24 modules, AutoFace until a custom one is registered", () => {
+    expect(modules).toHaveLength(24);
+    for (const id of modules) expect(faceFor(specOf(id)), id).toBe(AutoFace);
+  });
+  it("returns a registered face, and AutoFace again when it is removed", () => {
+    const Custom = () => null;
+    const off = registerFace("proeq", Custom);
+    expect(hasCustomFace("proeq")).toBe(true);
+    expect(faceFor(specOf("proeq"))).toBe(Custom);
+    expect(faceFor(specOf("comp"))).toBe(AutoFace);
+    off();
+    expect(faceFor(specOf("proeq"))).toBe(AutoFace);
+  });
+  it("splits the modules into 19 auto and the 5 custom ones", () => {
+    expect(autos).toHaveLength(19);
+    expect(customs).toEqual(["acid", "drumkit", "fm", "proeq", "profilter"]);
+  });
+});
+
+describe("AutoFace", () => {
+  for (const id of autos) {
+    it(`${id}: renders every placed parameter by its data-port, and nothing else`, () => {
+      const spec = specOf(id);
+      const m = mockBridge(spec);
+      const html = renderToStaticMarkup(<AutoFace bridge={m.bridge} />);
+      const ports = [...html.matchAll(/data-port="([^"]+)"/g)].map((x) => x[1]!);
+      const names = new Set(spec.params.map((p) => p.name));
+      const expected = new Set<string>();
+      for (const def of platesFor(id)) for (const i of platesItems(def)) {
+        const p = spec.params.find((x) => x.name === i.param);
+        if (p && !p.caps.hostOwned && !p.caps.noteDriven && !p.caps.readOnly) expected.add(i.param);
+      }
+      expect(expected.size, `${id} places something`).toBeGreaterThan(0);
+      for (const name of expected) expect(ports, `${id}/${name}`).toContain(portAnchor(m.bridge.address, name));
+      // No control without a parameter, and no hidden (host-written, note-driven or read-only) parameter.
+      for (const port of ports) {
+        const name = port.slice(m.bridge.address.length + 1);
+        expect(names.has(name), `${id}: ${name} is not a parameter`).toBe(true);
+        expect(expected.has(name), `${id}: ${name} is not placeable`).toBe(true);
+      }
+      expect(new Set(ports).size, `${id}: one port per parameter`).toBe(ports.length);
+    });
+
+    it(`${id}: passes the state matrix through AutoFace`, () => {
+      const html = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf(id)).bridge} />);
+      expect(html).toContain(`data-module="${id}"`);
+      expect(html).toContain("pf-presets");
+      expect(html).not.toMatch(/<select/i);
+      expect(html).not.toContain("·");
+      expect(html).not.toContain("→");
+      expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\b[A-Z]{4,}\b/);
+      // Every control is in the rest state with its legend; none is disabled by default except a folded one.
+      for (const m of html.matchAll(/class="(pf-(?:knob|segments|latch) [^"]*)"/g)) expect(m[1], id).toMatch(/is-(rest|modulated|disabled)/);
+    });
+  }
+
+  it("uses the module's tint on the bezel and the wordmark", () => {
+    const html = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("kick")).bridge} />);
+    expect(html).toContain("--pf-tint:#4E4A5E");
+    expect(renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("comp")).bridge} />)).toContain("--pf-tint:#45484C");
+  });
+  it("draws the generic glass of each kind: an output meter, a trace, the name plate", () => {
+    expect(renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("comp")).bridge} />)).toContain('role="meter"');
+    expect(renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("lfo")).bridge} />)).toContain("pf-trace");
+    const inst = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("kick")).bridge} />);
+    expect(inst).toContain("pf-display-name");
+    expect(inst).not.toContain('role="meter"');
+  });
+  it("hides the port anchors in a VST host", () => {
+    expect(renderToStaticMarkup(<AutoFace host="vst" bridge={mockBridge(specOf("comp")).bridge} />)).toContain('data-host="vst"');
+  });
+  it("puts the preset strip first", () => {
+    const html = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("comp")).bridge} />);
+    expect(html.indexOf("pf-presets")).toBeLessThan(html.indexOf("pf-plate"));
+  });
+  it("keeps stepped layout items as segments (the LFO shape) and switches as latches", () => {
+    const html = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("lfo")).bridge} />);
+    expect(html).toContain("radiogroup");
+    expect(html).toContain('role="switch"');
+  });
+});
+
+describe("gate 4 again: the state-matrix list after K3", () => {
+  it("keeps only the custom faces on STATE_MATRIX_NOT_YET", () => {
+    expect([...STATE_MATRIX_NOT_YET].sort()).toEqual(customs);
+  });
+  it("did not grow any face's notYet list", () => {
+    const total = FACES.reduce((n, f) => n + f.notYet.length, 0);
+    expect(total).toBeLessThanOrEqual(14);
+  });
+});

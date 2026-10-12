@@ -6,9 +6,15 @@
     ".": "./src/index.ts",
     "./layouts": "./src/layouts/index.ts",
     "./layouts/effects": "./src/layouts/effects.ts",
-    "./layouts/modulators": "./src/layouts/modulators.ts"
+    "./layouts/modulators": "./src/layouts/modulators.ts",
+    "./kit": "./src/kit/index.ts",
+    "./kit.css": "./src/kit/kit.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }
