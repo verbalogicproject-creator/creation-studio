@@ -365,7 +365,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
   - `moduleInfoOf`, one module-facts builder for both loaders;
   - the bundle freshness test (the committed bundles were stale; now rebuilt).
 
-  The live spike (LABS §66) recommends **option A, the shared graph**: B and C clip at +1.8 dBFS, and A costs 4.5 % of a block. The user is to listen to `~/Downloads/dk1b-live-*.wav` and pick. Review: `docs/reviews/dk1b-review.md`.
+  The live spike (LABS §66) recommends **option A, the shared graph**: B and C clip at +1.8 dBFS, and A costs 4.5 % of a block. **The user chose A (2026-10-11).** Review: `docs/reviews/dk1b-review.md`.
 - **Next:** DK1c, the graph schema (song v2, migration, domain commands, `validate.ts`, `apply_sound` v2, the phone's writers).
 
 ## 7. Contracts settled after Astra's review (DK0)
@@ -393,7 +393,7 @@ Adding the chain to the separate live engine is not real parity: `limiter(playba
   - zero underruns over 5 minutes;
   - CPU measured;
   - playback plus live through a non-linear master (the limiter) is compared with the offline render.
-- **Decision:** the coordinator recommends from the spike's numbers; the user hears both, then decides. A per-track light monitor stays an explicit user choice, never a silent fallback.
+- **Decision: A, the shared graph** (the user, 2026-10-11, after hearing the DK1b WAVs; measurements in LABS §66). While a track is armed, its notes enter the main engine, and the render-ahead shortens. DK2 C builds it and checks the short render-ahead in Chrome. A per-track light monitor stays an explicit user choice, never a silent fallback.
 
 ### 7.2 Versions, migration and compatibility (R2, R7, R8, K4)
 

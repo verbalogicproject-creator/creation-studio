@@ -680,7 +680,7 @@ So running the whole song at a short render-ahead while a track is armed costs l
 - B is wet like A, but it is not A.
 - The files are in `~/Downloads/`: `dk1b-live-A-shared.wav`, `dk1b-live-B-approximate.wav`, `dk1b-live-C-today-dry.wav`.
 
-**Recommendation: option A.**
+**Decision: option A** (the user, 2026-10-11, after listening).
 - While a track is armed, its notes enter the main engine, and the session shortens the render-ahead to a few blocks.
 - The live engine stays as a fallback only if the browser cannot hold the short render-ahead. The status bar would then say so.
 
