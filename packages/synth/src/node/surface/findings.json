@@ -571,8 +571,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        103,
-        103
+        104,
+        104
       ],
       "quote": "Acid is a melody synth, never the bass; Psy Bass is the bass."
     },
@@ -591,8 +591,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        104,
-        104
+        105,
+        105
       ],
       "quote": "Do not change notes, arrangement, structural data, samples or instrument modules."
     },
@@ -611,8 +611,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        104,
-        104
+        105,
+        105
       ],
       "quote": "Do not invent parameter names, exceed their ranges, or write host-owned, note-driven or read-only parameters."
     },
@@ -631,8 +631,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "quote": "Sidechain: add a compressor if needed, then set_key on that node from the requested channel or bus."
     },
@@ -652,8 +652,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "quote": "Keys need a module with a key input."
     },
@@ -672,8 +672,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        172,
-        172
+        175,
+        175
       ],
       "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71)."
     },
@@ -692,8 +692,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "quote": "Sends need an existing bus; create it first if requested."
     },
@@ -712,8 +712,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "quote": "Output null means master."
     },
@@ -731,8 +731,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "quote": "set_pad_output.channel is the receiving track, source names the kit track and pad (1..8)."
     },
@@ -751,8 +751,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        106,
-        106
+        107,
+        107
       ],
       "quote": "Targets are parameters only; no structural targets, self-targets or cycles."
     },
@@ -771,8 +771,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        105,
-        105
+        106,
+        106
       ],
       "quote": "add_insert without onEdge appends before out; otherwise use an existing edge id."
     },

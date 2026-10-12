@@ -5,13 +5,13 @@ import { compare, type Graph, type Node } from "@creation-studio/glassbox";
 import type { Song } from "../../schema/song.ts";
 import type { Patch } from "../../schema/patch.ts";
 import { commandSchema } from "../agent.ts";
-import { overlay } from "./overlay.ts";
+import { overlay, type PresetRef } from "./overlay.ts";
 import type { Hit } from "./retrieve.ts";
 
 export type Parts = { rules: number; song: number; modules: number; findings: number; ops: number; request: number };
 export type Packed = { text: string; packedIds: string[]; parts: Parts; dropped: string[] };
 // Budget includes explicit immutable context: Hit stays the small public receipt shape.
-export type PackBudget = { tokens: number; graph: Graph; request: string; rules: string; song?: Song };
+export type PackBudget = { tokens: number; graph: Graph; request: string; rules: string; song?: Song; presets?: readonly PresetRef[] };
 type Part = keyof Parts;
 type Unit = { part: Part; ids: string[]; text: string; rank: number };
 export const tokenEstimate = (text: string) => text.length / 3;
@@ -38,7 +38,7 @@ const editable = (n: Node) => (n.extra.caps as { editable?: boolean })?.editable
  */
 export function pack(hits: readonly Hit[], budget: PackBudget): Packed {
   if (!Number.isFinite(budget.tokens) || budget.tokens < 0) throw new Error("Packing budget must be finite and nonnegative.");
-  const graph = budget.song ? overlay(budget.graph, budget.song) : budget.graph;
+  const graph = budget.song ? overlay(budget.graph, budget.song, budget.presets) : budget.graph;
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const selected = hits.filter((h) => h.admitted && byId.get(h.id)?.admission === "admitted").sort((a, b) => b.rank - a.rank || compare(a.id, b.id));
   const units: Unit[] = [];
@@ -84,6 +84,16 @@ export function pack(hits: readonly Hit[], budget: PackBudget): Packed {
     units.push({ part: "modules", rank, ids: [m.id, ...params.map((n) => n.id), ...ports.map((n) => n.id)], text: `Module: ${JSON.stringify({ id, name: m.name, version: m.extra.version, category: m.extra.category,
       params: params.map((p) => [p.extra.name, p.extra.min, p.extra.max, p.extra.default, (p.extra.caps as { cablable: boolean }).cablable]),
       ports: ports.map((p) => ({ name: p.extra.name, direction: p.extra.direction, role: p.extra.role })) })}\n` });
+  }
+  // Preset identities (id and name, never their data) for apply_preset: those the request names, and the presets of each
+  // retrieved module. Without them the cite of a real preset is known but unpacked.
+  if (selected.some((h) => h.id === "op::apply_preset")) {
+    const named = new Set(selected.filter((h) => byId.get(h.id)?.type === "preset" && h.signals.exact).map((h) => h.id));
+    for (const [id, rank] of moduleRanks) {
+      const presets = graph.nodes.filter((n) => n.type === "preset" && n.admission === "admitted" && n.qualname.startsWith(`${id}/`))
+        .sort((a, b) => Number(named.has(b.id)) - Number(named.has(a.id)) || compare(a.id, b.id)).slice(0, 16);
+      if (presets.length) units.push({ part: "modules", rank, ids: presets.map((n) => n.id), text: `Presets of ${id}: ${JSON.stringify(presets.map((n) => ({ id: n.extra.id, name: n.name })))}\n` });
+    }
   }
   if (moduleRanks.size) fixed.modules = "Module param tuples: [name,min,max,default,cablable].\n";
   for (const h of selected) {

@@ -10,6 +10,7 @@ import { factoryPresets, factorySounds } from "../presets.ts";
 import { COPILOT_OPS } from "../copilot-ops.ts";
 import { addSagSurface } from "./sag.ts";
 import { CATEGORY_ACCEPTS, surfaceSchema } from "./schema.ts";
+import { STRIP_MODULE, STRIP_PARAMS } from "./strip.ts";
 import { findingFacts, findingEvidenceCheck } from "./findings.ts";
 
 export const surfaceRoot = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -62,6 +63,16 @@ export function extractSurfaceGraph(): Graph {
       edge("has_port", id, portId);
       if (p.role === "key" && p.direction === "in") edge("accepts", nodeId("op", "set_key"), portId, { condition: "from is non-null; clearing a key needs no key port" });
     }
+  }
+  // Mixer strip parameters are cable targets (`target.kind === "strip"`) with the specs of the desk mixer
+  // (apps/web/src/desk/windows/mixer.tsx PAN and SEND over pages/Synth/params.ts VOLUME_DB); a test pins these values to that source.
+  const stripFile = "apps/web/src/desk/windows/mixer.tsx", stripLines = sourceLine(stripFile, (line) => line.startsWith("const PAN"));
+  const stripId = nodeId("module", STRIP_MODULE);
+  nodes.push(makeNode("module", STRIP_MODULE, "Mixer strip", stripFile, stripLines, "Mixer strip: the level, pan and send level of a channel, bus or master.", { id: STRIP_MODULE, name: "Mixer strip", category: "strip", version: "1", strip: true }, ["strip"]));
+  for (const p of STRIP_PARAMS) {
+    const caps = { editable: true, automatable: true, cablable: true, hostOwned: false, noteDriven: false, readOnly: false };
+    nodes.push(makeNode("param", `${STRIP_MODULE}#${p.name}`, p.label, stripFile, stripLines, `Mixer strip ${p.name}: ${p.min}..${p.max}${p.unit ? ` ${p.unit}` : ""}.`, { ...p, module: STRIP_MODULE, caps, control: "continuous" }, ["strip", "editable", "cablable"]));
+    edge("has_param", stripId, nodeId("param", `${STRIP_MODULE}#${p.name}`));
   }
   const copilotOps = new Set<string>(COPILOT_OPS);
   for (const op of commandCatalog()) {
