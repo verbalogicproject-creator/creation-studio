@@ -255,7 +255,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 **How workers run:**
 - Sol runs at `high` through recipe B, in a local clone `../cs-<task>` (`docs/workers/clones.md`). Codex cannot commit, so the coordinator commits after reading the diff.
 - Sonnet runs as an `Agent` in a clone.
-- Astra reviews at `high`, read-only, at the end of each stage (the user, 2026-10-11: `high` is enough for reviews).
+- **Each stage ends with a concise review by the coordinator:** findings with their severity, plus improvements for the next stage, in `docs/reviews/dk<stage>-review.md`. The user chose this on 2026-10-11, in place of an Astra run per stage. Astra (`high`, read-only) runs only when the user asks.
 
 | Stage | Lane | Owner | Work |
 |---|---|---|---|
@@ -275,7 +275,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK4** | A | Sol | The Routing view |
 | | B | Sol | Modulators, Macros and surface, Shape editor, Cables, Sounds, Samples/packs/kits, Magic, Export dialog, the Dev lamps into the status bar |
 | | C | Coordinator or Sonnet | The cable layer (spec §3 and §5.1); "Modulate with…", "Connect" and "Automate"; design pass and window for Forge and the Lyria designer (the user looks first) |
-| **DK5** | Finish | Mixed | 3D history (spec §4) and Detach; workspace-token pass for Create, Edit, Studio, Voice, Projects, Costs and Library; dead code removed (`controls/index.ts`, the `EmptyView` leftovers, stale comments in `ab.ts` and `DevPanel`). The parity "not yet" lists reach zero, the desk becomes the desktop default, and Astra reviews the whole desk |
+| **DK5** | Finish | Mixed | 3D history (spec §4) and Detach; workspace-token pass for Create, Edit, Studio, Voice, Projects, Costs and Library; dead code removed (`controls/index.ts`, the `EmptyView` leftovers, stale comments in `ab.ts` and `DevPanel`). The parity "not yet" lists reach zero, the desk becomes the desktop default, and a concise review of the whole desk (Astra if the user asks) |
 
 **After DK, on the desk:**
 - **Phase 3:**
@@ -303,7 +303,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 **At each stage:**
 - typecheck, tests, build and the sellable licence audit;
 - a Chrome check by the coordinator (new `~/pw/desk-*.mjs`) at 1920×1080 and 2560×1440, with faces also at 100 % and 200 %;
-- Astra's read-only review;
+- the concise stage review (`docs/reviews/dk<stage>-review.md`);
 - the user's look.
 
 **The tests:**
@@ -359,6 +359,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
   - **One deliberate difference from the page:** the spec treats a descriptor's `hidden` parameter (kick's `accent_on`) as host-owned, so not cablable. The page's cable picker (`bay.ts` `sliderLike`) still offers it until it reads the spec in DK1e.
   - **Checked on the real data:** the walker read 366 references across the 36 real songs, with none dangling and no reserved-id collisions.
   - **Gates:** 142 files and 2,532 tests passed (25 skipped); typecheck, build and the sellable audit passed.
+- **DK1a review:** `docs/reviews/dk1a-review.md` (one finding fixed, three improvements carried into DK1b).
 - **Next:** DK1b, the engine spikes (live monitoring, buffers per port, feedback, the combined dependency graph).
 
 ## 7. Contracts settled after Astra's review (DK0)

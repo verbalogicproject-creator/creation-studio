@@ -4,7 +4,7 @@
 // `workspace`; on import the song's ids may be remapped, and `remapWorkspace` follows them.
 import { z } from "zod";
 import { Id } from "./common.ts";
-import { NodeAddress, nodeAt, type OwnerRef } from "./address.ts";
+import { addressKey, NodeAddress, nodeAt, type OwnerRef } from "./address.ts";
 import type { Song } from "./song.ts";
 
 export const WORKSPACE_VERSION = 1 as const;
@@ -53,7 +53,10 @@ export const Workspace = z.object({
 });
 export type Workspace = z.infer<typeof Workspace>;
 
-/** Old id → new id, per kind, as a `.csp` import or a duplicate produces them. Ids missing from a map are kept. */
+/**
+ * Old id → new id, per kind, as a `.csp` import or a duplicate produces them. Ids missing from a map are kept.
+ * Node ids repeat across patches (every channel has an `inst`), so `nodes` is keyed by the OLD node's `addressKey`.
+ */
 export type IdMap = { channels?: Map<string, string>; buses?: Map<string, string>; nodes?: Map<string, string>; patterns?: Map<string, string>; shapes?: Map<string, string> };
 
 const via = (m: Map<string, string> | undefined, id: string) => m?.get(id) ?? id;
@@ -70,7 +73,7 @@ function remapRef(r: WindowRef, ids: IdMap): WindowRef {
     case "channel": return { kind: "channel", id: via(ids.channels, r.id) };
     case "pattern": return { kind: "pattern", id: via(ids.patterns, r.id) };
     case "shape": return { kind: "shape", id: via(ids.shapes, r.id) };
-    case "node": return { kind: "node", address: { ...r.address, owner: remapOwner(r.address.owner, ids), node: via(ids.nodes, r.address.node) } };
+    case "node": return { kind: "node", address: { ...r.address, owner: remapOwner(r.address.owner, ids), node: ids.nodes?.get(addressKey(r.address)) ?? r.address.node } };
   }
 }
 

@@ -162,7 +162,7 @@ describe("the workspace", () => {
   });
 
   it("follows remapped ids", () => {
-    const out = remapWorkspace(ws, { channels: new Map([["bass", "bass-2"], ["kick", "kick-2"]]), nodes: new Map([["eq", "eq-2"]]) });
+    const out = remapWorkspace(ws, { channels: new Map([["bass", "bass-2"], ["kick", "kick-2"]]), nodes: new Map([["channel:bass/inserts/eq", "eq-2"], ["channel:kick/inserts/eq", "wrong"]]) });
     expect(out.windows[1]!.ref).toEqual({ kind: "node", address: { owner: { kind: "channel", id: "bass-2" }, patch: "inserts", node: "eq-2" } });
     expect(out.windows[2]!.ref).toEqual({ kind: "channel", id: "kick-2" });
     expect(out.windows[0]!.ref).toEqual({ kind: "song" });
