@@ -289,6 +289,8 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 
 Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk lane, so it starts beside wave 1; P and AL0 follow when A or B and the Kit merge.
 
+**Reviews (from 2026-10-12):** after each merge wave, Grok 4.7 at `medium` reviews the merged code read-only (`--sandbox read-only --permission-mode plan`, the brief pattern in `docs/workers/briefs/grok-dk4-review.md`); its Major findings are fixed before the next wave, its Minor ones go to a fix lane. The coordinator's stage review stays.
+
 **Saving Sol's time** (measured on DK2: about 2.5 h a lane, of which about 20 min ran commands; the rest is reading and reasoning, about 300k tokens):
 - a gap check before launch: the coordinator checks each brief against the code for missing commands, fields and targets;
 - a missing contract never stops a lane (`rules.txt` 12): build the rest, leave that piece out, report it;
