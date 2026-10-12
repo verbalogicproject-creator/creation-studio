@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-whoosh",
+  "name": "Acid whoosh",
+  "module": {
+    "id": "flanger",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 3,
+    "delay_ms": 2,
+    "depth_ms": 2.5,
+    "feedback": 0.7,
+    "shape": 3,
+    "stereo": 0.3,
+    "mix": 0.6,
+    "level": -2.2
+  },
+  "tags": [
+    "acid",
+    "lead",
+    "rhythmic"
+  ],
+  "origin": "factory",
+  "description": "Square wave eighth note jumps between two comb positions on an acid line.",
+  "created": "2026-10-11"
+}

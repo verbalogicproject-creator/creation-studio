@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "liquid-acid",
+  "name": "Liquid acid",
+  "module": {
+    "id": "phaser",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 3,
+    "stages": 12,
+    "center": 900,
+    "range": 1800,
+    "feedback": -0.6,
+    "shape": 1,
+    "stereo": 0.5,
+    "mix": 0.55,
+    "level": 4.5
+  },
+  "tags": [
+    "acid",
+    "lead",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Negative feedback gives an acid line a wet, vowel-like eighth note swirl.",
+  "created": "2026-10-11"
+}

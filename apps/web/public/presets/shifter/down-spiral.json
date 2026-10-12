@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "down-spiral",
+  "name": "Down spiral",
+  "module": {
+    "id": "shifter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shift_hz": -180,
+    "feedback": 0.75,
+    "mix": 0.6,
+    "level": -7
+  },
+  "tags": [
+    "fx",
+    "dark",
+    "sweep"
+  ],
+  "origin": "factory",
+  "description": "Feedback pulls the pitch down in a falling spiral.",
+  "created": "2026-10-11"
+}

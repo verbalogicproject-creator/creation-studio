@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "lead-1-16",
+  "name": "Lead 1/16",
+  "module": {
+    "id": "phaser",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 5,
+    "stages": 8,
+    "center": 1400,
+    "range": 2400,
+    "feedback": 0.8,
+    "shape": 1,
+    "stereo": 0.4,
+    "mix": 0.6,
+    "level": -9
+  },
+  "tags": [
+    "lead",
+    "rhythmic",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Fast resonant sixteenth note sweep that chops a lead into the groove.",
+  "created": "2026-10-11"
+}

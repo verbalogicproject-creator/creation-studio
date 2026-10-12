@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dimension-pad",
+  "name": "Dimension pad",
+  "module": {
+    "id": "chorus",
+    "version": "0.1.0"
+  },
+  "params": {
+    "rate": 0.4,
+    "delay_ms": 14,
+    "depth_ms": 3,
+    "dimension": 1,
+    "voices": 2,
+    "spread": 0.9,
+    "stereo": 0.8,
+    "mix": 0.5,
+    "level": 4.5
+  },
+  "tags": [
+    "pad",
+    "wide",
+    "warm"
+  ],
+  "origin": "factory",
+  "description": "Dimension-style width for pad chords with little audible movement.",
+  "created": "2026-10-11"
+}

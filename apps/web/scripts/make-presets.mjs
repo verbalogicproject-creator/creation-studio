@@ -108,6 +108,36 @@ const sets = {
     ["Slow wander", { sync: 0, rate_hz: 0.15, smooth_ms: 1500 }, ["pad", "subtle"], "Let a texture wander slowly between random values."],
     ["Fast scatter", { sync: 0, rate_hz: 18, smooth_ms: 8 }, ["fx", "heavy"], "Add fast deterministic random movement to a texture."],
   ],
+  phaser: [
+    ["Pad sweep", { sync: 9, stages: 6, center: 700, range: 1200, feedback: 0.5, stereo: 0.7, mix: 0.5, level: -1}, ["pad", "sweep", "wide"], "Slow half-note sweep across a sustained pad chord."],
+    ["Lead 1/16", { sync: 5, stages: 8, center: 1400, range: 2400, feedback: 0.8, shape: 1, stereo: 0.4, mix: 0.6, level: -9}, ["lead", "rhythmic", "character"], "Fast resonant sixteenth note sweep that chops a lead into the groove."],
+    ["Deep sweep", { sync: 0, rate: 0.12, stages: 12, center: 500, range: 3000, feedback: 0.7, shape: 2, stereo: 0.6, mix: 0.6, level: -5}, ["fx", "sweep", "heavy"], "Slow rising saw sweep through twelve stages for a long build."],
+    ["Soft widener", { sync: 0, rate: 0.15, stages: 4, center: 1200, range: 500, feedback: 0.1, stereo: 1, mix: 0.3, level: 4.5}, ["pad", "wide", "subtle"], "Gentle stereo drift that widens a pad without an obvious sweep."],
+    ["Liquid acid", { sync: 3, stages: 12, center: 900, range: 1800, feedback: -0.6, shape: 1, stereo: 0.5, mix: 0.55, level: 4.5}, ["acid", "lead", "character"], "Negative feedback gives an acid line a wet, vowel-like eighth note swirl."],
+    ["Hat swirl", { sync: 4, stages: 6, center: 3500, range: 3000, feedback: 0.45, shape: 1, stereo: 0.8, mix: 0.5 }, ["drums", "bright", "rhythmic"], "Dotted eighth swirl over hats and percussion for off-grid motion."],
+  ],
+  flanger: [
+    ["Jet sweep", { sync: 0, rate: 0.3, delay_ms: 3, depth_ms: 3, feedback: 0.7, shape: 1, stereo: 0.5, mix: 0.5, level: 1.5}, ["fx", "sweep", "heavy"], "Two bar jet sweep for the full mix or a drum break."],
+    ["Riser flange", { sync: 0, rate: 0.25, delay_ms: 6, depth_ms: 5, feedback: 0.5, shape: 2, through_zero: 1, stereo: 0.4, mix: 0.5, level: 4.5}, ["fx", "sweep", "bright"], "Through-zero saw sweep that rises into a drop."],
+    ["Metal comb", { sync: 0, rate: 0.05, delay_ms: 1.2, depth_ms: 0.3, feedback: -0.8, stereo: 0.3, mix: 0.5, level: 1.5}, ["lead", "character", "bright"], "Short comb with negative feedback for a hollow metallic edge."],
+    ["Hat flange", { sync: 1, delay_ms: 2.5, depth_ms: 2.5, feedback: 0.45, shape: 1, stereo: 0.8, mix: 0.5, level: 1.5}, ["drums", "subtle", "bright"], "Quarter note flange that adds gentle motion to hats."],
+    ["Pad ribbon", { sync: 0, rate: 0.1, delay_ms: 5, depth_ms: 4, feedback: 0.55, stereo: 1, mix: 0.55, level: 2.1}, ["pad", "wide", "warm"], "Slow wide ribbon of comb filtering across a pad."],
+    ["Acid whoosh", { sync: 3, delay_ms: 2, depth_ms: 2.5, feedback: 0.7, shape: 3, stereo: 0.3, mix: 0.6, level: -2.2}, ["acid", "lead", "rhythmic"], "Square wave eighth note jumps between two comb positions on an acid line."],
+  ],
+  chorus: [
+    ["Dimension pad", { rate: 0.4, delay_ms: 14, depth_ms: 3, dimension: 1, voices: 2, spread: 0.9, stereo: 0.8, mix: 0.5, level: 4.5}, ["pad", "wide", "warm"], "Dimension-style width for pad chords with little audible movement."],
+    ["Wide lead", { rate: 0.5, delay_ms: 18, depth_ms: 6, voices: 4, spread: 1, stereo: 1, mix: 0.55, level: 6}, ["lead", "wide", "bright"], "Four voice chorus that thickens and widens a lead."],
+    ["Bass narrow", { rate: 0.3, delay_ms: 10, depth_ms: 2.5, voices: 2, spread: 0.3, stereo: 0.3, mix: 0.4, level: 5.1}, ["bass", "subtle", "tight"], "Small, narrow thickening that keeps a bass centred."],
+    ["Seasick", { rate: 0.12, delay_ms: 30, depth_ms: 16, voices: 3, spread: 0.8, stereo: 0.9, mix: 0.6, level: 5.5}, ["fx", "character", "dark"], "Slow deep detune that makes a texture sway."],
+    ["Hat shimmer", { rate: 1.5, delay_ms: 8, depth_ms: 3.5, voices: 4, spread: 0.9, stereo: 0.7, mix: 0.55, level: 5.3}, ["drums", "bright", "wide"], "Fast light chorus that spreads hats and shakers."],
+  ],
+  shifter: [
+    ["Detune widener", { shift_hz: 3, sweep_hz: 6, rate: 0.2, stereo: 0.5, feedback: 0, mix: 0.5, level: 3}, ["pad", "wide", "subtle"], "A few hertz of opposing drift between the sides to widen a pad."],
+    ["Barber rise", { shift_hz: 60, feedback: 0.7, sweep_hz: 0, mix: 0.6, level: -5.5}, ["fx", "sweep", "character"], "Feedback stacks a rising shift into an endless climbing tail."],
+    ["Alien ring", { shift_hz: 700, sweep_hz: 400, rate: 0.8, shape: 1, feedback: 0.3, stereo: 0.7, mix: 0.5, level: 1.5}, ["fx", "character", "bright"], "Large inharmonic shift with a moving offset for a ring-like voice."],
+    ["Down spiral", { shift_hz: -180, feedback: 0.75, mix: 0.6, level: -7}, ["fx", "dark", "sweep"], "Feedback pulls the pitch down in a falling spiral."],
+    ["Lead shimmer", { shift_hz: 12, sweep_hz: 30, sync: 5, shape: 1, feedback: 0.2, stereo: 0.8, mix: 0.45, level: 2}, ["lead", "rhythmic", "wide"], "Small sixteenth note shift movement that shimmers a lead."],
+  ],
 };
 const index = [];
 for (const [module, rows] of Object.entries(sets)) {

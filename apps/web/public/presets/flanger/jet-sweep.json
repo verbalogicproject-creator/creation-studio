@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "jet-sweep",
+  "name": "Jet sweep",
+  "module": {
+    "id": "flanger",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 0,
+    "rate": 0.3,
+    "delay_ms": 3,
+    "depth_ms": 3,
+    "feedback": 0.7,
+    "shape": 1,
+    "stereo": 0.5,
+    "mix": 0.5,
+    "level": 1.5
+  },
+  "tags": [
+    "fx",
+    "sweep",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "Two bar jet sweep for the full mix or a drum break.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "barber-rise",
+  "name": "Barber rise",
+  "module": {
+    "id": "shifter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shift_hz": 60,
+    "feedback": 0.7,
+    "sweep_hz": 0,
+    "mix": 0.6,
+    "level": -5.5
+  },
+  "tags": [
+    "fx",
+    "sweep",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Feedback stacks a rising shift into an endless climbing tail.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "riser-flange",
+  "name": "Riser flange",
+  "module": {
+    "id": "flanger",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 0,
+    "rate": 0.25,
+    "delay_ms": 6,
+    "depth_ms": 5,
+    "feedback": 0.5,
+    "shape": 2,
+    "through_zero": 1,
+    "stereo": 0.4,
+    "mix": 0.5,
+    "level": 4.5
+  },
+  "tags": [
+    "fx",
+    "sweep",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Through-zero saw sweep that rises into a drop.",
+  "created": "2026-10-11"
+}

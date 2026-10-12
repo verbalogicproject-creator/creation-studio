@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "metal-comb",
+  "name": "Metal comb",
+  "module": {
+    "id": "flanger",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 0,
+    "rate": 0.05,
+    "delay_ms": 1.2,
+    "depth_ms": 0.3,
+    "feedback": -0.8,
+    "stereo": 0.3,
+    "mix": 0.5,
+    "level": 1.5
+  },
+  "tags": [
+    "lead",
+    "character",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Short comb with negative feedback for a hollow metallic edge.",
+  "created": "2026-10-11"
+}

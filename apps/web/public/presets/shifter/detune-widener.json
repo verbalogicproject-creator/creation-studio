@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "detune-widener",
+  "name": "Detune widener",
+  "module": {
+    "id": "shifter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shift_hz": 3,
+    "sweep_hz": 6,
+    "rate": 0.2,
+    "stereo": 0.5,
+    "feedback": 0,
+    "mix": 0.5,
+    "level": 3
+  },
+  "tags": [
+    "pad",
+    "wide",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "A few hertz of opposing drift between the sides to widen a pad.",
+  "created": "2026-10-11"
+}
