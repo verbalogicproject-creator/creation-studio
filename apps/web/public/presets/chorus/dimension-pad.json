@@ -14,7 +14,8 @@
     "voices": 2,
     "spread": 0.9,
     "stereo": 0.8,
-    "mix": 0.5
+    "mix": 0.5,
+    "level": 4.5
   },
   "tags": [
     "pad",

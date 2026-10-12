@@ -10,10 +10,11 @@
     "sync": 3,
     "delay_ms": 2,
     "depth_ms": 2.5,
-    "feedback": 0.6,
+    "feedback": 0.7,
     "shape": 3,
     "stereo": 0.3,
-    "mix": 0.45
+    "mix": 0.6,
+    "level": -2.2
   },
   "tags": [
     "acid",

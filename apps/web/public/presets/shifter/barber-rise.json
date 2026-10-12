@@ -10,7 +10,8 @@
     "shift_hz": 60,
     "feedback": 0.7,
     "sweep_hz": 0,
-    "mix": 0.6
+    "mix": 0.6,
+    "level": -5.5
   },
   "tags": [
     "fx",

@@ -12,7 +12,8 @@
     "rate": 0.2,
     "stereo": 0.5,
     "feedback": 0,
-    "mix": 0.5
+    "mix": 0.5,
+    "level": 3
   },
   "tags": [
     "pad",

@@ -13,7 +13,8 @@
     "voices": 4,
     "spread": 1,
     "stereo": 1,
-    "mix": 0.55
+    "mix": 0.55,
+    "level": 6
   },
   "tags": [
     "lead",

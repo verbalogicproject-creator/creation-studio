@@ -14,7 +14,8 @@
     "feedback": 0.8,
     "shape": 1,
     "stereo": 0.4,
-    "mix": 0.6
+    "mix": 0.6,
+    "level": -9
   },
   "tags": [
     "lead",

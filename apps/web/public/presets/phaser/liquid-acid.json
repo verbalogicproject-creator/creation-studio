@@ -14,7 +14,8 @@
     "feedback": -0.6,
     "shape": 1,
     "stereo": 0.5,
-    "mix": 0.55
+    "mix": 0.55,
+    "level": 4.5
   },
   "tags": [
     "acid",

@@ -10,10 +10,11 @@
     "sync": 0,
     "rate": 0.1,
     "delay_ms": 5,
-    "depth_ms": 3,
-    "feedback": 0.35,
+    "depth_ms": 4,
+    "feedback": 0.55,
     "stereo": 1,
-    "mix": 0.4
+    "mix": 0.55,
+    "level": 2.1
   },
   "tags": [
     "pad",

@@ -13,7 +13,8 @@
     "shape": 1,
     "feedback": 0.3,
     "stereo": 0.7,
-    "mix": 0.5
+    "mix": 0.5,
+    "level": 1.5
   },
   "tags": [
     "fx",

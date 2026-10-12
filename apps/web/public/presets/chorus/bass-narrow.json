@@ -9,11 +9,12 @@
   "params": {
     "rate": 0.3,
     "delay_ms": 10,
-    "depth_ms": 1.5,
+    "depth_ms": 2.5,
     "voices": 2,
-    "spread": 0.2,
+    "spread": 0.3,
     "stereo": 0.3,
-    "mix": 0.25
+    "mix": 0.4,
+    "level": 5.1
   },
   "tags": [
     "bass",

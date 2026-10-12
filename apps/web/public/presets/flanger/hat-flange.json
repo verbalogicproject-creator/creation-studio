@@ -8,12 +8,13 @@
   },
   "params": {
     "sync": 1,
-    "delay_ms": 3,
-    "depth_ms": 1.5,
-    "feedback": 0.2,
+    "delay_ms": 2.5,
+    "depth_ms": 2.5,
+    "feedback": 0.45,
     "shape": 1,
     "stereo": 0.8,
-    "mix": 0.3
+    "mix": 0.5,
+    "level": 1.5
   },
   "tags": [
     "drums",

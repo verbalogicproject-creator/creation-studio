@@ -9,7 +9,8 @@
   "params": {
     "shift_hz": -180,
     "feedback": 0.75,
-    "mix": 0.6
+    "mix": 0.6,
+    "level": -7
   },
   "tags": [
     "fx",

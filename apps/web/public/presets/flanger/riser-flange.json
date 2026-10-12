@@ -15,7 +15,8 @@
     "shape": 2,
     "through_zero": 1,
     "stereo": 0.4,
-    "mix": 0.5
+    "mix": 0.5,
+    "level": 4.5
   },
   "tags": [
     "fx",

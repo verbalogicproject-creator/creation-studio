@@ -13,7 +13,8 @@
     "voices": 3,
     "spread": 0.8,
     "stereo": 0.9,
-    "mix": 0.6
+    "mix": 0.6,
+    "level": 5.5
   },
   "tags": [
     "fx",

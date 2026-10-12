@@ -14,7 +14,8 @@
     "range": 500,
     "feedback": 0.1,
     "stereo": 1,
-    "mix": 0.3
+    "mix": 0.3,
+    "level": 4.5
   },
   "tags": [
     "pad",
