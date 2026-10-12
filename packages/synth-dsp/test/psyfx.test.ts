@@ -190,7 +190,7 @@ describe("Psy FX host and face", () => {
       expect(param.caps.editable, p.name).toBe(true);
       expect(param.caps.cablable, p.name).toBe(param.control === "continuous");
     }
-    expect(faceOf("psyfx")?.face).toBe("auto"); expect(PRESETS_NOT_YET).not.toContain("psyfx");
+    expect(faceOf("psyfx")?.face).toBe("custom"); expect(PRESETS_NOT_YET).not.toContain("psyfx");
   });
 
   it("adds one four-bar note and sends the song's tempo to the instrument", () => {
