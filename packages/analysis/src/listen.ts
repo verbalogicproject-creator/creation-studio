@@ -26,7 +26,7 @@ export type ListenBar = {
   bar: number;
   startSeconds: number;
   lengthSeconds: number;
-  /** Short-term loudness (3 s window) at the end of the bar. */
+  /** Short-term loudness (3 s window) at the end of the bar (null in the first 3 s). */
   lufsS: number | null;
   /** Mean momentary loudness (400 ms windows) over the bar, floored at -70; the series the events are made from. */
   lufsM: number | null;
@@ -123,7 +123,9 @@ function buildTimeline(starts: number[], duration: number, offsetSeconds: number
     const a = starts[i]!, b = i + 1 < starts.length ? starts[i + 1]! : duration;
     if (b - a <= 0) continue;
     const m = ebur.filter((f) => f.t >= a && f.t < b).map((f) => f.v["r128.M"]).filter((x): x is number => finite(x) !== null).map((x) => Math.max(x, FLOOR));
-    const sEnd = ebur.filter((f) => f.t < b).at(-1)?.v["r128.S"];
+    // ebur128's short-term window needs 3 s of audio; before that its value is a warm-up, not a measurement.
+    const sFrame = ebur.filter((f) => f.t < b).at(-1);
+    const sEnd = sFrame && sFrame.t >= 3 ? sFrame.v["r128.S"] : undefined;
     const sp = spec.filter((f) => f.t >= a && f.t < b);
     const col = (k: string) => mean(sp.map((f) => f.v[`aspectralstats.1.${k}`]).filter((x): x is number => finite(x) !== null));
     rows.push({
