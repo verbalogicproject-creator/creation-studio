@@ -11,7 +11,8 @@ import { beatAt, secondsAt } from "../time.ts";
 import { unroll, type Unrolled } from "../unroll.ts";
 import { AheadFloor, effectiveAhead, primeFramesFor, type AheadFloorOptions } from "./ahead.ts";
 import { audibleFrame } from "./player.ts";
-import { FLAG, METER, RING, load, store, type Views } from "./ring.ts";
+import { FLAG, METER, RING, SPEC_ROWS, load, store, type Views } from "./ring.ts";
+import { SpectrumTap } from "../engine/spectrum.ts";
 import { LIVE_NOTE } from "./live.ts";
 import { repeatGrid, REPEAT_GATE } from "./repeat.ts";
 import { bpmAt } from "../time.ts";
@@ -52,6 +53,10 @@ export class RenderAhead {
    */
   private live = new Map<string, { key: string; param: string; value: number }>();
   private watched = new Map<number, { key: string; name: string }>();
+  /** The analysis feed: watched units by slot, each with its tap and the next row to write. */
+  private spectra = new Map<number, { key: string; tap: SpectrumTap; row: number; out: Float32Array }>();
+  /** The ring frame and song frame of the chunk being rendered, so a tap's frame becomes a ring stamp. */
+  private chunkAt = { ring: 0, song: 0 };
   private meterChunk = 0;
   private stripCols: Record<string, number> = {};
   private samples: Record<string, SampleData> = {};
@@ -209,6 +214,35 @@ export class RenderAhead {
     return out;
   }
 
+  /**
+   * THE ANALYSIS FEED (T22): watch the output of unit `key` (an effect, an instrument, a strip: a key of `keys`, "master/strip" for the
+   * master) as a spectrum in slot `slot` (0..SPEC_ROWS.SLOTS-1), computed here in the Worker and read by the page with `readSpectrum` in step
+   * with what the listener hears. `null` stops the slot. One feed for the meters, the plugin backdrops and the history view.
+   */
+  spectrum(slot: number, key: string | null) {
+    if (!(slot >= 0 && slot < SPEC_ROWS.SLOTS)) throw new Error(`Spectrum slot ${slot} is out of range.`);
+    if (key === null) this.spectra.delete(slot);
+    else this.spectra.set(slot, { key, tap: new SpectrumTap(this.init.sampleRate), row: 0, out: new Float32Array(SPEC_ROWS.BANDS) });
+    for (let r = 0; r < SPEC_ROWS.ROWS; r++) Atomics.store(this.v.spectrumStamps, slot * SPEC_ROWS.ROWS + r, -1n);
+    this.wireSpectra();
+  }
+
+  /** Point the engine's unit taps at the watched units (again after every new engine). */
+  private wireSpectra() {
+    if (!this.spectra.size) { this.core.tapUnits([], () => {}); return; }
+    const bySlot = [...this.spectra.entries()];
+    this.core.tapUnits(bySlot.map(([, s]) => s.key), (key, l, r, frame) => {
+      for (const [slot, s] of bySlot) {
+        if (s.key !== key || !s.tap.push(l, r, l.length, s.out)) continue;
+        const i = slot * SPEC_ROWS.ROWS + s.row;
+        Atomics.store(this.v.spectrumStamps, i, -1n);
+        this.v.spectra.set(s.out, i * SPEC_ROWS.BANDS);
+        Atomics.store(this.v.spectrumStamps, i, BigInt(this.chunkAt.ring + (frame + l.length - this.chunkAt.song)));
+        s.row = (s.row + 1) % SPEC_ROWS.ROWS;
+      }
+    });
+  }
+
   /** One row of meter values for the chunk that starts at ring frame `at`, stamped last so a reader never pairs a stamp with old values. */
   private publishMeters(at: number) {
     const v = this.v, row = this.meterChunk++ & (METER.ROWS - 1), base = row * METER.COLS;
@@ -277,7 +311,7 @@ export class RenderAhead {
       return { rebuild, restarted: true };
     }
     this.pendingSamples = undefined;
-    this.core = this.makeCore(compiled);
+    this.engine = this.makeCore(compiled);
     return { rebuild: !first, restarted: false };
   }
 
@@ -286,6 +320,12 @@ export class RenderAhead {
     const core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
     core.setEngineControls(this.engineControls);
     return core;
+  }
+
+  /** A new engine: the analysis taps follow it. */
+  private set engine(core: EngineCore) {
+    this.core = core;
+    if (this.spectra) this.wireSpectra();
   }
 
   /**
@@ -381,7 +421,7 @@ export class RenderAhead {
   /** A fresh engine at `beat` with the live values restored; the ring and the epoch are the caller's business. */
   private startEngine(beat: number) {
     this.pendingSamples = undefined;
-    this.core = this.makeCore(this.compiled);
+    this.engine = this.makeCore(this.compiled);
     this.sentTo = beat;
     this.songFrame = this.frame(beat);
     // Values moved live (or edited in the song since) hold from the first rendered frame, without a glide.
@@ -404,6 +444,7 @@ export class RenderAhead {
         this.core.push(songEvents(this.song, this.compiled, this.sentTo, next, this.init.sampleRate, this.unrolled));
         this.sentTo = next;
       }
+      this.chunkAt = { ring: written, song: this.songFrame };
       const repeats = this.repeatEvents(this.songFrame, n);
       if (repeats.length) this.core.push(repeats);
       this.core.render(this.songFrame, n, this.buf);

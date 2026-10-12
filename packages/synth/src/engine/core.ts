@@ -309,6 +309,26 @@ export class EngineCore {
     this.tapCb = cb;
   }
 
+  private unitTaps?: { key: string; buf: number }[];
+  private unitTapCb?: (key: string, l: Float32Array, r: Float32Array, frame: number) => void;
+
+  /**
+   * ANALYSIS (T22): after every block, call `cb(key, left, right, frame)` with the output buffer of each listed unit: an effect, an instrument,
+   * a sampler, a sample synth or an audio player (its own output, before what follows it), or a strip (what it added to its bus, as `tapStrips`).
+   * The arrays are views into the engine's memory, valid only during the call. Unknown keys are ignored; a later call replaces the list.
+   */
+  tapUnits(keys: readonly string[], cb: (key: string, l: Float32Array, r: Float32Array, frame: number) => void) {
+    const out: { key: string; buf: number }[] = [];
+    for (const key of keys) {
+      const s = this.strips.get(key);
+      if (s) { if (!s.tap) s.tap = { l: new Float32Array(BLOCK), r: new Float32Array(BLOCK) }; out.push({ key, buf: -1 }); continue; }
+      const u = this.faust.get(key)?.unit ?? this.samplers.get(key)?.unit ?? this.synths.get(key)?.unit ?? this.audios.get(key)?.unit;
+      if (u && "out" in u) out.push({ key, buf: u.out });
+    }
+    this.unitTaps = out;
+    this.unitTapCb = cb;
+  }
+
   /** Queue events. Order is stable: by frame, then by arrival. */
   push(events: EngineEvent[]) {
     if (this.head > 0) { this.queue = this.queue.slice(this.head); this.head = 0; }
@@ -526,6 +546,10 @@ export class EngineCore {
       if (this.bay && (frame % BLOCK === 0 || !this.bayStarted)) this.tickBay(frame);
       this.renderBlock(start + done, len);
       if (this.taps) for (const [key, s] of this.taps) this.tapCb!(key, s.tap!.l.subarray(0, len), s.tap!.r.subarray(0, len), start + done);
+      if (this.unitTaps) for (const t of this.unitTaps) {
+        if (t.buf < 0) { const s = this.strips.get(t.key)!; this.unitTapCb!(t.key, s.tap!.l.subarray(0, len), s.tap!.r.subarray(0, len), start + done); }
+        else this.unitTapCb!(t.key, this.f32.subarray(this.bufIndex(t.buf, 0), this.bufIndex(t.buf, 0) + len), this.f32.subarray(this.bufIndex(t.buf, 1), this.bufIndex(t.buf, 1) + len), start + done);
+      }
       const o = this.output;
       out[0]!.set(this.f32.subarray(this.bufIndex(o, 0), this.bufIndex(o, 0) + len), at + done);
       out[1]?.set(this.f32.subarray(this.bufIndex(o, 1), this.bufIndex(o, 1) + len), at + done);

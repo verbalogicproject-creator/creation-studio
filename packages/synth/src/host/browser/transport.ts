@@ -17,7 +17,7 @@ import { buildLiveProgram, LIVE_NOTE, pushLiveNote, type LiveAudition, type Live
 import { Recorder, type RecordOptions, type RecordResult } from "../record.ts";
 import { repeatTicks, type RepeatRate } from "../repeat.ts";
 import { audibleFrame } from "../player.ts";
-import { createShared, FLAG, load, METER, readMeter, RING, views, writeParam } from "../ring.ts";
+import { createShared, FLAG, load, METER, readMeter, readSpectrum, RING, SPEC_ROWS, views, writeParam } from "../ring.ts";
 
 export type TransportOptions = {
   /** URL of the runtime folder (…/wam/_runtime/); module folders are its siblings. */
@@ -129,6 +129,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const liveSamples: Record<string, SampleData> = {};
   const bindings: { slot: number; key: string; param: string }[] = [];
   let armed: string | null = null;
+  /** The analysis feed's slots: the unit each watches, or null when free. */
+  const spectrumSlots: (string | null)[] = Array.from({ length: SPEC_ROWS.SLOTS }, () => null);
   /** How the armed channel is heard: "shared" through the song's own engine (the default, LABS §66), or "light" (the dry engine on the audio thread). */
   let armMode: "shared" | "light" = "shared";
   /** A live note for the armed channel, by the way it is monitored. */
@@ -366,6 +368,23 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      */
     meter: (id: number) => readMeter(v, id, load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr)),
     /** Post-fader peak of a strip (a channel's or bus's `strip` key from `keys`, or `keys.master`) as the listener hears it: { left, right } linear, per rendered chunk (about 11 ms); NaN when the strip has no meter. */
+    /**
+     * THE ANALYSIS FEED (T22): a spectrum of unit `key` (a key of `keys`: an insert "bass/eq", an instrument, a strip, `keys.master`) computed in
+     * the render Worker, never on this thread. Returns a reader that gives the newest SPEC_ROWS.BANDS band levels (dB, 20 Hz to 20 kHz,
+     * log-spaced; 0 dB is a full-scale sine) as the listener hears them now, or undefined before the first; and `stop` to free the slot.
+     * Up to SPEC_ROWS.SLOTS at once. Meant for one requestAnimationFrame loop per page (meters.ts), not for every component.
+     */
+    spectrum(key: string) {
+      const slot = spectrumSlots.indexOf(null);
+      if (slot < 0) throw new Error("Too many spectra watched at once.");
+      spectrumSlots[slot] = key;
+      worker.postMessage({ type: "spectrum", slot, key });
+      const out = new Float32Array(SPEC_ROWS.BANDS);
+      return {
+        read: (): Float32Array | undefined => (readSpectrum(v, slot, load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr), out) ? out : undefined),
+        stop: () => { if (spectrumSlots[slot] !== key) return; spectrumSlots[slot] = null; worker.postMessage({ type: "spectrum", slot, key: null }); },
+      };
+    },
     stripMeter(stripKey: string) {
       const col = keys?.meters?.strips[stripKey];
       if (col === undefined) return { left: NaN, right: NaN };

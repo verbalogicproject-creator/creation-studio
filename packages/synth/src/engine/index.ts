@@ -9,3 +9,4 @@ export * from "./bay.ts";
 export * from "./modulators.ts";
 export * from "./audioplayer.ts";
 export * from "./live.ts";
+export * from "./spectrum.ts";

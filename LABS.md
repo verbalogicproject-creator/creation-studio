@@ -751,3 +751,25 @@ Comp measured 0.157 % on the PC. It keeps its phone measurement (0.543 %), becau
 **In Node tests** (`dk2c-monitor.test.ts`): a note is heard within the floor plus a chunk, the limiter holds its ceiling on the live part, repeats land on the song's grid, and disarming stops every note.
 
 **Still to check:** the user's ear on a real device with `latencyHint: "interactive"`, and the phone, which needs a 200 ms floor for playback (§22). The adaptive floor rises there, so a phone gets a longer, safe monitor delay.
+
+## 69. DK2 C: the analysis feed (T22) and the whole-song benchmark (2026-10-11)
+
+**The analysis feed.**
+- **What it is:** a spectrum of any unit (an insert, an instrument, a strip, the master) computed in the render worker, never on the main thread. It uses a 2048-point FFT with a Hann window and a hop of 1024, reduced to 128 log-spaced bands from 20 Hz to 20 kHz in dB. A full-scale sine reads 0 dB in its band (Parseval), and silence reads −140 dB.
+- **How it gets to the page:**
+  - the engine taps unit outputs per block (`EngineCore.tapUnits`);
+  - `RenderAhead.spectrum(slot, key)` writes rows stamped with ring frames into a shared block of 8 slots × 64 rows;
+  - the page reads the row in step with what the listener hears (`readSpectrum`, `transport.spectrum(key).read()`).
+- **Resolution limit:** below about 150 Hz, the bands share FFT bins of 23 Hz.
+- **Not moved yet:** the page's consumers, the Pro EQ backdrop (still on an `AnalyserNode` on the master) and the meters, move onto it with the DK3 faces.
+
+**The whole-song benchmark.**
+- **Method:** `node --import tsx packages/synth/scripts/bench-songs.ts <copy of songs/> 20`. Every real song, 20 s each, through the graph engine in 128-frame blocks, after a warm-up of 200 blocks.
+- **Machine:** the PC, Node 22, one core.
+
+| | Mean | p99 | Max |
+|---|---|---|---|
+| All 36 songs (160,600 blocks) | 0.084 ms (3.2 % of the 2.667 ms quantum) | 0.232 ms (8.7 %) | 1.565 ms |
+| Heaviest song (`song-acf66a45`: 4 tracks, 2 buses, 34 units) | 0.225 ms (8.4 %) | 0.302 ms (11.3 %) | 0.761 ms |
+
+The graph engine costs the same as the old chains on these songs, since they compile to identical programs. Shared monitoring at a 20 ms floor has wide room on the PC.

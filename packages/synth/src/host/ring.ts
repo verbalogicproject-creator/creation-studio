@@ -51,9 +51,15 @@ export type Shared = {
   meterStamps: SharedArrayBuffer;
   /** The live note queue (host/live.ts): Int32 [head, tail, entries...], written by the UI, read by the player. */
   live: SharedArrayBuffer;
+  /** The analysis feed (T22): spectrum rows per slot (see SPEC_ROWS) and their ring-frame stamps. */
+  spectra: SharedArrayBuffer;
+  spectrumStamps: SharedArrayBuffer;
   cap: number;
   paramSlots: number;
 };
+
+/** The analysis feed's shared block: SLOTS watched units, ROWS spectra each (one per 1024-frame hop: 64 rows hold 1.4 s), BANDS bands per spectrum. */
+export const SPEC_ROWS = { SLOTS: 8, ROWS: 64, BANDS: 128 } as const;
 
 export function createShared(cap: number, paramSlots = 256): Shared {
   if (cap & (cap - 1)) throw new Error("Ring capacity must be a power of two.");
@@ -67,11 +73,14 @@ export function createShared(cap: number, paramSlots = 256): Shared {
     meters: new SharedArrayBuffer(METER.ROWS * METER.COLS * 4),
     meterStamps: new SharedArrayBuffer(METER.ROWS * 8),
     live: new SharedArrayBuffer(LIVE_QUEUE_BYTES),
+    spectra: new SharedArrayBuffer(SPEC_ROWS.SLOTS * SPEC_ROWS.ROWS * SPEC_ROWS.BANDS * 4),
+    spectrumStamps: new SharedArrayBuffer(SPEC_ROWS.SLOTS * SPEC_ROWS.ROWS * 8),
     cap,
     paramSlots,
   };
   new Float32Array(s.master)[0] = 1;
   new BigInt64Array(s.meterStamps).fill(-1n);
+  new BigInt64Array(s.spectrumStamps).fill(-1n);
   return s;
 }
 
@@ -85,6 +94,8 @@ export type Views = {
   meterVals: Float32Array;
   meterStamps: BigInt64Array;
   live: Int32Array;
+  spectra: Float32Array;
+  spectrumStamps: BigInt64Array;
   cap: number;
 };
 
@@ -99,6 +110,8 @@ export function views(s: Shared): Views {
     meterVals: new Float32Array(s.meters),
     meterStamps: new BigInt64Array(s.meterStamps),
     live: new Int32Array(s.live),
+    spectra: new Float32Array(s.spectra),
+    spectrumStamps: new BigInt64Array(s.spectrumStamps),
     cap: s.cap,
   };
 }
@@ -131,4 +144,22 @@ export function readMeter(v: Views, col: number, atFrame: number): number {
     if (s >= 0 && s <= atFrame && s > bestStamp) { best = r; bestStamp = s; }
   }
   return best < 0 ? NaN : v.meterVals[best * METER.COLS + col]!;
+}
+
+// ---------- the analysis feed (T22) ----------
+
+/**
+ * The newest spectrum of `slot` stamped at or before ring frame `atFrame` (the frame the listener hears), copied into `out` (SPEC_ROWS.BANDS
+ * dB values); false when there is none yet. A row is stamped -1 while the Worker writes it, so a reader never takes a half-written row.
+ */
+export function readSpectrum(v: Views, slot: number, atFrame: number, out: Float32Array): boolean {
+  let best = -1, bestStamp = -1;
+  for (let r = 0; r < SPEC_ROWS.ROWS; r++) {
+    const s = Number(Atomics.load(v.spectrumStamps, slot * SPEC_ROWS.ROWS + r));
+    if (s >= 0 && s <= atFrame && s > bestStamp) { best = r; bestStamp = s; }
+  }
+  if (best < 0) return false;
+  const base = (slot * SPEC_ROWS.ROWS + best) * SPEC_ROWS.BANDS;
+  out.set(v.spectra.subarray(base, base + SPEC_ROWS.BANDS));
+  return Number(Atomics.load(v.spectrumStamps, slot * SPEC_ROWS.ROWS + best)) === bestStamp; // not overwritten while copying
 }
