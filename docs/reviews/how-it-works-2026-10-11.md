@@ -286,7 +286,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 
 | Track | Done | Next |
 |---|---|---|
-| **WT** | WT0 to WT2 ✅ (engine, tables, import); **WT3 ✅** the Wavetable face with the kit's `Tabs` and `Rail` (the frame stack, tabs, rail, table picker, read-only table frames on the bridge). The Instrument faces were also made compact with tabs (one tabbed deck, a rail for macros or output) at the user's request | WT4 the thirty Wavetable Sounds: built in the clone `../cs-wt4` (branch `claude/wt4`), not yet merged |
+| **WT** | WT0 to WT2 ✅ (engine, tables, import); **WT3 ✅** the Wavetable face with the kit's `Tabs` and `Rail` (the frame stack, tabs, rail, table picker, read-only table frames on the bridge). The Instrument faces were also made compact with tabs (one tabbed deck, a rail for macros or output) at the user's request | **WT4 ✅** the thirty Wavetable Sounds (leads, pads, plucks, basses, psychedelic), auditioned soloed and measured |
 | **FX** | FX0 and FX1 ✅; **FX2 ✅** the Psy FX step sequencer (16 to 64 steps, tempo-synced with swing, five lanes, seeded chance, deterministic from the song frame; three sequencer mod sources; report `docs/workers/reports/fx2.md`) | FX3 the face with the sequencer tab (designed, briefed); FX4 the Sounds (briefed) |
 | **RV** | RV0 and RV1 ✅ | RV2 to RV4 |
 
@@ -454,7 +454,7 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
   - **WM, one wiring mode** (workspace-spec §3.1), done.
   - **Phase 4 brought forward:** P4.1 MIDI input and learn, P4.2 note recording with the Record key, count-in and metronome, P4.3 note repeat and tap tempo, P4.4 the modulation recorder with touch takeover, P4.6 the Record key: done (P4.5 latency calibration remains).
   - **Engine tracks:** WT0–WT2 and FX0–FX1 done; WT3 and FX3 faces designed for the user's look; RV0 done, RV1 running.
-- **Next:** the faces after the user's look, FX2, WT4 and FX4 Sounds, RV1–RV4, then Phase 3 and the yardstick.
+- **Next:** FX3 (the Psy FX face) and FX4 (its Sounds) are building; then RV2 to RV4 after the user's ear on RV1, the keys gate passing, Phase 3 and the yardstick.
 
 ## 7. Contracts settled after Astra's review (DK0)
 
