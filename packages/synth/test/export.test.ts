@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { probe } from "@creation-studio/core";
-import { barToBeat, exportSong, renderSongToFile } from "../src/node/index.ts";
+import { barToBeat, convertArgs, exportSong, releaseSummary, renderSongToFile, STREAMING_TARGETS } from "../src/node/index.ts";
 import { decodeWav, parseMidi, Song, songToMidi, KICK_GM, PAD_TO_GM, SLIDE_OVERLAP_BEATS } from "../src/index.ts";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "export-test-"));
@@ -222,5 +222,47 @@ describe("what controls and modulation blocks do is in the export", () => {
     const before = bright(f, 0.5, 1.8), inside = bright(f, 2.3, 3.8), after = bright(f, 4.4, 5.8);
     expect(inside).toBeGreaterThan(2 * before);
     expect(inside).toBeGreaterThan(2 * after);
+  });
+});
+
+describe("export options and the release report", () => {
+  it("builds the soxr conversion arguments; only 16 bit gets dither", () => {
+    const a = convertArgs("in.wav", "out.wav", 44100, "s16");
+    expect(a).toContain("aresample=resampler=soxr:precision=28:dither_method=triangular");
+    expect(a.slice(a.indexOf("-ar"), a.indexOf("-ar") + 2)).toEqual(["-ar", "44100"]);
+    expect(a).toContain("pcm_s16le");
+    expect(convertArgs("in.wav", "out.wav", 44100, "f32").join(" ")).not.toContain("dither");
+    expect(convertArgs("in.wav", "out.wav", 48000, "s24")).toContain("pcm_s24le");
+  });
+  it("summarises against the plain streaming targets, and reads silence as null", () => {
+    expect(STREAMING_TARGETS).toEqual({ lufs: -14, truePeakDb: -1 });
+    const r = releaseSummary({ integratedLufs: -9.04, loudnessRange: 5, truePeakDb: -0.4, samplePeakDb: -0.6 });
+    expect(r.lufsOverTarget).toBe(5);
+    expect(r.truePeakOk).toBe(false);
+    const quiet = releaseSummary({ integratedLufs: -Infinity, loudnessRange: 0, truePeakDb: -Infinity, samplePeakDb: -Infinity });
+    expect([quiet.integratedLufs, quiet.lufsOverTarget, quiet.truePeakOk]).toEqual([null, null, null]);
+  });
+  it("writes the requested bit depth and rate, and puts the report in the result and a file beside the WAV", async () => {
+    const seen: string[] = [];
+    const releaseReport = async (file: string) => { seen.push(file); return { integratedLufs: -13, loudnessRange: 4, truePeakDb: -1.5, samplePeakDb: -2 }; };
+    const r = await exportSong(song(), { outDir: dir("opt"), wav: true, format: "s16", sampleRate: 44100, tailSeconds: 0.2, releaseReport });
+    const p = await probe(path.join(dir("opt"), "export-test.wav"));
+    expect([p.sampleRate, p.channels]).toEqual([44100, 2]);
+    expect(Buffer.from(fs.readFileSync(path.join(dir("opt"), "export-test.wav"))).readUInt16LE(34)).toBe(16);
+    expect(seen).toEqual([path.join(dir("opt"), "export-test.wav")]);
+    expect(r.report).toMatchObject({ integratedLufs: -13, lufsOverTarget: 1, truePeakOk: true });
+    expect(r.files.map((f) => f.kind)).toContain("report");
+    expect(JSON.parse(fs.readFileSync(path.join(dir("opt"), "export-test.release-report.json"), "utf8")).targets).toEqual({ lufs: -14, truePeakDb: -1 });
+    const side = JSON.parse(fs.readFileSync(path.join(dir("opt"), "export-test.export.json"), "utf8"));
+    expect(side.settings).toMatchObject({ sampleRate: 44100, format: "s16" });
+    expect(side.report.integratedLufs).toBe(-13);
+  });
+  it("writes 32 bit float at 48 kHz without conversion", async () => {
+    await exportSong(song(), { outDir: dir("f32"), wav: true, format: "f32", tailSeconds: 0.2 });
+    const b = fs.readFileSync(path.join(dir("f32"), "export-test.wav"));
+    expect([b.readUInt16LE(20), b.readUInt16LE(34), b.readUInt32LE(24)]).toEqual([3, 32, 48000]);
+  });
+  it("refuses a rate the studio does not offer", async () => {
+    await expect(exportSong(song(), { outDir: dir("bad"), wav: true, sampleRate: 22050 })).rejects.toThrow(/44100 or 48000/);
   });
 });
