@@ -4,6 +4,7 @@ import type { Item } from "../layouts/types.ts";
 import { angleOf, arcPath, polar } from "./geometry.ts";
 import { commitTyped, resetParam, startDrag, stepParam, type Drag } from "./gestures.ts";
 import { Port } from "./Port.tsx";
+import { useViewKeydown } from "./realm.ts";
 import { isModulated, specOfParam, stateProps, useParam, type ForcedState } from "./state.ts";
 import { clamp, formatValue, parseValue, rangeOf, toNorm, type ValueFormat } from "./values.ts";
 
@@ -57,11 +58,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
   const [bad, setBad] = useState(false);
 
   // Escape cancels an open drag from anywhere.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && dragRef.current?.open) { dragRef.current.cancel(); dragRef.current = undefined; } };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useViewKeydown(dialRef, (e) => { if (e.key === "Escape" && dragRef.current?.open) { dragRef.current.cancel(); dragRef.current = undefined; } });
   // A wheel notch is one step; it needs a listener that may stop the page from scrolling.
   useEffect(() => {
     const el = dialRef.current;

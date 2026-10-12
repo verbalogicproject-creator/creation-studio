@@ -38,7 +38,8 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
   const [matrix, setMatrix] = useState(false);
   const [menu, setMenu] = useState<Menu>();
   const [problem, setProblem] = useState<string>();
-  const readings = useMixerMeters(strips, visible && !matrix);
+  const frame = useRef<HTMLElement>(null);
+  const readings = useMixerMeters(strips, visible && !matrix, frame);
   const execute = (plan: CommandPlan, label: string) => {
     if (plan.problem) { setProblem(plan.problem); return false; }
     if (!plan.commands.length) { setProblem(undefined); return true; }
@@ -53,7 +54,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
     execute(planDrop(synthStore.getState().song, owner, edge, readDrag(e.dataTransfer), e.ctrlKey || e.altKey), e.ctrlKey || e.altKey ? "Copy insert" : "Drop insert");
   };
   const show = (next: Menu) => { setProblem(undefined); setMenu(next); };
-  return <section className="desk-mixer" aria-label="Mixer" data-ctl="desk.mixer" onKeyDown={(e) => { if (e.key === "Escape" && menu) { e.stopPropagation(); setMenu(undefined); } }}>
+  return <section ref={frame} className="desk-mixer" aria-label="Mixer" data-ctl="desk.mixer" onKeyDown={(e) => { if (e.key === "Escape" && menu) { e.stopPropagation(); setMenu(undefined); } }}>
     <header className="desk-mixer-toolbar">
       <div role="group" aria-label="Mixer view"><button type="button" aria-pressed={!matrix} onClick={() => setMatrix(false)}>Strips</button><button type="button" aria-pressed={matrix} onClick={() => setMatrix(true)}>Send matrix</button></div>
       <span className="desk-mixer-count">{song.channels.length} channels, {song.buses.length} buses</span>
@@ -142,7 +143,7 @@ function MixerDetails({ song, strip, run, show, drop }: { song: Song; strip: Str
 function MixerMenu({ song, menu, run, close }: { song: Song; menu: Menu; run: Run; close: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const opener = document.activeElement;
+    const opener = panel.current?.ownerDocument.activeElement;
     (panel.current?.querySelector<HTMLElement>("input") ?? panel.current?.querySelector<HTMLElement>("button:not([disabled])"))?.focus();
     return () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus(); };
   }, []);

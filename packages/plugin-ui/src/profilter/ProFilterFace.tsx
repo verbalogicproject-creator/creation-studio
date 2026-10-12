@@ -46,7 +46,7 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const open = useRef<ReturnType<ParamBridge["begin"]> | undefined>(undefined);
-  const { level } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, (hz) => xAt(hz, 1)));
+  const { level } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, (hz) => xAt(hz, 1)), canvas);
 
   useEffect(() => {
     const el = glass.current;

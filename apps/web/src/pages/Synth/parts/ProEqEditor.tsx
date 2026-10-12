@@ -128,7 +128,7 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
     <div className="cs-proeq__legend"><strong>Pro EQ</strong><span>Mid <i className="cs-proeq__mid" /> Side <i className="cs-proeq__side" /></span></div>
     <svg ref={svg} className="cs-proeq__graph" viewBox={`0 0 ${SIZE.width} ${SIZE.height}`} role="group" aria-label="Pro EQ response: drag frequency and gain; pinch width; double-click to add a band" onDoubleClick={(e) => {
       // A new band where you double-click (not on a handle): its frequency and gain are that point.
-      if (wiring || (e.target instanceof Element && e.target.closest(".cs-proeq__handle"))) return;
+      if (wiring || (typeof (e.target as Element).closest === "function" && (e.target as Element).closest(".cs-proeq__handle"))) return;
       const at = point(e), next = structuredClone(saved), id = addBand(next, Math.round(freqAt(at.x, SIZE.width)), Math.round(gainAt(at.y, SIZE.height) * 10) / 10);
       if (id !== null) { commit(bandParams(next.bands[id - 1]!), "Add Pro EQ band"); setSelected(id); }
     }} onPointerDown={down} onPointerMove={(e) => gesture.move(e.pointerId, point(e), latest.current.fine || e.shiftKey)} onPointerUp={(e) => finish(e, false)} onPointerCancel={(e) => finish(e, true)} onLostPointerCapture={(e) => { if (gesture.hasPointer(e.pointerId)) finish(e, true); }}>

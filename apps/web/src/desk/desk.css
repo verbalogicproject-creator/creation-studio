@@ -172,3 +172,13 @@
 .desk .cs-key:active, .desk .cs-key--toggle.is-on,
 .desk .cs-key:hover:not(:disabled):not(:active) { background: var(--well); color: var(--paper); }
 .desk-missing { color: var(--fault); padding: 4px; }
+/* Detach: the window's body is drawn in a popup whose body carries .desk (so the tokens and the fixed full-size frame apply).
+   The bench keeps a slim bar in the window's place. */
+body.desk { margin: 0; }
+.desk-detached { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.desk-detached > .desk-detached-body { flex: 1; min-height: 0; border-radius: 0; }
+.desk-window.is-detached { height: auto; }
+.desk-detached-bar { border-radius: 5px; border-bottom: 0; cursor: default; }
+.desk-detached-note { color: var(--etched); font-size: var(--type-label); white-space: nowrap; }
+.desk-reopen { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 3px 10px; background: var(--well); color: var(--etched); font-size: var(--type-label); border-bottom: 1px solid var(--edge); }
+.desk-reopen span { flex: 1; }

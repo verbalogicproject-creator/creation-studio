@@ -100,7 +100,7 @@ export function RoutingContent({ song }: { song: Song }) {
     // Pointer capture retargets the click to SVG. Open here only for a stationary module press.
     if (active.type === "node" && !active.moved && active.node.address) { suppressClick.current = true; openPlugin(active.node.address); }
     if (active.type === "connect") {
-      const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<SVGElement>("[data-routing-port]");
+      const hit = (svg.current?.ownerDocument ?? document).elementFromPoint(event.clientX, event.clientY)?.closest<SVGElement>("[data-routing-port]");
       const node = hit?.getAttribute("data-routing-node"), port = hit?.getAttribute("data-routing-port");
       if (node && port) run({ type: "connect", from: active.from, to: { node, port } }, "Connect audio");
       else setProblem("Drop on an input port to connect audio.");

@@ -9,6 +9,7 @@ import { KeyStrip, wavePath } from "../../kit/Instrument.tsx";
 import { Knob } from "../../kit/Knob.tsx";
 import { Latch } from "../../kit/Latch.tsx";
 import { PresetStrip } from "../../kit/PresetStrip.tsx";
+import { useViewKeydown } from "../../kit/realm.ts";
 import { formatValue, trimNumber } from "../../kit/values.ts";
 import { TINTS } from "../../manifest.ts";
 import { cutoffAt, envelopeWords, filterNorm, handleParams, handlePlaces, levelAt, moveHandle, sixteenth, stages, type Amp, type Filter, type HandleId } from "./model.ts";
@@ -74,11 +75,7 @@ export function PsyBassFace({ bridge, host, history }: FaceProps) {
   };
   const end = () => { const d = drag.current; drag.current = undefined; if (d) void d.g.commit(); };
   const cancel = () => { drag.current?.g.cancel(); drag.current = undefined; };
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && drag.current) cancel(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useViewKeydown(svg, (e) => { if (e.key === "Escape" && drag.current) cancel(); });
 
   /** A key on a handle: arrows move it (Shift for fine), one step each. Up and down on the decay handle set sustain. */
   const keys = (id: HandleId) => (e: KeyboardEvent<SVGGElement>) => {

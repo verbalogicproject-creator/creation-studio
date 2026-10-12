@@ -1,13 +1,14 @@
 // A bottom sheet over a 62 % scrim: grab handle, close key, focus moved in on open and back on
 // close, Escape closes, Tab stays inside. Sheets never stack: if one is opened over another only
 // the top one answers Escape.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { IconClose } from "./icons.tsx";
 import { Key } from "./Key.tsx";
 
-/** Sheets render inside the Synth tab's frame, so they inherit its type and colours. */
-const portalRoot = (): HTMLElement => document.querySelector<HTMLElement>(".cs-app") ?? document.body;
+/** Sheets render inside the Synth tab's frame, so they inherit its type and colours. They go to the document the sheet is drawn in:
+ *  the desk can show a window in its own popup (Detach), whose document is not the page's. */
+const portalRoot = (doc: Document): HTMLElement => doc.querySelector<HTMLElement>(".cs-app") ?? doc.body;
 
 const open$: symbol[] = [];
 
@@ -43,15 +44,19 @@ export type SheetProps = {
 
 export function Sheet({ open, onClose, label, ctl, title, tall = false, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
+  // An empty marker in place tells which document the sheet belongs to.
+  const [doc, setDoc] = useState<Document>();
+  const marker = useCallback((el: HTMLElement | null) => { if (el) setDoc(el.ownerDocument); }, []);
   const close = useRef(onClose);
   close.current = onClose;
   const inset = useKeyboardInset(open);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !doc) return;
     const me = Symbol("sheet");
     open$.push(me);
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const d = doc;
+    const opener = d.activeElement !== null && "focus" in d.activeElement ? d.activeElement as HTMLElement : null;
     const el = panel.current;
     const first = el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>("input, button:not([disabled]), [tabindex='0']");
     (first ?? el)?.focus();
@@ -66,25 +71,27 @@ export function Sheet({ open, onClose, label, ctl, title, tall = false, children
       const focusable = [...el.querySelectorAll<HTMLElement>("button:not([disabled]), input, [tabindex='0']")].filter((x) => x.offsetParent !== null);
       const a = focusable[0], z = focusable[focusable.length - 1];
       if (a === undefined || z === undefined) return;
-      if (e.shiftKey && document.activeElement === a) {
+      if (e.shiftKey && d.activeElement === a) {
         e.preventDefault();
         z.focus();
-      } else if (!e.shiftKey && document.activeElement === z) {
+      } else if (!e.shiftKey && d.activeElement === z) {
         e.preventDefault();
         a.focus();
       }
     };
-    document.addEventListener("keydown", onKey, true);
+    d.addEventListener("keydown", onKey, true);
     return () => {
-      document.removeEventListener("keydown", onKey, true);
+      d.removeEventListener("keydown", onKey, true);
       const at = open$.indexOf(me);
       if (at >= 0) open$.splice(at, 1);
       if (opener?.isConnected === true) opener.focus();
     };
-  }, [open]);
+  }, [open, doc]);
 
   if (!open) return null;
-  return createPortal(
+  return <>
+    <span ref={marker} hidden />
+    {doc && createPortal(
     <>
       <div className="cs-scrim" data-ctl={`${ctl}.scrim`} onClick={onClose} />
       <div ref={panel} className={`cs-sheet${tall ? " cs-sheet--tall" : ""}`} style={inset > 0 ? { bottom: inset } : undefined} role="dialog" aria-modal="true" aria-label={label} data-ctl={ctl} tabIndex={-1}>
@@ -96,6 +103,7 @@ export function Sheet({ open, onClose, label, ctl, title, tall = false, children
         <div className="cs-sheet__body">{children}</div>
       </div>
     </>,
-    portalRoot(),
-  );
+    portalRoot(doc),
+  )}
+  </>;
 }

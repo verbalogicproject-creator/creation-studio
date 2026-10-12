@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { FaceProps } from "@creation-studio/plugin-ui";
-import { Glass, Readout, KeyStrip, Knob, Meter, PresetStrip, useAnalysisFeed, meterNorm, useParam, formatValue, resetParam } from "@creation-studio/plugin-ui/kit";
+import { Glass, Readout, KeyStrip, Knob, Meter, PresetStrip, useAnalysisFeed, useViewKeydown, meterNorm, useParam, formatValue, resetParam } from "@creation-studio/plugin-ui/kit";
 import { createKickGesture, curvePath, handlePoint, KICK_FIELDS, nudgeKick, pitchAt, PLOT, timeX, type KickField, type KickShape, type Point } from "./model.ts";
 import { createGestureScope } from "./gesture-scope.ts";
 
@@ -21,11 +21,8 @@ export function KickFace({ bridge: source, host, history }: FaceProps) {
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ pointer: number; gesture: ReturnType<typeof createKickGesture> } | undefined>(undefined);
   const { level, live } = useAnalysisFeed(bridge);
-  useEffect(() => {
-    const cancel = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") { drag.current?.gesture.cancel(); drag.current = undefined; } };
-    window.addEventListener("keydown", cancel);
-    return () => { window.removeEventListener("keydown", cancel); drag.current?.gesture.cancel(); drag.current = undefined; };
-  }, [bridge]);
+  useViewKeydown(svg, (e) => { if (e.key === "Escape") { drag.current?.gesture.cancel(); drag.current = undefined; } });
+  useEffect(() => () => { drag.current?.gesture.cancel(); drag.current = undefined; }, [bridge]);
   const point = (e: { clientX: number; clientY: number }): Point => {
     const r = svg.current!.getBoundingClientRect();
     return { x: (e.clientX - r.left) / r.width * PLOT.width, y: (e.clientY - r.top) / r.height * PLOT.height };

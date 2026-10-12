@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
+import { viewOf } from "@creation-studio/plugin-ui/kit";
 import { sampleMeter, useAudio } from "../../pages/Synth/audio.ts";
 import { readingOf, type MeterReading, type MeterSource, type PeakState } from "../../pages/Synth/meters.ts";
 import { stripTarget, type Strip } from "./model.ts";
@@ -43,18 +44,20 @@ export function createMeterLoop(sources: Sources, io: MeterLoopIO) {
   };
 }
 
-export function useMixerMeters(strips: Strip[], visible: boolean) {
+/** `host` is an element of the mixer, so frames and visibility follow the window it is drawn in (a detached window's popup). */
+export function useMixerMeters(strips: Strip[], visible: boolean, host?: RefObject<Element | null>) {
   const ready = useAudio((s) => s.status === "ready");
   const [readings, setReadings] = useState<Record<string, MeterReading>>({});
   // Sources stay the same across fader and slot edits; changing topology rebuilds the subscription.
   const key = JSON.stringify(strips.map((s) => ({ key: s.key, source: { kind: "strip", target: stripTarget(s.owner, "gainDb") } })));
   useEffect(() => {
     if (!visible || !ready) { setReadings({}); return; }
-    const loop = createMeterLoop(JSON.parse(key) as Sources, { request: requestAnimationFrame, cancel: cancelAnimationFrame, sample: sampleMeter, push: setReadings });
-    const update = () => loop.setActive(document.visibilityState === "visible");
-    document.addEventListener("visibilitychange", update);
+    const view = viewOf(host?.current), doc = view.document;
+    const loop = createMeterLoop(JSON.parse(key) as Sources, { request: (fn) => view.requestAnimationFrame(fn), cancel: (id) => view.cancelAnimationFrame(id), sample: sampleMeter, push: setReadings });
+    const update = () => loop.setActive(doc.visibilityState === "visible");
+    doc.addEventListener("visibilitychange", update);
     update();
-    return () => { document.removeEventListener("visibilitychange", update); loop.setActive(false); };
+    return () => { doc.removeEventListener("visibilitychange", update); loop.setActive(false); };
   }, [key, visible, ready]);
   return readings;
 }
