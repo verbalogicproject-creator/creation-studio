@@ -1,0 +1,82 @@
+.desk .desk-mixer {
+  position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0;
+  color: var(--paper); background: var(--face); font: var(--type-body)/1.3 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.desk .desk-mixer button, .desk .desk-mixer input { font: inherit; border-radius: var(--radius-control); }
+.desk .desk-mixer button { min-height: 24px; padding: 2px 6px; color: var(--paper); background: var(--key-face); border: 1px solid var(--edge); cursor: pointer; }
+.desk .desk-mixer button[aria-pressed="true"] { color: var(--well); background: var(--pulse); }
+.desk .desk-mixer button:disabled { cursor: default; color: var(--etched); background: var(--well); }
+.desk .desk-mixer button:focus-visible, .desk .desk-mixer input:focus-visible { outline: 2px solid var(--pulse); outline-offset: 1px; }
+.desk .desk-mixer input { padding: 5px; color: var(--paper); background: var(--well); border: 1px solid var(--lip); min-width: 0; }
+.desk .desk-mixer-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--edge); }
+.desk .desk-mixer-toolbar [role="group"] { display: flex; gap: 3px; }
+.desk .desk-mixer-count { margin-right: auto; color: var(--etched); }
+.desk .desk-mixer-strips { display: flex; flex: 1; min-height: 260px; overflow: auto; align-items: stretch; background: var(--well); }
+.desk .desk-mixer-strip { --strip-colour: var(--etched); display: flex; flex-direction: column; flex: 0 0 184px; min-width: 0; padding: 5px; border-right: 1px solid var(--edge); background: var(--face); border-top: 3px solid var(--strip-colour); }
+.desk .desk-mixer-strip[data-colour="red"] { --strip-colour: var(--kick); }
+.desk .desk-mixer-strip[data-colour="yellow"] { --strip-colour: var(--bass); }
+.desk .desk-mixer-strip[data-colour="blue"] { --strip-colour: var(--acid); }
+.desk .desk-mixer-strip[data-colour="green"] { --strip-colour: var(--texture); }
+.desk .desk-mixer-strip.is-selected { box-shadow: inset 0 0 0 1px var(--pulse); }
+.desk .desk-mixer-strip.is-master { position: sticky; right: 0; z-index: 1; box-shadow: -3px 0 8px rgb(0 0 0 / 25%); }
+.desk .desk-mixer-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk .desk-mixer-kind { color: var(--etched); font-size: var(--type-label); margin: 2px 0 4px; text-align: center; }
+.desk .desk-mixer-level { display: flex; justify-content: center; align-items: flex-start; gap: 5px; flex: 0 0 150px; }
+.desk .desk-mixer-level.is-muted { opacity: 0.65; }
+.desk .desk-mixer-level-side { display: grid; grid-template-columns: 44px 48px; align-items: center; gap: 5px 2px; }
+.desk .desk-mixer-latches { display: flex; flex-wrap: wrap; gap: 2px; grid-column: 1 / -1; }
+.desk .desk-mixer-latches button { font-size: var(--type-label); }
+.desk .desk-mixer-meter { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 46px; font-size: 10px; white-space: nowrap; }
+.desk .desk-mixer-meter-bar { position: relative; width: 18px; height: 64px; background: var(--well); border: 1px solid var(--edge); }
+.desk .desk-mixer-meter-bar i { position: absolute; bottom: 0; left: 0; width: 100%; background: var(--pulse); }
+.desk .desk-mixer-meter-bar.is-clipping { border: 2px solid var(--fault); }
+.desk .desk-mixer-output { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.desk .desk-mixer-inserts { flex: 1; min-height: 56px; overflow: auto; background: var(--well); }
+.desk .desk-mixer-slot { padding: 2px; border-bottom: 1px solid var(--edge); }
+.desk .desk-mixer-slot-row, .desk .desk-mixer-slot-tools { display: flex; gap: 2px; }
+.desk .desk-mixer-plugin { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.desk .desk-mixer-slot-tools button { font-size: 10px; min-height: 20px; }
+.desk .desk-mixer-empty { width: 100%; min-height: 30px; border-style: dashed; }
+.desk .desk-mixer-sends { flex: 0 0 auto; max-height: 72px; overflow: auto; padding-top: 4px; font-size: var(--type-label); }
+.desk .desk-mixer-send { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-width: 190px; }
+.desk .desk-mixer-send.is-compact { min-width: 0; padding-bottom: 4px; }
+.desk .desk-mixer-send.is-compact > button:first-child { max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+.desk .desk-mixer-reason { color: var(--etched); width: 100%; font-size: var(--type-label); }
+.desk .desk-mixer-matrix { flex: 1; min-height: 260px; overflow: auto; padding: 8px; background: var(--well); }
+.desk .desk-mixer-matrix table { border-collapse: collapse; }
+.desk .desk-mixer-matrix caption { text-align: left; margin-bottom: 6px; }
+.desk .desk-mixer-matrix th, .desk .desk-mixer-matrix td { padding: 6px; border: 1px solid var(--edge); text-align: left; vertical-align: top; }
+.desk .desk-mixer-matrix th { font-weight: 500; background: var(--face); }
+.desk .desk-mixer-matrix tbody th { position: sticky; left: 0; z-index: 1; }
+.desk .desk-mixer-details { flex: 0 0 auto; max-height: 110px; min-height: 64px; overflow: auto; padding: 5px 8px; border-top: 1px solid var(--edge); }
+.desk .desk-mixer-detail-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.desk .desk-mixer-detail-title > span { color: var(--etched); }
+.desk .desk-mixer-wires { display: flex; gap: 4px; overflow: auto; }
+.desk .desk-mixer-wire { display: flex; align-items: center; flex: 0 0 auto; gap: 3px; padding: 3px; border: 1px dashed var(--lip); background: var(--well); }
+.desk .desk-mixer-wire > span { max-width: 140px; }
+.desk .desk-mixer-pads { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 4px; }
+.desk .desk-mixer-status { flex: 0 0 auto; max-height: 48px; overflow: auto; padding: 3px 8px; font-size: var(--type-label); color: var(--etched); border-top: 1px solid var(--edge); }
+.desk .desk-mixer-status.is-problem { color: var(--fault); }
+.desk .desk-mixer-menu { position: absolute; z-index: 5; top: 38px; right: 8px; width: min(380px, calc(100% - 16px)); max-height: calc(100% - 64px); overflow: auto; padding: 8px; background: var(--face); border: 1px solid var(--lip); box-shadow: var(--depth-focus); }
+.desk .desk-mixer-menu header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.desk .desk-mixer-menu input { width: 100%; box-sizing: border-box; }
+.desk .desk-mixer-menu h3 { font-size: var(--type-body); font-weight: 500; color: var(--etched); margin: 8px 0 4px; }
+.desk .desk-mixer-menu section > button { display: block; width: 100%; margin-bottom: 2px; text-align: left; }
+.desk .desk-mixer-menu label { display: block; margin-bottom: 8px; }
+.desk .desk-mixer-choice { margin-bottom: 4px; }
+.desk .desk-mixer-choice button { width: 100%; text-align: left; }
+.desk .desk-mixer-choice span { display: block; color: var(--etched); padding: 3px; font-size: var(--type-label); }
+/* Reuse the phone's tested gestures, with the workspace's type and palette. */
+.desk .desk-mixer .cs-knob__name, .desk .desk-mixer .cs-knob__fine, .desk .desk-mixer .cs-tape { text-transform: none; letter-spacing: normal; font-family: var(--font); }
+.desk .desk-mixer .cs-knob__name { max-width: 48px; white-space: normal; text-align: center; }
+.desk .desk-mixer .cs-knob__cap-in { fill: var(--paper); }
+.desk .desk-mixer .cs-fdr { --groove: var(--paper); }
+.desk .desk-mixer .cs-fdr[data-cap] { --cs-cap-red: var(--kick); --cs-cap-yellow: var(--bass); --cs-cap-blue: var(--acid); --cs-cap-white: var(--paper); --cs-cap-green: var(--texture); }
+.desk .desk-mixer .cs-fdr--h { width: 110px; }
+.desk .desk-mixer-send.is-compact .cs-fdr--h { width: 94px; }
+.desk .desk-mixer .cs-fdr__hf { width: 62px; }
+.desk .desk-mixer .cs-fdr__db { width: 48px; padding: 0 2px; }
+.desk .desk-mixer-send.is-compact .cs-fdr__hf { width: 46px; }
+.desk .desk-mixer .cs-fdr__scale, .desk .desk-mixer .cs-fdr__value { font-family: var(--font); }
+@media (prefers-reduced-motion: reduce) { .desk .desk-mixer *, .desk .desk-mixer *::before, .desk .desk-mixer *::after { animation: none; transition: none; } }

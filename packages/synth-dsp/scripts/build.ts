@@ -135,6 +135,8 @@ for (const id of ids) {
         : "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
     ...(poly ? { onsetFrames: firstSound } : {}),
     ...(PORTS[id] ? { ports: PORTS[id] } : {}),
+    // The routing parts (DK2 C) are their own category: the Mixer and the browser list them apart from effects.
+    ...(["blend", "utility", "crossover", "mix"].includes(id) ? { category: "utility" } : {}),
     parameters: parameterList(dspMeta),
     licence: licenceDetail.licence,
     licenceDetail,

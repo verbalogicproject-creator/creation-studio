@@ -208,5 +208,6 @@
     "device": "arm64 phone, Node 22 (converted from a PC measurement: 0.04% \u00d7 4.335 / Pro EQ's 2.278% on the same PC, LABS \u00a767)",
     "date": "2026-10-12",
     "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
-  }
+  },
+  "category": "utility"
 }
