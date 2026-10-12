@@ -14,3 +14,4 @@ export { Meter } from "./Meter.tsx";
 export { Port } from "./Port.tsx";
 export * from "./Spectrum.tsx";
 export * from "./feed.ts";
+export * from "./Instrument.tsx";
