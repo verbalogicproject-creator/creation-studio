@@ -9,7 +9,7 @@ import { armTrack, configure, connectMidi, tap, usePerformance } from "./control
 export function MidiSection() {
   const keys = usePerformance((s) => s.keys), octave = usePerformance((s) => s.octave), velocity = usePerformance((s) => s.velocity);
   const inputs = usePerformance((s) => s.inputs), input = usePerformance((s) => s.input), channel = usePerformance((s) => s.channel);
-  const midi = usePerformance((s) => s.midi), problem = usePerformance((s) => s.problem), recording = usePerformance((s) => s.recording), countdown = usePerformance((s) => s.countdown);
+  const last = usePerformance((s) => s.last), midi = usePerformance((s) => s.midi), problem = usePerformance((s) => s.problem), recording = usePerformance((s) => s.recording), countdown = usePerformance((s) => s.countdown);
   const countIn = usePerformance((s) => s.countIn), metro = usePerformance((s) => s.metro), level = usePerformance((s) => s.level);
   const grid = usePerformance((s) => s.grid), strength = usePerformance((s) => s.strength), repeat = usePerformance((s) => s.repeat);
   const learning = useMidiLearn((s) => s.learning?.param);
@@ -19,6 +19,7 @@ export function MidiSection() {
     <h3>MIDI</h3>
     <button type="button" onClick={() => void connectMidi()}>Connect MIDI</button>
     <p role="status">{midi}</p>
+    <p aria-live="polite">{last || "Play a key: the last note and the track it plays show here."}</p>
     <label>Armed track <Choice aria-label="Armed track" value={armed ?? wanted ?? ""} onChange={(e) => void armTrack(e.target.value)}><option value="">None</option>{channels.filter((c) => c.kind === "instrument").map((c) => <option key={c.id} value={c.id}>{c.name || c.id}</option>)}</Choice></label>
     {!armed && <p>Choose an instrument track here, or focus its piano roll, to play and record.</p>}
     <label>Input <Choice aria-label="MIDI input" value={input} onChange={(e) => configure({ input: e.target.value })}><option value="all">All inputs</option>{inputs.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Choice></label>

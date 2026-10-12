@@ -16,7 +16,7 @@ import { countInBeats, countInEnd, keyPitch, MidiRouter, prepareTake } from "./m
 
 export type PerformanceSettings = { keys: boolean; octave: number; velocity: number; input: string; channel: string; countIn: number; metro: boolean; level: number; grid: number; strength: number; repeat: RepeatRate | "off" };
 export const DEFAULT_SETTINGS: PerformanceSettings = { keys: false, octave: 4, velocity: 100, input: "all", channel: "all", countIn: 1, metro: false, level: 0.5, grid: 0.25, strength: 1, repeat: "off" };
-export const usePerformance = create<PerformanceSettings & { recording: "off" | "starting" | "count-in" | "recording"; countdown: number; midi: string; inputs: { id: string; name: string }[]; problem: string }>(() => ({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, midi: "Connect MIDI to choose an input. Chrome will ask for permission.", inputs: [], problem: "" }));
+export const usePerformance = create<PerformanceSettings & { recording: "off" | "starting" | "count-in" | "recording"; countdown: number; midi: string; inputs: { id: string; name: string }[]; problem: string; last: string }>(() => ({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, midi: "Connect MIDI to choose an input. Chrome will ask for permission.", inputs: [], problem: "", last: "" }));
 export function configure(patch: Partial<PerformanceSettings>) {
   if (patch.keys === false) releaseComputerKeys();
   if (patch.input !== undefined || patch.channel !== undefined) router.clear();
@@ -76,7 +76,12 @@ function noteOn(source: string, pitch: number, velocity: number) {
   held.set(source, note);
   // Multiple keys/devices holding the same pitch share one gate. Release only after the last source lifts.
   if (![...held.entries()].some(([s, n]) => s !== source && n.channel === channel && n.pitch === pitch)) {
-    void pressNote(channel, pitch, velocity).then((ok) => { if (ok && ![...held.values()].some((n) => n.channel === channel && n.pitch === pitch)) releaseNote(channel, pitch); }).catch((e: unknown) => error(String(e)));
+    const track = synthStore.getState().song.channels.find((c) => c.id === channel)?.name ?? channel;
+    usePerformance.setState({ last: `Note ${pitch} at velocity ${velocity} plays ${track}` });
+    void pressNote(channel, pitch, velocity).then((ok) => {
+      if (!ok) { error(`${track} could not sound: the sound engine is off. Press Play (Space) once, then play again.`); return; }
+      if (![...held.values()].some((n) => n.channel === channel && n.pitch === pitch)) releaseNote(channel, pitch);
+    }).catch((e: unknown) => error(String(e)));
     if (take?.channel === channel && usePerformance.getState().recording === "recording") take.recorder.noteOn(pitch, velocity / 127, playbackBeat());
   }
 }
@@ -133,6 +138,8 @@ function refreshInputs() {
 /** Called only by a user click; mounting never asks for access. */
 export async function connectMidi() {
   if (typeof navigator === "undefined" || !navigator.requestMIDIAccess) { usePerformance.setState({ midi: "Web MIDI is unavailable in this browser. Use Chrome on localhost or HTTPS, or use computer Keys." }); return; }
+  // Start the sound engine now, inside the click: after Chrome's prompt the click no longer counts as a gesture.
+  const audio = startAudio();
   // Chrome answers through a small prompt by the address bar; until it does, say so instead of looking frozen.
   if (!access) usePerformance.setState({ midi: "Asking Chrome for MIDI access. Look for the prompt next to the address bar and choose Allow." });
   const slow = setTimeout(() => { if (!access) usePerformance.setState({ midi: "Chrome has not answered yet. Click the icon at the left of the address bar, open Site settings, set MIDI devices to Allow, then reload and Connect again." }); }, 8000);
@@ -142,7 +149,7 @@ export async function connectMidi() {
     if (!active) return;
     access.onstatechange = refreshInputs;
     refreshInputs();
-    if (!await startAudio()) error("MIDI connected, but audio could not start. Check the sound engine message.");
+    if (!await audio) error("MIDI connected, but the sound engine could not start. Press Play (Space) once, then play again.");
     else await syncArm();
   } catch (e) { clearTimeout(slow); usePerformance.setState({ midi: `Chrome refused MIDI access (${e instanceof Error ? e.message : String(e)}). Click the icon at the left of the address bar, open Site settings, set MIDI devices to Allow, then reload and Connect again.` }); }
 }
