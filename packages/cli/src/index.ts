@@ -278,6 +278,15 @@ song.command("apply").description("Apply a command envelope from a JSON file ({b
   out(`revision ${r.revision}${r.replayed ? " (already applied)" : ""}: ${r.changes.length} changes`, r);
 });
 
+song.command("save").description("Save a .csp project, or collect samples into a .cspz. Free.").argument("<id>").argument("<file>").action(async (id: string, file: string) => {
+  const result = await (await import("@creation-studio/synth/node")).saveProjectFile(id, file);
+  out(`Saved ${result.path} (${result.bytes} bytes).`, result);
+});
+song.command("open").description("Open a .csp or .cspz as a new song; report missing media. Free.").argument("<file>").action(async (file: string) => {
+  const result = await (await import("@creation-studio/synth/node")).openProjectFile(file);
+  out([result.song.id, ...result.missing.map((id) => `Missing sample: ${id}`)].join("\n"), result);
+});
+
 song.command("export").description("Export the arranged song: WAV (24 bit), MP3 (320 kbps), stems, MIDI (default: WAV only), with a sidecar JSON and READMEs")
   .argument("<id>").option("--wav", "24-bit WAV, 48 kHz").option("--mp3", "MP3 320 kbps CBR").option("--stems", "one WAV per channel and return, and the master").option("--midi", "a format-1 .mid with one track per instrument channel")
   .option("--out <folder>", "the folder (default: <data>/renders/<song id>)").option("--from <bar>", "first bar (counted from 1)").option("--to <bar>", "last bar included").option("--tail <seconds>", "tail after the end", "2")

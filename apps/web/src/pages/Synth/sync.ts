@@ -14,9 +14,10 @@
 // as saved, with no notice and no lost undo history.
 //
 // Everything here takes its network, storage and timers as parameters, so the tests run in Node.
-import type { Song } from "@creation-studio/synth";
+import { Envelope, replayDecision, SONG_SCHEMA_VERSION, type Song } from "@creation-studio/synth";
 import { createSongApi, NotFoundError, RejectedError, StaleError, type SongApi } from "./songApi.ts";
 import { defaultUid, synthStore, type PendingEnvelope, type SynthStore } from "./store.ts";
+import { browserJournal, journalEntry, type Journal } from "./journal.ts";
 import { psyTemplate, templateCommands } from "./template.ts";
 
 export const LAST_SONG_KEY = "creation-studio.synth.song";
@@ -46,6 +47,7 @@ export const browserStorage: KeyValueStore = {
 };
 
 export type SyncOptions = {
+  journal?: Journal;
   store: SynthStore;
   api: SongApi;
   storage?: KeyValueStore;
@@ -91,6 +93,8 @@ export function createSync(opts: SyncOptions): Sync {
   const cancel = opts.cancel ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
   const uid = opts.uid ?? defaultUid;
 
+  let recovering = false;
+  let journalWrites = Promise.resolve();
   let id: string | undefined;
   let loaded = false;
   let starting: Promise<void> | undefined;
@@ -100,6 +104,65 @@ export function createSync(opts: SyncOptions): Sync {
   let unsubscribe: (() => void) | undefined;
 
   const state = () => store.getState();
+
+  function persistPending(): Promise<void> {
+    if (!opts.journal || !id) return Promise.resolve();
+    const songId = id, pending = [...state().pending];
+    journalWrites = journalWrites.catch(() => {}).then(async () => {
+      for (const envelope of pending) await opts.journal!.put(journalEntry(songId, envelope));
+    });
+    return journalWrites;
+  }
+
+  async function recover(song: Song) {
+    if (!opts.journal) return;
+    if (!api.applied || !api.branch) throw new Error("The server does not support edit recovery. Update the studio server.");
+    recovering = true;
+    try {
+      const entries = await opts.journal.list(song.id);
+      if (entries.length === 0) {
+        const moved = (await opts.journal.list()).find((e) => e.envelope.recoveredFrom === song.id);
+        if (moved) {
+          const recovered = await api.get(moved.songId);
+          id = recovered.id; storage.set(LAST_SONG_KEY, recovered.id);
+          state().loadSong(recovered, { sync: "server", notice: `Opened recovered edits in "${recovered.title}". The original song was kept.` });
+          await recover(recovered);
+        }
+        return;
+      }
+      const applied = new Set<string>();
+      for (let i = 0; i < entries.length; i += 500) for (const key of await api.applied(song.id, entries.slice(i, i + 500).map((e) => e.idempotencyKey))) applied.add(key);
+      let target = song, branched = false;
+      for (const [index, entry] of entries.entries()) {
+        if (typeof entry.envelope.recoveryError === "string") { state().setNotice("Edits that could not be recovered were kept in Project, Recover."); continue; }
+        const decision = replayDecision(entry, target, applied);
+        if (decision === "refuse") { state().setNotice("Older edits were kept in Project, Recover. Their song format cannot be replayed safely."); continue; }
+        if (decision === "done") { await opts.journal.remove(song.id, entry.idempotencyKey); continue; }
+        if (decision === "branch" && !branched) {
+          target = await api.branch(song.id, entry.baseRevision, `${song.title.slice(0, 108)} (recovered)`);
+          const remaining = entries.slice(index).filter((e) => e.songFormat >= SONG_SCHEMA_VERSION && !applied.has(e.idempotencyKey) && typeof e.envelope.recoveryError !== "string");
+          await opts.journal.move(remaining, target.id, target.revision);
+          branched = true;
+          id = target.id;
+          storage.set(LAST_SONG_KEY, target.id);
+          state().loadSong(target, { sync: "server", notice: `Your unsaved edits were recovered into "${target.title}". The original song was kept.` });
+        }
+        const parsed = Envelope.safeParse(entry.envelope);
+        if (!parsed.success) {
+          const keptId = branched ? target.id : song.id;
+          await opts.journal.put({ ...entry, songId: keptId, envelope: { ...entry.envelope, recoveryError: "The saved command could not be read." } });
+          state().setNotice("An unreadable edit was kept in Project, Recover."); continue;
+        }
+        const envelope = { ...parsed.data, source: parsed.data.source === "agent" ? "agent" as const : "ui" as const, baseRevision: branched ? target.revision : entry.baseRevision, idempotencyKey: entry.idempotencyKey };
+        const result = state().commitEnvelope(envelope, envelope.source);
+        if (!result.ok) {
+          await opts.journal.put({ ...entry, songId: target.id, envelope: { ...entry.envelope, recoveryError: result.error } });
+          state().setNotice(`An edit could not be recovered (${result.error}). It was kept in Project, Recover.`); continue;
+        }
+        target = state().song;
+      }
+    } finally { recovering = false; }
+  }
 
   function scheduleRetry() {
     if (retry !== undefined) return;
@@ -119,9 +182,22 @@ export function createSync(opts: SyncOptions): Sync {
     try {
       const fresh = await api.get(id!);
       if (why instanceof StaleError && stable(fresh) === stable(state().song)) {
+        await opts.journal?.remove(id!, envelope.idempotencyKey);
         state().acknowledge(envelope.idempotencyKey, fresh.revision);
         attempts = 0;
         return "next";
+      }
+      if (opts.journal) {
+        await persistPending();
+        state().loadSong(fresh, { sync: "server" });
+        if (why instanceof RejectedError) {
+          for (const entry of await opts.journal.list(fresh.id)) await opts.journal.put({ ...entry, envelope: { ...entry.envelope, recoveryError: why.message } });
+          state().setNotice(`The server refused an edit (${why.message}). It was kept in Project, Recover.`);
+          return "stop";
+        }
+        await recover(fresh);
+        attempts = 0;
+        return state().pending.length > 0 ? "next" : "stop";
       }
       const notice =
         why instanceof StaleError
@@ -148,7 +224,10 @@ export function createSync(opts: SyncOptions): Sync {
       }
       s.setSaving(true, s.saveFailed);
       try {
+        await persistPending();
         const reply = await api.apply(id, envelope);
+        await journalWrites;
+        await opts.journal?.remove(id, envelope.idempotencyKey);
         attempts = 0;
         state().acknowledge(envelope.idempotencyKey, reply.revision);
       } catch (e) {
@@ -181,7 +260,10 @@ export function createSync(opts: SyncOptions): Sync {
   function watch() {
     unsubscribe?.();
     unsubscribe = store.subscribe((s, prev) => {
-      if (s.pending !== prev.pending && s.pending.length > 0 && retry === undefined && running === undefined) void pump();
+      if (s.pending !== prev.pending && s.pending.length > 0 && !recovering) {
+        void persistPending().catch((e: unknown) => { state().setSaving(false, true); state().setNotice(`The edit journal could not be saved: ${reason(e)}`); });
+        if (retry === undefined && running === undefined) void pump();
+      }
     });
   }
 
@@ -245,7 +327,9 @@ export function createSync(opts: SyncOptions): Sync {
       storage.set(LAST_SONG_KEY, song.id);
       watch();
       state().loadSong(song, { sync: "server" });
+      await recover(song);
       loaded = true;
+      await pump();
     } catch (e) {
       state().goMemory(`The studio server could not be reached, so this is a copy that lives only in this page. Nothing is saved. (${reason(e)}) Leave the Synth tab and come back to try again.`);
     }
@@ -291,7 +375,9 @@ export function createSync(opts: SyncOptions): Sync {
       storage.set(LAST_SONG_KEY, song.id);
       watch();
       state().loadSong(song, { sync: "server" });
+      await recover(song);
       loaded = true;
+      await pump();
     },
     stop() {
       unsubscribe?.();
@@ -308,13 +394,13 @@ let shared: Sync | undefined;
 
 /** Called when the Synth tab opens. Safe to call again (coming back to the tab). */
 export function startSync(): Promise<void> {
-  shared ??= createSync({ store: synthStore, api: createSongApi() });
+  shared ??= createSync({ store: synthStore, api: createSongApi(), journal: browserJournal });
   return shared.start();
 }
 
 /** Open another song (see `Sync.open`). */
 export function openSongSync(songId: string): Promise<void> {
-  shared ??= createSync({ store: synthStore, api: createSongApi() });
+  shared ??= createSync({ store: synthStore, api: createSongApi(), journal: browserJournal });
   return shared.open(songId);
 }
 

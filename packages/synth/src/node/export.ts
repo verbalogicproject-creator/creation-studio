@@ -25,6 +25,8 @@ const run = promisify(execFile);
 
 export type ExportOptions = {
   /** The folder the files go into (created). Default: `defaultExportDir(song)`. */
+  onProgress?: (progress: number) => void;
+  signal?: AbortSignal;
   outDir?: string;
   /** The files' base name (default: the song's title as a slug). */
   name?: string;
@@ -90,6 +92,8 @@ export async function measureFile(file: string): Promise<{ lufs: number; truePea
 }
 
 export async function exportSong(song: Song, o: ExportOptions = {}): Promise<ExportResult> {
+  const progress = (value: number) => { o.signal?.throwIfAborted(); o.onProgress?.(value); };
+  progress(0);
   const wantAny = o.wav || o.mp3 || o.stems || o.midi;
   const wav = o.wav ?? !wantAny, mp3 = !!o.mp3, stems = !!o.stems, midi = !!o.midi;
   const linear: Song = { ...song, loop: { ...song.loop, enabled: false } };
@@ -105,14 +109,17 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
   const identity = renderIdentity(song, { ...base, format: "s24" });
   let peakDb: number | null = null, truePeakDb: number | null = null, mp3TruePeakDb: number | null = null, seconds = 0, stemFiles: StemFile[] = [];
 
+  progress(0.05);
   if (wav || mp3 || stems) {
     const wavFile = path.join(dir, `${name}.wav`);
     const r = renderSongToFile(song, wavFile, { ...base, format: "s24", ...(stems ? { stems: { dir: path.join(dir, "stems") } } : {}) });
+    progress(0.55);
     seconds = r.seconds; peakDb = r.peakDb; stemFiles = r.stems;
     truePeakDb = (await measureFile(wavFile)).truePeakDb;
     if (peakDb >= 0) warnings.push(`The mix clips: its peak is ${peakDb.toFixed(2)} dBFS. Nothing was normalised or limited; lower the master or a channel, or add a limiter, and export again.`);
     else if (truePeakDb > -0.1) warnings.push(`The mix's true peak is ${truePeakDb.toFixed(2)} dBTP, above -0.1: converting it (to MP3, say) can clip.`);
     if (wav) files.push({ kind: "wav", file: wavFile, detail: `24 bit, ${settings.sampleRate} Hz, peak ${peakDb.toFixed(2)} dBFS, true peak ${truePeakDb.toFixed(2)} dBTP` });
+    progress(0.65);
     if (mp3) {
       const mp3File = path.join(dir, `${name}.mp3`);
       const t = await transcode(wavFile, mp3File, { format: "mp3", sampleRate: 48000, bitrateKbps: 320 });
@@ -120,6 +127,7 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
       if (mp3TruePeakDb > 0) warnings.push(`The MP3 decodes to a true peak of ${mp3TruePeakDb.toFixed(2)} dBTP: the encoder overshot the WAV. Lower the master by a dB for the MP3.`);
       files.push({ kind: "mp3", file: mp3File, detail: `320 kbps CBR, decoded true peak ${mp3TruePeakDb.toFixed(2)} dBTP` });
     }
+    progress(0.8);
     if (!wav) fs.rmSync(wavFile, { force: true }); // the 24 bit file was only the source of the MP3 or the stems' companion
     if (stems) {
       for (const s of stemFiles) files.push({ kind: "stem", file: s.file, detail: `${s.kind} ${s.name}, peak ${s.peakDb.toFixed(2)} dBFS` });
@@ -129,6 +137,7 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
       if (!wav) { /* the master stem is the mix itself */ }
     }
   }
+  progress(0.85);
   let midiInfo: ExportResult["midi"];
   if (midi) {
     const m = songToMidi(song, { from, to });
@@ -138,6 +147,7 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
     files.push({ kind: "midi", file: midiFile, detail: `${m.tracks.length} tracks` }, { kind: "readme", file: readme });
     midiInfo = { tracks: m.tracks };
   }
+  progress(0.95);
   const sidecar = path.join(dir, `${name}.export.json`);
   const result: ExportResult = { dir, files, from, to, seconds, peakDb, truePeakDb, mp3TruePeakDb, warnings, identity, stems: stemFiles, ...(midiInfo ? { midi: midiInfo } : {}) };
   fs.writeFileSync(sidecar, JSON.stringify({
@@ -147,6 +157,7 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
     files: files.map((f) => ({ kind: f.kind, file: path.relative(dir, f.file), ...(f.detail ? { detail: f.detail } : {}) })),
   }, null, 2) + "\n");
   files.push({ kind: "sidecar", file: sidecar });
+  progress(1);
   return result;
 }
 

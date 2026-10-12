@@ -1,10 +1,10 @@
 // The Synth song routes, mounted at /api/songs (so the access guard in index.ts covers them).
 // All edits arrive as command envelopes and go through applyToSong, the one write path the CLI
 // and MCP use too. This file never builds a file path: the store does, from a checked id.
-import { assetPath } from "@creation-studio/core";
-import { ensureWav } from "./samples.ts";
-import { Envelope, InvalidCommandError, StaleRevisionError, inspectRegion, sampleAssets, type Problem } from "@creation-studio/synth";
-import { builtinKitSample, applyToSong, createSong, defaultExportDir, exportSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
+import { projectRoutes } from "./song-project.ts";
+import { renderJobs } from "./render-jobs.ts";
+import { Envelope, InvalidCommandError, StaleRevisionError, inspectRegion, type Problem } from "@creation-studio/synth";
+import { appliedKeys, branchSong, saveVersion, jobOutputDir, applyToSong, createSong, getSong, listSongs, listVersions, restoreVersion } from "@creation-studio/synth/node";
 import fs from "node:fs";
 import path from "node:path";
 import { Hono, type Context } from "hono";
@@ -30,6 +30,7 @@ const problemsOf = (e: ZodError): Problem[] => e.issues.map((i) => ({ severity: 
 
 /** The songs API. Errors are answered in plain words, with the right status. */
 export const songRoutes = new Hono();
+songRoutes.route("/", projectRoutes);
 
 const notFound = (c: Context, id: string) => c.json({ error: `There is no song ${id}.` }, 404);
 const isMissing = (e: unknown) => e instanceof Error && /^No song /.test(e.message);
@@ -76,20 +77,48 @@ songRoutes.post("/:id/commands", async (c) => {
   }
 });
 
+songRoutes.post("/:id/applied", async (c) => {
+  const id = SongId.safeParse(c.req.param("id"));
+  if (!id.success || !("song" in load(id.data))) return notFound(c, "that");
+  const body = z.object({ keys: z.array(z.string().min(8).max(120)).max(500) }).safeParse(await c.req.json().catch(() => undefined));
+  if (!body.success) return c.json({ error: "Send at most 500 idempotency keys in {keys}." }, 422);
+  return c.json({ applied: appliedKeys(id.data, body.data.keys) });
+});
+
+songRoutes.post("/:id/branch", async (c) => {
+  const id = SongId.safeParse(c.req.param("id"));
+  if (!id.success || !("song" in load(id.data))) return notFound(c, "that");
+  const body = z.object({ revision: z.number().int().min(0), title: z.string().trim().min(1).max(120).optional() }).safeParse(await c.req.json().catch(() => undefined));
+  if (!body.success) return c.json({ error: "Send {revision, title?} to recover a song." }, 422);
+  return c.json(branchSong(id.data, body.data.revision, body.data.title), 201);
+});
+
+songRoutes.post("/:id/versions", async (c) => {
+  const id = SongId.safeParse(c.req.param("id"));
+  if (!id.success) return notFound(c, "that");
+  const r = load(id.data);
+  if (!("song" in r)) return notFound(c, id.data);
+  const body = z.object({ label: z.string().trim().min(1).max(120) }).safeParse(await c.req.json().catch(() => undefined));
+  if (!body.success) return c.json({ error: "Give the version a name (up to 120 characters)." }, 422);
+  return c.json(saveVersion(r.song, body.data.label), 201);
+});
+
 songRoutes.get("/:id/versions", (c) => {
   const id = SongId.safeParse(c.req.param("id"));
   if (!id.success) return notFound(c, "that");
   return "song" in load(id.data) ? c.json(listVersions(id.data)) : notFound(c, id.data);
 });
 
-songRoutes.post("/:id/versions/:revision/restore", (c) => {
+songRoutes.post("/:id/versions/:revision/restore", async (c) => {
   const id = SongId.safeParse(c.req.param("id"));
   const revision = Revision.safeParse(c.req.param("revision"));
   if (!id.success) return notFound(c, "that");
   if (!revision.success) return c.json({ error: "The revision must be a whole number." }, 422);
   if (!("song" in load(id.data))) return notFound(c, id.data);
   try {
-    const song = restoreVersion(id.data, revision.data);
+    const body = z.object({ asNew: z.boolean().optional() }).safeParse(await c.req.json().catch(() => ({})));
+    if (!body.success) return c.json({ error: "Send {asNew?}." }, 422);
+    const song = body.data.asNew ? branchSong(id.data, revision.data, undefined, true) : restoreVersion(id.data, revision.data);
     return c.json({ revision: song.revision, song });
   } catch (e) {
     if (e instanceof Error && /has no version/.test(e.message)) return c.json({ error: e.message }, 404);
@@ -125,12 +154,14 @@ const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
 const MIME: Record<string, string> = { ".wav": "audio/wav", ".mp3": "audio/mpeg", ".mid": "audio/midi", ".json": "application/json", ".txt": "text/plain; charset=utf-8" };
 
 /** The absolute path of a finished export file given as `name` or `stems/name`, or undefined when it is not one. */
-function exportFilePath(id: string, rel: string): string | undefined {
+function exportFilePath(id: string, jobId: string, rel: string): string | undefined {
   const parts = rel.split("/");
   if (parts.length > 2 || !parts.every((p) => SAFE_SEGMENT.test(p) && !p.includes(".."))) return undefined;
   if (parts.length === 2 && parts[0] !== "stems") return undefined;
   if (!(path.extname(parts[parts.length - 1]!).toLowerCase() in MIME)) return undefined;
-  const dir = defaultExportDir({ id }), file = path.join(dir, ...parts);
+  const job = renderJobs.get(jobId);
+  if (!job || job.songId !== id || job.status !== "done" || !job.files.some((f) => f.name === rel)) return undefined;
+  const dir = jobOutputDir(job), file = path.join(dir, ...parts);
   try {
     const real = fs.realpathSync(file);
     if (!real.startsWith(fs.realpathSync(dir) + path.sep) || !fs.statSync(real).isFile()) return undefined;
@@ -151,42 +182,13 @@ songRoutes.post("/:id/export", async (c) => {
   if (o.revision !== undefined && o.revision !== r.song.revision) {
     return c.json({ error: "stale", saved: r.song.revision, sent: o.revision }, 409);
   }
-  try {
-    // Library samples (uploads, slices, Lyria takes): the engine decodes WAV bytes, so each id is resolved here; a failure is a warning, not a stop.
-    const samples = new Map<string, Uint8Array>(), missing: string[] = [];
-    for (const sid of sampleAssets(r.song)) {
-      if (builtinKitSample(sid) !== undefined) continue;
-      try {
-        const w = await ensureWav(sid);
-        if (w.asset === undefined) throw new Error(w.error);
-        samples.set(sid, fs.readFileSync(assetPath(w.asset)));
-      } catch {
-        missing.push(sid);
-      }
-    }
-    const result = await exportSong(r.song, {
-      resolveSample: (sid) => samples.get(sid),
-      ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
-      ...(o.fromBar !== undefined ? { fromBar: o.fromBar } : {}), ...(o.toBar !== undefined ? { toBar: o.toBar } : {}),
-      ...(o.tailSeconds !== undefined ? { tailSeconds: o.tailSeconds } : {}),
-    });
-    const files = result.files.flatMap((f) => {
-      const rel = path.relative(result.dir, f.file).split(path.sep).join("/");
-      const abs = exportFilePath(id.data, rel);
-      if (abs === undefined) return [];
-      return [{ kind: f.kind, name: rel, ...(f.detail ? { detail: f.detail } : {}), bytes: fs.statSync(abs).size, url: `/api/songs/${encodeURIComponent(id.data)}/export/file?path=${encodeURIComponent(rel)}` }];
-    });
-    return c.json({ seconds: result.seconds, from: result.from, to: result.to, peakDb: result.peakDb, truePeakDb: result.truePeakDb, mp3TruePeakDb: result.mp3TruePeakDb, warnings: [...missing.map((m) => `missing sample ${m}`), ...result.warnings], files });
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    return c.json({ error: message }, /^Nothing to export/.test(message) ? 422 : 500);
-  }
+  return c.json(renderJobs.enqueue(r.song, o), 202);
 });
 
 songRoutes.get("/:id/export/file", (c) => {
   const id = SongId.safeParse(c.req.param("id"));
   const rel = c.req.query("path") ?? "";
-  const abs = id.success ? exportFilePath(id.data, rel) : undefined;
+  const abs = id.success ? exportFilePath(id.data, c.req.query("job") ?? "", rel) : undefined;
   if (abs === undefined) return c.json({ error: "There is no such exported file." }, 404);
   // Read whole (an export is tens of MB at most): a streamed body crashed the server once when the client closed early.
   const bytes = fs.readFileSync(abs);

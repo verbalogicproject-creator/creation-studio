@@ -196,7 +196,7 @@ export type SynthActions = {
    * An envelope from outside the UI (an agent, through the bridge): applied here exactly as a UI edit is
    * (undoable, queued for the server), but with its own base revision and key. A stale base is refused.
    */
-  commitEnvelope: (envelope: { baseRevision: number; idempotencyKey: string; commands: Command[]; label?: string }, source: "agent") => { ok: true; revision: number; changes: number } | { ok: false; error: string };
+  commitEnvelope: (envelope: { baseRevision: number; idempotencyKey: string; commands: Command[]; label?: string }, source: "agent" | "ui") => { ok: true; revision: number; changes: number } | { ok: false; error: string };
   /** The server has this envelope: drop it from the queue and remember the revision. */
   acknowledge: (key: string, revision: number) => void;
   markSaved: (revision: number) => void;

@@ -9,9 +9,9 @@ vi.mock("./store.ts", async (importActual) => {
   const actual = await importActual<typeof import("./store.ts")>();
   return { ...actual, useSynth: (selector: (state: ReturnType<typeof actual.synthStore.getState>) => unknown) => selector(actual.synthStore.getState()) };
 });
-vi.mock("./exportApi.ts", async (importActual) => ({ ...await importActual<typeof import("./exportApi.ts")>(), runExport: vi.fn() }));
+vi.mock("./exportApi.ts", async (importActual) => ({ ...await importActual<typeof import("./exportApi.ts")>(), runExport: vi.fn(), cancelExportJob: vi.fn() }));
 vi.mock("./sync.ts", () => ({ refreshSync: vi.fn() }));
-import { runExport, StaleExportError, type ExportReply } from "./exportApi.ts";
+import { cancelExportJob, runExport, StaleExportError, type ExportReply } from "./exportApi.ts";
 import { synthStore } from "./store.ts";
 import { refreshSync } from "./sync.ts";
 import { psyTemplate } from "./template.ts";
@@ -26,6 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   synthStore.getState().loadSong(psyTemplate(), { sync: "server" });
   vi.mocked(runExport).mockResolvedValue(reply);
+  vi.mocked(cancelExportJob).mockResolvedValue();
   vi.mocked(refreshSync).mockResolvedValue();
 });
 afterEach(resetPage);
@@ -43,7 +44,7 @@ describe("the export action", () => {
     const envelope = synthStore.getState().pending[0]!;
     synthStore.getState().acknowledge(envelope.idempotencyKey, 1);
     await go;
-    expect(runExport).toHaveBeenCalledExactlyOnceWith("sketch", expect.objectContaining({ revision: 1 }));
+    expect(runExport).toHaveBeenCalledExactlyOnceWith("sketch", expect.objectContaining({ revision: 1 }), undefined, expect.any(Function));
     expect(page().props.status).toEqual({ kind: "done", reply });
   });
 
@@ -56,7 +57,21 @@ describe("the export action", () => {
     });
     await page().props.onExport();
     expect(refreshSync).toHaveBeenCalledTimes(1);
-    expect(runExport).toHaveBeenLastCalledWith("sketch", expect.objectContaining({ revision: 2 }));
+    expect(runExport).toHaveBeenLastCalledWith("sketch", expect.objectContaining({ revision: 2 }), undefined, expect.any(Function));
+  });
+
+  it("shows progress and cancels the running job", async () => {
+    let complete: (reply: ExportReply) => void = () => {};
+    vi.mocked(runExport).mockImplementationOnce(async (_song, _opts, _fetch, onJob) => {
+      onJob?.({ id: "job-test", kind: "export", songId: "sketch", revision: 0, options: {}, status: "running", progress: 0.4, createdAt: "t", files: [] });
+      return new Promise((resolve) => { complete = resolve; });
+    });
+    const go = page().props.onExport() as unknown as Promise<void>;
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(page().props.status).toMatchObject({ kind: "working", progress: 0.4 });
+    page().props.onCancel?.();
+    expect(cancelExportJob).toHaveBeenCalledWith("job-test");
+    complete(reply); await go;
   });
 
   it("does not export if saving fails", async () => {
