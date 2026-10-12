@@ -3,12 +3,13 @@
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
 // are read back from the render engine only for the parameters a cable moves, only while someone listens. Every face,
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
-import { addressKey, nodeAt, snapBeat, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
+import { PresetTag, addressKey, nodeAt, snapBeat, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
 import type { ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary } from "@creation-studio/plugin-ui";
 import { appliedValue, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
 import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
 import { collOf, defaultPattern, freshIds, midiPattern, midiPatterns, SHORT_SHARE, TICK } from "./roll.ts";
 import { headNode, type ParamTarget } from "./params.ts";
+import { loadSoundCommands, soundFromChannel } from "./sounds.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
 /** What the bridge needs from the engine; the default is the page's audio session. */
@@ -47,6 +48,8 @@ const obj = (v: unknown): Record<string, unknown> | undefined => (typeof v === "
 
 export type StudioBridgeDeps = {
   store?: SynthStore;
+  fetch?: typeof fetch;
+  reloadPresets?: () => Promise<{ presets: ModulePreset[]; sounds: Sound[] }>;
   engine?: BridgeEngine;
   /** The module's factory and user presets (lane P fills these; empty until then). */
   presets?: () => readonly ModulePreset[];
@@ -108,6 +111,24 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     if (!node()) return false;
     return store.getState().edit(label, [{ op: "set_params", address, params }]);
   };
+
+  let loaded: { presets: readonly ModulePreset[]; sounds: readonly Sound[] } | undefined;
+  const modulePresets = () => loaded?.presets ?? deps.presets?.() ?? [];
+  const sounds = () => loaded?.sounds ?? deps.sounds?.() ?? [];
+  const request = async (url: string, method: string, payload?: unknown) => {
+    let response: Response;
+    try { response = await (deps.fetch ?? fetch)(url, { method, ...(payload === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }) }); }
+    catch { throw new Error("Could not reach the preset library. Try again."); }
+    if (!response.ok) throw new Error(response.status === 403 ? "Factory presets cannot be changed. Save your own copy." : response.status === 404 ? "This preset is no longer in the library." : "Could not update the preset library. Try again.");
+    return await response.json() as { preset?: ModulePreset; sound?: Sound };
+  };
+  const refresh = async (next: { presets: ModulePreset[]; sounds: Sound[] }) => {
+    loaded = next;
+    if (deps.reloadPresets) loaded = await deps.reloadPresets();
+  };
+  const checkedName = (name: string) => { const n = name.trim(); if (!n || n.length > 60) throw new Error("Give the preset a name of 1 to 60 characters."); return n; };
+  const own = (id: string) => bridge.presets.list().find((p) => p.id === id && p.origin === "user");
+  const pathFor = (id: string) => id.startsWith("sound:") ? `/api/sounds/${encodeURIComponent(id.slice(6))}` : `/api/module-presets/${encodeURIComponent(spec.id)}/${encodeURIComponent(id)}`;
 
   const channelId = address.patch === "instrument" && address.owner.kind === "channel" ? address.owner.id : undefined;
   const patternView = (): PatternView | undefined => {
@@ -282,20 +303,49 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     },
     presets: {
       list: (): PresetSummary[] => [
-        ...(deps.presets?.() ?? []).filter((p) => p.module.id === spec.id).map((p) => ({ id: p.id, name: p.name, origin: p.origin, tags: [...p.tags] })),
-        ...(address.patch === "instrument" ? (deps.sounds?.() ?? []).filter((x) => x.module.id === spec.id).map((x) => ({ id: `sound:${x.id}`, name: x.name, origin: (x.origin === "user" ? "user" : "factory") as PresetSummary["origin"], tags: [...(x.tags ?? [])] })) : []),
+        ...modulePresets().filter((p) => p.module.id === spec.id).map((p) => ({ id: p.id, name: p.name, origin: p.origin, tags: [...p.tags] })),
+        ...(address.patch === "instrument" ? sounds().filter((x) => x.module.id === spec.id).map((x) => ({ id: `sound:${x.id}`, name: x.name, origin: (x.origin === "user" ? "user" : "factory") as PresetSummary["origin"], tags: [...(x.tags ?? [])] })) : []),
       ],
       apply(id) {
         if (id.startsWith("sound:")) {
-          const sound = deps.sounds?.().find((x) => `sound:${x.id}` === id && x.module.id === spec.id);
+          const sound = sounds().find((x) => `sound:${x.id}` === id && x.module.id === spec.id);
           if (!sound || address.patch !== "instrument" || address.owner.kind !== "channel" || !node()) return false;
-          return store.getState().edit(`${spec.name} Sound ${sound.name}`, [{ op: "apply_sound", channel: address.owner.id, sound }]);
+          const commands = loadSoundCommands(store.getState().song, address.owner.id, sound);
+          return commands !== undefined && store.getState().edit(`${spec.name} Sound ${sound.name}`, commands);
         }
-        const preset = deps.presets?.().find((p) => p.id === id && p.module.id === spec.id);
+        const preset = modulePresets().find((p) => p.id === id && p.module.id === spec.id);
         if (!preset || !node()) return false;
         if (Number(preset.module.version.split(".")[0]) > Number(spec.version.split(".")[0])) return false;
         return store.getState().edit(`${spec.name} preset ${preset.name}`, [{ op: "apply_preset", address, preset }]);
       },
+      ...(deps.fetch || deps.reloadPresets ? {
+        async save(name: string, tags: string[]) {
+          const n = checkedName(name);
+          if (tags.length > 12 || tags.some((t) => !PresetTag.safeParse(t).success)) throw new Error("Choose up to 12 preset tags.");
+          const current = node();
+          if (!current) throw new Error("This module is no longer in the song.");
+          const draft = channelId === undefined ? { name: n, tags, module: { ...current.module }, params: { ...current.state.params }, data: structuredClone(current.state.data) } : soundFromChannel(store.getState().song, channelId, { name: n, tags, withEffects: true });
+          if (!draft) throw new Error("This instrument is no longer in the song.");
+          const body = await request(channelId === undefined ? "/api/module-presets" : "/api/sounds", "POST", draft);
+          const saved = channelId === undefined ? body.preset : body.sound;
+          if (!saved) throw new Error("The library did not return the saved preset.");
+          await refresh({ presets: [...modulePresets(), ...(body.preset ? [body.preset] : [])], sounds: [...sounds(), ...(body.sound ? [body.sound] : [])] });
+          return { id: channelId === undefined ? saved.id : `sound:${saved.id}`, name: saved.name, origin: "user" as const, tags: [...(saved.tags ?? [])] };
+        },
+        async rename(id: string, name: string) {
+          const n = checkedName(name);
+          if (!own(id)) return false;
+          await request(pathFor(id), id.startsWith("sound:") ? "PUT" : "PATCH", { name: n });
+          await refresh({ presets: modulePresets().map((p) => p.id === id ? { ...p, name: n } : p), sounds: sounds().map((p) => `sound:${p.id}` === id ? { ...p, name: n } : p) });
+          return true;
+        },
+        async remove(id: string) {
+          if (!own(id)) return false;
+          await request(pathFor(id), "DELETE");
+          await refresh({ presets: modulePresets().filter((p) => p.id !== id), sounds: sounds().filter((p) => `sound:${p.id}` !== id) });
+          return true;
+        },
+      } : {}),
       ab(op) {
         if (op === "store-a") slots.a = values();
         else if (op === "store-b") slots.b = values();
@@ -306,7 +356,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         }
       },
     },
-    capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined, presets: deps.presets !== undefined || deps.sounds !== undefined },
+    capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined, presets: deps.fetch !== undefined || deps.reloadPresets !== undefined || deps.presets !== undefined || deps.sounds !== undefined },
     // The node's own unit key: an insert's `<owner>/<node>`, an instrument's `<channel>/<node>` (engineTargetOf).
     ...(engine.spectrum ? { analysis: { watch: () => { const t = engineTargetOf(store.getState().song, address, ""); return t ? engine.spectrum!(t.key) : undefined; } } } : {}),
     ...(audition ? { audition } : {}),

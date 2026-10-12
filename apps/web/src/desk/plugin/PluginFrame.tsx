@@ -15,7 +15,7 @@ import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
 import type { Owner } from "../../pages/Synth/fx.ts";
 import { faceFor, hasCustomFace, type FaceHistory, type FaceProps, type ParamBridge } from "@creation-studio/plugin-ui";
 import { drumkitMedia } from "./drumkitMedia.ts";
-import { loadFacePresets, type FacePresets } from "./presets.ts";
+import { forgetFacePresets, loadFacePresets, type FacePresets } from "./presets.ts";
 import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
 import "@creation-studio/plugin-ui/profilter.css";
@@ -96,7 +96,9 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
     return () => { live = false; };
   }, [module, address?.patch]);
   // One bridge per bound node; the faces read it (the interim editors still use their own paths).
-  const bound = useMemo(() => (address && spec && presets ? studioBridge(address, spec, { presets: () => presets.presets, sounds: () => presets.sounds }) : undefined), [key, spec, presets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bound = useMemo(() => (address && spec && presets ? studioBridge(address, spec, { presets: () => presets.presets, sounds: () => presets.sounds, fetch,
+    reloadPresets: () => { forgetFacePresets(spec.id); return loadFacePresets(spec.id, address.patch === "instrument"); },
+  }) : undefined), [key, spec, presets]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => bound?.dispose(), [bound]);
   if (w.ref.kind === "song") return <Chooser song={song} />;
   if (!address || !node || !module) return <p className="desk-plugin-pending">This module is no longer in the song.</p>;

@@ -198,3 +198,17 @@
 .pf .pf-step.has-slide::after { content: ""; position: absolute; right: -5px; top: 18px; width: 8px; height: 2px; background: var(--pf-trace); z-index: 1; }
 .pf .pf-lane-none { grid-column: 1 / -1; margin: 0; color: var(--pf-legend-dim); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .pf .pf-drum-strip { transition: none; } }
+
+/* Preset library and save sheet inherit each face's material and ink. */
+.pf .pf-presets { flex-wrap: wrap; }
+.pf .pf-well { border: 0; cursor: pointer; font-family: inherit; }
+.pf .pf-preset-panel { padding: 12px; margin-top: 6px; background: var(--pf-plate); color: var(--pf-legend); border-radius: var(--pf-r-plate); max-height: 360px; overflow: auto; }
+.pf .pf-preset-panel label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pf .pf-preset-panel input { min-width: 0; max-width: 100%; padding: 6px; color: var(--pf-legend); background: var(--pf-glass); border: 1px solid var(--pf-trace); border-radius: var(--pf-r-control); font: inherit; }
+.pf .pf-preset-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.pf .pf-preset-panel ul { list-style: none; padding: 0; }
+.pf .pf-preset-panel li { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.pf .pf-preset-name { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.pf .pf-preset-panel form, .pf .pf-preset-panel li > div { flex-basis: 100%; }
+.pf .pf-preset-panel [aria-current="true"] { color: var(--pf-trace); }
+.pf .pf-preset-panel button:disabled { opacity: .5; cursor: default; }
