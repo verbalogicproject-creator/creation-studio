@@ -31,6 +31,39 @@
 | CPU | Measured in phone-core units with `measure.ts`. Budget per engine instance: below the FM synth's cost at 8 voices, with a voice-count and quality setting | The rule from LABS |
 | Licences | Our own code, MIT-style. No GPL table or DSP ships; a GPL or non-commercial table pack is only ever the user's local import | The sellable licence profile |
 
+## What the research settled (`docs/synth/research/wavetables-fx-dsp-2026-10-12.md`)
+
+**Wavetable content in three tiers:**
+
+| Tier | What | Licence |
+|---|---|---|
+| **Ships with the app** | (1) Our own generated tables. (2) **AKWF-FREE**, CC0: about 4,300 single cycles, resampled by us from 600 to 2048 samples and stacked into tables by family (WT2) | Ours / CC0 |
+| **Ships only after confirmation** | **Kimura Taro Free Wavetables** (about 1,600 tables, 2048 samples): CC0 is claimed only by a third party, so the coordinator asks the creator, or reads the licence file in the download, before shipping. Until then, import only | Unverified |
+| **The user's own import, never shipped** | FM Legacy (metallic and FM bells; "no resale or repackaging"), BVKER 100 (growls, the best psy fit), KRC Mathwaves, Chiqui-Audio, Psymbionic Shapeshifter, and the user's own Vital and Serum folders (Vital's EULA forbids redistribution; Serum's factory tables carry a factory flag in their `clm ` chunk) | Theirs |
+| **Never** | Surge XT tables (GPL-3); Galbanum (paid) | — |
+
+**Import:**
+- reads the `clm ` chunk (`<!>2048 …`: the frame size, an interpolation flag, a factory flag);
+- falls back to 2048 samples per frame;
+- accepts up to 256 frames;
+- folders are indexed in place like sample packs, each table recording its pack's licence.
+- A table carrying Serum's factory flag is marked "local only" and never leaves the machine (no `.cspz` collect, no export).
+
+**The DSP:**
+- **Faust's `filters`, `misceffects`, `phaflangers`, `vaeffects` and `oscillators` libraries have no GPL functions** (STK-4.3, MIT, or LGPL with the Faust exception). FX0 reuses `pf.phaser2_*`, `pf.flanger_*`, `ve.mxrPhase90`, `fi.allpassn*`, the combs, `fi.hilbert`, `fi.svf` / `fi.SVFTPT`, `ve.moogLadder` / `diodeLadder` / `korg35LPF` / `oberheim*`, and `pm.formant*` as needed.
+- **Never** `re.vital_rev`, `re.kb_rom_rev1` or `compressors.lib` (GPL-3). The licence scanner already keys on `declare <fn> license`; FX0 adds these three names to its deny list.
+- **We write:**
+  - the through-zero flanger (two delay lines, one swept across the other);
+  - the Juno-style chorus (anti-phase BBD-like delays, a triangle LFO);
+  - the frequency shifter (a polyphase-IIR Hilbert, after HIIR, WTFPL, times a quadrature oscillator);
+  - the mip-mapped wavetable oscillator.
+- **Permissive code to learn from:** DaisySP (MIT) and HIIR (WTFPL). **Never read Vital or Surge source while writing these** (GPL).
+
+**From the psychedelic Sound pack (2026-10-12):**
+- A Sound can't carry a modulator's cable today: `apply_sound` lands the head node only, and the page keeps only `macro` and `note` cable sources.
+- **The coordinator adds modulator nodes and their cables to `Sound`** (schema and `apply_sound`) before WT4 and FX4, so the new engines' Sounds can ship real LFO and random movement.
+- A note-pitch cable is weak (pitch/127): add a pitch-in-octaves source while there.
+
 ## The tracks
 
 **Track WT (the Wavetable synth):**
@@ -39,7 +72,7 @@
 |---|---|---|
 | **WT0** spike | Sol `xhigh` (DSP) | `packages/synth/src/engine/wt.ts`: mip-map builder, a voice with frame position, cubic interpolation, 8 voices × 4 unison measured in the Worker (phone units). Ends with a go or no-go on TypeScript versus WASM, and LABS numbers |
 | **WT1** engine | Sol `high` | The `wavetable` instrument: 2 table oscillators (position, warp: bend, sync, FM from osc 2, PWM, mirror, quantise), a sub, noise, unison (voices, detune, spread), the shared multimode filter (FX0), 2 envelopes, 2 LFOs, the mod matrix, glide and mono. Schema: `data.table` per oscillator (coordinator) |
-| **WT2** tables | Sonnet | **Generated factory tables** (about 40: analog morphs, harmonic sweeps, vowel/formant morphs, FM-made, digital, metallic, psy growl seeds). **WAV import** (`clm ` chunk or frame size given). **Resample** any asset or render into frames (ffmpeg, then zero-crossing alignment per frame). Server routes and an import UI in the Samples window |
+| **WT2** tables | Sonnet | **Generated factory tables** (about 40: analog morphs, harmonic sweeps, vowel/formant morphs, FM-made, digital, metallic, psy growl seeds). **AKWF conversion** (CC0: resample 600 to 2048 samples, stack by family into about 60 tables, record CC0 per table; the source WAVs are fetched once on the user's word, never committed raw). **WAV import** (`clm ` chunk, factory flag kept as "local only", 2048-sample fallback, packs indexed in place). **Resample** any asset or render into frames (ffmpeg, then zero-crossing alignment per frame). Server routes and an import UI in the Samples window |
 | **WT3** face and editor | Coordinator designs (frontend-design, the user looks first); a Sol or Sonnet lane builds | The glass: the table as a 3D frame stack with the position line, a live morph of the current frame, warp drawn. **The table editor:** draw a frame, harmonic sliders, morph between frames, normalise, export |
 | **WT4** Sounds | Sonnet | About 30 Sounds (psy leads, pads, growl seeds, plucks, bells), auditioned soloed and measured |
 
@@ -88,5 +121,6 @@ The coordinator works through E1 and E2:
 
 ## Open for the user
 
-- Which free wavetable packs to import, once the research reports their licences.
+- **Downloads:** the import packs you want (FM Legacy, BVKER, KRC, Chiqui, Kimura Taro). You download them yourself; the studio indexes the folder in place.
+- **Kimura Taro:** whether to ask the creator about CC0, so the pack could ship.
 - Whether the Wob keeps its own engine, or becomes a wavetable preset with its vowel chain (decided after WT1).
