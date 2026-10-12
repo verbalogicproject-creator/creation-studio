@@ -24,6 +24,7 @@ import { songRoutes } from "./synth.ts";
 import { kitRoutes } from "./kits.ts";
 import { packRoutes } from "./packs.ts";
 import { sampleRoutes } from "./samples.ts";
+import { wavetableRoutes } from "./wavetables.ts";
 import { soundRoutes } from "./sounds.ts";
 import { localRoutes } from "./local.ts";
 
@@ -303,6 +304,8 @@ app.route("/api/songs", songRoutes);
 app.route("/api/render-jobs", renderJobRoutes);
 // Samples for the Drum Kit: upload, slice, convert, and the magic recipe.
 app.route("/api/samples", sampleRoutes);
+// Wavetables: import a table, or make one from library audio (free).
+app.route("/api/wavetables", wavetableRoutes);
 // Kits: the built-in ones and the user's saved ones (eight pads of library samples).
 app.route("/api/kits", kitRoutes);
 // Sample packs: a folder of one-shots registered in place (never copied), listed, previewed and used (see packs.ts for the allowed places).

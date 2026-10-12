@@ -25,7 +25,7 @@ export type WtMips = {
 };
 
 /** Radix-2 FFT; a real input's conjugate bins are kept together when building the mips. */
-function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
+export function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;

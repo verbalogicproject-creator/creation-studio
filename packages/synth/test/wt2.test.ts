@@ -122,3 +122,62 @@ describe("WT2 shipped AKWF tables", () => {
     expect(rms(out[0])).toBeGreaterThan(0.01);
   });
 });
+
+describe("WT2 import and resample", () => {
+  const sine = (n: number, cycles = 1, phase = 0) => Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * cycles * i / n + phase));
+  const clmWav = (frameSize: number, frames: Float32Array) => {
+    const data = Buffer.alloc(frames.length * 2); frames.forEach((v, i) => data.writeInt16LE(Math.round(v * 30000), i * 2));
+    const clm = Buffer.concat([Buffer.from(`<!>${frameSize} 10000000 wavetable (www.xferrecords.com)`, "latin1"), Buffer.alloc(1)]);
+    const fmt = Buffer.alloc(16); fmt.writeUInt16LE(1, 0); fmt.writeUInt16LE(1, 2); fmt.writeUInt32LE(44100, 4); fmt.writeUInt32LE(88200, 8); fmt.writeUInt16LE(2, 12); fmt.writeUInt16LE(16, 14);
+    const chunk = (id: string, b: Buffer) => Buffer.concat([Buffer.from(id, "latin1"), (() => { const s = Buffer.alloc(4); s.writeUInt32LE(b.length); return s; })(), b, b.length & 1 ? Buffer.alloc(1) : Buffer.alloc(0)]);
+    const body = Buffer.concat([Buffer.from("WAVE"), chunk("fmt ", fmt), chunk("clm ", clm), chunk("data", data)]);
+    const head = Buffer.alloc(8); head.write("RIFF"); head.writeUInt32LE(body.length, 4);
+    return new Uint8Array(Buffer.concat([head, body]));
+  };
+  it("reads Serum's clm frame size and ignores a plain WAV", async () => {
+    const { readClmFrameSize } = await import("../src/engine/wtimport.ts");
+    expect(readClmFrameSize(clmWav(1024, sine(2048)))).toBe(1024);
+    expect(readClmFrameSize(clmWav(2048, sine(2048)))).toBe(2048);
+    expect(readClmFrameSize(new Uint8Array(100))).toBeUndefined();
+  });
+  it("resamples a frame of any length to 2048 without aliasing, keeping its shape", async () => {
+    const { resampleFrame } = await import("../src/engine/wtimport.ts");
+    for (const n of [256, 600, 1024, 4096]) {
+      const out = resampleFrame(sine(n, 3, 0.4));
+      expect(out).toHaveLength(WT_SIZE);
+      let err = 0; for (let i = 0; i < WT_SIZE; i++) err = Math.max(err, Math.abs(out[i]! - Math.sin(2 * Math.PI * 3 * i / WT_SIZE + 0.4)));
+      expect(err).toBeLessThan(1e-3);
+    }
+    // 4096 samples holding harmonic 1500: above the 2048 table's Nyquist, so it is dropped, not folded back.
+    expect(Math.max(...resampleFrame(sine(4096, 1500)).map(Math.abs))).toBeLessThan(1e-3);
+  });
+  it("a Serum-style file is cut at its frame size; a plain file at 2048; a short file is one cycle; more than 256 frames are thinned", async () => {
+    const { tableFromSamples } = await import("../src/engine/wtimport.ts");
+    const f1024 = new Float32Array(1024 * 5); for (let k = 0; k < 5; k++) f1024.set(sine(1024, k + 1), k * 1024);
+    expect(tableFromSamples(f1024, 1024)).toHaveLength(5);
+    expect(tableFromSamples(new Float32Array(2048 * 3).fill(0).map((_, i) => Math.sin(i * 0.01)))).toHaveLength(3);
+    expect(tableFromSamples(sine(600))).toHaveLength(1);
+    expect(tableFromSamples(new Float32Array(2048 * 300).map((_, i) => Math.sin(i * 0.02)))).toHaveLength(256);
+    const t = tableFromSamples(sine(2048)); let peak = 0; for (const v of t[0]!) peak = Math.max(peak, Math.abs(v));
+    expect(peak).toBeCloseTo(0.98, 2);
+  });
+  it("cutting audio into frames starts each one on a rising zero crossing", async () => {
+    const { tableFromAudio, alignSlice, risingCrossings } = await import("../src/engine/wtimport.ts");
+    // 220 Hz at 48 kHz, starting mid-cycle, so slice starts do not sit on zero crossings.
+    const x = Float32Array.from({ length: 48000 }, (_, i) => Math.sin(2 * Math.PI * 220 * i / 48000 + 1.3));
+    const len = 48000 / 8;
+    for (let s = 0; s < 8; s++) {
+      const a = alignSlice(x, s * len, (s + 1) * len);
+      expect(a[0]!).toBeGreaterThanOrEqual(0);
+      expect(a[0]!).toBeLessThan(0.1);
+      expect(risingCrossings(x, s * len, (s + 1) * len).length).toBeGreaterThan(10);
+    }
+    const table = tableFromAudio(x, 8);
+    expect(table).toHaveLength(8);
+    // "slice" mode keeps the whole slice (about 27 cycles) in the frame, starting on the crossing.
+    for (const f of table) expect(Math.abs(f[0]!)).toBeLessThan(0.05);
+    // "cycle" mode takes one period: a single sine, starting at zero and rising.
+    for (const f of tableFromAudio(x, 8, "cycle")) { expect(Math.abs(f[0]!)).toBeLessThan(0.05); expect(f[64]!).toBeGreaterThan(0.1); expect(f[1536]!).toBeLessThan(-0.1); }
+    expect(() => tableFromAudio(new Float32Array(100), 8)).toThrow(/short/);
+  });
+});
