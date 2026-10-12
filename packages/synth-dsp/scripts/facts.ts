@@ -113,7 +113,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
   },
   // FX wave stubs (2026-10-12): each lane extends its own entry, with a reason per import, as procomp's.
   delay3d: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
-  progate: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
+  progate: {
+    _expf: "control rate: dyn_glide parameter poles, once per block or init",
+    _powf: "control rate: ba.db2linear for makeup, once per block or init; the gate gain uses dyn_expm",
+    _tanf: "control rate: dyn_tpt_hp/lp coefficient updates for the two key filters",
+  },
   promb: {
     _expf: "control rate: dyn_glide parameter poles, once per block or init",
     _cosf: "control rate: xover.lib biquad designs (cos of the crossover frequency), once per block",

@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"sub-safe","name":"Sub safe","module":{"id":"progate","version":"0.1.0"},"params":{"threshold":-36,"hysteresis":6,"range":-50,"ratio":20,"attack":1,"hold":45,"release":120,"sc_lp":1000,"mix":1},"tags":["bass","clean"],"origin":"factory","description":"Lets the lower key band open the gate while reducing bright bleed.","created":"2026-10-12"}

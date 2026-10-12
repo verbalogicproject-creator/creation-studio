@@ -39,6 +39,8 @@
     "./instruments/psyfx.css": "./src/instruments/psyfx/psyfx-face.css",
     "./procomp": "./src/procomp/index.ts",
     "./procomp.css": "./src/procomp/procomp-face.css",
+    "./progate": "./src/progate/index.ts",
+    "./progate.css": "./src/progate/progate-face.css",
     "./instruments/perc": "./src/instruments/perc/index.ts",
     "./instruments/perc.css": "./src/instruments/perc/perc-face.css"
   },
