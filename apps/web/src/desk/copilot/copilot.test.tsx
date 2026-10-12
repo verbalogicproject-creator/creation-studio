@@ -137,6 +137,6 @@ describe("desk Copilot", () => {
     expect(useCopilot.getState().outcome).toBeUndefined();
     expect(renderToStaticMarkup(<CopilotContent health={{ state: "on", start: START_LOCAL }} state={useCopilot.getState()} song={current} saved />)).toContain("Ask, about $0.012");
     await proposeCurrent();
-    expect(JSON.parse((fetch.mock.calls[1]![1] as { body: string }).body)).toMatchObject({ provider: "cloud", confirmUsd: 0.0123 });
+    expect(JSON.parse(((fetch.mock.calls as unknown as [string, { body: string }][])[1]![1]).body)).toMatchObject({ provider: "cloud", confirmUsd: 0.0123 });
   });
 });
