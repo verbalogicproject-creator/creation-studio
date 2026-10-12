@@ -439,6 +439,12 @@ export function watchSpectrum(key: string): { read(): Float32Array | undefined; 
   try { return transport.spectrum(key); } catch { return undefined; }
 }
 
+/** On-demand voice history of a native Wavetable or Psy FX node. */
+export function watchVoice(key: string): import("@creation-studio/synth").VoiceFeed | undefined {
+  if (transport === undefined || useAudio.getState().status !== "ready") return undefined;
+  return transport.voice(key);
+}
+
 /** The analysis feed of a channel's strip (INV-036, the kick and bass fit): undefined when the audio is off or the channel has no strip. The caller stops it when done. */
 export function watchChannelSpectrum(channelId: string): { read(): Float32Array | undefined; stop(): void } | undefined {
   const strip = transport?.keys.channels[channelId]?.strip;

@@ -13,6 +13,7 @@ import { unroll, type Unrolled } from "../unroll.ts";
 import { AheadFloor, effectiveAhead, primeFramesFor, type AheadFloorOptions } from "./ahead.ts";
 import { audibleFrame } from "./player.ts";
 import { FLAG, METER, RING, SPEC_ROWS, load, store, type Views } from "./ring.ts";
+import { VOICE } from "../engine/voice.ts";
 import { SpectrumTap } from "../engine/spectrum.ts";
 import { LIVE_NOTE } from "./live.ts";
 import { repeatGrid, REPEAT_GATE } from "./repeat.ts";
@@ -57,6 +58,8 @@ export class RenderAhead {
    */
   private live = new Map<string, { key: string; param: string; value: number }>();
   private watched = new Map<number, { key: string; name: string }>();
+  /** Voice history slots are separate from spectrum slots. */
+  private voices = new Map<number, { key: string; row: number }>();
   /** The analysis feed: watched units by slot, each with its tap and the next row to write. */
   private spectra = new Map<number, { key: string; tap: SpectrumTap; row: number; out: Float32Array }>();
   /** The ring frame and song frame of the chunk being rendered, so a tap's frame becomes a ring stamp. */
@@ -233,6 +236,30 @@ export class RenderAhead {
     this.wireSpectra();
   }
 
+  /** Voice slots share the audible-frame history, without copying any audio block. */
+  voice(slot: number, key: string | null) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= VOICE.SLOTS) throw new Error("Voice slot is out of range.");
+    if (key === null) this.voices.delete(slot);
+    else this.voices.set(slot, { key, row: 0 });
+    for (let r = 0; r < VOICE.ROWS; r++) Atomics.store(this.v.voiceStamps, slot * VOICE.ROWS + r, -1n);
+    this.wireVoices();
+  }
+  private wireVoices() {
+    if (!this.voices.size) { this.core.tapVoices([]); return; }
+    const slots = [...this.voices.entries()];
+    this.core.tapVoices([...new Set(slots.map(([, v]) => v.key))], (key, row, frame) => {
+      for (let at = 0; at < slots.length; at++) {
+        const slot = slots[at]![0], watch = slots[at]![1];
+        if (watch.key !== key) continue;
+        const index = slot * VOICE.ROWS + watch.row, base = index * VOICE.COLS;
+        Atomics.store(this.v.voiceStamps, index, -1n);
+        for (let i = 0; i < VOICE.COLS; i++) this.v.voiceRows[base + i] = row[i]!;
+        Atomics.store(this.v.voiceStamps, index, BigInt(this.chunkAt.ring + frame - this.chunkAt.song));
+        watch.row = (watch.row + 1) % VOICE.ROWS;
+      }
+    });
+  }
+
   /** Point the engine's unit taps at the watched units (again after every new engine). */
   private wireSpectra() {
     if (!this.spectra.size) { this.core.tapUnits([], () => {}); return; }
@@ -336,6 +363,7 @@ export class RenderAhead {
   private set engine(core: EngineCore) {
     this.core = core;
     if (this.spectra) this.wireSpectra();
+    this.wireVoices();
   }
 
   /**
@@ -421,6 +449,7 @@ export class RenderAhead {
 
   /** Start a new epoch at `beat`: fresh engine state with the live values restored; the player drops what it had buffered. */
   seek(beat: number) {
+    for (let i = 0; i < this.v.voiceStamps.length; i++) Atomics.store(this.v.voiceStamps, i, -1n);
     this.startEngine(beat);
     const written = load(this.v, RING.WRITTEN);
     store(this.v, RING.EPOCH_START, written);

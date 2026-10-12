@@ -351,3 +351,25 @@ it("FX3 reads the host tempo at the audible beat without an edit", () => {
     expect(store.getState().undoStack).toHaveLength(0);
   } finally { b.dispose(); }
 });
+
+it("voice subscriptions bind the instrument key, share one feed, and release capture at close or adapter disposal", () => {
+  vi.useFakeTimers();
+  const song = psyTemplate(), s = spec("wavetable");
+  const channel = song.channels.find((c) => headNode(c)?.module.id === "psybass")!;
+  const node = headNode(channel)!; node.module = { id: "wavetable", version: s.version }; node.state = { params: {}, data: {} };
+  const store = createSynthStore(song), rec = recorder();
+  let ready = false; rec.engine.ready = () => ready;
+  const stop = vi.fn(), read = vi.fn(() => undefined), open = vi.fn(() => ({ read, stop })); rec.engine.voice = open;
+  const address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: node.id };
+  const b = studioBridge(address, s, { store, engine: rec.engine });
+  try {
+    expect(open).not.toHaveBeenCalled();
+    const offA = b.bridge.voice!.subscribe(() => {}), offB = b.bridge.voice!.subscribe(() => {});
+    vi.advanceTimersByTime(34); expect(open).not.toHaveBeenCalled();
+    ready = true; vi.advanceTimersByTime(100);
+    expect(open).toHaveBeenCalledExactlyOnceWith(`${channel.id}/${node.id}`);
+    offA(); expect(stop).not.toHaveBeenCalled(); offB(); expect(stop).toHaveBeenCalledTimes(1);
+    b.bridge.voice!.subscribe(() => {}); vi.advanceTimersByTime(34); expect(open).toHaveBeenCalledTimes(2);
+    b.dispose(); expect(stop).toHaveBeenCalledTimes(2);
+  } finally { b.dispose(); vi.useRealTimers(); }
+});

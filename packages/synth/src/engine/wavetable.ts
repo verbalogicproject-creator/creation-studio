@@ -2,6 +2,7 @@
 // Tables and mips belong to the Worker cache, never the song. Parameter IDs are
 // automation IDs: append targets/sources, never reorder or rename them.
 import { buildMips, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
+import { VOICE, VoiceCycle } from "./voice.ts";
 import type { SampleData } from "./sampler.ts";
 
 export { factoryFrames, WT_FACTORY_IDS, WT_TABLE_INFO, type WtTableInfo } from "./wt.ts";
@@ -259,6 +260,23 @@ export class WavetableSynth {
   private globalValues = new Float64Array(2);
   private scratch = [new Float32Array(1), new Float32Array(1), new Float32Array(1), new Float32Array(1)];
   private fm = new Float32Array(1);
+  private capture?: { seq: number; cycles: [VoiceCycle, VoiceCycle] };
+  watchVoice(on: boolean) {
+    if (on && !this.capture) this.capture = { seq: -1, cycles: [new VoiceCycle(), new VoiceCycle()] };
+    if (!on) this.capture = undefined;
+  }
+  /** Copy the first active voice only, into the host's reused row. */
+  copyVoice(out: Float64Array) {
+    let v: Voice | undefined;
+    for (const voice of this.voices) if (voice.active && !voice.stealing) { v = voice; break; }
+    out[VOICE.KIND] = 1; out[VOICE.ACTIVE] = v ? 1 : 0; out[VOICE.NOTE] = v?.note ?? -1;
+    for (let o = 0; o < 2; o++) {
+      out[VOICE.POS1 + o] = v?.osc[o].position ?? this.base[oscIndices[o].pos];
+      const cycle = v && this.capture?.seq === v.seq ? this.capture.cycles[o] : undefined;
+      out[VOICE.READY1 + o] = cycle?.ready ? 1 : 0;
+      if (cycle?.ready) for (let i = 0; i < VOICE.POINTS; i++) out[VOICE.DATA + o * VOICE.POINTS + i] = cycle.cycle[i];
+    }
+  }
   constructor(readonly sampleRate: number, data: WavetableData = wavetableData(), params: Record<string, number> = {}, samples?: Record<string, SampleData>) {
     this.tables = [loadWavetable(data.osc1Table, sampleRate, samples), loadWavetable(data.osc2Table, sampleRate, samples)];
     for (const [k, v] of Object.entries(params)) this.setParam(k, v, true);
@@ -350,6 +368,12 @@ export class WavetableSynth {
         this.globalValues[i] = lfoTick(this.globalLfos[i], rate, sr, p[ids.shape], p[ids.phase], usedLfos[i]);
       }
       let left = 0, right = 0;
+      const capture = this.capture;
+      let first: Voice | undefined;
+      if (capture) for (const voice of this.voices) if (voice.active && !voice.stealing) { first = voice; break; }
+      if (capture && capture.seq !== (first?.seq ?? -1)) {
+        capture.seq = first?.seq ?? -1; capture.cycles[0].reset(); capture.cycles[1].reset();
+      }
       for (const v of this.voices) {
         if (!v.active) continue;
         const q = v.values, source = v.sources;
@@ -404,6 +428,7 @@ export class WavetableSynth {
           const a = this.scratch[o * 2], b = this.scratch[o * 2 + 1]; a[0] = b[0] = 0;
           this.fm[0] = o === 0 ? this.scratch[2][0] : v.fmPrevious;
           osc.render(1, a, b, 0, this.fm);
+          if (capture && v === first) capture.cycles[o].push((a[0] + b[0]) * 0.5, osc.frequency, sr);
           l += a[0] * q[ids.level] * Math.min(1, 1 - q[ids.pan]); r += b[0] * q[ids.level] * Math.min(1, 1 + q[ids.pan]);
         }
         v.fmPrevious = this.scratch[0][0];

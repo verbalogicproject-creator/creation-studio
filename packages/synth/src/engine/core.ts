@@ -16,7 +16,8 @@ import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { WavetableSynth, type WavetableData } from "./wavetable.ts";
 import { SampleSynth } from "./samplesynth.ts";
-import { seqFrame, seqWithParams, type PsyfxPattern, type PsyfxSeqClock, type PsyfxSeqPlan } from "./psyfxseq.ts";
+import { VOICE, VOICE_LANES } from "./voice.ts";
+import { seqFrame, seqWithParams, SEQ_RATES, type SeqValues, type PsyfxPattern, type PsyfxSeqClock, type PsyfxSeqPlan } from "./psyfxseq.ts";
 import { guard, RingDelay } from "./ringdelay.ts";
 
 export const BLOCK = 128;
@@ -98,6 +99,8 @@ export type EngineEvent = { frame: number; key: string; midi?: number[]; param?:
 
 type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: number } };
 
+type VoiceWatch = { key: string; out: Float64Array; next: number; pattern?: PsyfxPattern; value?: SeqValues; enabled: boolean; seed: number };
+
 type Voice = { note: number; accent: boolean; /** MIDI velocity (1..127) of the note the voice plays, for the patch bay's per-voice rows. */ vel: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
 /** `retrig` counts slides and wraps here (a module's slider range is 0 to RETRIG_WRAP - 1; f32 counts exactly far beyond it). */
 const RETRIG_WRAP = 1000000;
@@ -171,6 +174,50 @@ export class EngineCore {
   private seqClock?: PsyfxSeqClock;
   private clockOffset = 0;
   private sequencers: FaustUnit[] = [];
+  private voiceWatches = new Map<string, VoiceWatch>();
+  private voiceRows: VoiceWatch[] = [];
+  private voiceSink?: (key: string, row: Float64Array, frame: number) => void;
+  /** Allocate once at subscription; capture/copy is absent when the last reader closes. */
+  tapVoices(keys: readonly string[], sink?: (key: string, row: Float64Array, frame: number) => void) {
+    for (const key of this.voiceWatches.keys()) if (!keys.includes(key)) {
+      const synth = this.synths.get(key)?.synth;
+      if (synth instanceof WavetableSynth) synth.watchVoice(false);
+      this.voiceWatches.delete(key);
+    }
+    for (const key of keys) if (!this.voiceWatches.has(key)) {
+      this.voiceWatches.set(key, { key, out: new Float64Array(VOICE.COLS), next: -Infinity, enabled: false, seed: 0 });
+      const synth = this.synths.get(key)?.synth;
+      if (synth instanceof WavetableSynth) synth.watchVoice(true);
+    }
+    this.voiceRows = [...this.voiceWatches.values()];
+    this.voiceSink = sink;
+  }
+  private publishVoices(frame: number) {
+    for (let index = 0; index < this.voiceRows.length; index++) {
+      const watch = this.voiceRows[index]!, key = watch.key;
+      if (frame < watch.next) continue;
+      watch.next = frame + Math.ceil(this.sampleRate / VOICE.HZ);
+      const out = watch.out, synth = this.synths.get(key)?.synth;
+      out[VOICE.KIND] = 0; out[VOICE.FRAME] = frame + this.clockOffset;
+      if (synth instanceof WavetableSynth) synth.copyVoice(out);
+      else if (watch.pattern) {
+        const p = watch.pattern, v = watch.value, u = this.faust.get(key)!;
+        let first: Voice | undefined;
+        for (const voice of u.voices) if (!voice.asleep) { first = voice; break; }
+        out[VOICE.KIND] = 2; out[VOICE.ACTIVE] = first ? 1 : 0; out[VOICE.NOTE] = first?.note ?? -1;
+        out[VOICE.ON] = watch.enabled ? 1 : 0;
+        out[VOICE.STEPS] = Math.round(Math.max(16, Math.min(64, this.readParam(key, "seq_steps") ?? p.steps)));
+        out[VOICE.RATE] = Math.round(Math.max(0, Math.min(4, this.readParam(key, "seq_rate") ?? SEQ_RATES.indexOf(p.rate))));
+        out[VOICE.SWING] = Math.max(0, Math.min(0.75, this.readParam(key, "seq_swing") ?? p.swing));
+        out[VOICE.SEED] = watch.seed;
+        out[VOICE.STEP] = v?.step ?? -1; out[VOICE.PITCH] = v?.pitch ?? 0; out[VOICE.FILTER] = v?.filter ?? 0;
+        out[VOICE.GATE] = v?.gate ?? 0; out[VOICE.FX] = v?.fx ?? 0; out[VOICE.PROB] = v?.prob ?? 1; out[VOICE.PASSED] = v?.passed ? 1 : 0;
+        for (let lane = 0; lane < VOICE_LANES.length; lane++) for (let i = 0; i < 64; i++)
+          out[VOICE.DATA + lane * 64 + i] = p.lanes[VOICE_LANES[lane]!][i] ?? (lane === 4 ? 1 : 0);
+      }
+      this.voiceSink?.(key, out, frame);
+    }
+  }
   private seqPlans = new Map<string, Omit<PsyfxSeqPlan, "key">>();
   private baySink: BaySink = { stripPeak: (key) => this.strips.get(key)?.blk ?? 0, readParam: (key, name) => this.readParam(key, name) };
 
@@ -638,6 +685,7 @@ export class EngineCore {
       while (this.head < this.queue.length && this.queue[this.head]!.frame <= start + pos) this.apply(this.queue[this.head++]!, start + pos);
       const nextFrame = this.head < this.queue.length ? this.queue[this.head]!.frame - start : len;
       const seqEnd = this.tickSequencers(start + pos);
+      if (this.voiceWatches.size) this.publishVoices(start + pos);
       const next = Math.min(len, Math.max(pos + 1, Math.min(nextFrame, seqEnd - start)));
       this.renderSpan(pos, next, (start + next) % BLOCK === 0);
       pos = next;
@@ -662,9 +710,14 @@ export class EngineCore {
     for (const u of this.sequencers) {
       const plan = this.seqPlans.get(u.key)!;
       const params = Object.fromEntries(["seq_on", "seq_steps", "seq_rate", "seq_swing"].map((p) => [p, this.readParam(u.key, p) ?? 0]));
-      if (params.seq_on! < 0.5) continue;
+      const watch = this.voiceWatches.get(u.key);
+      if (params.seq_on! < 0.5) {
+        if (watch) { watch.pattern = plan.pattern; watch.value = undefined; watch.enabled = false; watch.seed = plan.seed; }
+        continue;
+      }
       const pattern = seqWithParams(plan.pattern, params);
       const at = seqFrame(pattern, frame + this.clockOffset, this.sampleRate, this.seqClock, plan.seed);
+      if (watch) { watch.pattern = pattern; watch.value = at.value; watch.enabled = params.seq_on! >= 0.5; watch.seed = plan.seed; }
       next = Math.min(next, at.nextFrame - this.clockOffset);
       for (const [p, v] of Object.entries({ seq_value_pitch: at.value.pitch, seq_value_filter: at.value.filter,
         seq_value_fx: at.value.fx, seq_value_gate: at.value.gate })) this.setFaustParam(u, p, v);

@@ -1,3 +1,4 @@
+import { VOICE } from "../engine/voice.ts";
 // The shared memory between the render Worker, the audio-thread player and the UI. Plain
 // SharedArrayBuffers, so each side reads and writes without messages.
 //
@@ -57,6 +58,8 @@ export type Shared = {
   /** The analysis feed (T22): spectrum rows per slot (see SPEC_ROWS) and their ring-frame stamps. */
   spectra: SharedArrayBuffer;
   spectrumStamps: SharedArrayBuffer;
+  voiceRows: SharedArrayBuffer;
+  voiceStamps: SharedArrayBuffer;
   cap: number;
   paramSlots: number;
 };
@@ -78,12 +81,15 @@ export function createShared(cap: number, paramSlots = 256): Shared {
     live: new SharedArrayBuffer(LIVE_QUEUE_BYTES),
     spectra: new SharedArrayBuffer(SPEC_ROWS.SLOTS * SPEC_ROWS.ROWS * SPEC_ROWS.BANDS * 4),
     spectrumStamps: new SharedArrayBuffer(SPEC_ROWS.SLOTS * SPEC_ROWS.ROWS * 8),
+    voiceRows: new SharedArrayBuffer(VOICE.SLOTS * VOICE.ROWS * VOICE.COLS * 8),
+    voiceStamps: new SharedArrayBuffer(VOICE.SLOTS * VOICE.ROWS * 8),
     cap,
     paramSlots,
   };
   new Float32Array(s.master)[0] = 1;
   new BigInt64Array(s.meterStamps).fill(-1n);
   new BigInt64Array(s.spectrumStamps).fill(-1n);
+  new BigInt64Array(s.voiceStamps).fill(-1n);
   return s;
 }
 
@@ -99,6 +105,8 @@ export type Views = {
   live: Int32Array;
   spectra: Float32Array;
   spectrumStamps: BigInt64Array;
+  voiceRows: Float64Array;
+  voiceStamps: BigInt64Array;
   cap: number;
 };
 
@@ -115,6 +123,8 @@ export function views(s: Shared): Views {
     live: new Int32Array(s.live),
     spectra: new Float32Array(s.spectra),
     spectrumStamps: new BigInt64Array(s.spectrumStamps),
+    voiceRows: new Float64Array(s.voiceRows),
+    voiceStamps: new BigInt64Array(s.voiceStamps),
     cap: s.cap,
   };
 }
@@ -165,4 +175,18 @@ export function readSpectrum(v: Views, slot: number, atFrame: number, out: Float
   const base = (slot * SPEC_ROWS.ROWS + best) * SPEC_ROWS.BANDS;
   out.set(v.spectra.subarray(base, base + SPEC_ROWS.BANDS));
   return Number(Atomics.load(v.spectrumStamps, slot * SPEC_ROWS.ROWS + best)) === bestStamp; // not overwritten while copying
+}
+
+/** Read a complete audible voice row. Never return a previous epoch or a future row. */
+export function readVoiceRow(v: Views, slot: number, atFrame: number, out: Float64Array): boolean {
+  const epoch = load(v, RING.EPOCH_START), generation = Atomics.load(v.flags, FLAG.EPOCH);
+  let best = -1, stamp = -1;
+  for (let r = 0; r < VOICE.ROWS; r++) {
+    const s = Number(Atomics.load(v.voiceStamps, slot * VOICE.ROWS + r));
+    if (s >= epoch && s <= atFrame && s > stamp) { best = r; stamp = s; }
+  }
+  if (best < 0) return false;
+  const index = slot * VOICE.ROWS + best, base = index * VOICE.COLS;
+  for (let i = 0; i < VOICE.COLS; i++) out[i] = v.voiceRows[base + i]!;
+  return Number(Atomics.load(v.voiceStamps, index)) === stamp && Atomics.load(v.flags, FLAG.EPOCH) === generation && load(v, RING.EPOCH_START) === epoch;
 }
