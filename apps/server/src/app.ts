@@ -27,6 +27,7 @@ import { sampleRoutes } from "./samples.ts";
 import { wavetableRoutes } from "./wavetables.ts";
 import { soundRoutes } from "./sounds.ts";
 import { localRoutes } from "./local.ts";
+import { surfaceRoutes } from "./surface.ts";
 
 const TOKEN = process.env.STUDIO_TOKEN;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -300,6 +301,7 @@ app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
 
 // ---------- Synth ----------
 app.route("/api", localRoutes);
+app.route("/api", surfaceRoutes);
 app.route("/api/songs", songRoutes);
 app.route("/api/render-jobs", renderJobRoutes);
 // Samples for the Drum Kit: upload, slice, convert, and the magic recipe.

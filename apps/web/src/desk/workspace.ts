@@ -1,4 +1,5 @@
 import { director } from "../debug/director.ts";
+import { useGlassboxTarget } from "./glassbox/selection.ts";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { Workspace, WindowState, pruneWorkspace, type Song, type WindowRef, type NodeAddress } from "@creation-studio/synth";
@@ -138,5 +139,10 @@ export const reconcileWorkspace = (song: Song, songId?: string): void => {
   else workspaceStore.getState().switchSong(songId, song);
 };
 export const openPlugin: OpenPlugin = (address: NodeAddress) => { workspaceStore.getState().open("plugin", { kind: "node", address }); };
+export const openGlassbox = (nodeId: string): void => {
+  if (!nodeId || nodeId.length > 240) throw new Error("Graph ids use 1 to 240 characters.");
+  useGlassboxTarget.setState((s) => ({ nodeId, revision: s.revision + 1 }));
+  workspaceStore.getState().open("glassbox");
+};
 
 director.registerState("workspace", () => { const s = workspaceStore.getState(); return { windows: s.windows.map((w) => ({ id: w.id, type: w.type, minimised: w.minimised, detached: w.detached })), focused: s.focused ?? null }; });

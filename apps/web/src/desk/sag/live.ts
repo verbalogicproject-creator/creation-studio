@@ -13,7 +13,8 @@ import { studioBridge, type BridgeEngine } from "../../pages/Synth/pluginbridge.
 import { bridgeStore } from "../../pages/Synth/bridge-client.ts";
 import { requireReady } from "../../pages/Synth/audio.ts";
 import { director, collaborativeReport } from "../../debug/director.ts";
-import { workspaceStore, openPlugin } from "../workspace.ts";
+import { workspaceStore, openPlugin, openGlassbox } from "../workspace.ts";
+import { glassboxTargetOf, isGlassboxIdentity } from "../glassbox/ids.ts";
 import { WINDOWS, COMMANDS } from "../registry.ts";
 import { specOf } from "../catalog.ts";
 import { buildSurface } from "./surface.ts";
@@ -125,7 +126,13 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
       }
       const face = faceControl(id);
       const action = surface.auxiliary.window.actions.find((a) => id.startsWith(`c:window.${a}:`));
-      if (face) { requireAgentWindow("plugin"); (deps.openPlugin ?? openPlugin)(face.address); }
+      if (isGlassboxIdentity(id)) {
+        requireAgentWindow("glassbox");
+        const target = glassboxTargetOf(id);
+        if (target) openGlassbox(target);
+        win = workspaceStore.getState().open("glassbox");
+      }
+      else if (face) { requireAgentWindow("plugin"); (deps.openPlugin ?? openPlugin)(face.address); }
       else if (action && knownIdentity(surface, id, instances())) await open(`w:${id.slice(`c:window.${action}:`.length)}`);
       else throw new Error("Unknown command.");
     } else if (id.startsWith("s:")) { requireAgentWindow("mixer"); win = workspaceStore.getState().open("mixer"); }
@@ -142,7 +149,7 @@ export function createSag(doc: Document, command: (id: string) => void | Promise
     else if (p && !deps.openPlugin) { const ws = workspaceStore.getState(), host = ws.windows.find((w) => w.id === ws.focused); if (host?.detached) ws.attach(host.id); }
     // Faces load presets asynchronously. Wait for their control, within the bridge's reply budget.
     const until = performance.now() + 1800;
-    const awaitsFace = !!p || !!faceControl(id);
+    const awaitsFace = !!p || !!faceControl(id) || isGlassboxIdentity(id);
     do { await settled(); check(); if (store.getState().song.id !== openingSong) throw new Error("The song changed while opening this identity."); if (p) doc.dispatchEvent(new CustomEvent(SAG_REVEAL, { detail: { address: addressKey(p.address), param: p.param } })); if (element(id)) break; } while (awaitsFace && performance.now() < until);
     await settled();
     const el = element(id);

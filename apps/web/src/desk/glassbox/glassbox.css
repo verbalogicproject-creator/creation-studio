@@ -1,0 +1,52 @@
+.desk-glassbox { padding: 12px; color: var(--paper); container-type: inline-size; }
+.glassbox-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.glassbox-tools form { display: flex; flex: 1 1 280px; }
+.glassbox-tools input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 0; color: var(--paper); background: var(--well); border-radius: var(--radius-control); }
+.glassbox-seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--well); border-radius: var(--radius-control); }
+.desk .glassbox-seg button { border: 0; background: none; padding: 3px 9px; color: var(--etched); }
+.desk .glassbox-seg button[aria-pressed="true"] { background: var(--face); color: var(--paper); box-shadow: var(--depth-rest); }
+.glassbox-well { background: var(--well); border-radius: var(--radius-control); }
+.glassbox-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; min-height: 560px; }
+.glassbox-results { display: flex; flex-direction: column; align-self: start; gap: 2px; padding: 4px; overflow: auto; max-height: 640px; }
+.desk .glassbox-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 8px; border: 0; background: none; text-align: left; cursor: pointer; }
+.desk .glassbox-hit:hover { background: color-mix(in srgb, var(--face) 60%, var(--well)); }
+.desk .glassbox-hit[aria-current="true"] { background: var(--face); box-shadow: inset 3px 0 0 var(--pulse); }
+.glassbox-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glassbox-rank { font-size: 11px; color: var(--etched); font-variant-numeric: tabular-nums; }
+.glassbox-signals { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--etched); }
+.glassbox-signals .on { color: var(--paper); }
+.glassbox-id { grid-column: 1 / 3; font-size: 11px; color: color-mix(in srgb, var(--etched) 70%, var(--well)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glassbox-page { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.glassbox-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; overflow-wrap: anywhere; }
+.glassbox-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.glassbox-src { font-size: 11px; color: var(--etched); }
+.glassbox-summary { margin: 0; max-width: 72ch; color: var(--etched); }
+.glassbox-hood { position: relative; height: 330px; }
+.glassbox-hood > svg { width: 100%; height: 100%; display: block; }
+.glassbox-ring { fill: none; stroke: color-mix(in srgb, var(--etched) 10%, transparent); }
+.glassbox-edge { stroke-width: 1.4; fill: none; }
+.glassbox-edge.candidate { stroke-dasharray: 4 4; }
+.glassbox-dot circle { stroke: var(--well); stroke-width: 2; cursor: pointer; }
+.glassbox-dot text { fill: var(--paper); font-size: 11px; pointer-events: none; }
+.glassbox-dot.center circle, .glassbox-dot:hover circle, .glassbox-dot:focus-visible circle { stroke: var(--paper); }
+.glassbox-candidate-dot { opacity: .85; }
+.glassbox-legend { position: absolute; left: 10px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--etched); pointer-events: none; }
+.glassbox-legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--etched); margin-right: 5px; vertical-align: 3px; }
+.glassbox-legend i.candidate { border-top-style: dashed; }
+.glassbox-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px; }
+.glassbox-group { padding: 8px 10px; }
+.glassbox-group h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; display: flex; gap: 8px; }
+.glassbox-group h3 span { color: var(--etched); font-weight: 400; }
+.glassbox-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.glassbox-edge-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.glassbox-edge-chip.candidate { border: 1px dashed var(--etched); border-radius: var(--radius-control); opacity: .85; }
+.glassbox-confidence { color: var(--etched); font-size: 11px; padding-right: 6px; }
+.glassbox-integrity { display: flex; flex-direction: column; gap: 6px; }
+.glassbox-integrity-row { display: grid; grid-template-columns: 90px 160px minmax(0, 1fr); gap: 10px; padding: 8px 10px; align-items: baseline; overflow-wrap: anywhere; }
+.glassbox-integrity-row p { color: var(--etched); margin: 4px 0 0; }
+.glassbox-integrity-row .warning { color: var(--pulse); }
+.glassbox-integrity-row .error { color: var(--fault); }
+.glassbox-evidence summary { cursor: pointer; color: var(--etched); }
+.glassbox-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--well); padding: 10px; }
+.glassbox-empty { padding: 20px 10px; color: var(--etched); margin: 0; }
+@container (max-width: 760px) { .glassbox-split { grid-template-columns: 1fr; } .glassbox-results { max-height: 260px; } .glassbox-integrity-row { grid-template-columns: 1fr; } }

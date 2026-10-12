@@ -9,5 +9,6 @@ import "./tools.tsx";
 import "./creative.tsx";
 import "./history.tsx";
 import "./copilot.tsx";
+import "./glassbox.tsx";
 
 import "./journeys.tsx";

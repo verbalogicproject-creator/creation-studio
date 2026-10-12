@@ -1,0 +1,12 @@
+.desk .glassbox-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px 0 7px; border: 0; border-radius: var(--radius-control); background: var(--well); color: var(--paper); cursor: pointer; max-width: 100%; text-align: left; box-shadow: inset 3px 0 0 var(--chip, var(--etched)); }
+.desk .glassbox-chip:hover, .desk .glassbox-chip.is-lit { background: color-mix(in srgb, var(--chip, var(--etched)) 18%, var(--well)); }
+.glassbox-type { color: var(--etched); font-size: 11px; }
+.glassbox-chip.module { --chip: var(--pulse); }
+.glassbox-chip.param { --chip: var(--cable-macro); }
+.glassbox-chip.port { --chip: var(--cable-modulator); }
+.glassbox-chip.op { --chip: var(--cable-song); }
+.glassbox-chip.finding { --chip: var(--paper); }
+.glassbox-chip.window, .glassbox-chip.labs { --chip: var(--cable-note); }
+.desk .glassbox-chip.missing { --chip: var(--fault); color: var(--fault); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--fault) 60%, transparent); }
+.glassbox-mark { width: 11px; height: 11px; flex: none; display: inline-block; }
+.glassbox-mark circle, .glassbox-mark rect, .glassbox-mark path { vector-effect: non-scaling-stroke; }
