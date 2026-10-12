@@ -64,6 +64,8 @@ export type Program = {
   units: Unit[];
   /** The buffer that holds the final mix. */
   output: number;
+  /** This master strip's meters/stem/analysis read the protected final output, after its fader. */
+  outputStrip?: string;
   /** Initial Faust parameter values by unit key. */
   params?: Record<string, Record<string, number>>;
   /** Decoded sample data by asset id, for the sampler units. Read only; shared by any number of engines. */
@@ -162,6 +164,7 @@ export class EngineCore {
   private head = 0;
   private seq = 0;
   private output: number;
+  private outputStrip: string | undefined;
   /** The patch bay's runtime, when the song has rows the engine owns. */
   private bay?: BayRuntime;
   private bayStarted = false;
@@ -175,6 +178,7 @@ export class EngineCore {
     this.sampleRate = sampleRate;
     this.seqClock = program.seqClock;
     this.output = program.output;
+    this.outputStrip = program.outputStrip;
     const align = (n: number) => (n + 15) & ~15;
     let off = 16;
     const faustUnits = program.units.filter((u): u is Extract<Unit, { kind: "instrument" | "effect" }> => u.kind === "instrument" || u.kind === "effect");
@@ -579,6 +583,18 @@ export class EngineCore {
       const len = Math.min(BLOCK - (frame % BLOCK), n - done);
       if (this.bay && (frame % BLOCK === 0 || !this.bayStarted)) this.tickBay(frame);
       this.renderBlock(start + done, len);
+      // The master's controls remain on its pre-guard strip; its observations describe the final mix.
+      const master = this.outputStrip && this.strips.get(this.outputStrip);
+      if (master) {
+        for (let c = 0; c < 2; c++) {
+          const samples = this.f32.subarray(this.bufIndex(this.output, c), this.bufIndex(this.output, c) + len);
+          let peak = 0;
+          for (const x of samples) peak = Math.max(peak, Math.abs(x));
+          if (c === 0) { master.peakL = Math.max(master.peakL, peak); master.tap?.l.set(samples); }
+          else { master.peakR = Math.max(master.peakR, peak); master.tap?.r.set(samples); }
+          master.blk = Math.max(master.blk, peak);
+        }
+      }
       if (this.taps) for (const [key, s] of this.taps) this.tapCb!(key, s.tap!.l.subarray(0, len), s.tap!.r.subarray(0, len), start + done);
       if (this.unitTaps) for (const t of this.unitTaps) {
         if (t.buf < 0) { const s = this.strips.get(t.key)!; this.unitTapCb!(t.key, s.tap!.l.subarray(0, len), s.tap!.r.subarray(0, len), start + done); }
@@ -768,7 +784,7 @@ export class EngineCore {
       if (aa > pb) pb = aa;
       if (bb > pb) pb = bb;
     }
-    s.peakL = pl; s.peakR = pr; s.blk = pb;
+    if (s.unit.key !== this.outputStrip) { s.peakL = pl; s.peakR = pr; s.blk = pb; }
   }
 
   /**

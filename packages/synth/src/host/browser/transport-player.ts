@@ -3,6 +3,8 @@
 import { LivePlayer } from "../live.ts";
 import { playerQuantum, type PlayerState } from "../player.ts";
 import { views, type Shared, type Views } from "../ring.ts";
+import { OutputLimiter } from "../../engine/output.ts";
+import type { ModuleCode } from "../../engine/core.ts";
 
 declare const AudioWorkletProcessor: { new (): { port: MessagePort } };
 declare const sampleRate: number;
@@ -36,3 +38,18 @@ class StudioPlayer extends AudioWorkletProcessor {
 }
 
 registerProcessor("studio-player", StudioPlayer);
+
+// All audible sources (ring, light monitoring, auditions, metronome) enter before this guard.
+class StudioOutputLimiter extends AudioWorkletProcessor {
+  private limiter: OutputLimiter;
+  constructor(options: { processorOptions: { code: ModuleCode } }) {
+    super();
+    this.limiter = new OutputLimiter(options.processorOptions.code, sampleRate);
+  }
+  process(inputs: Float32Array[][], outputs: Float32Array[][]) {
+    const out = outputs[0]!;
+    this.limiter.process(inputs[0] ?? [], out, out[0]!.length);
+    return true;
+  }
+}
+registerProcessor("studio-output-limiter", StudioOutputLimiter);

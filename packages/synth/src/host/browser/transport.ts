@@ -96,7 +96,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   Atomics.store(v.flags, FLAG.AHEAD_FRAMES, aheadFrames);
   Atomics.store(v.flags, FLAG.PRIME_FRAMES, primeFramesFor(Math.round((minAheadMs / 1000) * sr))); // the Worker keeps it at half the floor from now on
 
-  const loaded = await Promise.all([...typesOf(song)].map((t) => loadModule(opts.runtimeUrl, t)));
+  const loaded = await Promise.all([...new Set([...typesOf(song), "limiter"])].map((t) => loadModule(opts.runtimeUrl, t)));
   const samples = await fetchSamples(opts.runtimeUrl, sampleAssets(song), opts.resolveSample);
   const worker = new Worker(new URL("transport-worker.js", opts.runtimeUrl), { type: "module" });
   const errors: string[] = [];
@@ -115,7 +115,14 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   await ready;
   await ctx.audioWorklet.addModule(new URL("transport-player.js", opts.runtimeUrl));
   const node = new AudioWorkletNode(ctx, "studio-player", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { shared } });
-  node.connect(ctx.destination);
+  const limiter = loaded.find((l) => l.info.type === "limiter")!;
+  const output = new AudioWorkletNode(ctx, "studio-output-limiter", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { code: limiter.code } });
+  node.connect(output);
+  output.connect(ctx.destination);
+  const outputDelay = limiter.info.latencySamples / sr;
+  let monoNode: GainNode | undefined;
+  output.port.onmessageerror = () => { errors.push("output limiter: a message could not be unpacked"); };
+  output.onprocessorerror = () => { errors.push("output limiter: audio processor failed"); };
 
   // Who applies the cables of controls and macros (see `setEngineControls` below): the page by default.
   let engineControls = false;
@@ -243,9 +250,25 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   };
   let lastBeat = { hb: 0, at: performance.now() };
   /** The beat the listener hears now, in playback time (see `position` below). */
-  const position = () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0));
+  const position = () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0) - outputDelay);
+  const heardRingFrame = () => load(v, RING.READ) - Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr);
   return {
     node,
+    /** The only node feeding destination. Taps are unity branches on this protected output. */
+    output,
+    outputLatencySeconds: outputDelay,
+    /** Monitoring conversion belongs BEFORE output protection, never between it and destination. */
+    setMono(on: boolean) {
+      if (on && !monoNode) {
+        monoNode = ctx.createGain();
+        monoNode.channelCount = 1;
+        monoNode.channelCountMode = "explicit";
+        monoNode.channelInterpretation = "speakers";
+        node.disconnect(output); node.connect(monoNode); monoNode.connect(output);
+      } else if (!on && monoNode) {
+        node.disconnect(monoNode); monoNode.disconnect(); monoNode = undefined; node.connect(output);
+      }
+    },
     get keys() { return keys!; },
     /** The sample asset ids the engine could not get (see `Keys.missingSamples`); empty when all are loaded. */
     get missingSamples(): string[] { return keys?.missingSamples ?? []; },
@@ -370,7 +393,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * latency), so it lines up with the sound and is not early by the buffered time. NaN before the first
      * value, or when the unit or name does not exist.
      */
-    meter: (id: number) => readMeter(v, id, load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr)),
+    meter: (id: number) => readMeter(v, id, heardRingFrame()),
     /** Post-fader peak of a strip (a channel's or bus's `strip` key from `keys`, or `keys.master`) as the listener hears it: { left, right } linear, per rendered chunk (about 11 ms); NaN when the strip has no meter. */
     /**
      * THE ANALYSIS FEED (T22): a spectrum of unit `key` (a key of `keys`: an insert "bass/eq", an instrument, a strip, `keys.master`) computed in
@@ -385,14 +408,14 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       worker.postMessage({ type: "spectrum", slot, key });
       const out = new Float32Array(SPEC_ROWS.BANDS);
       return {
-        read: (): Float32Array | undefined => (readSpectrum(v, slot, load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr), out) ? out : undefined),
+        read: (): Float32Array | undefined => (readSpectrum(v, slot, heardRingFrame(), out) ? out : undefined),
         stop: () => { if (spectrumSlots[slot] !== key) return; spectrumSlots[slot] = null; worker.postMessage({ type: "spectrum", slot, key: null }); },
       };
     },
     stripMeter(stripKey: string) {
       const col = keys?.meters?.strips[stripKey];
       if (col === undefined) return { left: NaN, right: NaN };
-      const at = load(v, RING.READ) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr);
+      const at = heardRingFrame();
       return { left: readMeter(v, col, at), right: readMeter(v, col + 1, at) };
     },
     /**
@@ -486,7 +509,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * The song frame the listener hears now, in PLAYBACK time at the song's sample rate (the same clock as `position()`, in frames):
      * correct to within one audio quantum (128 frames) plus the output latency, which it subtracts when the browser reports it.
      */
-    audibleFrame: () => audibleFrame(v) - Math.round((ctx.outputLatency || ctx.baseLatency || 0) * sr),
+    audibleFrame: () => audibleFrame(v) - Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr),
     /** The playback beat the Worker has rendered up to. A note recorded at or after this beat is also sounded by the Worker (see the contract in LABS 41). */
     renderedBeat: () => beatAt(current.tempo, (load(v, RING.SONG_FRAME) + Math.max(0, load(v, RING.WRITTEN) - load(v, RING.EPOCH_START))) / sr),
     /**
@@ -546,6 +569,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       worker.postMessage({ type: "close" });
       worker.terminate();
       node.disconnect();
+      monoNode?.disconnect();
+      output.disconnect();
     },
   };
 }

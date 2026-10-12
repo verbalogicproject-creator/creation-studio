@@ -77,14 +77,14 @@ export const audioClock = () => ctx?.currentTime ?? 0;
 const clicks = new Set<OscillatorNode>();
 /** Page-only metronome: never enters the song, render worker or exported mix. */
 export function metronomeClick(at: number, strong: boolean, level: number) {
-  if (!ctx || ctx.state !== "running" || level <= 0) return;
+  if (!ctx || !transport || ctx.state !== "running" || level <= 0) return;
   const osc = ctx.createOscillator(), gain = ctx.createGain();
   const time = Math.max(ctx.currentTime, at);
   osc.frequency.value = strong ? 1500 : 1000;
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(level * 0.25, time + 0.002);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.035);
-  osc.connect(gain); gain.connect(ctx.destination); clicks.add(osc);
+  osc.connect(gain); gain.connect(transport.output); clicks.add(osc);
   osc.onended = () => { clicks.delete(osc); osc.disconnect(); gain.disconnect(); };
   osc.start(time); osc.stop(time + 0.04);
 }
@@ -96,7 +96,6 @@ let touching = 0;
 let generation = 0;
 let unsubscribe: (() => void) | undefined;
 let unsubscribeMonitor: (() => void) | undefined;
-let monoNode: GainNode | undefined;
 let spectrumSplitter: ChannelSplitterNode | undefined;
 let spectrumNodes: AnalyserNode[] = [];
 let spectrumBuffers: Float32Array<ArrayBuffer>[] = [];
@@ -255,29 +254,14 @@ const startBeat = (song: SynthState["song"]) => (song.loop.enabled ? song.loop.s
 // ---------- monitoring (MONO, DIM): what you hear, never the song ----------
 
 /**
- * DIM is the transport's post-buffer master gain. MONO puts a one-channel GainNode between the engine
- * and the speakers: an explicit channel count of 1 makes the browser sum left and right (the "speakers"
- * down-mix, half of each), and the output plays that on both sides. Nothing here touches the song.
+ * DIM is the transport's post-buffer gain. MONO averages L/R before the final output limiter.
+ * The director taps that limiter's output, the only node feeding the speakers.
  */
 function applyMonitor(m: MonitorState) {
   if (transport === undefined || ctx === undefined) return;
   transport.setMaster(monitorGain(m.dim));
-  if (m.mono && monoNode === undefined) {
-    const node = ctx.createGain();
-    node.channelCount = 1;
-    node.channelCountMode = "explicit";
-    node.channelInterpretation = "speakers";
-    transport.node.disconnect(ctx.destination);
-    transport.node.connect(node);
-    node.connect(ctx.destination);
-    monoNode = node;
-  } else if (!m.mono && monoNode !== undefined) {
-    transport.node.disconnect(monoNode);
-    monoNode.disconnect();
-    transport.node.connect(ctx.destination);
-    monoNode = undefined;
-  }
-  attachOutputTap(monoNode ?? transport.node);
+  transport.setMono(m.mono);
+  attachOutputTap(transport.output);
 }
 
 // ---------- status polling ----------
@@ -374,7 +358,6 @@ export function disposeAudio() {
   releaseOutputTap();
   if (transport) director.event("engine", "Stopped", true, "Audio session disposed");
   watched.clear();
-  monoNode = undefined;
   releaseWakeLock();
   try {
     transport?.stop();
@@ -873,7 +856,7 @@ const num = (v: unknown): number | undefined => (typeof v === "number" && Number
 
 export function snapshot(): EngineSnapshot {
   const raw: Record<string, unknown> = transport === undefined ? {} : { ...transport.stats() };
-  const latency = ctx === undefined ? undefined : (ctx.outputLatency || ctx.baseLatency || 0) * 1000;
+  const latency = ctx === undefined ? undefined : ((ctx.outputLatency || ctx.baseLatency || 0) + (transport?.outputLatencySeconds ?? 0)) * 1000;
   return {
     state: typeof raw.state === "string" ? raw.state : "off",
     underruns: num(raw.underruns) ?? 0,

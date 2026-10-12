@@ -88,6 +88,16 @@ describe("the full mix", () => {
 });
 
 describe("stems", () => {
+  it("the master stem is the protected mix when EQ and gain follow the insert limiter", () => {
+    const s = song({}, { master: [mod("lim", "limiter", { ceiling: -1 }), mod("eq", "eq3", { low_gain: 12, mid_gain: 12, high_gain: 12 })] });
+    s.master.volDb = 12;
+    const file = dir("protected.wav");
+    const r = renderSongToFile(s, file, { to: 4, tailSeconds: 0, format: "f32", stems: { dir: dir("protected-stems") } });
+    const master = r.stems.find((x) => x.kind === "master")!;
+    expect(fs.readFileSync(master.file).equals(fs.readFileSync(file))).toBe(true);
+    expect(r.peakDb).toBeLessThanOrEqual(-1);
+    expect(r.peakDb).toBeGreaterThan(-20);
+  });
   it("one WAV per channel, the same length, each starting on the same sample; the master stem is the mix itself", async () => {
     const r = await exportSong(song(), { outDir: dir("s1"), wav: true, stems: true, tailSeconds: 0.3 });
     const names = fs.readdirSync(path.join(dir("s1"), "stems")).sort();

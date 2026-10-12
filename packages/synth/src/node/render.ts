@@ -15,7 +15,7 @@ import { WavSink } from "./wavsink.ts";
 import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
-export const ENGINE_VERSION = "2026-09-30.1";
+export const ENGINE_VERSION = "2026-10-12.output-guard";
 
 export type RenderOptions = {
   from?: number;
