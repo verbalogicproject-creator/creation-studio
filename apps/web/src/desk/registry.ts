@@ -46,7 +46,7 @@ export const WINDOWS: readonly WindowDef[] = [
   { type: "designer", title: "Lyria designer", multi: false, size: { w: 760, h: 640 }, command: "window.designer", wraps: ["parts/PromptDesigner.tsx"], stage: "DK4", status: "planned" },
   { type: "export", title: "Export", multi: false, size: { w: 560, h: 520 }, command: "file.export", wraps: ["parts/ExportSheet.tsx"], stage: "DK4", status: "planned" },
   { type: "history", title: "History", multi: false, size: { w: 900, h: 420 }, command: "window.history", wraps: [], stage: "DK5", status: "planned" },
-  { type: "project", title: "Project", multi: false, size: { w: 640, h: 560 }, command: "file.project", wraps: [], stage: "DK4", status: "planned" },
+  { type: "project", title: "Project", multi: false, size: { w: 640, h: 560 }, command: "file.project", wraps: [], stage: "DK4", status: "built" },
   { type: "dev", title: "Dev", multi: false, size: { w: 640, h: 600 }, command: "window.dev", wraps: ["parts/DevPanel.tsx", "parts/Bench.tsx"], stage: "DK4", status: "planned" },
   { type: "sing", title: "Sing an idea", multi: false, size: { w: 720, h: 520 }, command: "window.sing", wraps: ["parts/SingSheet.tsx"], stage: "W5", status: "hidden" },
 ];
