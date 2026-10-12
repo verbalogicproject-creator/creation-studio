@@ -16,6 +16,7 @@ import { describe, indexLibrary, judge, pendingIndex, renderRealtime, reviseProm
 
 import { registerSynthTools } from "./synth-tools.ts";
 import { registerListenTools } from "./listen-tools.ts";
+import { registerFingerprintTools } from "./fingerprint-tools.ts";
 
 import { BRIDGE_VERBS } from "../../../apps/server/src/bridge-verbs.ts";
 
@@ -327,6 +328,7 @@ registerDeskTools(server, (verb, args) => live("/api/dev/bridge/command", { verb
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));
 
 registerListenTools(server);
+registerFingerprintTools(server);
 (await import("./preset-tools.ts")).registerPresetTools(server);
 
 await server.connect(new StdioServerTransport());

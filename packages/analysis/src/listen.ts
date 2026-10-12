@@ -10,12 +10,15 @@ import { assetPath, dataDir, getAsset } from "@creation-studio/core";
 import { analyze, type Analysis } from "./index.ts";
 import { releaseReport } from "./report.ts";
 import { musicalBars, musicEvents, type BarMusic, type BarSpan, type Bands, type Chord } from "./listen/musical.ts";
+import { identifyAudio, type IdentifyReport } from "./fingerprint/index.ts";
 
 const run = promisify(execFile);
 
 export type ListenInput = { file: string } | { asset: string } | { song: string; fromBar?: number; toBar?: number };
 export type ListenOptions = {
   detail?: "summary" | "bars";
+  /** AL2: include local identity/copy evidence (default true). No cloud judging. */
+  identify?: boolean;
   /** Override the measured tempo grid (a test, or a tempo you know). Beats per bar default to 4. */
   bpm?: number;
   beatsPerBar?: number;
@@ -81,6 +84,8 @@ export type ListenReport = {
     timeline?: ListenBar[];
   };
   provenance: ListenProvenance[];
+  /** AL2 is versioned independently; old listen.report/v1 readers may omit it. */
+  identify?: IdentifyReport;
 };
 
 const UNITS: Record<string, string> = {
@@ -293,6 +298,10 @@ export async function listen(input: ListenInput, opts: ListenOptions = {}): Prom
         { block: "timeline bandsDb, crestDb, onsets, timing, swing, chord, key, repeatOf, subOverlap; summary.groove; events bass-drop, breakdown, overlap", tool: "listen/musical.ts (own DSP: STFT bands, log-flux onsets refined to 1 ms, beat-synchronous chroma against chord templates, Temperley key profiles over 8 bars, chroma and band matching, a sub-band envelope rule)", version: null, licence: "project code (own DSP)" },
       );
     }
+    if (opts.identify !== false) {
+      out.identify = await identifyAudio(res.source.kind === "asset" ? res.source.ref : res.file, { excerpt: true });
+      out.provenance.push(...out.identify.provenance.map((p) => ({ ...p, block: `identify: ${p.block}` })));
+    }
     return out;
   } finally {
     res.cleanup?.();
@@ -352,7 +361,7 @@ export const TEXT_COLUMNS_SHORT = ["t", "lufsM", "sub", "low", "lmid", "hmid", "
 export function toText(rep: ListenReport, opts: { columns?: string[] } = {}): string {
   const s = rep.measured.summary;
   const g = s.groove;
-  const head = `${rep.schema} ${rep.source.kind}:${rep.source.ref} dur=${s.durationSeconds.toFixed(1)}s I=${s.lufsI ?? "-"}LUFS LRA=${s.lraLu ?? "-"}LU TP=${s.truePeakDb ?? "-"}dBTP crest=${s.crestDb ?? "-"}dB tempo=${s.tempo.bpm}bpm(${s.tempo.confidence}) key=${s.key.name}(${s.key.confidence}) flags=${s.flags.notes.length ? s.flags.notes.join("; ") : "none"}${g ? ` swing=${g.swing ?? "-"} onsets=${g.onsets}` : ""}`;
+  const head = `${rep.schema} ${rep.source.kind}:${rep.source.ref} dur=${s.durationSeconds.toFixed(1)}s I=${s.lufsI ?? "-"}LUFS LRA=${s.lraLu ?? "-"}LU TP=${s.truePeakDb ?? "-"}dBTP crest=${s.crestDb ?? "-"}dB tempo=${s.tempo.bpm}bpm(${s.tempo.confidence}) key=${s.key.name}(${s.key.confidence}) flags=${s.flags.notes.length ? s.flags.notes.join("; ") : "none"}${g ? ` swing=${g.swing ?? "-"} onsets=${g.onsets}` : ""}${rep.identify?.copyCheck.flagged ? ` copy-check=FLAGGED matches=${rep.identify.matches.map((m) => `${m.id}@${m.offsetSeconds.toFixed(2)}s(${m.method},${m.confidence.toFixed(2)})`).join(",")}` : ""}`;
   const rows = rep.measured.timeline;
   if (!rows) return head;
   const want = opts.columns ?? TEXT_COLUMNS;

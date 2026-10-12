@@ -52,6 +52,34 @@ export function database(): DatabaseSync {
       asset_id TEXT,
       note TEXT
     );
+    -- AL2 additive, idempotent migration. Audio content is indexed once; sources are aliases.
+    CREATE TABLE IF NOT EXISTS fingerprint_audio (
+      id INTEGER PRIMARY KEY,
+      content_hash TEXT NOT NULL UNIQUE,
+      version TEXT NOT NULL,
+      chroma BLOB NOT NULL,
+      chroma_hash TEXT NOT NULL,
+      duration REAL NOT NULL,
+      landmark_count INTEGER NOT NULL,
+      provenance TEXT NOT NULL,
+      processing_seconds REAL NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS fingerprint_sources (
+      source_id TEXT PRIMARY KEY,
+      fingerprint_id INTEGER NOT NULL REFERENCES fingerprint_audio(id),
+      kind TEXT NOT NULL,
+      file TEXT NOT NULL,
+      title TEXT NOT NULL,
+      licence TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS fingerprint_sources_audio ON fingerprint_sources(fingerprint_id);
+    CREATE TABLE IF NOT EXISTS fingerprint_landmarks (
+      hash INTEGER NOT NULL,
+      fingerprint_id INTEGER NOT NULL REFERENCES fingerprint_audio(id),
+      frame INTEGER NOT NULL,
+      PRIMARY KEY(hash, fingerprint_id, frame)
+    ) WITHOUT ROWID;
+    CREATE INDEX IF NOT EXISTS fingerprint_landmarks_audio ON fingerprint_landmarks(fingerprint_id);
   `);
   return db;
 }

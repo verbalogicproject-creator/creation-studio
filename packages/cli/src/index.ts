@@ -13,6 +13,7 @@ import { coverArt, describe, indexLibrary, judge, pendingIndex, renderRealtime, 
 import { duckUnder, type Asset } from "@creation-studio/core";
 import { analyzeAsset, analyzeLibrary } from "@creation-studio/analysis";
 import { registerListenTools } from "./listen-tools.ts";
+import { registerFingerprintTools } from "./fingerprint-tools.ts";
 
 const program = new Command().name("studio").description("Creation Studio: make music for any project with Google's Lyria models.").option("--json", "machine-readable output");
 const json = () => program.opts().json as boolean;
@@ -318,6 +319,7 @@ program.command("licence-audit").description("What each licence profile ships, w
 });
 
 registerListenTools(program, out);
+registerFingerprintTools(program, out);
 (await import("./preset-tools.ts")).registerPresetTools(program, out);
 (await import("./surface-tools.ts")).registerSurfaceTools(program, out);
 
