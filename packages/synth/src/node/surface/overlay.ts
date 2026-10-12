@@ -79,7 +79,7 @@ export function overlay(graph: Graph, song: Song, presets: readonly PresetRef[] 
     const module = staticNodes.get(`module::${node.module.id}`);
     if (!module) throw new Error(`Song module does not resolve: ${node.module.id}`);
     const key = addressKey(address), track = trackId(address.owner), name = tracks.find((t) => trackId(t.owner) === track)!.name;
-    const instance = make("module", overlayIds.window("plugin", key), `${name} ${module.name}`, `${name} ${module.name} (${node.id}).`, { address, module: node.module.id, instance: true, track });
+    const instance = make("module", overlayIds.window("plugin", key), `${name} ${module.name}`, `${name} ${module.name} (${node.id}).`, { address, module: node.module.id, instance: true, track, sagId: overlayIds.window("plugin", key) });
     nodes.push(instance); edge("has_node", track, instance.id); edge("instance_of", instance.id, module.id);
     for (const param of graph.nodes.filter((n) => n.type === "param" && n.extra.module === node.module.id)) {
       const p = make("param", overlayIds.parameter(key, String(param.extra.name)), `${name} ${module.name} ${param.name}`, param.summary,
