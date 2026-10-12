@@ -1,7 +1,8 @@
 // The PluginFrame (DK3 Faces lane, workspace-spec §2): the body of a Plugin window (one insert node) and of an Instrument
 // window (one channel's instrument). It resolves the node, owns its ParamBridge (pluginbridge.ts) for the face, and gives
-// the frame's own controls: bypass for an insert, and the face scale. Until a module has its kit face (AutoFace or custom
-// glass), it shows the editor the phone already has for it; the face registry replaces these as the faces land.
+// the frame's own controls: bypass for an insert, and the face scale. Modules get their kit face (AutoFace, or a custom
+// glass once registered); the five custom-glass modules and the Sample Synth (whose sample actions the bridge does not take
+// yet) show the editor the phone has for them until their face lands.
 import { useEffect, useMemo, type ReactNode } from "react";
 import { addressKey, allNodes, nodeAt, PLUGIN_SCALES, type NodeAddress, type Song, type WindowState } from "@creation-studio/synth";
 import { useSynth, synthStore } from "../../pages/Synth/store.ts";
@@ -12,6 +13,10 @@ import { ProFilterEditor } from "../../pages/Synth/parts/ProFilterEditor.tsx";
 import { InstrumentPanel } from "../../pages/Synth/parts/InstrumentPanel.tsx";
 import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
 import type { Owner } from "../../pages/Synth/fx.ts";
+import { faceFor, hasCustomFace, type ParamBridge } from "@creation-studio/plugin-ui";
+import "@creation-studio/plugin-ui/kit.css";
+import "@fontsource/barlow-condensed/400.css";
+import "@fontsource/barlow-condensed/600.css";
 import { specOf } from "../catalog.ts";
 import { openPlugin, workspaceStore } from "../workspace.ts";
 import "./plugin.css";
@@ -33,6 +38,17 @@ const ownerName = (song: Song, a: NodeAddress) => a.owner.kind === "master" ? "M
   ? song.buses.find((b) => b.id === (a.owner as { id: string }).id)?.name ?? "Bus"
   : song.channels.find((c) => c.id === (a.owner as { id: string }).id)?.name ?? "Track";
 
+/** Modules whose face is still the phone's editor: the custom-glass five (until their glass is registered) and the Sample Synth. */
+const INTERIM = new Set(["proeq", "profilter", "acid", "fm", "drumkit", "samplesynth"]);
+
+function faceOf(song: Song, a: NodeAddress, module: string, bridge: ParamBridge | undefined): ReactNode {
+  if (bridge && (!INTERIM.has(module) || hasCustomFace(module))) {
+    const Face = faceFor(bridge.spec);
+    return <Face bridge={bridge} />;
+  }
+  return interimFace(song, a, module);
+}
+
 /** The interim face: the editor the phone has for this module, until its kit face lands. */
 function interimFace(song: Song, a: NodeAddress, module: string): ReactNode {
   if (a.patch === "inserts" && module === "proeq") return <ProEqEditor owner={ownerOf(a)} node={a.node} />;
@@ -42,7 +58,7 @@ function interimFace(song: Song, a: NodeAddress, module: string): ReactNode {
     const back = () => { workspaceStore.getState().open("rack"); };
     return module === "drumkit" ? <DrumKitPanel channelId={id} index={index} onBack={back} /> : <InstrumentPanel channelId={id} index={index} onBack={back} />;
   }
-  return <p className="desk-plugin-pending">The {moduleLabel(module)} face arrives with the plugin kit in DK3. Its settings are in the Mixer meanwhile.</p>;
+  return <p className="desk-plugin-pending">The {moduleLabel(module)} face could not be built: its module description is missing.</p>;
 }
 
 /** A Plugin window opened without a node: a list of every module in the song to open. */
@@ -75,6 +91,6 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
         {PLUGIN_SCALES.map((s) => <button key={s} type="button" role="radio" aria-checked={scale === s} onClick={() => workspaceStore.getState().setScale(w.id, s)}>{Math.round(s * 100)} %</button>)}
       </span>
     </div>
-    <div className="desk-plugin-face" style={{ zoom: scale }}>{interimFace(song, address, module)}</div>
+    <div className="desk-plugin-face" style={{ zoom: scale }}>{faceOf(song, address, module, bound?.bridge)}</div>
   </div>;
 }
