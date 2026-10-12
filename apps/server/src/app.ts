@@ -27,6 +27,7 @@ import { sampleRoutes } from "./samples.ts";
 import { wavetableRoutes } from "./wavetables.ts";
 import { soundRoutes } from "./sounds.ts";
 import { localRoutes } from "./local.ts";
+import { findingsRoutes } from "./findings.ts";
 
 const TOKEN = process.env.STUDIO_TOKEN;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -312,6 +313,8 @@ app.route("/api/kits", kitRoutes);
 app.route("/api/packs", packRoutes);
 // Sounds (presets): the factory ones that ship with the app and the user's own, which live in the data folder.
 app.route("/api/sounds", soundRoutes);
+// The findings review: GET reads (no spend); POST writes only with the dev flag (see findings.ts).
+app.route("/api/surface/findings", findingsRoutes);
 app.route("/api/module-presets", (await import("./module-presets.ts")).modulePresetRoutes);
 // The agent bridge exists only when STUDIO_DEV_BRIDGE=1 (see bridge.ts for its three locks).
 registerBridge(app, upgradeWebSocket, { tokenSet: Boolean(TOKEN) });
