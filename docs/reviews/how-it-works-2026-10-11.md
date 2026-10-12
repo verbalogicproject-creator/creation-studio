@@ -248,7 +248,7 @@ These tests are CI gates from DK1. Each one starts with a "not yet" list that mu
 **How workers run:**
 - Sol runs at `high` through recipe B, in a local clone `../cs-<task>` (`docs/workers/clones.md`). Codex cannot commit, so the coordinator commits after reading the diff.
 - Sonnet runs as an `Agent` in a clone.
-- Astra reviews at `xhigh`, read-only, at the end of each stage.
+- Astra reviews at `high`, read-only, at the end of each stage (the user, 2026-10-11: `high` is enough for reviews).
 
 | Stage | Lane | Owner | Work |
 |---|---|---|---|

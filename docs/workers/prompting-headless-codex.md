@@ -8,7 +8,7 @@ Codex is signed in with the user's ChatGPT account (`codex login status` → "Lo
 
 | Model | What OpenAI says | Efforts | Use it here for |
 |---|---|---|---|
-| `gpt-6-astra` | Frontier intelligence for the most demanding work | low … xhigh, max, ultra (default medium) | Whole-repo reviews, architecture, hard bugs, plans (`xhigh`) |
+| `gpt-6-astra` | Frontier intelligence for the most demanding work | low … xhigh, max, ultra (default medium) | Whole-repo reviews, architecture, hard bugs, plans (`high`: the user, 2026-10-11, high is enough for reviews; `xhigh` only when asked) |
 | `gpt-6.1-sol` | Latest workhorse for coding and everyday work (released 2026-09-29; near Astra on agentic coding at about a fifth of the price) | low … max, ultra (default **low**); no `none`/`minimal` | **Default implementation worker** (`high`; `xhigh` for tricky DSP/engine work) |
 | `gpt-6-sol` | Previous-generation workhorse | low … ultra (default medium) | Fallback for 6.1 Sol |
 | `gpt-6-luna` | Fast and affordable for easier tasks | low … max | Doc edits, mechanical refactors, test fixture updates (`medium`) |
@@ -47,7 +47,7 @@ All recipes assume `export PATH=~/.local/bin:$PATH` and run from `~/Desktop/code
 
 **A. Read-only review or report (the Astra recipe).**
 ```bash
-codex exec -m gpt-6-astra -c model_reasoning_effort='"xhigh"' -c web_search='"live"' \
+codex exec -m gpt-6-astra -c model_reasoning_effort='"high"' -c web_search='"live"' \
   -s read-only -C "$PWD" \
   -o "$PWD/docs/reviews/<name>.md" \
   -i shots/*.png \
@@ -72,7 +72,7 @@ codex exec -m gpt-6-luna -c model_reasoning_effort='"medium"' -s read-only -C "$
 
 **D. Follow-up in the same session.** `codex exec resume --last "Now add section 9 on …"` (not with `--ephemeral`).
 
-**E. Second-opinion review of a diff.** `codex exec review` (see `codex exec review --help`) or recipe A with the prompt "Review `git diff master...<branch>` for correctness …", Astra or Terra at `xhigh`.
+**E. Second-opinion review of a diff.** `codex exec review` (see `codex exec review --help`) or recipe A with the prompt "Review `git diff master...<branch>` for correctness …", Astra at `high` or Terra at `xhigh`.
 
 ## 4. Prompt template
 

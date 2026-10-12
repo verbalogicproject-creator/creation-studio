@@ -35,7 +35,7 @@
 | Worker | How to run | Use for | Notes |
 |---|---|---|---|
 | Sonnet (Claude subagent) | `Agent` tool, `model: sonnet`, full brief | Most implementation | Proven today (export, Pro Filter) |
-| Codex / GPT-6 Astra | `codex exec -m gpt-6-astra -c model_reasoning_effort='"xhigh"' -s read-only -C <repo> -o <out.md> -i <png…> < prompt.md` | Reviews, audits, second opinions; `-s workspace-write -C ../cs-x` for implementation | ChatGPT-plan usage, not API dollars. Docs: learn.chatgpt.com/docs/non-interactive-mode |
+| Codex / GPT-6 Astra | `codex exec -m gpt-6-astra -c model_reasoning_effort='"high"' -s read-only -C <repo> -o <out.md> -i <png…> < prompt.md` | Reviews, audits, second opinions; `-s workspace-write -C ../cs-x` for implementation | ChatGPT-plan usage, not API dollars. Docs: learn.chatgpt.com/docs/non-interactive-mode |
 | Antigravity CLI `agy` 1.3.3 | `agy -p "<task>" --effort high --add-dir <dir> --output-format json` (`--mode plan`, `--sandbox`) | Extra implementation or research worker | Installed 2026-10-11; **user must sign in once** (`agy` in a terminal) |
 | Grok Build `grok` 1.0.50 | `grok --cwd ../cs-x "<task>"` or `--worktree=<name>`; `--json-schema`, allow/deny rules | Extra worker | Installed 2026-10-11; **user must sign in once**; beta for SuperGrok/X Premium+. Its installer also made `~/.local/bin/agent` → grok (remove if unwanted) |
 
