@@ -30,7 +30,7 @@ function Menu({ bridge, param, at, close }: { bridge: ParamBridge; param: string
     return () => { doc.removeEventListener("pointerdown", outside); if (at.opener.isConnected) at.opener.focus(); };
   }, [at]);
   const view = at.opener.ownerDocument.defaultView!;
-  return <div className="pf" ref={ref} role="menu" aria-label={`${param} actions`} style={{ position: "fixed", left: Math.max(0, Math.min(at.x, view.innerWidth - 280)), top: Math.max(0, Math.min(at.y, view.innerHeight - 440)), width: 270, maxHeight: "min(420px, 90vh)", overflowY: "auto", padding: 8, background: "#252a2b", color: "#f1eee5", border: "1px solid #81958b", borderRadius: 4, boxShadow: "0 6px 24px #0008", zIndex: 100000 }} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} onKeyDown={(e) => {
+  return <div ref={ref} role="menu" aria-label={`${param} actions`} className="pf pf-menu" style={{ left: Math.max(0, Math.min(at.x, view.innerWidth - 280)), top: Math.max(0, Math.min(at.y, view.innerHeight - 440)) }} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} onKeyDown={(e) => {
     e.stopPropagation();
     if (e.key === "Escape" || e.key === "Tab") { close(); return; }
     const buttons = Array.from(ref.current!.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
@@ -40,14 +40,14 @@ function Menu({ bridge, param, at, close }: { bridge: ParamBridge; param: string
     }
   }}>
     {items.map((item, i) => <div key={item.id}>
-      {item.group && item.group !== items[i - 1]?.group && <div style={{ padding: "8px 6px", fontWeight: 600 }}>{item.group}</div>}
-      <button type="button" role="menuitem" disabled={item.disabled || busy} title={item.hint} style={{ display: "block", width: "100%", textAlign: "left", padding: "7px 8px", color: item.disabled ? "#a3a9a5" : "#f1eee5", background: "#333a38", border: 0, marginBottom: 2 }} onClick={async () => {
+      {item.group && item.group !== items[i - 1]?.group && <div className="pf-menu-group">{item.group}</div>}
+      <button type="button" role="menuitem" disabled={item.disabled || busy} title={item.hint} className="pf-menu-item" onClick={async () => {
         setBusy(true);
         try { if (await bridge.menu!.run(param, item.id)) close(); else setProblem("This action was refused. The target or source may have changed."); }
         catch (e) { setProblem(e instanceof Error ? e.message : String(e)); }
         finally { setBusy(false); }
       }}>{item.label}</button>
     </div>)}
-    {problem && <p role="alert">{problem}</p>}
+    {problem && <p role="alert" className="pf-menu-problem">{problem}</p>}
   </div>;
 }

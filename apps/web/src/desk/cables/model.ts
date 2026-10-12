@@ -3,7 +3,7 @@ import { entryFor, sourceName, targetCatalog, targetKey, setCable, removeCable }
 import type { SynthStore } from "../../pages/Synth/store.ts";
 export function targetName(song: Song, c: Connection): string {
   const e = entryFor(targetCatalog(song), c.target);
-  return e ? `${e.group} · ${e.label}` : targetKey(c.target);
+  return e ? `${e.group}, ${e.label}` : targetKey(c.target);
 }
 /** Exactly the phone sheet's command model; one store edit for each completed field or Delete. */
 export function editCable(store: SynthStore, id: string, patch: Parameters<typeof setCable>[2] | "delete"): boolean {

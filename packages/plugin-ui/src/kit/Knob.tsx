@@ -80,7 +80,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
 
   return (
     <ParamMenu bridge={bridge} param={param}><div {...sp} data-param={param} data-cable-count={v.modulation?.cables ?? 0}>
-      <span className="pf-legend">{legend}<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />{(v.modulation?.cables ?? 0) > 0 && <span style={{ color: "var(--pf-patina, #84b9aa)", marginLeft: 3 }} title={`${v.modulation!.cables} cables`} aria-label={`${v.modulation!.cables} cables`}>{v.modulation!.cables}</span>}</span>
+      <span className="pf-legend">{legend}<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />{(v.modulation?.cables ?? 0) > 0 && <span className="pf-cable-count" title={`${v.modulation!.cables} cables`} aria-label={`${v.modulation!.cables} cables`}>{v.modulation!.cables}</span>}</span>
       <div
         ref={dialRef}
         className="pf-dial"

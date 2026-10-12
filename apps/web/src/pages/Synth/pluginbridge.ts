@@ -126,7 +126,7 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
       return cable?.commands ? [...commands, ...cable.commands] : undefined;
     });
     for (const mod of modulatorsOf(song).filter((m) => m.channel === home)) add({ id: `mod:${mod.node}`, label: mod.name, group: "Modulate with…" }, () => addCable(song, mod.source, entry).commands);
-    for (const [i, macro] of macrosOf(song, home).entries()) add({ id: `macro:${macro.id}`, label: `${i + 1} · ${macro.name}`, group: "Connect to macro" }, () => addCable(song, macroSource(home, macro.id), entry).commands);
+    for (const [i, macro] of macrosOf(song, home).entries()) add({ id: `macro:${macro.id}`, label: `${i + 1}: ${macro.name}`, group: "Connect to macro" }, () => addCable(song, macroSource(home, macro.id), entry).commands);
   } else {
     items.push({ id: "no-modulators", group: "Modulate with…", label: "Modulators on bus or master inserts aren't supported", disabled: true, hint: "Drag a channel modulator here instead." });
     items.push({ id: "no-macros", group: "Connect to macro", label: "No instrument macros on this owner", disabled: true, hint: "Drag a channel macro here instead." });
@@ -136,7 +136,7 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
     const start = blocks.length ? Math.min(...blocks.map((b) => b.block.start)) : song.loop.start;
     const end = blocks.length ? Math.max(...blocks.map((b) => b.block.start + b.block.length)) : song.loop.end;
     const length = Math.min(1024, Math.max(0.25, end - start));
-    const shape = newShape(song, { lengthBeats: length, name: `${spec.name} · ${p.label ?? param}` });
+    const shape = newShape(song, { lengthBeats: length, name: `${spec.name} ${p.label ?? param}` });
     // Start flat at the knob's current value: creating automation must not jump the sound.
     const base = nodeAt(song, address)?.state.params[param] ?? p.default;
     const converter = specOf(entry.param), cap = reachCap(song, target);
