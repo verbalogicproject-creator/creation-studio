@@ -43,6 +43,10 @@ describe("rows", () => {
     expect(libraryChip({ model: "freesound", meta: { licence: "CC-BY-4.0" } })).toBe("CC-BY-4.0");
     expect(libraryChip({ model: "upload", meta: {} })).toBe("Yours");
   });
+  it("leaves wavetables out: they are frames for the Wavetable synth, not pad sounds", () => {
+    const rows = libraryRows([asset({ id: "t", title: "Growl table", mime: "audio/wav", meta: { kind: "wavetable" } }), asset({ id: "k", title: "Kick hit", mime: "audio/wav" })]);
+    expect(rows.map((r) => r.id)).toEqual(["k"]);
+  });
   it("filters by every word of the query in the name, origin words or chip", () => {
     const rows = libraryRows([asset({ id: "a", title: "Rolling bass loop" }), asset({ id: "b", title: "Kick hit", model: "upload", mime: "audio/wav" })]);
     expect(filterRows(rows, "").map((r) => r.id).sort()).toEqual(["a", "b"]);

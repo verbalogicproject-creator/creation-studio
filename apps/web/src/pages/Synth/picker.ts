@@ -48,10 +48,11 @@ export function libraryChip(a: Pick<LibraryAsset, "model" | "meta">): string {
   return a.model === "upload" ? "Yours" : a.model;
 }
 
-/** Library rows: audio assets only, newest first. A slice or an upload is a short sound; anything else is a take. */
+/** Library rows: audio assets only, newest first. A slice or an upload is a short sound; anything else is a take. Wavetables
+ *  (`meta.kind = "wavetable"`, WT2) are frames for the Wavetable synth, not sounds to play from a pad, so they are left out. */
 export function libraryRows(assets: readonly LibraryAsset[]): Row[] {
   return assets
-    .filter((a) => a.mime.startsWith("audio/"))
+    .filter((a) => a.mime.startsWith("audio/") && a.meta?.kind !== "wavetable")
     .sort((a, b) => b.created.localeCompare(a.created))
     .map((a): Row => {
       const short = a.model === "slice" || a.model === "chop" || a.model === "pack" || a.model === "upload" || a.model === "magic" || a.model === "wav";
