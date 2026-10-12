@@ -91,6 +91,24 @@
       "type": "about"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::citations-from-commands-not-text",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::citations-from-commands-not-text",
+      "tgt": "op::set_params",
+      "type": "about"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
@@ -178,6 +196,15 @@
       "origin": "declared",
       "src": "finding::copilot-keys-need-key-port",
       "tgt": "port::comp/key",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-model-quality-not-established",
+      "tgt": "op::set_params",
       "type": "about"
     },
     {
@@ -415,6 +442,51 @@
       "type": "about"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-captures-before-strip",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-captures-before-strip",
+      "tgt": "op::add_send",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-cuts-engine-load",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-invalidated-by-edit",
+      "tgt": "op::set_params",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-invalidated-by-edit",
+      "tgt": "op::update_notes",
+      "type": "about"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
@@ -541,12 +613,48 @@
       "type": "about"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::light-engine-drops-master-inserts",
+      "tgt": "module::proeq",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::light-engine-drops-master-inserts",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
       "origin": "declared",
       "src": "finding::limited-sums-clip",
       "tgt": "module::limiter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::limiter-guarantees-sample-peaks-only",
+      "tgt": "module::limiter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::limiter-guarantees-sample-peaks-only",
+      "tgt": "param::limiter#ceiling",
       "type": "about"
     },
     {
@@ -574,6 +682,24 @@
       "origin": "declared",
       "src": "finding::litesynth-level-per-sound",
       "tgt": "param::litesynth#level",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::master-eq-after-limiter-overs",
+      "tgt": "module::limiter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::master-eq-after-limiter-overs",
+      "tgt": "module::proeq",
       "type": "about"
     },
     {
@@ -622,12 +748,201 @@
       "type": "about"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-run-in-all-patches",
+      "tgt": "module::envfollow",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-run-in-all-patches",
+      "tgt": "module::lfo",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-run-in-all-patches",
+      "tgt": "module::random",
+      "type": "about"
+    },
+    {
       "admission": "rejected",
       "confidence": 1,
       "extra": {},
       "origin": "declared",
       "src": "finding::omni-hearing-coarse",
       "tgt": "module::acid",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::output-guard-follows-master-limiter",
+      "tgt": "module::limiter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::output-guard-follows-master-limiter",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-mix-zero-exact",
+      "tgt": "module::profilter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-mix-zero-exact",
+      "tgt": "param::profilter#mix",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-mix-zero-exact",
+      "tgt": "param::profilter#stereo_mode",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-phaser-no-internal-lfo",
+      "tgt": "module::profilter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-phaser-no-internal-lfo",
+      "tgt": "param::profilter#cutoff",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-phaser-no-internal-lfo",
+      "tgt": "param::profilter#reso",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-v010-bit-identical",
+      "tgt": "module::profilter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-v010-bit-identical",
+      "tgt": "param::profilter#character",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-v010-bit-identical",
+      "tgt": "param::profilter#slope",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-v010-bit-identical",
+      "tgt": "param::profilter#type",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-vowel-selector-default",
+      "tgt": "module::profilter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-vowel-selector-default",
+      "tgt": "param::profilter#vowel",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-vowel-selector-default",
+      "tgt": "param::profilter#vowel_a",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-vowel-selector-default",
+      "tgt": "param::profilter#vowel_b",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-worst-mode-cost",
+      "tgt": "module::profilter",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-worst-mode-cost",
+      "tgt": "param::profilter#type",
       "type": "about"
     },
     {
@@ -646,6 +961,258 @@
       "origin": "declared",
       "src": "finding::psybass-envelope-one-sixteenth",
       "tgt": "param::psybass#sync",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-cpu-target-missed",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-downlifter-reverses-defaults-only",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-downlifter-reverses-defaults-only",
+      "tgt": "param::psyfx#mode",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-downlifter-reverses-defaults-only",
+      "tgt": "param::psyfx#pitch_end",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-downlifter-reverses-defaults-only",
+      "tgt": "param::psyfx#pitch_start",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-fx1-budget-still-exceeded",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-optimisation-sample-identical",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-phaser-largest-fx-increment",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-phaser-largest-fx-increment",
+      "tgt": "param::psyfx#phaser",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-phaser-optimisation-14-percent",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-phaser-optimisation-14-percent",
+      "tgt": "param::psyfx#phaser",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-no-cpu-saving",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-no-cpu-saving",
+      "tgt": "param::psyfx#seq_on",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-rest-silences-fx-tails",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-rest-silences-fx-tails",
+      "tgt": "param::psyfx#seq_on",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-rest-silences-fx-tails",
+      "tgt": "param::psyfx#seq_value_gate",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-sources-any-destination",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-sources-any-destination",
+      "tgt": "param::psyfx#mod1_amount",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-sources-any-destination",
+      "tgt": "param::psyfx#mod1_dest",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-sources-any-destination",
+      "tgt": "param::psyfx#mod1_source",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-timing-params-override-data",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-timing-params-override-data",
+      "tgt": "param::psyfx#seq_rate",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-timing-params-override-data",
+      "tgt": "param::psyfx#seq_steps",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-timing-params-override-data",
+      "tgt": "param::psyfx#seq_swing",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-zero-fx-amount-keeps-cost",
+      "tgt": "module::psyfx",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-zero-fx-amount-keeps-cost",
+      "tgt": "param::psyfx#chorus",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-zero-fx-amount-keeps-cost",
+      "tgt": "param::psyfx#flanger",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-zero-fx-amount-keeps-cost",
+      "tgt": "param::psyfx#phaser",
       "type": "about"
     },
     {
@@ -673,6 +1240,78 @@
       "origin": "declared",
       "src": "finding::readback-leads-audible",
       "tgt": "param::acid#cutoff",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-room-modal-ringing",
+      "tgt": "module::room",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-room-modal-ringing",
+      "tgt": "param::room#decay",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-space-overshoots-decay-costly",
+      "tgt": "module::space",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-space-overshoots-decay-costly",
+      "tgt": "param::space#decay",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-space3d-builds-from-room",
+      "tgt": "module::room",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-space3d-builds-from-room",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-zita-cheap-calibrated",
+      "tgt": "module::zita",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-zita-cheap-calibrated",
+      "tgt": "param::zita#rt60_mid",
       "type": "about"
     },
     {
@@ -718,6 +1357,267 @@
       "origin": "declared",
       "src": "finding::sound-applied-by-one-command",
       "tgt": "op::apply_sound",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-duck-wet-only",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-duck-wet-only",
+      "tgt": "param::space3d#duck",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-duck-wet-only",
+      "tgt": "param::space3d#duck_release",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-freeze-rejects-input",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-freeze-rejects-input",
+      "tgt": "param::space3d#freeze",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-freeze-rejects-input",
+      "tgt": "param::space3d#predelay",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-hadamard-over-householder",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-meets-rv1-bar",
+      "tgt": "module::room",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-meets-rv1-bar",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-mono-low-is-crossover",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-mono-low-is-crossover",
+      "tgt": "param::space3d#mono_low",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-motion-unverified",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-motion-unverified",
+      "tgt": "param::space3d#mod_depth",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-motion-unverified",
+      "tgt": "param::space3d#mod_rate",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-silence-floor-kept",
+      "tgt": "module::space3d",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::static-insert-effects-utilities-only",
+      "tgt": "op::add_branch",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::static-insert-effects-utilities-only",
+      "tgt": "op::add_insert",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::static-key-needs-key-role",
+      "tgt": "op::set_key",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::static-key-needs-key-role",
+      "tgt": "port::comp/key",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::strip-cable-contracts-fail-closed",
+      "tgt": "op::add",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-bend-lut-phase-error",
+      "tgt": "module::wavetable",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-bend-lut-phase-error",
+      "tgt": "param::wavetable#osc1_warp",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-bend-lut-phase-error",
+      "tgt": "param::wavetable#osc1_warp_amt",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-full-engine-exceeds-fm-budget",
+      "tgt": "module::fm",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-full-engine-exceeds-fm-budget",
+      "tgt": "module::wavetable",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-param-reads-saved-target",
+      "tgt": "module::wavetable",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-param-reads-saved-target",
+      "tgt": "param::wavetable#osc1_pos",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-warped-output-unverified",
+      "tgt": "module::wavetable",
+      "type": "about"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-warped-output-unverified",
+      "tgt": "param::wavetable#osc1_warp",
       "type": "about"
     },
     {
@@ -16728,6 +17628,15 @@
       "type": "sourced_from"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::citations-from-commands-not-text",
+      "tgt": "labs::81",
+      "type": "sourced_from"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
@@ -16770,6 +17679,15 @@
       "origin": "declared",
       "src": "finding::copilot-keys-need-key-port",
       "tgt": "file::packages/synth/src/node/copilot.ts",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::copilot-model-quality-not-established",
+      "tgt": "labs::84",
       "type": "sourced_from"
     },
     {
@@ -16881,6 +17799,33 @@
       "type": "sourced_from"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-captures-before-strip",
+      "tgt": "labs::95",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-cuts-engine-load",
+      "tgt": "labs::95",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::freeze-invalidated-by-edit",
+      "tgt": "labs::95",
+      "type": "sourced_from"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
@@ -16926,6 +17871,15 @@
       "type": "sourced_from"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::light-engine-drops-master-inserts",
+      "tgt": "labs::91",
+      "type": "sourced_from"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
@@ -16935,12 +17889,30 @@
       "type": "sourced_from"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::limiter-guarantees-sample-peaks-only",
+      "tgt": "labs::91",
+      "type": "sourced_from"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
       "origin": "declared",
       "src": "finding::litesynth-level-per-sound",
       "tgt": "labs::60",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::master-eq-after-limiter-overs",
+      "tgt": "labs::91",
       "type": "sourced_from"
     },
     {
@@ -16962,6 +17934,15 @@
       "type": "sourced_from"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::modulators-run-in-all-patches",
+      "tgt": "labs::95",
+      "type": "sourced_from"
+    },
+    {
       "admission": "rejected",
       "confidence": 1,
       "extra": {},
@@ -16971,12 +17952,165 @@
       "type": "sourced_from"
     },
     {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::output-guard-follows-master-limiter",
+      "tgt": "labs::91",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-mix-zero-exact",
+      "tgt": "labs::94",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-phaser-no-internal-lfo",
+      "tgt": "labs::94",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-v010-bit-identical",
+      "tgt": "labs::94",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-vowel-selector-default",
+      "tgt": "labs::94",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::profilter-worst-mode-cost",
+      "tgt": "labs::94",
+      "type": "sourced_from"
+    },
+    {
       "admission": "admitted",
       "confidence": 1,
       "extra": {},
       "origin": "declared",
       "src": "finding::psybass-envelope-one-sixteenth",
       "tgt": "labs::28",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-cpu-target-missed",
+      "tgt": "labs::73",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-downlifter-reverses-defaults-only",
+      "tgt": "labs::73",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-fx1-budget-still-exceeded",
+      "tgt": "labs::90",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-optimisation-sample-identical",
+      "tgt": "labs::90",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-phaser-largest-fx-increment",
+      "tgt": "labs::73",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-phaser-optimisation-14-percent",
+      "tgt": "labs::90",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-no-cpu-saving",
+      "tgt": "labs::83",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-rest-silences-fx-tails",
+      "tgt": "labs::83",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-sources-any-destination",
+      "tgt": "labs::83",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-seq-timing-params-override-data",
+      "tgt": "labs::83",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::psyfx-zero-fx-amount-keeps-cost",
+      "tgt": "labs::73",
       "type": "sourced_from"
     },
     {
@@ -16995,6 +18129,42 @@
       "origin": "declared",
       "src": "finding::readback-leads-audible",
       "tgt": "labs::62",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-room-modal-ringing",
+      "tgt": "labs::74",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-space-overshoots-decay-costly",
+      "tgt": "labs::74",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-space3d-builds-from-room",
+      "tgt": "labs::74",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::reverb-zita-cheap-calibrated",
+      "tgt": "labs::74",
       "type": "sourced_from"
     },
     {
@@ -17022,6 +18192,132 @@
       "origin": "declared",
       "src": "finding::sound-applied-by-one-command",
       "tgt": "labs::34",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-duck-wet-only",
+      "tgt": "labs::75",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-freeze-rejects-input",
+      "tgt": "labs::75",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-hadamard-over-householder",
+      "tgt": "labs::75",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-meets-rv1-bar",
+      "tgt": "labs::75",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-mono-low-is-crossover",
+      "tgt": "labs::75",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-motion-unverified",
+      "tgt": "labs::75",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::space3d-silence-floor-kept",
+      "tgt": "labs::75",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::static-insert-effects-utilities-only",
+      "tgt": "labs::77",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::static-key-needs-key-role",
+      "tgt": "labs::77",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::strip-cable-contracts-fail-closed",
+      "tgt": "labs::81",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-bend-lut-phase-error",
+      "tgt": "labs::72",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-full-engine-exceeds-fm-budget",
+      "tgt": "labs::72",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-param-reads-saved-target",
+      "tgt": "labs::86",
+      "type": "sourced_from"
+    },
+    {
+      "admission": "candidate",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "finding::wavetable-warped-output-unverified",
+      "tgt": "labs::72",
       "type": "sourced_from"
     }
   ],
@@ -18520,6 +19816,37 @@
       "type": "finding"
     },
     {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1073,
+            1073
+          ],
+          "quote": "come from parsed commands, never from model text.",
+          "source": "LABS.md#81"
+        },
+        "section": "81",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::citations-from-commands-not-text",
+      "lines": [
+        1073,
+        1073
+      ],
+      "name": "citations-from-commands-not-text",
+      "qualname": "citations-from-commands-not-text",
+      "source_hash": "sha256:e9dc2ec101f23636b25e43f4b01f08e99c8194a20889156b53315b75b2760567",
+      "summary": "Copilot citations come from the parsed commands, never from model text; ungrounded edits are withheld.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
       "admission": "admitted",
       "extra": {
         "admission": "admitted",
@@ -18671,6 +19998,37 @@
       "summary": "set_key needs a module with a key input; the validator rejects a key on a module without a key-role input port.",
       "tags": [
         "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1139,
+            1139
+          ],
+          "quote": "Model quality and live A/B are NOT_ESTABLISHED.",
+          "source": "LABS.md#84"
+        },
+        "section": "84",
+        "status": "NOT_ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::copilot-model-quality-not-established",
+      "lines": [
+        1139,
+        1139
+      ],
+      "name": "copilot-model-quality-not-established",
+      "qualname": "copilot-model-quality-not-established",
+      "source_hash": "sha256:8260ff5cfd9c3d508b792c50e41b8f8be256489a59bab2611fb57a467c19e018",
+      "summary": "Model quality and live A/B of the grounded Copilot are not established; evaluation scaffolding cannot qualify a model.",
+      "tags": [
+        "NOT_ESTABLISHED"
       ],
       "type": "finding"
     },
@@ -19047,6 +20405,99 @@
       "type": "finding"
     },
     {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1261,
+            1261
+          ],
+          "quote": "A freeze captures the channel after its instrument graph and inserts, before its strip.",
+          "source": "LABS.md#95"
+        },
+        "section": "95",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::freeze-captures-before-strip",
+      "lines": [
+        1261,
+        1261
+      ],
+      "name": "freeze-captures-before-strip",
+      "qualname": "freeze-captures-before-strip",
+      "source_hash": "sha256:aabda99cbaeb02aee147b8b62d5e76fdd84dfffad6546bc4ac65540fb4ae8954",
+      "summary": "A channel freeze captures after the instrument graph and inserts but before the strip, so fader, pan, duck and post-fader sends stay live; return wet and the master chain never enter the freeze.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1265,
+            1265
+          ],
+          "quote": "**15.5353% PC live, 0.2118% PC frozen**",
+          "source": "LABS.md#95"
+        },
+        "section": "95",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::freeze-cuts-engine-load",
+      "lines": [
+        1265,
+        1265
+      ],
+      "name": "freeze-cuts-engine-load",
+      "qualname": "freeze-cuts-engine-load",
+      "source_hash": "sha256:b9cd61f145a8cb1ea887b08b0b59822476bb57ed53176b843693132624d2ac5c",
+      "summary": "Freezing four held Psy FX voices cut the complete engine load from 15.5353% to 0.2118% PC (a 98.6% reduction).",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1263,
+            1263
+          ],
+          "quote": "A note, patch or automation-placement edit changes the hash and selects live processing",
+          "source": "LABS.md#95"
+        },
+        "section": "95",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::freeze-invalidated-by-edit",
+      "lines": [
+        1263,
+        1263
+      ],
+      "name": "freeze-invalidated-by-edit",
+      "qualname": "freeze-invalidated-by-edit",
+      "source_hash": "sha256:0ec403e515a1bb4aeeeb690c74eac69232334de29cf5860a57d919dc19f5102e",
+      "summary": "A note, patch or automation-placement edit changes a freeze's hash and returns the channel to live processing until Refreeze.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
       "admission": "admitted",
       "extra": {
         "admission": "admitted",
@@ -19202,6 +20653,37 @@
       "type": "finding"
     },
     {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1214,
+            1214
+          ],
+          "quote": "The stopped light engine drops master inserts, including this EQ",
+          "source": "LABS.md#91"
+        },
+        "section": "91",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::light-engine-drops-master-inserts",
+      "lines": [
+        1214,
+        1214
+      ],
+      "name": "light-engine-drops-master-inserts",
+      "qualname": "light-engine-drops-master-inserts",
+      "source_hash": "sha256:cf1c4b242164b78196a0fe3c999db33bfc6848d7b7ad9689630a9ddc631c8e15",
+      "summary": "The stopped light engine drops master inserts, so its reading differs from the playing graph.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
       "admission": "admitted",
       "extra": {
         "admission": "admitted",
@@ -19233,6 +20715,37 @@
       "type": "finding"
     },
     {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1227,
+            1227
+          ],
+          "quote": "The limiter guarantees sample peaks, not true peaks",
+          "source": "LABS.md#91"
+        },
+        "section": "91",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::limiter-guarantees-sample-peaks-only",
+      "lines": [
+        1227,
+        1227
+      ],
+      "name": "limiter-guarantees-sample-peaks-only",
+      "qualname": "limiter-guarantees-sample-peaks-only",
+      "source_hash": "sha256:f8b902eab68048a47d0d926157c235f514c0a2db1edaea6b568c27534ad932c2",
+      "summary": "The output limiter guarantees sample peaks, not true peaks: the measured 4x peak was -0.813 dBTP against a -1 dBFS ceiling.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
       "admission": "admitted",
       "extra": {
         "admission": "admitted",
@@ -19258,6 +20771,37 @@
       "qualname": "litesynth-level-per-sound",
       "source_hash": "sha256:e3c8a3a0b46336867b6a38cf090e89ca98e7e53fee31cbd8f575df8b8d7c9c86",
       "summary": "The level that makes one Lite Synth note peak at minus 8 dBFS varies by patch from minus 8.7 to minus 1, so levels are a per-Sound number.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1214,
+            1214
+          ],
+          "quote": "That EQ could amplify limited samples.",
+          "source": "LABS.md#91"
+        },
+        "section": "91",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::master-eq-after-limiter-overs",
+      "lines": [
+        1214,
+        1214
+      ],
+      "name": "master-eq-after-limiter-overs",
+      "qualname": "master-eq-after-limiter-overs",
+      "source_hash": "sha256:cf1c4b242164b78196a0fe3c999db33bfc6848d7b7ad9689630a9ddc631c8e15",
+      "summary": "An insert placed after a master limiter can push peaks back over the ceiling: the saved check song's Pro EQ (+7.4 dB at 101 Hz) after a -1 dBFS limiter measured +4.5 dBFS before the output guard.",
       "tags": [
         "ESTABLISHED"
       ],
@@ -19326,6 +20870,37 @@
       "type": "finding"
     },
     {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1267,
+            1267
+          ],
+          "quote": "`codex/modall` registers native modulators across instrument, channel insert, bus and master patches.",
+          "source": "LABS.md#95"
+        },
+        "section": "95",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::modulators-run-in-all-patches",
+      "lines": [
+        1267,
+        1267
+      ],
+      "name": "modulators-run-in-all-patches",
+      "qualname": "modulators-run-in-all-patches",
+      "source_hash": "sha256:60a1e6afafeb6de8c192842bc5e8e1e07105e23867e6d718215c04decc65dffb",
+      "summary": "Native modulators (LFO, envelope follower, random) now run in instrument, channel insert, bus and master patches, and their parameters are cable targets through the shared converter.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
       "admission": "rejected",
       "extra": {
         "admission": "rejected",
@@ -19357,6 +20932,192 @@
       "type": "finding"
     },
     {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1225,
+            1225
+          ],
+          "quote": "adding a fixed −1 dBFS output limiter after the master strip when an active limiter is on the master's audio path",
+          "source": "LABS.md#91"
+        },
+        "section": "91",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::output-guard-follows-master-limiter",
+      "lines": [
+        1225,
+        1225
+      ],
+      "name": "output-guard-follows-master-limiter",
+      "qualname": "output-guard-follows-master-limiter",
+      "source_hash": "sha256:681a1517258ac0e5c7636f8e689df687d96c4144882cda240c4908ac6ed4b6fe",
+      "summary": "An active limiter on the master's audio path adds a fixed -1 dBFS output limiter after the master strip; with no master limiter the offline raw-master behaviour stays.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1250,
+            1250
+          ],
+          "quote": "so mix 0 is exact in every type/mode",
+          "source": "LABS.md#94"
+        },
+        "section": "94",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::profilter-mix-zero-exact",
+      "lines": [
+        1250,
+        1250
+      ],
+      "name": "profilter-mix-zero-exact",
+      "qualname": "profilter-mix-zero-exact",
+      "source_hash": "sha256:0b32c5f062d684a52ad76c9007be62d7b8be923cfe5fb9b97ef04fcaeb2a721f",
+      "summary": "Pro Filter mix 0 is exact dry in every type and stereo mode, because the original left/right signal is the dry reference.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1252,
+            1252
+          ],
+          "quote": "cutoff is centre, resonance is bounded feedback, with no internal LFO.",
+          "source": "LABS.md#94"
+        },
+        "section": "94",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::profilter-phaser-no-internal-lfo",
+      "lines": [
+        1252,
+        1252
+      ],
+      "name": "profilter-phaser-no-internal-lfo",
+      "qualname": "profilter-phaser-no-internal-lfo",
+      "source_hash": "sha256:0ea5e193edd494c2f69ea6ba907f236169a0d7d667315252a5d6a46f61c0f53c",
+      "summary": "The Pro Filter phaser mode has no internal LFO: cutoff is its centre and resonance is bounded feedback, so movement must come from a cable or automation.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1248,
+            1248
+          ],
+          "quote": "A compiled v0.1.0 fixture is bit-identical for all 20 old character/type/slope combinations",
+          "source": "LABS.md#94"
+        },
+        "section": "94",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::profilter-v010-bit-identical",
+      "lines": [
+        1248,
+        1248
+      ],
+      "name": "profilter-v010-bit-identical",
+      "qualname": "profilter-v010-bit-identical",
+      "source_hash": "sha256:c4a8cdc6496b82915b1fb3800eb8318af991fa0e2b3c8f9651cd49ed4de7b942",
+      "summary": "Pro Filter 0.2.0 renders bit-identical to a compiled 0.1.0 fixture for all 20 old character, type and slope combinations, so older songs keep their sound.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1250,
+            1250
+          ],
+          "quote": "The single vowel selector works when A is its default “Selected” value 5",
+          "source": "LABS.md#94"
+        },
+        "section": "94",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::profilter-vowel-selector-default",
+      "lines": [
+        1250,
+        1250
+      ],
+      "name": "profilter-vowel-selector-default",
+      "qualname": "profilter-vowel-selector-default",
+      "source_hash": "sha256:0b32c5f062d684a52ad76c9007be62d7b8be923cfe5fb9b97ef04fcaeb2a721f",
+      "summary": "The Pro Filter single vowel selector is used only while vowel A is at its default Selected value (5); vowel B and an explicit vowel A choose from A/E/I/O/U.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1254,
+            1254
+          ],
+          "quote": "The **worst tested 3.105% phone-equivalent** is written to `descriptor.cpu`",
+          "source": "LABS.md#94"
+        },
+        "section": "94",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::profilter-worst-mode-cost",
+      "lines": [
+        1254,
+        1254
+      ],
+      "name": "profilter-worst-mode-cost",
+      "qualname": "profilter-worst-mode-cost",
+      "source_hash": "sha256:106b7be192fb1399c5f4ac4b43008268b3bbd3bfaada8e5486ba785337fe175d",
+      "summary": "Pro Filter's descriptor CPU is the worst tested mode (3.105% phone-equivalent), so any type costs at most about that.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
       "admission": "admitted",
       "extra": {
         "admission": "admitted",
@@ -19384,6 +21145,347 @@
       "summary": "The Psy Bass envelope is always one 1/16 note long (15000 / bpm ms) so no note runs into the next or into the kick.",
       "tags": [
         "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            849,
+            849
+          ],
+          "quote": "**CPU target missed.**",
+          "source": "LABS.md#73"
+        },
+        "section": "73",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-cpu-target-missed",
+      "lines": [
+        849,
+        849
+      ],
+      "name": "psyfx-cpu-target-missed",
+      "qualname": "psyfx-cpu-target-missed",
+      "source_hash": "sha256:fe75898250c6e593221dcb0e06bc9e1487233fa1a25d79e6a7a68db538d97058",
+      "summary": "Psy FX missed its CPU target at 4 voices (FX1 estimate 33.476% phone for four voices against a target of about 8%), so many simultaneous Psy FX voices are costly.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            868,
+            868
+          ],
+          "quote": "Downlifter reverses only pairs still at their declared defaults; edited endpoints stay chronological.",
+          "source": "LABS.md#73"
+        },
+        "section": "73",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-downlifter-reverses-defaults-only",
+      "lines": [
+        868,
+        868
+      ],
+      "name": "psyfx-downlifter-reverses-defaults-only",
+      "qualname": "psyfx-downlifter-reverses-defaults-only",
+      "source_hash": "sha256:d0101ee6c945c1d374cf6ddb8a4bb7fd8128cb6c0fea060e4c2779f8cf4a6905",
+      "summary": "Psy FX Downlifter reverses a sweep's start and end only while both are still at their declared defaults; edited endpoints stay chronological.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1185,
+            1185
+          ],
+          "quote": "The old FX1 aspiration of about 8% for four voices is still exceeded.",
+          "source": "LABS.md#90"
+        },
+        "section": "90",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-fx1-budget-still-exceeded",
+      "lines": [
+        1185,
+        1185
+      ],
+      "name": "psyfx-fx1-budget-still-exceeded",
+      "qualname": "psyfx-fx1-budget-still-exceeded",
+      "source_hash": "sha256:20a3aff377cde46aaafa711ed8a95f25a082753eb505aaa127df0380db03de12",
+      "summary": "Even after the optimisation, Psy FX at four voices still exceeds the old FX1 aspiration of about 8%.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1208,
+            1208
+          ],
+          "quote": "are **sample-identical** before/after",
+          "source": "LABS.md#90"
+        },
+        "section": "90",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-optimisation-sample-identical",
+      "lines": [
+        1208,
+        1208
+      ],
+      "name": "psyfx-optimisation-sample-identical",
+      "qualname": "psyfx-optimisation-sample-identical",
+      "source_hash": "sha256:f2f56625279603664ba9d4b8e06c5d9e6f8798a3fa679f31f5719987716a0678",
+      "summary": "The Psy FX optimisation is sample-identical to the old build across all 40 FX4 Sounds, the FX1 and FX2 auditions and the sequencer golden; no goldens were updated.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            863,
+            863
+          ],
+          "quote": "the stereo phaser is the largest FX increment.",
+          "source": "LABS.md#73"
+        },
+        "section": "73",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-phaser-largest-fx-increment",
+      "lines": [
+        863,
+        863
+      ],
+      "name": "psyfx-phaser-largest-fx-increment",
+      "qualname": "psyfx-phaser-largest-fx-increment",
+      "source_hash": "sha256:08ae2e633990e93d108ef99a66e8d3f006912bcd56ae33e6bab29a2bb97b4862",
+      "summary": "In the first Psy FX build the stereo phaser was the largest single effect cost; section 90 later cut it with a fixed eight-stage kernel.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1185,
+            1185
+          ],
+          "quote": "a **14.19% reduction**",
+          "source": "LABS.md#90"
+        },
+        "section": "90",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-phaser-optimisation-14-percent",
+      "lines": [
+        1185,
+        1185
+      ],
+      "name": "psyfx-phaser-optimisation-14-percent",
+      "qualname": "psyfx-phaser-optimisation-14-percent",
+      "source_hash": "sha256:20a3aff377cde46aaafa711ed8a95f25a082753eb505aaa127df0380db03de12",
+      "summary": "Removing four zero-weight phaser stages cut Psy FX's four-voice cost by 14.19% (28.894% against 33.673% phone estimate) without changing the sound.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1117,
+            1117
+          ],
+          "quote": "The small on/off reversal is timing noise, not evidence that sequencing saves CPU.",
+          "source": "LABS.md#83"
+        },
+        "section": "83",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-seq-no-cpu-saving",
+      "lines": [
+        1117,
+        1117
+      ],
+      "name": "psyfx-seq-no-cpu-saving",
+      "qualname": "psyfx-seq-no-cpu-saving",
+      "source_hash": "sha256:e4ead3a427b261ac3207354f83b475c94aabdb620ccc1799ab93377fa9e92fcf",
+      "summary": "Turning the Psy FX sequencer on does not save CPU: the on/off difference is timing noise.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1111,
+            1111
+          ],
+          "quote": "Gate/probability are a separate output gate after the wet chain, so a rest also silences FX tails.",
+          "source": "LABS.md#83"
+        },
+        "section": "83",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-seq-rest-silences-fx-tails",
+      "lines": [
+        1111,
+        1111
+      ],
+      "name": "psyfx-seq-rest-silences-fx-tails",
+      "qualname": "psyfx-seq-rest-silences-fx-tails",
+      "source_hash": "sha256:6b62a96182ff469e7f98bea61e3633dddea426da3365006dcf19b82f61c25dd7",
+      "summary": "A Psy FX sequencer rest or probability-zero step is an output gate after the wet chain, so it silences the effect tails too, not only the dry sound.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1111,
+            1111
+          ],
+          "quote": "Each can drive any of the eight destinations through any of the four slots.",
+          "source": "LABS.md#83"
+        },
+        "section": "83",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-seq-sources-any-destination",
+      "lines": [
+        1111,
+        1111
+      ],
+      "name": "psyfx-seq-sources-any-destination",
+      "qualname": "psyfx-seq-sources-any-destination",
+      "source_hash": "sha256:6b62a96182ff469e7f98bea61e3633dddea426da3365006dcf19b82f61c25dd7",
+      "summary": "The three Psy FX sequencer lanes (Seq Pitch, Seq Filter, Seq FX) are matrix sources 5 to 7 and each can drive any of the eight destinations through any of the four slots.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1109,
+            1109
+          ],
+          "quote": "Saved real parameters `seq_steps`, `seq_rate`, `seq_swing` override the data's timing",
+          "source": "LABS.md#83"
+        },
+        "section": "83",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-seq-timing-params-override-data",
+      "lines": [
+        1109,
+        1109
+      ],
+      "name": "psyfx-seq-timing-params-override-data",
+      "qualname": "psyfx-seq-timing-params-override-data",
+      "source_hash": "sha256:f76a134fab4d8f32ed5a67e89a415586b466b91d25c67f2315f94838d1428c1e",
+      "summary": "Psy FX sequencer timing lives in three real parameters (seq_steps, seq_rate, seq_swing) that override the pattern data's own timing; cables and automation on them are heard.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            863,
+            863
+          ],
+          "quote": "Zero FX amounts are sample-equivalent to a separately compiled bypass, but do not eliminate their CPU cost.",
+          "source": "LABS.md#73"
+        },
+        "section": "73",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::psyfx-zero-fx-amount-keeps-cost",
+      "lines": [
+        863,
+        863
+      ],
+      "name": "psyfx-zero-fx-amount-keeps-cost",
+      "qualname": "psyfx-zero-fx-amount-keeps-cost",
+      "source_hash": "sha256:08ae2e633990e93d108ef99a66e8d3f006912bcd56ae33e6bab29a2bb97b4862",
+      "summary": "Setting Psy FX effect amounts to zero is sample-equivalent to a compiled bypass but does not remove their CPU cost, because the filter branches and the comb/vox tails run continuously.",
+      "tags": [
+        "ESTABLISHED"
       ],
       "type": "finding"
     },
@@ -19444,6 +21546,130 @@
       "qualname": "readback-leads-audible",
       "source_hash": "sha256:3e3a516c90731f3159cc5ab6142fa8c490e08d9f5e2506a4d4fe626a81c75ed5",
       "summary": "engine.applied read-back is from the render cursor, so it can lead audible playback by the buffered audio.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            929,
+            929
+          ],
+          "quote": "has the highest ringing flags (103–115 dB)",
+          "source": "LABS.md#74"
+        },
+        "section": "74",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::reverb-room-modal-ringing",
+      "lines": [
+        929,
+        929
+      ],
+      "name": "reverb-room-modal-ringing",
+      "qualname": "reverb-room-modal-ringing",
+      "source_hash": "sha256:4d6671ac34084aaed8635a093d8ab972baa15d1c5c7f0e0443d508092a99a0a8",
+      "summary": "Room has the highest ringing flags (103 to 115 dB) and the muddiest big-tail low share of the compared reverbs, though it reaches its decay targets.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            928,
+            928
+          ],
+          "quote": "overshoots both decay controls (about 2.0 / 12.4–13.5 s)",
+          "source": "LABS.md#74"
+        },
+        "section": "74",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::reverb-space-overshoots-decay-costly",
+      "lines": [
+        928,
+        928
+      ],
+      "name": "reverb-space-overshoots-decay-costly",
+      "qualname": "reverb-space-overshoots-decay-costly",
+      "source_hash": "sha256:cfb6b4583dec038995f363858061cc642812c9a265a77cf95fb98e851b25d123",
+      "summary": "The Space (jpverb) reverb overshoots its decay controls (about 2.0 s short, 12.4 to 13.5 s big) and costs 3.435% phone-core, so its decay setting is not a calibrated RT60.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            936,
+            936
+          ],
+          "quote": "RV1 builds from `room.dsp`.",
+          "source": "LABS.md#74"
+        },
+        "section": "74",
+        "status": "CONVENTION",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::reverb-space3d-builds-from-room",
+      "lines": [
+        936,
+        936
+      ],
+      "name": "reverb-space3d-builds-from-room",
+      "qualname": "reverb-space3d-builds-from-room",
+      "source_hash": "sha256:e4aefbdb51af5486ea96f0e0c0e8c3a896db3292a2248a2c29eae364fdfdd5a7",
+      "summary": "Space 3D (RV1) is built from Room's own eight-line FDN rather than Greyhole or GPL reference code.",
+      "tags": [
+        "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            927,
+            927
+          ],
+          "quote": "Zita** calibrates the requested 1.2 / 8 s closely, costs 0.767 phone-core estimate",
+          "source": "LABS.md#74"
+        },
+        "section": "74",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::reverb-zita-cheap-calibrated",
+      "lines": [
+        927,
+        927
+      ],
+      "name": "reverb-zita-cheap-calibrated",
+      "qualname": "reverb-zita-cheap-calibrated",
+      "source_hash": "sha256:8df8233d413c0e6fc2284e8fc1ac85ca6eff1637e1913d0a6438085e6894523c",
+      "summary": "Zita calibrates the requested 1.2 s and 8 s closely, costs 0.767% phone-core estimate and decorrelates strongly, so it is the cheap calibrated reference reverb.",
       "tags": [
         "ESTABLISHED"
       ],
@@ -19539,6 +21765,440 @@
       "summary": "A Sound is applied by one command, apply_sound, and one undo restores the channel exactly.",
       "tags": [
         "CONVENTION"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            942,
+            942
+          ],
+          "quote": "applied to the wet output; the tank keeps filling while a lead plays",
+          "source": "LABS.md#75"
+        },
+        "section": "75",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::space3d-duck-wet-only",
+      "lines": [
+        942,
+        942
+      ],
+      "name": "space3d-duck-wet-only",
+      "qualname": "space3d-duck-wet-only",
+      "source_hash": "sha256:75c1827b6f010a3c37dca542526bca1aa2fc8c5386c9c17b65f76b52f721bb2b",
+      "summary": "Space 3D duck lowers only the wet output from a dry-peak follower, so the tank keeps filling while a lead plays and the tail returns after it.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            942,
+            942
+          ],
+          "quote": "Input is muted both before pre-delay and at tank entry: queued pre-delay/diffuser audio cannot feed freeze.",
+          "source": "LABS.md#75"
+        },
+        "section": "75",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::space3d-freeze-rejects-input",
+      "lines": [
+        942,
+        942
+      ],
+      "name": "space3d-freeze-rejects-input",
+      "qualname": "space3d-freeze-rejects-input",
+      "source_hash": "sha256:75c1827b6f010a3c37dca542526bca1aa2fc8c5386c9c17b65f76b52f721bb2b",
+      "summary": "Space 3D freeze mutes the input before the pre-delay and at the tank entry, so queued audio cannot feed a frozen tail; the freeze change is a finite 50 ms ramp.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            944,
+            944
+          ],
+          "quote": "Normalised Hadamard won over Householder",
+          "source": "LABS.md#75"
+        },
+        "section": "75",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::space3d-hadamard-over-householder",
+      "lines": [
+        944,
+        944
+      ],
+      "name": "space3d-hadamard-over-householder",
+      "qualname": "space3d-hadamard-over-householder",
+      "source_hash": "sha256:2851f5ff3498f167b35b18d982043dd1c5faf490d543b765f70b2ab430ec4a80",
+      "summary": "Space 3D mixes its eight feedback lines with a normalised Hadamard matrix because it measured better on the short loop than Householder, at about 0.076 phone-core points more; the choice is measured, not universal.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            978,
+            978
+          ],
+          "quote": "Ringing beats Room in every case by 16.9–40.5 dB: **pass**.",
+          "source": "LABS.md#75"
+        },
+        "section": "75",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::space3d-meets-rv1-bar",
+      "lines": [
+        978,
+        978
+      ],
+      "name": "space3d-meets-rv1-bar",
+      "qualname": "space3d-meets-rv1-bar",
+      "source_hash": "sha256:e2ed8421d4fe0f2353916d5eacd9ba151fe17bbe11790216fb7e6df67da59c27",
+      "summary": "Space 3D beats Room's ringing flag in every measured case (by 16.9 to 40.5 dB) while staying under the 3% phone CPU bar.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            940,
+            940
+          ],
+          "quote": "`mono_low` is a crossover, with progressive side attenuation below it, rather than a brick-wall mono switch.",
+          "source": "LABS.md#75"
+        },
+        "section": "75",
+        "status": "DIRECTIONAL",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::space3d-mono-low-is-crossover",
+      "lines": [
+        940,
+        940
+      ],
+      "name": "space3d-mono-low-is-crossover",
+      "qualname": "space3d-mono-low-is-crossover",
+      "source_hash": "sha256:424dd696c69f76d8151e7854dcd31bf9a82adad734877c0e16e7b5bba66f7486",
+      "summary": "Space 3D mono_low is a crossover with progressive side attenuation below it, not a brick-wall mono switch.",
+      "tags": [
+        "DIRECTIONAL"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            978,
+            978
+          ],
+          "quote": "Useful motion without audible chorus: **unverified until the owner's ear**.",
+          "source": "LABS.md#75"
+        },
+        "section": "75",
+        "status": "NOT_ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::space3d-motion-unverified",
+      "lines": [
+        978,
+        978
+      ],
+      "name": "space3d-motion-unverified",
+      "qualname": "space3d-motion-unverified",
+      "source_hash": "sha256:e2ed8421d4fe0f2353916d5eacd9ba151fe17bbe11790216fb7e6df67da59c27",
+      "summary": "Whether Space 3D's tank modulation gives useful motion without audible chorus is unverified until the owner's ear.",
+      "tags": [
+        "NOT_ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            942,
+            942
+          ],
+          "quote": "An initial fast-decay safety test found subnormal final outputs despite `-ftz 2`, which is why the explicit floor remains.",
+          "source": "LABS.md#75"
+        },
+        "section": "75",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::space3d-silence-floor-kept",
+      "lines": [
+        942,
+        942
+      ],
+      "name": "space3d-silence-floor-kept",
+      "qualname": "space3d-silence-floor-kept",
+      "source_hash": "sha256:75c1827b6f010a3c37dca542526bca1aa2fc8c5386c9c17b65f76b52f721bb2b",
+      "summary": "Space 3D keeps an explicit 1e-25 silence floor in its feedback and wet output because a fast-decay safety test found subnormals despite the -ftz 2 compile flag; the dry path bypasses the floor.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1006,
+            1006
+          ],
+          "quote": "branched modules to effects/utilities.",
+          "source": "LABS.md#77"
+        },
+        "section": "77",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::static-insert-effects-utilities-only",
+      "lines": [
+        1006,
+        1006
+      ],
+      "name": "static-insert-effects-utilities-only",
+      "qualname": "static-insert-effects-utilities-only",
+      "source_hash": "sha256:cdfb5786a109bfaf7694390d9b06c3be67a0e503666601c5ae85cf3f9beb3b28",
+      "summary": "validateProposal restricts inserted and branched modules to effects and utilities.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1008,
+            1008
+          ],
+          "quote": "requires an input with role `key`; clearing a key requires none.",
+          "source": "LABS.md#77"
+        },
+        "section": "77",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::static-key-needs-key-role",
+      "lines": [
+        1008,
+        1008
+      ],
+      "name": "static-key-needs-key-role",
+      "qualname": "static-key-needs-key-role",
+      "source_hash": "sha256:26477bfe666b2c626ec67c7868ef7ea7e968282a6a459d8f040639334bafe696",
+      "summary": "The static validator requires an input with role key for a non-null sidechain key and requires none to clear one; fixtures exercise the real propose() validator.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1094,
+            1094
+          ],
+          "quote": "those edits fail closed.",
+          "source": "LABS.md#81"
+        },
+        "section": "81",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::strip-cable-contracts-fail-closed",
+      "lines": [
+        1094,
+        1094
+      ],
+      "name": "strip-cable-contracts-fail-closed",
+      "qualname": "strip-cable-contracts-fail-closed",
+      "source_hash": "sha256:ba7b7810295c320eeaf7ab794b9a9a0efdc7355cef935171f1d9675fbf8a13d3",
+      "summary": "Strip cable parameter contracts have no graph nodes yet, so Copilot edits that cable strip parameters fail closed.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            821,
+            821
+          ],
+          "quote": "preserves the original bend curve to tested phase error <0.00002",
+          "source": "LABS.md#72"
+        },
+        "section": "72",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::wavetable-bend-lut-phase-error",
+      "lines": [
+        821,
+        821
+      ],
+      "name": "wavetable-bend-lut-phase-error",
+      "qualname": "wavetable-bend-lut-phase-error",
+      "source_hash": "sha256:f64c0185a6c1bf85e7b55b2a248a9e95bcc5fad40768c8edbf6e3ece725d1da0",
+      "summary": "The Wavetable's shared bend lookup table reproduces the original bend curve to a tested phase error under 0.00002 with no power or exp per sample in the warps.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            821,
+            821
+          ],
+          "quote": "The single-oscillator target passes FM's eight-voice 14.424% budget; the complete engine does not.",
+          "source": "LABS.md#72"
+        },
+        "section": "72",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::wavetable-full-engine-exceeds-fm-budget",
+      "lines": [
+        821,
+        821
+      ],
+      "name": "wavetable-full-engine-exceeds-fm-budget",
+      "qualname": "wavetable-full-engine-exceeds-fm-budget",
+      "source_hash": "sha256:f64c0185a6c1bf85e7b55b2a248a9e95bcc5fad40768c8edbf6e3ece725d1da0",
+      "summary": "The Wavetable's single-oscillator cost passes the FM synth's eight-voice budget but the complete two-oscillator engine does not, so a Wavetable-heavy song costs more than an FM one.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            1151,
+            1151
+          ],
+          "quote": "Native Wavetable `param()` returns the saved target, which cannot show its internal matrix.",
+          "source": "LABS.md#86"
+        },
+        "section": "86",
+        "status": "ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::wavetable-param-reads-saved-target",
+      "lines": [
+        1151,
+        1151
+      ],
+      "name": "wavetable-param-reads-saved-target",
+      "qualname": "wavetable-param-reads-saved-target",
+      "source_hash": "sha256:8045fe167b8e9ad388a7455f892546e592b0d78504b39a24f6ca8a49568e181c",
+      "summary": "A native Wavetable's param() returns the saved target, not what the voice plays, so a cabled or matrix-moved position is read from the voice (appliedParam) instead; regression checks keep the saved target fixed while the applied frame moves.",
+      "tags": [
+        "ESTABLISHED"
+      ],
+      "type": "finding"
+    },
+    {
+      "admission": "candidate",
+      "extra": {
+        "admission": "candidate",
+        "evidence": {
+          "lines": [
+            843,
+            843
+          ],
+          "quote": "warped output, browser/live playback, phone performance and ear checks remain unverified",
+          "source": "LABS.md#72"
+        },
+        "section": "72",
+        "status": "NOT_ESTABLISHED",
+        "verified_here": false
+      },
+      "file_path": "LABS.md",
+      "id": "finding::wavetable-warped-output-unverified",
+      "lines": [
+        843,
+        843
+      ],
+      "name": "wavetable-warped-output-unverified",
+      "qualname": "wavetable-warped-output-unverified",
+      "source_hash": "sha256:b366e7de48af01a3a445399a711cb88ae7d56e307bd4709b9a6fc0833c3fd9f8",
+      "summary": "Warped Wavetable output, live playback, phone performance and ear quality were not verified in WT1, so none of them is a fact to advise on.",
+      "tags": [
+        "NOT_ESTABLISHED"
       ],
       "type": "finding"
     },
