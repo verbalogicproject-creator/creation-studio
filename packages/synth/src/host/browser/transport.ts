@@ -3,7 +3,7 @@
 // knob slots, the ahead time (short while touching, with an adaptive floor the Worker raises after
 // underruns, ahead.ts), panic and status.
 import type { ModuleInfo } from "../../engine/compile.ts";
-import { canonicalModuleId, compileSong, moduleParams, sampleAssets, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
+import { canonicalModuleId, compileSong, moduleInfoOf, sampleAssets, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
 import { HOLD_KEY, NODE_KEY } from "../../engine/bay.ts";
 import { TEMPO_SYNCED } from "../../engine/events.ts";
 import { liveSong } from "../../engine/live.ts";
@@ -58,10 +58,10 @@ async function loadModule(base: string, type: string): Promise<{ code?: ModuleCo
   const dir = new URL(`../${type}/`, base);
   const desc = await (await fetch(new URL("descriptor.json", dir))).json();
   // A native module (the Drum Kit) is run by the engine core itself: no WASM to load.
-  if (desc.native) return { info: { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: 0, outputs: 2, latencySamples: desc.latency ?? 0, native: desc.native, params: moduleParams(desc) } };
+  if (desc.native) return { info: moduleInfoOf(type, desc) };
   const meta: FaustMeta = await (await fetch(new URL("dsp-meta.json", dir))).json();
   const module = await WebAssembly.compileStreaming(fetch(new URL(desc.sharedModule, dir)));
-  return { wasmUrl: new URL(desc.sharedModule, dir), code: { module, meta }, info: { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0, params: moduleParams(desc) } };
+  return { wasmUrl: new URL(desc.sharedModule, dir), code: { module, meta }, info: moduleInfoOf(type, desc, meta) };
 }
 
 /** Fetch and decode the samples the ids name. Built-in kit sounds come from <site>/kits/; anything else from `resolve`. A sample that cannot be had is left out (its pad stays empty). */

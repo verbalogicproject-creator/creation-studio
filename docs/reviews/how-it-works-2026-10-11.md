@@ -261,7 +261,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 |---|---|---|---|
 | **DK0** | Docs | Coordinator | This doc, the contradiction fixes, Astra's review |
 | **DK1a** ✅ | Identities | Coordinator | The state and service registry (§7.9); normalized module facts with ports (§7.3); node addresses and reserved ids (§7.3); the workspace format and its id remapping; the reference walker (§7.5). Preinstall the dependencies (`@fontsource` IBM Plex Sans and Barlow, `fflate` as a direct dependency, licences checked) |
-| **DK1b** | Engine spikes | Coordinator | Live monitoring (§7.1); buffers per port, feedback and the combined dependency graph (§7.2, §7.4); prototypes and fixtures only. Nothing executable reaches the old runtime |
+| **DK1b** ✅ | Engine spikes | Coordinator | Live monitoring (§7.1); buffers per port, feedback and the combined dependency graph (§7.2, §7.4); prototypes and fixtures only. Nothing executable reaches the old runtime |
 | **DK1c** | Graph schema | Coordinator | Song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
 | **DK1d** | Persistence | Coordinator | `schema/project.ts` (`.csp`/`.cspz`), journal and revision boundaries, versions, job APIs, migration entry points (§7.2) |
 | **DK1e** | UI contracts | Coordinator | `ParamBridge` v1 (§7.7), the pure layout data moved into `packages/plugin-ui/layouts/` (§7.6), the face manifest, `desk/registry.ts` with placeholder factories, the opener `openPlugin(address)`, drag payload types, port anchors, the four tests |
@@ -360,7 +360,13 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
   - **Checked on the real data:** the walker read 366 references across the 36 real songs, with none dangling and no reserved-id collisions.
   - **Gates:** 142 files and 2,532 tests passed (25 skipped); typecheck, build and the sellable audit passed.
 - **DK1a review:** `docs/reviews/dk1a-review.md` (one finding fixed, three improvements carried into DK1b).
-- **Next:** DK1b, the engine spikes (live monitoring, buffers per port, feedback, the combined dependency graph).
+- **DK1b done (2026-10-11).** It added:
+  - the graph planner (`engine/graph.ts`), the routing dependency graph (`engine/deps.ts`) and the feedback ring (`engine/ringdelay.ts`);
+  - `moduleInfoOf`, one module-facts builder for both loaders;
+  - the bundle freshness test (the committed bundles were stale; now rebuilt).
+
+  The live spike (LABS §66) recommends **option A, the shared graph**: B and C clip at +1.8 dBFS, and A costs 4.5 % of a block. The user is to listen to `~/Downloads/dk1b-live-*.wav` and pick. Review: `docs/reviews/dk1b-review.md`.
+- **Next:** DK1c, the graph schema (song v2, migration, domain commands, `validate.ts`, `apply_sound` v2, the phone's writers).
 
 ## 7. Contracts settled after Astra's review (DK0)
 

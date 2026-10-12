@@ -648,3 +648,45 @@ Measured with `~/pw/pc-latency.mjs` in Google Chrome 155 (headless, Playwright `
 A Chromium visual pass found that the original static Sol mockup clipped fader handles and mute/solo controls even at 1920×1080. Percentage-height vertical inputs in flex strips and an implicitly sized grid row let the history canvas force content taller than the mixer. Explicit channel rows, a `minmax(0, 1fr)` mixer row, and zero minimum height on the history bay bound both surfaces. Compact mode preserves faders, pan and mute/solo while Details can expand the inserts/sends. All eight channel controls fit in the tested Arrange/Edit notes/Mix/Sound design/Tile layouts at 1080p, 1440p and 1280×800.
 
 The preview now keeps three independent facts visible: track identity, selected track/clip, and focused window. Editor ownership stays independent of selection; opening Kick's EQ explicitly changes its owner and retains separate preview values. EQ response/history remain synthetic, with no DSP or audio changes. These are design-preview findings, not proof of DAW integration or real-session performance; see `docs/design/bakeoff/sol/DESIGN.md`.
+
+## 66. DK1b: live monitoring through the shared graph, measured (2026-10-11)
+
+The question (`docs/reviews/how-it-works-2026-10-11.md` §7.1): when a track is armed and played, should its notes go through the **same** graph as the song (option A, shared), or through a separate live engine that has its own copy of the chain, sends and master (option B), or stay as today, dry beside the mix (option C, `engine/live.ts`)?
+
+**How it was measured:**
+- Script: `node --import tsx packages/synth/scripts/spike-live.ts <song.json> acid1 64`.
+- Song: a read-only copy of the real song `song-ee32fc1b` (5 channels, a reverb and a delay return, a limiter on the master). The played line is the Acid track; 64 beats.
+- Machine: Node 22 on the PC (Ryzen 7 5800XT), one core.
+
+**1. Cost.** The main engine rendering the whole song in 128-frame blocks, over 9,732 blocks after warm-up:
+
+| | Time per block | Share of the 2.67 ms quantum |
+|---|---|---|
+| Mean | 0.121 ms | 4.5 % |
+| p99 | 0.234 ms | 8.8 % |
+| Max | 0.739 ms | — |
+
+So running the whole song at a short render-ahead while a track is armed costs little CPU on the PC.
+
+**2. Sound.** Each option against A, which plays the line inside the song:
+
+| Option | Difference from A (RMS, below the mix) | Peak |
+|---|---|---|
+| A, shared graph | — | −1.00 dBFS (the limiter holds) |
+| B, own copy of sends, buses and master, summed after both limiters | −25.6 dB | **+1.84 dBFS: clips** |
+| C, today's dry live path | −23.7 dB | **+1.79 dBFS: clips** |
+
+- Two limited signals summed after their limiters exceed the ceiling, so B and C overshoot even though each part is limited.
+- B is wet like A, but it is not A.
+- The files are in `~/Downloads/`: `dk1b-live-A-shared.wav`, `dk1b-live-B-approximate.wav`, `dk1b-live-C-today-dry.wav`.
+
+**Recommendation: option A.**
+- While a track is armed, its notes enter the main engine, and the session shortens the render-ahead to a few blocks.
+- The live engine stays as a fallback only if the browser cannot hold the short render-ahead. The status bar would then say so.
+
+**Not measured yet (Chrome, DK2 C):**
+- whether the browser Worker holds a render-ahead of a few blocks without underruns;
+- the end-to-end latency with `latencyHint: "interactive"` (40 ms output, §64) plus that render-ahead;
+- a true loopback measurement, which needs the hardware (Q6, P4.5).
+
+**Also found:** the committed browser engine bundles (`apps/web/public/wam/_runtime`) were stale against the source. They are rebuilt now, and `packages/synth/test/runtime-fresh.test.ts` fails whenever they drift.

@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ModuleCode } from "../engine/core.ts";
 import { decodeWav, type SampleData } from "../engine/sampler.ts";
-import { moduleParams, type ModuleInfo } from "../engine/compile.ts";
+import { moduleInfoOf, type ModuleInfo } from "../engine/compile.ts";
 
 /**
  * Where the modules live: <this repo>/apps/web/public/wam, found from this file (not from the core
@@ -39,9 +39,9 @@ export function loadModules(types: Iterable<string>): Record<string, ModuleCode>
 export function moduleInfo(type: string): ModuleInfo {
   const dir = path.join(wamDir, path.basename(type));
   const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
-  if (desc.native) return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: 0, outputs: 2, latencySamples: desc.latency ?? 0, native: desc.native, params: moduleParams(desc) };
+  if (desc.native) return moduleInfoOf(type, desc);
   const meta = loadModuleCode(type).meta;
-  return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta.inputs, outputs: meta.outputs, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0, params: moduleParams(desc) };
+  return moduleInfoOf(type, desc, meta);
 }
 
 /** Every installed module (folders in apps/web/public/wam with a descriptor). */

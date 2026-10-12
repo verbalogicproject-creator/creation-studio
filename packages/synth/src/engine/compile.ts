@@ -4,6 +4,7 @@
 // output. Paths are latency-compensated, and channels run in an order that puts sidechain and
 // duck sources first.
 import { executionOrder } from "../schema/patch.ts";
+import { moduleSpec, type ModuleSpec } from "../schema/spec.ts";
 import type { Channel, Song } from "../schema/song.ts";
 import { nodeTargetId, specOfTarget, type BayPlan, type BayRowPlan, type BaySource, type BayTargetPlan, type ShapePlan } from "./bay.ts";
 import type { Converter, ParamFacts } from "./convert.ts";
@@ -19,6 +20,8 @@ export type ModuleInfo = {
   native?: "sampler" | "samplesynth" | "modulator";
   /** The module's controllable parameters (no bargraphs) with their ranges: what a patch-bay cable needs to convert into the parameter's units. */
   params?: ModuleParam[];
+  /** The normalized spec (schema/spec.ts): named ports, category, parameter capabilities. Both loaders fill it from the same descriptor. */
+  spec?: ModuleSpec;
 };
 /** A module parameter as the patch bay needs it: name as the engine knows it (`cutoff`, `pad1/tune`), range, unit, taper, step, default. */
 export type ModuleParam = ParamFacts & { name: string; default?: number };
@@ -30,6 +33,16 @@ export function moduleParams(desc: { parameters?: { address?: string; name?: str
     ...(p.unit === undefined ? {} : { unit: p.unit }), ...(p.curve === "lin" || p.curve === "log" ? { curve: p.curve } : {}),
     ...(p.step === undefined ? {} : { step: p.step }), ...(p.default === undefined ? {} : { default: p.default }),
   }));
+}
+
+/**
+ * What the compiler needs about a module, from its descriptor.json and (for Faust) its DSP metadata. The one builder both loaders use
+ * (browser `transport.ts`, Node `faust.ts`), so they cannot drift; it also carries the normalized spec (DK1a).
+ */
+export function moduleInfoOf(type: string, desc: Record<string, any>, meta?: { inputs: number; outputs: number }): ModuleInfo {
+  const spec = moduleSpec(type, desc, meta);
+  if (desc.native) return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: 0, outputs: 2, latencySamples: desc.latency ?? 0, native: desc.native, params: moduleParams(desc), spec };
+  return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta?.inputs ?? 0, outputs: meta?.outputs ?? 0, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0, params: moduleParams(desc), spec };
 }
 
 /**
