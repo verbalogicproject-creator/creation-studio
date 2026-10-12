@@ -40,12 +40,12 @@ export function waveformPath(samples: ArrayLike<number> | undefined, width = 196
 /** Proposed slot-index payloads: the bridge's untyped action API needs host adapter confirmation on integration. */
 export function copyPad(bridge: ParamBridge, from: number, to: number) {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || from > 8 || to < 1 || to > 8 || from === to) return false;
-  return bridge.action("pad-copy", { from: from - 1, to: to - 1 });
+  return bridge.action("pad-copy", { from, to });
 }
 
 export function clearPad(bridge: ParamBridge, pad: number) {
   if (!Number.isInteger(pad) || pad < 1 || pad > 8) return false;
-  return bridge.action("pad-clear", { pad: pad - 1 });
+  return bridge.action("pad-clear", { pad });
 }
 
 /** A cancelled picker makes no action; a chosen sample makes exactly one bridge action. */

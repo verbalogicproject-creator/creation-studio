@@ -91,7 +91,7 @@ describe("Drum Kit gestures and actions", () => {
     m.bridge.action = vi.fn((name, payload) => { steps.push({ name, payload }); return true; });
     expect(await copyPad(m.bridge, 1, 8)).toBe(true); expect(steps).toHaveLength(1);
     expect(await clearPad(m.bridge, 8)).toBe(true); expect(steps).toHaveLength(2);
-    expect(steps).toEqual([{ name: "pad-copy", payload: { from: 0, to: 7 } }, { name: "pad-clear", payload: { pad: 7 } }]);
+    expect(steps).toEqual([{ name: "pad-copy", payload: { from: 1, to: 8 } }, { name: "pad-clear", payload: { pad: 8 } }]);
     expect(copyPad(m.bridge, 1, 1)).toBe(false); expect(copyPad(m.bridge, 0, 8)).toBe(false); expect(clearPad(m.bridge, 9)).toBe(false);
     expect(steps).toHaveLength(2); expect(m.undoSteps()).toBe(0);
   });

@@ -13,7 +13,8 @@ import { ProFilterEditor } from "../../pages/Synth/parts/ProFilterEditor.tsx";
 import { InstrumentPanel } from "../../pages/Synth/parts/InstrumentPanel.tsx";
 import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
 import type { Owner } from "../../pages/Synth/fx.ts";
-import { faceFor, hasCustomFace, type FaceHistory, type ParamBridge } from "@creation-studio/plugin-ui";
+import { faceFor, hasCustomFace, type FaceHistory, type FaceProps, type ParamBridge } from "@creation-studio/plugin-ui";
+import { drumkitMedia } from "./drumkitMedia.ts";
 import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
 import "@creation-studio/plugin-ui/profilter.css";
@@ -45,8 +46,10 @@ const INTERIM = new Set(["proeq", "profilter", "acid", "fm", "drumkit", "samples
 
 function faceOf(song: Song, a: NodeAddress, module: string, bridge: ParamBridge | undefined, history: FaceHistory): ReactNode {
   if (bridge && (!INTERIM.has(module) || hasCustomFace(module))) {
-    const Face = faceFor(bridge.spec);
-    return <Face bridge={bridge} history={history} />;
+    const Face = faceFor(bridge.spec) as React.ComponentType<FaceProps & { media?: unknown }>;
+    // The Drum Kit face reads its pads' names and waveforms from the host (drumkitMedia.ts).
+    const media = module === "drumkit" && a.owner.kind === "channel" ? drumkitMedia(a.owner.id) : undefined;
+    return <Face bridge={bridge} history={history} {...(media ? { media } : {})} />;
   }
   return interimFace(song, a, module);
 }

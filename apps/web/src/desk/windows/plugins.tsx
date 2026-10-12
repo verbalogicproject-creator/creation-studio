@@ -1,21 +1,31 @@
-// The Faces lane (DK3): the Plugin and Instrument windows, both a PluginFrame (desk/plugin/PluginFrame.tsx).
+// The Faces lane (DK3, IF): the Plugin and Instrument windows, both a PluginFrame (desk/plugin/PluginFrame.tsx), and the
+// custom faces registered for their modules (the rest are AutoFace).
 import { registerBody } from "../bodies.ts";
 import { PluginFrame } from "../plugin/PluginFrame.tsx";
 import { registerFace } from "@creation-studio/plugin-ui";
 import { ProEqFace } from "@creation-studio/plugin-ui/proeq";
 import { ProFilterFace } from "@creation-studio/plugin-ui/profilter";
-import { FmFace } from "@creation-studio/plugin-ui/instruments";
 import { AcidFace } from "@creation-studio/plugin-ui/instruments/acid";
 import { PsyBassFace } from "@creation-studio/plugin-ui/instruments/psybass";
+import { FmFace } from "@creation-studio/plugin-ui/instruments/fm";
+import { LiteSynthFace } from "@creation-studio/plugin-ui/instruments/litesynth";
+import { KickFace } from "@creation-studio/plugin-ui/instruments/kick";
+import { DrumKitFace } from "@creation-studio/plugin-ui/instruments/drumkit";
 import "@creation-studio/plugin-ui/instruments/acid.css";
 import "@creation-studio/plugin-ui/instruments/psybass.css";
+import "@creation-studio/plugin-ui/instruments/fm.css";
+import "@creation-studio/plugin-ui/instruments/litesynth.css";
+import "@creation-studio/plugin-ui/instruments/kick.css";
+import "@creation-studio/plugin-ui/instruments/drumkit.css";
 
-// The custom glass faces (PF4 and on); the rest are AutoFace.
 registerFace("proeq", ProEqFace);
 registerFace("profilter", ProFilterFace);
 registerFace("acid", AcidFace);
 registerFace("psybass", PsyBassFace);
 registerFace("fm", FmFace);
+registerFace("litesynth", LiteSynthFace);
+registerFace("kick", KickFace);
+registerFace("drumkit", DrumKitFace);
 
 registerBody("plugin", PluginFrame);
 registerBody("instrument", PluginFrame);
