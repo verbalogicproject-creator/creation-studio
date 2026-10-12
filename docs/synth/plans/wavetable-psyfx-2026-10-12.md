@@ -94,6 +94,19 @@
 - Chrome and ear checks;
 - LABS.
 
+**Track RV (Space 3D, a professional 3D spatial reverb; the user, 2026-10-12; research: `docs/synth/research/space3d-reverb-2026-10-12.md`):**
+
+| Step | Who | What |
+|---|---|---|
+| **RV0** spike | Terra `xhigh` (after FX0) | Faust's MIT and STK reverbs (`jpverb`, `greyhole`, `valhallaSupermassive`, `zita_rev1`) through our pipeline as baselines: CPU in phone units, renders on a psy loop for the user's ear |
+| **RV1** MVP | Sol `xhigh` (DSP) | Our own 8-line FDN in Faust (Householder mixing, per-band decay with a crossover, slow random delay modulation, 4 input diffusers), pre-delay, width with mono lows, freeze, duck. Target under 3 % of a phone core |
+| **RV2** 3D | Sol `xhigh` + coordinator | The image-source early reflections in TypeScript (shoebox size, per-wall absorption, listener and source positions; taps recomputed on change, smoothed), directional first-order encoding, 16 lines, the stereo decode with width and height. Target under 6 % |
+| **RV3** binaural | Sol `high` | A virtual-speaker decode with baked SADIE II or HUTUBS HRIRs (licence re-read at that point), partitioned FFT. Target under 8 %, headphone mode only |
+| **RV4** face and presets | Coordinator designs; a lane builds | The glass: the room in 3D (the shoebox, listener and source, the reflections as rays, the tail's decay per band). Presets: rooms, halls, plates, psy space, huge FX tails, shimmer |
+
+- **Learn only from GPL code** (IEM FdnReverb and RoomEncoder are the reference designs): read, never port.
+- **Copy only MIT, STK, Apache or ISC code,** and keep its notice.
+
 ## Order and parallelism (at most 3 Codex + 1 Sonnet)
 
 | Wave | Codex 1 | Codex 2 | Codex 3 | Sonnet |
