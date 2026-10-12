@@ -5,6 +5,9 @@ import { portAnchor } from "../bridge.ts";
 
 /** Face-owned presentation, bridge-owned actions. Works in the opener's document, including detached faces. */
 export function ParamMenu({ bridge, param, children }: { bridge: ParamBridge; param: string; children: ReactNode }) {
+  const [, redraw] = useState(0);
+  useEffect(() => bridge.subscribe((params) => { if (params.includes(param)) redraw((v) => v + 1); }), [bridge, param]);
+  const cc = bridge.get(param).midiCC;
   const [at, setAt] = useState<{ x: number; y: number; opener: HTMLElement }>();
   return <div data-param-port={portAnchor(bridge.address, param)} style={{ display: "contents" }} onContextMenu={(e) => {
     if (!bridge.menu) return;
@@ -15,7 +18,7 @@ export function ParamMenu({ bridge, param, children }: { bridge: ParamBridge; pa
     e.preventDefault(); e.stopPropagation();
     const opener = e.target as HTMLElement, r = opener.getBoundingClientRect();
     setAt({ x: r.left, y: r.bottom, opener });
-  }}>{children}{at && bridge.menu && createPortal(<Menu bridge={bridge} param={param} at={at} close={() => setAt(undefined)} />, at.opener.ownerDocument.body)}</div>;
+  }}>{children}{cc !== undefined && <small className="pf-midi-badge" aria-label={`Mapped to MIDI CC ${cc}`}>CC {cc}</small>}{at && bridge.menu && createPortal(<Menu bridge={bridge} param={param} at={at} close={() => setAt(undefined)} />, at.opener.ownerDocument.body)}</div>;
 }
 
 function Menu({ bridge, param, at, close }: { bridge: ParamBridge; param: string; at: { x: number; y: number; opener: HTMLElement }; close(): void }) {

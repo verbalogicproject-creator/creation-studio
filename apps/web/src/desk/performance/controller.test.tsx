@@ -1,0 +1,113 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+const clock = vi.hoisted(() => ({ seconds: 0, beat: 0, stops: new Set<() => void>() }));
+vi.mock("../../pages/Synth/audio.ts", async () => {
+  const { create } = await import("zustand");
+  const useAudio = create(() => ({ status: "off", playing: false }));
+  const useLive = create(() => ({ armed: null as string | null, wanted: "bass" as string | null }));
+  return {
+    useAudio, useLive, audioClock: () => clock.seconds, playbackBeat: () => clock.beat, positionBeat: () => clock.beat,
+    play: vi.fn(() => useAudio.setState({ playing: true })), pause: vi.fn(() => { for (const f of clock.stops) f(); useAudio.setState({ playing: false }); }),
+    startAudio: vi.fn(async () => { useAudio.setState({ status: "ready" }); return true; }),
+    syncArm: vi.fn(async () => { useLive.setState({ armed: useLive.getState().wanted }); return true; }),
+    wantArm: vi.fn((channel: string) => useLive.setState({ wanted: channel })), releaseArm: vi.fn(() => useLive.setState({ wanted: null, armed: null })),
+    pressNote: vi.fn(async () => true), releaseNote: vi.fn(), liveParam: vi.fn(), noteRepeat: vi.fn(), metronomeClick: vi.fn(), silenceMetronome: vi.fn(),
+    setTouched: vi.fn(), appliedValue: vi.fn(async () => undefined), watchSpectrum: vi.fn(),
+    onAudioStop: (fn: () => void) => { clock.stops.add(fn); return () => clock.stops.delete(fn); },
+  };
+});
+vi.mock("../../pages/Synth/session.ts", () => ({ session: {} }));
+vi.mock("../workspace.ts", () => ({ workspaceStore: { getState: () => ({ open: vi.fn(() => "take-window") }) } }));
+import { MidiSection } from "./MidiSection.tsx";
+import { armTrack, configure, connectMidi, learnedCC, midiMessage, mountPerformance, performanceKey, tap, toggleRecord, usePerformance, DEFAULT_SETTINGS } from "./controller.ts";
+import { metronomeClick, noteRepeat, pressNote, releaseNote, useAudio, useLive } from "../../pages/Synth/audio.ts";
+import { synthStore, createSynthStore } from "../../pages/Synth/store.ts";
+import { psyTemplate } from "../../pages/Synth/template.ts";
+import { learnMidi, useMidiLearn } from "../../pages/Synth/midilearn.ts";
+import { headNode } from "../../pages/Synth/params.ts";
+import { memoryFor } from "../editors/memory.ts";
+import { COMMANDS } from "../registry.ts";
+const resetSong = (song = psyTemplate()) => synthStore.setState(Object.fromEntries(Object.entries(createSynthStore(song).getState()).filter(([, value]) => typeof value !== "function")));
+let unmount: () => void;
+beforeEach(() => {
+  vi.useFakeTimers(); vi.clearAllMocks(); clock.seconds = 0; clock.beat = 0;
+  vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  vi.stubGlobal("document", { addEventListener: vi.fn(), removeEventListener: vi.fn(), hidden: false });
+  resetSong(); synthStore.setState({ sync: "server" });
+  useAudio.setState({ status: "off", playing: false }); useLive.setState({ armed: null, wanted: "bass" });
+  usePerformance.setState({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, problem: "", inputs: [] });
+  useMidiLearn.setState({ mappings: [], previews: {}, learning: undefined });
+  unmount = mountPerformance();
+});
+afterEach(() => { unmount(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+const key = (key: string, code = key, repeat = false) => ({ key, code, repeat, ctrlKey: false, metaKey: false, altKey: false, preventDefault: vi.fn() });
+describe("desk performance flow", () => {
+  it("has Record R, Keys K in View and Tap T, and renders choices without native selects", () => {
+    expect(COMMANDS.find((c) => c.id === "transport.record")?.keys).toBe("R");
+    expect(COMMANDS.find((c) => c.id === "view.keys")).toMatchObject({ keys: "K", menu: "View" });
+    expect(COMMANDS.find((c) => c.id === "transport.tap")?.keys).toBe("T");
+    const html = renderToStaticMarkup(<MidiSection />); expect(html).not.toContain("<select"); expect(html).toContain("MIDI input"); expect(html).toContain("Count-in");
+  });
+  it("owns shortcuts while Keys is on, leaves Space alone, suppresses repeats and releases the original pitch after octave shifts", () => {
+    configure({ keys: true });
+    expect(performanceKey(key("a"), true)).toBe(true); expect(pressNote).toHaveBeenCalledWith("bass", 48, 100);
+    performanceKey(key("a", "a", true), true); expect(pressNote).toHaveBeenCalledTimes(1);
+    performanceKey(key("x"), true); expect(usePerformance.getState().octave).toBe(5);
+    performanceKey(key("a"), false); expect(releaseNote).toHaveBeenLastCalledWith("bass", 48);
+    expect(performanceKey(key(" "), true)).toBe(false); expect(performanceKey(key("c"), true)).toBe(true);
+    expect(performanceKey({ ...key("z"), ctrlKey: true }, true)).toBe(true);
+    performanceKey(key("Escape"), true); expect(usePerformance.getState().keys).toBe(false);
+  });
+  it("can arm a track directly in Project without an open piano roll", async () => {
+    useLive.setState({ wanted: null }); await armTrack("bass"); expect(useLive.getState().armed).toBe("bass");
+    configure({ keys: true }); performanceKey(key("a"), true); expect(pressNote).toHaveBeenCalledWith("bass", 48, 100);
+    await armTrack(""); expect(useLive.getState().armed).toBeNull(); expect(releaseNote).toHaveBeenCalledWith("bass", 48);
+  });
+  it("filters MIDI devices and channels and keeps one gate for overlapping input sources", () => {
+    useLive.setState({ armed: "bass" }); configure({ input: "usb", channel: "2" });
+    midiMessage("other", [0x92, 60, 100]); midiMessage("usb", [0x91, 60, 100]); expect(pressNote).not.toHaveBeenCalled();
+    midiMessage("usb", [0x92, 60, 100]); expect(pressNote).toHaveBeenCalledOnce();
+    configure({ input: "all", channel: "all" }); vi.clearAllMocks();
+    midiMessage("one", [0x90, 60, 100]); midiMessage("two", [0x90, 60, 80]); expect(pressNote).toHaveBeenCalledOnce();
+    midiMessage("one", [0x80, 60, 0]); expect(releaseNote).not.toHaveBeenCalled();
+    midiMessage("two", [0x80, 60, 0]); expect(releaseNote).toHaveBeenCalledExactlyOnceWith("bass", 60);
+  });
+  it("starts from cold audio, counts one bar before recording and writes one envelope only on Stop", async () => {
+    await toggleRecord(); expect(usePerformance.getState().recording).toBe("count-in"); expect(synthStore.getState().undoStack).toHaveLength(0);
+    vi.advanceTimersByTime(25); expect(metronomeClick).toHaveBeenCalledOnce();
+    clock.seconds = 1; vi.advanceTimersByTime(25); expect(usePerformance.getState().recording).toBe("count-in");
+    clock.seconds = 0.05 + 240 / 145; vi.advanceTimersByTime(25); expect(usePerformance.getState().recording).toBe("recording");
+    clock.beat = 0.1; midiMessage("usb", [0x90, 48, 110]); clock.beat = 0.45; midiMessage("usb", [0x80, 48, 0]);
+    expect(synthStore.getState().undoStack).toHaveLength(0);
+    for (const f of clock.stops) f(); expect(synthStore.getState().undoStack).toHaveLength(1);
+    expect(synthStore.getState().pending).toHaveLength(1); expect(usePerformance.getState().recording).toBe("off");
+    expect(memoryFor(synthStore.getState().song, { id: "take-window", ref: { kind: "pattern", id: "roll" } }).roll.getState()).toMatchObject({ pattern: "roll", channel: "bass", block: "b1", view: undefined });
+  });
+  it("writes a new pattern and block with the take in one undo and cancels count-in without edits", async () => {
+    const song = psyTemplate(); song.patterns = []; song.lanes = []; resetSong(song);
+    configure({ countIn: 0 }); await toggleRecord(); midiMessage("usb", [0x90, 60, 100]); clock.beat = 0.4;
+    await toggleRecord(); expect(synthStore.getState().undoStack).toHaveLength(1); expect(synthStore.getState().song.patterns).toHaveLength(1);
+    synthStore.getState().undo(); expect(synthStore.getState().song.patterns).toHaveLength(0); expect(synthStore.getState().song.lanes).toHaveLength(0);
+    configure({ countIn: 2 }); await toggleRecord(); await toggleRecord(); expect(usePerformance.getState().recording).toBe("off");
+    expect(synthStore.getState().undoStack).toHaveLength(0);
+  });
+  it("learns then moves a closed-face parameter live, committing after 400 ms of rest", () => {
+    const ch = synthStore.getState().song.channels.find((c) => c.id === "bass")!, node = headNode(ch)!;
+    learnMidi({ owner: { kind: "channel", id: "bass" }, patch: "instrument", node: node.id }, "cutoff");
+    learnedCC(0, 74, 0); learnedCC(0, 74, 80, performance.now());
+    expect(synthStore.getState().undoStack).toHaveLength(0);
+    vi.advanceTimersByTime(399); expect(synthStore.getState().undoStack).toHaveLength(0);
+    vi.advanceTimersByTime(26); expect(synthStore.getState().undoStack).toHaveLength(1);
+    expect(Object.keys(useMidiLearn.getState().previews)).toHaveLength(0);
+  });
+  it("sets repeat through transport and commits tap tempo once after the last tap", () => {
+    configure({ repeat: "1/32t" }); expect(noteRepeat).toHaveBeenLastCalledWith("1/32t");
+    tap(0); tap(500); tap(1000); vi.advanceTimersByTime(799); expect(synthStore.getState().undoStack).toHaveLength(0);
+    vi.advanceTimersByTime(1); expect(synthStore.getState().song.tempo[0]!.bpm).toBe(120); expect(synthStore.getState().undoStack).toHaveLength(1);
+  });
+  it("reports unavailable Web MIDI in words and never requests permission on mount", async () => {
+    const request = vi.fn(async () => { throw new Error("Denied"); }); vi.stubGlobal("navigator", { requestMIDIAccess: request });
+    expect(request).not.toHaveBeenCalled(); await connectMidi(); expect(usePerformance.getState().midi).toContain("Denied");
+    vi.stubGlobal("navigator", {}); await connectMidi(); expect(usePerformance.getState().midi).toContain("unavailable");
+  });
+});

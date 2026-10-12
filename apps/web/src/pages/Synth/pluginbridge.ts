@@ -3,6 +3,7 @@
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
 // are read back from the render engine only for the parameters a cable moves, only while someone listens. Every face,
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
+import { forgetMidi, learnMidi, mappingKey, useMidiLearn } from "./midilearn.ts";
 import { PresetTag, applyCommands, instrumentRoot, addressKey, nodeAt, snapBeat, type ConnectionTarget, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
 import type { Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary, MenuItem } from "@creation-studio/plugin-ui";
 import { appliedValue, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
@@ -112,10 +113,12 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
   const ownerId = address.owner.kind === "channel" ? address.owner.id : undefined;
   const channel = song.channels.find((c) => c.id === ownerId);
   const home = channel?.instrument ? channel.id : undefined;
-  const items: MenuItem[] = [];
+  const canLearn = p?.caps.editable && !p.caps.readOnly && !p.caps.hostOwned && !p.caps.noteDriven;
+  const mapped = useMidiLearn.getState().mappings.find((m) => mappingKey(m.address, m.param) === mappingKey(address, param));
+  const items: MenuItem[] = canLearn ? [{ id: "midi:learn", label: "Learn MIDI", group: "MIDI" }, ...(mapped ? [{ id: "midi:forget", label: `Forget MIDI (CC ${mapped.controller})`, group: "MIDI" }] : [])] : [];
   type Plan = Command[] | { problem: string } | undefined;
   const plans = new Map<string, () => Plan>();
-  if (!target || !p) return { items: [{ id: "unavailable", label: "This parameter cannot take cables", disabled: true }], commands: (_id: string): Command[] | undefined => undefined, plan: (_id: string): Plan => undefined };
+  if (!target || !p) return { items: [...items, { id: "unavailable", label: "This parameter cannot take cables", disabled: true }], commands: (_id: string): Command[] | undefined => undefined, plan: (_id: string): Plan => undefined };
   const entry = targetCatalog(song, home).find((e) => sameTarget(e.target, target)) ?? { target, param: { name: param, address: param, type: "slider" as const, min: p.min, max: p.max, default: p.default, step: p.step, unit: p.unit, curve: p.curve === "log" ? "log" as const : "lin" as const } };
   const add = (item: MenuItem, plan: () => Plan) => { items.push(item); plans.set(item.id, plan); };
   items.push({ id: "mark", label: isMarked(song, target) ? "Unmark" : "Mark for connection" });
@@ -338,6 +341,11 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           const song = store.getState().song, target = parameterTarget(song, address, spec, p);
           return target !== undefined && toggleMark(song, target);
         }
+        if (id === "midi:learn" || id === "midi:forget") {
+          if (!writable(p)) return false;
+          if (id === "midi:learn") learnMidi(address, p); else forgetMidi(address, p);
+          return true;
+        }
         const plan = parameterMenu(store.getState().song, address, spec, p, usePlaylist.getState().selected).plan(id);
         if (!plan) return false;
         if (!Array.isArray(plan)) return plan;
@@ -355,9 +363,12 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       const converter = rows[0] && specOf(known(p));
       const sweep = (high: boolean) => resolve(converter!, baseOf(p), rows.map((c) => ({ c: conv(c), source: Number(high !== ((c.max < c.min) !== c.invert)) })));
       const range: [number, number] | undefined = converter ? [sweep(false), sweep(true)] : undefined;
+      const preview = gesture.get(p) ?? useMidiLearn.getState().previews[mappingKey(address, p)];
+      const midi = useMidiLearn.getState().mappings.find((m) => mappingKey(m.address, m.param) === mappingKey(address, p));
       return {
         base: baseOf(p),
-        ...(gesture.has(p) ? { gesture: gesture.get(p)! } : {}),
+        ...(preview === undefined ? {} : { gesture: preview }),
+        ...(midi ? { midiCC: midi.controller } : {}),
         ...(a === undefined ? {} : { applied: a }),
         available: node() !== undefined,
         voicePolicy: address.patch === "instrument" ? "voice0" : "unit",
@@ -480,11 +491,12 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     scale: deps.scale ?? 1,
   };
 
+  const offMidi = useMidiLearn.subscribe(() => emit(spec.params.map((p) => p.name)));
   return {
     bridge,
     /** Stop listening to the song and the engine (the face's window closed). */
     // A face closed mid-drag: its open gestures are cancelled, so the engine returns to the song and render-ahead to normal (DK4 review 2).
-    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); offPatterns(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
+    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
     /** For tests and the contract: stand in for a cable's applied value. */
     moveApplied(p: string, v: number | undefined) { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); },
   };

@@ -1,3 +1,4 @@
+import { mountPerformance, performanceKey, releaseAll } from "./performance/controller.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TransportBar } from "../pages/Synth/parts/TransportBar.tsx";
 import { session, useSession } from "../pages/Synth/session.ts";
@@ -68,7 +69,8 @@ export default function Desk({ onBack }: { onBack(): void }) {
     if (!element) return false;
     const popup = openDetached({
       id: w.id, title: windowTitle, rect: w,
-      onKey: (e) => handleDeskKey(e, element, commandContext(openPalette, openSave), true),
+      onKey: (e) => e.type === "keyup" ? performanceKey(e, false) : handleDeskKey(e, element, commandContext(openPalette, openSave), true),
+      onBlur: releaseAll,
       onClosed: () => workspaceStore.getState().attach(w.id),
     });
     if (!popup) { setError("The browser blocked the pop-up window. Allow pop-ups for this site, then press Detach again. The window stays here."); return false; }
@@ -83,6 +85,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
     for (const w of windows) if (w.detached && !popupOf(w.id)) workspaceStore.getState().attach(w.id);
   }, [windows]);
   useEffect(() => closeAllDetached, []);
+  useEffect(mountPerformance, []);
   useEffect(() => { void session.open().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))); }, []);
   // The workspace follows the open song: its own layout per song, and windows whose subject is gone are closed.
   useEffect(() => session.onSong((song, id) => reconcileWorkspace(song, id)), []);
@@ -102,13 +105,15 @@ export default function Desk({ onBack }: { onBack(): void }) {
     const element = root.current;
     if (!element) throw new Error("The key map needs a mounted desk root.");
     const keys = (e: KeyboardEvent) => handleDeskKey(e, element, commandContext(openPalette, openSave));
+    const release = (e: KeyboardEvent) => performanceKey(e, false);
     const failed = (e: Event) => { const detail: unknown = (e as CustomEvent<unknown>).detail; setError(detail instanceof Error ? detail.message : String(detail)); };
-    element.addEventListener("keydown", keys); element.addEventListener("desk-command-error", failed);
-    return () => { element.removeEventListener("keydown", keys); element.removeEventListener("desk-command-error", failed); };
+    element.ownerDocument.addEventListener("keyup", release);
+    element.addEventListener("keydown", keys, true); element.addEventListener("desk-command-error", failed);
+    return () => { element.ownerDocument.removeEventListener("keyup", release); element.removeEventListener("keydown", keys, true); element.removeEventListener("desk-command-error", failed); };
   }, [openPalette, openSave]);
   return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1}>
     <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
-      <button type="button" onClick={onBack} data-hint="Back to Creation Studio">Back</button><span className="desk-song-title">{title}</span><TransportBar />
+      <button type="button" onClick={onBack} data-hint="Back to Creation Studio">Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
     </div>
     <nav className="desk-windowbar" aria-label="Window bar">
       {menus.map((group) => <div className="desk-menu-anchor" key={group}><button type="button" aria-haspopup="menu" aria-expanded={menu === group} onClick={() => setMenu(menu === group ? undefined : group)}>{group}</button>

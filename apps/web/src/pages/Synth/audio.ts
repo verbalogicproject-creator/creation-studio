@@ -64,6 +64,28 @@ type Slot = { id: number; target: ParamTarget; last: number | undefined };
 
 let ctx: AudioContext | undefined;
 let transport: Transport | undefined;
+const stopListeners = new Set<() => void>();
+export function onAudioStop(fn: () => void) { stopListeners.add(fn); return () => { stopListeners.delete(fn); }; }
+const beforeStop = () => { for (const fn of [...stopListeners]) fn(); };
+/** Unfolded audible clock for note recording and repeat, including successive loop passes. */
+export const playbackBeat = () => transport?.position() ?? 0;
+export const noteRepeat = (rate: import("@creation-studio/synth").RepeatRate | "off") => transport?.repeat(rate);
+export const audioClock = () => ctx?.currentTime ?? 0;
+const clicks = new Set<OscillatorNode>();
+/** Page-only metronome: never enters the song, render worker or exported mix. */
+export function metronomeClick(at: number, strong: boolean, level: number) {
+  if (!ctx || ctx.state !== "running" || level <= 0) return;
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  const time = Math.max(ctx.currentTime, at);
+  osc.frequency.value = strong ? 1500 : 1000;
+  gain.gain.setValueAtTime(0, time);
+  gain.gain.linearRampToValueAtTime(level * 0.25, time + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.035);
+  osc.connect(gain); gain.connect(ctx.destination); clicks.add(osc);
+  osc.onended = () => { clicks.delete(osc); osc.disconnect(); gain.disconnect(); };
+  osc.start(time); osc.stop(time + 0.04);
+}
+export function silenceMetronome() { for (const osc of clicks) { try { osc.stop(); } catch { /* Already ended. */ } } }
 let slots = new Map<string, Slot>();
 let syncedSong: unknown;
 let touching = 0;
@@ -328,6 +350,7 @@ export async function startAudio(): Promise<boolean> {
 
 /** Tear the session down (leaving the tab): stop, free the worker and the AudioContext. The next visit starts from the tap again. */
 export function disposeAudio() {
+  beforeStop(); silenceMetronome();
   generation++;
   window.clearInterval(statusTimer);
   document.removeEventListener("visibilitychange", onVisible);
@@ -366,6 +389,7 @@ export function play() {
 
 /** Pause keeps the position. */
 export function pause() {
+  beforeStop();
   if (transport === undefined) return;
   transport.stop();
   set({ playing: false });
@@ -374,6 +398,7 @@ export function pause() {
 
 /** Stop pauses and returns to the start (the loop start when looping). */
 export function stop() {
+  beforeStop();
   if (transport === undefined) return;
   transport.stop();
   set({ playing: false });
@@ -383,6 +408,7 @@ export function stop() {
 
 /** Silence now. Never refused, even before the audio has started. */
 export function panic() {
+  beforeStop();
   if (transport === undefined) return;
   transport.panic();
   set({ playing: false });
@@ -419,6 +445,7 @@ export async function appliedValue(key: string, param: string): Promise<number |
 
 /** Jump to a song beat. Live values survive a seek in the engine, so nothing needs re-sending first. */
 export function seek(beat: number) {
+  beforeStop();
   requireReady();
   transport!.seek(beat);
 }
