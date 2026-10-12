@@ -1,3 +1,5 @@
+import { sagIds } from "../../kit/sag.ts";
+import { useParameterReveal } from "../../kit/reveal.ts";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { FaceProps, ParamBridge } from "@creation-studio/plugin-ui";
 import { Glass, Readout, KeyStrip, noteName, Knob, Latch, Meter, PresetStrip, Segments, useAnalysisFeed, meterNorm, useParam, formatValue } from "@creation-studio/plugin-ui/kit";
@@ -17,7 +19,7 @@ function Pad({ bridge, pad, media, selected, onSelect }: { bridge: ParamBridge; 
     const direction = ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 } as Record<string, number>)[e.key];
     if (direction) { e.preventDefault(); const parent = e.currentTarget.parentElement; parent?.querySelector<HTMLButtonElement>(`[data-pad="${(pad - 1 + direction + 8) % 8 + 1}"]`)?.click(); parent?.querySelector<HTMLButtonElement>(`[data-pad="${(pad - 1 + direction + 8) % 8 + 1}"]`)?.focus(); }
   };
-  return <button type="button" className={`pf-drumkit-pad${selected ? " is-selected" : ""}${muted ? " is-muted" : ""}`} data-pad={pad} aria-pressed={selected} aria-label={`Pad ${pad}, ${media?.name ?? "sample name unavailable"}, ${noteName(padNote(pad))}${muted ? ", muted" : ""}`} onClick={onSelect} onKeyDown={key}>
+  return <button data-sag-id={sagIds.face("pad", bridge.address, pad)} type="button" className={`pf-drumkit-pad${selected ? " is-selected" : ""}${muted ? " is-muted" : ""}`} data-pad={pad} aria-pressed={selected} aria-label={`Pad ${pad}, ${media?.name ?? "sample name unavailable"}, ${noteName(padNote(pad))}${muted ? ", muted" : ""}`} onClick={onSelect} onKeyDown={key}>
     <span className="pf-drumkit-pad-head"><span>Pad {pad}</span><span>{noteName(padNote(pad))}</span></span>
     <svg className="pf-drumkit-wave" viewBox="0 0 196 54" role="img" aria-label={trace ? `Pad ${pad} waveform` : `Pad ${pad}: waveform unavailable`}>
       <line className="pf-drumkit-baseline" x1={2} x2={194} y1={27} y2={27} />
@@ -54,6 +56,7 @@ function PadDeck({ bridge: source, pad }: { bridge: ParamBridge; pad: number }) 
 
 export function DrumKitFace({ bridge, host, history, media }: DrumKitFaceProps) {
   const [selected, select] = useState(1), [destination, setDestination] = useState(2);
+  useParameterReveal(bridge.address, (param) => { const pad = /^pad([1-8])\//.exec(param); if (pad) select(Number(pad[1])); });
   const [pads, setPads] = useState<readonly DrumPadMedia[]>(() => media?.pads() ?? []);
   const [busy, setBusy] = useState(false), [fault, setFault] = useState<string>();
   const mounted = useRef(false), generation = useRef(0);

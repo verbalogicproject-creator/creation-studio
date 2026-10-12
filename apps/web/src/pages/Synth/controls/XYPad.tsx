@@ -13,6 +13,7 @@ export type XYPadProps = {
   journeyTarget?: ConnectionTarget;
   /** data-ctl of the pad; the values tape is `<ctl>.value`. */
   ctl: string;
+  sagId?: string;
   /** The spoken name. */
   label: string;
   x: number;
@@ -27,7 +28,7 @@ export type XYPadProps = {
 
 const pct = (v: number) => `${Math.round(v * 100)}`;
 
-export function XYPad({ ctl, label, journeyTarget, x, y, onChange: change, onCommit: commit, onTouch: touch, onOpenValues, onLongPress }: XYPadProps) {
+export function XYPad({ sagId, ctl, label, journeyTarget, x, y, onChange: change, onCommit: commit, onTouch: touch, onOpenValues, onLongPress }: XYPadProps) {
   const { onChange, onCommit, onTouch } = useGestureReporter<XY, { report: { title: string; identity: string; target?: ConnectionTarget }; onChange?: (v: XY) => void; onCommit?: (v: XY) => void; onTouch?: (active: boolean) => void }>({ report: { title: label, identity: ctl, target: journeyTarget }, onChange: change, onCommit: commit, onTouch: touch });
   const pad = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<XY | undefined>(undefined);
@@ -60,7 +61,7 @@ export function XYPad({ ctl, label, journeyTarget, x, y, onChange: change, onCom
         className={`cs-xy__pad${drag !== undefined ? " is-active" : ""}`}
         role="group"
         tabIndex={0}
-        data-ctl={ctl}
+        data-ctl={ctl} data-sag-id={sagId}
         aria-label={`${label}, XY pad`}
         aria-description={`X ${pct(shown.x)} percent, Y ${pct(shown.y)} percent. Arrow keys move X, Shift with an arrow moves Y.`}
         onPointerDown={(e) => {

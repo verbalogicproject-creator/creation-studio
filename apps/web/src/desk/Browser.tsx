@@ -1,3 +1,4 @@
+import { sagIds } from "./sag/ids.ts";
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { api, type Asset } from "../api.ts";
 import { session } from "../pages/Synth/session.ts";
@@ -32,9 +33,9 @@ export function writeDrag(e: DragEvent, payload: DragPayload) {
   e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
   e.dataTransfer.effectAllowed = "copy";
 }
-export function BrowserItems({ items }: { items: readonly BrowserItem[] }) {
+export function BrowserItems({ items, section = "items" }: { items: readonly BrowserItem[]; section?: string }) {
   return <ul className="desk-browser-items">{items.map((i) => <li key={i.id}>
-    <button type="button" draggable={i.payload !== undefined} onDragStart={(e) => { if (i.payload) writeDrag(e, i.payload); }} onClick={i.onOpen} data-hint={i.hint ?? (i.payload ? `Drag ${i.name} into a window` : i.name)}>{i.name}</button>
+    <button data-sag-id={sagIds.browser(section, i.id)} type="button" draggable={i.payload !== undefined} onDragStart={(e) => { if (i.payload) writeDrag(e, i.payload); }} onClick={i.onOpen} data-hint={i.hint ?? (i.payload ? `Drag ${i.name} into a window` : i.name)}>{i.name}</button>
   </li>)}</ul>;
 }
 const words = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -61,7 +62,7 @@ function PackFiles({ pack, query }: { pack: PackSummary; query: string }) {
   }, [open, pack.id, query, offset]);
   return <details onToggle={(e) => setOpen(e.currentTarget.open)}><summary>{pack.name}</summary>
     {error && <p role="alert">{error}</p>}
-    <BrowserItems items={files.map((f) => ({ id: f.path, name: f.name, hint: "Open Samples and kits to use this pack file", onOpen: () => { workspaceStore.getState().open("samples"); } }))} />
+    <BrowserItems section={`pack:${pack.id}`} items={files.map((f) => ({ id: f.path, name: f.name, hint: "Open Samples and kits to use this pack file", onOpen: () => { workspaceStore.getState().open("samples"); } }))} />
     {files.length < total && <button type="button" onClick={() => setOffset(files.length)}>Show more files</button>}
   </details>;
 }
@@ -111,18 +112,18 @@ export function Browser() {
       {Object.entries(errors).map(([section, error]) => <p role="alert" key={section}>{section}: {error}</p>)}
       <Section title="Instruments and effects">{(["instrument", "effect", "modulator", "utility"] as const).map((category) => <div key={category}>
         <h3>{({ instrument: "Instruments", effect: "Effects", modulator: "Modulators", utility: "Utilities" })[category]}</h3>
-        <BrowserItems items={filterItems(MODULE_CATALOG.filter((m) => m.category === category).map((m) => ({ id: m.id, name: facts[m.id]?.name ?? m.name, payload: { kind: "module" as const, module: m.id, version: m.version, category: m.category }, ...(category === "instrument" ? { onOpen: () => addInstrument(m.id, facts[m.id]?.name ?? m.name), hint: `Click to add a ${facts[m.id]?.name ?? m.name} track, or drag it into a window` } : {}) })), query)} />
+        <BrowserItems section="modules" items={filterItems(MODULE_CATALOG.filter((m) => m.category === category).map((m) => ({ id: m.id, name: facts[m.id]?.name ?? m.name, payload: { kind: "module" as const, module: m.id, version: m.version, category: m.category }, ...(category === "instrument" ? { onOpen: () => addInstrument(m.id, facts[m.id]?.name ?? m.name), hint: `Click to add a ${facts[m.id]?.name ?? m.name} track, or drag it into a window` } : {}) })), query)} />
       </div>)}{Object.entries(failed).map(([id, error]) => <p key={id} role="alert">{id}: {error}</p>)}</Section>
-      <Section title="Project"><BrowserItems items={filterItems(songs.map((s) => ({ id: s.id, name: s.title, onOpen: () => {
+      <Section title="Project"><BrowserItems section="songs" items={filterItems(songs.map((s) => ({ id: s.id, name: s.title, onOpen: () => {
         void session.openSong(s.id).catch((e: unknown) => setErrors((old) => ({ ...old, Project: words(e) })));
       }, hint: `Open ${s.title}` })), query)} /></Section>
-      <Section title="Samples and packs">{missing.map((id) => <div key={id} className="desk-missing"><p>Sample missing: {id}</p><button type="button" onClick={() => { workspaceStore.getState().open("project"); }}>Locate sample</button></div>)}<BrowserItems items={filterItems(sampleItems, query)} />{packs.map((p) => <PackFiles key={p.id} pack={p} query={query} />)}</Section>
+      <Section title="Samples and packs">{missing.map((id) => <div key={id} className="desk-missing"><p>Sample missing: {id}</p><button type="button" onClick={() => { workspaceStore.getState().open("project"); }}>Locate sample</button></div>)}<BrowserItems section="samples" items={filterItems(sampleItems, query)} />{packs.map((p) => <PackFiles key={p.id} pack={p} query={query} />)}</Section>
       <Section title="Sounds">
         {soundStatus === "loading" && <p>Reading Sounds…</p>}{soundError && <p role="alert">{soundError}</p>}
-        <BrowserItems items={soundItems} />
+        <BrowserItems section="sounds" items={soundItems} />
         {soundItems.length === 0 && soundStatus === "ready" && <div className="desk-empty"><strong>{query ? `No Sounds match “${query}”` : "No Sounds found"}</strong><p>Try an instrument name or a shorter search.</p><button type="button" onClick={() => setQuery("")}>Clear search</button></div>}
       </Section>
-      <Section title="Generated takes"><BrowserItems items={filterItems(takes.filter((a) => a.mime.startsWith("audio/") && ["clip", "pro", "realtime", "sfx"].includes(a.kind)).map((a) => ({ id: a.id, name: a.title, keywords: a.tags.join(" "), payload: { kind: "sample" as const, asset: a.id } })), query)} /></Section>
+      <Section title="Generated takes"><BrowserItems section="takes" items={filterItems(takes.filter((a) => a.mime.startsWith("audio/") && ["clip", "pro", "realtime", "sfx"].includes(a.kind)).map((a) => ({ id: a.id, name: a.title, keywords: a.tags.join(" "), payload: { kind: "sample" as const, asset: a.id } })), query)} /></Section>
     </div>
     <div className="desk-browser-resize" role="separator" aria-label="Browser width" aria-orientation="vertical" aria-valuemin={240} aria-valuemax={264} aria-valuenow={width} tabIndex={0} data-hint="Drag or use arrow keys to resize the browser" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, width }; }} onPointerMove={(e) => { if (drag.current) workspaceStore.getState().browserWidthTo(drag.current.width + e.clientX - drag.current.x); }} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }} onLostPointerCapture={() => { drag.current = undefined; }} onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); workspaceStore.getState().browserWidthTo(width + (e.key === "ArrowRight" ? 8 : -8)); } }} />
   </aside>;

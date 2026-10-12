@@ -1,3 +1,4 @@
+import { sagIds } from "./sag/ids.ts";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { DeskCommand } from "./registry.ts";
 
@@ -24,7 +25,7 @@ export function ContextMenu({ commands, onRun, onClose, label, x, y }: {
     }
   };
   return <div ref={ref} className="desk-menu" role="menu" aria-label={label} onKeyDown={key} style={x === undefined ? undefined : { left: x, top: y }}>
-    {commands.map((c) => <button type="button" key={c.id} role="menuitem" onClick={() => { onClose(); onRun(c.id); }} data-hint={c.label}>
+    {commands.map((c) => <button type="button" key={c.id} data-sag-id={sagIds.command(c.id)} role="menuitem" onClick={() => { onClose(); onRun(c.id); }} data-hint={c.label}>
       <span>{c.label}</span><span className="desk-shortcut">{c.keys}</span>
     </button>)}
   </div>;

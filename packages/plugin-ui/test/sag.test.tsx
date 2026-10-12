@@ -1,0 +1,22 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { moduleSpec } from "@creation-studio/synth";
+import { Knob, Latch, Segments, EnvelopeGraph, mockBridge, parameterAttributes, sagIds } from "../src/index.ts";
+const bridge = () => mockBridge(moduleSpec("psybass", JSON.parse(readFileSync(new URL("../../../apps/web/public/wam/psybass/descriptor.json", import.meta.url), "utf8")))).bridge;
+it("puts parameter identity on input elements and retains the separate port anchors", () => {
+  const b = bridge();
+  const knob = renderToStaticMarkup(<Knob bridge={b} param="cutoff" />);
+  const id = parameterAttributes(b.address, "cutoff")["data-sag-id"];
+  expect(knob).toContain(`data-sag-id="${id}"`);
+  expect(knob).toMatch(/<div[^>]+data-sag-id=[^>]+role="slider"/);
+  expect(knob).toMatch(/<input[^>]+data-sag-id=/);
+  expect(knob).toContain(`data-port="${b.address}#cutoff"`);
+  expect(knob).not.toMatch(/<div[^>]+class="pf-knob[^>]+data-sag-id=/);
+  const latch = renderToStaticMarkup(<Latch bridge={b} param="sync" label="Sync" />);
+  expect(latch).toMatch(/<button[^>]+data-sag-id=[^>]+role="switch"/);
+  const group = renderToStaticMarkup(<Segments bridge={b} param="wave" label="Wave" options={["Saw", "Pulse"]} />);
+  expect(group).toMatch(/<div[^>]+data-sag-id=[^>]+role="radiogroup"/);
+  const env = renderToStaticMarkup(<EnvelopeGraph bridge={b} params={{ attack: "attack", decay: "decay", sustain: "sustain", release: "release" }} />);
+  expect(env).toContain(`data-sag-id="${sagIds.parameter(b.address, "attack")}"`);
+});

@@ -539,7 +539,11 @@ function fakeHost() {
     songUndo: () => ({ ok: false, error: "Nothing to undo." }),
     songRedo: () => ({ ok: false, error: "Nothing to redo." }),
     controls: () => [{ id: "transport.play", value: "Play" }],
-  };
+    surface: () => [],
+    find: () => [],
+    open: async () => ({ ok: true }),
+    act: async () => ({ ok: true }),
+  } as BridgeHost;
   return { host, calls };
 }
 
@@ -571,6 +575,9 @@ describe("the page-side verb handler", () => {
       "engine.applied": { key: "bass/inst", param: "cutoff" },
       "song.inspect": { from: 0, to: 8 },
       "song.apply": { baseRevision: 0, idempotencyKey: "agent-key-0001", commands: [{ op: "set", field: "tempo", value: [{ beat: 0, bpm: 150 }] }] },
+      "ui.find": { words: "bass cutoff" },
+      "ui.open": { id: "c:transport.play" },
+      "ui.act": { id: "c:transport.play", action: { type: "click" } },
     };
     for (const verb of BRIDGE_VERBS) {
       const r = await handle({ id: verb, verb, args: args[verb] ?? {} });

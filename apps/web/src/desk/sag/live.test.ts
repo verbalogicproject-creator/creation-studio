@@ -1,0 +1,78 @@
+import { expect, it, vi } from "vitest";
+import { addressKey, allNodes } from "@creation-studio/synth";
+import { createSag } from "./live.ts";
+import { createSynthStore } from "../../pages/Synth/store.ts";
+import { psyTemplate } from "../../pages/Synth/template.ts";
+import { director } from "../../debug/director.ts";
+import { sagIds } from "./ids.ts";
+
+it("live act set commits exactly one agent envelope and a completed director journey", async () => {
+  const store = createSynthStore(psyTemplate()); store.setState({ sync: "server" });
+  const node = [...allNodes(store.getState().song)].find((n) => n.node.module.id === "psybass")!;
+  const id = sagIds.parameter(addressKey(node.address), "cutoff");
+  const el = { dataset: { sagId: id }, getClientRects: () => [{}], closest: () => null, scrollIntoView: vi.fn(), focus: vi.fn() };
+  const doc = { querySelectorAll: () => [el], dispatchEvent: vi.fn() } as unknown as Document;
+  vi.stubGlobal("requestAnimationFrame", (fn: () => void) => { fn(); return 1; });
+  vi.stubGlobal("CustomEvent", class { constructor(public type: string, public init?: unknown) {} });
+  let allowed = true;
+  const opener = vi.fn();
+  const sag = createSag(doc, vi.fn(), () => allowed, { store, openPlugin: opener, engine: { live: () => {}, touch: () => {}, applied: async () => undefined, ready: () => false } });
+  try {
+    const result = await sag.act(id, { type: "set", value: 1200 });
+    expect(result).toMatchObject({ ok: true, value: 1200 });
+    expect(opener).toHaveBeenCalledWith(node.address);
+    expect(store.getState().pending).toHaveLength(1);
+    expect(store.getState().pending[0]).toMatchObject({ source: "agent", commands: [{ op: "set_params", address: node.address, params: { cutoff: 1200 } }] });
+    expect(store.getState().undoStack).toHaveLength(1);
+    const journey = director.getState().journeys.find((j) => j.id === result.journey)!;
+    expect(journey).toMatchObject({ kind: "gesture", done: true });
+    expect(journey.stages.map((s) => s.name)).toEqual(["resolve", "commit", "act"]);
+    allowed = false;
+    await expect(sag.act(id, { type: "set", value: 1400 })).rejects.toThrow("off");
+    expect(store.getState().pending).toHaveLength(1);
+  } finally { sag.dispose(); vi.unstubAllGlobals(); }
+});
+
+it("borrows the mounted bridge so parameter-menu automation state survives across acts", async () => {
+  const { studioBridge } = await import("../../pages/Synth/pluginbridge.ts");
+  const { specOf } = await import("../catalog.ts");
+  const { bindSagBridge } = await import("./bindings.ts");
+  const store = createSynthStore(psyTemplate()); store.setState({ sync: "server" });
+  const node = [...allNodes(store.getState().song)].find((n) => n.node.module.id === "psybass")!;
+  const id = sagIds.parameter(addressKey(node.address), "cutoff");
+  const engine = { live: () => {}, touch: () => {}, applied: async () => undefined, ready: () => false };
+  const bound = studioBridge(node.address, specOf("psybass")!, { store, engine });
+  const off = bindSagBridge("test-face", bound.agent);
+  const el = { dataset: { sagId: id }, getClientRects: () => [{}], closest: (selector: string) => selector === ".desk-plugin" ? { dataset: { bridgeOwner: "test-face" } } : null, scrollIntoView: vi.fn(), focus: vi.fn() };
+  const doc = { querySelectorAll: () => [el], dispatchEvent: vi.fn() } as unknown as Document;
+  vi.stubGlobal("requestAnimationFrame", (fn: () => void) => { fn(); return 1; });
+  vi.stubGlobal("CustomEvent", class { constructor(public type: string, public init?: unknown) {} });
+  const sag = createSag(doc, vi.fn(), () => true, { store, openPlugin: vi.fn(), engine });
+  try {
+    expect(await sag.act(id, { type: "menu", item: "record-automation" })).toMatchObject({ ok: true });
+    expect(bound.bridge.get("cutoff").automation?.armed).toBe(true);
+    expect(await sag.act(id, { type: "set", value: 1200 })).toMatchObject({ ok: true, value: 1200 });
+    expect(bound.bridge.get("cutoff").automation?.armed).toBe(true);
+    expect(store.getState().pending).toHaveLength(1);
+    expect(store.getState().pending[0]!.source).toBe("agent");
+  } finally { off(); bound.dispose(); sag.dispose(); vi.unstubAllGlobals(); }
+});
+
+it("installs only during dev/consent lifetime and revokes retained references", async () => {
+  const { bridgeStore } = await import("../../pages/Synth/bridge-client.ts");
+  const { installSag } = await import("./live.ts");
+  const previous = bridgeStore.getState();
+  bridgeStore.setState({ enabled: false });
+  const view = { location: { href: "http://127.0.0.1:5174/?desk=1" } } as unknown as Window;
+  const doc = { defaultView: view } as unknown as Document;
+  const off = installSag(doc, vi.fn());
+  try {
+    expect(view.__sag).toBeUndefined();
+    bridgeStore.setState({ enabled: true });
+    const reference = view.__sag!;
+    expect(reference).toBeDefined();
+    bridgeStore.setState({ enabled: false });
+    expect(view.__sag).toBeUndefined();
+    expect(() => reference.find("play")).toThrow("off");
+  } finally { off(); bridgeStore.setState(previous); }
+});

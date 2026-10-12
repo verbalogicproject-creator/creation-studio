@@ -17,6 +17,7 @@ export type FaderProps = {
   journeyTarget?: ConnectionTarget;
   /** data-ctl, e.g. "channel.bass.volume". The value tape or button is `<ctl>.value`. */
   ctl: string;
+  sagId?: string;
   /** "Volume Bass": the spoken name. */
   label: string;
   value: number;
@@ -47,7 +48,7 @@ const CAP_V = 26;
 const CAP_H = 22;
 const DB_MARKS = [6, 0, -6, -12, -24];
 
-export function Fader({ ctl, label, journeyTarget, value, spec, cap, orientation = "vertical", height = 220, scale = true, taper: given, meter, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, menu }: FaderProps) {
+export function Fader({ sagId, ctl, label, journeyTarget, value, spec, cap, orientation = "vertical", height = 220, scale = true, taper: given, meter, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, menu }: FaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const taper = useMemo(() => given ?? dbTaper(FADER_POINTS), [given]);
   const vertical = orientation === "vertical";
@@ -77,6 +78,7 @@ export function Fader({ ctl, label, journeyTarget, value, spec, cap, orientation
     role: "slider" as const,
     tabIndex: disabled ? -1 : 0,
     "data-ctl": ctl,
+    "data-sag-id": sagId,
     "aria-label": label,
     "aria-orientation": vertical ? ("vertical" as const) : ("horizontal" as const),
     "aria-valuemin": spec.min,

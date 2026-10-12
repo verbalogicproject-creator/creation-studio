@@ -1,3 +1,4 @@
+import { registerDeskTools } from "./desk-tools.ts";
 import { registerCopilotTools } from "./copilot-tools.ts";
 // lyria: the Creation Studio command line. Every command prints plain text, or JSON with --json.
 import { Command } from "commander";
@@ -316,6 +317,8 @@ program.command("licence-audit").description("What each licence profile ships, w
 
 registerListenTools(program, out);
 (await import("./preset-tools.ts")).registerPresetTools(program, out);
+
+registerDeskTools(program, out);
 
 program.parseAsync().catch((err: Error) => {
   console.error(`studio: ${err.message}`);

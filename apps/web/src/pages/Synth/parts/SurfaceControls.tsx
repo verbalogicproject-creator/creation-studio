@@ -1,3 +1,5 @@
+import { sagIds } from "../../../desk/sag/ids.ts";
+import { sourceAnchor } from "../../../desk/cables/anchors.ts";
 // The controls of the Macros tab: a slider and a knob (the Fader and Knob primitives), an XY pad, a pad and a toggle. Each is a source on the
 // patch bay: while it moves, the values its cables make go straight to the engine (live.ts); when it is let go, ONE command commits its `value`
 // (an XY pad its `value2` too), so a saved song reopens with the controls where you left them. A latched pad and a toggle commit on each change. A
@@ -55,6 +57,7 @@ export function SliderCell({ control: c, name, menu }: CellProps) {
       <span className="cs-sfc__name">{name}</span>
       <div className="cs-sfc__body">
         <Fader
+          sagId={sagIds.source(sourceAnchor(sourceOf(c)))}
           ctl={`surface.${c.id}.fader`}
           label={name}
           journeyTarget={{ kind: "control", ref: c.id }}
@@ -80,6 +83,7 @@ export function KnobCell({ control: c, name, menu }: CellProps) {
   return (
     <div className="cs-sfc__body">
       <Knob
+        sagId={sagIds.source(sourceAnchor(sourceOf(c)))}
         ctl={`surface.${c.id}.knob`}
         label={name}
         journeyTarget={{ kind: "control", ref: c.id }}
@@ -103,7 +107,7 @@ export function XYCell({ control: c, name, openMenu, openValues }: CellProps) {
     <>
       <span className="cs-sfc__name">{name}</span>
       <div className="cs-sfc__body">
-        <XYPad ctl={`surface.${c.id}.xy`} label={name} journeyTarget={{ kind: "control", ref: c.id }} x={x} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={touching([sourceOf(c), sourceOf(c, "y")])} onOpenValues={openValues} onLongPress={openMenu} />
+        <XYPad sagId={sagIds.source(sourceAnchor(sourceOf(c)))} ctl={`surface.${c.id}.xy`} label={name} journeyTarget={{ kind: "control", ref: c.id }} x={x} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={touching([sourceOf(c), sourceOf(c, "y")])} onOpenValues={openValues} onLongPress={openMenu} />
       </div>
     </>
   );
@@ -128,7 +132,7 @@ export function PadCell({ control: c, name, openMenu }: CellProps) {
     <button
       type="button"
       className={`cs-padkey${on ? " is-on" : ""}`}
-      data-ctl={`surface.${c.id}.pad`}
+      data-sag-id={sagIds.source(sourceAnchor(sourceOf(c)))} data-ctl={`surface.${c.id}.pad`}
       data-velocity={held ? velocity.current : undefined}
       aria-pressed={on}
       aria-label={`${name}, pad${c.latch ? ", latching" : ""}`}

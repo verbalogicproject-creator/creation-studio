@@ -1,3 +1,4 @@
+import { parameterAttributes, sagIds } from "./sag.ts";
 // The kit's instrument pieces (IF, `docs/design/instrument-spec.md`; the mockups in docs/design/instruments/claude): drawn
 // waveforms, the ratio drum, the audition key strip, the envelope graph and the step lane. Every edit goes through the
 // ParamBridge: a drag is one gesture (one undo step), a click or wheel notch one step, a lane edit one note action.
@@ -57,7 +58,7 @@ export function RatioDrum({ bridge, param, label, text = ratioText, state, disab
   return (
     <div {...sp}>
       <span className="pf-legend">{label}<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} /></span>
-      <div className="pf-drum-window" role="slider" tabIndex={disabled ? -1 : 0} aria-label={label} aria-valuemin={p.min} aria-valuemax={p.max} aria-valuenow={value} aria-valuetext={`${label} ${text(value)}`}
+      <div {...parameterAttributes(bridge.address, param)} className="pf-drum-window" role="slider" tabIndex={disabled ? -1 : 0} aria-label={label} aria-valuemin={p.min} aria-valuemax={p.max} aria-valuenow={value} aria-valuetext={`${label} ${text(value)}`}
         onPointerDown={disabled ? undefined : (e: PointerEvent<HTMLDivElement>) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { g: bridge.begin([param]), x0: e.clientX, v0: value }; }}
         onPointerMove={(e) => { const d = drag.current; if (d) d.g.set(param, clamp(Math.round(d.v0 - (e.clientX - d.x0) / 28), p.min, p.max)); }}
         onPointerUp={() => { const d = drag.current; drag.current = undefined; if (d) void d.g.commit(); }}
@@ -137,8 +138,8 @@ export function KeyStrip({ bridge, from = 36, octaves = 2, state }: { bridge: Pa
       {whites.map((n, wi) => {
         const black = NAMES[(n + 1) % 12]!.includes("♯") && n + 1 <= notes.at(-1)! ? n + 1 : undefined;
         return <div key={n} className="pf-key-slot">
-          <button type="button" className={`pf-white${down.has(n) ? " is-down" : ""}`} aria-label={noteName(n)} disabled={!audition} {...events(n)}>{n % 12 === 0 || wi === 0 ? noteName(n) : ""}</button>
-          {black !== undefined && <button type="button" className={`pf-black${down.has(black) ? " is-down" : ""}`} aria-label={noteName(black)} disabled={!audition} {...events(black)} />}
+          <button data-sag-id={sagIds.face("note", bridge.address, n)} type="button" className={`pf-white${down.has(n) ? " is-down" : ""}`} aria-label={noteName(n)} disabled={!audition} {...events(n)}>{n % 12 === 0 || wi === 0 ? noteName(n) : ""}</button>
+          {black !== undefined && <button data-sag-id={sagIds.face("note", bridge.address, black)} type="button" className={`pf-black${down.has(black) ? " is-down" : ""}`} aria-label={noteName(black)} disabled={!audition} {...events(black)} />}
         </div>;
       })}
     </div>
@@ -195,7 +196,7 @@ export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title
   };
   const end = () => { const dr = drag.current; drag.current = undefined; if (dr) void dr.g.commit(); };
   const handle = (which: "a" | "d" | "s" | "r", x: number, yy: number, label: string) => (
-    <g className="pf-env-handle" onPointerDown={start(which)} role="slider" tabIndex={0} aria-label={label}
+    <g {...parameterAttributes(bridge.address, which === "a" ? params.attack : which === "d" ? params.decay : which === "s" ? params.sustain : params.release)} className="pf-env-handle" onPointerDown={start(which)} role="slider" tabIndex={0} aria-label={label}
       aria-valuemin={spec(which === "a" ? params.attack : which === "d" ? params.decay : which === "s" ? params.sustain : params.release).min}
       aria-valuemax={spec(which === "a" ? params.attack : which === "d" ? params.decay : which === "s" ? params.sustain : params.release).max}
       aria-valuenow={which === "a" ? a : which === "d" ? d : which === "s" ? s : r} aria-valuetext={label}

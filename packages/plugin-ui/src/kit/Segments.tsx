@@ -1,3 +1,4 @@
+import { parameterAttributes } from "./sag.ts";
 import { useRef } from "react";
 import type { ParamBridge } from "../bridge.ts";
 import { choiceIndex, commitChoice } from "./controls.ts";
@@ -30,13 +31,13 @@ function BoundSegments({ bridge, param, label, options, state, disabled, glyphs,
   const v = useParam(bridge, param);
   const index = choiceIndex(spec.min, spec.step, v.gesture ?? v.base);
   return (
-    <ParamMenu bridge={bridge} param={param}><SegmentsView label={label} options={options} index={index} disabled={disabled || !spec.caps.editable} modulated={isModulated(v)} state={state} glyphs={glyphs} compact={compact}
+    <ParamMenu bridge={bridge} param={param}><SegmentsView sag={parameterAttributes(bridge.address, param)} label={label} options={options} index={index} disabled={disabled || !spec.caps.editable} modulated={isModulated(v)} state={state} glyphs={glyphs} compact={compact}
       onSelect={(i) => { void commitChoice(bridge, param, i); }}
       port={<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />} /></ParamMenu>
   );
 }
 
-function SegmentsView({ label, options, index, disabled, modulated, state, onSelect, port, glyphs, compact }: { label: string; options: readonly string[]; index: number; disabled: boolean; modulated: boolean; state?: ForcedState; onSelect: (i: number) => void; port?: React.ReactNode; glyphs?: readonly WaveKind[]; compact?: boolean }) {
+function SegmentsView({ sag, label, options, index, disabled, modulated, state, onSelect, port, glyphs, compact }: { sag?: ReturnType<typeof parameterAttributes>; label: string; options: readonly string[]; index: number; disabled: boolean; modulated: boolean; state?: ForcedState; onSelect: (i: number) => void; port?: React.ReactNode; glyphs?: readonly WaveKind[]; compact?: boolean }) {
   const sp = stateProps("pf-segments", state, disabled, modulated);
   const ref = useRef<HTMLDivElement>(null);
   const rows = options.length > WRAP_AFTER && !compact ? 2 : 1;
@@ -49,7 +50,7 @@ function SegmentsView({ label, options, index, disabled, modulated, state, onSel
   return (
     <div className="pf-seg-field">
       <span className="pf-legend">{label}{port}</span>
-      <div {...sp} ref={ref} role="radiogroup" aria-label={label} data-rows={rows}
+      <div {...sp} {...sag} ref={ref} role="radiogroup" aria-label={label} data-rows={rows}
         onKeyDown={disabled ? undefined : (e) => {
           const k = e.key;
           if (k === "ArrowRight" || k === "ArrowDown") { e.preventDefault(); move(active + 1); }

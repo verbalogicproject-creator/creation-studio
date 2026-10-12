@@ -1,3 +1,5 @@
+import { parameterAttributes, sagIds } from "../../kit/sag.ts";
+import { useParameterReveal } from "../../kit/reveal.ts";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import {
   EnvelopeGraph, type FaceProps, FM_LFO_SHAPES, FM_LFO_TARGETS, FM_WAVES, Glass, KeyStrip, Knob, Latch,
@@ -64,7 +66,7 @@ function LinkMap({ bridge, selected, onSelect }: { bridge: ParamBridge; selected
         const appearance = linkAppearance(value, link.max);
         const valueText = link.param === "feedback" ? `${Math.round(value * 100)} %` : value.toFixed(1);
         return <g key={link.param} className={active?.param === link.param ? "is-active" : undefined}>
-          <path className="pf-fm-link-hit" d={link.path} data-port={portAnchor(bridge.address, link.param)} tabIndex={0} role="slider"
+          <path {...parameterAttributes(bridge.address, link.param)} className="pf-fm-link-hit" d={link.path} data-port={portAnchor(bridge.address, link.param)} tabIndex={0} role="slider"
             aria-label={link.label} aria-valuemin={0} aria-valuemax={link.max} aria-valuenow={value}
             onPointerEnter={() => setActive(link)} onFocus={() => setActive(link)}
             onPointerDown={(event: PointerEvent<SVGPathElement>) => {
@@ -96,7 +98,7 @@ function LinkMap({ bridge, selected, onSelect }: { bridge: ParamBridge; selected
         const wave = waves[index]!.gesture ?? waves[index]!.base;
         const kind = WAVE_KINDS[Math.round(wave)]!;
         const choose = () => onSelect(operator);
-        return <g key={operator} className={`pf-fm-operator${selected === operator ? " is-selected" : ""}`} tabIndex={0} role="button"
+        return <g data-sag-id={sagIds.face("operator", bridge.address, operator)} key={operator} className={`pf-fm-operator${selected === operator ? " is-selected" : ""}`} tabIndex={0} role="button"
           aria-label={`Operator ${info.name}, ratio ${ratio === 0 ? "one half" : ratio}`}
           onClick={choose} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(); } }}>
           <circle className="pf-fm-operator-body" cx={info.x} cy="150" r="32" />
@@ -124,6 +126,7 @@ function OperatorCard({ bridge, operator, selected, onSelect }: { bridge: ParamB
 
 export function FmFace({ bridge, host, history }: FaceProps) {
   const [selected, setSelected] = useState<Operator>("m1");
+  useParameterReveal(bridge.address, (param) => { if (param.startsWith("m1_")) setSelected("m1"); else if (param.startsWith("m2_")) setSelected("m2"); else if (["attack", "hold", "decay", "sustain", "release"].includes(param)) setSelected("c"); });
   const env = operatorEnvelope(selected);
   const tone = useParam(bridge, "tone");
   const toneSet = tone.gesture ?? tone.base;

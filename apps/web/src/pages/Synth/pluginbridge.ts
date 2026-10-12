@@ -65,6 +65,7 @@ const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 
 const obj = (v: unknown): Record<string, unknown> | undefined => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : undefined);
 
 export type StudioBridgeDeps = {
+  source?: "ui" | "agent";
   store?: SynthStore;
   fetch?: typeof fetch;
   reloadPresets?: () => Promise<{ presets: ModulePreset[]; sounds: Sound[] }>;
@@ -151,7 +152,11 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
   return { items, plan: (id: string) => plans.get(id)?.(), commands: (id: string) => { const plan = plans.get(id)?.(); return Array.isArray(plan) ? plan : undefined; } };
 }
 /** The studio reports every A/B refusal; legacy host bridges may still return void. */
-export type StudioParamBridge = Omit<ParamBridge, "presets"> & {
+export type StudioParamBridge = Omit<ParamBridge, "presets" | "begin" | "menu"> & {
+  begin(params: readonly string[], source?: "ui" | "agent"): Gesture;
+  menu: Omit<NonNullable<ParamBridge["menu"]>, "run"> & {
+    run(param: string, id: string, source?: "ui" | "agent"): ReturnType<NonNullable<ParamBridge["menu"]>["run"]>;
+  };
   presets: Omit<ParamBridge["presets"], "ab"> & {
     ab(op: Parameters<ParamBridge["presets"]["ab"]>[0]): boolean;
   };
@@ -182,7 +187,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const write = (params: Record<string, number>, label: string): boolean => {
     if (!node()) return false;
     if (Object.keys(params).length === 0) return true;
-    return store.getState().edit(label, [{ op: "set_params", address, params }]);
+    return store.getState().edit(label, [{ op: "set_params", address, params }], deps.source ?? "ui");
   };
 
   let loaded: { presets: readonly ModulePreset[]; sounds: readonly Sound[] } | undefined;
@@ -331,7 +336,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     address: key,
     menu: {
       items: (p) => parameterMenu(store.getState().song, address, spec, p).items.map((item) => item.id === "record-automation" && armed.has(p) ? { ...item, label: "Stop recording automation" } : item),
-      async run(p, id) {
+      async run(p, id, source = deps.source ?? "ui") {
         if (id === "record-automation") {
           if (!parameterTarget(store.getState().song, address, spec, p) || !writable(p)) return false;
           if (armed.has(p)) armed.delete(p); else armed.add(p);
@@ -352,7 +357,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           cableJourney(id, parameterTarget(store.getState().song, address, spec, p) ?? `${key}:${p}`, false, plan.problem);
           return plan;
         }
-        return store.getState().edit(`${spec.name} ${p} ${id}`, plan);
+        return store.getState().edit(`${spec.name} ${p} ${id}`, plan, source);
       },
     },
     spec,
@@ -379,7 +384,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         ...(cables > 0 ? { modulation: { cables, ...(range ? { range } : {}) } } : {}),
       };
     },
-    begin(params) {
+    begin(params, source = deps.source ?? "ui") {
       for (const p of params) known(p);
       let open = true;
       const journey = director.begin("gesture", `${spec.name} ${params.join(", ")}`);
@@ -449,7 +454,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           for (const p of params) gesture.delete(p);
           const changes = Object.fromEntries(Object.entries(moved).filter(([p, v]) => !recorded.has(p) && baseOf(p) !== v));
           if (Object.keys(changes).length) commands.push({ op: "set_params", address, params: changes });
-          const ok = !refused && (commands.length === 0 || store.getState().edit(`${spec.name} ${params.join(", ")} ride`, commands));
+          const ok = !refused && (commands.length === 0 || store.getState().edit(`${spec.name} ${params.join(", ")} ride`, commands, source));
           for (const p of recorded) live(p, baseOf(p));
           if (!ok) for (const p of Object.keys(moved)) live(p, baseOf(p));
           reportSet();
@@ -560,6 +565,13 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const offMidi = useMidiLearn.subscribe(() => emit(spec.params.map((p) => p.name)));
   return {
     bridge,
+    /** Same face state and gestures, with agent provenance captured at begin/run. */
+    agent: {
+      ...bridge,
+      begin: (params: readonly string[]) => bridge.begin(params, "agent"),
+      set: (param: string, value: number) => { const g = bridge.begin([param], "agent"); g.set(param, value); return g.commit(); },
+      menu: { ...bridge.menu, run: (param: string, id: string) => bridge.menu.run(param, id, "agent") },
+    } satisfies ParamBridge,
     /** Stop listening to the song and the engine (the face's window closed). */
     // A face closed mid-drag: its open gestures are cancelled, so the engine returns to the song and render-ahead to normal (DK4 review 2).
     dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); offTransport(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },

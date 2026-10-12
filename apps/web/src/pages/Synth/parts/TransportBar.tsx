@@ -1,3 +1,4 @@
+import { sagIds } from "../../../desk/sag/ids.ts";
 // The transport bar, always visible: position (bar:beat), tempo, CPU, the Lost key, Play, Stop,
 // Record, Loop and Panic. Phone portrait is two rows (106 px), wider screens one row (56 px);
 // the CSS lays it out, this is one component. Position is read on a setInterval, not on
@@ -78,7 +79,7 @@ export function TransportBar({ enableRecording = false }: { enableRecording?: bo
         <Key ctl="transport.stop" square icon={<IconStop />} ariaLabel="Stop" title="Stop and return to the start" onClick={stop} />
         <Key ctl="transport.record" toggle lamp="tally" on={enableRecording && recording !== "off"} square disabled={!enableRecording} icon={<IconRecord />} ariaLabel="Record" title={enableRecording ? "Record notes (R)" : "Note recording is available on the desk"} onClick={() => void toggleRecord()} />
         <Key ctl="transport.loop" toggle on={loop} square icon={<IconLoop />} ariaLabel="Loop" title={loop ? "Loop on" : "Loop off"} onClick={() => synthStore.getState().setLoopEnabled(!loop)} />
-        <Key ctl="transport.export" label="Export" ariaLabel="Export the song as audio or MIDI" title="Export WAV, MP3, stems or MIDI" onClick={() => setExportOpen(true)} />
+        <Key sagId={sagIds.command("file.export")} ctl="transport.export" label="Export" ariaLabel="Export the song as audio or MIDI" title="Export WAV, MP3, stems or MIDI" onClick={() => setExportOpen(true)} />
       </div>
       <Key ctl="transport.panic" variant="danger" icon={<IconPanic />} label="Panic" ariaLabel="Panic: stop all sound" className="cs-tp__panic" onClick={panic} />
       <span className="cs-sr" role="status">

@@ -1,3 +1,5 @@
+import { sagIds } from "../../../desk/sag/ids.ts";
+import { sourceAnchor } from "../../../desk/cables/anchors.ts";
 // The macro row (four knobs under the Quick plate). A macro is a source on the song's patch bay: its cables are rows of `song.connections`
 // (bay.ts), listed and edited in the cable sheet (CableSheet.tsx). A macro knob moves every parameter its cables reach: live values
 // through the table (live.ts) while dragged, and ONE command that sets the macro's value when it is let go. The targets' own values are
@@ -25,6 +27,7 @@ export function MacroKnob({ channelId, macro, ctl, onLongPress }: { channelId: s
   return (
     <Knob
       ctl={ctl}
+      sagId={sagIds.source(sourceAnchor(macroSource(channelId, macro.id)))}
       label={macro.name}
       size="md"
       value={(applied ?? macro.value) * 100}
