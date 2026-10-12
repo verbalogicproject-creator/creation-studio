@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileSong, EngineCore, sampleAssets, Song, songEvents, type EngineEvent, type Program } from "../src/index.ts";
 import { installedModules } from "../src/node/faust.ts";
-import { bendPhase } from "../src/engine/wt.ts";
+import { bendPhase, WtVoice } from "../src/engine/wt.ts";
 import { factoryFrames, loadWavetable, NativeWavetableFilter, WAVETABLE_PARAMS, wavetableData, WavetableSynth, WT_FACTORY_IDS, WT_MOD_SOURCES, WT_MOD_TARGETS } from "../src/engine/wavetable.ts";
 
 const SR = 48000;
@@ -75,6 +75,28 @@ describe("WT1 native instrument", () => {
     const a = render(p, [nodeOn()]).out, b = render(p, [nodeOn()]).out;
     expect(hash(a)).toBe(hash(b)); expect(hash([a[0]])).not.toBe(hash([a[1]]));
     expect(rms(a[0])).toBeGreaterThan(0.01); expect(rms(a[1])).toBeGreaterThan(0.01);
+  });
+  it("retires unison copies after their gain glide without a jump", () => {
+    const table = loadWavetable({ kind: "factory", id: "sine" }, SR);
+    const voice = new WtVoice(table, { frequency: 220, unison: 8, smoothing: 0.005 });
+    const l = new Float32Array(8192), r = new Float32Array(8192);
+    voice.render(1024, l, r);
+    voice.setUnison(1, 12, 0.7);
+    expect(voice.unisonVoices).toBe(8); // The old copies finish their fade first.
+    voice.render(l.length - 1024, l, r, 1024);
+    expect(voice.unisonVoices).toBe(1);
+    expect(Math.abs(l[1024] - l[1023])).toBeLessThan(0.1);
+    expect(l.every(Number.isFinite)).toBe(true);
+    expect(Array.from(l.subarray(-128))).toEqual(Array.from(r.subarray(-128)));
+  });
+  it("synced LFOs consume host BPM parameter events", () => {
+    const p = program({ osc1_pos: 0.5, lfo1_sync: 1, lfo1_beats: 1, bpm: 60, mod1_source: 2, mod1_target: 1, mod1_depth: 0.4 });
+    (p.units[0] as Extract<Program["units"][number], { kind: "wavetable" }>).data = wavetableData();
+    const slow = render(p, [nodeOn()], SR / 4).out;
+    const fast = render(p, [nodeOn(), { frame: 0, key: "i", param: "bpm", value: 120 }], SR / 4);
+    expect(fast.core.readParam("i", "bpm")).toBe(120);
+    expect(hash(slow)).not.toBe(hash(fast.out));
+    expect(hash(fast.out)).toBe(hash(render(p, [nodeOn(), { frame: 0, key: "i", param: "bpm", value: 120 }], SR / 4, 511).out));
   });
   it("glides every continuous control and exposes macros to engine parameter events / MIDI CC1", () => {
     const synth = new WavetableSynth(SR, data);

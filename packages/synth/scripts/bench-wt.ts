@@ -87,7 +87,7 @@ function bench(options: Options) {
   if (options.audition) audition(options.audition);
   return {
     date: new Date().toISOString().slice(0, 10), node: process.version, device: os.cpus()[0]?.model,
-    execution: "Node Worker, oscillator kernel (not yet an EngineCore unit)", sampleRate: SR, blockFrames: BLOCK,
+    execution: "Node Worker, standalone oscillator kernels and complete WT1 EngineCore units", sampleRate: SR, blockFrames: BLOCK,
     seconds, actualAudioSeconds: audioMs / 1000, reps, frames: table.frameCount,
     mipBytes: table.levels.reduce((sum, level) => sum + level.byteLength, 0),
     method: "2 s audio warm-up, active minus cleared-buffer baseline, alternating runs; median. 8 held voices, MIDI 57..71, cubic phase + linear frame interpolation, frame targets moving every block; bend amount .65, detune 20 cents, stereo spread .8. Pro EQ references bracket all scenarios and use measureCpu/EngineCore.",

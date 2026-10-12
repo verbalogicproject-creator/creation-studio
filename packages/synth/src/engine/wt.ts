@@ -1,4 +1,4 @@
-// WT0: a standalone, DOM-free oscillator kernel. No compiler, graph or envelope integration yet.
+// Shared DOM-free wavetable oscillator kernel (WT0 spike and WT1 instrument).
 // Original project code: radix-2 real-input FFT, periodic Hermite reads and generated tables.
 import { VOWEL_LETTERS, VOWEL_TABLES, type VowelTable } from "../vowels.ts";
 
@@ -155,11 +155,14 @@ export class WtVoice {
   private mip = new Uint8Array(WT_MAX_UNISON);
   private mipMix = new Float64Array(WT_MAX_UNISON);
   private count: number;
+  private requestedCount: number;
   private ratioTargets = new Float64Array(WT_MAX_UNISON);
   private leftTargets = new Float64Array(WT_MAX_UNISON);
   private rightTargets = new Float64Array(WT_MAX_UNISON);
   private unisonMoving = false;
-  private unisonConfig = "";
+  private detuneConfig = NaN;
+  private spreadConfig = NaN;
+  private blendConfig = NaN;
   private frequencyNow: number;
   private pitch: number;
   private pitchTarget: number;
@@ -181,6 +184,7 @@ export class WtVoice {
     const sr = table.sampleRate;
     const valid = (x: number | undefined, def: number) => x !== undefined && Number.isFinite(x) ? x : def;
     this.count = Math.round(clamp(valid(options.unison, 1), 1, WT_MAX_UNISON));
+    this.requestedCount = this.count;
     this.frequencyNow = clamp(valid(options.frequency, 220), 0.001, table.ceilings.at(-1)!);
     this.pitch = this.pitchTarget = Math.log2(this.frequencyNow);
     this.glideCoef = 1 - Math.exp(-1 / (Math.max(0.0001, valid(options.glide, 0.06)) * sr));
@@ -201,7 +205,7 @@ export class WtVoice {
       this.ratios[u] = 2 ** (side * detune / 1200);
       // The plain / one-copy voice starts at exactly the requested phase. Others use seeded phases.
       seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-      this.phases[u] = this.count === 1 ? initial : wrap(initial + (seed >>> 0) / 4294967296);
+      this.phases[u] = this.count === 1 && u === 0 ? initial : wrap(initial + (seed >>> 0) / 4294967296);
       // Centre = one mono sample in both channels; equal-power panning and 1/sqrt(N) unison gain.
       const pan = (side * spread + 1) * Math.PI / 4;
       this.left[u] = this.count === 1 ? 1 : Math.SQRT2 * Math.cos(pan) * gain;
@@ -214,6 +218,8 @@ export class WtVoice {
   get frequency(): number { return this.frequencyNow; }
   get position(): number { return this.positionNow; }
   get phase(): number { return this.phases[0]; }
+  /** Includes copies fading out; returns to the requested count after the glide. */
+  get unisonVoices(): number { return this.count; }
 
   /** Hz, optionally glided in log pitch. Fresh notes should call with glide=false. */
   setPitch(hz: number, glide = true): void {
@@ -238,9 +244,9 @@ export class WtVoice {
   /** Live unison controls glide existing copies; a newly enabled copy fades from zero. */
   setUnison(count: number, detune: number, spread: number, blend = 1, now = false): void {
     count = Math.round(clamp(count, 1, 8));
-    const config = `${count}:${detune}:${spread}:${blend}`;
-    if (config === this.unisonConfig) return;
-    this.unisonConfig = config;
+    if (count === this.requestedCount && detune === this.detuneConfig && spread === this.spreadConfig && blend === this.blendConfig) return;
+    this.requestedCount = count;
+    this.detuneConfig = detune; this.spreadConfig = spread; this.blendConfig = blend;
     this.count = now ? count : Math.max(this.count, count);
     const norm = 1 / Math.sqrt(1 + (count - 1) * blend * blend);
     for (let u = 0; u < 8; u++) {
@@ -285,7 +291,8 @@ export class WtVoice {
 
   /** Add n samples to stereo scratch buffers at offset. FM input uses the same offset, units -1..1. */
   render(n: number, l: Float32Array, r: Float32Array, offset = 0, fm?: Float32Array): void {
-    const table = this.table, levels = table.levels, count = this.count, mode = this.warp;
+    const table = this.table, levels = table.levels, mode = this.warp;
+    let count = this.count;
     for (let k = 0; k < n; k++) {
       if (this.unisonMoving) {
         let moving = false;
@@ -298,6 +305,7 @@ export class WtVoice {
           }
         }
         this.unisonMoving = moving;
+        if (!moving) count = this.count = this.requestedCount;
         this.updatePitch();
       }
       if (this.pitch !== this.pitchTarget) {

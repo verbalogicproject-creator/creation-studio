@@ -1,75 +1,113 @@
-# WT1 update — 2026-10-12
+# WT1 continuation report — 2026-10-12
 
-The bend fix **passes the oscillator target**: eight voices × four unison now cost **11.277% estimated phone core**, versus the WT0 power kernel's **24.840%** and FM's eight-voice **14.424%**. The complete native instrument is implemented, but **the full-engine FM budget is not met**. The old WT0 report below is retained as measurement history.
+Continued `codex/wt1` in `/home/eyaln/Desktop/codex/my_project/cs-wt1` from **e7c0515**, “WT1 work in progress”. The saved implementation was reviewed and retained. The WT1 notes already embedded here were replaced with this verified continuation report; the original WT0 history below is retained. No commit or push was attempted.
 
-Parts: **1 Blocked for shipping** (full instrument CPU exceeds the plan budget; out-of-scope host tempo registration remains), **2 Done** (instrument contracts and focused regression gates), **3 Done** (six measured solo auditions). One question for the coordinator: **Should the complete voice move to WASM to reach the FM budget?** The implementation and auditions are reviewable now; no schema change was needed.
+## Parts 1–3 and interruption provenance
 
-`wt.ts:114` builds a shared 257 × 2049 curve surface (~2 MiB) at load. A fourth-power phase grid resolves the steep negative bend near zero. Runtime lookup uses two square roots and bilinear interpolation, with no per-sample power/exp inside the warps. The shape contract sweeps both signs and bounds phase error below 0.00002 against the original equation (`packages/synth/test/wavetable.test.ts:132`). Discrete warp changes now crossfade for 5 ms; unison count/detune/spread/blend changes glide existing copies. Original WT0 pitch/alias/interpolation contracts remain passing.
+| Part | Final status | Already done before interruption | Completed now |
+|---|---|---|---|
+| **1. Wavetable instrument** | **Blocked for shipping**: complete instrument exceeds the plan's FM budget; host tempo/export identity registrations remain outside WT1 ownership | Bend LUT; two oscillators and all seven warps; sub/noise; SVF/ladder; two ADSRs; two LFOs; eight matrix slots; mono/legato/glide; four macros; 16 generated tables and cached mips; asset refusal; 91-parameter native descriptor; compiler/core, auto face, layout, gates and starter track | Fixed unison copy retirement and seeded phases for copies enabled during a note; removed control-cache string allocations; corrected stale benchmark and modulation-order metadata; remeasured CPU and updated descriptor; rebuilt runtime |
+| **2. Tests and gates** | **Blocked for gate completion**: five existing ffprobe tests fail with sandbox EPERM; all WT and registry/face contracts pass | All brief-mandated WT tests and generic layout/registry/face gates existed | Added unison retirement and host-written BPM regressions; reran required focused gate, both typechecks, extra strict scripts/tests check, runtime freshness and production build; passed sellable licence audit |
+| **3. Audition** | **Done** | Six-example engine audition script, songs and WAVs existed | Regenerated all six into git-ignored `auditions/`, measured their decoded WAV levels, saved fresh benchmark JSON there |
 
-`packages/synth/src/engine/wavetable.ts` implements two oscillator voices, sine / band-limited five-harmonic square sub, coloured noise, stereo TPT ZDF SVF and four trapezoidal-pole ZDF ladder behind `WavetableFilter`, two integrating ADSRs, two free/retriggered LFOs (including phased S&H), eight matrix slots, four macros, CC1, mono note priority, legato, glide, eight sounding voices and up to eight 5 ms steal tails. Continuous base controls and matrix destinations smooth for 5 ms; oscillator controls consume matrix results each sample. Matrix sources use previous-sample per-voice values to make internal feedback causal and bounded. Log targets use fractions of the log range. Source/target indices in the descriptor are automation contracts: append, never reorder.
+Part 1 question for the coordinator: **Should the complete voice move to WASM before WT1 ships?** Part 2 question: **Can the coordinator rerun the specified focused gate outside this sandbox to complete the five ffprobe checks?** Neither gap stopped the other lane work. No schema change was needed or made.
 
-Factory generators are in `wt.ts:432`: analog, harmonic, tenor/bass formants, FM 1–3, digital, PWM, metallic 1–2, growl 1–4 and sine (16). Generated mips are cached by id and sample rate per Worker. Asset refs are collected like samples, but `loadWavetable` explicitly refuses them with a WT2 import message; no substitute table or server route was invented. `compile.ts:481` registers the native unit and writes the initial song BPM. The core shares the Sample Synth's MIDI/render path. The plugin uses an auto face, all 90 visible parameters are placed, BPM is hidden/host owned, and factory Sounds are correctly deferred in PRESETS_NOT_YET. Add Wavetable gives explicit analog refs and a sixteenth starter line.
+The oscillator bend target passes. The broader plan's **complete-engine** target does not (`docs/synth/plans/wavetable-psyfx-2026-10-12.md:31`). Initial BPM and direct BPM parameter events work, but automatic tempo changes/seek/live handover require `wavetable` in `TEMPO_SYNCED` and the native-kind checks (`packages/synth/src/engine/events.ts:18`, `packages/synth/src/engine/events.ts:188`, `packages/synth/src/host/live.ts:374`). Export identity currently hashes `sampler.ts` for this native instrument: it must hash `wavetable.ts` **and** `wt.ts` (`packages/synth/src/node/render.ts:53`). These files were not edited because they are outside this lane's ownership.
 
-**Scope gaps for coordinator:** add wavetable to TEMPO_SYNCED (`engine/events.ts:18`) and to the native-kind tests in `engine/events.ts:188` / `host/live.ts:374`. Initial tempo is supplied by the compiler, and incoming BPM events work; tempo changes, seeks to another tempo and live current-tempo handover are incomplete until those registrations land. Also extend native render-code identity hashing in `node/render.ts:55`: its current non-modulator branch hashes sampler.ts for every native instrument; wavetable must hash wavetable.ts **and wt.ts** so later DSP changes invalidate cached exports. Those files are outside WT1 ownership and were left for the coordinator. Two optional scope questions were sent; no approval arrived.
+## Implementation and tests
 
-## CPU — complete final source, no concurrent test/build work
+The bend surface is built once at load: 257 × 2049 float32 values (~2 MiB), indexed with a fourth-root phase transform and bilinear interpolation. It replaces the warp's sample-rate power/exp calls while preserving both bend signs within the tested 0.00002 phase error (`packages/synth/src/engine/wt.ts:114`, `packages/synth/test/wavetable.test.ts:150`). Listening remains unverified.
 
-Command: `node --import tsx packages/synth/scripts/bench-wt.ts --seconds 20 --reps 5 --json --write-descriptor`. One Node render Worker, AMD Ryzen 7 5800XT 8-Core Processor, v22.23.3, 48 kHz / 128 frames; two seconds of audio warm-up, five active/asleep runs of 20 seconds, medians. Pro EQ brackets all cases with measureCpu: PC median **2.235% before / 2.140% after**, pooled **2.188%**. Phone estimates = PC × 4.335 / 2.188; no direct phone measurement. This calibration assumes TS and Faust device scaling agree. Earlier runs that overlapped tests were discarded.
+The existing native instrument remains in `packages/synth/src/engine/wavetable.ts:218`. Every editable continuous parameter smooths; modes/unison use their existing fades. The stereo ZDF SVF and four-pole ZDF ladder remain behind `WavetableFilter` for FX0 replacement (`packages/synth/src/engine/wavetable.ts:136`). Matrix generators use the preceding sample's per-voice control values, advance the envelopes/LFOs, then evaluate all destinations without recursive evaluation (`packages/synth/src/engine/wavetable.ts:294`).
 
-| Voices × unison | Warp | PC µs/block | PC block % | Estimated phone % |
+The continuation fixes a saved-kernel bug: `setUnison` could decrease gains but retained the largest rendered copy count forever. Copies now retire only after the glide settles (`packages/synth/src/engine/wt.ts:245`, `packages/synth/src/engine/wt.ts:308`), so lowering unison releases that ongoing oscillator work. Numeric cached controls replace a per-update string, and inactive copies receive deterministic seeded phases for later activation. No parameter ID, table generator or factory audition setting changed.
+
+Factory refs use `node.data.osc1Table` / `osc2Table`; mips cache by factory id and sample rate in the Worker. Asset refs are collected like samples and explicitly refused with a WT2 import message, as permitted by the brief (`packages/synth/src/engine/wavetable.ts:117`, `packages/synth/src/engine/wavetable.ts:127`, `packages/synth/src/engine/compile.ts:71`). The 16 factories are analog, harmonic, formant-tenor, formant-bass, fm-1/2/3, digital, pwm, metallic-1/2, growl-1/2/3/4 and sine (`packages/synth/src/engine/wt.ts:440`).
+
+Compiler/core registration and the initial tempo are already present (`packages/synth/src/engine/compile.ts:481`, `packages/synth/src/engine/core.ts:220`, `packages/synth/src/engine/index.ts:14`). The auto face and complete layout are already present, with factory presets deferred to WT4 (`packages/plugin-ui/src/manifest.ts:39`, `packages/plugin-ui/src/layouts/instruments.ts:472`, `packages/plugin-ui/src/gates.ts:12`). Add Track already creates explicit analog refs and the sixteenth-note starter line (`apps/web/src/pages/Synth/addtrack.ts:17`, `apps/web/src/pages/Synth/addtrack.ts:84`, `apps/web/src/pages/Synth/addtrack.wavetable.test.ts:7`).
+
+Required contracts were implemented before the interruption and reverified now: held-note autocorrelation pitch (`packages/synth/test/wavetable.test.ts:33`); bounded position/warp deltas (`packages/synth/test/wavetable.test.ts:38`); measured LFO→position motion (`packages/synth/test/wavetable.test.ts:45`); mono legato/glide (`packages/synth/test/wavetable.test.ts:60`); deterministic stereo unison (`packages/synth/test/wavetable.test.ts:73`); continuous-control glide/macros/CC1 (`packages/synth/test/wavetable.test.ts:101`); four-bar chunk-independent offline render (`packages/synth/test/wavetable.test.ts:167`); descriptor parameter IDs (`packages/synth/test/wavetable.test.ts:180`). Layout and registry/face gates run against every installed descriptor (`packages/plugin-ui/test/gates.test.ts:45`, `packages/plugin-ui/test/faces.test.tsx:29`). New regressions cover retiring unison copies (`packages/synth/test/wavetable.test.ts:79`) and BPM-driven synced LFO behavior across arbitrary chunks (`packages/synth/test/wavetable.test.ts:92`). No test pins measured CPU or audition levels.
+
+## Parameters (91 final IDs; 90 visible plus host-owned BPM)
+
+Source specs and ranges, labels, units and enum mappings: `packages/synth/src/engine/wavetable.ts:13`, `apps/web/public/wam/wavetable/descriptor.json:22`. Every visible parameter is placed; hidden `bpm` is host-owned.
+
+| Prefix / group | Parameter suffixes or full IDs |
+|---|---|
+| `osc1_`, `osc2_` (24) | `pos`, `warp`, `warp_amt`, `octave`, `semi`, `fine`, `level`, `pan`, `unison`, `detune`, `spread`, `blend` |
+| Sub / noise (5) | `sub_shape`, `sub_octave`, `sub_level`, `noise_level`, `noise_colour` |
+| Filter (6) | `filter_mode`, `filter_cutoff`, `filter_resonance`, `filter_drive`, `filter_keytrack`, `filter_env_amt` |
+| `amp_`, `mod_` (8) | `attack`, `decay`, `sustain`, `release` |
+| `lfo1_`, `lfo2_` (12) | `shape`, `rate`, `sync`, `beats`, `phase`, `retrigger` |
+| Voice / output / macros (12) | `mono`, `legato`, `voices`, `glide`, `level`, `velocity`, `mod_wheel`, `macro1`, `macro2`, `macro3`, `macro4`, hidden `bpm` |
+| `mod1_` … `mod8_` (24) | `source`, `target`, `depth` |
+
+Warp indices: none, bend, sync, pwm, mirror, fm, quantise. Sources: off, env2, lfo1, lfo2, velocity, key, mod_wheel, macro1…4. Targets: off plus the 51 continuous parameters declared before the matrix, except BPM. Depth is −1…1, as a fraction of the destination's linear/log range. Source/target enum indices are automation contracts: append, never reorder. Table refs remain structural node data, not numeric ports (`packages/synth/src/engine/wavetable.ts:65`).
+
+## CPU before and after the bend fix
+
+Current command: `node --import tsx packages/synth/scripts/bench-wt.ts --seconds 20 --reps 5 --json --write-descriptor`. One Node render Worker, Ryzen 7 5800XT, Node v22.23.3, 48 kHz / 128 frames. Two seconds of audio warm-up, five active-minus-baseline runs of 20 seconds, medians; no concurrent test/build jobs. Full instrument cases use the DAW's `runner` from `measure.ts` (`packages/synth/scripts/bench-wt.ts:67`, `packages/synth-dsp/scripts/measure.ts:40`). Pro EQ brackets all scenarios: **2.244% PC before / 2.276% after**, pooled **2.258%**. Phone estimates = PC × **4.335 / 2.258**, following `CLAUDE.md`. Direct phone measurement is unverified; this calibration assumes TS and Faust scaling agree. Raw current runs are in git-ignored `auditions/benchmark.json`.
+
+| 8 voices × 4 unison bend | PC µs/block | PC block % | Estimated phone-core % |
+|---|---:|---:|---:|
+| WT0 power kernel, before fix (historical) | 324.56 | 12.171 | 24.840 |
+| Saved WT1 LUT, before interruption (historical) | 151.78 | 5.692 | 11.277 |
+| Current continuation, LUT retained | 144.40 | 5.415 | 10.396 |
+
+The current oscillator is below FM's eight-voice **14.424%** budget (`apps/web/public/wam/fm/descriptor.json:733`). Different runs/calibrations explain some variation; do not attribute all the difference between WT1 runs to copy retirement, since these cases hold unison fixed.
+
+| Current oscillator: voices × unison | Warp | PC µs/block | PC block % | Estimated phone % |
 |---|---|---:|---:|---:|
-| 8 × 1 | none | 42.60 | 1.598 | 3.165 |
-| 8 × 1 | bend | 59.90 | 2.246 | 4.451 |
-| 8 × 4 | none | 95.01 | 3.563 | 7.059 |
-| 8 × 4 | bend | 151.78 | 5.692 | 11.277 |
-| 8 × 8 | none | 168.13 | 6.305 | 12.492 |
-| 8 × 8 | bend | 280.34 | 10.513 | 20.829 |
+| 8 × 1 | none | 37.95 | 1.423 | 2.732 |
+| 8 × 1 | bend | 54.77 | 2.054 | 3.943 |
+| 8 × 4 | none | 91.65 | 3.437 | 6.598 |
+| 8 × 4 | bend | 144.40 | 5.415 | 10.396 |
+| 8 × 8 | none | 163.25 | 6.122 | 11.753 |
+| 8 × 8 | bend | 263.65 | 9.887 | 18.981 |
 
-| Full EngineCore instrument (8 held notes, two enabled oscillators) | PC block % | Estimated phone % |
+| Complete EngineCore instrument (two enabled oscillators, eight held notes) | PC block % | Estimated phone % | Saved WT1 phone % before interruption |
+|---|---:|---:|---:|
+| One copy each, LP | 11.779 | 22.614 | 23.825 |
+| Four copies each, bend + ladder + LFO matrix | 29.052 | 55.774 | 60.248 |
+
+`descriptor.cpu` now records **2.827% per phone voice** for both oscillators, one copy each, LP, amp sustain 1, output −10 dB. The heavy case remains in `cpuScenarios` (`packages/synth/scripts/bench-wt.ts:148`). Neither full-engine case meets the FM budget; the oscillator pass does not qualify the complete instrument.
+
+## Audition levels — regenerated now
+
+Command: `node --import tsx packages/synth/scripts/audition-wt.ts auditions/`. Six solo engine renders, float32 stereo, 48 kHz, eight beats at 145 BPM plus 1.5 seconds of tail (230,897 frames / 4.81035 s each). No post-render normalization. Peak/RMS are measured from the decoded WAV, with RMS including tails (`packages/synth/scripts/audition-wt.ts:31`, `packages/synth/scripts/audition-wt.ts:33`).
+
+| WAV in `auditions/` | Peak dBFS | RMS dBFS |
 |---|---:|---:|
-| two oscillators, 8 voices x 1, LP | 12.025 | 23.825 |
-| two oscillators, 8 voices x 4, bend + ladder + LFO matrix | 30.409 | 60.248 |
+| 01-saw-lead.wav | -13.31 | -23.61 |
+| 02-moving-pad.wav | -10.56 | -23.46 |
+| 03-formant-bend-growl.wav | -11.92 | -23.21 |
+| 04-sync-lead.wav | -14.02 | -24.63 |
+| 05-sub-bass.wav | -14.25 | -23.43 |
+| 06-supersaw-chord.wav | -7.87 | -23.19 |
 
-Descriptor CPU: **2.978% per phone voice**, measured with both oscillators enabled, one copy each, LP, amp sustain 1, output −10 dB. The descriptor default output is 0 dB; Add Track starts its fader at −3 dB. The heavy case uses bend .65 on both four-copy oscillators, ladder at 6 kHz and LFO 1 → position. Full engine cost exceeds 14.424% even in the one-copy case; do not describe the oscillator pass as a complete-synth budget pass. CPU numbers are facts, never pinned by tests.
+All samples are finite and below full scale. RMS spread is 1.45 dB. These levels match the saved pre-interruption results to two decimals. WAVs, songs, levels and benchmark JSON are ignored and excluded from proposed commits. **Safe to listen offline** in `../cs-wt1/auditions/`; no server is running. Downloads is outside the writable roots, so the coordinator can copy them there. Browser/live playback, phone deadlines and human ear checks (bend, sync aliasing, macro/unison gestures) remain unverified. Base mip alias tests pass; warped output has no alias-free guarantee (`packages/synth/src/engine/wt.ts:147`).
 
-## Parameter IDs (91)
+## Gates and cleanup
 
-- `osc1_` and `osc2_`: `pos`, `warp`, `warp_amt`, `octave`, `semi`, `fine`, `level`, `pan`, `unison`, `detune`, `spread`, `blend`.
-- `sub_shape`, `sub_octave`, `sub_level`, `noise_level`, `noise_colour`.
-- `filter_mode`, `filter_cutoff`, `filter_resonance`, `filter_drive`, `filter_keytrack`, `filter_env_amt`.
-- `amp_` and `mod_`: `attack`, `decay`, `sustain`, `release`.
-- `lfo1_` and `lfo2_`: `shape`, `rate`, `sync`, `beats`, `phase`, `retrigger`.
-- `mono`, `legato`, `voices`, `glide`, `level`, `velocity`, `mod_wheel`, `macro1`…`macro4`, hidden `bpm`.
-- `mod1_`…`mod8_`: `source`, `target`, `depth`.
+- `npm run typecheck`: **Pass**.
+- `npx tsc -p apps/web --noEmit`: **Pass**.
+- Required focused command, `npx vitest run packages/synth/test packages/plugin-ui apps/web/src/pages/Synth/{addtrack,panels,tracks}*`: **1388 pass / 5 fail, 75 files**, 89.26 s. The failures are existing `spawnSync ffprobe EPERM`: three WAV format checks in `packages/synth/test/core.test.ts:193`, two continuous-export checks in `packages/synth/test/render.test.ts:29` / `packages/synth/test/render.test.ts:37`. No tests were weakened or skipped. Gate remains blocked for the coordinator.
+- Final affected-contract recheck, `npx vitest run packages/synth/test/{wt,wavetable,runtime-fresh}.test.ts packages/plugin-ui apps/web/src/pages/Synth/addtrack.wavetable.test.ts`: **321 tests / 18 files pass**, 8.82 s, including fresh-runtime checks.
+- Strict scripts/new-test check with `tsc --ignoreConfig --types node` and the repository's strict NodeNext options: **Pass**. TypeScript 7 requires both flags for an explicit file-list invocation.
+- `npm run bundle -w @creation-studio/synth`: **Pass**, all four runtime outputs regenerated; unchanged `transport.js` needs no diff.
+- `node --import tsx packages/cli/src/index.ts licence-audit --profile sellable`: **Pass**, 25 modules / 157 production dependencies, no GPL/AGPL in sellable profile.
+- `npm run build`: **Pass**, built in 639 ms; existing >500 kB chunk-size warning remains.
 
-Ranges, units, defaults, labels and enum mappings: `apps/web/public/wam/wavetable/descriptor.json:22`; source of truth: `wavetable.ts:13`. Table refs remain non-numeric node data, not cable ports.
+Only owned code, descriptor/runtime artifacts, tests and these notes were changed. No unnecessary half-written source file was present after the freeze; no user input was deleted. The stale duplicate WT1 narrative here was replaced. `docs/workers/briefs/wt1-continue.md` was already untracked at entry and was left untouched. No `.env`, sample-pack data, schemas, commands or validation edits; no paid calls, browser, whole-suite run or flock. All invoked tests/benchmark processes have completed; no server was started.
 
-## Auditions — ready to listen
+## Proposed continuation commits
 
-`node --import tsx packages/synth/scripts/audition-wt.ts auditions/` writes six solo engine-rendered float32 stereo WAVs and their songs; output is git ignored, not committed. Each is 8 beats plus a 1.5 s tail, at 145 BPM / 48 kHz. No post-render normalisation. Levels measured from the WAV samples, RMS over the full stereo file including tails:
+The original implementation is already committed as **e7c0515**; do not recreate it or start over. The coordinator would make these additional commits, excluding `auditions/` and the untouched input brief:
 
-| Example | Peak dBFS | RMS dBFS |
-|---|---:|---:|
-| 01-saw-lead | -13.31 | -23.61 |
-| 02-moving-pad | -10.56 | -23.46 |
-| 03-formant-bend-growl | -11.92 | -23.21 |
-| 04-sync-lead | -14.02 | -24.63 |
-| 05-sub-bass | -14.25 | -23.43 |
-| 06-supersaw-chord | -7.87 | -23.19 |
+1. **`WT1: retire faded unison copies and verify host BPM control`** — `packages/synth/src/engine/wt.ts`, `packages/synth/test/wavetable.test.ts`, `packages/synth/scripts/bench-wt.ts`, and the changed runtime bundles.
+2. **`WT1: refresh phone-calibrated CPU and continuation evidence`** — `apps/web/public/wam/wavetable/descriptor.json`, `LABS.md`, and this report, including parameter IDs, provenance, gaps and audition levels.
 
-All are finite and below full scale. RMS spread is under 1.5 dB; the unison chord's crest is larger, so its peak is higher. User/coordinator ear checks (especially bend timbre, sync aliasing and macro gestures), browser/live playback, and phone performance remain unverified. Warps create new harmonics; source mips do not promise alias-free warped output. No server was started; the worker leaves no running test/server process.
-
-## Gates and proposed commits
-
-Repository typecheck, web tsc, strict tsc for the new scripts/tests, runtime bundle/freshness, production web build and sellable licence audit pass (25 modules / 157 production dependencies). Focused plugin/engine/web recheck: 384 tests / 22 files; the final S&H addition adds one test, and the subsequent affected recheck passes 49 tests / 4 files. The requested broad gate originally ran 1387 tests / 74 files: 1375 passed and 12 failed. Seven failures (fixed-count registry assumptions and stale bundles) were fixed and rechecked. **Five existing ffprobe checks remain blocked by sandbox EPERM** in core.test.ts/render.test.ts. They need an unsandboxed coordinator run; no workaround weakened those tests. Existing Vite chunk-size warning remains. No full repository suite or browser was run.
-
-Proposed commits (the coordinator commits; never push from this lane):
-
-1. `WT1: cache bend curves and add procedural table seeds` (wt.ts, validated by the standalone oscillator contracts).
-2. `WT1: add the native Wavetable instrument and generic face` (native unit, factories, descriptor, compiler/core registration, layout/manifest/gates, Add Track, benchmark, tests and fresh runtime bundles).
-3. `WT1: add six engine auditions and record CPU limits` (audition script and LABS / WT0 update; generated audition files excluded).
-
-Each trailer: `Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`.
+Each trailer: `Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`. No commit or push was made in this continuation.
 
 ---
 
