@@ -44,6 +44,13 @@ git -C ../cs-$T status --porcelain && git branch --contains $(git -C ../cs-$T re
 rm -rf ../cs-$T && git branch -d $B
 ```
 
+Then free the machine (the PC has 15 GB RAM, no swap, and `/tmp` is RAM-backed):
+
+```bash
+pgrep -af "cs-$T/" && pkill -f "[c]s-$T/"     # the worker's leftover test or build processes
+find /tmp -maxdepth 1 -user $(id -u) -mmin +120 \( -name 'studio-test*' -o -name '*-test-*' -o -name 'render-*' -o -name 'fresh-project*' \) -exec rm -rf {} +   # old test data folders
+```
+
 ## Also
 
 - **Browsers:** workers do not open Chrome or Playwright; their sandboxes block it (Codex's crashed with `sandbox_host_linux.cc … Operation not permitted`). Chrome checks are the coordinator's, after the merge.
