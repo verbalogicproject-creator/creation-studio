@@ -1,3 +1,4 @@
+import { director, useDirector } from "../../debug/director.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const clock = vi.hoisted(() => ({ seconds: 0, beat: 0, stops: new Set<() => void>() }));
@@ -30,7 +31,7 @@ import { COMMANDS } from "../registry.ts";
 const resetSong = (song = psyTemplate()) => synthStore.setState(Object.fromEntries(Object.entries(createSynthStore(song).getState()).filter(([, value]) => typeof value !== "function")));
 let unmount: () => void;
 beforeEach(() => {
-  vi.useFakeTimers(); vi.clearAllMocks(); clock.seconds = 0; clock.beat = 0;
+  director.clear(); vi.useFakeTimers(); vi.clearAllMocks(); clock.seconds = 0; clock.beat = 0;
   vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
   vi.stubGlobal("document", { addEventListener: vi.fn(), removeEventListener: vi.fn(), hidden: false });
   resetSong(); synthStore.setState({ sync: "server" });
@@ -39,7 +40,7 @@ beforeEach(() => {
   useMidiLearn.setState({ mappings: [], previews: {}, learning: undefined });
   unmount = mountPerformance();
 });
-afterEach(() => { unmount(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { unmount(); director.clear(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 const key = (key: string, code = key, repeat = false) => ({ key, code, repeat, ctrlKey: false, metaKey: false, altKey: false, preventDefault: vi.fn() });
 describe("desk performance flow", () => {
   it("has Record R, Keys K in View and Tap T, and renders choices without native selects", () => {
@@ -50,7 +51,7 @@ describe("desk performance flow", () => {
   });
   it("takes only the note keys and Z/X while Keys is on (R, C and Ctrl shortcuts stay desk commands), leaves Space alone, suppresses repeats and releases the original pitch after octave shifts", () => {
     configure({ keys: true });
-    expect(performanceKey(key("a"), true)).toBe(true); expect(pressNote).toHaveBeenCalledWith("bass", 48, 100);
+    expect(performanceKey(key("a"), true)).toBe(true); expect(pressNote).toHaveBeenCalledWith("bass", 48, 100, false, expect.any(String), false);
     performanceKey(key("a", "a", true), true); expect(pressNote).toHaveBeenCalledTimes(1);
     performanceKey(key("x"), true); expect(usePerformance.getState().octave).toBe(5);
     performanceKey(key("a"), false); expect(releaseNote).toHaveBeenLastCalledWith("bass", 48);
@@ -60,7 +61,7 @@ describe("desk performance flow", () => {
   });
   it("can arm a track directly in Project without an open piano roll", async () => {
     useLive.setState({ wanted: null }); await armTrack("bass"); expect(useLive.getState().armed).toBe("bass");
-    configure({ keys: true }); performanceKey(key("a"), true); expect(pressNote).toHaveBeenCalledWith("bass", 48, 100);
+    configure({ keys: true }); performanceKey(key("a"), true); expect(pressNote).toHaveBeenCalledWith("bass", 48, 100, false, expect.any(String), false);
     await armTrack(""); expect(useLive.getState().armed).toBeNull(); expect(releaseNote).toHaveBeenCalledWith("bass", 48);
   });
   it("filters MIDI devices and channels and keeps one gate for overlapping input sources", () => {
@@ -91,7 +92,7 @@ describe("desk performance flow", () => {
     configure({ countIn: 2 }); await toggleRecord(); await toggleRecord(); expect(usePerformance.getState().recording).toBe("off");
     expect(synthStore.getState().undoStack).toHaveLength(0);
   });
-  it("learns then moves a closed-face parameter live, committing after 400 ms of rest", () => {
+  it("learns then moves a closed-face parameter live, committing after 400 ms of rest", async () => {
     const ch = synthStore.getState().song.channels.find((c) => c.id === "bass")!, node = headNode(ch)!;
     learnMidi({ owner: { kind: "channel", id: "bass" }, patch: "instrument", node: node.id }, "cutoff");
     learnedCC(0, 74, 0); learnedCC(0, 74, 80, performance.now());
@@ -99,6 +100,17 @@ describe("desk performance flow", () => {
     vi.advanceTimersByTime(399); expect(synthStore.getState().undoStack).toHaveLength(0);
     vi.advanceTimersByTime(26); expect(synthStore.getState().undoStack).toHaveLength(1);
     expect(Object.keys(useMidiLearn.getState().previews)).toHaveLength(0);
+    await Promise.resolve();
+    const cc = useDirector.getState().journeys.filter((j) => j.kind === "cc");
+    expect(cc).toHaveLength(2); expect(cc[1]!.stages.map((s) => s.name)).toEqual(["input", "learn", "gesture", "commit"]);
+  });
+  it("reports an unlearned CC and built-in mod wheel and bend routes", () => {
+    midiMessage("usb", [0xb0, 74, 90]); midiMessage("usb", [0xb0, 1, 80]); midiMessage("usb", [0xe0, 0, 64]);
+    const cc = useDirector.getState().journeys.filter((j) => j.kind === "cc");
+    expect(cc).toHaveLength(3);
+    for (const j of cc) expect(j.stages.map((s) => s.name)).toEqual(["input", "learn", "gesture", "commit"]);
+    expect(cc[0]!.stages[1]!.detail).toBe("not learned");
+    expect(cc[1]!.stages[1]!.detail).toContain("mod_wheel"); expect(cc[2]!.stages[1]!.detail).toContain("bend");
   });
   it("sets repeat through transport and commits tap tempo once after the last tap", () => {
     configure({ repeat: "1/32t" }); expect(noteRepeat).toHaveBeenLastCalledWith("1/32t");

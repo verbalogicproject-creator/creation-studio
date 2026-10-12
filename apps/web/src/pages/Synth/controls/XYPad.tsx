@@ -1,3 +1,5 @@
+import type { ConnectionTarget } from "@creation-studio/synth";
+import { useGestureReporter } from "./useGestureReporter.ts";
 // The XY pad (design spec 6): a square with a puck, two unit values (x left to right, y bottom to top). A press jumps the puck to the finger
 // and follows it; the values go live while it moves (onChange) and once when it is let go (onCommit). Tap alternative: the tape under the pad
 // opens the two number fields (onOpenValues). Keyboard: arrows move x, Shift with an arrow moves y, Alt makes it a tenth as far.
@@ -8,6 +10,7 @@ import { isContextKey, useLongPress } from "./longpress.ts";
 import { Tape } from "./Tape.tsx";
 
 export type XYPadProps = {
+  journeyTarget?: ConnectionTarget;
   /** data-ctl of the pad; the values tape is `<ctl>.value`. */
   ctl: string;
   /** The spoken name. */
@@ -24,7 +27,8 @@ export type XYPadProps = {
 
 const pct = (v: number) => `${Math.round(v * 100)}`;
 
-export function XYPad({ ctl, label, x, y, onChange, onCommit, onTouch, onOpenValues, onLongPress }: XYPadProps) {
+export function XYPad({ ctl, label, journeyTarget, x, y, onChange: change, onCommit: commit, onTouch: touch, onOpenValues, onLongPress }: XYPadProps) {
+  const { onChange, onCommit, onTouch } = useGestureReporter<XY, { report: { title: string; identity: string; target?: ConnectionTarget }; onChange?: (v: XY) => void; onCommit?: (v: XY) => void; onTouch?: (active: boolean) => void }>({ report: { title: label, identity: ctl, target: journeyTarget }, onChange: change, onCommit: commit, onTouch: touch });
   const pad = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<XY | undefined>(undefined);
   const shown = drag ?? { x, y };

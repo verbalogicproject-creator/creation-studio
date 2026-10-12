@@ -192,6 +192,7 @@ export function createSync(opts: SyncOptions): Sync {
         attempts = 0;
         return "next";
       }
+      state().setSaving(false, true, why.message);
       if (opts.journal) {
         await persistPending();
         state().loadSong(fresh, { sync: "server" });
@@ -241,10 +242,11 @@ export function createSync(opts: SyncOptions): Sync {
           return;
         }
         if (e instanceof NotFoundError) {
+          state().setSaving(false, true, reason(e));
           state().goMemory("This song is gone from the server, so it now lives only in this page. Nothing is saved.");
           return;
         }
-        state().setSaving(false, true);
+        state().setSaving(false, true, reason(e));
         scheduleRetry();
         return;
       }

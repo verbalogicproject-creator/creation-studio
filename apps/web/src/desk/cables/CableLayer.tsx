@@ -1,3 +1,4 @@
+import { cableJourney } from "../../debug/reporters.ts";
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { allNodes, type Connection, type Song, type WindowState } from "@creation-studio/synth";
 import { synthStore, useSynth } from "../../pages/Synth/store.ts";
@@ -158,9 +159,9 @@ export function CableLayer({ bench }: { bench: RefObject<HTMLDivElement | null> 
       const source = sources.find((s) => sourceAnchor(s) === key);
       const end = (doc.elementFromPoint(e.clientX, e.clientY) as Element | null)?.closest<HTMLElement>("[data-port]")?.dataset.port;
       const entry = targetCatalog(song).find((t) => targetAnchor(song, t.target) === end);
-      if (!source || !entry) { state.setNotice("Drop on a parameter port that can take a cable."); return; }
+      if (!source || !entry) { cableJourney(source ?? key, entry?.target ?? end ?? "Missing parameter port", false, "Drop on a parameter port that can take a cable."); state.setNotice("Drop on a parameter port that can take a cable."); return; }
       const result = addCable(song, source, entry);
-      if (!result.commands) { state.setNotice(result.problem); return; }
+      if (!result.commands) { cableJourney(source, entry.target, false, result.problem); state.setNotice(result.problem); return; }
       if (!state.edit("Connect cable", result.commands)) state.setNotice(synthStore.getState().error);
     };
     const cancel = () => { pending = undefined; setDrag(undefined); };

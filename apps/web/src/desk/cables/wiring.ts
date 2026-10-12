@@ -1,3 +1,4 @@
+import { cableJourney } from "../../debug/reporters.ts";
 import { applyCommands, type Command, type ConnectionSource, type Song, type WindowState } from "@creation-studio/synth";
 import { addCable, entryFor, targetCatalog, type CableResult, type TargetEntry } from "../../pages/Synth/bay.ts";
 import { marksOf, type Mark } from "../../pages/Synth/wire.ts";
@@ -51,10 +52,14 @@ export function portLegality(song: Song, key: string, picked?: PickedEnd, label 
 }
 export function connectEnds(store: SynthStore, a: PickedEnd, b: PickedEnd): boolean {
   const state = store.getState(), result = connectionCommands(state.song, a, b);
+  if (!result.commands) {
+    cableJourney(a.kind === "source" ? a.source : b.kind === "source" ? b.source : "Missing source", a.kind === "target" ? a.entry.target : b.kind === "target" ? b.entry.target : "Missing target", false, result.problem);
+    store.getState().setNotice(result.problem); return false;
+  }
   return submit(store, result, "Connect cable");
 }
 export function submit(store: SynthStore, result: CableResult, label: string): boolean {
-  if (!result.commands) { store.getState().setNotice(result.problem); return false; }
+  if (!result.commands) { cableJourney(label, "Marked / picked parameter", false, result.problem); store.getState().setNotice(result.problem); return false; }
   const ok = store.getState().edit(label, result.commands);
   if (!ok) store.getState().setNotice(store.getState().error);
   else store.getState().setNotice(undefined);
