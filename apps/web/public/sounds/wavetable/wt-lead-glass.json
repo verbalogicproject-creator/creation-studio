@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-lead-glass",
+  "name": "Glassy digital lead",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.4,
+    "osc1_level": 1,
+    "osc1_unison": 2,
+    "osc1_detune": 6,
+    "osc2_level": 0.35,
+    "osc2_octave": 1,
+    "osc2_pos": 0.3,
+    "filter_cutoff": 13000,
+    "filter_resonance": 0.1,
+    "amp_attack": 0.004,
+    "amp_decay": 0.35,
+    "amp_sustain": 0.75,
+    "amp_release": 0.3,
+    "lfo1_rate": 0.35,
+    "mod_attack": 0.003,
+    "mod_decay": 0.3,
+    "mod_sustain": 0,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.35,
+    "mod2_source": 1,
+    "mod2_target": 11,
+    "mod2_depth": 0.5,
+    "level": 5.2
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "asset",
+      "id": "wt:akwf/fm-3"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "metallic-1"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "glass",
+    "digital",
+    "bright"
+  ],
+  "description": "A thin, glassy digital lead: FM tables that brighten and dull slowly, with a metallic ping on every note start.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.4,
+            "level": -9
+          },
+          "data": {}
+        },
+        "bypass": false
+      },
+      {
+        "id": "room2",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1,
+            "decay": 2,
+            "wet": 0.2
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-lead-glide",
+  "name": "Mono glide lead",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.5,
+    "osc1_unison": 2,
+    "osc1_detune": 10,
+    "osc2_level": 0.4,
+    "osc2_octave": -1,
+    "osc2_pos": 0.3,
+    "filter_mode": 4,
+    "filter_cutoff": 2600,
+    "filter_resonance": 0.35,
+    "filter_env_amt": 2.2,
+    "mono": 1,
+    "legato": 1,
+    "glide": 0.09,
+    "amp_attack": 0.005,
+    "amp_decay": 0.3,
+    "amp_sustain": 0.8,
+    "amp_release": 0.12,
+    "mod_attack": 0.005,
+    "mod_decay": 0.35,
+    "mod_sustain": 0.3,
+    "level": 3.9
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "tri-saw"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "sine-saw"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "mono",
+    "glide"
+  ],
+  "description": "A mono lead that slides between notes through a 24 dB ladder filter that opens on each new note: a classic gliding line.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

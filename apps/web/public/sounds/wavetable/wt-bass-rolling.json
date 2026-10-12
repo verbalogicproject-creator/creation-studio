@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-bass-rolling",
+  "name": "Rolling psy bass",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.2,
+    "osc1_octave": -1,
+    "osc2_level": 0.2,
+    "osc2_octave": -1,
+    "sub_level": 0.5,
+    "filter_cutoff": 450,
+    "filter_resonance": 0.35,
+    "filter_env_amt": 2.4,
+    "mono": 1,
+    "legato": 0,
+    "amp_attack": 0.002,
+    "amp_decay": 0.1,
+    "amp_sustain": 0.25,
+    "amp_release": 0.04,
+    "mod_attack": 0.001,
+    "mod_decay": 0.06,
+    "mod_sustain": 0,
+    "level": -3.9
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "sine-saw"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "analog"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "bass",
+    "psy",
+    "rolling",
+    "tempo-locked"
+  ],
+  "description": "The rolling off-beat psy bass: low and short, each note gone before the next 1/16, so it sits in the gaps between the kicks.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

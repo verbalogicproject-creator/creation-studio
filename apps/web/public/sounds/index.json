@@ -1109,6 +1109,408 @@
       ],
       "description": "A wide FM tone whose brightness sweeps up and down about every six seconds, with a very long space reverb: a slow ride through the stars.",
       "file": "fm/psy-cosmic-sweep.json"
+    },
+    {
+      "id": "wt-lead-psy",
+      "name": "Moving psy lead",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "lead",
+        "psychedelic",
+        "moving"
+      ],
+      "description": "A bright psy lead whose table position glides back and forth every two beats while a second table shimmers above it: a lead that never sits still.",
+      "file": "wavetable/wt-lead-psy.json"
+    },
+    {
+      "id": "wt-lead-scream",
+      "name": "Screaming sync lead",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "lead",
+        "sync",
+        "screaming"
+      ],
+      "description": "A hard-sync lead: the sync amount snaps open on every note and settles back, so each note starts with a scream and ends in a buzz.",
+      "file": "wavetable/wt-lead-scream.json"
+    },
+    {
+      "id": "wt-lead-talker",
+      "name": "Vowel table talker",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "lead",
+        "vowel",
+        "talking"
+      ],
+      "description": "A lead made of voice tables: the position walks through the vowels a, e, i, o, u in time with the track, so the line seems to speak.",
+      "file": "wavetable/wt-lead-talker.json"
+    },
+    {
+      "id": "wt-lead-super",
+      "name": "Detuned supersaw lead",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "lead",
+        "supersaw",
+        "wide"
+      ],
+      "description": "A wall of detuned saws, twelve voices wide: the big open lead for the peak of a drop.",
+      "file": "wavetable/wt-lead-super.json"
+    },
+    {
+      "id": "wt-lead-glass",
+      "name": "Glassy digital lead",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "lead",
+        "glass",
+        "digital",
+        "bright"
+      ],
+      "description": "A thin, glassy digital lead: FM tables that brighten and dull slowly, with a metallic ping on every note start.",
+      "file": "wavetable/wt-lead-glass.json"
+    },
+    {
+      "id": "wt-lead-glide",
+      "name": "Mono glide lead",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "lead",
+        "mono",
+        "glide"
+      ],
+      "description": "A mono lead that slides between notes through a 24 dB ladder filter that opens on each new note: a classic gliding line.",
+      "file": "wavetable/wt-lead-glide.json"
+    },
+    {
+      "id": "wt-pad-morph",
+      "name": "Morphing pad",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pad",
+        "morphing",
+        "slow"
+      ],
+      "description": "A pad whose table position drifts slowly through odd harmonics, a full sweep every sixteen beats: the colour changes under held chords.",
+      "file": "wavetable/wt-pad-morph.json"
+    },
+    {
+      "id": "wt-pad-harmonic",
+      "name": "Harmonic sweep pad",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pad",
+        "harmonic",
+        "sweep"
+      ],
+      "description": "A pad that opens one harmonic at a time, then closes again; a second layer sweeps the other way a little slower.",
+      "file": "wavetable/wt-pad-harmonic.json"
+    },
+    {
+      "id": "wt-pad-dark",
+      "name": "Dark drone",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pad",
+        "dark",
+        "drone",
+        "low"
+      ],
+      "description": "A low, dark drone: sub-heavy saws and a bass vowel under a filter that breathes once every eight bars. Hold it under a breakdown.",
+      "file": "wavetable/wt-pad-dark.json"
+    },
+    {
+      "id": "wt-pad-shimmer",
+      "name": "Shimmer pad",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pad",
+        "shimmer",
+        "bright",
+        "airy"
+      ],
+      "description": "A bright, airy pad of bell partials an octave apart with a long reverb: sparkle that hangs above the chords.",
+      "file": "wavetable/wt-pad-shimmer.json"
+    },
+    {
+      "id": "wt-pad-evolve",
+      "name": "Evolving texture",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pad",
+        "evolving",
+        "texture",
+        "random"
+      ],
+      "description": "A grainy texture that wanders: a Random modulator steers both table positions, so no two chords are quite the same.",
+      "file": "wavetable/wt-pad-evolve.json"
+    },
+    {
+      "id": "wt-pad-breath",
+      "name": "Breathing formant pad",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pad",
+        "formant",
+        "choir",
+        "breathing"
+      ],
+      "description": "A choir-like pad that breathes: the vowel and the brightness swell and fall together every two bars.",
+      "file": "wavetable/wt-pad-breath.json"
+    },
+    {
+      "id": "wt-pluck-psy",
+      "name": "Psy pluck",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pluck",
+        "psy",
+        "short"
+      ],
+      "description": "A short psy pluck: the table opens and the filter closes in a tenth of a second, so a 1/16 arpeggio stays crisp.",
+      "file": "wavetable/wt-pluck-psy.json"
+    },
+    {
+      "id": "wt-pluck-digital",
+      "name": "Digital pluck with delay",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "pluck",
+        "digital",
+        "delay"
+      ],
+      "description": "A steely digital pluck with a dotted echo trailing behind each note: a bright arpeggio that fills the space between hits.",
+      "file": "wavetable/wt-pluck-digital.json"
+    },
+    {
+      "id": "wt-pluck-metal-key",
+      "name": "Metallic key",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "key",
+        "metallic",
+        "pluck"
+      ],
+      "description": "A clangy electric-piano-like key: a metallic strike that rings for most of a second.",
+      "file": "wavetable/wt-pluck-metal-key.json"
+    },
+    {
+      "id": "wt-pluck-glass-mallet",
+      "name": "Glass mallet",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "mallet",
+        "glass",
+        "pluck"
+      ],
+      "description": "A glassy mallet: a sine with bright overtones that die away fast, then a pure ring. Harder notes are brighter.",
+      "file": "wavetable/wt-pluck-glass-mallet.json"
+    },
+    {
+      "id": "wt-pluck-stab",
+      "name": "Short stab",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "stab",
+        "chord",
+        "short"
+      ],
+      "description": "A very short, wide stab: detuned saws that snap shut in under a sixth of a second. Play chords on the off-beat.",
+      "file": "wavetable/wt-pluck-stab.json"
+    },
+    {
+      "id": "wt-bass-growl",
+      "name": "Growl seed bass",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "bass",
+        "growl",
+        "mono"
+      ],
+      "description": "A growling mono bass: the table position wobbles on 1/8 notes, locked to the tempo, with the glide on for slides between notes.",
+      "file": "wavetable/wt-bass-growl.json"
+    },
+    {
+      "id": "wt-bass-reese",
+      "name": "Reese-style bass",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "bass",
+        "reese",
+        "unison"
+      ],
+      "description": "A thick, slowly beating bass of detuned saws an octave down, with the filter opening and closing once a bar.",
+      "file": "wavetable/wt-bass-reese.json"
+    },
+    {
+      "id": "wt-bass-sub-table",
+      "name": "Sub plus table bass",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "bass",
+        "sub",
+        "clean"
+      ],
+      "description": "A clean low end: a pure sub with a digital bass table above it that opens on each note for the attack.",
+      "file": "wavetable/wt-bass-sub-table.json"
+    },
+    {
+      "id": "wt-bass-warp",
+      "name": "Warp-bend bass",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "bass",
+        "warp",
+        "bend"
+      ],
+      "description": "A bass that bends its own wave: each note starts with a hard bend that relaxes, a rubbery growl without a filter sweep.",
+      "file": "wavetable/wt-bass-warp.json"
+    },
+    {
+      "id": "wt-bass-rolling",
+      "name": "Rolling psy bass",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "bass",
+        "psy",
+        "rolling",
+        "tempo-locked"
+      ],
+      "description": "The rolling off-beat psy bass: low and short, each note gone before the next 1/16, so it sits in the gaps between the kicks.",
+      "file": "wavetable/wt-bass-rolling.json"
+    },
+    {
+      "id": "wt-psy-talking",
+      "name": "Talking table",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "vowel",
+        "talking",
+        "lfo"
+      ],
+      "description": "Two voice tables with an LFO on each position, a little out of step with each other: it mumbles vowels over a running line.",
+      "file": "wavetable/wt-psy-talking.json"
+    },
+    {
+      "id": "wt-psy-scanner",
+      "name": "Table scanner",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "scanner",
+        "sweep"
+      ],
+      "description": "Two sixty-four-frame tables scanned in opposite directions, one over three beats and one over five: the pattern only repeats every fifteen.",
+      "file": "wavetable/wt-psy-scanner.json"
+    },
+    {
+      "id": "wt-psy-chatter",
+      "name": "Alien chatter",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "alien",
+        "chatter",
+        "random"
+      ],
+      "description": "Short chirps and squeaks: a fast Random modulator throws the position and the sync amount somewhere new for every note.",
+      "file": "wavetable/wt-psy-chatter.json"
+    },
+    {
+      "id": "wt-psy-sync-sweep",
+      "name": "Sync sweep",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "sync",
+        "sweep",
+        "tempo-locked"
+      ],
+      "description": "A hard-sync sweep: the sync amount climbs from nothing to full over a bar and snaps back, a rising laser in the middle of the track.",
+      "file": "wavetable/wt-psy-sync-sweep.json"
+    },
+    {
+      "id": "wt-psy-fm-warble",
+      "name": "FM warble",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "fm",
+        "warble"
+      ],
+      "description": "An FM voice that wobbles in tone and pitch together, like a siren made of glass; a slow second LFO moves the table underneath.",
+      "file": "wavetable/wt-psy-fm-warble.json"
+    },
+    {
+      "id": "wt-psy-crush-drift",
+      "name": "Bit-crushed drift",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "crush",
+        "quantise",
+        "drift"
+      ],
+      "description": "A stair-stepped, bit-crushed tone whose steps get coarser and finer over sixteen beats, while a sample-and-hold LFO jumps the second table around.",
+      "file": "wavetable/wt-psy-crush-drift.json"
+    },
+    {
+      "id": "wt-psy-swirl",
+      "name": "Swirling spread",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "swirl",
+        "stereo",
+        "wide"
+      ],
+      "description": "Fourteen detuned voices swinging left and right in opposite directions: the sound circles the head while its colour drifts.",
+      "file": "wavetable/wt-psy-swirl.json"
+    },
+    {
+      "id": "wt-psy-riser",
+      "name": "Envelope riser",
+      "module": "wavetable",
+      "tags": [
+        "wavetable",
+        "psychedelic",
+        "riser",
+        "build",
+        "envelope"
+      ],
+      "description": "A riser made by the mod envelope alone: a low-pass filter, the table position and the noise all open over about three seconds. Hold one note into the drop.",
+      "file": "wavetable/wt-psy-riser.json"
     }
   ]
 }

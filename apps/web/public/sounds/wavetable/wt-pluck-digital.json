@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-pluck-digital",
+  "name": "Digital pluck with delay",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.5,
+    "osc2_level": 0.25,
+    "osc2_octave": 1,
+    "osc2_pos": 0.4,
+    "filter_cutoff": 6000,
+    "filter_env_amt": 1.5,
+    "amp_attack": 0.002,
+    "amp_decay": 0.32,
+    "amp_sustain": 0,
+    "amp_release": 0.12,
+    "mod_attack": 0.002,
+    "mod_decay": 0.2,
+    "mod_sustain": 0,
+    "mod1_source": 1,
+    "mod1_target": 1,
+    "mod1_depth": -0.5,
+    "mod2_source": 1,
+    "mod2_target": 11,
+    "mod2_depth": 0.4,
+    "level": 1.3
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "digital"
+    },
+    "osc2Table": {
+      "kind": "asset",
+      "id": "wt:akwf/chip-2"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "pluck",
+    "digital",
+    "delay"
+  ],
+  "description": "A steely digital pluck with a dotted echo trailing behind each note: a bright arpeggio that fills the space between hits.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.5,
+            "level": -6,
+            "pingpong": 1
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

@@ -15769,6 +15769,276 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "sound::wavetable/wt-bass-growl",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-bass-reese",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-bass-rolling",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-bass-sub-table",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-bass-warp",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-lead-glass",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-lead-glide",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-lead-psy",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-lead-scream",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-lead-super",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-lead-talker",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pad-breath",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pad-dark",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pad-evolve",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pad-harmonic",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pad-morph",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pad-shimmer",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pluck-digital",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pluck-glass-mallet",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pluck-metal-key",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pluck-psy",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-pluck-stab",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-chatter",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-crush-drift",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-fm-warble",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-riser",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-scanner",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-swirl",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-sync-sweep",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "sound::wavetable/wt-psy-talking",
+      "tgt": "module::wavetable",
+      "type": "sound_uses"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "finding::bay-cost-grows-with-moving-sources",
       "tgt": "labs::31",
       "type": "sourced_from"
@@ -57764,6 +58034,546 @@
       "qualname": "samplesynth/keys-zap",
       "source_hash": "sha256:1e9f6454d0081d6a9e9974c03107f6e3df00c40c592546ca132f77d3a5ac9c38",
       "summary": "Zap keys",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-bass-growl"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-bass-growl",
+      "lines": [
+        1340,
+        1340
+      ],
+      "name": "Growl seed bass",
+      "qualname": "wavetable/wt-bass-growl",
+      "source_hash": "sha256:eb5129bc4bc2351a64b400a5c469b0b97dd4f5c00cc1f00650a4cc86f6c407b9",
+      "summary": "Growl seed bass",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-bass-reese"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-bass-reese",
+      "lines": [
+        1353,
+        1353
+      ],
+      "name": "Reese-style bass",
+      "qualname": "wavetable/wt-bass-reese",
+      "source_hash": "sha256:34c2e30d5a1dfbb6236aef3a973ba8d360ab23e79260799a2327ed1080cdbbb7",
+      "summary": "Reese-style bass",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-bass-rolling"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-bass-rolling",
+      "lines": [
+        1392,
+        1392
+      ],
+      "name": "Rolling psy bass",
+      "qualname": "wavetable/wt-bass-rolling",
+      "source_hash": "sha256:36b35317fcb71886e4fed1b284b883ede619f7d5294da852f734d37f71de7d90",
+      "summary": "Rolling psy bass",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-bass-sub-table"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-bass-sub-table",
+      "lines": [
+        1366,
+        1366
+      ],
+      "name": "Sub plus table bass",
+      "qualname": "wavetable/wt-bass-sub-table",
+      "source_hash": "sha256:9007db95c543fa43469d7efeeca7c4632484df858126744f34d86232f763c297",
+      "summary": "Sub plus table bass",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-bass-warp"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-bass-warp",
+      "lines": [
+        1379,
+        1379
+      ],
+      "name": "Warp-bend bass",
+      "qualname": "wavetable/wt-bass-warp",
+      "source_hash": "sha256:c5efeb657a559dd267a507ead35b71609e063e0c73d6f4e07b592a477525f5e6",
+      "summary": "Warp-bend bass",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-lead-glass"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-lead-glass",
+      "lines": [
+        1166,
+        1166
+      ],
+      "name": "Glassy digital lead",
+      "qualname": "wavetable/wt-lead-glass",
+      "source_hash": "sha256:806386db601d3feb555ab7a1c73d46cd616868fc21a0f4d5389bd7d92370a01d",
+      "summary": "Glassy digital lead",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-lead-glide"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-lead-glide",
+      "lines": [
+        1180,
+        1180
+      ],
+      "name": "Mono glide lead",
+      "qualname": "wavetable/wt-lead-glide",
+      "source_hash": "sha256:b790d975ea33402957c1b46bf535973fa270192eaeb38cdf27483d5a22bb83a0",
+      "summary": "Mono glide lead",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-lead-psy"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-lead-psy",
+      "lines": [
+        1114,
+        1114
+      ],
+      "name": "Moving psy lead",
+      "qualname": "wavetable/wt-lead-psy",
+      "source_hash": "sha256:950cd8c6fa19aee9f5489e4a7190b981aef35b7ce388fb85831189c714ec0a94",
+      "summary": "Moving psy lead",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-lead-scream"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-lead-scream",
+      "lines": [
+        1127,
+        1127
+      ],
+      "name": "Screaming sync lead",
+      "qualname": "wavetable/wt-lead-scream",
+      "source_hash": "sha256:68cf881b594a3e7116817a988f7d7d8b83f5454ff6b343ed784405f9d074e529",
+      "summary": "Screaming sync lead",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-lead-super"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-lead-super",
+      "lines": [
+        1153,
+        1153
+      ],
+      "name": "Detuned supersaw lead",
+      "qualname": "wavetable/wt-lead-super",
+      "source_hash": "sha256:ab937d6f65f6a7fec5bc51bc296d916479e7bb785df6859afd317f44ae92d5ca",
+      "summary": "Detuned supersaw lead",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-lead-talker"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-lead-talker",
+      "lines": [
+        1140,
+        1140
+      ],
+      "name": "Vowel table talker",
+      "qualname": "wavetable/wt-lead-talker",
+      "source_hash": "sha256:4579970d10b4d170b2cfe3b044aca9dbcd48e1200be972f5c3a718fb24cd5163",
+      "summary": "Vowel table talker",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pad-breath"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pad-breath",
+      "lines": [
+        1261,
+        1261
+      ],
+      "name": "Breathing formant pad",
+      "qualname": "wavetable/wt-pad-breath",
+      "source_hash": "sha256:d200b17067bdd0196dfaafb7220f2d9624b012643cdaf41e0cf479f823e1043d",
+      "summary": "Breathing formant pad",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pad-dark"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pad-dark",
+      "lines": [
+        1219,
+        1219
+      ],
+      "name": "Dark drone",
+      "qualname": "wavetable/wt-pad-dark",
+      "source_hash": "sha256:4decf95f940d0580ef478c5b336050126155f44f12f124208dde1dce47072677",
+      "summary": "Dark drone",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pad-evolve"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pad-evolve",
+      "lines": [
+        1247,
+        1247
+      ],
+      "name": "Evolving texture",
+      "qualname": "wavetable/wt-pad-evolve",
+      "source_hash": "sha256:4b16ccc01a1adab99f4a52f6ac0232cd02f5c1abe0b17f9be3f0ff96d0f05dd2",
+      "summary": "Evolving texture",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pad-harmonic"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pad-harmonic",
+      "lines": [
+        1206,
+        1206
+      ],
+      "name": "Harmonic sweep pad",
+      "qualname": "wavetable/wt-pad-harmonic",
+      "source_hash": "sha256:d1ddd4424489d40e666b0e3669c0e5e6fc0677966b36e43b78200b4919fcd8e7",
+      "summary": "Harmonic sweep pad",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pad-morph"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pad-morph",
+      "lines": [
+        1193,
+        1193
+      ],
+      "name": "Morphing pad",
+      "qualname": "wavetable/wt-pad-morph",
+      "source_hash": "sha256:53a84cd4d06aef17b9b8067fa1290bbdf6f3fdba08f5783fceb686352602a622",
+      "summary": "Morphing pad",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pad-shimmer"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pad-shimmer",
+      "lines": [
+        1233,
+        1233
+      ],
+      "name": "Shimmer pad",
+      "qualname": "wavetable/wt-pad-shimmer",
+      "source_hash": "sha256:0518ce18967aae45563d1aa5099ced0fd6fa4f54bc2c3f10861600b2ae5142cc",
+      "summary": "Shimmer pad",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pluck-digital"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pluck-digital",
+      "lines": [
+        1288,
+        1288
+      ],
+      "name": "Digital pluck with delay",
+      "qualname": "wavetable/wt-pluck-digital",
+      "source_hash": "sha256:c3eb200de795c0e6d174f017918b8bb8e72a8dfc9b759ed6be6221326d5811a4",
+      "summary": "Digital pluck with delay",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pluck-glass-mallet"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pluck-glass-mallet",
+      "lines": [
+        1314,
+        1314
+      ],
+      "name": "Glass mallet",
+      "qualname": "wavetable/wt-pluck-glass-mallet",
+      "source_hash": "sha256:6b72e4a5ba881c07949d101a527cfa9b78ce01599a39632e8eabb06a279b45ac",
+      "summary": "Glass mallet",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pluck-metal-key"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pluck-metal-key",
+      "lines": [
+        1301,
+        1301
+      ],
+      "name": "Metallic key",
+      "qualname": "wavetable/wt-pluck-metal-key",
+      "source_hash": "sha256:e7c0ea3d65c81ddf7ededf52aba23871d11ddb8f35d9d907e8522b550b797f89",
+      "summary": "Metallic key",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pluck-psy"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pluck-psy",
+      "lines": [
+        1275,
+        1275
+      ],
+      "name": "Psy pluck",
+      "qualname": "wavetable/wt-pluck-psy",
+      "source_hash": "sha256:539e014c4732c594deff7827e66c62530cc07571d155d804d07c10a63b17c420",
+      "summary": "Psy pluck",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-pluck-stab"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-pluck-stab",
+      "lines": [
+        1327,
+        1327
+      ],
+      "name": "Short stab",
+      "qualname": "wavetable/wt-pluck-stab",
+      "source_hash": "sha256:7976ec180a33b6fb4c30dc286235dc66ad1076e61b8bb1209244da317c84a3db",
+      "summary": "Short stab",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-chatter"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-chatter",
+      "lines": [
+        1433,
+        1433
+      ],
+      "name": "Alien chatter",
+      "qualname": "wavetable/wt-psy-chatter",
+      "source_hash": "sha256:5bdc5d4a0af9d4ce562c67d5f2fb0b76182d0b024d9587be99160fede5533f0e",
+      "summary": "Alien chatter",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-crush-drift"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-crush-drift",
+      "lines": [
+        1474,
+        1474
+      ],
+      "name": "Bit-crushed drift",
+      "qualname": "wavetable/wt-psy-crush-drift",
+      "source_hash": "sha256:ce035d3894f29c56a9cddbc6847d56a27e70fc14b0adfbbaf34b2ade065997de",
+      "summary": "Bit-crushed drift",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-fm-warble"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-fm-warble",
+      "lines": [
+        1461,
+        1461
+      ],
+      "name": "FM warble",
+      "qualname": "wavetable/wt-psy-fm-warble",
+      "source_hash": "sha256:6a801d393fa7bc15a1a68dceb2750bfaeb461510d384bf1c00944c9493eb34ab",
+      "summary": "FM warble",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-riser"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-riser",
+      "lines": [
+        1502,
+        1502
+      ],
+      "name": "Envelope riser",
+      "qualname": "wavetable/wt-psy-riser",
+      "source_hash": "sha256:321f2a1ee9727f350b6911b4099314922dcc2926766d0c92e5b98a305386a311",
+      "summary": "Envelope riser",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-scanner"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-scanner",
+      "lines": [
+        1420,
+        1420
+      ],
+      "name": "Table scanner",
+      "qualname": "wavetable/wt-psy-scanner",
+      "source_hash": "sha256:98b7f8dbaa48effa02a73a7db94e2844276deeee0612b8fd80b935c48ce0f4a8",
+      "summary": "Table scanner",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-swirl"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-swirl",
+      "lines": [
+        1488,
+        1488
+      ],
+      "name": "Swirling spread",
+      "qualname": "wavetable/wt-psy-swirl",
+      "source_hash": "sha256:81023e4fa52eed5b9f3ce787739893df89a07d062bf3713fc0a8bf27b5fa4f60",
+      "summary": "Swirling spread",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-sync-sweep"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-sync-sweep",
+      "lines": [
+        1447,
+        1447
+      ],
+      "name": "Sync sweep",
+      "qualname": "wavetable/wt-psy-sync-sweep",
+      "source_hash": "sha256:3d6f8d9986b48cb15bcbe8aac4a2ff39d65954e89fde6020ca4ffaf22dd8a3ff",
+      "summary": "Sync sweep",
+      "tags": [],
+      "type": "sound"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "wt-psy-talking"
+      },
+      "file_path": "apps/web/public/sounds/index.json",
+      "id": "sound::wavetable/wt-psy-talking",
+      "lines": [
+        1406,
+        1406
+      ],
+      "name": "Talking table",
+      "qualname": "wavetable/wt-psy-talking",
+      "source_hash": "sha256:026745c89a915beff6a801b47b197dcfb612e8c4d59f3cd332fab4ab0a5eaa54",
+      "summary": "Talking table",
       "tags": [],
       "type": "sound"
     },

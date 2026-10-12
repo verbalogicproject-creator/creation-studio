@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-bass-reese",
+  "name": "Reese-style bass",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0,
+    "osc1_octave": -1,
+    "osc1_unison": 5,
+    "osc1_detune": 24,
+    "osc1_spread": 0.25,
+    "osc2_level": 0.4,
+    "osc2_octave": -1,
+    "osc2_unison": 3,
+    "osc2_detune": 18,
+    "osc2_fine": 11,
+    "osc2_spread": 0.2,
+    "filter_cutoff": 800,
+    "filter_resonance": 0.25,
+    "filter_drive": 0.15,
+    "mono": 1,
+    "amp_attack": 0.006,
+    "amp_decay": 0.3,
+    "amp_sustain": 0.9,
+    "amp_release": 0.15,
+    "lfo1_sync": 1,
+    "lfo1_beats": 4,
+    "lfo1_shape": 1,
+    "lfo1_retrigger": 0,
+    "mod1_source": 2,
+    "mod1_target": 25,
+    "mod1_depth": 0.25,
+    "level": -3.1
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "analog"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "saw-square"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "bass",
+    "reese",
+    "unison"
+  ],
+  "description": "A thick, slowly beating bass of detuned saws an octave down, with the filter opening and closing once a bar.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-psy-riser",
+  "name": "Envelope riser",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0,
+    "osc1_level": 1,
+    "osc1_unison": 4,
+    "osc1_detune": 18,
+    "osc2_level": 0.5,
+    "osc2_pos": 0,
+    "osc2_octave": 1,
+    "noise_level": 0.1,
+    "noise_colour": 0.8,
+    "filter_mode": 0,
+    "filter_cutoff": 220,
+    "filter_resonance": 0.3,
+    "filter_env_amt": 6,
+    "amp_attack": 0.4,
+    "amp_decay": 1,
+    "amp_sustain": 1,
+    "amp_release": 0.08,
+    "mod_attack": 1.7,
+    "mod_decay": 1,
+    "mod_sustain": 1,
+    "mod_release": 0.1,
+    "mod1_source": 1,
+    "mod1_target": 1,
+    "mod1_depth": 1,
+    "mod2_source": 1,
+    "mod2_target": 11,
+    "mod2_depth": 0.8,
+    "mod3_source": 1,
+    "mod3_target": 23,
+    "mod3_depth": 0.4,
+    "level": -4.7
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "harmonic"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "metallic-2"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "psychedelic",
+    "riser",
+    "build",
+    "envelope"
+  ],
+  "description": "A riser made by the mod envelope alone: a low-pass filter, the table position and the noise all open over about three seconds. Hold one note into the drop.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "zita1",
+        "module": {
+          "id": "zita",
+          "version": "0.2.0"
+        },
+        "state": {
+          "params": {
+            "rt60_mid": 3,
+            "wet": 0.2
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

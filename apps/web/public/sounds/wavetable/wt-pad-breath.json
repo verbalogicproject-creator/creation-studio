@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-pad-breath",
+  "name": "Breathing formant pad",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.3,
+    "osc1_unison": 3,
+    "osc1_detune": 10,
+    "osc2_level": 0.35,
+    "osc2_pos": 0.4,
+    "osc2_octave": -1,
+    "filter_cutoff": 3800,
+    "amp_attack": 0.9,
+    "amp_decay": 1,
+    "amp_sustain": 0.85,
+    "amp_release": 1.6,
+    "lfo1_sync": 1,
+    "lfo1_beats": 8,
+    "lfo1_shape": 0,
+    "lfo1_retrigger": 0,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.35,
+    "mod2_source": 2,
+    "mod2_target": 25,
+    "mod2_depth": 0.15,
+    "mod3_source": 2,
+    "mod3_target": 11,
+    "mod3_depth": 0.25,
+    "level": -2.6
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "vowel-a-o"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "formant-tenor-low"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "pad",
+    "formant",
+    "choir",
+    "breathing"
+  ],
+  "description": "A choir-like pad that breathes: the vowel and the brightness swell and fall together every two bars.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.2,
+            "decay": 2.6,
+            "wet": 0.25
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-psy-swirl",
+  "name": "Swirling spread",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.3,
+    "osc1_unison": 8,
+    "osc1_detune": 40,
+    "osc1_spread": 1,
+    "osc2_level": 0.5,
+    "osc2_unison": 6,
+    "osc2_detune": 32,
+    "osc2_octave": 1,
+    "osc2_pos": 0.4,
+    "filter_cutoff": 6000,
+    "filter_resonance": 0.2,
+    "amp_attack": 0.02,
+    "amp_decay": 0.3,
+    "amp_sustain": 0.9,
+    "amp_release": 0.3,
+    "lfo1_rate": 0.45,
+    "lfo1_shape": 0,
+    "lfo2_rate": 0.3,
+    "lfo2_shape": 1,
+    "mod1_source": 2,
+    "mod1_target": 7,
+    "mod1_depth": 0.9,
+    "mod2_source": 2,
+    "mod2_target": 17,
+    "mod2_depth": -0.9,
+    "mod3_source": 3,
+    "mod3_target": 1,
+    "mod3_depth": 0.4,
+    "mod4_source": 3,
+    "mod4_target": 11,
+    "mod4_depth": -0.3,
+    "level": -3.6
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "sine-saw"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "tri-saw"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "psychedelic",
+    "swirl",
+    "stereo",
+    "wide"
+  ],
+  "description": "Fourteen detuned voices swinging left and right in opposite directions: the sound circles the head while its colour drifts.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "space1",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.4,
+            "decay": 4,
+            "wet": 0.2,
+            "mod_depth": 0.6
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

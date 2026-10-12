@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-lead-super",
+  "name": "Detuned supersaw lead",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0,
+    "osc1_unison": 7,
+    "osc1_detune": 30,
+    "osc1_spread": 1,
+    "osc2_level": 0.4,
+    "osc2_unison": 5,
+    "osc2_detune": 22,
+    "osc2_fine": 7,
+    "osc2_pos": 0.1,
+    "filter_cutoff": 8500,
+    "filter_resonance": 0.12,
+    "amp_attack": 0.008,
+    "amp_decay": 0.3,
+    "amp_sustain": 0.85,
+    "amp_release": 0.2,
+    "level": -2.2
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "analog"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "saw-square"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "supersaw",
+    "wide"
+  ],
+  "description": "A wall of detuned saws, twelve voices wide: the big open lead for the peak of a drop.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 0.7,
+            "decay": 1.4,
+            "wet": 0.15
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

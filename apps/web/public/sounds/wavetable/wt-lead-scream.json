@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-lead-scream",
+  "name": "Screaming sync lead",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.45,
+    "osc1_warp": 2,
+    "osc1_warp_amt": 0.3,
+    "osc1_unison": 2,
+    "osc1_detune": 9,
+    "osc2_level": 0.3,
+    "osc2_warp": 2,
+    "osc2_warp_amt": 0.3,
+    "osc2_semi": 7,
+    "filter_cutoff": 9500,
+    "filter_resonance": 0.3,
+    "filter_drive": 0.2,
+    "amp_attack": 0.003,
+    "amp_decay": 0.2,
+    "amp_sustain": 0.9,
+    "amp_release": 0.1,
+    "mod_attack": 0.01,
+    "mod_decay": 0.55,
+    "mod_sustain": 0.15,
+    "lfo1_rate": 5.5,
+    "mod1_source": 1,
+    "mod1_target": 2,
+    "mod1_depth": 0.55,
+    "mod2_source": 1,
+    "mod2_target": 12,
+    "mod2_depth": 0.4,
+    "mod3_source": 2,
+    "mod3_target": 2,
+    "mod3_depth": 0.06,
+    "level": -0.5
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "digital"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "analog"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "sync",
+    "screaming"
+  ],
+  "description": "A hard-sync lead: the sync amount snaps open on every note and settles back, so each note starts with a scream and ends in a buzz.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

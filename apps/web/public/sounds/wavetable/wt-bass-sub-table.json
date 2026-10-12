@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-bass-sub-table",
+  "name": "Sub plus table bass",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.3,
+    "osc1_octave": -1,
+    "osc1_level": 0.45,
+    "sub_level": 0.7,
+    "sub_shape": 0,
+    "sub_octave": -1,
+    "filter_cutoff": 1800,
+    "filter_resonance": 0.15,
+    "mono": 1,
+    "amp_attack": 0.004,
+    "amp_decay": 0.35,
+    "amp_sustain": 0.8,
+    "amp_release": 0.1,
+    "mod_attack": 0.003,
+    "mod_decay": 0.18,
+    "mod_sustain": 0.2,
+    "mod1_source": 1,
+    "mod1_target": 1,
+    "mod1_depth": 0.4,
+    "level": -5.9
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "asset",
+      "id": "wt:akwf/digital-bass-1"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "sine"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "bass",
+    "sub",
+    "clean"
+  ],
+  "description": "A clean low end: a pure sub with a digital bass table above it that opens on each note for the attack.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

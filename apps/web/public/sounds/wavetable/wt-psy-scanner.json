@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-psy-scanner",
+  "name": "Table scanner",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0,
+    "osc1_unison": 2,
+    "osc1_detune": 8,
+    "osc2_level": 0.3,
+    "osc2_pos": 0.9,
+    "osc2_octave": 1,
+    "filter_cutoff": 7500,
+    "filter_resonance": 0.2,
+    "amp_attack": 0.003,
+    "amp_decay": 0.25,
+    "amp_sustain": 0.85,
+    "amp_release": 0.1,
+    "lfo1_sync": 1,
+    "lfo1_beats": 3,
+    "lfo1_shape": 2,
+    "lfo1_retrigger": 0,
+    "lfo2_sync": 1,
+    "lfo2_beats": 5,
+    "lfo2_shape": 2,
+    "lfo2_retrigger": 0,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.5,
+    "mod2_source": 3,
+    "mod2_target": 11,
+    "mod2_depth": -0.45,
+    "level": -3.5
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "asset",
+      "id": "wt:akwf/classic-5"
+    },
+    "osc2Table": {
+      "kind": "asset",
+      "id": "wt:akwf/classic-8"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "psychedelic",
+    "scanner",
+    "sweep"
+  ],
+  "description": "Two sixty-four-frame tables scanned in opposite directions, one over three beats and one over five: the pattern only repeats every fifteen.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

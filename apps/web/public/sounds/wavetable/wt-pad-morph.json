@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-pad-morph",
+  "name": "Morphing pad",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.4,
+    "osc1_unison": 4,
+    "osc1_detune": 14,
+    "osc1_spread": 0.9,
+    "osc2_level": 0.3,
+    "osc2_unison": 3,
+    "osc2_detune": 10,
+    "osc2_octave": 1,
+    "osc2_pos": 0.1,
+    "filter_cutoff": 4200,
+    "filter_resonance": 0.12,
+    "amp_attack": 1.1,
+    "amp_decay": 1,
+    "amp_sustain": 0.85,
+    "amp_release": 1.8,
+    "lfo1_sync": 1,
+    "lfo1_beats": 16,
+    "lfo1_shape": 1,
+    "lfo1_retrigger": 0,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.85,
+    "level": -8.5
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "odd-sweep"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "analog"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "pad",
+    "morphing",
+    "slow"
+  ],
+  "description": "A pad whose table position drifts slowly through odd harmonics, a full sweep every sixteen beats: the colour changes under held chords.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "zita1",
+        "module": {
+          "id": "zita",
+          "version": "0.2.0"
+        },
+        "state": {
+          "params": {
+            "rt60_mid": 3.5,
+            "wet": 0.22
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}
