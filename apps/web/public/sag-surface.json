@@ -3256,7 +3256,7 @@
             "3D Delay",
             "sync",
             "Time sync",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#sync",
           "range": [
@@ -3284,7 +3284,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3296,7 +3296,7 @@
             "3D Delay",
             "tap count",
             "Tap count",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap_count",
           "range": [
@@ -3312,19 +3312,19 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
         },
         {
           "name": "tap1_az",
-          "label": "Tap 1 angle",
+          "label": "Tap 1 azimuth",
           "words": [
             "3D Delay",
             "tap1 az",
-            "Tap 1 angle",
-            "Time & taps"
+            "Tap 1 azimuth",
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap1_az",
           "range": [
@@ -3340,7 +3340,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3352,7 +3352,7 @@
             "3D Delay",
             "tap1 dist",
             "Tap 1 distance",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap1_dist",
           "range": [
@@ -3368,7 +3368,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3380,7 +3380,7 @@
             "3D Delay",
             "tap1 level",
             "Tap 1 level",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap1_level",
           "range": [
@@ -3396,7 +3396,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3408,7 +3408,7 @@
             "3D Delay",
             "tap1 mult",
             "Tap 1 time ×",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap1_mult",
           "range": [
@@ -3424,19 +3424,19 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
         },
         {
           "name": "tap2_az",
-          "label": "Tap 2 angle",
+          "label": "Tap 2 azimuth",
           "words": [
             "3D Delay",
             "tap2 az",
-            "Tap 2 angle",
-            "Time & taps"
+            "Tap 2 azimuth",
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap2_az",
           "range": [
@@ -3452,7 +3452,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3464,7 +3464,7 @@
             "3D Delay",
             "tap2 dist",
             "Tap 2 distance",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap2_dist",
           "range": [
@@ -3480,7 +3480,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3492,7 +3492,7 @@
             "3D Delay",
             "tap2 level",
             "Tap 2 level",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap2_level",
           "range": [
@@ -3508,7 +3508,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3520,7 +3520,7 @@
             "3D Delay",
             "tap2 mult",
             "Tap 2 time ×",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap2_mult",
           "range": [
@@ -3536,19 +3536,19 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
         },
         {
           "name": "tap3_az",
-          "label": "Tap 3 angle",
+          "label": "Tap 3 azimuth",
           "words": [
             "3D Delay",
             "tap3 az",
-            "Tap 3 angle",
-            "Time & taps"
+            "Tap 3 azimuth",
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap3_az",
           "range": [
@@ -3564,7 +3564,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3576,7 +3576,7 @@
             "3D Delay",
             "tap3 dist",
             "Tap 3 distance",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap3_dist",
           "range": [
@@ -3592,7 +3592,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3604,7 +3604,7 @@
             "3D Delay",
             "tap3 level",
             "Tap 3 level",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap3_level",
           "range": [
@@ -3620,7 +3620,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3632,7 +3632,7 @@
             "3D Delay",
             "tap3 mult",
             "Tap 3 time ×",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap3_mult",
           "range": [
@@ -3648,19 +3648,19 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
         },
         {
           "name": "tap4_az",
-          "label": "Tap 4 angle",
+          "label": "Tap 4 azimuth",
           "words": [
             "3D Delay",
             "tap4 az",
-            "Tap 4 angle",
-            "Time & taps"
+            "Tap 4 azimuth",
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap4_az",
           "range": [
@@ -3676,7 +3676,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3688,7 +3688,7 @@
             "3D Delay",
             "tap4 dist",
             "Tap 4 distance",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap4_dist",
           "range": [
@@ -3704,7 +3704,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3716,7 +3716,7 @@
             "3D Delay",
             "tap4 level",
             "Tap 4 level",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap4_level",
           "range": [
@@ -3732,7 +3732,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3744,7 +3744,7 @@
             "3D Delay",
             "tap4 mult",
             "Tap 4 time ×",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#tap4_mult",
           "range": [
@@ -3760,7 +3760,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
@@ -3772,7 +3772,7 @@
             "3D Delay",
             "time ms",
             "Time",
-            "Time & taps"
+            "Taps"
           ],
           "idPattern": "p:{addressKey}#time_ms",
           "range": [
@@ -3788,7 +3788,7 @@
           "plates": [
             {
               "id": "time",
-              "name": "Time & taps"
+              "name": "Taps"
             }
           ],
           "placement": "declared"
