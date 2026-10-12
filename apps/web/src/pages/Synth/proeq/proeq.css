@@ -36,3 +36,6 @@
 .cs-proeq__footer { margin-top: 12px; border-top: 1px solid #40424c; padding-top: 10px; }
 .cs-proeq__sockets { display: flex; gap: 8px; margin-top: 8px; }
 .cs-proeq__socket { min-height: 44px; min-width: 70px; background: #303440; border: 1px solid #8b91a7; color: #eee; border-radius: 5px; padding: 8px 18px; }
+
+/* The empty graph says how to start. */
+.cs-proeq__empty { fill: var(--cs-text-dim, #b8c2c9); font-size: 13px; pointer-events: none; }

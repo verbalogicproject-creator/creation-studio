@@ -10,7 +10,7 @@ import { useAppliedValues } from "../applied.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { storedMarks, useWire } from "../wire.ts";
 import { createBandGesture } from "../proeq/gesture.ts";
-import { freqAt as frequencyAt, xAt as positionAt, yAt, type Point } from "../proeq/geometry.ts";
+import { freqAt as frequencyAt, gainAt, xAt as positionAt, yAt, type Point } from "../proeq/geometry.ts";
 import { addBand, bandParams, clamp, fromParams, maxSlope, MODES, SLOPES, TYPES, type Band } from "../proeq/model.ts";
 import { response } from "../proeq/response.ts";
 import { connectXyToBand } from "../proeq/xy.ts";
@@ -126,12 +126,18 @@ export function ProEqEditor({ owner, node }: { owner: Owner; node: string }) {
   if (!insert) return null;
   return <div className="cs-proeq" data-ctl={ctl}>
     <div className="cs-proeq__legend"><strong>Pro EQ</strong><span>Mid <i className="cs-proeq__mid" /> Side <i className="cs-proeq__side" /></span></div>
-    <svg ref={svg} className="cs-proeq__graph" viewBox={`0 0 ${SIZE.width} ${SIZE.height}`} role="group" aria-label="Pro EQ response: drag frequency and gain; pinch width" onPointerDown={down} onPointerMove={(e) => gesture.move(e.pointerId, point(e), latest.current.fine || e.shiftKey)} onPointerUp={(e) => finish(e, false)} onPointerCancel={(e) => finish(e, true)} onLostPointerCapture={(e) => { if (gesture.hasPointer(e.pointerId)) finish(e, true); }}>
+    <svg ref={svg} className="cs-proeq__graph" viewBox={`0 0 ${SIZE.width} ${SIZE.height}`} role="group" aria-label="Pro EQ response: drag frequency and gain; pinch width; double-click to add a band" onDoubleClick={(e) => {
+      // A new band where you double-click (not on a handle): its frequency and gain are that point.
+      if (wiring || (e.target instanceof Element && e.target.closest(".cs-proeq__handle"))) return;
+      const at = point(e), next = structuredClone(saved), id = addBand(next, Math.round(freqAt(at.x, SIZE.width)), Math.round(gainAt(at.y, SIZE.height) * 10) / 10);
+      if (id !== null) { commit(bandParams(next.bands[id - 1]!), "Add Pro EQ band"); setSelected(id); }
+    }} onPointerDown={down} onPointerMove={(e) => gesture.move(e.pointerId, point(e), latest.current.fine || e.shiftKey)} onPointerUp={(e) => finish(e, false)} onPointerCancel={(e) => finish(e, true)} onLostPointerCapture={(e) => { if (gesture.hasPointer(e.pointerId)) finish(e, true); }}>
       <rect width={SIZE.width} height={SIZE.height} className="cs-proeq__bg" />
       {spectrumPath && <path d={spectrumPath} className="cs-proeq__spectrum" />}
       {[30, 100, 300, 1000, 3000, 10000].map((f) => <g key={f}><line x1={xAt(f, SIZE.width)} x2={xAt(f, SIZE.width)} y1="0" y2={SIZE.height} className="cs-proeq__grid" /><text x={xAt(f, SIZE.width) + 3} y={SIZE.height - 5} className="cs-proeq__label">{f >= 1000 ? `${f / 1000}k` : f}</text></g>)}
       {[-18, -12, -6, 0, 6, 12, 18].map((g) => <g key={g}><line x1="0" x2={SIZE.width} y1={yAt(g, SIZE.height)} y2={yAt(g, SIZE.height)} className={`cs-proeq__grid${g === 0 ? " is-zero" : ""}`} /><text x="3" y={yAt(g, SIZE.height) - 3} className="cs-proeq__label">{g > 0 ? "+" : ""}{g}</text></g>)}
       {paths.map((d, i) => <path key={i} d={d} className={`cs-proeq__curve${i === 1 ? " is-side" : ""}`} />)}
+      {!shown.bands.some((b) => b.used) && <text x={SIZE.width / 2} y={SIZE.height / 2 - 12} textAnchor="middle" className="cs-proeq__empty" data-ctl={`${ctl}.empty`}>No bands yet. Double-click here, or press + Band.</text>}
       {shown.bands.filter((b) => b.used).map((b) => <g key={b.id} data-band={b.id} className={`cs-proeq__handle${selected === b.id ? " is-selected" : ""}${b.on ? "" : " is-off"}`} role="button" tabIndex={0} aria-label={`Band ${b.id}: ${Math.round(b.freq)} Hz, ${b.gain.toFixed(1)} dB${wiring ? ". Select wiring targets" : ". Tap to enter frequency"}`} onClick={() => { if (wiring) setSelected(b.id); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(b.id); if (!wiring) setEntry("freq"); } }} style={{ color: COLORS[b.id - 1] }}>
         <circle cx={clamp(xAt(b.freq, SIZE.width), 13, SIZE.width - 13)} cy={clamp(bandY(b), 13, SIZE.height - 13)} r="22" className="cs-proeq__hit" />
         <circle cx={clamp(xAt(b.freq, SIZE.width), 13, SIZE.width - 13)} cy={clamp(bandY(b), 13, SIZE.height - 13)} r="11" className="cs-proeq__dot" /><text x={clamp(xAt(b.freq, SIZE.width), 13, SIZE.width - 13)} y={clamp(bandY(b), 13, SIZE.height - 13) + 4} textAnchor="middle" className="cs-proeq__number">{b.id}</text>
