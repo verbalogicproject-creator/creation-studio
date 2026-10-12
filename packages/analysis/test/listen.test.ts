@@ -57,7 +57,7 @@ describe("listen", () => {
 
   it("writes the text form with one line per bar", () => {
     const lines = toText(rep).split("\n");
-    expect(lines).toHaveLength(1 + 1 + 6);
+    expect(lines).toHaveLength(1 + 1 + 1 + 6); // the header, the legend of the AL1 columns, the column names, one line a bar
     expect(lines[0]).toContain("listen.report/v1");
   });
 
