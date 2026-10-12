@@ -1019,3 +1019,21 @@ all graph facts; retrieval reads admitted facts. LABS and operations without a
 static category relation are legitimate orphan warnings until findings attach.
 
 **Source access limit, then checked.** The worker's sandbox had no network, so the toolkit, strict-declare and declared-core contracts were written from the brief (credit in `packages/glassbox/NOTICE`). The coordinator then read `NLKE_kg_toolkit/kg_toolkit/integrity.py` through `gh`: the same six checks in the same order (dangling, undeclared types, endpoint types, cycles as errors; orphans, self-loops as warnings), issues grouped by check in that order. Only the check names are shortened (`dangling_edges` → `dangling`, `orphan_nodes` → `orphans`).
+
+## 78. SG4: SAG joins declared graph facts; focus is transport context (2026-10-12)
+
+The Node surface extractor reads `apps/web/public/sag-surface.json` as data and
+joins parameters to module plates. SAG words become retrieval aliases; source
+hashes include the complete SAG bytes so even declaration metadata changes
+invalidate the committed graph. No web runtime code enters the synth package.
+The agreement test uses SAG's geometry fixture addresses for every module and
+checks parameters, windows, commands and ancillary identity families against
+`knownIdentity`. Ancillary controls resolve to their containing window or module.
+
+Context is optional, strictly bounded transport data. `contextSeeds` is pure;
+live plugin instance nodes carry an exact SAG window identity and an admitted
+`instance_of` edge to their static module. Static window type ids alone contain
+no song address and therefore cannot identify a module. The desk currently sends
+those type ids as requested. The route forwards context at the proposal seam;
+SG2's coordinator must connect retrieval on merge. Context changing model output
+and real browser behavior remain unverified in this lane.

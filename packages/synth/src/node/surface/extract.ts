@@ -7,6 +7,7 @@ import { canonicalDump, compare, contentHash, declare, integrity, nodeId, stable
 import { commandCatalog, listModules, moduleInfo } from "../agent.ts";
 import { factoryPresets, factorySounds } from "../presets.ts";
 import { COPILOT_OPS } from "../copilot.ts";
+import { addSagSurface } from "./sag.ts";
 import { CATEGORY_ACCEPTS, surfaceSchema } from "./schema.ts";
 
 export const surfaceRoot = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -81,6 +82,7 @@ export function extractSurfaceGraph(): Graph {
   const labs = labsNodes(read("LABS.md"));
   if (!modules.length || !labs.length || !nodes.some((n) => n.type === "preset") || !nodes.some((n) => n.type === "sound")) throw new Error("Surface extraction produced no modules, LABS, presets or Sounds: absence is not a result.");
   nodes.push(...labs);
+  addSagSurface(surfaceRoot, nodes, edges);
   return declare(surfaceSchema, nodes, edges, surfaceChecks);
 }
 
@@ -105,7 +107,7 @@ export function checkSurfaceGraph() {
   const graph = extractSurfaceGraph(), dump = canonicalDump(graph), rebuilt = canonicalDump(extractSurfaceGraph());
   const issues = integrity(graph, surfaceSchema, surfaceChecks);
   if (dump !== rebuilt) issues.push(issue("determinism", "surface-graph.json", "Two surface builds differ."));
-  if (!fs.existsSync(surfaceGraphPath) || fs.readFileSync(surfaceGraphPath, "utf8") !== dump) issues.push(issue("drift", "surface-graph.json", "Surface graph changed; run UPDATE_SURFACE_GRAPH=1 npx vitest run packages/synth/test/surface-graph.test.ts."));
+  if (!fs.existsSync(surfaceGraphPath) || fs.readFileSync(surfaceGraphPath, "utf8") !== dump) issues.push(issue("drift", "surface-graph.json", "Surface graph changed; regenerate SAG with UPDATE_SAG_SURFACE=1 first, then run UPDATE_SURFACE_GRAPH=1 npx vitest run packages/synth/test/surface-graph.test.ts."));
   const counts = <T extends { type: string }>(items: T[]) => Object.fromEntries([...new Set(items.map((n) => n.type))].sort(compare).map((type) => [type, items.filter((n) => n.type === type).length]));
   return { ok: !issues.some((i) => i.severity === "error"), issues, nodes: counts(graph.nodes), edges: counts(graph.edges) };
 }

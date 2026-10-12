@@ -2,7 +2,7 @@ import type { Song } from "@creation-studio/synth";
 import { registerBody } from "../bodies.ts";
 import { useSynth } from "../../pages/Synth/store.ts";
 import { useLocalHealth, type Health } from "../copilot/localModel.ts";
-import { applyPreview, describeProposal, discardPreview, proposeCurrent, useCopilot } from "../copilot/model.ts";
+import { applyPreview, describeProposal, discardPreview, proposeCurrent, workspaceCopilotContext, useCopilot } from "../copilot/model.ts";
 import "../copilot/copilot.css";
 
 export function CopilotWindow() {
@@ -17,7 +17,7 @@ export function CopilotContent({ health, state, song, saved }: { health: Health;
     <p>Describe a routing or cable edit. Review the proposal, then Apply to make one undoable change.</p>
     <p role="status">Local model: {health.state}{health.reason ? `. ${health.reason}` : ""}</p>
     <details open={health.state === "off"}><summary>How to start the local model</summary><p>Open a terminal and run:</p><code>{health.start}</code><p>Leave that terminal open. The studio checks again automatically.</p></details>
-    {health.state !== "off" && <form onSubmit={(e) => { e.preventDefault(); void proposeCurrent(); }}>
+    {health.state !== "off" && <form onSubmit={(e) => { e.preventDefault(); void proposeCurrent(workspaceCopilotContext()); }}>
       <label htmlFor="copilot-request">Song edit</label>
       <textarea id="copilot-request" maxLength={1200} rows={3} placeholder="Put a phaser on the acid and sidechain the pad from the kick" value={state.request} disabled={state.busy} onChange={(e) => useCopilot.setState({ request: e.target.value })} />
       <button type="submit" disabled={state.busy || health.state === "busy" || !saved || !state.request.trim()}> {state.busy ? "Proposing…" : "Propose"}</button>
