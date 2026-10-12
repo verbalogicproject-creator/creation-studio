@@ -120,6 +120,29 @@ function checkParameters(module: string, params: Record<string, number>) {
     if (value < p.min || value > p.max) throw new Error(`${module}.${name} must be between ${p.min} and ${p.max}.`);
   }
 }
+/**
+ * The meaning check the structure cannot make: "sidechain X from Y" (or "duck X with Y", "sidechain X to Y") means X's
+ * compressor is keyed by Y. A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71). Names
+ * resolve to tracks or buses by id or name; a request this cannot read is left to the model.
+ */
+export function sidechainProblem(song: Song, request: string, commands: Command[]): string | undefined {
+  const m = /\b(?:sidechain|side-chain|duck)\s+(?:the\s+)?(.+?)\s+(?:from|with|by|to|under)\s+(?:the\s+)?(.+?)(?=[,.;!?]|\s+and\s|$)/i.exec(request);
+  if (!m) return undefined;
+  const owners = [...song.channels.map((c) => ({ kind: "channel" as const, id: c.id, name: c.name })), ...song.buses.map((b) => ({ kind: "bus" as const, id: b.id, name: b.name }))];
+  const find = (words: string) => { const w = words.trim().toLowerCase(); return owners.filter((o) => o.id.toLowerCase() === w || o.name.toLowerCase() === w || o.name.toLowerCase().includes(w) || w.includes(o.name.toLowerCase())); };
+  const ducked = find(m[1]!), keyer = find(m[2]!);
+  if (ducked.length !== 1 || keyer.length !== 1) return undefined;
+  const d = ducked[0]!, k = keyer[0]!;
+  for (const c of commands) {
+    if (c.op !== "set_key" || !c.from) continue;
+    const owner = c.address.owner;
+    const ownerId = owner.kind === "master" ? "master" : owner.id;
+    if (ownerId === k.id && c.from.id === d.id) return `The sidechain is backwards: ${d.name} should be ducked, so its own compressor takes the key from ${k.name}, not ${k.name}'s compressor from ${d.name}.`;
+    if (ownerId !== d.id || c.from.id !== k.id) return `The sidechain must key ${d.name}'s compressor from ${k.name}.`;
+  }
+  return undefined;
+}
+
 function validateProposal(song: Song, commands: Command[]) {
   let draft = song;
   for (const c of commands) {
@@ -190,6 +213,8 @@ export async function propose(song: Song, request: string, chat: CopilotChat): P
       const result = Proposal.parse(raw);
       const commands = result.commands as Command[];
       validateProposal(snapshot, commands);
+      const backwards = sidechainProblem(snapshot, request, commands);
+      if (backwards) throw new Error(backwards);
       return { commands, explanation: result.explanation };
     } catch (error) {
       const reason = error instanceof z.ZodError

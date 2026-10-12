@@ -1,7 +1,7 @@
 import Ajv from "ajv";
 import { describe, expect, it, vi } from "vitest";
 import { Song } from "../src/index.ts";
-import { COPILOT_OPS, CopilotCommand, buildCopilotPrompt, copilotSchema, propose, songSummary } from "../src/node/copilot.ts";
+import { COPILOT_OPS, CopilotCommand, buildCopilotPrompt, copilotSchema, propose, sidechainProblem, songSummary } from "../src/node/copilot.ts";
 import { psyTemplate } from "../../../apps/web/src/pages/Synth/template.ts";
 
 const owner = { kind: "channel", id: "bass" }, address = { owner, patch: "inserts", node: "comp1" };
@@ -90,5 +90,18 @@ describe("focused command schema", () => {
       expect(CopilotCommand.safeParse(command).success).toBe(false); expect(validate({ commands: [command], explanation: "No" })).toBe(false);
     }
     expect(JSON.stringify(copilotSchema).length).toBeLessThan(12000);
+  });
+  it("sends a backwards sidechain back for repair, with the reason (LABS 71)", async () => {
+    const song = fixture();
+    const backwards = [{ op: "add_insert", owner: { kind: "channel", id: "kick" }, node: { id: "comp-new", module: { id: "comp", version: "0.1.0" } } },
+      { op: "set_key", address: { owner: { kind: "channel", id: "kick" }, patch: "inserts", node: "comp-new" }, from: { kind: "channel", id: "bass" }, tap: "pre" }];
+    expect(sidechainProblem(song, "Sidechain the bass from the kick", backwards as never)).toMatch(/backwards/);
+    const right = [{ op: "set_key", address: { owner: { kind: "channel", id: "bass" }, patch: "inserts", node: "comp" }, from: { kind: "channel", id: "kick" }, tap: "pre" }];
+    expect(sidechainProblem(song, "Sidechain the bass from the kick", right as never)).toBeUndefined();
+    expect(sidechainProblem(song, "Put Pro Filter on the bass", backwards as never)).toBeUndefined();
+    const chat = vi.fn().mockResolvedValueOnce(reply({ commands: backwards, explanation: "x" })).mockResolvedValueOnce(reply({ commands: right, explanation: "Key the bass compressor from the kick." }));
+    const got = await propose(song, "Sidechain the bass from the kick", chat);
+    expect(got, JSON.stringify(got)).toMatchObject({ commands: right });
+    expect(chat.mock.calls[1][0].messages.at(-1)?.content).toContain("backwards");
   });
 });
