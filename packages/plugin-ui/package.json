@@ -29,7 +29,11 @@
     "./instruments/fm": "./src/instruments/fm/index.ts",
     "./instruments/fm.css": "./src/instruments/fm/fm-face.css",
     "./instruments/litesynth": "./src/instruments/litesynth/index.ts",
-    "./instruments/litesynth.css": "./src/instruments/litesynth/litesynth-face.css"
+    "./instruments/litesynth.css": "./src/instruments/litesynth/litesynth-face.css",
+    "./instruments/kick": "./src/instruments/kick/index.ts",
+    "./instruments/kick.css": "./src/instruments/kick/kick-face.css",
+    "./instruments/drumkit": "./src/instruments/drumkit/index.ts",
+    "./instruments/drumkit.css": "./src/instruments/drumkit/drumkit-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",
