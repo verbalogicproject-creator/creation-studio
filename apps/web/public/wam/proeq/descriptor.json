@@ -2,7 +2,10 @@
   "identifier": "studio.synth.proeq",
   "name": "Pro EQ",
   "vendor": "Creation Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "compatibleVersions": [
+    "0.1.0"
+  ],
   "apiVersion": "2.0.0",
   "isInstrument": false,
   "hasAudioInput": true,
@@ -14,7 +17,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "752d3b51596592b6",
+  "sourceHash": "7787380353b49f67",
   "imports": [
     "_cosf",
     "_expf",
@@ -42,7 +45,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 96,
+      "index": 108,
       "label": "Band 1 · Freq",
       "plate": "Band_1",
       "taper": "log"
@@ -57,7 +60,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 104,
+      "index": 116,
       "label": "Band 1 · Gain",
       "plate": "Band_1",
       "taper": "db"
@@ -71,7 +74,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 52,
+      "index": 64,
       "label": "Band 1 · On",
       "plate": "Band_1",
       "taper": "lin"
@@ -85,7 +88,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 108,
+      "index": 120,
       "label": "Band 1 · Q",
       "plate": "Band_1",
       "taper": "log"
@@ -99,7 +102,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 68,
+      "index": 80,
       "label": "Band 1 · Slope",
       "plate": "Band_1",
       "taper": "lin"
@@ -113,7 +116,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 344,
+      "index": 356,
       "label": "Band 1 · Stereo",
       "plate": "Band_1",
       "taper": "lin"
@@ -127,7 +130,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 64,
+      "index": 76,
       "label": "Band 1 · Type",
       "plate": "Band_1",
       "taper": "lin"
@@ -142,7 +145,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 468,
+      "index": 480,
       "label": "Band 2 · Freq",
       "plate": "Band_2",
       "taper": "log"
@@ -157,7 +160,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 464,
+      "index": 476,
       "label": "Band 2 · Gain",
       "plate": "Band_2",
       "taper": "db"
@@ -171,7 +174,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 428,
+      "index": 440,
       "label": "Band 2 · On",
       "plate": "Band_2",
       "taper": "lin"
@@ -185,7 +188,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 472,
+      "index": 484,
       "label": "Band 2 · Q",
       "plate": "Band_2",
       "taper": "log"
@@ -199,7 +202,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 444,
+      "index": 456,
       "label": "Band 2 · Slope",
       "plate": "Band_2",
       "taper": "lin"
@@ -213,7 +216,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 532,
+      "index": 544,
       "label": "Band 2 · Stereo",
       "plate": "Band_2",
       "taper": "lin"
@@ -227,7 +230,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 440,
+      "index": 452,
       "label": "Band 2 · Type",
       "plate": "Band_2",
       "taper": "lin"
@@ -242,7 +245,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 608,
+      "index": 620,
       "label": "Band 3 · Freq",
       "plate": "Band_3",
       "taper": "log"
@@ -257,7 +260,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 604,
+      "index": 616,
       "label": "Band 3 · Gain",
       "plate": "Band_3",
       "taper": "db"
@@ -271,7 +274,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 568,
+      "index": 580,
       "label": "Band 3 · On",
       "plate": "Band_3",
       "taper": "lin"
@@ -285,7 +288,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 612,
+      "index": 624,
       "label": "Band 3 · Q",
       "plate": "Band_3",
       "taper": "log"
@@ -299,7 +302,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 584,
+      "index": 596,
       "label": "Band 3 · Slope",
       "plate": "Band_3",
       "taper": "lin"
@@ -313,7 +316,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 672,
+      "index": 684,
       "label": "Band 3 · Stereo",
       "plate": "Band_3",
       "taper": "lin"
@@ -327,7 +330,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 580,
+      "index": 592,
       "label": "Band 3 · Type",
       "plate": "Band_3",
       "taper": "lin"
@@ -342,7 +345,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 748,
+      "index": 760,
       "label": "Band 4 · Freq",
       "plate": "Band_4",
       "taper": "log"
@@ -357,7 +360,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 744,
+      "index": 756,
       "label": "Band 4 · Gain",
       "plate": "Band_4",
       "taper": "db"
@@ -371,7 +374,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 708,
+      "index": 720,
       "label": "Band 4 · On",
       "plate": "Band_4",
       "taper": "lin"
@@ -385,7 +388,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 752,
+      "index": 764,
       "label": "Band 4 · Q",
       "plate": "Band_4",
       "taper": "log"
@@ -399,7 +402,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 724,
+      "index": 736,
       "label": "Band 4 · Slope",
       "plate": "Band_4",
       "taper": "lin"
@@ -413,7 +416,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 812,
+      "index": 824,
       "label": "Band 4 · Stereo",
       "plate": "Band_4",
       "taper": "lin"
@@ -427,7 +430,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 720,
+      "index": 732,
       "label": "Band 4 · Type",
       "plate": "Band_4",
       "taper": "lin"
@@ -442,7 +445,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 888,
+      "index": 900,
       "label": "Band 5 · Freq",
       "plate": "Band_5",
       "taper": "log"
@@ -457,7 +460,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 884,
+      "index": 896,
       "label": "Band 5 · Gain",
       "plate": "Band_5",
       "taper": "db"
@@ -471,7 +474,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 848,
+      "index": 860,
       "label": "Band 5 · On",
       "plate": "Band_5",
       "taper": "lin"
@@ -485,7 +488,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 892,
+      "index": 904,
       "label": "Band 5 · Q",
       "plate": "Band_5",
       "taper": "log"
@@ -499,7 +502,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 864,
+      "index": 876,
       "label": "Band 5 · Slope",
       "plate": "Band_5",
       "taper": "lin"
@@ -513,7 +516,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 952,
+      "index": 964,
       "label": "Band 5 · Stereo",
       "plate": "Band_5",
       "taper": "lin"
@@ -527,7 +530,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 860,
+      "index": 872,
       "label": "Band 5 · Type",
       "plate": "Band_5",
       "taper": "lin"
@@ -542,7 +545,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 1028,
+      "index": 1040,
       "label": "Band 6 · Freq",
       "plate": "Band_6",
       "taper": "log"
@@ -557,7 +560,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 1024,
+      "index": 1036,
       "label": "Band 6 · Gain",
       "plate": "Band_6",
       "taper": "db"
@@ -571,7 +574,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 988,
+      "index": 1000,
       "label": "Band 6 · On",
       "plate": "Band_6",
       "taper": "lin"
@@ -585,7 +588,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 1032,
+      "index": 1044,
       "label": "Band 6 · Q",
       "plate": "Band_6",
       "taper": "log"
@@ -599,7 +602,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 1004,
+      "index": 1016,
       "label": "Band 6 · Slope",
       "plate": "Band_6",
       "taper": "lin"
@@ -613,7 +616,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1092,
+      "index": 1104,
       "label": "Band 6 · Stereo",
       "plate": "Band_6",
       "taper": "lin"
@@ -627,7 +630,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1000,
+      "index": 1012,
       "label": "Band 6 · Type",
       "plate": "Band_6",
       "taper": "lin"
@@ -642,7 +645,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 1168,
+      "index": 1180,
       "label": "Band 7 · Freq",
       "plate": "Band_7",
       "taper": "log"
@@ -657,7 +660,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 1164,
+      "index": 1176,
       "label": "Band 7 · Gain",
       "plate": "Band_7",
       "taper": "db"
@@ -671,7 +674,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1128,
+      "index": 1140,
       "label": "Band 7 · On",
       "plate": "Band_7",
       "taper": "lin"
@@ -685,7 +688,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 1172,
+      "index": 1184,
       "label": "Band 7 · Q",
       "plate": "Band_7",
       "taper": "log"
@@ -699,7 +702,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 1144,
+      "index": 1156,
       "label": "Band 7 · Slope",
       "plate": "Band_7",
       "taper": "lin"
@@ -713,7 +716,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1232,
+      "index": 1244,
       "label": "Band 7 · Stereo",
       "plate": "Band_7",
       "taper": "lin"
@@ -727,7 +730,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1140,
+      "index": 1152,
       "label": "Band 7 · Type",
       "plate": "Band_7",
       "taper": "lin"
@@ -742,7 +745,7 @@
       "step": 0.01,
       "unit": "Hz",
       "curve": "log",
-      "index": 1304,
+      "index": 1316,
       "label": "Band 8 · Freq",
       "plate": "Band_8",
       "taper": "log"
@@ -757,7 +760,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 1312,
+      "index": 1324,
       "label": "Band 8 · Gain",
       "plate": "Band_8",
       "taper": "db"
@@ -771,7 +774,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1268,
+      "index": 1280,
       "label": "Band 8 · On",
       "plate": "Band_8",
       "taper": "lin"
@@ -785,7 +788,7 @@
       "default": 0.707107,
       "step": 0.001,
       "curve": "log",
-      "index": 1308,
+      "index": 1320,
       "label": "Band 8 · Q",
       "plate": "Band_8",
       "taper": "log"
@@ -799,7 +802,7 @@
       "default": 1,
       "step": 1,
       "curve": "lin",
-      "index": 1284,
+      "index": 1296,
       "label": "Band 8 · Slope",
       "plate": "Band_8",
       "taper": "lin"
@@ -813,7 +816,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1540,
+      "index": 1552,
       "label": "Band 8 · Stereo",
       "plate": "Band_8",
       "taper": "lin"
@@ -827,7 +830,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 1280,
+      "index": 1292,
       "label": "Band 8 · Type",
       "plate": "Band_8",
       "taper": "lin"
@@ -841,7 +844,21 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
+      "index": 32,
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_EQ/listen",
+      "name": "listen",
+      "type": "hslider",
+      "min": 0,
+      "max": 8,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
       "index": 0,
+      "label": "Listen",
       "plate": "Output",
       "taper": "lin"
     },
@@ -855,7 +872,7 @@
       "step": 0.01,
       "unit": "dB",
       "curve": "lin",
-      "index": 32,
+      "index": 44,
       "plate": "Output",
       "taper": "db"
     }
@@ -923,6 +940,13 @@
         "line": 60,
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "declaredAt": "platform.lib:12-42 (file header)"
+      },
+      {
+        "fn": "ro.interleave",
+        "file": "routes.lib",
+        "line": 233,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
       }
     ],
     "declarations": [
@@ -940,6 +964,11 @@
         "at": "platform.lib:12-42 (file header)",
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "routes.lib:17-47 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 37: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
       }
     ],
     "derived": [],
@@ -949,20 +978,20 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 4.335,
+    "percentOfCore": 4.565,
     "per": "instance",
     "runs": [
-      4.388,
-      4.335,
-      4.329,
-      4.3,
-      4.467
+      4.627,
+      4.625,
+      4.552,
+      4.728,
+      4.604
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "arm64 phone, Node 22",
-    "date": "2026-10-03",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "device": "x64, Node 22; phone equivalent: Pro EQ 0.1.0 phone 4.335% scaled by the PC ratio of 0.2.0 to 0.1.0",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 10 s, 0.1.0 and 0.2.0 back to back twice: PC 2.208-2.267% (0.1.0) vs 2.334-2.443% (0.2.0), about +5.3%; phone equivalent 4.335 x 1.053. Listen costs one SVF pair, always running"
   }
 }

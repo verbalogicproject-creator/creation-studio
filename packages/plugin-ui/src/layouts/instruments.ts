@@ -320,7 +320,7 @@ export const PROEQ_LAYOUT: LayoutMap = {
         { param: `b${i + 1}_stereo`, label: "Domain", control: "steps", choices: ["Stereo", "Mid", "Side"] },
       ],
     })),
-    { id: "output", title: "Output", items: [{ param: "output", label: "Trim" }, { param: "bypass", label: "Bypass", control: "switch" }] },
+    { id: "output", title: "Output", items: [{ param: "output", label: "Trim" }, { param: "bypass", label: "Bypass", control: "switch" }, { param: "listen", label: "Listen", control: "stepper", choices: ["Off", "Band 1", "Band 2", "Band 3", "Band 4", "Band 5", "Band 6", "Band 7", "Band 8"] }] },
   ],
 };
 

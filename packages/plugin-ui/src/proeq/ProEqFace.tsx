@@ -5,7 +5,8 @@ import { useParameterReveal } from "../kit/reveal.ts";
 //
 // On the glass: drag a handle to move frequency and gain (Shift for fine, a second finger pinches Q), turn the wheel over it
 // for Q, double-click the glass to add a band there, double-click a handle to remove its band, Alt-click a handle to turn
-// it on or off. Keys on a focused handle: arrows move it, Shift for fine, Delete removes it.
+// it on or off. Holding Alt on a handle (or a long press on touch) listens to that band's region while held; the Listen key
+// in the band's deck does the same as a latch (`listen.ts`: a gesture that is never committed). Keys on a focused handle: arrows move it, Shift for fine, Delete removes it.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { ParamBridge } from "../bridge.ts";
 import { paintSpectrum, useAnalysisFeed } from "../kit/feed.ts";
@@ -23,6 +24,7 @@ import { formatValue } from "../kit/values.ts";
 import { createBandGesture } from "./gesture.ts";
 import { freqAt, gainAt, xAt, yAt, type Point } from "./geometry.ts";
 import { clamp, fromParams, maxSlope, MODES, removeBand, SLOPES, TYPES, type Band, type EqState } from "./model.ts";
+import { createListen } from "./listen.ts";
 import { response } from "./response.ts";
 
 export const BAND_COLORS = ["#e8b967", "#ea8e77", "#de87b7", "#a993db", "#7ca8dc", "#75c0be", "#99c17a", "#c4bc74"];
@@ -33,6 +35,8 @@ const SHORT_TYPES = TYPES;
 const FREQ_MARKS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
 const GAIN_MARKS = [18, 12, 6, 0, -6, -12, -18];
 const SR = 48000;
+/** Alt held longer than this is a listen, not a click to turn the band on or off; a touch held this long listens. */
+const CLICK_MS = 250, LONG_PRESS_MS = 450, SLOP = 6;
 
 const fmtHz = (f: number) => formatValue(f, { unit: "Hz" });
 const fmtDb = (g: number) => `${g > 0 ? "+" : ""}${formatValue(g, { unit: "dB" })}`;
@@ -71,6 +75,26 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
   const open = useRef<ReturnType<ParamBridge["begin"]> | undefined>(undefined);
   const band = set.bands[selected - 1]!;
   const sounding = applied;
+
+  // Listen: the control is one per bridge; the face reads the band back from the bridge so a held and a latched listen show alike.
+  const listen = useMemo(() => createListen(bridge), [bridge]);
+  const readHeard = () => (listen.supported ? Math.round(bridge.get("listen").gesture ?? bridge.get("listen").base) : 0);
+  const [heard, setHeard] = useState(readHeard);
+  useEffect(() => { setHeard(readHeard()); return bridge.subscribe((changed) => { if (changed.includes("listen")) setHeard(readHeard()); }); }, [bridge, listen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const off = () => listen.release();
+    window.addEventListener("blur", off);
+    return () => { window.removeEventListener("blur", off); listen.dispose(); };
+  }, [listen]);
+  const press = useRef<{ pointer: number; band: number; at: number; origin: Point; alt: boolean; timer?: ReturnType<typeof setTimeout> } | undefined>(undefined);
+  const endPress = (pointer: number, cancelled: boolean) => {
+    const p = press.current;
+    if (!p || p.pointer !== pointer) return;
+    press.current = undefined; clearTimeout(p.timer);
+    listen.release();
+    // An Alt press that was a click (short, not a hold) keeps its old meaning: turn the band on or off.
+    if (p.alt && !cancelled && performance.now() - p.at < CLICK_MS) { const b = latest.current.bands[p.band - 1]; if (b?.used) toggle(b.id, !b.on); }
+  };
 
   // The glass follows its box, so handles stay round at any window size and face scale.
   useEffect(() => {
@@ -125,14 +149,32 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
   const down = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const id = handleOf(e) ?? handleNear(point(e)), b = id ? set.bands[id - 1] : undefined;
-    if (b && e.altKey) { toggle(b.id, !b.on); return; }
+    if (b?.used && e.altKey && !gesture.active) {
+      e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setSelected(b.id);
+      press.current = { pointer: e.pointerId, band: b.id, at: performance.now(), origin: point(e), alt: true };
+      listen.hold(b.id);
+      return;
+    }
     if (!gesture.active && !b?.used) return;
     e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+    if (b?.used && e.pointerType === "touch" && !gesture.active) {
+      const here = point(e), id = b.id, pointer = e.pointerId;
+      press.current = { pointer, band: id, at: performance.now(), origin: here, alt: false, timer: setTimeout(() => { if (press.current?.pointer === pointer) listen.hold(id); }, LONG_PRESS_MS) };
+    }
     // One bridge gesture per band drag: a second finger only pinches Q inside the open one (DK4 review 1).
     if (b && !gesture.active) { open.current?.cancel(); setSelected(b.id); open.current = bridge.begin([`b${b.id}_freq`, `b${b.id}_gain`, `b${b.id}_q`]); }
     gesture.down(e.pointerId, point(e), b);
   };
-  const finish = (e: PointerEvent<SVGSVGElement>, cancel: boolean) => { if (cancel) gesture.cancel(); else gesture.up(e.pointerId); };
+  const finish = (e: PointerEvent<SVGSVGElement>, cancel: boolean) => {
+    endPress(e.pointerId, cancel);
+    if (cancel) gesture.cancel(); else gesture.up(e.pointerId);
+  };
+  const moved = (e: PointerEvent<SVGSVGElement>) => {
+    const p = press.current, at = point(e);
+    // A touch that starts to drag is a drag, not a long press.
+    if (p && !p.alt && p.timer && Math.hypot(at.x - p.origin.x, at.y - p.origin.y) > SLOP) { clearTimeout(p.timer); p.timer = undefined; }
+    gesture.move(e.pointerId, at, fine || e.shiftKey);
+  };
   // The wheel over a handle sets Q; it needs a listener that may stop the page from scrolling (React's is passive).
   const latest = useRef(set); latest.current = set;
   useEffect(() => {
@@ -201,9 +243,9 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
             <canvas ref={canvas} className="pf-eq-spectrum" aria-hidden="true" />
             <svg ref={svg} className="pf-eq-svg" viewBox={`0 0 ${W} ${H}`} width={W} height={H}
               role="group" aria-label="Pro EQ bands: drag a handle for frequency and gain, the wheel for Q; double-click to add or remove a band"
-              onPointerDown={down} onPointerMove={(e) => gesture.move(e.pointerId, point(e), fine || e.shiftKey)}
+              onPointerDown={down} onPointerMove={moved} onContextMenu={(e) => e.preventDefault()}
               onPointerUp={(e) => finish(e, false)} onPointerCancel={(e) => finish(e, true)}
-              onLostPointerCapture={(e) => { if (gesture.hasPointer(e.pointerId)) finish(e, true); }}
+              onLostPointerCapture={(e) => { if (gesture.hasPointer(e.pointerId) || press.current?.pointer === e.pointerId) finish(e, true); }}
               onDoubleClick={(e) => { const at = point(e), id = handleNear(at); if (id) { remove(id); return; } addBandAt(freqAt(at.x, W, SR), gainAt(at.y, H)); }}>
               {FREQ_MARKS.map((f) => <line key={f} className="pf-eq-grid" x1={xAt(f, W, SR)} x2={xAt(f, W, SR)} y1={0} y2={H} />)}
               {GAIN_MARKS.map((g) => <line key={g} className={`pf-eq-grid${g === 0 ? " is-zero" : ""}`} x1={0} x2={W} y1={yAt(g, H)} y2={yAt(g, H)} />)}
@@ -212,7 +254,7 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
               {set.bands.filter((b) => b.used).map((b) => {
                 const a = sounding.bands[b.id - 1]!;
                 const x = clamp(xAt(a.freq, W, SR), 12, W - 12), y = clamp(yAt(a.type < 3 ? a.gain : 0, H), 12, H - 12);
-                return <g key={b.id} data-band={b.id} className={`pf-eq-handle${selected === b.id ? " is-selected" : ""}${b.on ? "" : " is-off"}`}
+                return <g key={b.id} data-band={b.id} className={`pf-eq-handle${selected === b.id ? " is-selected" : ""}${b.on ? "" : " is-off"}${heard === b.id ? " is-listening" : ""}`}
                   style={{ color: BAND_COLORS[b.id - 1] }} tabIndex={0} role="button"
                   aria-label={`Band ${b.id}, ${SHORT_TYPES[b.type]}, ${fmtHz(b.freq)}${b.type < 3 ? `, ${fmtDb(b.gain)}` : ""}${b.on ? "" : ", off"}`}
                   onFocus={() => setSelected(b.id)} onKeyDown={(e) => keys(e, b)}>
@@ -223,6 +265,7 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
               })}
             </svg>
             {!any && <p className="pf-eq-empty">Double-click the curve to add a band</p>}
+            {heard > 0 && <p className="pf-eq-listening" role="status">Listening to band {heard}</p>}
             {readout}
             <div className="pf-eq-meter"><Meter label="Output" level={meterNorm(level?.db ?? -Infinity)} peak={level ? meterNorm(level.peak) : undefined} valueText={level && Number.isFinite(level.db) ? `${level.db.toFixed(1)} dB` : "No signal"} /></div>
           </div>
@@ -249,6 +292,7 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
         <section className="pf-plate" aria-label="Slope">
           <Segments bridge={bridge} param={p("slope")} label="Slope" options={SLOPES.slice(0, maxSlope(selected) + 1).map((s) => `${s} dB`)} disabled={!band.used || (band.type !== 3 && band.type !== 4)} />
           <Latch bridge={bridge} param={p("on")} label="On" disabled={!band.used} />
+          {listen.supported && <Latch label="Listen" on={heard === selected && listen.latched === selected} disabled={!band.used} onToggle={() => { listen.toggleLatch(selected); setHeard(listen.band); }} />}
           <button type="button" className="pf-key" disabled={!band.used} onClick={() => remove(selected)}>Remove band</button>
         </section>
       </div>

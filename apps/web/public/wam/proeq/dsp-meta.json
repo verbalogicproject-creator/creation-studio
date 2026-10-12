@@ -7,7 +7,8 @@
         "/usr/share/faust/stdfaust.lib",
         "/usr/share/faust/maths.lib",
         "/usr/share/faust/platform.lib",
-        "/usr/share/faust/basics.lib"
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/routes.lib"
     ],
     "include_pathnames": [
         "/faust/user/inc0",
@@ -17,7 +18,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 1624,
+    "size": 1684,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -26,6 +27,9 @@
         },
         {
             "basics.lib/version": "1.23.1"
+        },
+        {
+            "compatible_versions": "0.1.0"
         },
         {
             "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
@@ -58,7 +62,13 @@
             "platform.lib/version": "1.3.0"
         },
         {
-            "version": "0.1.0"
+            "routes.lib/name": "Faust Signal Routing Library"
+        },
+        {
+            "routes.lib/version": "1.4.0"
+        },
+        {
+            "version": "0.2.0"
         }
     ],
     "ui": [
@@ -69,10 +79,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_freq",
-                    "varname": "fHslider5",
+                    "varname": "fHslider6",
                     "shortname": "b1_freq",
                     "address": "/Pro_EQ/b1_freq",
-                    "index": 96,
+                    "index": 108,
                     "meta": [
                         {
                             "label": "Band_1_·_Freq"
@@ -95,10 +105,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_gain",
-                    "varname": "fHslider6",
+                    "varname": "fHslider7",
                     "shortname": "b1_gain",
                     "address": "/Pro_EQ/b1_gain",
-                    "index": 104,
+                    "index": 116,
                     "meta": [
                         {
                             "label": "Band_1_·_Gain"
@@ -118,10 +128,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_on",
-                    "varname": "fHslider2",
+                    "varname": "fHslider3",
                     "shortname": "b1_on",
                     "address": "/Pro_EQ/b1_on",
-                    "index": 52,
+                    "index": 64,
                     "meta": [
                         {
                             "label": "Band_1_·_On"
@@ -138,10 +148,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_q",
-                    "varname": "fHslider7",
+                    "varname": "fHslider8",
                     "shortname": "b1_q",
                     "address": "/Pro_EQ/b1_q",
-                    "index": 108,
+                    "index": 120,
                     "meta": [
                         {
                             "label": "Band_1_·_Q"
@@ -161,10 +171,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_slope",
-                    "varname": "fHslider4",
+                    "varname": "fHslider5",
                     "shortname": "b1_slope",
                     "address": "/Pro_EQ/b1_slope",
-                    "index": 68,
+                    "index": 80,
                     "meta": [
                         {
                             "label": "Band_1_·_Slope"
@@ -181,10 +191,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_stereo",
-                    "varname": "fHslider8",
+                    "varname": "fHslider9",
                     "shortname": "b1_stereo",
                     "address": "/Pro_EQ/b1_stereo",
-                    "index": 344,
+                    "index": 356,
                     "meta": [
                         {
                             "label": "Band_1_·_Stereo"
@@ -201,10 +211,10 @@
                 {
                     "type": "hslider",
                     "label": "b1_type",
-                    "varname": "fHslider3",
+                    "varname": "fHslider4",
                     "shortname": "b1_type",
                     "address": "/Pro_EQ/b1_type",
-                    "index": 64,
+                    "index": 76,
                     "meta": [
                         {
                             "label": "Band_1_·_Type"
@@ -221,10 +231,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_freq",
-                    "varname": "fHslider13",
+                    "varname": "fHslider14",
                     "shortname": "b2_freq",
                     "address": "/Pro_EQ/b2_freq",
-                    "index": 468,
+                    "index": 480,
                     "meta": [
                         {
                             "label": "Band_2_·_Freq"
@@ -247,10 +257,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_gain",
-                    "varname": "fHslider12",
+                    "varname": "fHslider13",
                     "shortname": "b2_gain",
                     "address": "/Pro_EQ/b2_gain",
-                    "index": 464,
+                    "index": 476,
                     "meta": [
                         {
                             "label": "Band_2_·_Gain"
@@ -270,10 +280,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_on",
-                    "varname": "fHslider9",
+                    "varname": "fHslider10",
                     "shortname": "b2_on",
                     "address": "/Pro_EQ/b2_on",
-                    "index": 428,
+                    "index": 440,
                     "meta": [
                         {
                             "label": "Band_2_·_On"
@@ -290,10 +300,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_q",
-                    "varname": "fHslider14",
+                    "varname": "fHslider15",
                     "shortname": "b2_q",
                     "address": "/Pro_EQ/b2_q",
-                    "index": 472,
+                    "index": 484,
                     "meta": [
                         {
                             "label": "Band_2_·_Q"
@@ -313,10 +323,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_slope",
-                    "varname": "fHslider11",
+                    "varname": "fHslider12",
                     "shortname": "b2_slope",
                     "address": "/Pro_EQ/b2_slope",
-                    "index": 444,
+                    "index": 456,
                     "meta": [
                         {
                             "label": "Band_2_·_Slope"
@@ -333,10 +343,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_stereo",
-                    "varname": "fHslider15",
+                    "varname": "fHslider16",
                     "shortname": "b2_stereo",
                     "address": "/Pro_EQ/b2_stereo",
-                    "index": 532,
+                    "index": 544,
                     "meta": [
                         {
                             "label": "Band_2_·_Stereo"
@@ -353,10 +363,10 @@
                 {
                     "type": "hslider",
                     "label": "b2_type",
-                    "varname": "fHslider10",
+                    "varname": "fHslider11",
                     "shortname": "b2_type",
                     "address": "/Pro_EQ/b2_type",
-                    "index": 440,
+                    "index": 452,
                     "meta": [
                         {
                             "label": "Band_2_·_Type"
@@ -373,10 +383,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_freq",
-                    "varname": "fHslider20",
+                    "varname": "fHslider21",
                     "shortname": "b3_freq",
                     "address": "/Pro_EQ/b3_freq",
-                    "index": 608,
+                    "index": 620,
                     "meta": [
                         {
                             "label": "Band_3_·_Freq"
@@ -399,10 +409,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_gain",
-                    "varname": "fHslider19",
+                    "varname": "fHslider20",
                     "shortname": "b3_gain",
                     "address": "/Pro_EQ/b3_gain",
-                    "index": 604,
+                    "index": 616,
                     "meta": [
                         {
                             "label": "Band_3_·_Gain"
@@ -422,10 +432,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_on",
-                    "varname": "fHslider16",
+                    "varname": "fHslider17",
                     "shortname": "b3_on",
                     "address": "/Pro_EQ/b3_on",
-                    "index": 568,
+                    "index": 580,
                     "meta": [
                         {
                             "label": "Band_3_·_On"
@@ -442,10 +452,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_q",
-                    "varname": "fHslider21",
+                    "varname": "fHslider22",
                     "shortname": "b3_q",
                     "address": "/Pro_EQ/b3_q",
-                    "index": 612,
+                    "index": 624,
                     "meta": [
                         {
                             "label": "Band_3_·_Q"
@@ -465,10 +475,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_slope",
-                    "varname": "fHslider18",
+                    "varname": "fHslider19",
                     "shortname": "b3_slope",
                     "address": "/Pro_EQ/b3_slope",
-                    "index": 584,
+                    "index": 596,
                     "meta": [
                         {
                             "label": "Band_3_·_Slope"
@@ -485,10 +495,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_stereo",
-                    "varname": "fHslider22",
+                    "varname": "fHslider23",
                     "shortname": "b3_stereo",
                     "address": "/Pro_EQ/b3_stereo",
-                    "index": 672,
+                    "index": 684,
                     "meta": [
                         {
                             "label": "Band_3_·_Stereo"
@@ -505,10 +515,10 @@
                 {
                     "type": "hslider",
                     "label": "b3_type",
-                    "varname": "fHslider17",
+                    "varname": "fHslider18",
                     "shortname": "b3_type",
                     "address": "/Pro_EQ/b3_type",
-                    "index": 580,
+                    "index": 592,
                     "meta": [
                         {
                             "label": "Band_3_·_Type"
@@ -525,10 +535,10 @@
                 {
                     "type": "hslider",
                     "label": "b4_freq",
-                    "varname": "fHslider27",
+                    "varname": "fHslider28",
                     "shortname": "b4_freq",
                     "address": "/Pro_EQ/b4_freq",
-                    "index": 748,
+                    "index": 760,
                     "meta": [
                         {
                             "label": "Band_4_·_Freq"
@@ -551,10 +561,10 @@
                 {
                     "type": "hslider",
                     "label": "b4_gain",
-                    "varname": "fHslider26",
+                    "varname": "fHslider27",
                     "shortname": "b4_gain",
                     "address": "/Pro_EQ/b4_gain",
-                    "index": 744,
+                    "index": 756,
                     "meta": [
                         {
                             "label": "Band_4_·_Gain"
@@ -574,10 +584,10 @@
                 {
                     "type": "hslider",
                     "label": "b4_on",
-                    "varname": "fHslider23",
+                    "varname": "fHslider24",
                     "shortname": "b4_on",
                     "address": "/Pro_EQ/b4_on",
-                    "index": 708,
+                    "index": 720,
                     "meta": [
                         {
                             "label": "Band_4_·_On"
@@ -594,10 +604,10 @@
                 {
                     "type": "hslider",
                     "label": "b4_q",
-                    "varname": "fHslider28",
+                    "varname": "fHslider29",
                     "shortname": "b4_q",
                     "address": "/Pro_EQ/b4_q",
-                    "index": 752,
+                    "index": 764,
                     "meta": [
                         {
                             "label": "Band_4_·_Q"
@@ -617,10 +627,10 @@
                 {
                     "type": "hslider",
                     "label": "b4_slope",
-                    "varname": "fHslider25",
+                    "varname": "fHslider26",
                     "shortname": "b4_slope",
                     "address": "/Pro_EQ/b4_slope",
-                    "index": 724,
+                    "index": 736,
                     "meta": [
                         {
                             "label": "Band_4_·_Slope"
@@ -637,10 +647,10 @@
                 {
                     "type": "hslider",
                     "label": "b4_stereo",
-                    "varname": "fHslider29",
+                    "varname": "fHslider30",
                     "shortname": "b4_stereo",
                     "address": "/Pro_EQ/b4_stereo",
-                    "index": 812,
+                    "index": 824,
                     "meta": [
                         {
                             "label": "Band_4_·_Stereo"
@@ -657,10 +667,10 @@
                 {
                     "type": "hslider",
                     "label": "b4_type",
-                    "varname": "fHslider24",
+                    "varname": "fHslider25",
                     "shortname": "b4_type",
                     "address": "/Pro_EQ/b4_type",
-                    "index": 720,
+                    "index": 732,
                     "meta": [
                         {
                             "label": "Band_4_·_Type"
@@ -677,10 +687,10 @@
                 {
                     "type": "hslider",
                     "label": "b5_freq",
-                    "varname": "fHslider34",
+                    "varname": "fHslider35",
                     "shortname": "b5_freq",
                     "address": "/Pro_EQ/b5_freq",
-                    "index": 888,
+                    "index": 900,
                     "meta": [
                         {
                             "label": "Band_5_·_Freq"
@@ -703,10 +713,10 @@
                 {
                     "type": "hslider",
                     "label": "b5_gain",
-                    "varname": "fHslider33",
+                    "varname": "fHslider34",
                     "shortname": "b5_gain",
                     "address": "/Pro_EQ/b5_gain",
-                    "index": 884,
+                    "index": 896,
                     "meta": [
                         {
                             "label": "Band_5_·_Gain"
@@ -726,10 +736,10 @@
                 {
                     "type": "hslider",
                     "label": "b5_on",
-                    "varname": "fHslider30",
+                    "varname": "fHslider31",
                     "shortname": "b5_on",
                     "address": "/Pro_EQ/b5_on",
-                    "index": 848,
+                    "index": 860,
                     "meta": [
                         {
                             "label": "Band_5_·_On"
@@ -746,10 +756,10 @@
                 {
                     "type": "hslider",
                     "label": "b5_q",
-                    "varname": "fHslider35",
+                    "varname": "fHslider36",
                     "shortname": "b5_q",
                     "address": "/Pro_EQ/b5_q",
-                    "index": 892,
+                    "index": 904,
                     "meta": [
                         {
                             "label": "Band_5_·_Q"
@@ -769,10 +779,10 @@
                 {
                     "type": "hslider",
                     "label": "b5_slope",
-                    "varname": "fHslider32",
+                    "varname": "fHslider33",
                     "shortname": "b5_slope",
                     "address": "/Pro_EQ/b5_slope",
-                    "index": 864,
+                    "index": 876,
                     "meta": [
                         {
                             "label": "Band_5_·_Slope"
@@ -789,10 +799,10 @@
                 {
                     "type": "hslider",
                     "label": "b5_stereo",
-                    "varname": "fHslider36",
+                    "varname": "fHslider37",
                     "shortname": "b5_stereo",
                     "address": "/Pro_EQ/b5_stereo",
-                    "index": 952,
+                    "index": 964,
                     "meta": [
                         {
                             "label": "Band_5_·_Stereo"
@@ -809,10 +819,10 @@
                 {
                     "type": "hslider",
                     "label": "b5_type",
-                    "varname": "fHslider31",
+                    "varname": "fHslider32",
                     "shortname": "b5_type",
                     "address": "/Pro_EQ/b5_type",
-                    "index": 860,
+                    "index": 872,
                     "meta": [
                         {
                             "label": "Band_5_·_Type"
@@ -829,10 +839,10 @@
                 {
                     "type": "hslider",
                     "label": "b6_freq",
-                    "varname": "fHslider41",
+                    "varname": "fHslider42",
                     "shortname": "b6_freq",
                     "address": "/Pro_EQ/b6_freq",
-                    "index": 1028,
+                    "index": 1040,
                     "meta": [
                         {
                             "label": "Band_6_·_Freq"
@@ -855,10 +865,10 @@
                 {
                     "type": "hslider",
                     "label": "b6_gain",
-                    "varname": "fHslider40",
+                    "varname": "fHslider41",
                     "shortname": "b6_gain",
                     "address": "/Pro_EQ/b6_gain",
-                    "index": 1024,
+                    "index": 1036,
                     "meta": [
                         {
                             "label": "Band_6_·_Gain"
@@ -878,10 +888,10 @@
                 {
                     "type": "hslider",
                     "label": "b6_on",
-                    "varname": "fHslider37",
+                    "varname": "fHslider38",
                     "shortname": "b6_on",
                     "address": "/Pro_EQ/b6_on",
-                    "index": 988,
+                    "index": 1000,
                     "meta": [
                         {
                             "label": "Band_6_·_On"
@@ -898,10 +908,10 @@
                 {
                     "type": "hslider",
                     "label": "b6_q",
-                    "varname": "fHslider42",
+                    "varname": "fHslider43",
                     "shortname": "b6_q",
                     "address": "/Pro_EQ/b6_q",
-                    "index": 1032,
+                    "index": 1044,
                     "meta": [
                         {
                             "label": "Band_6_·_Q"
@@ -921,10 +931,10 @@
                 {
                     "type": "hslider",
                     "label": "b6_slope",
-                    "varname": "fHslider39",
+                    "varname": "fHslider40",
                     "shortname": "b6_slope",
                     "address": "/Pro_EQ/b6_slope",
-                    "index": 1004,
+                    "index": 1016,
                     "meta": [
                         {
                             "label": "Band_6_·_Slope"
@@ -941,10 +951,10 @@
                 {
                     "type": "hslider",
                     "label": "b6_stereo",
-                    "varname": "fHslider43",
+                    "varname": "fHslider44",
                     "shortname": "b6_stereo",
                     "address": "/Pro_EQ/b6_stereo",
-                    "index": 1092,
+                    "index": 1104,
                     "meta": [
                         {
                             "label": "Band_6_·_Stereo"
@@ -961,10 +971,10 @@
                 {
                     "type": "hslider",
                     "label": "b6_type",
-                    "varname": "fHslider38",
+                    "varname": "fHslider39",
                     "shortname": "b6_type",
                     "address": "/Pro_EQ/b6_type",
-                    "index": 1000,
+                    "index": 1012,
                     "meta": [
                         {
                             "label": "Band_6_·_Type"
@@ -981,10 +991,10 @@
                 {
                     "type": "hslider",
                     "label": "b7_freq",
-                    "varname": "fHslider48",
+                    "varname": "fHslider49",
                     "shortname": "b7_freq",
                     "address": "/Pro_EQ/b7_freq",
-                    "index": 1168,
+                    "index": 1180,
                     "meta": [
                         {
                             "label": "Band_7_·_Freq"
@@ -1007,10 +1017,10 @@
                 {
                     "type": "hslider",
                     "label": "b7_gain",
-                    "varname": "fHslider47",
+                    "varname": "fHslider48",
                     "shortname": "b7_gain",
                     "address": "/Pro_EQ/b7_gain",
-                    "index": 1164,
+                    "index": 1176,
                     "meta": [
                         {
                             "label": "Band_7_·_Gain"
@@ -1030,10 +1040,10 @@
                 {
                     "type": "hslider",
                     "label": "b7_on",
-                    "varname": "fHslider44",
+                    "varname": "fHslider45",
                     "shortname": "b7_on",
                     "address": "/Pro_EQ/b7_on",
-                    "index": 1128,
+                    "index": 1140,
                     "meta": [
                         {
                             "label": "Band_7_·_On"
@@ -1050,10 +1060,10 @@
                 {
                     "type": "hslider",
                     "label": "b7_q",
-                    "varname": "fHslider49",
+                    "varname": "fHslider50",
                     "shortname": "b7_q",
                     "address": "/Pro_EQ/b7_q",
-                    "index": 1172,
+                    "index": 1184,
                     "meta": [
                         {
                             "label": "Band_7_·_Q"
@@ -1073,10 +1083,10 @@
                 {
                     "type": "hslider",
                     "label": "b7_slope",
-                    "varname": "fHslider46",
+                    "varname": "fHslider47",
                     "shortname": "b7_slope",
                     "address": "/Pro_EQ/b7_slope",
-                    "index": 1144,
+                    "index": 1156,
                     "meta": [
                         {
                             "label": "Band_7_·_Slope"
@@ -1093,10 +1103,10 @@
                 {
                     "type": "hslider",
                     "label": "b7_stereo",
-                    "varname": "fHslider50",
+                    "varname": "fHslider51",
                     "shortname": "b7_stereo",
                     "address": "/Pro_EQ/b7_stereo",
-                    "index": 1232,
+                    "index": 1244,
                     "meta": [
                         {
                             "label": "Band_7_·_Stereo"
@@ -1113,10 +1123,10 @@
                 {
                     "type": "hslider",
                     "label": "b7_type",
-                    "varname": "fHslider45",
+                    "varname": "fHslider46",
                     "shortname": "b7_type",
                     "address": "/Pro_EQ/b7_type",
-                    "index": 1140,
+                    "index": 1152,
                     "meta": [
                         {
                             "label": "Band_7_·_Type"
@@ -1133,10 +1143,10 @@
                 {
                     "type": "hslider",
                     "label": "b8_freq",
-                    "varname": "fHslider54",
+                    "varname": "fHslider55",
                     "shortname": "b8_freq",
                     "address": "/Pro_EQ/b8_freq",
-                    "index": 1304,
+                    "index": 1316,
                     "meta": [
                         {
                             "label": "Band_8_·_Freq"
@@ -1159,10 +1169,10 @@
                 {
                     "type": "hslider",
                     "label": "b8_gain",
-                    "varname": "fHslider56",
+                    "varname": "fHslider57",
                     "shortname": "b8_gain",
                     "address": "/Pro_EQ/b8_gain",
-                    "index": 1312,
+                    "index": 1324,
                     "meta": [
                         {
                             "label": "Band_8_·_Gain"
@@ -1182,10 +1192,10 @@
                 {
                     "type": "hslider",
                     "label": "b8_on",
-                    "varname": "fHslider51",
+                    "varname": "fHslider52",
                     "shortname": "b8_on",
                     "address": "/Pro_EQ/b8_on",
-                    "index": 1268,
+                    "index": 1280,
                     "meta": [
                         {
                             "label": "Band_8_·_On"
@@ -1202,10 +1212,10 @@
                 {
                     "type": "hslider",
                     "label": "b8_q",
-                    "varname": "fHslider55",
+                    "varname": "fHslider56",
                     "shortname": "b8_q",
                     "address": "/Pro_EQ/b8_q",
-                    "index": 1308,
+                    "index": 1320,
                     "meta": [
                         {
                             "label": "Band_8_·_Q"
@@ -1225,10 +1235,10 @@
                 {
                     "type": "hslider",
                     "label": "b8_slope",
-                    "varname": "fHslider53",
+                    "varname": "fHslider54",
                     "shortname": "b8_slope",
                     "address": "/Pro_EQ/b8_slope",
-                    "index": 1284,
+                    "index": 1296,
                     "meta": [
                         {
                             "label": "Band_8_·_Slope"
@@ -1245,10 +1255,10 @@
                 {
                     "type": "hslider",
                     "label": "b8_stereo",
-                    "varname": "fHslider57",
+                    "varname": "fHslider58",
                     "shortname": "b8_stereo",
                     "address": "/Pro_EQ/b8_stereo",
-                    "index": 1540,
+                    "index": 1552,
                     "meta": [
                         {
                             "label": "Band_8_·_Stereo"
@@ -1265,10 +1275,10 @@
                 {
                     "type": "hslider",
                     "label": "b8_type",
-                    "varname": "fHslider52",
+                    "varname": "fHslider53",
                     "shortname": "b8_type",
                     "address": "/Pro_EQ/b8_type",
-                    "index": 1280,
+                    "index": 1292,
                     "meta": [
                         {
                             "label": "Band_8_·_Type"
@@ -1285,10 +1295,10 @@
                 {
                     "type": "hslider",
                     "label": "bypass",
-                    "varname": "fHslider0",
+                    "varname": "fHslider1",
                     "shortname": "bypass",
                     "address": "/Pro_EQ/bypass",
-                    "index": 0,
+                    "index": 32,
                     "meta": [
                         {
                             "plate": "Output"
@@ -1301,11 +1311,31 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "listen",
+                    "varname": "fHslider0",
+                    "shortname": "listen",
+                    "address": "/Pro_EQ/listen",
+                    "index": 0,
+                    "meta": [
+                        {
+                            "label": "Listen"
+                        },
+                        {
+                            "plate": "Output"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 8,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "output",
-                    "varname": "fHslider1",
+                    "varname": "fHslider2",
                     "shortname": "output",
                     "address": "/Pro_EQ/output",
-                    "index": 32,
+                    "index": 44,
                     "meta": [
                         {
                             "plate": "Output"
