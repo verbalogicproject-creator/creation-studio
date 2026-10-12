@@ -76,3 +76,26 @@ it("installs only during dev/consent lifetime and revokes retained references", 
     expect(() => reference.find("play")).toThrow("off");
   } finally { off(); bridgeStore.setState(previous); }
 });
+
+it("refuses remote-model windows and their opening commands before any mount", async () => {
+  const store = createSynthStore(psyTemplate());
+  const command = vi.fn();
+  const sag = createSag({ querySelectorAll: () => [] } as unknown as Document, command, () => true, { store });
+  try {
+    await expect(sag.open("w:designer")).rejects.toThrow("remote models");
+    await expect(sag.open("w:designer:any")).rejects.toThrow("remote models");
+    expect(await sag.act("c:window.designer", { type: "click" })).toMatchObject({ ok: false, error: expect.stringContaining("remote models") });
+    expect(command).not.toHaveBeenCalled();
+  } finally { sag.dispose(); }
+});
+
+it("word actions return tied candidates without opening or editing", async () => {
+  const song = psyTemplate(); song.channels.find((c) => c.id === "kick")!.name = "Bass";
+  const store = createSynthStore(song), opener = vi.fn(), command = vi.fn();
+  const sag = createSag({ querySelectorAll: () => [] } as unknown as Document, command, () => true, { store, openPlugin: opener });
+  try {
+    expect(await sag.act("bass level", { type: "set", value: -8 })).toMatchObject({ ok: false, ambiguous: true, candidates: [expect.objectContaining({ id: "s:channel:bass/volDb" }), expect.objectContaining({ id: "s:channel:kick/volDb" })] });
+    expect(store.getState().pending).toHaveLength(0);
+    expect(opener).not.toHaveBeenCalled(); expect(command).not.toHaveBeenCalled();
+  } finally { sag.dispose(); }
+});

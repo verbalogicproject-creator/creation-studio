@@ -20,6 +20,8 @@ export const SAG_ACTION = z.discriminatedUnion("type", [
 export type SagAction = z.infer<typeof SAG_ACTION>;
 const sagId = z.string().min(3).max(500).regex(/^(p:|s:|c:|w:|b:|src:)/);
 
+export const SAG_ACT_ARGS = z.object({ id: sagId.optional(), words: z.string().min(1).max(240).optional(), action: SAG_ACTION }).strict();
+
 const none = z.object({}).strict();
 
 /** Each verb and the arguments it takes. Extra arguments are refused. */
@@ -48,7 +50,7 @@ export const BRIDGE_ARGS = {
   "ui.surface": z.object({ filter: z.string().max(240).optional(), report: z.boolean().optional() }).strict(),
   "ui.find": z.object({ words: z.string().min(1).max(240) }).strict(),
   "ui.open": z.object({ id: sagId }).strict(),
-  "ui.act": z.object({ id: sagId, action: SAG_ACTION }).strict(),
+  "ui.act": SAG_ACT_ARGS.refine((a) => (a.id !== undefined) !== (a.words !== undefined), "Supply either id or words"),
 } as const;
 
 export type BridgeVerb = keyof typeof BRIDGE_ARGS;

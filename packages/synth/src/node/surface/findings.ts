@@ -1,4 +1,5 @@
 // Admission and sourced claims follow the glassbox contracts (credits: glassbox/NOTICE).
+import { verifiedExcerpt } from "./evidence.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -45,8 +46,20 @@ export const findingEvidenceCheck = (root: string): IntegrityCheck => (graph) =>
   const evidence = n.extra.evidence as Finding["evidence"] | undefined;
   let valid = false;
   try {
-    const text = rangeText(root, n.file_path, n.lines);
+    const text = verifiedExcerpt(n, root);
     valid = !!evidence && n.lines[1] >= n.lines[0] && text.includes(evidence.quote) && contentHash(text) === n.source_hash;
   } catch { /* Missing source is stale evidence too. */ }
   return valid ? [] : [{ check: "stale_evidence", severity: "error" as const, subject: n.id, message: "Finding quote or source hash no longer matches its lines.", detail: {} }];
 });
+
+/** Findings must still match their cited range and their enclosing source section/file. */
+export function findingExcerpt(node: Node, nodes: ReadonlyMap<string, Node>, root?: string): string {
+  const evidence = node.extra.evidence as Finding["evidence"] | undefined;
+  const sourceId = node.file_path === "LABS.md" ? `labs::${node.extra.section}` : `file::${node.file_path}`;
+  const source = nodes.get(sourceId);
+  if (!source) throw new Error(`stale_evidence: ${node.id}: source node is missing.`);
+  verifiedExcerpt(source, root);
+  const text = verifiedExcerpt(node, root);
+  if (!evidence || !text.includes(evidence.quote)) throw new Error(`stale_evidence: ${node.id}: quote no longer matches.`);
+  return text;
+}

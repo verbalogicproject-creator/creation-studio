@@ -7,7 +7,7 @@ import { sagIds } from "./ids.ts";
 export type SagMatch = { id: string; name: string; words: string[]; score: number; window?: string; module?: string };
 const tokens = (words: string): string[] => words.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 /** Requires every word to match; ties stay explicit rather than selecting a guessed knob. */
-export function findControls(surface: SagSurface, song: Song, query: string, extra: readonly Omit<SagMatch, "score">[] = []): SagMatch[] {
+function rankControls(surface: SagSurface, song: Song, query: string, extra: readonly Omit<SagMatch, "score">[] = []): SagMatch[] {
   const candidates: Omit<SagMatch, "score">[] = [...surface.commands.map((c) => ({ id: c.id, name: c.name, words: c.words })), ...extra];
   for (const w of surface.windows) candidates.push({ id: w.id, name: w.name, words: [w.name, w.type], window: w.id });
   for (const { address, node } of allNodes(song)) {
@@ -28,6 +28,9 @@ export function findControls(surface: SagSurface, song: Song, query: string, ext
   for (const choice of cableSourceChoices(song)) candidates.push({ id: sagIds.source(sourceAnchor(choice.source)), name: choice.label.replace(/\u00b7/g, ","), words: [choice.label, "source", choice.source.kind], window: sagIds.window("cables") });
   const needle = query.trim(), terms = tokens(needle);
   if (!terms.length) return [];
+  const channelWords = new Set(["level", "volume", "fader", "pan", "mute", "solo"]);
+  const namedStrips = owners.filter((strip) => tokens(strip.name).every((word) => terms.includes(word)));
+  const mixerIntent = terms.some((term) => channelWords.has(term));
   const byId = new Map<string, Omit<SagMatch, "score">>();
   for (const candidate of candidates) { const old = byId.get(candidate.id); byId.set(candidate.id, old ? { ...old, words: [...new Set([...old.words, ...candidate.words])] } : candidate); }
   const unique = [...byId.values()];
@@ -35,6 +38,20 @@ export function findControls(surface: SagSurface, song: Song, query: string, ext
     const words = tokens(c.words.join(" "));
     const exact = c.id === needle;
     const matched = terms.every((t) => words.some((w) => w === t || w.startsWith(t)));
-    return { ...c, score: exact ? 10000 : !matched ? 0 : terms.reduce((n, t) => n + (words.includes(t) ? 100 : 30), 0) + (tokens(c.name).join(" ") === terms.join(" ") ? 50 : 0) };
+    const stripIntent = mixerIntent && namedStrips.some((strip) => {
+      const prefix = sagIds.strip(ownerKey(strip.owner), "");
+      return c.id.startsWith(prefix) && !c.id.slice(prefix.length).startsWith("sendLevel/") && terms.every((t) => tokens(strip.name).includes(t) || channelWords.has(t));
+    });
+    return { ...c, score: exact ? 10000 : !matched ? 0 : terms.reduce((n, t) => n + (words.includes(t) ? 100 : 30), 0) + (stripIntent ? 1000 : 0) + (tokens(c.name).join(" ") === terms.join(" ") ? 50 : 0) };
   }).filter((c) => c.score > 0).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+}
+
+/** Id ordering is presentation only; equal best scores require a choice. */
+function matchResult(matches: SagMatch[]) {
+  const candidates = matches.filter((match) => match.score === matches[0]?.score);
+  return { ambiguous: candidates.length > 1, candidates, matches };
+}
+
+export function findControls(surface: SagSurface, song: Song, query: string, extra: readonly Omit<SagMatch, "score">[] = []) {
+  return matchResult(rankControls(surface, song, query, extra));
 }

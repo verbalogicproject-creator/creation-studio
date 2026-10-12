@@ -47,3 +47,15 @@ describe("createDirector", () => {
     expect(r.indexOf("## Broken journeys (1)")).toBeLessThan(r.indexOf("## Last 2 journeys"));
   });
 });
+
+it("requires a positive safe integer history cap", () => {
+  for (const maxJourneys of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) expect(() => createDirector({ maxJourneys })).toThrow(/positive safe integer/);
+});
+it("does not schedule a journey removed or closed by a synchronous listener", () => {
+  vi.useFakeTimers();
+  const d = createDirector({ maxJourneys: 1 });
+  const off = d.subscribe(() => { if (d.getState().journeys.length) d.clear(); });
+  d.begin("test", "removed by subscriber");
+  expect(vi.getTimerCount()).toBe(0);
+  off(); d.clear();
+});

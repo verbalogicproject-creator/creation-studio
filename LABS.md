@@ -1059,3 +1059,11 @@ no song address and therefore cannot identify a module. The desk currently sends
 those type ids as requested. The route forwards context at the proposal seam;
 SG2's coordinator must connect retrieval on merge. Context changing model output
 and real browser behavior remain unverified in this lane.
+
+## 80. Terra review hardening: agent mounts and lazy evidence (2026-10-12, worker branch)
+
+Agent window opening now requires an explicit audited allowlist. The Designer is refused before mount, including its window command, because its model-discovery GET reaches Google. Audited studio/static reads remain local (plugin presets, Sounds, peaks, kits, descriptors, versions and loopback model health); the mount audit is in `docs/reviews/terra-fixes-2026-10-12.md`. Newly built windows must choose an allow/refuse policy.
+
+Named track level/volume/fader/pan/mute/solo words deliberately prefer mixer controls. Equal best scores remain an ambiguity with candidate identities, and word actions refuse to mutate until a single best identity exists. Explicit module names and exact ids still reach internal synth parameters.
+
+LABS graph nodes retain section/title, inclusive lines and the exact section hash, without prose. Excerpts are read afresh and hash-checked before use; packing verifies a finding's quoted range and its enclosing source. Changes or missing evidence raise `stale_evidence`. Runtime graph declaration checks all node/edge field shapes before canonicalisation, including string tags and plain-object extras. Director history caps require positive safe integers and timers are scheduled only for retained, open journeys. Validation and remaining limits are recorded in the worker report; no audible behavior changed.

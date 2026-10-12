@@ -6,16 +6,30 @@ import { integrity, type IntegrityCheck } from "./integrity.ts";
 import { compare, edgeId, nodeId, type Edge, type Graph, type KGSchema, type Node } from "./schema.ts";
 
 const admissions = new Set(["admitted", "candidate", "rejected", "quarantined"]);
+const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
+function nodeShape(value: unknown): value is Node {
+  if (!plain(value)) return false;
+  return ["id", "type", "qualname", "name", "file_path", "summary", "source_hash", "admission"].every((key) => typeof value[key] === "string")
+    && strings(value.tags) && plain(value.extra) && Array.isArray(value.lines) && value.lines.length === 2 && value.lines.every(Number.isSafeInteger);
+}
+function edgeShape(value: unknown): value is Edge {
+  if (!plain(value)) return false;
+  return ["type", "src", "tgt", "origin", "admission"].every((key) => typeof value[key] === "string")
+    && typeof value.confidence === "number" && Number.isFinite(value.confidence) && plain(value.extra);
+}
 export function declare(schema: KGSchema, nodes: readonly Node[], edges: readonly Edge[], checks: readonly IntegrityCheck[] = []): Graph {
-  if (!nodes.length || !edges.length) throw new Error("Declaration requires nodes and edges: absence is not a result.");
+  if (!Array.isArray(nodes) || !Array.isArray(edges) || !nodes.length || !edges.length) throw new Error("Declaration requires nodes and edges: absence is not a result.");
   const byNode = new Map<string, Node>(), byEdge = new Map<string, Edge>();
   for (const n of nodes) {
+    if (!nodeShape(n)) throw new Error("Malformed node runtime shape.");
     if (!n.qualname || n.id !== nodeId(n.type, n.qualname) || !n.name.trim() || !admissions.has(n.admission) || !n.file_path || n.lines.length !== 2 || !n.lines.every(Number.isInteger) || n.lines[0] < 1 || n.lines[1] < n.lines[0] || !/^sha256:[a-f0-9]{64}$/.test(n.source_hash)) throw new Error(`Malformed node: ${n.id}`);
     const existing = byNode.get(n.id);
     if (existing && stableJson(existing) !== stableJson(n)) throw new Error(`Conflicting node declaration: ${n.id}`);
     byNode.set(n.id, structuredClone(n));
   }
   for (const input of edges) {
+    if (!edgeShape(input)) throw new Error("Malformed edge runtime shape.");
     const e = structuredClone(input), type = schema.edgeType(e.type);
     if (e.src === e.tgt) throw new Error(`Self-loop refused: ${edgeId(e)}`);
     if (!Number.isFinite(e.confidence) || e.confidence < 0 || e.confidence > 1 || !admissions.has(e.admission) || !e.origin.trim()) throw new Error(`Malformed edge: ${edgeId(e)}`);

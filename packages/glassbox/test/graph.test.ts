@@ -73,3 +73,16 @@ it("canonicalises keys, node/edge order and tags without a clock; hashes sorted 
   expect(treeHash(files)).not.toBe(treeHash([{ ...files[0], content: "c" }, files[1]]));
   expect(() => treeHash([{ path: "../a.ts", content: "a" }])).toThrow();
 });
+
+it("validates every runtime node and edge field before use", () => {
+  const parsed = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+  for (const [field, value] of Object.entries({ id: 4, type: [], qualname: null, name: {}, file_path: false, summary: 9, source_hash: 2, admission: "unknown", tags: "cpu", extra: [], lines: "12" })) {
+    expect(() => declare(schema, [parsed({ ...node("a"), [field]: value }), node("b")], [edge("a", "b")]), field).toThrow(/Malformed/);
+  }
+  for (const value of [null, [1], ["cpu", 1]]) expect(() => declare(schema, [parsed({ ...node("a"), tags: value }) as Node, node("b")], [edge("a", "b")])).toThrow(/Malformed/);
+  for (const [field, value] of Object.entries({ type: 1, src: [], tgt: null, origin: false, admission: "unknown", confidence: "1", extra: null })) {
+    expect(() => declare(schema, [node("a"), node("b")], [parsed({ ...edge("a", "b"), [field]: value })]), field).toThrow(/Malformed/);
+  }
+  for (const confidence of [NaN, Infinity, -Infinity]) expect(() => declare(schema, [node("a"), node("b")], [edge("a", "b", { confidence })])).toThrow(/Malformed/);
+  for (const extra of [new Date(), new Map()]) expect(() => declare(schema, [{ ...node("a"), extra: extra as unknown as Node["extra"] }, node("b")], [edge("a", "b")])).toThrow(/Malformed/);
+});

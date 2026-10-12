@@ -1,5 +1,6 @@
 // Extracted, never typed: kg-rag-cookbook's dump/assert_positive/anchor doctrine (Apache-2.0).
 // Semantic source hashes omit measured/clock fields; LABS hashes cover the exact section text.
+import { verifiedExcerpt } from "./evidence.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +32,7 @@ export function labsNodes(text: string): Node[] {
   });
   return sections.map((s, i) => {
     const end = sections[i + 1]?.start ?? lines.length, content = lines.slice(s.start, end).join("\n");
-    const n = makeNode("labs", s.section, `LABS §${s.section}: ${s.title}`, "LABS.md", [s.start + 1, end], s.title, { section: Number(s.section), content }, ["labs"]);
+    const n = makeNode("labs", s.section, `LABS §${s.section}: ${s.title}`, "LABS.md", [s.start + 1, end], s.title, { section: Number(s.section), title: s.title }, ["labs"]);
     n.source_hash = contentHash(content); return n;
   });
 }
@@ -100,7 +101,11 @@ export const surfaceChecks: readonly IntegrityCheck[] = [
   (graph) => {
     const known = new Set(graph.nodes.map((n) => n.id));
     return graph.nodes.flatMap((n) => {
-      const text = `${n.summary}\n${typeof n.extra.content === "string" ? n.extra.content : ""}`;
+      let text = n.summary;
+      if (n.type === "labs") {
+        try { text += `\n${verifiedExcerpt(n, surfaceRoot)}`; }
+        catch { return [issue("stale_evidence", n.id, "LABS section hash or lines changed.")]; }
+      }
       return verifyAnchors(text, known).missing.map((id) => issue("unresolved_anchor", n.id, `Anchor does not resolve: ${id}`, { id }));
     });
   },
