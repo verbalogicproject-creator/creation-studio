@@ -1,7 +1,7 @@
 // Render-ahead, without the browser: the loop the render Worker runs, and the quantum the
 // audio-thread player runs. Both work on the shared views (ring.ts), so Node tests drive them
 // exactly as the Worker and the AudioWorklet do.
-import { bayChanged, compileSong, paramsDropped, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
+import { bayChanged, compileSong, paramsDropped, sequencerPlans, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
 import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
@@ -296,6 +296,7 @@ export class RenderAhead {
     const before_ = new Map((previous?.program.bay?.nodes ?? []).map((n) => [n.key, n.value]));
     for (const n of compiled.program.bay?.nodes ?? []) if (before_.get(n.key) !== n.value && this.live.has(liveKey(NODE_KEY, n.key))) this.live.set(liveKey(NODE_KEY, n.key), { key: NODE_KEY, param: n.key, value: n.value });
     if (!rebuild && !retimed) {
+      this.core.updateSequencers(sequencerPlans(compiled.program));
       // Patch-bay values (converters, on, sections) first, so the new bases below meet the new rows.
       if (bayChanged(previous!, compiled)) this.core.updateBay(compiled.program.bay);
       // Audio blocks edited while their region plays: the sounding voices follow the new song at the render cursor.

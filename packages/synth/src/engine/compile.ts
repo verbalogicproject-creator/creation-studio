@@ -16,6 +16,7 @@ import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, so
 import { BLOCK, type Program, type Unit } from "./core.ts";
 import { isModType, seedOf, type ModPlan } from "./modulators.ts";
 import { wavetableData } from "./wavetable.ts";
+import { parsePsyfxSeq, SEQ_RATES, type PsyfxSeqPlan } from "./psyfxseq.ts";
 import { synthData } from "./samplesynth.ts";
 
 /** What the compiler needs to know about a module type (from its descriptor and Faust metadata). */
@@ -480,8 +481,10 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       }
       else if (m.native === "wavetable") units.push({ kind: "wavetable", key: instrumentKey, type: m.type, out: src, data: wavetableData(head.state) });
       else if (m.native === "samplesynth") { const d = synthData(head.state); units.push({ kind: "samplesynth", key: instrumentKey, type: m.type, out: src, sample: d.sample, root: d.root, loop: d.loop }); }
-      else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src });
-      params[instrumentKey] = { ...head.state.params, ...(m.native === "wavetable" ? { bpm: song.tempo[0]?.bpm ?? 145 } : {}) };
+      else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src,
+        ...(m.type === "psyfx" ? { seq: { pattern: parsePsyfxSeq(head.state.data?.seq), seed: seedOf(`${song.seed}:${instrumentKey}`) } } : {}) });
+      const seq = m.type === "psyfx" ? parsePsyfxSeq(head.state.data?.seq) : undefined;
+      params[instrumentKey] = { ...(seq ? { seq_on: 0, seq_steps: seq.steps, seq_rate: SEQ_RATES.indexOf(seq.rate), seq_swing: seq.swing } : {}), ...head.state.params, ...(m.native === "wavetable" ? { bpm: song.tempo[0]?.bpm ?? 145 } : {}) };
       const rest = graph(c.id, c.instrument, src, undefined, head.id);
       units.push(...rest.units);
       latency += rest.latency;
@@ -585,7 +588,8 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
 
   const bay = bayPlan(song, units, params, channels, modules);
   return {
-    program: { buffers, units, output, params, ...(bay ? { bay } : {}) },
+    program: { buffers, units, output, params, ...(bay ? { bay } : {}),
+      ...(units.some((u) => u.kind === "instrument" && u.seq) ? { seqClock: { tempo: song.tempo, loop: song.loop } } : {}) },
     types: [...types],
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
     // export can start the file at the beat.
@@ -603,7 +607,7 @@ export function structureKey(c: Compiled): string {
   return JSON.stringify({
     buffers: c.program.buffers,
     output: c.program.output,
-    units: c.program.units.map((u) => (u.kind === "strip" ? { kind: u.kind, key: u.key, in: u.in, out: u.out } : u)),
+    units: c.program.units.map((u) => (u.kind === "strip" ? { kind: u.kind, key: u.key, in: u.in, out: u.out } : u.kind === "instrument" ? { ...u, seq: undefined } : u)),
     channels: c.channels,
     buses: c.buses,
     master: c.master,
@@ -620,6 +624,10 @@ export function structureKey(c: Compiled): string {
     bayNodes: c.program.bay?.nodes?.map((n) => n.key),
   });
 }
+
+/** Psy FX lane data is a value edit, like a shape: replace it without stealing held notes. */
+export const sequencerPlans = (program: Pick<Program, "units">): PsyfxSeqPlan[] => program.units.flatMap((u) =>
+  u.kind === "instrument" && u.seq ? [{ key: u.key, ...u.seq }] : []);
 
 /**
  * True when the patch-bay rows' VALUES differ between two compiled graphs of the same structure: a converter (min, max,

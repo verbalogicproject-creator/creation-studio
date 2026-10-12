@@ -3,7 +3,7 @@
 // edited pairs retain their explicit direction (including a Sound's endpoints).
 // Curves and oscillators retain their state on retrigger; only the timer resets.
 declare name "Psy FX";
-declare version "0.1.0";
+declare version "0.2.0";
 declare options "[midi:on][nvoices:4]";
 import("stdfaust.lib");
 import("vowel.lib");
@@ -14,6 +14,19 @@ freq = hslider("freq[hidden:1]", 261.626, 20, 20000, 0.01);
 gain = hslider("gain[hidden:1]", 1, 0, 1, 0.001);
 gate = button("gate[hidden:1]");
 bpm = hslider("bpm[unit:BPM][hidden:1]", 145, 20, 400, 0.01);
+// FX2 timing controls are real plugin IDs. The host computes the lanes from
+// state.data.seq; attach retains these controls in the compiled parameter UI.
+seq_on = checkbox("seq_on");
+seq_steps = hslider("seq_steps", 16, 16, 64, 1);
+seq_rate = hslider("seq_rate", 0, 0, 4, 1);
+seq_swing = hslider("seq_swing", 0, 0, 0.75, 0.01);
+seqPitch = hslider("seq_value_pitch[unit:st][hidden:1]", 0, -24, 24, 0.001);
+seqFilter = hslider("seq_value_filter[hidden:1]", 0, 0, 1, 0.001);
+seqFx = hslider("seq_value_fx[hidden:1]", 0, 0, 1, 0.001);
+seqGate = attach(hslider("seq_value_gate[hidden:1]", 1, 0, 1, 0.001), seq_steps + seq_rate + seq_swing);
+// Gate after the wet chain: rests silence tails too, without restarting the
+// note-length sweep. A finite 4 ms ramp reaches exact zero (no zipper/denormal).
+seqAmp = pfx_seqGate(select2(seq_on, 1, seqGate));
 snap = gate > gate';
 mode = hslider("mode", 0, 0, 4, 1);
 length = pfx_glide(hslider("length[unit:bars]", 4, 0.0625, 16, 0.0625));
@@ -70,16 +83,16 @@ lfo1_shape = hslider("lfo1_shape", 0, 0, 4, 1);
 lfo2_rate = pfx_glide(hslider("lfo2_rate[unit:Hz]", 0.13, 0.03, 30, 0.01));
 lfo2_sync = hslider("lfo2_sync", 0, 0, 10, 1);
 lfo2_shape = hslider("lfo2_shape", 0, 0, 4, 1);
-mod1_source = hslider("mod1_source", 0, 0, 4, 1);
+mod1_source = hslider("mod1_source", 0, 0, 7, 1);
 mod1_dest = hslider("mod1_dest", 0, 0, 7, 1);
 mod1_amount = pfx_glide(hslider("mod1_amount", 0, -1, 1, 0.01));
-mod2_source = hslider("mod2_source", 0, 0, 4, 1);
+mod2_source = hslider("mod2_source", 0, 0, 7, 1);
 mod2_dest = hslider("mod2_dest", 0, 0, 7, 1);
 mod2_amount = pfx_glide(hslider("mod2_amount", 0, -1, 1, 0.01));
-mod3_source = hslider("mod3_source", 0, 0, 4, 1);
+mod3_source = hslider("mod3_source", 0, 0, 7, 1);
 mod3_dest = hslider("mod3_dest", 0, 0, 7, 1);
 mod3_amount = pfx_glide(hslider("mod3_amount", 0, -1, 1, 0.01));
-mod4_source = hslider("mod4_source", 0, 0, 4, 1);
+mod4_source = hslider("mod4_source", 0, 0, 7, 1);
 mod4_dest = hslider("mod4_dest", 0, 0, 7, 1);
 mod4_amount = pfx_glide(hslider("mod4_amount", 0, -1, 1, 0.01));
 width = pfx_glide(hslider("width", 1, 0, 2, 0.01));
@@ -97,7 +110,8 @@ noteSeed = loop ~ _ with { loop(y) = select2(snap, y, 1664525 * (y + int(freq * 
 randomNote = float(noteSeed) * 0.0000000004656612873;
 lfo1 = pfx_lfo(lfo1_shape, pfx_phase(mfx_lfoRate(lfo1_rate, lfo1_sync, bpm)));
 lfo2 = pfx_lfo(lfo2_shape, pfx_phase(mfx_lfoRate(lfo2_rate, lfo2_sync, bpm)));
-source(n) = lfo1 * (n == 0) + lfo2 * (n == 1) + gain * (n == 2) + progress * (n == 3) + randomNote * (n == 4);
+source(n) = lfo1 * (n == 0) + lfo2 * (n == 1) + gain * (n == 2) + progress * (n == 3) + randomNote * (n == 4)
+ + seq_on * (seqPitch / 48 * (n == 5) + seqFilter * (n == 6) + seqFx * (n == 7));
 mod(d) = source(mod1_source) * mod1_amount * (mod1_dest == d)
  + source(mod2_source) * mod2_amount * (mod2_dest == d)
  + source(mod3_source) * mod3_amount * (mod3_dest == d)
@@ -158,7 +172,7 @@ tailBlock(x) = mfx_mix(x, wet, comb_vox * depth, 1) with {
 };
 chain(side) = phaserBlock(side) : flangerBlock(side) : chorusBlock(side) : shifterBlock(side) : tailBlock;
 pan = min(1, max(-1, panSweep + pfx_glide(mod(4))));
-amp = env * pfx_glide(gain) * min(1, max(0, ampSweep + pfx_glide(mod(5)))) * pfx_glide(level : ba.db2linear);
+amp = seqAmp * env * pfx_glide(gain) * min(1, max(0, ampSweep + pfx_glide(mod(5)))) * pfx_glide(level : ba.db2linear);
 // Bounded soft saturation guards full-resonance/feedback combinations before trim.
 // Sub stays centred and skips the moving filter and FX, preserving impact weight.
 output(l, r) = (mfl_soft(mid + side) * (1 - max(0, pan)) + subOsc * 0.35) * amp,

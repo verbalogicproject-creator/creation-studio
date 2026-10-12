@@ -181,12 +181,14 @@ describe("Psy FX host and face", () => {
   it("registers a four-voice instrument, cablable music controls, a complete layout and pending Sounds", () => {
     const code = loadModuleCode("psyfx");
     const spec = moduleSpec("psyfx", desc, { inputs: code.meta.inputs, outputs: code.meta.outputs });
-    expect(desc.version).toBe("0.1.0"); expect(desc.faustMeta.voices).toBe(4); expect(desc.isInstrument).toBe(true);
+    expect(desc.version).toBe("0.2.0"); expect(desc.faustMeta.voices).toBe(4); expect(desc.isInstrument).toBe(true);
     const layout = LAYOUTS.psyfx!;
     const placed = new Set(layout.plates.flatMap((p) => (p.items ?? []).map((i) => i.param)));
     for (const p of musical) {
       expect(placed.has(p.name), p.name).toBe(true);
-      expect(spec.params.find((param) => param.name === p.name)?.caps.cablable, p.name).toBe(true);
+      const param = spec.params.find((param) => param.name === p.name)!;
+      expect(param.caps.editable, p.name).toBe(true);
+      expect(param.caps.cablable, p.name).toBe(param.control === "continuous");
     }
     expect(faceOf("psyfx")?.face).toBe("auto"); expect(PRESETS_NOT_YET).toContain("psyfx");
   });

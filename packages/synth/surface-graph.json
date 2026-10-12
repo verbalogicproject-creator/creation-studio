@@ -4817,6 +4817,78 @@
       "extra": {},
       "origin": "declared",
       "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_on",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_rate",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_steps",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_swing",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_value_filter",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_value_fx",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_value_gate",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
+      "tgt": "param::psyfx#seq_value_pitch",
+      "type": "has_param"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "module::psyfx",
       "tgt": "param::psyfx#shift_hz",
       "type": "has_param"
     },
@@ -19860,6 +19932,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 81,
+        "title": "FX2 Psy FX step sequencer: deterministic lanes and held-note edits (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::81",
+      "lines": [
+        1071,
+        1086
+      ],
+      "name": "LABS §81: FX2 Psy FX step sequencer: deterministic lanes and held-note edits (2026-10-12, worker branch)",
+      "qualname": "81",
+      "source_hash": "sha256:a1ff9863b741dd94f371d3b9172113594f706c46e2d4394ee838cc8fef6ef297",
+      "summary": "FX2 Psy FX step sequencer: deterministic lanes and held-note edits (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 9,
         "title": "Cross-modal embeddings connect pictures and music"
       },
@@ -20472,18 +20565,18 @@
         "runtime": "faust",
         "sagId": "b:modules:psyfx",
         "sagSourceHash": "sha256:5e6f1a4a83c0948f635ccf2d487aec0f3c8397373907393963504dab8a01c502",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "voices": 4
       },
       "file_path": "apps/web/public/wam/psyfx/descriptor.json",
       "id": "module::psyfx",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "Psy FX",
       "qualname": "psyfx",
-      "source_hash": "sha256:5960909ae0dfe51af43b2cc0f5c69564059621c9ec2c59c7701e92d8614533e0",
+      "source_hash": "sha256:3d26bb4669a0a07e9e5c491023584ef48ae0b9ad06be39bb5f28cdfce34e1b16",
       "summary": "Psy FX: instrument.",
       "tags": [
         "instrument"
@@ -37843,7 +37936,7 @@
       "id": "param::psyfx#amp_bend",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "amp_bend",
       "qualname": "psyfx#amp_bend",
@@ -37886,7 +37979,7 @@
       "id": "param::psyfx#amp_end",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "amp_end",
       "qualname": "psyfx#amp_end",
@@ -37929,7 +38022,7 @@
       "id": "param::psyfx#amp_start",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "amp_start",
       "qualname": "psyfx#amp_start",
@@ -37973,7 +38066,7 @@
       "id": "param::psyfx#bpm",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "bpm",
       "qualname": "psyfx#bpm",
@@ -38012,7 +38105,7 @@
       "id": "param::psyfx#chorus",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "chorus",
       "qualname": "psyfx#chorus",
@@ -38056,7 +38149,7 @@
       "id": "param::psyfx#comb_hz",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "comb_hz",
       "qualname": "psyfx#comb_hz",
@@ -38099,7 +38192,7 @@
       "id": "param::psyfx#comb_vox",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "comb_vox",
       "qualname": "psyfx#comb_vox",
@@ -38142,7 +38235,7 @@
       "id": "param::psyfx#crackle",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "crackle",
       "qualname": "psyfx#crackle",
@@ -38185,7 +38278,7 @@
       "id": "param::psyfx#cutoff_bend",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "cutoff_bend",
       "qualname": "psyfx#cutoff_bend",
@@ -38229,7 +38322,7 @@
       "id": "param::psyfx#cutoff_end",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "cutoff_end",
       "qualname": "psyfx#cutoff_end",
@@ -38273,7 +38366,7 @@
       "id": "param::psyfx#cutoff_start",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "cutoff_start",
       "qualname": "psyfx#cutoff_start",
@@ -38317,7 +38410,7 @@
       "id": "param::psyfx#drive",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "drive",
       "qualname": "psyfx#drive",
@@ -38360,7 +38453,7 @@
       "id": "param::psyfx#feedback",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "feedback",
       "qualname": "psyfx#feedback",
@@ -38403,7 +38496,7 @@
       "id": "param::psyfx#filter_mode",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "filter_mode",
       "qualname": "psyfx#filter_mode",
@@ -38446,7 +38539,7 @@
       "id": "param::psyfx#flanger",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "flanger",
       "qualname": "psyfx#flanger",
@@ -38489,7 +38582,7 @@
       "id": "param::psyfx#freq",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "freq",
       "qualname": "psyfx#freq",
@@ -38528,7 +38621,7 @@
       "id": "param::psyfx#fx_depth_bend",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "fx_depth_bend",
       "qualname": "psyfx#fx_depth_bend",
@@ -38571,7 +38664,7 @@
       "id": "param::psyfx#fx_depth_end",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "fx_depth_end",
       "qualname": "psyfx#fx_depth_end",
@@ -38614,7 +38707,7 @@
       "id": "param::psyfx#fx_depth_start",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "fx_depth_start",
       "qualname": "psyfx#fx_depth_start",
@@ -38658,7 +38751,7 @@
       "id": "param::psyfx#fx_rate",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "fx_rate",
       "qualname": "psyfx#fx_rate",
@@ -38701,7 +38794,7 @@
       "id": "param::psyfx#fx_sync",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "fx_sync",
       "qualname": "psyfx#fx_sync",
@@ -38744,7 +38837,7 @@
       "id": "param::psyfx#gain",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "gain",
       "qualname": "psyfx#gain",
@@ -38783,7 +38876,7 @@
       "id": "param::psyfx#gate",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "gate",
       "qualname": "psyfx#gate",
@@ -38822,7 +38915,7 @@
       "id": "param::psyfx#keytrack",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "keytrack",
       "qualname": "psyfx#keytrack",
@@ -38866,7 +38959,7 @@
       "id": "param::psyfx#length",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "length",
       "qualname": "psyfx#length",
@@ -38910,7 +39003,7 @@
       "id": "param::psyfx#level",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "level",
       "qualname": "psyfx#level",
@@ -38954,7 +39047,7 @@
       "id": "param::psyfx#lfo1_rate",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "lfo1_rate",
       "qualname": "psyfx#lfo1_rate",
@@ -38997,7 +39090,7 @@
       "id": "param::psyfx#lfo1_shape",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "lfo1_shape",
       "qualname": "psyfx#lfo1_shape",
@@ -39040,7 +39133,7 @@
       "id": "param::psyfx#lfo1_sync",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "lfo1_sync",
       "qualname": "psyfx#lfo1_sync",
@@ -39084,7 +39177,7 @@
       "id": "param::psyfx#lfo2_rate",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "lfo2_rate",
       "qualname": "psyfx#lfo2_rate",
@@ -39127,7 +39220,7 @@
       "id": "param::psyfx#lfo2_shape",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "lfo2_shape",
       "qualname": "psyfx#lfo2_shape",
@@ -39170,7 +39263,7 @@
       "id": "param::psyfx#lfo2_sync",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "lfo2_sync",
       "qualname": "psyfx#lfo2_sync",
@@ -39213,7 +39306,7 @@
       "id": "param::psyfx#mod1_amount",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod1_amount",
       "qualname": "psyfx#mod1_amount",
@@ -39256,7 +39349,7 @@
       "id": "param::psyfx#mod1_dest",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod1_dest",
       "qualname": "psyfx#mod1_dest",
@@ -39287,7 +39380,7 @@
         "control": "continuous",
         "curve": "lin",
         "default": 0,
-        "max": 4,
+        "max": 7,
         "min": 0,
         "module": "psyfx",
         "name": "mod1_source",
@@ -39299,12 +39392,12 @@
       "id": "param::psyfx#mod1_source",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod1_source",
       "qualname": "psyfx#mod1_source",
-      "source_hash": "sha256:a478b521547e50dd5a528350ee867812c2dcaabad179148546483c92be60e516",
-      "summary": "Psy FX mod1_source: 0..4.",
+      "source_hash": "sha256:c59b015b2e6118580c433f629c1d26c8fde12a635060f0cae0b8af00c6f6fd40",
+      "summary": "Psy FX mod1_source: 0..7.",
       "tags": [
         "Modulation 1",
         "Psy FX",
@@ -39342,7 +39435,7 @@
       "id": "param::psyfx#mod2_amount",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod2_amount",
       "qualname": "psyfx#mod2_amount",
@@ -39385,7 +39478,7 @@
       "id": "param::psyfx#mod2_dest",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod2_dest",
       "qualname": "psyfx#mod2_dest",
@@ -39416,7 +39509,7 @@
         "control": "continuous",
         "curve": "lin",
         "default": 0,
-        "max": 4,
+        "max": 7,
         "min": 0,
         "module": "psyfx",
         "name": "mod2_source",
@@ -39428,12 +39521,12 @@
       "id": "param::psyfx#mod2_source",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod2_source",
       "qualname": "psyfx#mod2_source",
-      "source_hash": "sha256:1b3ee544492e454d24c7703db3aabd194a0ed387c10e1c1181713c45eede355b",
-      "summary": "Psy FX mod2_source: 0..4.",
+      "source_hash": "sha256:6b3247ef0243f74b6dad0b39d9cfb9c3b2deb0d585b667cee1e5ea3741afed65",
+      "summary": "Psy FX mod2_source: 0..7.",
       "tags": [
         "Modulation 2",
         "Psy FX",
@@ -39471,7 +39564,7 @@
       "id": "param::psyfx#mod3_amount",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod3_amount",
       "qualname": "psyfx#mod3_amount",
@@ -39514,7 +39607,7 @@
       "id": "param::psyfx#mod3_dest",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod3_dest",
       "qualname": "psyfx#mod3_dest",
@@ -39545,7 +39638,7 @@
         "control": "continuous",
         "curve": "lin",
         "default": 0,
-        "max": 4,
+        "max": 7,
         "min": 0,
         "module": "psyfx",
         "name": "mod3_source",
@@ -39557,12 +39650,12 @@
       "id": "param::psyfx#mod3_source",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod3_source",
       "qualname": "psyfx#mod3_source",
-      "source_hash": "sha256:72f80324b1847992f87c70c6e17fa5ccbbcb5ba57ea00e3367cdca0b0441ab19",
-      "summary": "Psy FX mod3_source: 0..4.",
+      "source_hash": "sha256:3447ca8c03889731eb2bfc4e9a9635606cb5a321729028206b1719dc0b19219e",
+      "summary": "Psy FX mod3_source: 0..7.",
       "tags": [
         "Modulation 3",
         "Psy FX",
@@ -39600,7 +39693,7 @@
       "id": "param::psyfx#mod4_amount",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod4_amount",
       "qualname": "psyfx#mod4_amount",
@@ -39643,7 +39736,7 @@
       "id": "param::psyfx#mod4_dest",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod4_dest",
       "qualname": "psyfx#mod4_dest",
@@ -39674,7 +39767,7 @@
         "control": "continuous",
         "curve": "lin",
         "default": 0,
-        "max": 4,
+        "max": 7,
         "min": 0,
         "module": "psyfx",
         "name": "mod4_source",
@@ -39686,12 +39779,12 @@
       "id": "param::psyfx#mod4_source",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mod4_source",
       "qualname": "psyfx#mod4_source",
-      "source_hash": "sha256:e7e6c32ba6d844c311a96e93914fb4be4943b95a40cf00f0092007a82e2db888",
-      "summary": "Psy FX mod4_source: 0..4.",
+      "source_hash": "sha256:700f648fb5788f1bd83f1723253c5b576728b8973de9c5b2831c62e17a75db16",
+      "summary": "Psy FX mod4_source: 0..7.",
       "tags": [
         "Modulation 4",
         "Psy FX",
@@ -39729,7 +39822,7 @@
       "id": "param::psyfx#mode",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "mode",
       "qualname": "psyfx#mode",
@@ -39773,7 +39866,7 @@
       "id": "param::psyfx#noise_density",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "noise_density",
       "qualname": "psyfx#noise_density",
@@ -39816,7 +39909,7 @@
       "id": "param::psyfx#pan_bend",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "pan_bend",
       "qualname": "psyfx#pan_bend",
@@ -39859,7 +39952,7 @@
       "id": "param::psyfx#pan_end",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "pan_end",
       "qualname": "psyfx#pan_end",
@@ -39902,7 +39995,7 @@
       "id": "param::psyfx#pan_start",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "pan_start",
       "qualname": "psyfx#pan_start",
@@ -39945,7 +40038,7 @@
       "id": "param::psyfx#phaser",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "phaser",
       "qualname": "psyfx#phaser",
@@ -39988,7 +40081,7 @@
       "id": "param::psyfx#pink",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "pink",
       "qualname": "psyfx#pink",
@@ -40031,7 +40124,7 @@
       "id": "param::psyfx#pitch_bend",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "pitch_bend",
       "qualname": "psyfx#pitch_bend",
@@ -40075,7 +40168,7 @@
       "id": "param::psyfx#pitch_end",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "pitch_end",
       "qualname": "psyfx#pitch_end",
@@ -40119,7 +40212,7 @@
       "id": "param::psyfx#pitch_start",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "pitch_start",
       "qualname": "psyfx#pitch_start",
@@ -40163,7 +40256,7 @@
       "id": "param::psyfx#release",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "release",
       "qualname": "psyfx#release",
@@ -40206,7 +40299,7 @@
       "id": "param::psyfx#reso",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "reso",
       "qualname": "psyfx#reso",
@@ -40249,7 +40342,7 @@
       "id": "param::psyfx#ring",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "ring",
       "qualname": "psyfx#ring",
@@ -40293,7 +40386,7 @@
       "id": "param::psyfx#ring_hz",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "ring_hz",
       "qualname": "psyfx#ring_hz",
@@ -40336,7 +40429,7 @@
       "id": "param::psyfx#ring_mode",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "ring_mode",
       "qualname": "psyfx#ring_mode",
@@ -40379,7 +40472,7 @@
       "id": "param::psyfx#ring_ratio",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "ring_ratio",
       "qualname": "psyfx#ring_ratio",
@@ -40393,6 +40486,295 @@
         "editable",
         "instrument",
         "ring ratio"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 1,
+        "min": 0,
+        "module": "psyfx",
+        "name": "seq_on",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_on",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_on",
+      "qualname": "psyfx#seq_on",
+      "source_hash": "sha256:4984fe859373644bb62d27514f9fbc9f4eedf86dd28a4f4641c0fbf634e5d278",
+      "summary": "Psy FX seq_on: 0..1.",
+      "tags": [
+        "cablable",
+        "editable",
+        "instrument"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 4,
+        "min": 0,
+        "module": "psyfx",
+        "name": "seq_rate",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_rate",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_rate",
+      "qualname": "psyfx#seq_rate",
+      "source_hash": "sha256:2efc30bd12148cf99339c1e3f15afeed396c3c09994588735e83e31c336848be",
+      "summary": "Psy FX seq_rate: 0..4.",
+      "tags": [
+        "cablable",
+        "editable",
+        "instrument"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 16,
+        "max": 64,
+        "min": 16,
+        "module": "psyfx",
+        "name": "seq_steps",
+        "step": 1
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_steps",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_steps",
+      "qualname": "psyfx#seq_steps",
+      "source_hash": "sha256:f83813319da9162460828e94705d60b7fc29f037186d8555f2d9bd5b62afcf6b",
+      "summary": "Psy FX seq_steps: 16..64.",
+      "tags": [
+        "cablable",
+        "editable",
+        "instrument"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": true,
+          "cablable": true,
+          "editable": true,
+          "hostOwned": false,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 0.75,
+        "min": 0,
+        "module": "psyfx",
+        "name": "seq_swing",
+        "step": 0.01
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_swing",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_swing",
+      "qualname": "psyfx#seq_swing",
+      "source_hash": "sha256:52557f0458f2de8d4f5e08b77cf8296250a1fdc5297ba106b13cf5e3bdb4f1f6",
+      "summary": "Psy FX seq_swing: 0..0.75.",
+      "tags": [
+        "cablable",
+        "editable",
+        "instrument"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": false,
+          "cablable": false,
+          "editable": false,
+          "hostOwned": true,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 1,
+        "min": 0,
+        "module": "psyfx",
+        "name": "seq_value_filter",
+        "step": 0.001
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_value_filter",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_value_filter",
+      "qualname": "psyfx#seq_value_filter",
+      "source_hash": "sha256:b677da7a0b9834c629de4ef28ef6e7ee4b996536850222ac1327ce095d581d21",
+      "summary": "Psy FX seq_value_filter: 0..1.",
+      "tags": [
+        "instrument"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": false,
+          "cablable": false,
+          "editable": false,
+          "hostOwned": true,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 1,
+        "min": 0,
+        "module": "psyfx",
+        "name": "seq_value_fx",
+        "step": 0.001
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_value_fx",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_value_fx",
+      "qualname": "psyfx#seq_value_fx",
+      "source_hash": "sha256:3279f725e752d81470ab2cae3bd43190592e6b41a8d90d39c11925dab7fa093b",
+      "summary": "Psy FX seq_value_fx: 0..1.",
+      "tags": [
+        "instrument"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": false,
+          "cablable": false,
+          "editable": false,
+          "hostOwned": true,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 1,
+        "max": 1,
+        "min": 0,
+        "module": "psyfx",
+        "name": "seq_value_gate",
+        "step": 0.001
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_value_gate",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_value_gate",
+      "qualname": "psyfx#seq_value_gate",
+      "source_hash": "sha256:96d22cc894ac0369631f7b61f27f73e583424fcd00650de8437eca38ddba3b0a",
+      "summary": "Psy FX seq_value_gate: 0..1.",
+      "tags": [
+        "instrument"
+      ],
+      "type": "param"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "caps": {
+          "automatable": false,
+          "cablable": false,
+          "editable": false,
+          "hostOwned": true,
+          "noteDriven": false,
+          "readOnly": false
+        },
+        "control": "continuous",
+        "curve": "lin",
+        "default": 0,
+        "max": 24,
+        "min": -24,
+        "module": "psyfx",
+        "name": "seq_value_pitch",
+        "step": 0.001,
+        "unit": "st"
+      },
+      "file_path": "apps/web/public/wam/psyfx/descriptor.json",
+      "id": "param::psyfx#seq_value_pitch",
+      "lines": [
+        1,
+        1192
+      ],
+      "name": "seq_value_pitch",
+      "qualname": "psyfx#seq_value_pitch",
+      "source_hash": "sha256:925bccb0d3b4f624cd14db855050953353327f6feb9efba12a4e555a04b22b07",
+      "summary": "Psy FX seq_value_pitch: -24..24 st.",
+      "tags": [
+        "instrument"
       ],
       "type": "param"
     },
@@ -40423,7 +40805,7 @@
       "id": "param::psyfx#shift_hz",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "shift_hz",
       "qualname": "psyfx#shift_hz",
@@ -40466,7 +40848,7 @@
       "id": "param::psyfx#shifter",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "shifter",
       "qualname": "psyfx#shifter",
@@ -40509,7 +40891,7 @@
       "id": "param::psyfx#sub",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "sub",
       "qualname": "psyfx#sub",
@@ -40553,7 +40935,7 @@
       "id": "param::psyfx#sub_decay",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "sub_decay",
       "qualname": "psyfx#sub_decay",
@@ -40597,7 +40979,7 @@
       "id": "param::psyfx#sub_drop",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "sub_drop",
       "qualname": "psyfx#sub_drop",
@@ -40640,7 +41022,7 @@
       "id": "param::psyfx#tail_mode",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "tail_mode",
       "qualname": "psyfx#tail_mode",
@@ -40683,7 +41065,7 @@
       "id": "param::psyfx#tone",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "tone",
       "qualname": "psyfx#tone",
@@ -40726,7 +41108,7 @@
       "id": "param::psyfx#tone_shape",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "tone_shape",
       "qualname": "psyfx#tone_shape",
@@ -40769,7 +41151,7 @@
       "id": "param::psyfx#vox_bite",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "vox_bite",
       "qualname": "psyfx#vox_bite",
@@ -40812,7 +41194,7 @@
       "id": "param::psyfx#vox_mouth",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "vox_mouth",
       "qualname": "psyfx#vox_mouth",
@@ -40855,7 +41237,7 @@
       "id": "param::psyfx#white",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "white",
       "qualname": "psyfx#white",
@@ -40898,7 +41280,7 @@
       "id": "param::psyfx#width",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "width",
       "qualname": "psyfx#width",
@@ -40942,7 +41324,7 @@
       "id": "param::psyfx#zap_ms",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "zap_ms",
       "qualname": "psyfx#zap_ms",
@@ -53097,7 +53479,7 @@
       "id": "port::psyfx/notes",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "notes",
       "qualname": "psyfx/notes",
@@ -53125,7 +53507,7 @@
       "id": "port::psyfx/out",
       "lines": [
         1,
-        1099
+        1192
       ],
       "name": "out",
       "qualname": "psyfx/out",

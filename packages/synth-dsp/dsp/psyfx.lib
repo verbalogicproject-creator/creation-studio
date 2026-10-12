@@ -32,3 +32,8 @@ pfx_blep(p, dt) = select2(p < dt, select2(p > 1 - dt, 0, mfx_sq(z) + 2 * z + 1),
 with { u = p / dt; z = (p - 1) / dt; };
 pfx_tone(shape, p, hz) = mfx_sine(p) * max(0, 1 - shape) + mfx_triangle(p) * (1 - abs(shape - 1))
  + (2 * p - 1 - pfx_blep(p, max(1e-6, hz / ma.SR))) * max(0, shape - 1);
+
+// Finite slew: exact rest silence within 4 ms, including FX tails.
+pfx_seqGate(x) = 1 + (loop ~ _) with {
+  loop(y) = y + min(1 / (0.004 * ma.SR), max(0 - 1 / (0.004 * ma.SR), x - 1 - y));
+};
