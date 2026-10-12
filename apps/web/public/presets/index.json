@@ -746,6 +746,270 @@
       ],
       "description": "Add fast deterministic random movement to a texture.",
       "file": "random/fast-scatter.json"
+    },
+    {
+      "id": "pad-sweep",
+      "name": "Pad sweep",
+      "module": "phaser",
+      "tags": [
+        "pad",
+        "sweep",
+        "wide"
+      ],
+      "description": "Slow half-note sweep across a sustained pad chord.",
+      "file": "phaser/pad-sweep.json"
+    },
+    {
+      "id": "lead-1-16",
+      "name": "Lead 1/16",
+      "module": "phaser",
+      "tags": [
+        "lead",
+        "rhythmic",
+        "character"
+      ],
+      "description": "Fast resonant sixteenth note sweep that chops a lead into the groove.",
+      "file": "phaser/lead-1-16.json"
+    },
+    {
+      "id": "deep-sweep",
+      "name": "Deep sweep",
+      "module": "phaser",
+      "tags": [
+        "fx",
+        "sweep",
+        "heavy"
+      ],
+      "description": "Slow rising saw sweep through twelve stages for a long build.",
+      "file": "phaser/deep-sweep.json"
+    },
+    {
+      "id": "soft-widener",
+      "name": "Soft widener",
+      "module": "phaser",
+      "tags": [
+        "pad",
+        "wide",
+        "subtle"
+      ],
+      "description": "Gentle stereo drift that widens a pad without an obvious sweep.",
+      "file": "phaser/soft-widener.json"
+    },
+    {
+      "id": "liquid-acid",
+      "name": "Liquid acid",
+      "module": "phaser",
+      "tags": [
+        "acid",
+        "lead",
+        "character"
+      ],
+      "description": "Negative feedback gives an acid line a wet, vowel-like eighth note swirl.",
+      "file": "phaser/liquid-acid.json"
+    },
+    {
+      "id": "hat-swirl",
+      "name": "Hat swirl",
+      "module": "phaser",
+      "tags": [
+        "drums",
+        "bright",
+        "rhythmic"
+      ],
+      "description": "Dotted eighth swirl over hats and percussion for off-grid motion.",
+      "file": "phaser/hat-swirl.json"
+    },
+    {
+      "id": "jet-sweep",
+      "name": "Jet sweep",
+      "module": "flanger",
+      "tags": [
+        "fx",
+        "sweep",
+        "heavy"
+      ],
+      "description": "Two bar jet sweep for the full mix or a drum break.",
+      "file": "flanger/jet-sweep.json"
+    },
+    {
+      "id": "riser-flange",
+      "name": "Riser flange",
+      "module": "flanger",
+      "tags": [
+        "fx",
+        "sweep",
+        "bright"
+      ],
+      "description": "Through-zero saw sweep that rises into a drop.",
+      "file": "flanger/riser-flange.json"
+    },
+    {
+      "id": "metal-comb",
+      "name": "Metal comb",
+      "module": "flanger",
+      "tags": [
+        "lead",
+        "character",
+        "bright"
+      ],
+      "description": "Short comb with negative feedback for a hollow metallic edge.",
+      "file": "flanger/metal-comb.json"
+    },
+    {
+      "id": "hat-flange",
+      "name": "Hat flange",
+      "module": "flanger",
+      "tags": [
+        "drums",
+        "subtle",
+        "bright"
+      ],
+      "description": "Quarter note flange that adds gentle motion to hats.",
+      "file": "flanger/hat-flange.json"
+    },
+    {
+      "id": "pad-ribbon",
+      "name": "Pad ribbon",
+      "module": "flanger",
+      "tags": [
+        "pad",
+        "wide",
+        "warm"
+      ],
+      "description": "Slow wide ribbon of comb filtering across a pad.",
+      "file": "flanger/pad-ribbon.json"
+    },
+    {
+      "id": "acid-whoosh",
+      "name": "Acid whoosh",
+      "module": "flanger",
+      "tags": [
+        "acid",
+        "lead",
+        "rhythmic"
+      ],
+      "description": "Square wave eighth note jumps between two comb positions on an acid line.",
+      "file": "flanger/acid-whoosh.json"
+    },
+    {
+      "id": "dimension-pad",
+      "name": "Dimension pad",
+      "module": "chorus",
+      "tags": [
+        "pad",
+        "wide",
+        "warm"
+      ],
+      "description": "Dimension-style width for pad chords with little audible movement.",
+      "file": "chorus/dimension-pad.json"
+    },
+    {
+      "id": "wide-lead",
+      "name": "Wide lead",
+      "module": "chorus",
+      "tags": [
+        "lead",
+        "wide",
+        "bright"
+      ],
+      "description": "Four voice chorus that thickens and widens a lead.",
+      "file": "chorus/wide-lead.json"
+    },
+    {
+      "id": "bass-narrow",
+      "name": "Bass narrow",
+      "module": "chorus",
+      "tags": [
+        "bass",
+        "subtle",
+        "tight"
+      ],
+      "description": "Small, narrow thickening that keeps a bass centred.",
+      "file": "chorus/bass-narrow.json"
+    },
+    {
+      "id": "seasick",
+      "name": "Seasick",
+      "module": "chorus",
+      "tags": [
+        "fx",
+        "character",
+        "dark"
+      ],
+      "description": "Slow deep detune that makes a texture sway.",
+      "file": "chorus/seasick.json"
+    },
+    {
+      "id": "hat-shimmer",
+      "name": "Hat shimmer",
+      "module": "chorus",
+      "tags": [
+        "drums",
+        "bright",
+        "wide"
+      ],
+      "description": "Fast light chorus that spreads hats and shakers.",
+      "file": "chorus/hat-shimmer.json"
+    },
+    {
+      "id": "detune-widener",
+      "name": "Detune widener",
+      "module": "shifter",
+      "tags": [
+        "pad",
+        "wide",
+        "subtle"
+      ],
+      "description": "A few hertz of opposing drift between the sides to widen a pad.",
+      "file": "shifter/detune-widener.json"
+    },
+    {
+      "id": "barber-rise",
+      "name": "Barber rise",
+      "module": "shifter",
+      "tags": [
+        "fx",
+        "sweep",
+        "character"
+      ],
+      "description": "Feedback stacks a rising shift into an endless climbing tail.",
+      "file": "shifter/barber-rise.json"
+    },
+    {
+      "id": "alien-ring",
+      "name": "Alien ring",
+      "module": "shifter",
+      "tags": [
+        "fx",
+        "character",
+        "bright"
+      ],
+      "description": "Large inharmonic shift with a moving offset for a ring-like voice.",
+      "file": "shifter/alien-ring.json"
+    },
+    {
+      "id": "down-spiral",
+      "name": "Down spiral",
+      "module": "shifter",
+      "tags": [
+        "fx",
+        "dark",
+        "sweep"
+      ],
+      "description": "Feedback pulls the pitch down in a falling spiral.",
+      "file": "shifter/down-spiral.json"
+    },
+    {
+      "id": "lead-shimmer",
+      "name": "Lead shimmer",
+      "module": "shifter",
+      "tags": [
+        "lead",
+        "rhythmic",
+        "wide"
+      ],
+      "description": "Small sixteenth note shift movement that shimmers a lead.",
+      "file": "shifter/lead-shimmer.json"
     }
   ]
 }

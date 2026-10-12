@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "pad-sweep",
+  "name": "Pad sweep",
+  "module": {
+    "id": "phaser",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 9,
+    "stages": 6,
+    "center": 700,
+    "range": 1200,
+    "feedback": 0.5,
+    "stereo": 0.7,
+    "mix": 0.5
+  },
+  "tags": [
+    "pad",
+    "sweep",
+    "wide"
+  ],
+  "origin": "factory",
+  "description": "Slow half-note sweep across a sustained pad chord.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "hat-flange",
+  "name": "Hat flange",
+  "module": {
+    "id": "flanger",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 1,
+    "delay_ms": 3,
+    "depth_ms": 1.5,
+    "feedback": 0.2,
+    "shape": 1,
+    "stereo": 0.8,
+    "mix": 0.3
+  },
+  "tags": [
+    "drums",
+    "subtle",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Quarter note flange that adds gentle motion to hats.",
+  "created": "2026-10-11"
+}

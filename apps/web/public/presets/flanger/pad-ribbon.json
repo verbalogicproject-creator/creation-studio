@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "pad-ribbon",
+  "name": "Pad ribbon",
+  "module": {
+    "id": "flanger",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 0,
+    "rate": 0.1,
+    "delay_ms": 5,
+    "depth_ms": 3,
+    "feedback": 0.35,
+    "stereo": 1,
+    "mix": 0.4
+  },
+  "tags": [
+    "pad",
+    "wide",
+    "warm"
+  ],
+  "origin": "factory",
+  "description": "Slow wide ribbon of comb filtering across a pad.",
+  "created": "2026-10-11"
+}

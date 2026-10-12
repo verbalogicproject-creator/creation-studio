@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "hat-swirl",
+  "name": "Hat swirl",
+  "module": {
+    "id": "phaser",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 4,
+    "stages": 6,
+    "center": 3500,
+    "range": 3000,
+    "feedback": 0.45,
+    "shape": 1,
+    "stereo": 0.8,
+    "mix": 0.5
+  },
+  "tags": [
+    "drums",
+    "bright",
+    "rhythmic"
+  ],
+  "origin": "factory",
+  "description": "Dotted eighth swirl over hats and percussion for off-grid motion.",
+  "created": "2026-10-11"
+}

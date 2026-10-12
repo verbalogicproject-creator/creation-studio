@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "hat-shimmer",
+  "name": "Hat shimmer",
+  "module": {
+    "id": "chorus",
+    "version": "0.1.0"
+  },
+  "params": {
+    "rate": 1.5,
+    "delay_ms": 8,
+    "depth_ms": 2,
+    "voices": 4,
+    "spread": 0.9,
+    "stereo": 0.7,
+    "mix": 0.35
+  },
+  "tags": [
+    "drums",
+    "bright",
+    "wide"
+  ],
+  "origin": "factory",
+  "description": "Fast light chorus that spreads hats and shakers.",
+  "created": "2026-10-11"
+}

@@ -9,5 +9,4 @@ export const STATE_MATRIX_NOT_YET: readonly string[] = [];
 export const MIN_PRESETS = 4;
 
 /** Modules with fewer than MIN_PRESETS factory presets today (lane P fills them, DK3). */
-/** The four FX0 effects (2026-10-12) get their presets with the next presets lane. */
-export const PRESETS_NOT_YET: readonly string[] = ["chorus", "flanger", "phaser", "shifter"];
+export const PRESETS_NOT_YET: readonly string[] = [];

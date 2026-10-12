@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-narrow",
+  "name": "Bass narrow",
+  "module": {
+    "id": "chorus",
+    "version": "0.1.0"
+  },
+  "params": {
+    "rate": 0.3,
+    "delay_ms": 10,
+    "depth_ms": 1.5,
+    "voices": 2,
+    "spread": 0.2,
+    "stereo": 0.3,
+    "mix": 0.25
+  },
+  "tags": [
+    "bass",
+    "subtle",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Small, narrow thickening that keeps a bass centred.",
+  "created": "2026-10-11"
+}

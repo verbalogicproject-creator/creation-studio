@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "alien-ring",
+  "name": "Alien ring",
+  "module": {
+    "id": "shifter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shift_hz": 700,
+    "sweep_hz": 400,
+    "rate": 0.8,
+    "shape": 1,
+    "feedback": 0.3,
+    "stereo": 0.7,
+    "mix": 0.5
+  },
+  "tags": [
+    "fx",
+    "character",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Large inharmonic shift with a moving offset for a ring-like voice.",
+  "created": "2026-10-11"
+}

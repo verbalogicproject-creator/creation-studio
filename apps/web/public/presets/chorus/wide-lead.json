@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "wide-lead",
+  "name": "Wide lead",
+  "module": {
+    "id": "chorus",
+    "version": "0.1.0"
+  },
+  "params": {
+    "rate": 0.5,
+    "delay_ms": 18,
+    "depth_ms": 6,
+    "voices": 4,
+    "spread": 1,
+    "stereo": 1,
+    "mix": 0.55
+  },
+  "tags": [
+    "lead",
+    "wide",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Four voice chorus that thickens and widens a lead.",
+  "created": "2026-10-11"
+}
