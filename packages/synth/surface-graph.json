@@ -17917,6 +17917,78 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "preset::progate/drum-room",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::progate/gated-verb",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::progate/hat-de-bleed",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::progate/kick-tight",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::progate/noise-floor",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::progate/psy-bass-cut",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::progate/sub-safe",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::progate/trance-chop",
+      "tgt": "module::progate",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "preset::random/fast-scatter",
       "tgt": "module::random",
       "type": "preset_for"
@@ -67867,6 +67939,150 @@
       "qualname": "profilter/vowel-talk",
       "source_hash": "sha256:ce79ee0fa7b89bd90d9e50e24f20e5e5a412d7600143b2c6d91bbb15c9628505",
       "summary": "Vowel talk",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "drum-room"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/drum-room",
+      "lines": [
+        1390,
+        1390
+      ],
+      "name": "Drum room",
+      "qualname": "progate/drum-room",
+      "source_hash": "sha256:d306ac004f143f5b2e234a8a6e60e4db39bd27841ec0129b1fd89c59a32df1ea",
+      "summary": "Drum room",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "gated-verb"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/gated-verb",
+      "lines": [
+        1402,
+        1402
+      ],
+      "name": "Gated verb",
+      "qualname": "progate/gated-verb",
+      "source_hash": "sha256:8eb293bc22c1c5acf155c328bf3aa5151e4cdfc7793f80321f85691d53819f22",
+      "summary": "Gated verb",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "hat-de-bleed"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/hat-de-bleed",
+      "lines": [
+        1413,
+        1413
+      ],
+      "name": "Hat de-bleed",
+      "qualname": "progate/hat-de-bleed",
+      "source_hash": "sha256:1b180775a406c87c687a0bf1b860c2548f0c62cb5526b9dd690b64ca60f80f31",
+      "summary": "Hat de-bleed",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "kick-tight"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/kick-tight",
+      "lines": [
+        1424,
+        1424
+      ],
+      "name": "Kick tight",
+      "qualname": "progate/kick-tight",
+      "source_hash": "sha256:4ca8bdc0e9d508718e95ab03e59bf66c8f6b24a4f8211f413a8ecb25038af8b1",
+      "summary": "Kick tight",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "noise-floor"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/noise-floor",
+      "lines": [
+        1435,
+        1435
+      ],
+      "name": "Noise floor",
+      "qualname": "progate/noise-floor",
+      "source_hash": "sha256:3ed69b07d988e76c6345b1c6d701b248decf66c2761149d16ce25aacfa7b4071",
+      "summary": "Noise floor",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "psy-bass-cut"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/psy-bass-cut",
+      "lines": [
+        1446,
+        1446
+      ],
+      "name": "Psy bass cut",
+      "qualname": "progate/psy-bass-cut",
+      "source_hash": "sha256:7f62c03bd2b1c2a7f64c7921e91fe193bafa78d9baabe39919f493790a6e5391",
+      "summary": "Psy bass cut",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "sub-safe"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/sub-safe",
+      "lines": [
+        1457,
+        1457
+      ],
+      "name": "Sub safe",
+      "qualname": "progate/sub-safe",
+      "source_hash": "sha256:214ca3646a77543dd232b5761f4a0b3a7290ed2cca112354128a3821e4cc402c",
+      "summary": "Sub safe",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "trance-chop"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::progate/trance-chop",
+      "lines": [
+        1468,
+        1468
+      ],
+      "name": "Trance chop",
+      "qualname": "progate/trance-chop",
+      "source_hash": "sha256:83fd96bf542ab4481e55178a165dad7489e99c2a86bb11f88c2102e12da768f1",
+      "summary": "Trance chop",
       "tags": [],
       "type": "preset"
     },
