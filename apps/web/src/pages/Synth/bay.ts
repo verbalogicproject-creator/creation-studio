@@ -11,7 +11,7 @@
 //                 refused with the validator's own sentence; the crossfade recipe; deleting a control takes its cables along
 //
 // UNIT SPACE, add and set, invert, depth and summing are as in convert.ts.
-import { MACRO_SPEC, applyCommands, evaluateNodes, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
+import { MACRO_SPEC, applyCommands, instrumentRoot, evaluateNodes, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
 import { clamp01 } from "./controls/logic.ts";
 import { COMP_MAIN_ITEMS, DELAY_ITEMS, EQ_GAIN_ITEMS, LIMITER_ITEMS, REVERB_ITEMS, REVERB_LAYOUTS } from "./fxlayouts.ts";
 import { HOST_WRITTEN, LAYOUTS, NOTE_DRIVEN, VOWEL_LAYOUT, humanize, type Item } from "./layouts.ts";
@@ -111,7 +111,8 @@ export const STRIP_FACTS: Record<"volDb" | "sendLevel" | "pan", ModuleParam> = {
 };
 const MACRO_FACTS: ModuleParam = { name: "value", address: "value", type: "slider", min: 0, max: 1, default: 0, step: undefined, unit: undefined, curve: "lin" };
 
-const headOf = (song: Song, channelId: string) => song.channels.find((c) => c.id === channelId)?.instrument?.nodes[0];
+// The channel's instrument is its root node, not `nodes[0]`: a modulator may sit first in the patch.
+const headOf = (song: Song, channelId: string) => instrumentRoot(song.channels.find((c) => c.id === channelId)?.instrument);
 export const insertNodesOf = (song: Song, owner: string) => (owner === "master" ? song.master.inserts.nodes : (song.channels.find((c) => c.id === owner)?.inserts.nodes ?? song.buses.find((b) => b.id === owner)?.inserts.nodes ?? []));
 
 /** The descriptor's facts about the parameter a target names, once its module's descriptor has loaded. */
@@ -445,7 +446,7 @@ export function targetCatalog(song: Song, home?: string): TargetEntry[] {
   };
   for (const ch of song.channels) {
     const scope: Scope = ch.id === home ? "this" : "tracks";
-    const head = ch.instrument?.nodes[0];
+    const head = instrumentRoot(ch.instrument);
     const facts = head === undefined ? undefined : moduleFacts(head.module.id);
     if (head !== undefined && facts !== undefined) {
       const quick = LAYOUTS[facts.id]?.quick ?? [];

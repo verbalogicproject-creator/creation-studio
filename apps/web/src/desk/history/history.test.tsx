@@ -35,27 +35,26 @@ describe("the surface geometry", () => {
     const ring = new SpectrumRing(8, 4);
     const pos = surfacePositions(8, 4);
     const before = pos.slice();
-    expect(updateSurface(pos, ring, ring.pushed)).toEqual({ rows: 0, since: 0 });
+    expect(updateSurface(pos, ring, ring.pushed)).toBe(0);
     ring.push([0, 0, 0, 0]);
-    const r = updateSurface(pos, ring, 0);
-    expect(r.since).toBe(1);
+    expect(updateSurface(pos, ring, 0)).toBe(8);
     for (let i = 0; i < pos.length; i += 3) { expect(pos[i]).toBe(before[i]); expect(pos[i + 2]).toBe(before[i + 2]); }
     expect(pos[1]).toBeCloseTo(SURFACE.height);      // row 0 is the newest
     expect(pos[(1 * 4) * 3 + 1]).toBe(0);            // the rest has no data yet
     expect(pos[2]).toBeGreaterThan(pos[(7 * 4) * 3 + 2]!);
     // No change without a push: nothing is rewritten.
     const copy = pos.slice();
-    expect(updateSurface(pos, ring, r.since).rows).toBe(0);
+    expect(updateSurface(pos, ring, ring.pushed)).toBe(0);
     expect(pos).toEqual(copy);
   });
   it("shifts older spectra back one row per push, in the same arrays", () => {
     const ring = new SpectrumRing(4, 1);
     const pos = surfacePositions(4, 1);
-    ring.push([0]); let s = updateSurface(pos, ring, 0).since;
-    ring.push([FLOOR_DB]); s = updateSurface(pos, ring, s).since;
+    ring.push([0]); updateSurface(pos, ring, 0);
+    ring.push([FLOOR_DB]); updateSurface(pos, ring, 1);
     expect(pos[1]).toBe(0);
     expect(pos[4]).toBeCloseTo(SURFACE.height);
-    expect(s).toBe(2);
+    expect(ring.pushed).toBe(2);
   });
   it("has a triangle index for every grid cell", () => {
     expect(surfaceIndex(ROWS, BANDS).length).toBe((ROWS - 1) * (BANDS - 1) * 6);
@@ -110,5 +109,15 @@ describe("the window", () => {
     expect(html).toContain(NO_AUDIO);
     expect(html).toContain("Surface"); expect(html).toContain("Ridges"); expect(html).toContain("Flat"); expect(html).toContain("Pause");
     expect(html).toContain("No WebGL".replace("No", "no"));
+  });
+});
+
+describe("ridge ages", () => {
+  it("are the rows the painter draws, so the readout names the ridge under the pointer", async () => {
+    const { ridgeAge, RIDGE_COUNT } = await import("./paint.ts");
+    const step = Math.floor(ROWS / RIDGE_COUNT);
+    expect(ridgeAge(0, ROWS)).toBe(0);
+    expect(ridgeAge(RIDGE_COUNT - 1, ROWS)).toBe((RIDGE_COUNT - 1) * step);
+    expect(ridgeAge(RIDGE_COUNT - 1, ROWS)).toBeLessThan(ROWS);
   });
 });

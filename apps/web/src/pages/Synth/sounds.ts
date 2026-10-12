@@ -274,7 +274,9 @@ export function rootCommand(song: Song, channelId: string, found: RootFound): Co
   const node = channel === undefined ? undefined : headNode(channel);
   if (channel?.instrument === undefined || node === undefined || node.state.data.sample === undefined) return undefined;
   const instrument = structuredClone(channel.instrument);
-  instrument.nodes[0]!.state = { ...instrument.nodes[0]!.state, data: { ...instrument.nodes[0]!.state.data, root: Math.max(0, Math.min(127, Math.round(found.midi))), rootConfidence: found.confidence, pitched: found.pitched } };
+  // Write onto the instrument root found above (a modulator may sit at nodes[0]).
+  const target = instrument.nodes.find((n) => n.id === node.id)!;
+  target.state = { ...target.state, data: { ...target.state.data, root: Math.max(0, Math.min(127, Math.round(found.midi))), rootConfidence: found.confidence, pitched: found.pitched } };
   return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
 }
 

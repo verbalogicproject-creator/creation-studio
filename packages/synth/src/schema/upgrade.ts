@@ -28,8 +28,8 @@ export function chainPatch(patch: Patch, instrument: boolean): Patch {
 
 /** Upgrade a parsed song to format 2. A format-2 song is returned as it is. */
 export function upgradeSong(song: Song): Song {
-  if (song.schemaVersion === 2) return song;
-  return {
+  if (song.schemaVersion === 2) return rootFirst(song);
+  return rootFirst({
     ...song,
     schemaVersion: 2,
     channels: song.channels.map((c) => {
@@ -45,5 +45,25 @@ export function upgradeSong(song: Song): Song {
     }),
     buses: song.buses.map((b) => ({ ...b, inserts: chainPatch(b.inserts, false) })),
     master: { ...song.master, inserts: chainPatch(song.master.inserts, false) },
+  });
+}
+
+/**
+ * The invariant every reader relies on: a channel's instrument (its first non-modulator node) is `nodes[0]` of its patch.
+ * Edges carry the graph, so the order of `nodes` has no meaning for the sound; a song where a modulator came first (an
+ * imported or hand-edited one) is reordered on parse, and every other song is returned unchanged (the same object).
+ */
+function rootFirst(song: Song): Song {
+  const fix = song.channels.findIndex((c) => { const n = c.instrument?.nodes; return n !== undefined && n.length > 1 && MODULATORS.has(n[0]!.module.id) && n.some((x) => !MODULATORS.has(x.module.id)); });
+  if (fix < 0) return song;
+  return {
+    ...song,
+    channels: song.channels.map((c) => {
+      const nodes = c.instrument?.nodes;
+      if (!c.instrument || !nodes || !MODULATORS.has(nodes[0]?.module.id ?? "")) return c;
+      const root = nodes.findIndex((x) => !MODULATORS.has(x.module.id));
+      if (root < 0) return c;
+      return { ...c, instrument: { ...c.instrument, nodes: [nodes[root]!, ...nodes.slice(0, root), ...nodes.slice(root + 1)] } };
+    }),
   };
 }

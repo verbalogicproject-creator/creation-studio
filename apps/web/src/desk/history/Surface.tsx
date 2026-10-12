@@ -27,8 +27,7 @@ function Scene({ ring, view, paused, onCost, onHover }: SceneProps) {
   useFrame(() => {
     const t0 = performance.now();
     if (!paused) {
-      const r = updateSurface((geometry.attributes.position as THREE.BufferAttribute).array as Float32Array, ring, since.current);
-      if (r.rows > 0) { since.current = r.since; (geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true; }
+      if (updateSurface((geometry.attributes.position as THREE.BufferAttribute).array as Float32Array, ring, since.current) > 0) { since.current = ring.pushed; (geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true; }
     }
     const v = view.current;
     if (group.current) { group.current.rotation.set(v.tilt, v.yaw, 0, "YXZ"); }

@@ -49,18 +49,20 @@ export function paintFlat(el: HTMLCanvasElement | null, ring: SpectrumRing): voi
 
 export const RIDGE_COUNT = 28;
 
+/** How many rows back ridge `i` is (0 is the newest): the painter and the hover readout share it. */
+export const ridgeAge = (i: number, rows: number): number => i * Math.max(1, Math.floor(rows / RIDGE_COUNT));
+
 /** Ridges: stacked line plots, the newest in front (bottom), older ones higher up and fading. Returns the baseline y of each ridge (as 0..1 of the height) for hover. */
 export function paintRidges(el: HTMLCanvasElement | null, ring: SpectrumRing): number[] {
   const fit = el && fitCanvas(el);
   if (!el || !fit) return [];
   const { g, w, h } = fit;
   g.fillStyle = "#22272b"; g.fillRect(0, 0, w, h);
-  const step = Math.max(1, Math.floor(ring.rows / RIDGE_COUNT));
   // A ridge rises at most four spacings, so the ones behind stay readable and the oldest stays inside the window.
   const base = h * 0.96, spacing = (h * 0.7) / (RIDGE_COUNT - 1), top = base - spacing * (RIDGE_COUNT - 1), amp = spacing * 4;
   const baselines: number[] = [];
   for (let i = RIDGE_COUNT - 1; i >= 0; i--) {
-    const age = i * step, row = ring.at(age);
+    const age = ridgeAge(i, ring.rows), row = ring.at(age);
     const y0 = base - (i / (RIDGE_COUNT - 1)) * (base - top);
     baselines[i] = y0 / h;
     g.beginPath(); g.moveTo(0, y0);

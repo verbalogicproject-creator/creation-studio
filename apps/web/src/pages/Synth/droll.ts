@@ -2,7 +2,7 @@
 // channel's notes) and the Drum Kit's eight pads (the drums channel's notes at each pad's pitch); its columns are steps of the pattern; a step is off, on or accent.
 // A step is a Note in `patterns/<id>/notes/<channel>` and an accent is `Note.accent`: nothing here stores anything of its own, so the piano roll, the drum roll and
 // the recorder always show the same notes. Every gesture ends in ONE envelope (`editCommands`), built from the notes before and after with roll.ts's `diffCommands`.
-import type { Command, Note, Song } from "@creation-studio/synth";
+import { instrumentRoot, type Command, type Note, type Song } from "@creation-studio/synth";
 import { PAD_COUNT, padNote, padsOf } from "./drumkit.ts";
 import { TICK, diffCommands, freshIds, midiPattern, type NoteRef } from "./roll.ts";
 
@@ -27,7 +27,7 @@ export type DrumRow = {
 
 /** The drum rows of a song: the first kick channel, then the first Drum Kit's eight pads (named as the kit names them). */
 export function drumRows(song: Song): DrumRow[] {
-  const head = (c: Song["channels"][number]) => c.instrument?.nodes[0]?.module.id;
+  const head = (c: Song["channels"][number]) => instrumentRoot(c.instrument)?.module.id;
   const rows: DrumRow[] = [];
   const kick = song.channels.find((c) => c.kind === "instrument" && head(c) === "kick");
   if (kick !== undefined) rows.push({ id: "kick", label: kick.name === "Kick" ? "Kick" : kick.name, channel: kick.id, kind: "kick", pitch: KICK_PITCH });

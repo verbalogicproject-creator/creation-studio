@@ -88,16 +88,16 @@ export function surfaceIndex(rows = ROWS, bands = BANDS): Uint32Array {
 /**
  * Rewrite the level (y) of the rows in `position` that the ring's pushes since `since` changed. Row r of the surface is the
  * spectrum r steps back, so a push moves every row one step: all rows change, and only the y values are written (x and z are
- * fixed). With no new push nothing is written. Returns the number of rows written and the new `since`.
+ * fixed). With no new push nothing is written. Returns the number of rows written (0 when nothing was pushed since `since`; the caller then keeps `since` and nothing is allocated).
  */
-export function updateSurface(position: Float32Array, ring: SpectrumRing, since: number): { rows: number; since: number } {
-  if (ring.pushed === since) return { rows: 0, since };
+export function updateSurface(position: Float32Array, ring: SpectrumRing, since: number): number {
+  if (ring.pushed === since) return 0;
   // Every row moved (or is new): rows beyond the data stay at the floor.
   for (let r = 0; r < ring.rows; r++) {
     const row = ring.at(r);
     for (let b = 0; b < ring.bands; b++) position[(r * ring.bands + b) * 3 + 1] = (row ? levelOf(row[b]!) : 0) * SURFACE.height;
   }
-  return { rows: ring.rows, since: ring.pushed };
+  return ring.rows;
 }
 
 export type Hover = { hz: number; note: string | undefined; db: number; secondsAgo: number };

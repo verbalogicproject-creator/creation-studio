@@ -4,7 +4,7 @@
 //
 // Rules of the model: a block never starts before beat 0 and is never shorter than the snap step; painting never stacks (a copy that would land on an occupied span
 // of its lane is skipped); a block may overlap another on purpose (a move or a resize can), as the format allows. Every edit is ONE envelope.
-import { curveAt, snapBeat, type Block, type Command, type Pattern, type Shape, type Song } from "@creation-studio/synth";
+import { curveAt, instrumentRoot, snapBeat, type Block, type Command, type Pattern, type Shape, type Song } from "@creation-studio/synth";
 import { beatsPerBar, freshIds, midiPattern, TICK } from "./roll.ts";
 
 export type Kind = "notes" | "audio" | "modulation";
@@ -266,7 +266,7 @@ export function openTarget(song: Song, laneId: string, blockId: string): OpenTar
   if (pattern.kind === "audio") return { kind: "audio", ...at };
   if (pattern.kind === "automation") return { kind: "shape", shape: pattern.shape, ...at };
   const channel = dominantChannel(song, pattern);
-  const head = song.channels.find((c) => c.id === channel)?.instrument?.nodes[0]?.module.id;
+  const head = instrumentRoot(song.channels.find((c) => c.id === channel)?.instrument)?.module.id;
   return { kind: head === "kick" || head === "drumkit" ? "drums" : "roll", channel, ...at };
 }
 

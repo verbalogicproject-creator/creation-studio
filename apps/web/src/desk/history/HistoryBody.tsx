@@ -4,7 +4,7 @@ import type { WindowBodyProps } from "../bodies.ts";
 import { useHistoryFeed } from "./feed.ts";
 import { HOME, type View } from "./Surface.tsx";
 import { ROWS, chooseMode, hasWebGL, hoverAt, ageOfT, type Hover, type Mode } from "./model.ts";
-import { paintFlat, paintRidges } from "./paint.ts";
+import { paintFlat, paintRidges, ridgeAge } from "./paint.ts";
 import "./history.css";
 
 const Surface = lazy(() => import("./Surface.tsx"));
@@ -12,6 +12,7 @@ const Surface = lazy(() => import("./Surface.tsx"));
 const MODES: { id: Mode; label: string }[] = [{ id: "surface", label: "Surface" }, { id: "ridges", label: "Ridges" }, { id: "flat", label: "Flat" }];
 
 export const NO_AUDIO = "Start the audio to see the history";
+export const BUSY = "Every spectrum slot is in use. Close a plugin window with a spectrum, and History starts by itself";
 
 export function HistoryBody({ window: win }: WindowBodyProps) {
   const [wanted, setWanted] = useState<Mode>("surface");
@@ -21,7 +22,7 @@ export function HistoryBody({ window: win }: WindowBodyProps) {
   const dev = typeof location !== "undefined" && new URLSearchParams(location.search).has("dev");
   const env = useMemo(() => ({ reducedMotion: typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, webgl: hasWebGL() }), []);
   const choice = chooseMode(wanted, env);
-  const { ring, audioOn } = useHistoryFeed(!win.minimised, paused);
+  const { ring, audioOn, busy } = useHistoryFeed(!win.minimised, paused);
   const view = useRef<View>({ ...HOME });
   const canvas = useRef<HTMLCanvasElement>(null);
   const baselines = useRef<number[]>([]);
@@ -29,20 +30,20 @@ export function HistoryBody({ window: win }: WindowBodyProps) {
 
   // Flat and Ridges repaint when a new spectrum has been pushed (or the window is resized).
   useEffect(() => {
-    if (mode === "surface" || win.minimised) return;
-    let raf = 0, seen = -1, size = "";
+    // Paused or minimised, the picture is frozen: no loop at all.
+    if (mode === "surface" || win.minimised || paused) return;
+    let raf = 0, seen = -1, w = -1, h = -1;
     const frame = () => {
       raf = requestAnimationFrame(frame);
       const el = canvas.current;
       if (!el) return;
-      const now = `${el.clientWidth}x${el.clientHeight}`;
-      if (ring.pushed === seen && now === size) return;
-      seen = ring.pushed; size = now;
+      if (ring.pushed === seen && el.clientWidth === w && el.clientHeight === h) return;
+      seen = ring.pushed; w = el.clientWidth; h = el.clientHeight;
       if (mode === "flat") paintFlat(el, ring); else baselines.current = paintRidges(el, ring);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [mode, ring, win.minimised]);
+  }, [mode, ring, win.minimised, paused]);
 
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -52,7 +53,7 @@ export function HistoryBody({ window: win }: WindowBodyProps) {
       const b = baselines.current;
       let best = 0;
       for (let i = 1; i < b.length; i++) if (Math.abs(b[i]! - y) < Math.abs(b[best]! - y)) best = i;
-      setHover(hoverAt(ring, x, Math.round(best * (ROWS / Math.max(1, b.length)))));
+      setHover(hoverAt(ring, x, ridgeAge(best, ROWS)));
     }
   };
 
@@ -70,6 +71,8 @@ export function HistoryBody({ window: win }: WindowBodyProps) {
     <div className="history-stage">
       {!audioOn
         ? <p className="history-empty" role="status">{NO_AUDIO}</p>
+        : busy
+        ? <p className="history-empty" role="status">{BUSY}</p>
         : mode === "surface"
           ? <Suspense fallback={<p className="history-empty">Loading</p>}><Surface ring={ring} view={view} paused={paused} frozen={paused || win.minimised} onHover={setHover} {...(dev ? { onCost: (ms: number) => setCost(ms) } : {})} /></Suspense>
           : <canvas ref={canvas} className="history-canvas" onPointerMove={onMove} onPointerLeave={() => setHover(undefined)} aria-label={`Spectrum history, ${mode}`} />}
