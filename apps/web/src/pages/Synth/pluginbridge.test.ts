@@ -107,7 +107,7 @@ describe("studioBridge", () => {
     const off = bridge.subscribe(() => undefined);
     await new Promise((r) => setTimeout(r, 30));
     expect(bridge.get(p.name).applied).toBe(123);
-    expect(bridge.get(p.name).modulation).toEqual({ cables: 1 });
+    expect(bridge.get(p.name).modulation).toMatchObject({ cables: 1, range: expect.any(Array) });
     off(); dispose();
   });
 

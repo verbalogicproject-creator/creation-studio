@@ -3,13 +3,20 @@
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
 // are read back from the render engine only for the parameters a cable moves, only while someone listens. Every face,
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
-import { PresetTag, addressKey, nodeAt, snapBeat, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
-import type { Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary } from "@creation-studio/plugin-ui";
+import { PresetTag, applyCommands, instrumentRoot, addressKey, nodeAt, snapBeat, type ConnectionTarget, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
+import type { Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary, MenuItem } from "@creation-studio/plugin-ui";
 import { appliedValue, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
 import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
 import { collOf, defaultPattern, freshIds, midiPattern, midiPatterns, SHORT_SHARE, TICK } from "./roll.ts";
 import { headNode, type ParamTarget } from "./params.ts";
 import { loadSoundCommands, soundFromChannel } from "./sounds.ts";
+import { addCable, sameTarget, sourceName, targetCatalog, removeCable, conv, reachCap } from "./bay.ts";
+import { addModulatorCommands, modulatorsOf } from "./mods.ts";
+import { macrosOf, macroSource } from "./macros.ts";
+import { addShapeCommand, newShape } from "./shapes.ts";
+import { placeShapeCommands, placedOf } from "./playlist.ts";
+import { usePlaylist } from "./playlistui.ts";
+import { resolve, specOf, toUnit, fromUnit } from "@creation-studio/synth";
 import { synthStore, type SynthStore } from "./store.ts";
 
 /** What the bridge needs from the engine; the default is the page's audio session. */
@@ -84,6 +91,69 @@ function cablesOn(song: Song, a: NodeAddress, param: string): number {
     if (t.kind === "insert") return a.patch === "inserts" && t.node === a.node && t.owner === (a.owner.kind === "master" ? "master" : a.owner.id);
     return false;
   }).length;
+}
+
+
+/** Only the channel's root instrument and insert parameters are patch-bay targets. */
+export function parameterTarget(song: Song, address: NodeAddress, spec: ModuleSpec, param: string): ConnectionTarget | undefined {
+  if (!nodeAt(song, address) || !spec.params.find((p) => p.name === param)?.caps.cablable) return undefined;
+  if (address.patch === "inserts") return { kind: "insert", owner: address.owner.kind === "master" ? "master" : address.owner.id, node: address.node, param };
+  const ownerId = address.owner.kind === "channel" ? address.owner.id : undefined;
+  if (ownerId === undefined || instrumentRoot(song.channels.find((c) => c.id === ownerId)?.instrument)?.id !== address.node) return undefined;
+  return { kind: "instrument", channel: ownerId, param };
+}
+
+/** Pure menu model; execution rebuilds this against the current song, then submits its whole command list once. */
+export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec, param: string, selected: readonly string[] = []) {
+  const target = parameterTarget(song, address, spec, param);
+  const p = spec.params.find((p) => p.name === param);
+  const ownerId = address.owner.kind === "channel" ? address.owner.id : undefined;
+  const channel = song.channels.find((c) => c.id === ownerId);
+  const home = channel?.instrument ? channel.id : undefined;
+  const items: MenuItem[] = [];
+  const plans = new Map<string, () => Command[] | undefined>();
+  if (!target || !p) return { items: [{ id: "unavailable", label: "This parameter cannot take cables", disabled: true }], commands: (_id: string): Command[] | undefined => undefined };
+  const entry = targetCatalog(song, home).find((e) => sameTarget(e.target, target)) ?? { target, param: { name: param, address: param, type: "slider" as const, min: p.min, max: p.max, default: p.default, step: p.step, unit: p.unit, curve: p.curve === "log" ? "log" as const : "lin" as const } };
+  const add = (item: MenuItem, plan: () => Command[] | undefined) => { items.push(item); plans.set(item.id, plan); };
+  if (home) {
+    for (const kind of ["lfo", "random"] as const) add({ id: `new:${kind}`, label: `New ${kind === "lfo" ? "LFO" : "Random"}`, group: "Modulate with…" }, () => {
+      const commands = addModulatorCommands(song, home, kind);
+      if (!commands) return undefined;
+      const next = applyCommands(song, commands).song;
+      const before = new Set(modulatorsOf(song).map((m) => `${m.channel}/${m.node}`));
+      const mod = modulatorsOf(next).find((m) => m.channel === home && !before.has(`${m.channel}/${m.node}`));
+      const cable = mod && addCable(next, mod.source, entry);
+      return cable?.commands ? [...commands, ...cable.commands] : undefined;
+    });
+    for (const mod of modulatorsOf(song).filter((m) => m.channel === home)) add({ id: `mod:${mod.node}`, label: mod.name, group: "Modulate with…" }, () => addCable(song, mod.source, entry).commands);
+    for (const [i, macro] of macrosOf(song, home).entries()) add({ id: `macro:${macro.id}`, label: `${i + 1} · ${macro.name}`, group: "Connect to macro" }, () => addCable(song, macroSource(home, macro.id), entry).commands);
+  } else {
+    items.push({ id: "no-modulators", group: "Modulate with…", label: "Modulators on bus or master inserts aren't supported", disabled: true, hint: "Drag a channel modulator here instead." });
+    items.push({ id: "no-macros", group: "Connect to macro", label: "No instrument macros on this owner", disabled: true, hint: "Drag a channel macro here instead." });
+  }
+  add({ id: "automate", label: "Automate" }, () => {
+    const blocks = placedOf(song).filter((b) => selected.includes(b.block.id));
+    const start = blocks.length ? Math.min(...blocks.map((b) => b.block.start)) : song.loop.start;
+    const end = blocks.length ? Math.max(...blocks.map((b) => b.block.start + b.block.length)) : song.loop.end;
+    const length = Math.min(1024, Math.max(0.25, end - start));
+    const shape = newShape(song, { lengthBeats: length, name: `${spec.name} · ${p.label ?? param}` });
+    // Start flat at the knob's current value: creating automation must not jump the sound.
+    const base = nodeAt(song, address)?.state.params[param] ?? p.default;
+    const converter = specOf(entry.param), cap = reachCap(song, target);
+    const unitBase = toUnit(converter, base);
+    const low = cap === undefined ? 0 : Math.max(0, Math.min(1 - cap, unitBase - cap / 2));
+    const high = cap === undefined ? 1 : low + cap;
+    const min = fromUnit(converter, low), max = fromUnit(converter, high);
+    const value = (unitBase - low) / (high - low);
+    shape.layers[0]!.points = shape.layers[0]!.points.map((point) => ({ ...point, value: Math.max(0, Math.min(1, value)) }));
+    const next = { ...song, shapes: [...song.shapes, shape] };
+    const place = placeShapeCommands(next, shape.id);
+    const cable = addCable(next, { kind: "shape", ref: shape.id, layer: shape.layers[0]!.id, axis: "y" }, entry, { mode: "set", min, max });
+    if (!place || !cable.commands) return undefined;
+    return [addShapeCommand(shape), ...place.commands.map((c) => c.op === "add" && c.coll === `lanes/${place.lane}/blocks` ? { ...c, item: { ...c.item, start, length: end - start } } : c), ...cable.commands];
+  });
+  for (const cable of song.connections.filter((c) => sameTarget(c.target, target))) add({ id: `remove:${cable.id}`, label: sourceName(song, cable.source), group: "Remove cables" }, () => [removeCable(cable.id)]);
+  return { items, commands: (id: string) => plans.get(id)?.() };
 }
 
 /** A ParamBridge bound to one node of the open song. */
@@ -203,10 +273,11 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   const offSong = store.subscribe((s, prev) => {
     if (s.song === prev.song) return;
     const now = nodeAt(s.song, address)?.state.params;
-    if (now === last) return;
+    if (now === last && s.song.connections === prev.song.connections) return;
+    for (const p of spec.params) if (cablesOn(s.song, address, p.name) === 0) applied.delete(p.name);
     const before = last ?? {};
     last = now;
-    emit(spec.params.map((p) => p.name).filter((p) => (now?.[p] ?? undefined) !== (before[p] ?? undefined)));
+    emit(spec.params.map((p) => p.name).filter((p) => s.song.connections !== prev.song.connections || (now?.[p] ?? undefined) !== (before[p] ?? undefined)));
   });
 
   // Read-back of cabled parameters, only while subscribed and the audio runs.
@@ -239,19 +310,31 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
 
   const bridge: ParamBridge = {
     address: key,
+    menu: {
+      items: (p) => parameterMenu(store.getState().song, address, spec, p).items,
+      async run(p, id) {
+        const commands = parameterMenu(store.getState().song, address, spec, p, usePlaylist.getState().selected).commands(id);
+        return commands !== undefined && store.getState().edit(`${spec.name} ${p} ${id}`, commands);
+      },
+    },
     spec,
     get(p): ParamValue {
       known(p);
       const song = store.getState().song;
       const cables = cablesOn(song, address, p);
       const a = applied.get(p);
+      const target = parameterTarget(song, address, spec, p);
+      const rows = song.connections.filter((c) => c.on && target && sameTarget(c.target, target));
+      const converter = rows[0] && specOf(known(p));
+      const sweep = (high: boolean) => resolve(converter!, baseOf(p), rows.map((c) => ({ c: conv(c), source: Number(high !== ((c.max < c.min) !== c.invert)) })));
+      const range: [number, number] | undefined = converter ? [sweep(false), sweep(true)] : undefined;
       return {
         base: baseOf(p),
         ...(gesture.has(p) ? { gesture: gesture.get(p)! } : {}),
         ...(a === undefined ? {} : { applied: a }),
         available: node() !== undefined,
         voicePolicy: address.patch === "instrument" ? "voice0" : "unit",
-        ...(cables > 0 ? { modulation: { cables } } : {}),
+        ...(cables > 0 ? { modulation: { cables, ...(range ? { range } : {}) } } : {}),
       };
     },
     begin(params) {

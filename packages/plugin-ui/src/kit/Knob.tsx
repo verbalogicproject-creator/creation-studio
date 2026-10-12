@@ -3,6 +3,7 @@ import type { ParamBridge } from "../bridge.ts";
 import type { Item } from "../layouts/types.ts";
 import { angleOf, arcPath, polar } from "./geometry.ts";
 import { commitTyped, resetParam, startDrag, stepParam, type Drag } from "./gestures.ts";
+import { ParamMenu } from "./ParamMenu.tsx";
 import { Port } from "./Port.tsx";
 import { useViewKeydown } from "./realm.ts";
 import { isModulated, specOfParam, stateProps, useParam, type ForcedState } from "./state.ts";
@@ -78,8 +79,8 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
   };
 
   return (
-    <div {...sp} data-param={param}>
-      <span className="pf-legend">{legend}<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} /></span>
+    <ParamMenu bridge={bridge} param={param}><div {...sp} data-param={param} data-cable-count={v.modulation?.cables ?? 0}>
+      <span className="pf-legend">{legend}<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />{(v.modulation?.cables ?? 0) > 0 && <span style={{ color: "var(--pf-patina, #84b9aa)", marginLeft: 3 }} title={`${v.modulation!.cables} cables`} aria-label={`${v.modulation!.cables} cables`}>{v.modulation!.cables}</span>}</span>
       <div
         ref={dialRef}
         className="pf-dial"
@@ -93,7 +94,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
         aria-orientation="vertical"
         aria-disabled={off ? true : undefined}
         style={{ width: px, height: px }}
-        onPointerDown={off ? undefined : (e) => { dragRef.current = startDrag(bridge, param, r); lastY.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+        onPointerDown={off ? undefined : (e) => { if (e.button !== 0) return; dragRef.current = startDrag(bridge, param, r); lastY.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); }}
         onPointerMove={off ? undefined : (e) => { const d = dragRef.current; if (!d?.open) return; d.move(lastY.current - e.clientY, e.shiftKey); lastY.current = e.clientY; }}
         onPointerUp={off ? undefined : () => { const d = dragRef.current; dragRef.current = undefined; void d?.end(); }}
         onPointerCancel={off ? undefined : () => { dragRef.current?.cancel(); dragRef.current = undefined; }}
@@ -131,6 +132,6 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
         }}
       />
       <span className="pf-live" aria-live="off">{v.applied !== undefined ? formatValue(v.applied, fmt) : ""}</span>
-    </div>
+    </div></ParamMenu>
   );
 }

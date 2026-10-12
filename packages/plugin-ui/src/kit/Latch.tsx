@@ -1,4 +1,5 @@
 import { commitToggle } from "./controls.ts";
+import { ParamMenu } from "./ParamMenu.tsx";
 import { Port } from "./Port.tsx";
 import { isModulated, specOfParam, stateProps, useParam, type ForcedState } from "./state.ts";
 import type { ParamBridge } from "../bridge.ts";
@@ -15,8 +16,8 @@ function BoundLatch({ bridge, param, label, state, disabled }: { bridge: ParamBr
   const on = (v.gesture ?? v.base) >= (spec.min + spec.max) / 2;
   const off = disabled || !spec.caps.editable;
   return (
-    <LatchView label={label} on={on} disabled={off} modulated={isModulated(v)} state={state} onClick={() => { void commitToggle(bridge, param, on); }}
-      port={<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />} />
+    <ParamMenu bridge={bridge} param={param}><LatchView label={label} on={on} disabled={off} modulated={isModulated(v)} state={state} onClick={() => { void commitToggle(bridge, param, on); }}
+      port={<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />} /></ParamMenu>
   );
 }
 
