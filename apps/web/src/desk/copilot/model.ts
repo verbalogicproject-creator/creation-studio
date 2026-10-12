@@ -1,6 +1,7 @@
 import { workspaceSnapshot } from "../workspace.ts";
 import { sagIds } from "../sag/ids.ts";
-import type { CopilotContext } from "@creation-studio/synth/node";
+import type { CopilotContext, CopilotResult } from "@creation-studio/synth/node";
+import { director } from "../../debug/director.ts";
 import { cableJourney } from "../../debug/reporters.ts";
 import type { Command, NodeAddress, OwnerRef, Song } from "@creation-studio/synth";
 import { applyCommands, nodeAt, patchAt } from "@creation-studio/synth";
@@ -10,11 +11,13 @@ import { synthStore, type SynthStore } from "../../pages/Synth/store.ts";
 import { localApi, withLocalBusy } from "./localModel.ts";
 
 export type Preview = { commands: Command[]; explanation: string; baseRevision: number };
+/** A server result tied to the song and wording that produced it. Every result shape stays visible in the window. */
+export type CopilotOutcome = CopilotResult & { songId: string; request: string; baseRevision: number };
 export type Entry = { request: string; songId: string; status: "proposing" | "preview" | "applied" | "discarded" | "problem"; detail?: string };
 export type Provider = "local" | "cloud";
 const PROVIDER_KEY = "creation-studio.copilot.provider";
 const savedProvider = (): Provider => { try { return localStorage.getItem(PROVIDER_KEY) === "cloud" ? "cloud" : "local"; } catch { return "local"; } };
-export const useCopilot = create<{ request: string; provider: Provider; preview?: Preview & { songId: string; request: string }; history: Entry[]; busy: boolean; problem?: string }>(() => ({ request: "", provider: savedProvider(), history: [], busy: false }));
+export const useCopilot = create<{ request: string; provider: Provider; preview?: Preview & { songId: string; request: string }; outcome?: CopilotOutcome; history: Entry[]; busy: boolean; problem?: string }>(() => ({ request: "", provider: savedProvider(), history: [], busy: false }));
 /** Local Qwen (free, nothing leaves the PC) or Claude Haiku 5.5 (paid per ask). Remembered per browser. */
 export function setProvider(provider: Provider) {
   useCopilot.setState({ provider });
@@ -60,6 +63,52 @@ export function describeProposal(song: Song, commands: Command[]): string[] {
     return description;
   });
 }
+
+export const isProposal = (result: CopilotResult): result is Extract<CopilotResult, { commands: Command[] }> => "commands" in result;
+export const isWithheld = (result: CopilotResult): result is Extract<CopilotResult, { kind: "withheld" }> => "kind" in result && result.kind === "withheld";
+export const isClarify = (result: CopilotResult): result is Extract<CopilotResult, { kind: "clarify" }> => "kind" in result && result.kind === "clarify";
+export const isNoop = (result: CopilotResult): result is Extract<CopilotResult, { kind: "noop" }> => "kind" in result && result.kind === "noop";
+
+export type CopilotJourneyStage = { name: "retrieve" | "gate" | "model" | "cite" | "validate"; ok: boolean | null; detail: string };
+/** The UI receives the result after the server has already run these gates, so it records a complete, truthful journey. */
+export function journeyStages(result: CopilotResult): CopilotJourneyStage[] {
+  if (isClarify(result)) return [
+    { name: "retrieve", ok: true, detail: `${result.candidates.length} candidate${result.candidates.length === 1 ? "" : "s"} retrieved` },
+    { name: "gate", ok: false, detail: "A named target is needed before asking the model." },
+  ];
+  const stages: CopilotJourneyStage[] = [
+    { name: "retrieve", ok: true, detail: result.receipt ? `${result.receipt.hits.length} facts retrieved` : "Grounded retrieval completed." },
+    { name: "gate", ok: true, detail: "Evidence gate passed." },
+  ];
+  if (isProposal(result)) return [...stages,
+    { name: "model", ok: true, detail: "The model returned a proposal." },
+    { name: "cite", ok: true, detail: "Every command cite resolved in the packed prompt." },
+    { name: "validate", ok: true, detail: "The proposal passed validation." },
+  ];
+  if (isNoop(result)) return [...stages, { name: "model", ok: true, detail: "The model found no change to make." }];
+  if (isWithheld(result)) {
+    const citeFailure = result.unresolved.length > 0 || (result.unpacked?.length ?? 0) > 0;
+    return [...stages,
+      { name: "model", ok: true, detail: "The model returned a proposal." },
+      { name: "cite", ok: !citeFailure, detail: citeFailure ? "A cite was missing or outside the packed prompt." : "Every cite resolved in the packed prompt." },
+      ...(citeFailure ? [] : [{ name: "validate" as const, ok: false, detail: result.problem }]),
+    ];
+  }
+  return [...stages, { name: "model", ok: false, detail: result.problem }];
+}
+
+function reportJourney(request: string, result: CopilotResult) {
+  const journey = director.begin("command", `Copilot: ${request}`);
+  for (const stage of journeyStages(result)) director.stage(journey, stage.name, stage.ok, stage.detail);
+  director.end(journey);
+}
+
+/** Adds the chosen identity to the original wording, then starts the first model call for a clarification. */
+export const clarifiedRequest = (request: string, candidate: { name: string }) => `${request.trim()} ${candidate.name}`.trim();
+export function askClarifyCandidate(request: string, candidate: { name: string }, context: CopilotContext = workspaceCopilotContext()) {
+  useCopilot.setState({ request: clarifiedRequest(request, candidate), outcome: undefined, problem: undefined });
+  return proposeCurrent(context);
+}
 function historyStatus(status: Entry["status"], detail?: string) {
   useCopilot.setState((s) => ({ history: s.history.map((entry, i) => i === s.history.length - 1 ? { ...entry, status, detail } : entry) }));
 }
@@ -74,16 +123,25 @@ export async function proposeCurrent(context: CopilotContext = workspaceCopilotC
   if (editor.savedRevision !== editor.song.revision || editor.pending.length) { useCopilot.setState({ problem: "Wait for the song to save before proposing." }); return; }
   const songId = editor.song.id, baseRevision = editor.song.revision;
   if (useCopilot.getState().preview) historyStatus("discarded");
-  useCopilot.setState((s) => ({ busy: true, problem: undefined, preview: undefined, history: [...s.history, { request, songId, status: "proposing" }] }));
+  useCopilot.setState((s) => ({ busy: true, problem: undefined, preview: undefined, outcome: undefined, history: [...s.history, { request, songId, status: "proposing" }] }));
   try {
     const provider = useCopilot.getState().provider;
-    const ask = () => localApi<Preview | { problem: string }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision, provider, context });
+    const ask = () => localApi<CopilotResult & { baseRevision: number }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision, provider, context });
     const result = provider === "cloud" ? await ask() : await withLocalBusy(ask);
-    if ("problem" in result) { useCopilot.setState({ problem: result.problem }); historyStatus("problem", result.problem); }
-    else if (synthStore.getState().song.id !== songId || synthStore.getState().song.revision !== baseRevision || result.baseRevision !== baseRevision) {
+    if (synthStore.getState().song.id !== songId || synthStore.getState().song.revision !== baseRevision || result.baseRevision !== baseRevision) {
       const problem = "The song changed while the model was thinking. Propose again.";
       useCopilot.setState({ problem }); historyStatus("problem", problem);
-    } else { useCopilot.setState({ preview: { ...result, songId, request } }); historyStatus("preview", result.explanation); }
+    } else {
+      const outcome: CopilotOutcome = { ...result, songId, request, baseRevision };
+      reportJourney(request, result);
+      if (isProposal(result)) {
+        useCopilot.setState({ outcome, preview: { ...result, songId, request } });
+        historyStatus("preview", result.explanation);
+      } else {
+        useCopilot.setState({ outcome });
+        historyStatus("problem", result.problem);
+      }
+    }
   } catch (error) {
     const problem = error instanceof Error ? error.message : "The local model could not answer.";
     useCopilot.setState({ problem }); historyStatus("problem", problem);
@@ -102,8 +160,8 @@ export function applyPreview(store: SynthStore = synthStore): boolean {
     useCopilot.setState({ problem }); return false;
   }
   const ok = state.edit(`Copilot: ${preview.request}`.slice(0, 120), preview.commands);
-  if (ok) { useCopilot.setState({ preview: undefined, problem: undefined }); historyStatus("applied", preview.explanation); }
+  if (ok) { useCopilot.setState({ preview: undefined, outcome: undefined, problem: undefined }); historyStatus("applied", preview.explanation); }
   else useCopilot.setState({ problem: store.getState().error ?? "The edit was refused." });
   return ok;
 }
-export function discardPreview() { useCopilot.setState({ preview: undefined, problem: undefined }); historyStatus("discarded"); }
+export function discardPreview() { useCopilot.setState({ preview: undefined, outcome: undefined, problem: undefined }); historyStatus("discarded"); }
