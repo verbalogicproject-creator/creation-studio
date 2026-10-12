@@ -21,7 +21,11 @@
     "./profilter/gesture": "./src/profilter/gesture.ts",
     "./profilter": "./src/profilter/index.ts",
     "./profilter.css": "./src/profilter/profilter-face.css",
-    "./instruments": "./src/instruments/index.ts"
+    "./instruments": "./src/instruments/index.ts",
+    "./instruments/fm": "./src/instruments/fm/index.ts",
+    "./instruments/fm.css": "./src/instruments/fm/fm-face.css",
+    "./instruments/litesynth": "./src/instruments/litesynth/index.ts",
+    "./instruments/litesynth.css": "./src/instruments/litesynth/litesynth-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",
