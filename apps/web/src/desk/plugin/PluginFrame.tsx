@@ -13,8 +13,9 @@ import { ProFilterEditor } from "../../pages/Synth/parts/ProFilterEditor.tsx";
 import { InstrumentPanel } from "../../pages/Synth/parts/InstrumentPanel.tsx";
 import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
 import type { Owner } from "../../pages/Synth/fx.ts";
-import { faceFor, hasCustomFace, type ParamBridge } from "@creation-studio/plugin-ui";
+import { faceFor, hasCustomFace, type FaceHistory, type ParamBridge } from "@creation-studio/plugin-ui";
 import "@creation-studio/plugin-ui/kit.css";
+import "@creation-studio/plugin-ui/proeq.css";
 import "@fontsource/barlow-condensed/400.css";
 import "@fontsource/barlow-condensed/600.css";
 import { specOf } from "../catalog.ts";
@@ -41,10 +42,10 @@ const ownerName = (song: Song, a: NodeAddress) => a.owner.kind === "master" ? "M
 /** Modules whose face is still the phone's editor: the custom-glass five (until their glass is registered) and the Sample Synth. */
 const INTERIM = new Set(["proeq", "profilter", "acid", "fm", "drumkit", "samplesynth"]);
 
-function faceOf(song: Song, a: NodeAddress, module: string, bridge: ParamBridge | undefined): ReactNode {
+function faceOf(song: Song, a: NodeAddress, module: string, bridge: ParamBridge | undefined, history: FaceHistory): ReactNode {
   if (bridge && (!INTERIM.has(module) || hasCustomFace(module))) {
     const Face = faceFor(bridge.spec);
-    return <Face bridge={bridge} />;
+    return <Face bridge={bridge} history={history} />;
   }
   return interimFace(song, a, module);
 }
@@ -71,6 +72,10 @@ function Chooser({ song }: { song: Song }) {
 
 export function PluginFrame({ window: w }: { window: WindowState }) {
   const song = useSynth((s) => s.song);
+  const canUndo = useSynth((s) => s.undoStack.length > 0);
+  const canRedo = useSynth((s) => s.redoStack.length > 0);
+  // The song's history: a face's Undo is the song's Undo, the same as Ctrl+Z.
+  const history: FaceHistory = { onUndo: () => synthStore.getState().undo(), onRedo: () => synthStore.getState().redo(), canUndo, canRedo };
   const address = frameAddress(song, w);
   const key = address ? addressKey(address) : undefined;
   const node = address ? nodeAt(song, address) : undefined;
@@ -86,11 +91,11 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
   return <div className="desk-plugin" data-node={key}>
     <div className="desk-plugin-strip">
       <span className="desk-plugin-name" />
-      {address.patch === "inserts" && <button type="button" aria-pressed={node.bypass} onClick={() => bypass(!node.bypass)} data-hint="Bypass: the effect stays in its slot, silent">Bypass</button>}
+      {address.patch === "inserts" && !spec?.params.some((p) => p.name === "bypass") && <button type="button" aria-pressed={node.bypass} onClick={() => bypass(!node.bypass)} data-hint="Bypass: the effect stays in its slot, silent">Bypass</button>}
       <span className="desk-plugin-scale" role="radiogroup" aria-label="Face size">
         {PLUGIN_SCALES.map((s) => <button key={s} type="button" role="radio" aria-checked={scale === s} onClick={() => workspaceStore.getState().setScale(w.id, s)}>{Math.round(s * 100)} %</button>)}
       </span>
     </div>
-    <div className="desk-plugin-face" style={{ zoom: scale }}>{faceOf(song, address, module, bound?.bridge)}</div>
+    <div className="desk-plugin-face" style={{ zoom: scale }}>{faceOf(song, address, module, bound?.bridge, history)}</div>
   </div>;
 }

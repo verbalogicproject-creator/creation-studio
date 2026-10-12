@@ -8,7 +8,15 @@
     "./layouts/effects": "./src/layouts/effects.ts",
     "./layouts/modulators": "./src/layouts/modulators.ts",
     "./kit": "./src/kit/index.ts",
-    "./kit.css": "./src/kit/kit.css"
+    "./kit.css": "./src/kit/kit.css",
+    "./proeq/design": "./src/proeq/design.ts",
+    "./proeq/geometry": "./src/proeq/geometry.ts",
+    "./proeq/limits": "./src/proeq/limits.ts",
+    "./proeq/model": "./src/proeq/model.ts",
+    "./proeq/response": "./src/proeq/response.ts",
+    "./proeq/gesture": "./src/proeq/gesture.ts",
+    "./proeq": "./src/proeq/index.ts",
+    "./proeq.css": "./src/proeq/proeq-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*"

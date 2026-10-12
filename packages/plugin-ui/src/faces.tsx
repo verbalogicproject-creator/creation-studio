@@ -17,7 +17,9 @@ import { PresetStrip } from "./kit/PresetStrip.tsx";
 import { Segments } from "./kit/Segments.tsx";
 import { useParam } from "./kit/state.ts";
 
-export type FaceProps = { bridge: ParamBridge; /** `vst` hides the port anchors. */ host?: "vst" };
+/** The host's undo history, for the preset strip's Undo and Redo (the bridge has no undo of its own). */
+export type FaceHistory = { onUndo(): void; onRedo(): void; canUndo: boolean; canRedo: boolean };
+export type FaceProps = { bridge: ParamBridge; /** `vst` hides the port anchors. */ host?: "vst"; history?: FaceHistory };
 export type FaceComponent = ComponentType<FaceProps>;
 
 // ---------- the registry ----------
@@ -131,7 +133,7 @@ const TRACE = "M0 60 C 40 60, 50 20, 90 20 S 140 100, 180 100 S 230 20, 270 20 S
  * effect, a utility or an instrument; a trace area for a modulator), then the module's plates from its
  * layout. It places no parameter the module cannot write and shows no control without a parameter.
  */
-export function AutoFace({ bridge, host }: FaceProps) {
+export function AutoFace({ bridge, host, history }: FaceProps) {
   const spec = bridge.spec;
   const face = faceOf(spec.id);
   const tint = face?.tint ?? TINTS.graphite;
@@ -139,7 +141,7 @@ export function AutoFace({ bridge, host }: FaceProps) {
     <div className="pf" data-face="auto" data-module={spec.id} data-host={host} style={{ "--pf-tint": tint } as React.CSSProperties}>
       <div className="pf-face-head">
         <span className="pf-wordmark">{spec.name}</span>
-        <PresetStrip bridge={bridge} />
+        <PresetStrip bridge={bridge} {...(history ?? {})} />
       </div>
       <div className="pf-display">
         {spec.category === "instrument" ? (

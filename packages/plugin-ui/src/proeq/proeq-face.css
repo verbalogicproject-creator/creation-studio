@@ -1,0 +1,34 @@
+/* The Pro EQ face (PF4): the glass fills the face's width; scales sit on the bezel lip, never inside the glass. */
+.pf.pf-proeq { display: flex; flex-direction: column; gap: 10px; }
+.pf .pf-eq-head-out { margin-left: auto; display: inline-flex; align-items: flex-end; gap: 10px; }
+.pf .pf-eq-display { position: relative; padding: 0 0 18px 30px; }
+.pf .pf-eq-display .pf-bezel { display: block; }
+.pf .pf-eq-glass { position: relative; height: 300px; cursor: crosshair; }
+.pf .pf-eq-spectrum, .pf .pf-eq-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pf .pf-eq-svg { touch-action: none; }
+.pf .pf-eq-grid { stroke: #ffffff10; stroke-width: 1; }
+.pf .pf-eq-grid.is-zero { stroke: #ffffff26; }
+.pf .pf-eq-curve { fill: none; stroke: var(--pf-trace, #e3a54a); stroke-width: 2; }
+.pf .pf-eq-curve.is-side { stroke: #7ca8dc; stroke-dasharray: 6 4; }
+.pf .pf-eq-curve.is-set { stroke: #ffffff55; stroke-width: 1.5; stroke-dasharray: 3 4; }
+.pf .pf-eq-handle { cursor: grab; outline: none; }
+.pf .pf-eq-handle:active { cursor: grabbing; }
+.pf .pf-eq-hit { fill: transparent; }
+.pf .pf-eq-dot { fill: color-mix(in srgb, currentColor 30%, #191d1d); stroke: currentColor; stroke-width: 2; }
+.pf .pf-eq-handle.is-selected .pf-eq-dot { fill: currentColor; }
+.pf .pf-eq-handle.is-off .pf-eq-dot { opacity: .45; stroke-dasharray: 3 3; }
+.pf .pf-eq-handle:focus-visible .pf-eq-dot { stroke: var(--pf-trace, #e3a54a); stroke-width: 3; }
+.pf .pf-eq-num { font: 600 11px/1 "Barlow Condensed", Arial, sans-serif; fill: #111; pointer-events: none; }
+.pf .pf-eq-handle:not(.is-selected) .pf-eq-num { fill: currentColor; }
+.pf .pf-eq-empty { position: absolute; left: 0; right: 0; top: 44%; margin: 0; text-align: center; color: var(--pf-legend); opacity: .75; font-size: 15px; pointer-events: none; }
+.pf .pf-eq-readout { position: absolute; right: 44px; top: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.pf .pf-eq-readout-band { font: 600 13px/1.2 "Barlow Condensed", Arial, sans-serif; }
+.pf .pf-eq-meter { position: absolute; right: 10px; top: 10px; bottom: 10px; display: flex; align-items: center; }
+.pf .pf-eq-lip-y { position: absolute; left: 0; top: 0; bottom: 18px; width: 26px; }
+.pf .pf-eq-lip-y span, .pf .pf-eq-lip-x span { position: absolute; font-size: 10px; color: var(--pf-legend); opacity: .7; font-variant-numeric: tabular-nums; }
+.pf .pf-eq-lip-y span { right: 2px; transform: translateY(-50%); }
+.pf .pf-eq-lip-x { position: absolute; left: 30px; right: 0; bottom: 0; height: 16px; }
+.pf .pf-eq-lip-x span { transform: translateX(-50%); }
+.pf .pf-eq-strip { display: flex; gap: 4px; align-items: stretch; }
+.pf .pf-eq-strip .pf-bandkey { flex: 1; }
+.pf .pf-eq-deck .pf-plate { align-items: center; }

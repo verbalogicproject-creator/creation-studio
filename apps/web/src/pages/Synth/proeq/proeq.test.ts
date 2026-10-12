@@ -12,7 +12,7 @@ import { typescriptDesign } from "../../../../../../tools/proeq/src/equations.mj
 
 describe("Pro EQ graph follows the qualified DSP design", () => {
   it("keeps the generated design current", () => {
-    expect(readFileSync(new URL("./design.ts", import.meta.url), "utf8")).toBe(typescriptDesign());
+    expect(readFileSync(new URL("../../../../../../packages/plugin-ui/src/proeq/design.ts", import.meta.url), "utf8")).toBe(typescriptDesign());
   });
   it("agrees with the standalone response across shapes, slopes, domains and rates", () => {
     for (const sr of [44100, 48000, 96000]) for (const type of [0, 1, 2, 3, 4, 5]) for (const slope of [0, 1, 2, 3, 4, 5]) {
@@ -77,5 +77,15 @@ describe("Pro EQ graph gesture contract", () => {
     f.gesture.up(2);
     expect(f.gesture.hasPointer(2)).toBe(false); expect(f.gesture.active).toBe(true);
     f.gesture.up(1); expect(f.commits).toHaveLength(1); expect(f.taps).toHaveLength(0);
+  });
+});
+
+describe("removing a band", () => {
+  it("frees the slot: a band reset to its defaults reads as unused, a band turned off keeps its place", async () => {
+    const { fromParams, removeBand } = await import("@creation-studio/plugin-ui/proeq");
+    const used = fromParams({ b3_on: 1, b3_freq: 250, b3_gain: 4 });
+    expect(used.bands[2]!.used).toBe(true);
+    expect(fromParams({ b3_on: 0, b3_freq: 250, b3_gain: 4 }).bands[2]!.used).toBe(true);
+    expect(fromParams({ b3_on: 1, b3_freq: 250, b3_gain: 4, ...removeBand(3) }).bands[2]!.used).toBe(false);
   });
 });
