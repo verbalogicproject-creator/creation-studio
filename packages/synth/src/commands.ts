@@ -13,7 +13,7 @@ import { chainPatch } from "./schema/upgrade.ts";
 // ---------- primitives ----------
 
 /** Song fields a `set` may replace. */
-const SETTABLE = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingSubdivision", "loop", "seed", "master", "surface"] as const;
+const SETTABLE = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingSubdivision", "loop", "lengthBeats", "seed", "master", "surface"] as const;
 
 /**
  * Collections: top level ("patterns"), inside an item ("lanes/L1/blocks"), or a pattern's notes

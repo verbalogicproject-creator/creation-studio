@@ -192,6 +192,8 @@ export const SongObject = z.object({
   swing: z.number().min(0).max(1).default(0),
   swingSubdivision: z.enum(["8n", "16n"]).default("16n"),
   loop: z.object({ enabled: z.boolean(), start: Beats, end: Beats }).default({ enabled: false, start: 0, end: 16 }),
+  /** The song's end, set by the user's end handle. Absent: the end follows the last block. */
+  lengthBeats: Beats.optional(),
   seed: z.number().int().default(1),
   sections: z.array(Section).default([]),
   patterns: z.array(Pattern).default([]),
