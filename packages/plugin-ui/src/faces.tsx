@@ -98,8 +98,15 @@ function Control({ bridge, item, spec, size, disabled }: { bridge: ParamBridge; 
   return <Knob bridge={bridge} param={item.param} label={label} size={size} item={item} disabled={disabled} />;
 }
 
-function Plate({ bridge, def }: { bridge: ParamBridge; def: PlateDef }) {
-  const items = platesItems(def).filter((i) => placeable(bridge.spec.params.find((p) => p.name === i.param)));
+function Plate({ bridge, def, repeated }: { bridge: ParamBridge; def: PlateDef; repeated: ReadonlySet<string> }) {
+  // A legend that repeats on another plate (FM's three operators each have a Ratio) takes the plate's name: "M2 ratio".
+  const items = platesItems(def).filter((i) => placeable(bridge.spec.params.find((p) => p.name === i.param)))
+    .map((i) => {
+      if (!repeated.has(i.label)) return i;
+      const head = i.param.includes("_") ? i.param.split("_")[0]! : "";
+      const who = head.length > 0 && head.length <= 3 ? head.toUpperCase() : def.title;
+      return { ...i, label: `${who} ${i.label.charAt(0).toLowerCase()}${i.label.slice(1)}` };
+    });
   if (!items.length) return null;
   const size = items.length <= 3 ? "L" : "S";
   return (
@@ -133,7 +140,7 @@ const TRACE = "M0 60 C 40 60, 50 20, 90 20 S 140 100, 180 100 S 230 20, 270 20 S
  * effect, a utility or an instrument; a trace area for a modulator), then the module's plates from its
  * layout. It places no parameter the module cannot write and shows no control without a parameter.
  */
-export function AutoFace({ bridge, host, history }: FaceProps) {
+export function AutoFace({ bridge, host, history, glass }: FaceProps & { /** A custom glass in place of the generic one (an instrument's signature view). */ glass?: React.ReactNode }) {
   const spec = bridge.spec;
   const face = faceOf(spec.id);
   const tint = face?.tint ?? TINTS.graphite;
@@ -144,6 +151,7 @@ export function AutoFace({ bridge, host, history }: FaceProps) {
         <PresetStrip bridge={bridge} {...(history ?? {})} />
       </div>
       <div className="pf-display">
+        {glass !== undefined ? <Glass tint={tint} label={`${spec.name} display`}>{glass}</Glass> : (<>
         {spec.category === "instrument" ? (
           <Glass tint={tint} label={`${spec.name} output`}><SpectrumGlass bridge={bridge} /></Glass>
         ) : spec.category === "modulator" ? (
@@ -155,8 +163,14 @@ export function AutoFace({ bridge, host, history }: FaceProps) {
             <SpectrumGlass bridge={bridge} />
           </Glass>
         )}
+        </>)}
       </div>
-      <div className="pf-deck">{platesFor(spec.id).map((d) => <Plate key={d.id} bridge={bridge} def={d} />)}</div>
+      <div className="pf-deck">{(() => {
+        const plates = platesFor(spec.id), seen = new Map<string, number>();
+        for (const d of plates) for (const i of platesItems(d)) seen.set(i.label, (seen.get(i.label) ?? 0) + 1);
+        const repeated = new Set([...seen].filter(([, n]) => n > 1).map(([l]) => l));
+        return plates.map((d) => <Plate key={d.id} bridge={bridge} def={d} repeated={repeated} />);
+      })()}</div>
     </div>
   );
 }

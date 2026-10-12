@@ -20,7 +20,8 @@
     "./profilter/model": "./src/profilter/model.ts",
     "./profilter/gesture": "./src/profilter/gesture.ts",
     "./profilter": "./src/profilter/index.ts",
-    "./profilter.css": "./src/profilter/profilter-face.css"
+    "./profilter.css": "./src/profilter/profilter-face.css",
+    "./instruments": "./src/instruments/index.ts"
   },
   "dependencies": {
     "@creation-studio/synth": "*",

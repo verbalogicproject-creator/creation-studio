@@ -4,10 +4,13 @@ import { PluginFrame } from "../plugin/PluginFrame.tsx";
 import { registerFace } from "@creation-studio/plugin-ui";
 import { ProEqFace } from "@creation-studio/plugin-ui/proeq";
 import { ProFilterFace } from "@creation-studio/plugin-ui/profilter";
+import { AcidFace, FmFace } from "@creation-studio/plugin-ui/instruments";
 
 // The custom glass faces (PF4 and on); the rest are AutoFace.
 registerFace("proeq", ProEqFace);
 registerFace("profilter", ProFilterFace);
+registerFace("acid", AcidFace);
+registerFace("fm", FmFace);
 
 registerBody("plugin", PluginFrame);
 registerBody("instrument", PluginFrame);
