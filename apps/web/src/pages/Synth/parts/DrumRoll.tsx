@@ -88,7 +88,7 @@ export function DrumGrid(p: DrumGridProps) {
 
 // ---------- a row's name ----------
 
-function RowName({ row, selected, muted, onHear, onRelease, onMenu, onMute }: { row: DrumRow; selected: boolean; muted: boolean; onHear: () => void; onRelease: () => void; onMenu: (() => void) | undefined; onMute: () => void }) {
+function RowName({ row, selected, muted, onHear, onRelease, onMenu, onMute, desktop = false }: { desktop?: boolean; row: DrumRow; selected: boolean; muted: boolean; onHear: () => void; onRelease: () => void; onMenu: (() => void) | undefined; onMute: () => void }) {
   const press = useLongPress(onMenu);
   return (
     <div className={`cs-droll__row${selected ? " is-selected" : ""}${muted ? " is-muted" : ""}`} style={{ height: ROW_H }} data-ctl={`droll.row.${row.id}`}>
@@ -121,7 +121,7 @@ function RowName({ row, selected, muted, onHear, onRelease, onMenu, onMute }: { 
         {row.label}
       </button>
       <button type="button" className={`cs-droll__mute${muted ? " is-on" : ""}`} data-ctl={`droll.mute.${row.id}`} aria-pressed={muted} aria-label={`Mute ${row.label}`} onClick={onMute}>
-        M
+        {desktop ? "Mute" : "M"}
       </button>
     </div>
   );
@@ -136,12 +136,19 @@ export type DrumRollProps = {
   onSelectPad?: (pad: number) => void;
   /** Whether the tool row is shown, instead of what was remembered (for a static render in a test). */
   tools?: boolean;
+  memory?: typeof useDroll;
+  rollMemory?: typeof useRoll;
+  onSubject?: (pattern: string) => void;
+  Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
 };
 
-export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
+export function DrumRoll({ onPadMenu, onSelectPad, tools, memory = useDroll, rollMemory = useRoll, onSubject, Select = "select" }: DrumRollProps) {
+  const setDroll = memory.setState;
+  const setRoll = rollMemory.setState;
+  const separator = memory === useDroll ? " · " : ", ";
   const song = useSynth((s) => s.song);
-  const mem = useDroll((s) => s);
-  const rollPattern = useRoll((s) => s.pattern);
+  const mem = memory((s) => s);
+  const rollPattern = rollMemory((s) => s.pattern);
   const storedTools = useTools((s) => s.open.droll);
   const toolsOpen = tools ?? storedTools;
   const playing = useAudio((s) => s.status === "ready");
@@ -184,7 +191,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
   useEffect(() => {
     if (patternId === undefined) return;
     const read = () => {
-      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), useRoll.getState().block);
+      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), rollMemory.getState().block);
       setPlayhead((old) => (old !== undefined && at !== undefined && Math.abs(old - at) < 0.01 ? old : at));
     };
     read();
@@ -281,18 +288,20 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
     const before = channelOf(selected);
     commit(label, [{ channel: selected.channel, before, after: make(before, selected) }]);
   };
-  const choosePattern = (id: string) => setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
+  const choosePattern = (id: string) => onSubject ? onSubject(id) : setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
   const newPattern = () => {
     const { commands, id } = newPatternCommands(song, 1);
     synthStore.getState().edit("New pattern", commands);
-    setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
+    if (onSubject) onSubject(id);
+    else setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
   };
   const unique = () => {
     if (patternId === undefined) return;
     const m = makeUniqueCommand(song, patternId);
     if (m === undefined) return;
     synthStore.getState().edit("Make pattern unique", [m.command]);
-    setRoll({ pattern: m.id, selected: [] });
+    if (onSubject) onSubject(m.id);
+    else setRoll({ pattern: m.id, selected: [] });
   };
   const setLength = (bars: number) => {
     if (patternId === undefined) return;
@@ -328,7 +337,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
       <div className="cs-droll__bar">
         <Key ctl="droll.tools" toggle on={toolsOpen} label="Tools" ariaLabel={toolsOpen ? "Fold the tools away" : "Show the tools: pattern, grid, length, row actions"} onClick={() => setToolsOpen("droll")} />
         <span className="cs-droll__sum" data-ctl="droll.summary">
-          {pattern.name} · {gridName(mem.grid)} · {barsOf(song, patternId)} {barsOf(song, patternId) === 1 ? "bar" : "bars"}
+          {pattern.name}{separator}{gridName(mem.grid)}{separator}{barsOf(song, patternId)} {barsOf(song, patternId) === 1 ? "bar" : "bars"}
         </span>
         {pages > 1 && (
           <div className="cs-droll__pager" role="group" aria-label="Page of steps">
@@ -345,25 +354,25 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
         <div className="cs-droll__tools" role="toolbar" aria-label="Drum roll tools" data-ctl="droll.toolrow">
           <label className="cs-roll__pick">
             <span className="cs-sr">Pattern</span>
-            <select className="cs-conn__select" data-ctl="droll.pattern" aria-label="Pattern" value={patternId} onChange={(e) => choosePattern(e.target.value)}>
+            <Select className="cs-conn__select" data-ctl="droll.pattern" aria-label="Pattern" value={patternId} onChange={(e) => choosePattern(e.target.value)}>
               {midiPatterns(song).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <Key ctl="droll.new" label="New" ariaLabel="New pattern, placed after the last block" onClick={newPattern} />
           <Key ctl="droll.unique" label="Unique" ariaLabel="Make this pattern unique (its first block gets its own copy)" disabled={usesOf(song, patternId) < 2} title={usesOf(song, patternId) < 2 ? "Only one block plays this pattern" : undefined} onClick={unique} />
           <label className="cs-roll__pick cs-roll__pick--grid">
             <span className="cs-sr">Grid</span>
-            <select className="cs-conn__select" data-ctl="droll.grid.select" aria-label="Step length" value={mem.grid} onChange={(e) => setDroll({ grid: e.target.value as GridId, page: 0 })}>
+            <Select className="cs-conn__select" data-ctl="droll.grid.select" aria-label="Step length" value={mem.grid} onChange={(e) => setDroll({ grid: e.target.value as GridId, page: 0 })}>
               {DROLL_GRIDS.map((g) => (
                 <option key={g} value={g}>
                   {gridName(g)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="cs-seg" role="group" aria-label="Pattern length in bars">
             {LENGTHS.map((b) => (
@@ -388,6 +397,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
         <div className="cs-droll__names" style={{ width: NAME_W }} data-ctl="droll.names">
           {rows.map((row) => (
             <RowName
+              desktop={memory !== useDroll}
               key={row.id}
               row={row}
               selected={row.id === selected.id}
@@ -413,8 +423,8 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools }: DrumRollProps) {
         open={menu !== undefined}
         onClose={() => setMenu(undefined)}
         ctl="droll.step.menu"
-        title={<Tape size="m">{menu === undefined ? "Step" : `${menu.row.label} · step ${menu.step + 1}`}</Tape>}
-        subtitle={menu === undefined ? undefined : `bar ${Math.floor((menu.step * stepBeats) / perBar) + 1} · beat ${((menu.step * stepBeats) % perBar) + 1}`}
+        title={<Tape size="m">{menu === undefined ? "Step" : `${menu.row.label}${separator}step ${menu.step + 1}`}</Tape>}
+        subtitle={menu === undefined ? undefined : `bar ${Math.floor((menu.step * stepBeats) / perBar) + 1}${separator}beat ${((menu.step * stepBeats) % perBar) + 1}`}
         items={
           menu === undefined || stepOfMenu === undefined
             ? []

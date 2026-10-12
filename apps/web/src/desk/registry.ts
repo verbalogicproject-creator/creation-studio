@@ -27,10 +27,10 @@ export type WindowDef = {
 };
 
 export const WINDOWS: readonly WindowDef[] = [
-  { type: "playlist", title: "Playlist", multi: false, size: { w: 1200, h: 520 }, command: "window.playlist", wraps: ["parts/PlaylistView.tsx"], stage: "DK3", status: "planned" },
-  { type: "roll", title: "Piano roll", multi: true, size: { w: 1100, h: 560 }, command: "window.roll", wraps: ["parts/RollView.tsx", "parts/RollGrid.tsx"], stage: "DK3", status: "planned" },
-  { type: "steps", title: "Step sequencer", multi: true, size: { w: 900, h: 420 }, command: "window.steps", wraps: ["parts/DrumRoll.tsx"], stage: "DK3", status: "planned" },
-  { type: "rack", title: "Channel rack", multi: false, size: { w: 760, h: 520 }, command: "window.rack", wraps: ["parts/RackView.tsx", "parts/AddTrackSheet.tsx"], stage: "DK3", status: "planned" },
+  { type: "playlist", title: "Playlist", multi: false, size: { w: 1200, h: 520 }, command: "window.playlist", wraps: ["parts/PlaylistView.tsx"], stage: "DK3", status: "built" },
+  { type: "roll", title: "Piano roll", multi: true, size: { w: 1100, h: 560 }, command: "window.roll", wraps: ["parts/RollView.tsx", "parts/RollGrid.tsx"], stage: "DK3", status: "built" },
+  { type: "steps", title: "Step sequencer", multi: true, size: { w: 900, h: 420 }, command: "window.steps", wraps: ["parts/DrumRoll.tsx"], stage: "DK3", status: "built" },
+  { type: "rack", title: "Channel rack", multi: false, size: { w: 760, h: 520 }, command: "window.rack", wraps: ["parts/RackView.tsx", "parts/AddTrackSheet.tsx"], stage: "DK3", status: "built" },
   { type: "mixer", title: "Mixer", multi: false, size: { w: 1280, h: 560 }, command: "window.mixer", wraps: ["parts/MixerView.tsx", "parts/TrackFxSheet.tsx", "parts/HqFxView.tsx", "parts/FxControls.tsx"], stage: "DK3", status: "planned" },
   { type: "routing", title: "Routing", multi: false, size: { w: 1100, h: 640 }, command: "window.routing", wraps: [], stage: "DK4", status: "planned" },
   { type: "plugin", title: "Plugin", multi: true, size: { w: 960, h: 600 }, command: "window.plugin", wraps: ["parts/ProEqEditor.tsx", "parts/ProFilterEditor.tsx", "parts/VowelSection.tsx"], stage: "DK3", status: "built" },

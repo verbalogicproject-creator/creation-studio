@@ -95,6 +95,7 @@ export type GridProps = {
     onPointerUp: (e: PointerEvent<SVGSVGElement>) => void;
     onPointerCancel: (e: PointerEvent<SVGSVGElement>) => void;
     onKeyDown: (e: KeyboardEvent<SVGSVGElement>) => void;
+    onDoubleClick?: React.MouseEventHandler<SVGSVGElement>;
   };
   svgRef?: Ref<SVGSVGElement>;
 };

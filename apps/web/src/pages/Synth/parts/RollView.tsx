@@ -6,6 +6,7 @@
 // draws. This file wires them to pointers, the store (every gesture is ONE envelope through `edit`) and the sound (notes sound as they are placed and
 // dragged, through `auditionNote`). Two fingers always scroll and pinch-zoom; one finger never scrolls the grid. Every drag has a tap alternative: the
 // inspector's steppers and number fields, the arrow keys on the grid, and a long press to add a note to the selection.
+import { freshPointerGesture } from "../../../desk/editors/gesture.ts";
 import type { Command, Note } from "@creation-studio/synth";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { auditionNote, positionBeat, useAudio } from "../audio.ts";
@@ -30,6 +31,7 @@ import { setRoll, useRoll, type Lane } from "../rollui.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { setToolsOpen, useTools } from "../toolsui.ts";
 import { channelCap } from "../tracks.ts";
+import { isDeskCommandKey } from "../../../desk/editors/keys.ts";
 import { Grid, KEY_COL, Keys, LANE_H, Lanes, RULER_H, Ruler, nearestMark } from "./RollGrid.tsx";
 
 /** Before the grid is measured (and in a static render): a 360 px phone with 8 px gutters, less the keyboard column. */
@@ -109,13 +111,19 @@ export type RollViewProps = {
   onLeave?: () => void;
   /** Whether the tool rows are shown, instead of what was remembered (for a static render in a test). */
   tools?: boolean;
+  /** A desk window keeps its own selection, view and clipboard. Omitted on the phone. */
+  memory?: typeof useRoll;
+  active?: boolean;
+  onSubject?: (pattern: string, channel?: string) => void;
+  Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
 };
 
-export function RollView({ onLeave, tools }: RollViewProps) {
+export function RollView({ onLeave, tools, memory = useRoll, active = true, onSubject, Select = "select" }: RollViewProps) {
+  const setRoll = memory.setState;
   const storedTools = useTools((s) => s.open.roll);
   const toolsOpen = tools ?? storedTools;
   const song = useSynth((s) => s.song);
-  const mem = useRoll((s) => s);
+  const mem = memory((s) => s);
   const playing = useAudio((s) => s.status === "ready");
   const [size, setSize] = useState(FALLBACK);
   const [draft, setDraft] = useState<Note[] | undefined>(undefined);
@@ -152,7 +160,7 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   const same = <K extends keyof Note>(k: K) => (first !== undefined && selectedNotes.every((n) => n[k] === first[k]) ? first[k] : undefined);
 
   // The sound: this track is the one played by hand while the Roll is on screen, so the engine answers within one audio block; leaving lets go.
-  useArm(channelId);
+  useArm(active ? channelId : undefined);
 
   // A selection that no longer exists (undo, delete elsewhere) goes away.
   useEffect(() => {
@@ -184,7 +192,7 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   useEffect(() => {
     if (patternId === undefined) return;
     const read = () => {
-      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), useRoll.getState().block);
+      const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), memory.getState().block);
       setPlayhead((old) => (old !== undefined && at !== undefined && Math.abs(old - at) < 0.01 ? old : at));
     };
     read();
@@ -221,9 +229,8 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   const latest = useRef({ commitNotes, hear, setDrawCells, grid });
   latest.current = { commitNotes, hear, setDrawCells, grid };
 
-  const gesture = useMemo(
-    () =>
-      createGesture(
+  const gesture = useMemo(() => {
+    const make = () => createGesture(
         () => ctxRef.current,
         {
           draft: setDraft,
@@ -234,9 +241,9 @@ export function RollView({ onLeave, tools }: RollViewProps) {
           commit: (label, before, after) => latest.current.commitNotes(label, before, after),
           sound: (pitch, velocity, beats, accent) => latest.current.hear(pitch, velocity, beats, accent),
         },
-      ),
-    [],
-  );
+      );
+    return memory !== useRoll ? freshPointerGesture(make) : make();
+  }, []);
 
   // ----- the grid's pointers: one finger edits, two fingers scroll and zoom -----
   const pointers = useRef(new Map<number, Pt>());
@@ -248,6 +255,12 @@ export function RollView({ onLeave, tools }: RollViewProps) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const gridPointer = {
+    onDoubleClick: memory === useRoll ? undefined : (e: React.MouseEvent<SVGSVGElement>) => {
+      const id = (e.target as Element).closest("[data-ctl^='roll.note.']")?.getAttribute("data-ctl")?.slice("roll.note.".length);
+      if (id === undefined) return;
+      e.preventDefault(); e.stopPropagation();
+      setNoteTarget({ id, ids: selection.includes(id) ? selection : [id], selection });
+    },
     onPointerDown: (e: RPointerEvent<SVGSVGElement>) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -326,9 +339,10 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   const sel = selection;
   const step = stepOf(grid, snap);
   const minLength = Math.max(step, 1 / 64);
-  function onKey(e: React.KeyboardEvent<SVGSVGElement>) {
+  function onKey(e: React.KeyboardEvent) {
+    if (memory !== useRoll && isDeskCommandKey(e)) return;
     const mod = e.ctrlKey || e.metaKey;
-    const handled = () => e.preventDefault();
+    const handled = () => { e.preventDefault(); if (memory !== useRoll) e.stopPropagation(); };
     const fineStep = e.shiftKey ? stepOf(grid, { snap: true, fine: true }) : step;
     if (mod && e.key.toLowerCase() === "a") return handled(), setRoll({ selected: selectAll(notes) });
     if (mod && e.key.toLowerCase() === "c") return handled(), copy();
@@ -451,19 +465,21 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   };
 
   // ----- header actions -----
-  const choosePattern = (id: string) => setRoll({ pattern: id, block: undefined, channel: defaultChannel(song, id), selected: [], view: undefined });
-  const chooseChannel = (id: string) => setRoll({ channel: id, selected: [], view: undefined });
+  const choosePattern = (id: string) => onSubject ? onSubject(id, defaultChannel(song, id)) : setRoll({ pattern: id, block: undefined, channel: defaultChannel(song, id), selected: [], view: undefined });
+  const chooseChannel = (id: string) => onSubject && patternId ? onSubject(patternId, id) : setRoll({ channel: id, selected: [], view: undefined });
   const newPattern = () => {
     const { commands, id } = newPatternCommands(song, 1);
     edit("New pattern", commands);
-    setRoll({ pattern: id, block: undefined, channel: channelId, selected: [], view: undefined });
+    if (onSubject) onSubject(id, channelId);
+    else setRoll({ pattern: id, block: undefined, channel: channelId, selected: [], view: undefined });
   };
   const unique = () => {
     if (patternId === undefined) return;
     const m = makeUniqueCommand(song, patternId);
     if (m === undefined) return;
     edit("Make pattern unique", [m.command]);
-    setRoll({ pattern: m.id, selected: [] });
+    if (onSubject) onSubject(m.id, channelId);
+    else setRoll({ pattern: m.id, selected: [] });
   };
   const ghostCap = (channel: string) => {
     const i = song.channels.findIndex((c) => c.id === channel);
@@ -487,13 +503,16 @@ export function RollView({ onLeave, tools }: RollViewProps) {
   const gridLabel = GRIDS.find((g) => g.id === mem.grid)?.label ?? mem.grid;
 
   return (
-    <section className="cs-roll" data-ctl="roll" aria-label="Piano roll">
+    <section className="cs-roll" data-ctl="roll" aria-label="Piano roll" onKeyDown={memory === useRoll ? undefined : (e) => {
+      if (e.defaultPrevented || (e.target as Element).closest("input, textarea, select, [contenteditable], [role=dialog], [role=listbox]")) return;
+      onKey(e);
+    }}>
       <div className="cs-roll__bar" role="toolbar" aria-label="Tools">
         {onLeave !== undefined && <Key ctl="roll.back" variant="ghost" square icon={<IconBack />} ariaLabel="Leave the Roll" className="cs-roll__back" onClick={onLeave} />}
         <Key ctl="roll.tools" toggle on={toolsOpen} label="Tools" ariaLabel={toolsOpen ? "Fold the tool rows away" : "Show the tool rows: pattern, track, grid, note length, options"} onClick={() => setToolsOpen("roll")} />
         <div className="cs-seg" role="group" aria-label="Tool">
           {TOOLS.map((t) => (
-            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={t.id === "erase" ? "Erase tool: tap or swipe over notes to remove them" : `${t.label} tool (double tap a note to delete it)`} onClick={() => setRoll({ tool: t.id })} />
+            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={t.id === "erase" ? "Erase tool: tap or swipe over notes to remove them" : memory === useRoll ? `${t.label} tool (double tap a note to delete it)` : `${t.label} tool (double-click a note for actions)`} onClick={() => setRoll({ tool: t.id })} />
           ))}
         </div>
       </div>
@@ -502,23 +521,23 @@ export function RollView({ onLeave, tools }: RollViewProps) {
       <div className="cs-roll__head">
         <label className="cs-roll__pick">
           <span className="cs-sr">Pattern</span>
-          <select className="cs-conn__select" data-ctl="roll.pattern" aria-label="Pattern" value={patternId} onChange={(e) => choosePattern(e.target.value)}>
+          <Select className="cs-conn__select" data-ctl="roll.pattern" aria-label="Pattern" value={patternId} onChange={(e) => choosePattern(e.target.value)}>
             {patterns.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="cs-roll__pick">
           <span className="cs-sr">Track</span>
-          <select className="cs-conn__select" data-ctl="roll.track" aria-label="Track" value={channelId} onChange={(e) => chooseChannel(e.target.value)}>
+          <Select className="cs-conn__select" data-ctl="roll.track" aria-label="Track" value={channelId} onChange={(e) => chooseChannel(e.target.value)}>
             {channels.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Key ctl="roll.new" label="New" ariaLabel="New pattern, placed after the last block" onClick={newPattern} />
         <Key ctl="roll.unique" label="Unique" ariaLabel="Make this pattern unique (its first block gets its own copy)" disabled={usesOf(song, patternId) < 2} title={usesOf(song, patternId) < 2 ? "Only one block plays this pattern" : undefined} onClick={unique} />
@@ -527,13 +546,13 @@ export function RollView({ onLeave, tools }: RollViewProps) {
       <div className="cs-roll__tools" role="toolbar" aria-label="Grid">
         <label className="cs-roll__pick cs-roll__pick--grid">
           <span className="cs-sr">Grid</span>
-          <select className="cs-conn__select" data-ctl="roll.grid.select" aria-label="Grid" value={mem.grid} onChange={(e) => setRoll({ grid: e.target.value as GridId })}>
+          <Select className="cs-conn__select" data-ctl="roll.grid.select" aria-label="Grid" value={mem.grid} onChange={(e) => setRoll({ grid: e.target.value as GridId })}>
             {GRIDS.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Key ctl="roll.snap" toggle on={mem.snap} label="Snap" ariaLabel="Snap to the grid" onClick={() => setRoll({ snap: !mem.snap })} />
         <Key ctl="roll.fine" toggle on={mem.fine} label="Fine" ariaLabel="Fine: a quarter of the grid step" disabled={!mem.snap} onClick={() => setRoll({ fine: !mem.fine })} />
@@ -608,6 +627,7 @@ export function RollView({ onLeave, tools }: RollViewProps) {
       </div>
 
       <Inspector
+        separator={memory === useRoll ? " · " : ", "}
         notes={notes}
         selected={selectedNotes}
         bar={perBar}
@@ -635,6 +655,7 @@ export function RollView({ onLeave, tools }: RollViewProps) {
       />
 
       <PatternSheet
+        Select={Select}
         open={sheet === "pattern"}
         onClose={() => setSheet(undefined)}
         song={song}
@@ -657,7 +678,7 @@ export function RollView({ onLeave, tools }: RollViewProps) {
           if (c !== undefined) edit(`Transpose ${s > 0 ? "+" : ""}${s}`, [c]);
         }}
       />
-      <StampSheet open={sheet === "stamp"} onClose={() => setSheet(undefined)} />
+      <StampSheet memory={memory} Select={Select} open={sheet === "stamp"} onClose={() => setSheet(undefined)} />
       <ContextSheet
         open={noteTarget !== undefined}
         onClose={() => setNoteTarget(undefined)}
@@ -688,6 +709,7 @@ export function RollView({ onLeave, tools }: RollViewProps) {
 // ---------- the inspector ----------
 
 type InspectorProps = {
+  separator?: string;
   notes: Note[];
   selected: Note[];
   bar: number;
@@ -719,11 +741,12 @@ export function Inspector(p: InspectorProps) {
   const n = p.selected.length;
   const one = p.selected[0];
   const pitch = p.same("pitch"), start = n > 0 ? Math.min(...p.selected.map((x) => x.start)) : undefined, length = p.same("duration"), velocity = p.same("velocity");
+  const separator = p.separator ?? " · ";
   const summary =
     n === 0
       ? undefined
       : n === 1 && one !== undefined
-        ? `${pitchName(one.pitch)} · bar ${Math.floor(one.start / p.bar) + 1} beat ${(one.start % p.bar) + 1} · length ${Math.round(one.duration * 1000) / 1000} · vel ${midiVelocity(one.velocity)}`
+        ? `${pitchName(one.pitch)}${separator}bar ${Math.floor(one.start / p.bar) + 1} beat ${(one.start % p.bar) + 1}${separator}length ${Math.round(one.duration * 1000) / 1000}${separator}vel ${midiVelocity(one.velocity)}`
         : `${n} notes selected`;
   const slides = p.selected.filter((x) => x.slide).length, accents = p.selected.filter((x) => x.accent).length;
   return (
@@ -769,6 +792,7 @@ export function Inspector(p: InspectorProps) {
 // ---------- sheets ----------
 
 type PatternProps = {
+  Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
   open: boolean;
   onClose: () => void;
   song: Parameters<typeof barsOf>[0];
@@ -796,7 +820,7 @@ export function PatternSheet(p: PatternProps) {
 }
 
 /** The Pattern sheet's content (a plain function of its props, so it renders in a test). */
-export function PatternContent({ song, patternId, notes, selection, grid, strength, onStrength, onLength, onKey, onQuantise, onTranspose, feel, onFeel }: PatternProps) {
+export function PatternContent({ Select = "select", song, patternId, notes, selection, grid, strength, onStrength, onLength, onKey, onQuantise, onTranspose, feel, onFeel }: PatternProps) {
   const bars = barsOf(song, patternId);
   const tonic = song.key === undefined ? undefined : TONICS[tonicClass(song.key.tonic) ?? -1];
   const mode = song.key?.mode;
@@ -813,18 +837,18 @@ export function PatternContent({ song, patternId, notes, selection, grid, streng
 
         <h3 className="cs-fx__h">Key</h3>
         <div className="cs-roll__keyrow">
-          <select className="cs-conn__select" data-ctl="roll.key.tonic" aria-label="Key note" value={tonic ?? ""} onChange={(e) => onKey(e.target.value === "" ? undefined : e.target.value, mode ?? "minor")}>
+          <Select className="cs-conn__select" data-ctl="roll.key.tonic" aria-label="Key note" value={tonic ?? ""} onChange={(e) => onKey(e.target.value === "" ? undefined : e.target.value, mode ?? "minor")}>
             <option value="">No key</option>
             {TONICS.map((t) => (
               <option key={t} value={t}>
                 {t}
               </option>
             ))}
-          </select>
-          <select className="cs-conn__select" data-ctl="roll.key.mode" aria-label="Key mode" value={mode ?? "minor"} disabled={tonic === undefined} onChange={(e) => tonic !== undefined && onKey(tonic, e.target.value as "major" | "minor")}>
+          </Select>
+          <Select className="cs-conn__select" data-ctl="roll.key.mode" aria-label="Key mode" value={mode ?? "minor"} disabled={tonic === undefined} onChange={(e) => tonic !== undefined && onKey(tonic, e.target.value as "major" | "minor")}>
             <option value="minor">Minor</option>
             <option value="major">Major</option>
-          </select>
+          </Select>
         </div>
         <p className="cs-fx__none">The key lights its notes in the roll, and the Lock and Fold keys use it.</p>
 
@@ -853,17 +877,18 @@ export function PatternContent({ song, patternId, notes, selection, grid, streng
   );
 }
 
-export function StampSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function StampSheet({ open, onClose, memory, Select }: { open: boolean; onClose: () => void; memory?: typeof useRoll; Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>> }) {
   return (
     <Sheet open={open} onClose={onClose} label="Stamps" ctl="roll.stamp.sheet" title={<Tape size="m">Stamps</Tape>}>
-      <StampContent />
+      <StampContent memory={memory} Select={Select} />
     </Sheet>
   );
 }
 
 /** The Stamp sheet's content (a plain function, so it renders in a test). */
-export function StampContent() {
-  const mem = useRoll((s) => s);
+export function StampContent({ memory = useRoll, Select = "select" }: { memory?: typeof useRoll; Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>> } = {}) {
+  const mem = memory((s) => s);
+  const setRoll = memory.setState;
   return (
     <>
       <div className="cs-roll__sheet">
@@ -874,13 +899,13 @@ export function StampContent() {
         </div>
         <label className="cs-field cs-roll__wide">
           <span className="cs-knob__name">Chord</span>
-          <select className="cs-conn__select" data-ctl="roll.stamp.chord" aria-label="Chord quality" value={mem.chord} onChange={(e) => setRoll({ chord: e.target.value })}>
+          <Select className="cs-conn__select" data-ctl="roll.stamp.chord" aria-label="Chord quality" value={mem.chord} onChange={(e) => setRoll({ chord: e.target.value })}>
             {CHORDS.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Nudge ctl="roll.stamp.inversion" label="Inversion" disabled={false} onMinus={() => setRoll({ inversion: Math.max(0, mem.inversion - 1) })} onPlus={() => setRoll({ inversion: Math.min(MAX_INVERSION, mem.inversion + 1) })}>
           <span className="cs-roll__readout" role="status" data-ctl="roll.stamp.inversion.value">
@@ -894,13 +919,13 @@ export function StampContent() {
         </div>
         <label className="cs-field cs-roll__wide">
           <span className="cs-knob__name">Arp rate</span>
-          <select className="cs-conn__select" data-ctl="roll.stamp.rate" aria-label="Arp rate" value={mem.arpRate} onChange={(e) => setRoll({ arpRate: e.target.value as GridId })}>
+          <Select className="cs-conn__select" data-ctl="roll.stamp.rate" aria-label="Arp rate" value={mem.arpRate} onChange={(e) => setRoll({ arpRate: e.target.value as GridId })}>
             {GRIDS.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Nudge ctl="roll.stamp.steps" label="Arp steps" disabled={false} onMinus={() => setRoll({ arpCells: Math.max(2, mem.arpCells - 2) })} onPlus={() => setRoll({ arpCells: Math.min(64, mem.arpCells + 2) })}>
           <span className="cs-roll__readout" role="status" data-ctl="roll.stamp.steps.value">

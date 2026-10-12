@@ -1,0 +1,63 @@
+/* The phone styles supply editor geometry. These desk-only rules replace its chrome and viewport sizing. */
+.desk .desk-editor {
+  --cs-touch: 28px;
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--face);
+  color: var(--paper);
+  font: inherit;
+  user-select: auto;
+  touch-action: auto;
+}
+.desk .desk-editor-content { height: 100%; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.desk .desk-editor * { font-family: var(--font); font-variant-numeric: tabular-nums; text-transform: none; }
+.desk .desk-editor :is(.cs-lbl, .cs-h2, .cs-key, .cs-knob__name, .cs-fader__name, .cs-row__inst, .cs-droll__rowname, .cs-roll__corner, .cs-ctx__label) {
+  text-transform: none;
+  letter-spacing: normal;
+  font-stretch: normal;
+  font-family: var(--font);
+}
+.desk .desk-editor :is(.cs-tape, .cs-budget__num, .cs-row__num, .cs-roll__readout, .cs-droll__pagelabel) {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  transform: none;
+}
+.desk .desk-editor .cs-tape { color: var(--paper); background: transparent; box-shadow: none; padding: 0 4px; }
+.desk .desk-editor :is(.cs-key, .cs-fader) { border-radius: 3px; min-height: 28px; }
+.desk .desk-editor :is(.cs-roll, .cs-droll, .cs-rack, .cs-pl) { min-width: 0; min-height: 100%; padding: 8px; }
+.desk .desk-editor .cs-roll { display: flex; flex-direction: column; gap: 6px; }
+.desk .desk-editor .cs-roll__stage { flex: 1 0 180px; height: auto; min-height: 180px; border-radius: 3px; }
+.desk .desk-editor-roll > .desk-editor-content > .cs-roll { height: 100%; min-height: 380px; }
+.desk .desk-editor :is(.cs-roll__head, .cs-roll__tools, .cs-roll__opts, .cs-droll__tools, .cs-conn__mode) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.desk .desk-editor .cs-pl__frame { flex-shrink: 0; border-radius: 3px; }
+.desk .desk-editor .cs-pl__loop.is-on { background: color-mix(in srgb, var(--pulse) 24%, transparent); }
+.desk .desk-editor .cs-pl__blk { border-radius: 3px; }
+.desk .desk-editor .cs-row { margin-bottom: 6px; border-radius: 3px; background: var(--well); }
+.desk .desk-editor .cs-budget { margin: 8px 0; }
+.desk .desk-editor .cs-budget__text { font-size: 11px; }
+.desk .desk-editor .cs-droll__frame { overflow-x: auto; }
+.desk .desk-editor .cs-droll__sum { font-size: 12px; }
+.desk .desk-editor-choice { position: relative; display: inline-block; min-width: 64px; }
+.desk .desk-editor-choice > button { width: 100%; text-align: left; }
+.desk .desk-editor-options { position: absolute; top: 100%; left: 0; min-width: 100%; width: max-content; max-width: 260px; max-height: 200px; overflow: auto; display: grid; gap: 2px; background: var(--well); border: 1px solid var(--lip); box-shadow: var(--depth-focus); padding: 4px; z-index: 35; }
+.desk .desk-editor-options button { text-align: left; }
+.desk .desk-editor-options [aria-selected=true] { color: var(--pulse); }
+.desk .desk-rack-pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 8px 8px; }
+.desk .desk-rack-pads button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+/* Reused Sheet portals stay inside their focused editor's frame and inherit desk tokens. */
+.desk .desk-editor > .cs-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--well) 70%, transparent); }
+.desk .desk-editor > .cs-sheet { position: absolute; inset: 8px; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 12px; border-radius: 4px; background: var(--face); box-shadow: var(--depth-focus); }
+.desk .desk-editor .cs-sheet__grab { display: none; }
+.desk .desk-editor .cs-sheet__body { overflow: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .desk .desk-editor *, .desk .desk-editor *::before, .desk .desk-editor *::after { animation: none; transition: none; }
+}
