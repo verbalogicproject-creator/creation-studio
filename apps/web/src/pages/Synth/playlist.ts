@@ -48,9 +48,22 @@ export const initialPView = (song: Song, width: number): PView => ({ x: 0, ppb: 
 
 // ---------- snap, bars ----------
 
-export type SnapId = "bar" | "beat" | "1/16";
-export const SNAPS: readonly { id: SnapId; label: string }[] = [{ id: "bar", label: "Bar" }, { id: "beat", label: "Beat" }, { id: "1/16", label: "1/16" }];
-export const snapStep = (song: Song, id: SnapId): number => (id === "bar" ? beatsPerBar(song) : id === "beat" ? 1 : 0.25);
+export type SnapId = "auto" | "bar" | "beat" | "1/8" | "1/16";
+/** A fixed grid (what "auto" resolves to). */
+export type GridId = Exclude<SnapId, "auto">;
+export const SNAPS: readonly { id: SnapId; label: string }[] = [{ id: "auto", label: "Auto" }, { id: "bar", label: "Bar" }, { id: "beat", label: "Beat" }, { id: "1/8", label: "1/8" }, { id: "1/16", label: "1/16" }];
+/** The grid that follows the zoom: bars when zoomed out, then beats, then eighths, then sixteenths when zoomed right in. By pixels per beat, so it holds at any width. */
+export const AUTO_GRID: readonly { below: number; id: GridId }[] = [{ below: 24, id: "bar" }, { below: 56, id: "beat" }, { below: 110, id: "1/8" }, { below: Infinity, id: "1/16" }];
+export const autoGrid = (ppb: number): GridId => AUTO_GRID.find((g) => ppb < g.below)!.id;
+/** The fixed grid a snap setting means at this zoom ("auto" follows `ppb`; without a zoom it is the bar). */
+export const gridOf = (id: SnapId, ppb?: number): GridId => (id !== "auto" ? id : ppb === undefined ? "bar" : autoGrid(ppb));
+export const GRID_LABEL: Record<GridId, string> = { bar: "Bar", beat: "Beat", "1/8": "1/8", "1/16": "1/16" };
+export const snapStep = (song: Song, id: SnapId, ppb?: number): number => {
+  const g = gridOf(id, ppb);
+  return g === "bar" ? beatsPerBar(song) : g === "beat" ? 1 : g === "1/8" ? 0.5 : 0.25;
+};
+/** With Alt held the snap is off: the step is one tick of the song's own grid. */
+export const FREE_STEP = TICK;
 /** The nearest multiple of `step`, never negative, on the 1/960 grid. */
 export const snapTo = (beat: number, step: number): number => Math.max(0, snapBeat(Math.round(beat / step) * step));
 export const floorTo = (beat: number, step: number): number => Math.max(0, snapBeat(Math.floor(beat / step + 1e-9) * step));
@@ -259,8 +272,18 @@ export function loopRegionCommand(song: Song, start: number, end: number, step: 
 
 // ---------- the pattern strip ----------
 
-/** The patterns the strip lists, by kind filter. */
-export const stripPatterns = (song: Song, kind: Kind | "all"): Pattern[] => song.patterns.filter((p) => kind === "all" || kindOf(p) === kind);
+/**
+ * The patterns the strip lists: the kind filter and the search together. The search is words: each word must be found in the pattern's name, its id or its kind's
+ * label ("drum notes" finds the notes patterns with "drum" in the name), whatever the case.
+ */
+export function stripPatterns(song: Song, kind: Kind | "all", query = ""): Pattern[] {
+  const words = query.toLowerCase().split(/\s+/).filter((w) => w !== "");
+  return song.patterns.filter((p) => {
+    if (kind !== "all" && kindOf(p) !== kind) return false;
+    const hay = `${p.name} ${p.id} ${kindOf(p)} ${KINDS.find((k) => k.id === kindOf(p))?.label ?? ""}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
 
 // ---------- opening a block ----------
 

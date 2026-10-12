@@ -10,6 +10,8 @@ export type PlaylistMemory = {
   tool: Tool;
   snap: SnapId;
   kind: Kind | "all";
+  /** The pattern strip's search words (with the kind filter). */
+  query: string;
   /** The pattern Paint puts down (a pattern id); undefined until one is chosen. */
   paint: string | undefined;
   selected: string[];
@@ -19,7 +21,7 @@ export type PlaylistMemory = {
   tools: boolean;
 };
 
-export const PLAYLIST_DEFAULTS: PlaylistMemory = { tool: "select", snap: "bar", kind: "all", paint: undefined, selected: [], view: undefined, tools: true };
+export const PLAYLIST_DEFAULTS: PlaylistMemory = { tool: "select", snap: "auto", kind: "all", query: "", paint: undefined, selected: [], view: undefined, tools: true };
 
 export const usePlaylist = create<PlaylistMemory>()(() => ({ ...PLAYLIST_DEFAULTS }));
 export const setPlaylist = (patch: Partial<PlaylistMemory>) => usePlaylist.setState(patch);
