@@ -428,7 +428,11 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
   - **Alongside:** the psychedelic Sound pack (87 factory Sounds), Sounds carrying modulators, AL1, L1 and L2 (the local model and the Copilot), WT0 and FX0.
   - **Gates:** 22 of 22 windows built (`~/pw/desk-reach.mjs`); the wording gate (`apps/web/src/desk/wording.test.ts`).
   - **Open:** the user's look (Pro EQ, Pro Filter, History's Surface, the cable layer) and the ear gates (§5).
-- **Next:** the engine tracks WT, FX and RV, then Phase 3+.
+- **After DK, on 2026-10-12 (late):**
+  - **WM, one wiring mode** (workspace-spec §3.1), done.
+  - **Phase 4 brought forward:** P4.1 MIDI input and learn, P4.2 note recording with the Record key, count-in and metronome, P4.3 note repeat and tap tempo, P4.4 the modulation recorder with touch takeover, P4.6 the Record key: done (P4.5 latency calibration remains).
+  - **Engine tracks:** WT0–WT2 and FX0–FX1 done; WT3 and FX3 faces designed for the user's look; RV0 done, RV1 running.
+- **Next:** the faces after the user's look, FX2, WT4 and FX4 Sounds, RV1–RV4, then Phase 3 and the yardstick.
 
 ## 7. Contracts settled after Astra's review (DK0)
 

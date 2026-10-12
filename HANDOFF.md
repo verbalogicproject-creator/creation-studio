@@ -2,41 +2,44 @@
 
 > **Start with `docs/reviews/how-it-works-2026-10-11.md`** (how the desk is built and the order of work, §4), then `docs/synth/plans/wavetable-psyfx-2026-10-12.md` (the engine tracks now running) and `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6).
 
-*Updated 2026-10-12 (DK3, IF, DK4 and DK5 merged; the desk is the desktop's Synth tab; L1, L2, AL1, WT0 and FX0 merged; review `docs/reviews/dk3-dk5-review.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
+*Updated 2026-10-12, late (DK1–DK5, WM, P4 and P4.4, L1–L2, AL1, WT0–WT2, FX0–FX1, RV0 merged; review `docs/reviews/dk3-dk5-review.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
+*Gates on master (2026-10-12, late): 240 test files, 3,697 tests pass (30 skipped); typecheck, build and the sellable licence audit pass. Last pushed: `d6780f2`; everything after it is local until the user says push.*
+
 | Track | State |
 |---|---|
-| **DK (the desk)** | **Done** (DK1–DK5). 22 of 22 windows built; the desk is the desktop's Synth tab (`?desk=0` and `?desk=1` force either); every module has a face (hand-made: Pro EQ, Pro Filter, Psy Bass, Acid, FM, Lite Synth, Kick, Drum Kit) and at least 4 presets; cables drawn across the desk; a parameter menu on every control. Reviews: `dk3-dk5-review.md`, Grok's `dk4-grok-review.md` |
-| **L (local model)** | L1 and L2 done: the local provider, the Local-model lamp, the Copilot window, CLI `studio song copilot`, MCP `copilot_propose`. Checked end to end in Chrome with Qwen3.5-9B. Qwen2.5-Omni compared and not adopted (LABS §71) |
+| **DK (the desk)** | **Done** (DK1–DK5). 22 of 22 windows built; the desk is the desktop's Synth tab (`?desk=0` and `?desk=1` force either); every module has a face (hand-made: Pro EQ, Pro Filter, Psy Bass, Acid, FM, Lite Synth, Kick, Drum Kit) and at least 4 presets; cables drawn across the desk; a parameter menu on every control. Reviews: `dk3-dk5-review.md`, Grok's `dk4-grok-review.md` and `dk5-grok-review.md` (all findings fixed) |
+| **WM (wiring mode)** | **Done.** W lights every port on every window (faces included), the source shelf holds every source, connect in either direction or by keyboard, legal ends only with reasons, marks in the parameter menu (workspace-spec §3.1) |
+| **P4 (play and record)** | **Done:** MIDI input (Project, MIDI), computer keys (K; piano layout A W S E D F T G Y H U J K O L P), the Record key (R) with count-in, metronome and quantise (a take is one undo step), note repeat, tap tempo, MIDI learn on every control; **P4.4** "Record automation" on every control with touch takeover. Recording arms the track on screen |
+| **L (local model)** | L1 and L2 done: the local provider, the lamp, the Copilot window, CLI `studio song copilot` (asks before `--apply`), MCP `copilot_propose`; a sidechain meaning check. Qwen3.5-9B stays the model (LABS §71) |
 | **AL (listening)** | AL0 and AL1 done (`studio listen`, `listen diff`, MCP `listen_take`/`listen_diff`/`listen_region`). AL2+ next |
-| **WT (Wavetable)** | WT0 spike done (LABS). **WT1, the instrument, running** (Sol `high`, `../cs-wt1`, resumed after the freeze). WT2 (tables, AKWF, import, resample: Sonnet) waits for WT1's table format |
-| **FX (Psy FX)** | FX0 done: `modfx.lib`, `mfilter.lib`, Phaser, Flanger, Chorus, Shifter, with 22 presets (`~/Downloads/fx0-preset-auditions/` for the user's ear). **FX1, the `psyfx` instrument, running** (Sol `high`, `../cs-fx1`) |
-| **RV (Space 3D reverb)** | Research done (`docs/synth/research/space3d-reverb-2026-10-12.md`). **RV0, the baselines, running** (Terra `xhigh`, `../cs-rv0`) |
-| **Reviews** | Grok `medium` reads each merge wave (the DK5-wave review is running) |
+| **WT (Wavetable)** | **WT0, WT1, WT2 done:** the `wavetable` instrument (LABS §72), 41 generated tables, 46 AKWF tables (CC0), import (`clm` chunk) and resample routes, the Wavetables section in Samples. **WT3 face designed** (`docs/design/instruments/claude/wavetable.html`, waiting for the user's look). Next: WT3 build, WT4 Sounds |
+| **FX (Psy FX)** | **FX0 and FX1 done:** four effects with 22 presets; the `psyfx` instrument (LABS §73; 8.4 % of a phone core per voice, an optimisation item). **FX3 face designed** (`psyfx.html`, waiting for the user's look). Next: FX2 sequencer, FX3 build, FX4 Sounds |
+| **RV (Space 3D reverb)** | RV0 done (LABS §74: six reverbs measured; the spikes kept in `packages/synth-dsp/spikes/rv0/`, unshipped). **RV1, the `space3d` core, running** (Sol `xhigh`, `../cs-rv1`) against RV0's bar |
 
 ## Next, in order
 
-1. Merge WT1, FX1 and RV0 as they land (Chrome and ear checks; WT1 and FX1 both touch `addtrack.ts`, `layouts/instruments.ts`, `manifest.ts`, `gates.ts`).
-2. Fix Grok's findings on the DK5 wave.
-3. The full suite under `flock` on the merged tree, then push on the user's word (**116 commits are local**, `origin/master` is at `ddb19ce`).
-4. The coordinator designs the WT3 and FX3 faces (frontend-design; the user looks first); WT2 and FX2 lanes; then WT4 and FX4 Sounds (soloed, measured auditions).
-5. RV1, our own FDN reverb, against RV0's bar.
+1. Merge RV1 (ear check: its renders against Room and Zita).
+2. After the user's look at the two mockups: WT3 and FX3 face lanes; FX2 sequencer; WT4 and FX4 Sounds (soloed, measured auditions).
+3. RV2 (early reflections, 3D), RV3 (binaural), RV4 (the face).
+4. The yardstick: one full song made, exported and opened in FL Studio; the §1 ear gate.
 
 ## Open for the user
 
-- **Look:** the Pro EQ and Pro Filter faces; History's Surface (light and grey set blind); the cable layer in use.
-- **Ear:** `~/Downloads/fx0-preset-auditions/` (the four new effects' presets); the §1 track ear gate (how-it-works §5).
-- **Push:** 116 local commits.
-- **Machine:** a zram or swap setup in `../setup-sudo.sh` (needs your sudo), so a memory mistake slows the PC instead of freezing it.
-- **Wavetables:** which free packs to download for import (FM Legacy, BVKER, KRC, Chiqui, Kimura Taro), and whether to ask Kimura Taro about CC0.
+- **Look:** the Wavetable and Psy FX face mockups (`docs/design/instruments/claude/{wavetable,psyfx}.html`); the Pro EQ and Pro Filter faces; History's Surface; the cable layer and wiring mode in use.
+- **Ear:** `~/Downloads/{fx0-preset-auditions,wt1-wavetable-auditions,rv0-reverb-auditions}/`.
+- **Hardware:** a MIDI keyboard (Project, MIDI, Connect: velocity, sustain, bend, mod wheel); live monitoring on real hardware.
+- **Push:** the local commits after `d6780f2`.
+- **Machine:** a zram or swap setup in `../setup-sudo.sh` (needs your sudo).
+- **Wavetables:** which free packs to download for import (FM Legacy, BVKER, KRC, Chiqui, Kimura Taro).
 
 ## Unverified right now
 
-- The cable layer under heavy real use (many cables, overlapping windows, detached faces).
-- History's raycast hover cost over about 64k triangles (only on pointer move).
-- Live monitoring by ear on real hardware (DK2 finding 8).
+- Count-in and metronome alignment by ear (a 25 ms page timer hands over to playback).
+- Touch takeover clicks at touch-down and release, by ear.
+- The cable layer and wiring under heavy real use (many cables, detached faces).
 - The Copilot on large songs (its 8k-context guard refuses them in words).
 
 ## Decisions to respect
