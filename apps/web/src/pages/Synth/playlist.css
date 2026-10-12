@@ -60,3 +60,23 @@
 .cs-pl__chip--notes { border-left: 5px solid var(--cs-amber); }
 .cs-pl__chip.is-on { border-color: var(--cs-amber); box-shadow: 0 0 0 2px var(--cs-amber); }
 .cs-pl__none { margin: 4px 0; font-size: 13px; color: var(--cs-text-dim); }
+
+/* INV-047: grid name, sub-ticks, arrangement end, the sections row, pattern search */
+.cs-pl__grid { align-self: center; font-size: 12px; font-weight: 700; color: var(--cs-text-dim); white-space: nowrap; }
+.cs-pl__tick.is-sub { top: 22px; opacity: 0.55; }
+.cs-pl__end { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--cs-text-dim); pointer-events: none; }
+.cs-pl__end b { position: absolute; top: 14px; left: 3px; font-size: 10px; font-weight: 700; color: var(--cs-text-dim); }
+.cs-pl__secrow { display: flex; height: 28px; border-bottom: 1px solid var(--cs-seam); }
+.cs-pl__sections { position: relative; flex: 1 1 0; overflow: hidden; }
+.cs-pl__sections .cs-pl__none { position: absolute; left: 8px; top: 0; margin: 0; line-height: 28px; }
+.cs-pl__sec { position: absolute; top: 2px; bottom: 2px; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: 6px; }
+.cs-pl__sec.is-sel { border-color: var(--cs-amber); }
+.cs-pl__secname { position: absolute; inset: 0 10px; min-width: 0; padding: 0 4px; background: none; border: 0; color: inherit; font: inherit; font-size: 12px; font-weight: 700; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cs-pl__sechandle { position: absolute; top: 0; bottom: 0; width: 12px; touch-action: none; cursor: ew-resize; }
+.cs-pl__sechandle--start { left: -2px; }
+.cs-pl__sechandle--end { right: -2px; }
+.cs-pl__sec.is-sel .cs-pl__sechandle::after { content: ""; position: absolute; top: 6px; bottom: 6px; left: 5px; width: 3px; background: var(--cs-amber); border-radius: 2px; }
+.cs-pl__secbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; background: var(--cs-slate-deep); border-bottom: 1px solid var(--cs-seam); }
+.cs-pl__search { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.cs-pl__searchbox { flex: 1 1 140px; min-width: 0; min-height: 36px; padding: 0 10px; font: inherit; font-size: 14px; color: inherit; background: var(--cs-slate-deep); border: 1px solid var(--cs-seam); border-radius: 8px; }
+.cs-pl__count { font-size: 12px; color: var(--cs-text-dim); white-space: nowrap; }

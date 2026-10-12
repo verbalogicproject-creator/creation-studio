@@ -19,8 +19,11 @@ import { TextEntry } from "../controls/TextEntry.tsx";
 import {
   HEAD_W, KINDS, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, loopRegionCommand, makeUniqueBlock,
   modMini, moveLaneCommands, muteBlocks, muteLaneCommand, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
-  SNAPS, type OpenTarget, type Placed, type PView,
+  FREE_STEP, GRID_LABEL, SNAPS, gridOf, type OpenTarget, type Placed, type PView,
 } from "../playlist.ts";
+import {
+  addSectionCommands, arrangementEnd, deleteSectionCommand, dragLoopHandle, renameSectionCommand, resizeSectionCommand, sectionEnd, sectionsInOrder,
+} from "../playlistsections.ts";
 import { createGesture, type GestureContext, type Tool } from "../playlistgesture.ts";
 import { setPlaylist, usePlaylist } from "../playlistui.ts";
 import { fetchPeaks } from "../samplesApi.ts";
@@ -112,6 +115,9 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   const [dropAt, setDropAt] = useState<number | undefined>(undefined);
   const [shapeFor, setShapeFor] = useState<string | undefined>(undefined);
   const [takeFor, setTakeFor] = useState<{ lane: string; block: string } | undefined>(undefined);
+  const [secSel, setSecSel] = useState<string | undefined>(undefined);
+  const [secDraft, setSecDraft] = useState<{ id: string; start: number; end: number } | undefined>(undefined);
+  const [renamingSec, setRenamingSec] = useState<string | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
 
   const bpb = beatsPerBar(song);
@@ -120,9 +126,13 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   const placed = useMemo(() => placedOf(song), [song]);
   const shown = draft ?? placed;
   const length = songLength(song);
-  const step = snapStep(song, mem.snap);
   const fit = (v: PView): PView => clampPView(v, { width: size.w, lengthBeats: length });
   const view = fit(mem.view ?? initialPView(song, size.w));
+  const grid = gridOf(mem.snap, view.ppb);
+  const gridStep = snapStep(song, mem.snap, view.ppb);
+  // Alt held while dragging switches the snap off (read from the pointer event, so it can change mid-drag).
+  const altRef = useRef(false);
+  const step = altRef.current ? FREE_STEP : gridStep;
   const viewRef = useRef(view);
   viewRef.current = view;
   const setView = (v: PView) => setPlaylist({ view: fit(v) });
@@ -197,8 +207,13 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const scroller = () => desktop ? wrap.current?.closest<HTMLElement>(".desk-editor-content") ?? null : document.getElementById("synth-view");
+  const sync = (e: { altKey: boolean }) => {
+    altRef.current = e.altKey;
+    ctxRef.current = { ...ctxRef.current, step: e.altKey ? FREE_STEP : gridStep };
+  };
   const lanesPointer = {
     onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
+      sync(e);
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.currentTarget.setPointerCapture?.(e.pointerId);
       const p = rel(e);
@@ -216,6 +231,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
     },
     onPointerMove: (e: RPointerEvent<HTMLDivElement>) => {
       if (!pointers.current.has(e.pointerId)) return;
+      sync(e);
       const p = rel(e);
       pointers.current.set(e.pointerId, p);
       const pn = pinch.current;
@@ -234,6 +250,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
       }
     },
     onPointerUp: (e: RPointerEvent<HTMLDivElement>) => {
+      sync(e);
       const had = pointers.current.has(e.pointerId);
       const p = rel(e);
       pointers.current.delete(e.pointerId);
@@ -284,11 +301,11 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
       const h = handleDrag.current;
       if (h === undefined || h.id !== e.pointerId) return;
       const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
-      const at = snapTo(beatAtX(viewRef.current, e.clientX - r.left), bpb);
-      setLoopDraft((d) => {
-        const cur = d ?? { start: song.loop.start, end: song.loop.end };
-        return h.which === "start" ? { start: Math.min(at, cur.end - bpb), end: cur.end } : { start: cur.start, end: Math.max(at, cur.start + bpb) };
-      });
+      const beat = beatAtX(viewRef.current, e.clientX - r.left);
+      const free = e.altKey;
+      // dragging the loop snaps to bars (a bar is the least it can be); Alt frees it
+      const st = free ? FREE_STEP : bpb;
+      setLoopDraft((d) => dragLoopHandle(d ?? { start: song.loop.start, end: song.loop.end }, h.which, beat, st, free ? st : bpb));
     },
     onPointerUp: (e: RPointerEvent<HTMLElement>) => {
       const h = handleDrag.current;
@@ -296,13 +313,22 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
       handleDrag.current = undefined;
       const d = loopDraft;
       setLoopDraft(undefined);
-      if (d !== undefined && (d.start !== song.loop.start || d.end !== song.loop.end)) edit("Loop region", [loopRegionCommand(song, d.start, d.end, bpb)]);
+      if (d !== undefined && (d.start !== song.loop.start || d.end !== song.loop.end)) edit("Loop region", [loopRegionCommand(song, d.start, d.end, FREE_STEP)]);
     },
     onPointerCancel: () => {
       handleDrag.current = undefined;
       setLoopDraft(undefined);
     },
   });
+
+  // The loop's handles from the keyboard: the arrows move one bar.
+  const loopKey = (e: { key: string; preventDefault: () => void }, which: "start" | "end") => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const cur = { start: song.loop.start, end: song.loop.end };
+    const next = dragLoopHandle(cur, which, cur[which] + (e.key === "ArrowRight" ? bpb : -bpb), bpb, bpb);
+    if (next.start !== cur.start || next.end !== cur.end) edit("Loop region", [loopRegionCommand(song, next.start, next.end, FREE_STEP)]);
+  };
 
   // ----- block actions (the inspector and the long-press menu) -----
   const blockOf = (id: string) => placed.find((p) => p.block.id === id);
@@ -375,7 +401,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   };
 
   // ----- the pattern strip -----
-  const patterns = stripPatterns(song, mem.kind);
+  const patterns = stripPatterns(song, mem.kind, mem.query);
   const newPattern = () => {
     const r = newPatternCommands(song, 1);
     // The pattern only: Paint places it (newPatternCommands also places a block at the end of the first lane, which is for the roll).
@@ -389,6 +415,68 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   const barPx = bpb * view.ppb;
   const labelEvery = [1, 2, 4, 8, 16, 32, 64].find((n) => n * barPx >= 44) ?? 64;
   const firstBar = Math.max(0, Math.floor(view.x / bpb)), lastBar = Math.min(Math.ceil((view.x + width / view.ppb) / bpb), firstBar + 400);
+  // sub-ticks for the current grid on the ruler (none while the grid is a bar)
+  const subStep = gridStep < bpb ? gridStep : 0;
+  const subs = subStep === 0 ? [] : Array.from({ length: Math.min(600, Math.ceil(width / (subStep * view.ppb)) + 1) }, (_, i) => (Math.floor(view.x / subStep) + i) * subStep).filter((b) => Math.abs(b / bpb - Math.round(b / bpb)) > 1e-6);
+  const endAt = arrangementEnd(song);
+  const secs = sectionsInOrder(song).map((x) => (secDraft?.id === x.id ? { ...x, start: secDraft.start, length: secDraft.end - secDraft.start } : x));
+  const secDrag = useRef<{ id: string; which: "start" | "end"; pid: number } | undefined>(undefined);
+  const secHandle = (id: string, which: "start" | "end") => ({
+    onPointerDown: (e: RPointerEvent<HTMLElement>) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      secDrag.current = { id, which, pid: e.pointerId };
+      setSecSel(id);
+      const x = song.sections.find((v) => v.id === id);
+      if (x !== undefined) setSecDraft({ id, start: x.start, end: sectionEnd(x) });
+    },
+    onPointerMove: (e: RPointerEvent<HTMLElement>) => {
+      const d = secDrag.current;
+      if (d === undefined || d.pid !== e.pointerId) return;
+      const r = (e.currentTarget.closest(".cs-pl__sections") as HTMLElement).getBoundingClientRect();
+      const st = e.altKey ? FREE_STEP : gridStep;
+      const beat = snapTo(beatAtX(viewRef.current, e.clientX - r.left), st);
+      setSecDraft((c) => {
+        if (c === undefined) return c;
+        return d.which === "start" ? { ...c, start: Math.min(beat, c.end - st) } : { ...c, end: Math.max(beat, c.start + st) };
+      });
+    },
+    onPointerUp: (e: RPointerEvent<HTMLElement>) => {
+      const d = secDrag.current;
+      if (d === undefined || d.pid !== e.pointerId) return;
+      secDrag.current = undefined;
+      const c = secDraft;
+      setSecDraft(undefined);
+      const cmd = c === undefined ? undefined : resizeSectionCommand(song, c.id, c.start, c.end, FREE_STEP);
+      if (cmd !== undefined) edit("Resize section", [cmd]);
+    },
+    onPointerCancel: () => {
+      secDrag.current = undefined;
+      setSecDraft(undefined);
+    },
+  });
+  const addSection = () => {
+    const r = addSectionCommands(song, { step: bpb });
+    edit("Add section", r.commands);
+    setSecSel(r.id);
+  };
+  const removeSection = (id: string) => {
+    const cmd = deleteSectionCommand(song, id);
+    if (cmd !== undefined) edit("Delete section", [cmd]);
+    setSecSel(undefined);
+  };
+  const nudgeSection = (id: string, e: { key: string; shiftKey: boolean; altKey: boolean }): boolean => {
+    const x = song.sections.find((v) => v.id === id);
+    if (x === undefined) return false;
+    if (e.key === "Delete" || e.key === "Backspace") { removeSection(id); return true; }
+    if (e.key === "Enter") { setRenamingSec(id); return true; }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return false;
+    const d = (e.key === "ArrowRight" ? 1 : -1) * (e.altKey ? FREE_STEP * 24 : bpb);
+    // Arrow moves the end by a bar, Shift moves the start
+    const cmd = e.shiftKey ? resizeSectionCommand(song, id, x.start + d, sectionEnd(x), bpb) : resizeSectionCommand(song, id, x.start, sectionEnd(x) + d, bpb);
+    if (cmd !== undefined) edit("Resize section", [cmd]);
+    return true;
+  };
   const bars = Array.from({ length: Math.max(0, lastBar - firstBar + 1) }, (_, i) => firstBar + i);
   const heightPx = Math.max(1, lanes.length) * LANE_H;
   const audioPattern = takeFor === undefined ? undefined : (() => { const b = blockOf(takeFor.block); return b === undefined ? undefined : patternOf(song, b.block.pattern); })();
@@ -409,6 +497,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
                 <Key key={s.id} ctl={`playlist.snap.${s.id}`} toggle on={mem.snap === s.id} label={s.label} onClick={() => setPlaylist({ snap: s.id })} />
               ))}
             </div>
+            <span className="cs-pl__grid" data-ctl="playlist.grid" aria-live="polite">{`Grid: ${GRID_LABEL[grid]}${mem.snap === "auto" ? " (auto)" : ""}`}</span>
             <div className="cs-seg" role="group" aria-label="Zoom">
               <Key ctl="playlist.zoom.out" square label="−" ariaLabel="Zoom out" onClick={() => setView(zoomPView(view, 0.7, width / 2))} />
               <Key ctl="playlist.zoom.in" square label="+" ariaLabel="Zoom in" onClick={() => setView(zoomPView(view, 1.4, width / 2))} />
@@ -446,12 +535,57 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
                 {b % labelEvery === 0 ? <span>{b + 1}</span> : null}
               </i>
             ))}
+            {subs.map((b) => (
+              <i key={`g${b}`} className="cs-pl__tick is-sub" style={{ left: xOfBeat(view, b) }} aria-hidden="true" />
+            ))}
+            {endAt !== undefined && (
+              <span className="cs-pl__end" data-ctl="playlist.end" role="img" aria-label={`Arrangement ends at bar ${barOf(song, endAt)}`} style={{ left: xOfBeat(view, endAt) }}>
+                <b>End</b>
+              </span>
+            )}
             <div className={`cs-pl__loop${song.loop.enabled ? " is-on" : ""}`} data-ctl="playlist.loop.region" style={{ left: xOfBeat(view, loop.start), width: Math.max(2, (loop.end - loop.start) * view.ppb) }}>
-              <span className="cs-pl__handle cs-pl__handle--start" data-ctl="playlist.loop.start" role="slider" aria-label={`Loop start, bar ${barOf(song, loop.start)}`} aria-valuenow={barOf(song, loop.start)} tabIndex={0} {...handlePointer("start")} />
-              <span className="cs-pl__handle cs-pl__handle--end" data-ctl="playlist.loop.end" role="slider" aria-label={`Loop end, bar ${barOf(song, loop.end)}`} aria-valuenow={barOf(song, loop.end)} tabIndex={0} {...handlePointer("end")} />
+              <span className="cs-pl__handle cs-pl__handle--start" data-ctl="playlist.loop.start" role="slider" aria-label={`Loop start, bar ${barOf(song, loop.start)}`} aria-valuenow={barOf(song, loop.start)} tabIndex={0} onKeyDown={(e) => loopKey(e, "start")} {...handlePointer("start")} />
+              <span className="cs-pl__handle cs-pl__handle--end" data-ctl="playlist.loop.end" role="slider" aria-label={`Loop end, bar ${barOf(song, loop.end)}`} aria-valuenow={barOf(song, loop.end)} tabIndex={0} onKeyDown={(e) => loopKey(e, "end")} {...handlePointer("end")} />
             </div>
           </div>
         </div>
+
+        <div className="cs-pl__secrow" data-ctl="playlist.sectionsrow">
+          <div className="cs-pl__corner" style={{ width: HEAD_W }}>
+            <Key ctl="playlist.section.add" label="+ Section" ariaLabel="Add a section after the last one" onClick={addSection} />
+          </div>
+          <div className="cs-pl__sections" data-ctl="playlist.sections" role="group" aria-label="Sections">
+            {secs.map((x) => {
+              const left = xOfBeat(view, x.start), w = Math.max(10, x.length * view.ppb);
+              if (left + w < -4 || left > width + 4) return null;
+              return (
+                <div key={x.id} className={`cs-pl__sec${secSel === x.id ? " is-sel" : ""}`} data-ctl={`playlist.section.${x.id}`} data-role={x.role} style={{ left, width: w }}>
+                  <button
+                    type="button"
+                    className="cs-pl__secname"
+                    aria-pressed={secSel === x.id}
+                    aria-label={`${x.name}, bars ${barOf(song, x.start)} to ${barOf(song, sectionEnd(x) - 0.001)}: arrows change the end by a bar, Shift plus arrows the start, Enter renames, Delete removes`}
+                    onClick={() => setSecSel(secSel === x.id ? undefined : x.id)}
+                    onDoubleClick={() => setRenamingSec(x.id)}
+                    onKeyDown={(e) => { if (nudgeSection(x.id, e)) e.preventDefault(); }}
+                  >
+                    {x.name}
+                  </button>
+                  <span className="cs-pl__sechandle cs-pl__sechandle--start" data-ctl={`playlist.section.${x.id}.start`} aria-hidden="true" {...secHandle(x.id, "start")} />
+                  <span className="cs-pl__sechandle cs-pl__sechandle--end" data-ctl={`playlist.section.${x.id}.end`} aria-hidden="true" {...secHandle(x.id, "end")} />
+                </div>
+              );
+            })}
+            {secs.length === 0 && <p className="cs-pl__none" data-ctl="playlist.sections.empty">No sections yet. Add Intro, Build, Drop…</p>}
+          </div>
+        </div>
+        {secSel !== undefined && song.sections.some((x) => x.id === secSel) && (
+          <div className="cs-pl__secbar" data-ctl="playlist.sectionbar">
+            <span className="cs-pl__who">{song.sections.find((x) => x.id === secSel)!.name}</span>
+            <Key ctl="playlist.section.rename" label="Rename" onClick={() => setRenamingSec(secSel)} />
+            <Key ctl="playlist.section.delete" label="Delete" variant="danger" onClick={() => removeSection(secSel)} />
+          </div>
+        )}
 
         <div className="cs-pl__body">
           <div className="cs-pl__heads" style={{ width: HEAD_W }}>
@@ -569,8 +703,21 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
           </div>
           <Key ctl="playlist.strip.new" label="New" ariaLabel="A new one-bar notes pattern" onClick={newPattern} />
         </div>
+        <div className="cs-pl__search">
+          <input
+            type="search"
+            className="cs-pl__searchbox"
+            data-ctl="playlist.strip.search"
+            aria-label="Search patterns by name or kind"
+            placeholder="Search patterns"
+            value={mem.query}
+            onChange={(e) => setPlaylist({ query: e.target.value })}
+            onKeyDown={(e) => { if (e.key === "Escape" && mem.query !== "") { e.preventDefault(); setPlaylist({ query: "" }); } }}
+          />
+          <span className="cs-pl__count" data-ctl="playlist.strip.count" role="status">{patterns.length} of {song.patterns.length} {song.patterns.length === 1 ? "pattern" : "patterns"}</span>
+        </div>
         <div className="cs-pl__chips">
-          {patterns.length === 0 && <p className="cs-pl__none" data-ctl="playlist.strip.empty">No {mem.kind === "all" ? "" : `${KIND_LABEL[mem.kind].toLowerCase()} `}patterns yet.</p>}
+          {patterns.length === 0 && <p className="cs-pl__none" data-ctl="playlist.strip.empty">{mem.query.trim() !== "" ? "No pattern matches the search." : `No ${mem.kind === "all" ? "" : `${KIND_LABEL[mem.kind].toLowerCase()} `}patterns yet.`}</p>}
           {patterns.map((p) => (
             <button
               key={p.id}
@@ -600,6 +747,18 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
           setRenaming(undefined);
         }}
         onClose={() => setRenaming(undefined)}
+      />
+      <TextEntry
+        open={renamingSec !== undefined}
+        ctl="playlist.section.rename.entry"
+        title={renamingSec === undefined ? "Section" : (song.sections.find((x) => x.id === renamingSec)?.name ?? "Section")}
+        value={renamingSec === undefined ? "" : (song.sections.find((x) => x.id === renamingSec)?.name ?? "")}
+        onSet={(name) => {
+          const cmd = renamingSec === undefined ? undefined : renameSectionCommand(song, renamingSec, name);
+          if (cmd !== undefined) edit("Rename section", [cmd]);
+          setRenamingSec(undefined);
+        }}
+        onClose={() => setRenamingSec(undefined)}
       />
       <ConfirmSheet
         open={deletingLane !== undefined}
