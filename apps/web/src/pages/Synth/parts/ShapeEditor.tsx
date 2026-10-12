@@ -6,7 +6,7 @@
 // value per grid step), Record (a control's movement while the transport plays), Paint z (a drag sets the second value; the height stays). Every gesture is ONE
 // command: one undo. The page only draws and edits; the engine applies shape cables.
 import type { ConnectionSource, Shape, ShapeLayer, ShapePoint } from "@creation-studio/synth";
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type PointerEvent, type SelectHTMLAttributes } from "react";
 import { positionBeat, shapeValue, useAudio } from "../audio.ts";
 import { Key } from "../controls/Key.tsx";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
@@ -78,6 +78,7 @@ const TOOLS: { id: Tool; label: string; hint: string }[] = [
 
 const W = 720, H = 280;
 const plotOf = (shape: Shape): Plot => ({ width: W, height: H, length: shape.lengthBeats });
+type SelectControl = "select" | ComponentType<SelectHTMLAttributes<HTMLSelectElement>>;
 
 /** The song position in beats, sampled while the transport plays (4 times a second with reduced motion). */
 export function useSongBeat(active: boolean): number {
@@ -153,7 +154,7 @@ function LayerLine({ shape, layer, index, selected, plot, axis, showPoints, sele
 }
 
 /** The editor's content. `shapeId` is the shape being edited. */
-export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: { shapeId: string; onClose?: () => void; given?: ReturnType<typeof synthStore.getState>["song"]; /** The tool the editor opens on (tests). */ startTool?: Tool }) {
+export function ShapeContent({ shapeId, onClose, given, startTool = "points", Select = "select", onOpenCableTarget }: { shapeId: string; onClose?: () => void; given?: ReturnType<typeof synthStore.getState>["song"]; /** The tool the editor opens on (tests). */ startTool?: Tool; Select?: SelectControl; onOpenCableTarget?: (target: import("@creation-studio/synth").ConnectionTarget) => void }) {
   const liveSong = useSynth((s) => s.song);
   const song = given ?? liveSong;
   const shape = shapeOf(song, shapeId);
@@ -513,14 +514,14 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
         <div className="cs-fx__sec" data-ctl="shape.record">
           <label className="cs-field">
             <span className="cs-knob__name">Record from</span>
-            <select className="cs-conn__select" data-ctl="shape.record.source" aria-label="The control to record" value={recSource ?? ""} onChange={(e) => setRecSource(e.target.value === "" ? undefined : e.target.value)}>
+            <Select className="cs-conn__select" data-ctl="shape.record.source" aria-label="The control to record" value={recSource ?? ""} onChange={(e) => setRecSource(e.target.value === "" ? undefined : e.target.value)}>
               <option value="">Choose a control or a macro</option>
               {sources.map((s) => (
                 <option key={s.key} value={s.key}>
                   {s.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="cs-conn__mode">
             <Key ctl="shape.record.arm" toggle on={armed} lamp="tally" label={armed ? "Armed" : "Arm"} disabled={rec === undefined} title={rec === undefined ? "Choose a control first" : undefined} onClick={() => { if (armed) stopRecording(); else { recorder.current = undefined; setArmed(true); } }} />
@@ -552,13 +553,13 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
         {shape.clock.kind === "note" && (
           <label className="cs-field">
             <span className="cs-knob__name">Restarts on the notes of</span>
-            <select className="cs-conn__select" data-ctl="shape.clock.channel" value={shape.clock.channel} onChange={(e) => edit("Shape clock", setSettingsCommand(synthStore.getState().song, shape.id, { clock: { kind: "note", channel: e.target.value } }))}>
+            <Select className="cs-conn__select" data-ctl="shape.clock.channel" value={shape.clock.channel} onChange={(e) => edit("Shape clock", setSettingsCommand(synthStore.getState().song, shape.id, { clock: { kind: "note", channel: e.target.value } }))}>
               {song.channels.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <span className="cs-knob__name">Grid</span>
@@ -581,7 +582,7 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
         }}
         onClose={() => setRenaming(undefined)}
       />
-      <CableSheet open={cabling} onClose={() => setCabling(false)} sources={[yLayer, zLayer]} />
+      <CableSheet open={cabling} onClose={() => setCabling(false)} sources={[yLayer, zLayer]} Select={Select} onOpenTarget={onOpenCableTarget} />
       <ConfirmSheet
         open={askDelete !== undefined}
         ctl="shape.confirm"
@@ -615,7 +616,7 @@ export function ShapeContent({ shapeId, onClose, given, startTool = "points" }: 
 }
 
 /** The editor as a full-height sheet. */
-export function ShapeEditor({ open, onClose, shapeId }: { open: boolean; onClose: () => void; shapeId: string }) {
+export function ShapeEditor({ open, onClose, shapeId, Select = "select", onOpenCableTarget }: { open: boolean; onClose: () => void; shapeId: string; Select?: SelectControl; onOpenCableTarget?: (target: import("@creation-studio/synth").ConnectionTarget) => void }) {
   const song = useSynth((s) => s.song);
   const name = useMemo(() => {
     const i = song.shapes.findIndex((s) => s.id === shapeId);
@@ -623,7 +624,7 @@ export function ShapeEditor({ open, onClose, shapeId }: { open: boolean; onClose
   }, [song.shapes, shapeId]);
   return (
     <Sheet open={open} onClose={onClose} label={`Shape editor: ${name}`} ctl="shape.sheet" tall title={<><Tape size="m">{name}</Tape><span className="cs-entry__sub">Shape</span></>}>
-      <ShapeContent shapeId={shapeId} onClose={onClose} />
+      <ShapeContent shapeId={shapeId} onClose={onClose} Select={Select} onOpenCableTarget={onOpenCableTarget} />
     </Sheet>
   );
 }
