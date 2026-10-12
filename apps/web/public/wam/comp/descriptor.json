@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "c0608a1f5cfb350e",
+  "sourceHash": "0ae51dc27160fc26",
   "imports": [
     "_expf",
     "_powf"
@@ -36,7 +36,19 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "log",
-      "index": 56
+      "index": 60
+    },
+    {
+      "address": "/Comp/key_on",
+      "name": "key_on",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 56,
+      "hidden": true
     },
     {
       "address": "/Comp/knee",
@@ -60,7 +72,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 92
+      "index": 96
     },
     {
       "address": "/Comp/mix",
@@ -93,7 +105,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 88
+      "index": 92
     },
     {
       "address": "/Comp/release",
@@ -105,7 +117,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "log",
-      "index": 64
+      "index": 68
     },
     {
       "address": "/Comp/threshold",
@@ -117,7 +129,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 76
+      "index": 80
     }
   ],
   "licence": "LicenseRef-STK-4.3",

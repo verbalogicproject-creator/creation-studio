@@ -92,6 +92,8 @@ const song = () => Song.parse({
   lanes: [{ id: "L", blocks: [{ id: "b1", pattern: "pm", start: 0, length: 4 }, { id: "b2", pattern: "pz", start: 0, length: 4 }] }],
   channels: [
     { id: "kick", name: "Kick", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "kick", version: "1" } }] } },
+    { id: "drums", name: "Drums", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "drumkit", version: "1" } }] } },
+    { id: "snare", name: "Snare", kind: "instrument", source: { channel: "drums", pad: 2 } },
     {
       id: "bass", name: "Bass", kind: "instrument",
       instrument: {
@@ -136,10 +138,10 @@ describe("node addresses", () => {
   it("list every node of the song, and find the instrument as the first non-modulator", () => {
     const s = song();
     expect([...allNodes(s)].map((n) => addressKey(n.address))).toEqual([
-      "channel:kick/instrument/inst", "channel:bass/instrument/lfo1", "channel:bass/instrument/inst", "channel:bass/instrument/env1",
+      "channel:kick/instrument/inst", "channel:drums/instrument/inst", "channel:bass/instrument/lfo1", "channel:bass/instrument/inst", "channel:bass/instrument/env1",
       "channel:bass/inserts/eq", "channel:bass/inserts/comp", "bus:verb/inserts/room", "master/inserts/lim",
     ]);
-    expect(instrumentRoot(s.channels[1]!.instrument)?.id).toBe("inst");
+    expect(instrumentRoot(s.channels.find((c) => c.id === "bass")!.instrument)?.id).toBe("inst");
   });
 
   it("report reserved ids", () => {

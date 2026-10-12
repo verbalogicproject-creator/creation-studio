@@ -434,7 +434,43 @@ export const FM_LAYOUT: LayoutMap = {
   ],
 };
 
+// ---------- the utility modules (DK2 C): the small parts of a routing graph ----------
+
+/** Blend: the dry/wet point of a parallel branch (A is `in`, B is `b`). */
+export const BLEND_LAYOUT: LayoutMap = {
+  module: "blend",
+  quick: [{ param: "mix", label: "A to B", percent: true }],
+  plates: [{ id: "blend", title: "Blend", hint: "A is the first input, B the second", items: [{ param: "mix", label: "A to B", percent: true }, { param: "law", label: "Equal power", control: "switch" }] }],
+};
+
+/** Utility: gain, balance, width and phase. */
+export const UTILITY_LAYOUT: LayoutMap = {
+  module: "utility",
+  quick: [{ param: "gain", label: "Gain" }, { param: "width", label: "Width", percent: true }],
+  plates: [
+    { id: "level", title: "Level", items: [{ param: "gain", label: "Gain" }, { param: "pan", label: "Balance" }] },
+    { id: "stereo", title: "Stereo", items: [{ param: "width", label: "Width", percent: true }, { param: "invert_l", label: "Invert left", control: "switch" }, { param: "invert_r", label: "Invert right", control: "switch" }] },
+  ],
+};
+
+/** Crossover: three bands out of one input (low on the main output, mid on `out2`, high on `out3`). */
+export const CROSSOVER_LAYOUT: LayoutMap = {
+  module: "crossover",
+  quick: [{ param: "low_freq", label: "Low split", taper: "log" }, { param: "high_freq", label: "High split", taper: "log" }],
+  plates: [{ id: "splits", title: "Splits", hint: "low, mid and high leave on three outputs", items: [{ param: "low_freq", label: "Low split", taper: "log" }, { param: "high_freq", label: "High split", taper: "log" }] }],
+};
+
+/** Mix: four inputs, each with its level. */
+export const MIX_LAYOUT: LayoutMap = {
+  module: "mix",
+  plates: [{ id: "levels", title: "Levels", items: [1, 2, 3, 4].map((i) => ({ param: `level${i}`, label: `Input ${i}` })) }],
+};
+
 export const LAYOUTS: Record<string, LayoutMap> = {
+  blend: BLEND_LAYOUT,
+  utility: UTILITY_LAYOUT,
+  crossover: CROSSOVER_LAYOUT,
+  mix: MIX_LAYOUT,
   proeq: PROEQ_LAYOUT,
   profilter: PROFILTER_LAYOUT,
   kick: KICK_LAYOUT,

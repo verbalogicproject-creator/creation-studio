@@ -22,7 +22,7 @@ const keyNode = (k: { from: { kind: "channel" | "bus"; id: string } }) => (k.fro
 
 /**
  * The routing edges of a song: outputs, channel and bus sends, and sidechain keys on any node of a channel's or bus's
- * inserts. Pad-output sources arrive with the graph engine; callers may pass them as `extra` until then.
+ * inserts, and pad-output sources (a track playing a pad of another track's Drum Kit).
  */
 export function routeEdges(song: Song, extra: readonly RouteEdge[] = []): RouteEdge[] {
   const out: RouteEdge[] = [];
@@ -31,6 +31,7 @@ export function routeEdges(song: Song, extra: readonly RouteEdge[] = []): RouteE
     for (const s of c.sends) out.push({ kind: "send", from: chNode(c.id), to: busNode(s.bus) });
     for (const n of c.inserts.nodes) if (n.key) out.push({ kind: "key", from: keyNode(n.key), to: chNode(c.id) });
     if (c.sidechainFrom !== undefined) out.push({ kind: "key", from: chNode(c.sidechainFrom), to: chNode(c.id) });
+    if (c.source !== undefined) out.push({ kind: "source", from: chNode(c.source.channel), to: chNode(c.id) });
   }
   for (const b of song.buses) {
     out.push({ kind: "output", from: busNode(b.id), to: b.output === undefined ? MASTER : busNode(b.output) });

@@ -21,7 +21,7 @@ export type Entity =
 /** Every kind of reference the schema has. */
 export const REF_KINDS = [
   "pattern.notes", "pattern.audioChannel", "pattern.automationShape", "block.pattern",
-  "channel.output", "channel.send", "channel.duckFrom", "node.key", "bus.output", "bus.send",
+  "channel.output", "channel.send", "channel.duckFrom", "channel.source", "node.key", "bus.output", "bus.send",
   "connection.source", "connection.target", "connection.targetBus",
   "shape.noteClock", "surface.shapeTile", "node.sourceChannel", "patch.edge", "patch.macroTarget",
 ] as const;
@@ -82,6 +82,7 @@ export function walkRefs(song: Song): Ref[] {
     if (c.output !== undefined) out.push({ kind: "channel.output", path: ["channels", c.id, "output"], to: { kind: "bus", id: c.output } });
     c.sends.forEach((s, i) => out.push({ kind: "channel.send", path: ["channels", c.id, "sends", i], to: { kind: "bus", id: s.bus } }));
     if (c.duckFrom !== undefined) out.push({ kind: "channel.duckFrom", path: ["channels", c.id, "duckFrom"], to: { kind: "channel", id: c.duckFrom.channel } });
+    if (c.source !== undefined) out.push({ kind: "channel.source", path: ["channels", c.id, "source"], to: { kind: "channel", id: c.source.channel } });
     patchRefs(out, owner, "instrument", c.instrument, ["channels", c.id, "instrument"]);
     patchRefs(out, owner, "inserts", c.inserts, ["channels", c.id, "inserts"]);
   }

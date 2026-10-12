@@ -46,6 +46,8 @@ export const RoutingCommand = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set_send"), owner: SendOwner, bus: Id, levelDb: z.number().min(-96).max(12).optional(), pre: z.boolean().optional(), on: z.boolean().optional() }),
   /** Delete a track and everything that only made sense with it (notes, its audio patterns and their blocks, cables, note-clock shapes, keys, ducks). */
   z.object({ op: z.literal("remove_track"), channel: Id }),
+  /** Route pad `pad` of a Drum Kit track to track `channel` (it then plays only that pad), or back to the kit (`source: null`). */
+  z.object({ op: z.literal("set_pad_output"), channel: Id, source: z.object({ channel: Id, pad: z.number().int().min(1).max(8) }).nullable() }),
   /** Apply a module preset to a node: its parameters replace the node's (the rest return to defaults); its data, when it has some, replaces the node's. */
   z.object({ op: z.literal("apply_preset"), address: NodeAddress, preset: ModulePreset }),
 ]);
@@ -185,7 +187,7 @@ export function expandRouting(song: Song, c: RoutingCommand): Primitive[] {
       const fx: PatchNode = { id: c.node.id, module: c.node.module, state: { params: c.node.params, data: c.node.data ?? {} }, bypass: false };
       const blend: PatchNode = { id: c.blend.id, module: { id: "blend", version: c.blend.version }, state: { params: { mix: 0.5 }, data: {} }, bypass: false };
       const p: Patch = { ...patch, nodes: [...patch.nodes, fx, blend], edges: patch.edges.filter((x) => x.id !== e.id) };
-      p.edges.push(audioEdge(p, e.from, { node: blend.id, port: "a" }));
+      p.edges.push(audioEdge(p, e.from, main(blend.id, "in")));
       p.edges.push(audioEdge(p, e.from, main(fx.id, "in")));
       p.edges.push(audioEdge(p, main(fx.id, "out"), { node: blend.id, port: "b" }));
       p.edges.push(audioEdge(p, main(blend.id, "out"), e.to as { node: string; port: string }));
@@ -280,6 +282,17 @@ export function expandRouting(song: Song, c: RoutingCommand): Primitive[] {
     }
     case "remove_track":
       return removeTrack(song, c.channel);
+    case "set_pad_output": {
+      const ch = song.channels.find((x) => x.id === c.channel);
+      if (!ch) throw new RoutingError(`No track ${c.channel}.`);
+      if (c.source === null) return [{ op: "update", coll: "channels", id: ch.id, patch: { source: undefined } }];
+      const kit = song.channels.find((x) => x.id === c.source!.channel);
+      if (!kit) throw new RoutingError(`No track ${c.source.channel}.`);
+      if (kit.id === ch.id) throw new RoutingError("A track can't play a pad of its own kit through itself.");
+      const taken = song.channels.find((x) => x.id !== ch.id && x.source?.channel === kit.id && x.source.pad === c.source!.pad);
+      if (taken) throw new RoutingError(`Pad ${c.source.pad} of ${kit.name} already plays on ${taken.name}.`);
+      return [{ op: "update", coll: "channels", id: ch.id, patch: { source: c.source } }];
+    }
   }
 }
 
@@ -313,6 +326,8 @@ function removeTrack(song: Song, id: string): Primitive[] {
 
   // Other tracks' ducks, and keys and followers that listened to it: one write per patch, so no write undoes another.
   for (const c of song.channels) if (c.id !== id && c.duckFrom?.channel === id) prims.push({ op: "update", coll: "channels", id: c.id, patch: { duckFrom: undefined } });
+  // Tracks that played one of its pads fall silent rather than point at nothing.
+  for (const c of song.channels) if (c.id !== id && c.source?.channel === id) prims.push({ op: "update", coll: "channels", id: c.id, patch: { source: undefined } });
   for (const { owner: o, slot, patch } of patches(song)) {
     if (o.kind === "channel" && o.id === id) continue;
     const listens = (n: PatchNode) => (n.key?.from.kind === "channel" && n.key.from.id === id) || n.state.data?.source_channel === id;

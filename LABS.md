@@ -690,3 +690,42 @@ So running the whole song at a short render-ahead while a track is armed costs l
 - a true loopback measurement, which needs the hardware (Q6, P4.5).
 
 **Also found:** the committed browser engine bundles (`apps/web/public/wam/_runtime`) were stale against the source. They are rebuilt now, and `packages/synth/test/runtime-fresh.test.ts` fails whenever they drift.
+
+## 67. DK2 C: the graph engine, the utility modules and comp 2.0 (2026-10-11)
+
+**The graph engine.** Patches now run as graphs (`engine/compile.ts` `graph()` on `engine/graph.ts` plans):
+- Each input port sums its edges. An edge with a level, a delay or a merge becomes a strip keyed `<owner>/edge/<edge id>`, so changing an edge's level is a value change, not a rebuild.
+- Merges are lined up by delaying the earlier branches.
+- Feedback goes through a ring of at least one block (`ringread` before the node it feeds, `ringwrite` after the node it leaves), with the gain capped at 0.98 and soft-clipped.
+- One plain edge passes its buffer on with no unit at all. So a straight chain compiles exactly as before: **36 of 36 real songs compile to identical programs.**
+- Keys read taps: pre-fader, or post-fader through a copy of the strip, from channels and from buses. The taps are filled before their readers run, in one owner order that covers outputs, sends, keys and duck.
+- **Bus-path latency compensation (P2.5):** a path that skips a latent bus is delayed to meet it at its destination.
+- **Not cleared on a seek, panic or stop:** effects' state and feedback rings. Tails ring on, as an effect's own memory always has.
+
+**The new modules** (our own DSP; licence `LicenseRef-STK-4.3`, from the Faust stdlib's `ba.tau2pole` and `ba.db2linear`, like every effect):
+
+| Module | Ports | Parameters |
+|---|---|---|
+| Blend | `in` (A), `b` (B), `out` | `mix` (equal power by default, exact at both ends), `law` |
+| Utility | `in`, `out` | `gain`, `pan` (balance), `width`, `invert_l`, `invert_r`; exact at the defaults |
+| Crossover | `in`, `out` (low), `out2` (mid), `out3` (high) | `low_freq`, `high_freq`; LR4, and the bands sum to an all-pass |
+| Mix | `in`, `in2`, `in3`, `in4`, `out` | `level1`–`level4` |
+
+- Explicit ports live in `packages/synth-dsp/scripts/facts.ts` `PORTS` and are written into the descriptor. Without them, Blend's and Mix's extra inputs would be taken as a sidechain key.
+- **Comp 2.0:** a `key` input pair and a hidden `key_on`. The compiler sets `key_on` when the graph wires a key, so a comp without one behaves exactly as before.
+
+**CPU on the PC** (Node 22, Ryzen 7 5800XT, `measure.ts`), converted to phone units as new × 4.335 / Pro EQ's 2.278 % on the same run:
+
+| Module | PC | In the descriptor |
+|---|---|---|
+| Blend | 0.046 % | 0.088 % |
+| Utility | 0.035 % | 0.067 % |
+| Crossover | 0.268 % | 0.510 % |
+| Mix | 0.040 % | 0.076 % |
+
+Comp measured 0.157 % on the PC. It keeps its phone measurement (0.543 %), because the key adds one select per sample.
+
+**The build's facts:**
+- The probe instance now wires every input and output channel, and the latency probe listens to every output, because a Crossover's high band answers before its low band.
+- The parameter check skips meters before the first compute: a bargraph holds stray memory until then.
+- **Found, not fixed (a coordinator check in Chrome):** in this probe, comp's `reduction` meter reads 0.99 on silence, in the old build as well as the new one. Check the meter on a quiet track before trusting it.

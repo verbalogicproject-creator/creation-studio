@@ -1,6 +1,6 @@
 // Song-level checks that a schema can't express: references between parts of the document.
 import { PATCH_IN, PATCH_OUT, validatePatch, type Patch } from "./schema/patch.ts";
-import { RESERVED_OWNER_IDS } from "./schema/address.ts";
+import { instrumentRoot, RESERVED_OWNER_IDS } from "./schema/address.ts";
 import { planGraph, type GraphNode } from "./engine/graph.ts";
 import { songRouteOrder } from "./engine/deps.ts";
 import { Song } from "./schema/song.ts";
@@ -90,7 +90,15 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     if (ch.output && !buses.has(ch.output)) err(`channels.${ch.id}.output`, `Channel ${ch.id} outputs to ${ch.output}, which isn't a bus.`);
     if (ch.duckFrom && !channels.has(ch.duckFrom.channel)) err(`channels.${ch.id}.duckFrom`, `Channel ${ch.id} ducks from ${ch.duckFrom.channel}, which doesn't exist.`);
     if (ch.sidechainFrom && !channels.has(ch.sidechainFrom)) err(`channels.${ch.id}.sidechainFrom`, `Channel ${ch.id} takes a sidechain from ${ch.sidechainFrom}, which doesn't exist.`);
-    if (ch.kind === "instrument" && !ch.instrument) warn(`channels.${ch.id}`, `Instrument channel ${ch.id} has no instrument yet.`);
+    if (ch.source) {
+      const kit = song.channels.find((c) => c.id === ch.source!.channel);
+      const root = kit?.instrument ? instrumentRoot(kit.instrument) : undefined;
+      if (!kit) err(`channels.${ch.id}.source`, `Channel ${ch.id} plays a pad of ${ch.source.channel}, which doesn't exist.`);
+      else if (root?.module.id !== "drumkit") err(`channels.${ch.id}.source`, `Channel ${ch.id} plays a pad of ${kit.name}, which isn't a Drum Kit.`);
+      const twin = song.channels.find((c) => c.id < ch.id && c.source?.channel === ch.source!.channel && c.source.pad === ch.source!.pad);
+      if (twin) err(`channels.${ch.id}.source`, `Pad ${ch.source.pad} of ${ch.source.channel} plays on both ${twin.id} and ${ch.id}; a pad has one output.`);
+    }
+    if (ch.kind === "instrument" && !ch.instrument && !ch.source) warn(`channels.${ch.id}`, `Instrument channel ${ch.id} has no instrument yet.`);
     patchChecks(`channels.${ch.id}.instrument`, ch.instrument);
     patchChecks(`channels.${ch.id}.inserts`, ch.inserts);
   }

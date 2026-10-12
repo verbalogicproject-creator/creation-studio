@@ -127,6 +127,11 @@ export const Channel = z.object({
   colour: z.string().max(24).optional(),
   /** Duck this channel from another channel's notes (the deterministic psy sidechain). */
   duckFrom: z.object({ channel: Id, depthDb: z.number().min(0).max(24).default(3), attackMs: z.number().min(0).default(1), releaseMs: z.number().min(1).default(60), /** `on: false` keeps the settings and ducks nothing. */ on: z.boolean().default(true) }).optional(),
+  /**
+   * Format 2 (DK2 C): this track plays one pad of another track's Drum Kit (a pad output), and that kit stops playing
+   * the pad on its own output. The track's own instrument, if any, is not played. Notes still go to the kit's track.
+   */
+  source: z.object({ channel: Id, pad: z.number().int().min(1).max(8) }).optional(),
   /** @deprecated Format 1 only: read when a v1 song is upgraded, which moves it to the compressor's `key` and removes it. */
   sidechainFrom: Id.optional(),
 });

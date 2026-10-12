@@ -4,8 +4,8 @@
 
 /** Faces that do not yet pass the state matrix (rest, hover, focus, active, modulated, disabled): no face exists before DK3. */
 export const STATE_MATRIX_NOT_YET: readonly string[] = [
-  "acid", "comp", "delay", "drumkit", "envfollow", "eq3", "fm", "kick", "lfo", "limiter",
-  "litesynth", "proeq", "profilter", "psybass", "random", "room", "samplesynth", "space", "vowel", "zita",
+  "acid", "blend", "comp", "crossover", "delay", "drumkit", "envfollow", "eq3", "fm", "kick", "lfo", "limiter",
+  "litesynth", "mix", "proeq", "profilter", "psybass", "random", "room", "samplesynth", "space", "utility", "vowel", "zita",
 ];
 
 /** The fewest factory presets a module ships with (Sounds for instruments). */
@@ -13,6 +13,6 @@ export const MIN_PRESETS = 4;
 
 /** Modules with fewer than MIN_PRESETS factory presets today (lane P fills them, DK3). */
 export const PRESETS_NOT_YET: readonly string[] = [
-  "comp", "delay", "drumkit", "envfollow", "eq3", "kick", "lfo", "limiter", "proeq", "profilter",
-  "random", "room", "samplesynth", "space", "vowel", "zita",
+  "blend", "comp", "crossover", "delay", "drumkit", "envfollow", "eq3", "kick", "lfo", "limiter", "mix", "proeq", "profilter",
+  "random", "room", "samplesynth", "space", "utility", "vowel", "zita",
 ];

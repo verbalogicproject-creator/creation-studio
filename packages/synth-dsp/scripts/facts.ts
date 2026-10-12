@@ -47,6 +47,19 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: drive/level dB gains and stereo cutoff ratio; sample squares use sq",
     _tanf: "control rate: stereo TPT frequency warp before coefficient smoothing",
   },
+  blend: { _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block. The equal-power curve is a polynomial, not cos" },
+  crossover: {
+    _cosf: "control rate: the biquad coefficients cos(2 pi f / fs) of the two split frequencies, once per block each",
+    _sinf: "control rate: the biquad coefficients sin(2 pi f / fs) of the two split frequencies, once per block each",
+  },
+  mix: {
+    _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
+    _powf: "control rate: 10^(dB/20) for the four input levels, once per block each",
+  },
+  utility: {
+    _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
+    _powf: "control rate: 10^(dB/20) for the gain, once per block",
+  },
   eq3: {
     _expf: "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the three band gains, once per block each",
@@ -186,15 +199,17 @@ type Exports = {
 export function openInstance(wasm: Uint8Array | WebAssembly.Module, meta: FaustMetaJson) {
   const module = wasm instanceof WebAssembly.Module ? wasm : new WebAssembly.Module(wasm as BufferSource);
   const align = (n: number) => (n + 15) & ~15;
-  const dsp = 16, ptrs = align(dsp + meta.size), bufs = ptrs + 64, end = bufs + 4 * BLOCK * 4;
+  // Every input and output channel gets its own buffer (at least two each, as before): inputs first, then outputs.
+  const nIn = Math.max(2, meta.inputs), nOut = Math.max(2, meta.outputs);
+  const dsp = 16, ptrs = align(dsp + meta.size), bufs = ptrs + 64, end = bufs + (nIn + nOut) * BLOCK * 4;
   const memory = new WebAssembly.Memory({ initial: Math.ceil(end / 65536) + 1 });
   const x = new WebAssembly.Instance(module, { env: { memory, memoryBase: 0, tableBase: 0, ...FAUST_MATH } }).exports as unknown as Exports;
   const f32 = new Float32Array(memory.buffer), i32 = new Int32Array(memory.buffer);
-  // ins: channels 0..1 at bufs; outs: channels 0..1 after them.
-  for (let c = 0; c < 2; c++) { i32[(ptrs >> 2) + c] = bufs + c * BLOCK * 4; i32[(ptrs >> 2) + 8 + c] = bufs + (2 + c) * BLOCK * 4; }
+  for (let c = 0; c < nIn; c++) i32[(ptrs >> 2) + c] = bufs + c * BLOCK * 4;
+  for (let c = 0; c < nOut; c++) i32[(ptrs >> 2) + 8 + c] = bufs + (nIn + c) * BLOCK * 4;
   x.init(dsp, SR);
   const inp = (c: number) => f32.subarray((bufs >> 2) + c * BLOCK, (bufs >> 2) + (c + 1) * BLOCK);
-  const outp = (c: number) => f32.subarray((bufs >> 2) + (2 + c) * BLOCK, (bufs >> 2) + (3 + c) * BLOCK);
+  const outp = (c: number) => f32.subarray((bufs >> 2) + (nIn + c) * BLOCK, (bufs >> 2) + (nIn + c + 1) * BLOCK);
   return {
     set: (index: number, v: number) => x.setParamValue(dsp, index, v),
     get: (index: number) => x.getParamValue(dsp, index),
@@ -215,7 +230,8 @@ export function checkParameters(wasm: Uint8Array | WebAssembly.Module, meta: Fau
   const bad: string[] = [];
   const m = openInstance(wasm, meta);
   for (const p of parameterList(meta)) {
-    if (!near(m.get(p.index), p.default)) bad.push(`${p.address}: reads ${m.get(p.index)} after init, the metadata says default ${p.default}`);
+    // A meter (bargraph) is only written by compute: before it, its memory holds whatever init left there. Its range is still checked below.
+    if (!/bargraph/.test(p.type) && !near(m.get(p.index), p.default)) bad.push(`${p.address}: reads ${m.get(p.index)} after init, the metadata says default ${p.default}`);
     for (const v of [p.min, p.max, p.default]) {
       m.set(p.index, v);
       if (!near(m.get(p.index), v)) bad.push(`${p.address}: wrote ${v}, read back ${m.get(p.index)}`);
@@ -241,11 +257,12 @@ export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: Faus
     const gate = byName.get("gate");
     if (!gate) throw new Error("An instrument module needs a gate parameter.");
     m.set(gate.index, 1);
-  } else m.input(0)[0] = m.input(1)[0] = 1;
+  } else for (let c = 0; c < Math.max(2, meta.inputs); c++) m.input(c)[0] = 1;
   for (let block = 0; block < 8; block++) {
     m.compute();
-    for (let i = 0; i < BLOCK; i++) if (Math.abs(m.output(0)[i]!) > 1e-7 || Math.abs(m.output(1)[i]!) > 1e-7) return block * BLOCK + i;
-    if (!instrument) m.input(0)[0] = m.input(1)[0] = 0;
+    // Every output counts (a Crossover's high band answers before its low band).
+    for (let i = 0; i < BLOCK; i++) for (let c = 0; c < Math.max(2, meta.outputs); c++) if (Math.abs(m.output(c)[i]!) > 1e-7) return block * BLOCK + i;
+    if (!instrument) for (let c = 0; c < Math.max(2, meta.inputs); c++) m.input(c)[0] = 0;
   }
   return -1; // never sounded within 1024 frames: the caller treats it as unknown
 }
@@ -256,6 +273,19 @@ export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: Faus
  * parameters (by name) to a short time so the module can be heard within the probe, and the module's
  * latency is recorded as 0: its delay time is the effect, not latency to compensate.
  */
+/**
+ * Modules whose audio ports are not the default (schema/spec.ts: two channels make the main port; further inputs are a
+ * sidechain `key`, further outputs `out2`, `out3`…). Written into the descriptor as `ports`, which the spec then uses as is.
+ */
+type PortDecl = { name: string; kind: "audio"; direction: "in" | "out"; channels: number; role: "main" | "key" };
+const stereo = (name: string, direction: "in" | "out"): PortDecl => ({ name, kind: "audio", direction, channels: 2, role: "main" });
+export const PORTS: Record<string, PortDecl[]> = {
+  /** Two summed-and-crossfaded mains, A and B: neither is a key. */
+  blend: [stereo("in", "in"), stereo("b", "in"), stereo("out", "out")],
+  /** Four mains, each with its level. */
+  mix: [stereo("in", "in"), stereo("in2", "in"), stereo("in3", "in"), stereo("in4", "in"), stereo("out", "out")],
+};
+
 export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly: true }> = {
   delay: { params: { sync: 0, time_ms: 5 }, wetOnly: true },
 };

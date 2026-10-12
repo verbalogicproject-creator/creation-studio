@@ -49,6 +49,11 @@ export const FACES: readonly FaceEntry[] = [
   auto("zita", "fx-items", TINTS.graphite, ["wet"]),
   auto("space", "fx-items", TINTS.graphite, ["wet"]),
   auto("vowel", "map", TINTS.graphite, [], ["syllable"]),
+  // Utilities (DK2 C): the parts a routing graph is built from.
+  auto("blend", "map"),
+  auto("utility", "map"),
+  auto("crossover", "map"),
+  auto("mix", "map"),
   // Modulators.
   auto("lfo", "mod-items"),
   auto("envfollow", "mod-items", TINTS.graphite, [], ["source-channel"]),

@@ -380,12 +380,20 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         for (const p of (isModulator(modules, node.module.id) ? PASS_PORTS : audioPortsOf(info(node.module.id))).filter((x) => x.direction === "out")) outs.set(`${id}.${p.name}`, main);
       } else {
         const m = info(node.module.id), ports = audioPortsOf(m);
-        const hasKey = ports.some((x) => x.direction === "in" && x.name === "key");
-        const side = hasKey ? inputOf(ins.key, external) : undefined;
+        // Every input port in the module's order (the main first, then a key, or Blend's B and Mix's further inputs); the
+        // external key (`PatchNode.key`) joins the port named "key". Trailing silent ports are left off (the engine feeds
+        // silence); one in the middle gets a cleared buffer.
+        const inPorts = ports.filter((x) => x.direction === "in").slice(1);
+        const rest = inPorts.map((x) => inputOf(ins[x.name], x.name === "key" ? external : undefined));
+        while (rest.length && rest[rest.length - 1] === undefined) rest.pop();
+        const inBufs = [main, ...rest.map((b) => { if (b !== undefined) return b; const z = buf(); units.push({ kind: "clear", buf: z }); return z; })];
+        const keyed = inPorts.some((x, i) => x.name === "key" && rest[i] !== undefined);
         const key = `${owner}/${id}`, out = buf();
         const more = ports.filter((x) => x.direction === "out" && x.name !== "out").map((x) => { const b = buf(); outs.set(`${id}.${x.name}`, b); return b; });
-        units.push({ kind: "effect", key, type: m.type, in: side !== undefined ? [main, side] : [main], out, ...(more.length ? { outs: more } : {}) });
+        units.push({ kind: "effect", key, type: m.type, in: inBufs, out, ...(more.length ? { outs: more } : {}) });
         params[key] = { ...node.state.params };
+        // A module that listens to its key only when told (comp 2.0's hidden `key_on`) is told by the wiring.
+        if (keyed && m.params?.some((p) => p.name === "key_on")) params[key]!.key_on = 1;
         outs.set(`${id}.out`, out);
       }
       for (const f of feedbackFrom.get(id) ?? []) units.push({ kind: "ringwrite", key: `${owner}/edge/${f.edge}/ring-in`, ring: ring(f.edge), buf: outOf({ node: id, port: f.port }) });
@@ -439,6 +447,13 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
   };
   const keyOf = (n: PatchNode) => (n.key ? tapOf(n.key) : undefined);
 
+  // Pad outputs: a buffer per routed pad, which the kit's sampler fills instead of its main output.
+  const padBuf = new Map<string, number>();
+  for (const id of runOrder) {
+    const c = id.startsWith("ch:") ? byId.get(id.slice(3))! : undefined;
+    if (c?.source && byId.has(c.source.channel)) padBuf.set(`${c.source.channel}/${c.source.pad}`, buf());
+  }
+
   // Build each channel's source and insert graph first, to know every path's latency.
   const built = runOrder.filter((n) => n.startsWith("ch:")).map((n) => byId.get(n.slice(3))!).map((c) => {
     const src = buf();
@@ -447,12 +462,20 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     let audioKey: string | undefined;
     let latency = 0;
     let at = src;
-    if (c.kind === "instrument" && c.instrument?.nodes.some((n) => !isModulator(modules, n.module.id))) {
+    if (c.source) {
+      // A pad output: the kit's track (which runs first) fills this buffer; this track adds its own inserts and strip.
+      const b = padBuf.get(`${c.source.channel}/${c.source.pad}`);
+      if (b === undefined) throw new CompileError(`Channel ${c.id} plays a pad of ${c.source.channel}, which doesn't exist.`);
+      at = b;
+    } else if (c.kind === "instrument" && c.instrument?.nodes.some((n) => !isModulator(modules, n.module.id))) {
       // The root: the first node that is not a modulator (address.ts `instrumentRoot`, the rule the page uses too).
       const head = instrumentRoot(c.instrument)!, m = info(head.module.id);
       if (!m.instrument) throw new CompileError(`Channel ${c.id}: ${head.module.id} is not an instrument.`);
       instrumentKey = `${c.id}/${head.id}`;
-      if (m.native === "sampler") units.push({ kind: "sampler", key: instrumentKey, type: m.type, out: src, pads: padAssets(head.state) });
+      if (m.native === "sampler") {
+        const padOuts = Array.from({ length: 8 }, (_, i) => padBuf.get(`${c.id}/${i + 1}`) ?? null);
+        units.push({ kind: "sampler", key: instrumentKey, type: m.type, out: src, pads: padAssets(head.state), ...(padOuts.some((b) => b !== null) ? { padOuts } : {}) });
+      }
       else if (m.native === "samplesynth") { const d = synthData(head.state); units.push({ kind: "samplesynth", key: instrumentKey, type: m.type, out: src, sample: d.sample, root: d.root, loop: d.loop }); }
       else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src });
       params[instrumentKey] = { ...head.state.params };

@@ -130,11 +130,13 @@ describe("routing commands", () => {
     expect(edges(out.channels[1]!.inserts).sort()).toEqual(["comp>eq", "eq>out", "in>comp"]);
   });
 
-  it("add_branch builds a parallel branch into a Blend (stored now, run by the graph engine)", () => {
+  it("add_branch builds a parallel branch into a Blend (A on its main input, the branch on B), and it runs", () => {
     const s = Song.parse(v1());
     const out = roundTrip(s, [{ op: "add_branch", owner: bass, edge: "e-comp-out", node: { id: "dist", module: { id: "comp", version: "0.1.0" } }, blend: { id: "bl", version: "0.1.0" } }]);
     expect(edges(out.channels[1]!.inserts).sort()).toEqual(["bl>out", "comp>bl", "comp>dist", "dist>bl", "eq>comp", "in>eq"]);
-    expect(() => compileSong(out, mods)).toThrow(/graph engine|isn't installed/);
+    const bl = out.channels[1]!.inserts.edges.filter((e) => e.to.node === "bl").map((e) => `${e.from.node}>${(e.to as { port: string }).port}`).sort();
+    expect(bl).toEqual(["comp>in", "dist>b"]);
+    expect(compileSong(out, mods).program.units.find((u) => u.kind === "effect" && u.key === "bass/bl")).toMatchObject({ type: "blend" });
   });
 
   it("set_params, set_bypass and set_key edit one node in one step", () => {

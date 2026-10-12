@@ -1,4 +1,6 @@
-// Compressor (task A3b): feed-forward, stereo-linked, soft knee, make-up gain and a parallel mix.
+// Compressor (task A3b; 2.0 in DK2 C): feed-forward, stereo-linked, soft knee, make-up gain and a parallel mix, with a
+// sidechain key: inputs 3–4 are the `key` port. When the graph wires a key, the host sets `key_on` (hidden) and the
+// detector listens to the key instead of the input; without one the key inputs are silence and are ignored.
 // Written from scratch; no library compressor is used.
 //
 // Signal path. The detector follows max(|L|, |R|) with a peak follower (a one-pole that uses the attack
@@ -35,6 +37,7 @@ slope = glide(1 / hslider("ratio", 3, 1, 20, 0.1) - 1);
 knee = glide(max(0.001, hslider("knee[unit:dB]", 6, 0, 24, 0.1)));
 makeup = glide(hslider("makeup[unit:dB]", 0, 0, 24, 0.1) : ba.db2linear);
 mix = glide(hslider("mix", 1, 0, 1, 0.01));
+keyOn = hslider("key_on[hidden:1]", 0, 0, 1, 1);
 attPole = ba.tau2pole(hslider("attack[unit:ms][scale:log]", 10, 0.1, 100, 0.1) * 0.001);
 relPole = ba.tau2pole(hslider("release[unit:ms][scale:log]", 120, 10, 1000, 1) * 0.001);
 
@@ -47,8 +50,8 @@ with {
   e1 = sqp(e0); e2 = sqp(e1); e3 = sqp(e2); e4 = sqp(e3);
 };
 
-comp(l, r) = (mixed(l), mixed(r)) with {
-  level = max(abs(l), abs(r));
+comp(l, r, kl, kr) = (mixed(l), mixed(r)) with {
+  level = select2(keyOn > 0.5, max(abs(l), abs(r)), max(abs(kl), abs(kr)));
   env = loop ~ _ with { loop(y) = level + select2(level > y, attPole, relPole) * (y - level); };
   over = 8.685889638 * ln(max(0.25, min(1000, env * invThr))); // dB over the threshold (-12 dB at the floor)
   t = max(0, min(knee, over + knee / 2));

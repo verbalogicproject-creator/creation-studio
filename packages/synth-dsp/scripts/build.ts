@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import faust2wasmFiles from "@grame/faustwasm/src/faust2wasmFiles.js";
 import { createRequire } from "node:module";
 import { copyFileSync, rmSync } from "node:fs";
-import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, LATENCY_PROBE, measureLatency, parameterList, staleAllowed, type FaustMetaJson } from "./facts.ts";
+import { assertImports, checkParameters, functionImports, IMPORT_ALLOW, LATENCY_PROBE, measureLatency, parameterList, PORTS, staleAllowed, type FaustMetaJson } from "./facts.ts";
 import { LICENCE_EXTRAS, loadFaustLibs, moduleLicence, rank } from "./licence.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -134,6 +134,7 @@ for (const id of ids) {
         ? `effect with no dry path: recorded as 0. Its echo time is the effect, not latency. Heard with ${JSON.stringify(probe.params)} at frame ${firstSound} after a unit impulse`
         : "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
     ...(poly ? { onsetFrames: firstSound } : {}),
+    ...(PORTS[id] ? { ports: PORTS[id] } : {}),
     parameters: parameterList(dspMeta),
     licence: licenceDetail.licence,
     licenceDetail,

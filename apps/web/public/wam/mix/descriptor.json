@@ -1,0 +1,212 @@
+{
+  "identifier": "studio.synth.mix",
+  "name": "Mix",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "92ae3fc4d303f3e8",
+  "imports": [
+    "_expf",
+    "_powf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: the one-pole glide coefficient exp(-1/(tau*SR)), once per block",
+    "_powf": "control rate: 10^(dB/20) for the four input levels, once per block each"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "ports": [
+    {
+      "name": "in",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "main"
+    },
+    {
+      "name": "in2",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "main"
+    },
+    {
+      "name": "in3",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "main"
+    },
+    {
+      "name": "in4",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "main"
+    },
+    {
+      "name": "out",
+      "kind": "audio",
+      "direction": "out",
+      "channels": 2,
+      "role": "main"
+    }
+  ],
+  "parameters": [
+    {
+      "address": "/Mix/level1",
+      "name": "level1",
+      "type": "hslider",
+      "min": -60,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 0,
+      "label": "Level 1"
+    },
+    {
+      "address": "/Mix/level2",
+      "name": "level2",
+      "type": "hslider",
+      "min": -60,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 28,
+      "label": "Level 2"
+    },
+    {
+      "address": "/Mix/level3",
+      "name": "level3",
+      "type": "hslider",
+      "min": -60,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 40,
+      "label": "Level 3"
+    },
+    {
+      "address": "/Mix/level4",
+      "name": "level4",
+      "type": "hslider",
+      "min": -60,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 52,
+      "label": "Level 4"
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 0.076,
+    "per": "instance",
+    "runs": [
+      0.074,
+      0.072,
+      0.076,
+      0.08,
+      0.076
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22 (converted from a PC measurement: 0.04% \u00d7 4.335 / Pro EQ's 2.278% on the same PC, LABS \u00a767)",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}

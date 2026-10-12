@@ -165,8 +165,11 @@ export class Sampler {
 
   private fadeOut(v: Voice) { v.fadeStep = v.fade / this.fadeFrames || 1 / this.fadeFrames; }
 
-  /** Add frames [pos, next) of every sounding voice into the two buffers at `oL + k`, `oR + k`. */
-  render(f32: Float32Array, oL: number, oR: number, pos: number, next: number): void {
+  /**
+   * Add frames [pos, next) of every sounding voice into the two buffers at `oL + k`, `oR + k`. A pad with its own output
+   * (`padOut[pad]`, the left and right offsets of its buffer) goes there instead (a pad output, `Channel.source`).
+   */
+  render(f32: Float32Array, oL: number, oR: number, pos: number, next: number, padOut?: readonly ([number, number] | undefined)[]): void {
     // Nothing sounding and nothing moving: nothing to do, and no state changes. The test depends only on
     // state, so every chunking skips the same frames.
     if (this.ramping === 0 && !this.voices.some((v) => v.active)) return;
@@ -203,8 +206,9 @@ export class Sampler {
         if (toEnd < 1) g *= toEnd < 0 ? 0 : toEnd;
         if (v.fadeStep > 0) { v.fade -= v.fadeStep; if (v.fade <= 0) { v.active = false; continue; } g *= v.fade; }
         const p = pad.pan.value, pl = p <= 0 ? 1 : 1 - p, pr = p >= 0 ? 1 : 1 + p;
-        l += yl * g * pl;
-        r += yr * g * pr;
+        const own = padOut?.[v.pad];
+        if (own) { f32[own[0] + k] += yl * g * pl; f32[own[1] + k] += yr * g * pr; }
+        else { l += yl * g * pl; r += yr * g * pr; }
         v.pos += v.dir * v.rate;
         v.age++;
         if (v.dir > 0 ? v.pos >= v.hi : v.pos <= v.lo) v.active = false;

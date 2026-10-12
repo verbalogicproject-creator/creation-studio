@@ -32,7 +32,7 @@ export type Unit =
   | { kind: "clear"; buf: number }
   | { kind: "instrument"; key: string; type: string; voices: number; out: number }
   /** A native sample player (the Drum Kit, sampler.ts): `pads` are the asset ids of the 8 pads (null = empty), looked up in `Program.samples`. */
-  | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[] }
+  | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[]; padOuts?: (number | null)[] }
   /** A native chromatic sampler (the Sample Synth, samplesynth.ts): one sample (asset id, null = empty) across the keyboard; `root` is its MIDI note, `loop` the forward loop. */
   | { kind: "samplesynth"; key: string; type: string; out: number; sample: string | null; root: number; loop: boolean }
   /** The audio player of an audio channel (audioplayer.ts): plays the `audio` events of its key from `Program.samples`. `stretch: "rate"`: a pattern conformed to the song tempo plays faster or slower, pitch and all (time-stretch that keeps the pitch is later). */
@@ -586,7 +586,9 @@ export class EngineCore {
         const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
         f32.fill(0, oL + pos, oL + next);
         f32.fill(0, oR + pos, oR + next);
-        step.sampler.render(f32, oL, oR, pos, next);
+        const routed = step.unit.padOuts?.map((b): [number, number] | undefined => (b === null || b === undefined ? undefined : [this.bufIndex(b, 0), this.bufIndex(b, 1)]));
+        if (routed) for (const r of routed) if (r) { f32.fill(0, r[0] + pos, r[0] + next); f32.fill(0, r[1] + pos, r[1] + next); }
+        step.sampler.render(f32, oL, oR, pos, next, routed);
       } else if ("player" in step) {
         const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
         f32.fill(0, oL + pos, oL + next);

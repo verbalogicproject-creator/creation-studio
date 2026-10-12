@@ -1,0 +1,173 @@
+{
+  "identifier": "studio.synth.crossover",
+  "name": "Crossover",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "e927aaa8e27125c9",
+  "imports": [
+    "_cosf",
+    "_sinf"
+  ],
+  "importsAllowed": {
+    "_cosf": "control rate: the biquad coefficients cos(2 pi f / fs) of the two split frequencies, once per block each",
+    "_sinf": "control rate: the biquad coefficients sin(2 pi f / fs) of the two split frequencies, once per block each"
+  },
+  "latency": 0,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "parameters": [
+    {
+      "address": "/Crossover/high_freq",
+      "name": "high_freq",
+      "type": "hslider",
+      "min": 1000,
+      "max": 12000,
+      "default": 2500,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 8,
+      "label": "High split"
+    },
+    {
+      "address": "/Crossover/low_freq",
+      "name": "low_freq",
+      "type": "hslider",
+      "min": 40,
+      "max": 1000,
+      "default": 200,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 12,
+      "label": "Low split"
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "fi.tf2",
+        "file": "filters.lib",
+        "line": 912,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:911"
+      },
+      {
+        "fn": "filters::fir",
+        "file": "filters.lib",
+        "line": 841,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:837"
+      },
+      {
+        "fn": "filters::iir",
+        "file": "filters.lib",
+        "line": 789,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:788"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.sub",
+        "file": "maths.lib",
+        "line": 440,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      },
+      {
+        "fn": "ro.interleave",
+        "file": "routes.lib",
+        "line": 233,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "routes.lib:17-47 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "filters.lib:788",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare iir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:837",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare fir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:911",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare tf2 license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "routes.lib:17-47 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 37: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": []
+  },
+  "cpu": {
+    "percentOfCore": 0.51,
+    "per": "instance",
+    "runs": [
+      0.592,
+      0.51,
+      0.523,
+      0.504,
+      0.497
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22 (converted from a PC measurement: 0.268% \u00d7 4.335 / Pro EQ's 2.278% on the same PC, LABS \u00a767)",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}
