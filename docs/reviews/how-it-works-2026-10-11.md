@@ -282,7 +282,29 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | | C | Sol (cables), coordinator (Forge, designer) | The cable layer (spec §3 and §5.1); "Modulate with…", "Connect" and "Automate" on every control (`ParamBridge.menu`); Forge and the Lyria designer as windows |
 | **DK5** ✅ | Finish | Mixed | 3D history (spec §4) and Detach; workspace-token pass for Create, Edit, Studio, Voice, Projects, Costs and Library; dead code removed (`controls/index.ts`, the `EmptyView` leftovers, stale comments in `ab.ts` and `DevPanel`). The parity "not yet" lists reach zero, the desk becomes the desktop default, and a concise review of the whole desk (Astra if the user asks) |
 
-**The engine tracks (from 2026-10-12, plan `docs/synth/plans/wavetable-psyfx-2026-10-12.md`):** WT (the Wavetable instrument: WT0 ✅, WT1 to WT4), FX (the Psy FX instrument: FX0 ✅ with its presets, FX1 to FX4), and RV (Space 3D, the reverb: RV0 to RV4). Their faces wait for the coordinator's designs and the user's look, as IF did.
+**The engine tracks (from 2026-10-12, plan `docs/synth/plans/wavetable-psyfx-2026-10-12.md`):** WT (the Wavetable instrument), FX (the Psy FX instrument) and RV (Space 3D, the reverb).
+
+| Track | Done | Next |
+|---|---|---|
+| **WT** | WT0 to WT2 ✅ (engine, tables, import); **WT3 ✅** the Wavetable face with the kit's `Tabs` and `Rail` (the frame stack, tabs, rail, table picker, read-only table frames on the bridge). The Instrument faces were also made compact with tabs (one tabbed deck, a rail for macros or output) at the user's request | WT4 the thirty Wavetable Sounds: built in the clone `../cs-wt4` (branch `claude/wt4`), not yet merged |
+| **FX** | FX0 and FX1 ✅; **FX2 ✅** the Psy FX step sequencer (16 to 64 steps, tempo-synced with swing, five lanes, seeded chance, deterministic from the song frame; three sequencer mod sources; report `docs/workers/reports/fx2.md`) | FX3 the face with the sequencer tab (designed, briefed); FX4 the Sounds (briefed) |
+| **RV** | RV0 and RV1 ✅ | RV2 to RV4 |
+
+**Track SG, the glassbox surface graph and the grounded Copilot (from 2026-10-12, plan `docs/workers/briefs/sg-plan.md`):** the next step of the L track (§7.12). A deterministic graph of the DAW's declared facts grounds the Copilot, and SAG gives the desk a stable identity for every control. Reviews: `docs/reviews/kg-rag-cookbook-2026-10-12.md` (the pattern it follows), `terra-review-2026-10-12.md` and `terra-fixes-2026-10-12.md`.
+
+| Phase | What | State |
+|---|---|---|
+| **SAG** | `data-sag-id` on every interactive control, the declared `apps/web/public/sag-surface.json`, `window.__sag` (list, find, open, act), bridge verbs `ui.*`, MCP `desk_*`, `studio desk`, the geometry sweep `apps/web/scripts/sag-geometry.ts` | ✅ (LABS §76); a fix lane made `__sag.open` report a window only once its identity is drawn (LABS §85) |
+| **Journeys** | The director package's eight DAW journeys and the Journeys window | ✅ |
+| **SG0** | `packages/glassbox` (the generic core) and the DAW graph `packages/synth/surface-graph.json` (drift-gated), `studio surface check`, `show` and `find` | ✅ (LABS §77) |
+| **SG1** | 39 candidate findings from LABS and the Copilot rules; the coordinator admitted 34, rejected 2 and kept 3 as candidates | ✅ |
+| **SG2** | Findings in the graph, deterministic retrieval, the song overlay, budgeted packing with a receipt, the evidence gate before any model call (clarify with candidates) | ✅ (LABS §79) |
+| **SG3** | Derived cites, the citation gate, the noop envelope, refusals that name findings, `studio surface relocate` | ✅ (LABS §81; `docs/workers/reports/sg3.md`) |
+| **SG4** | SAG declarations joined to the graph; the Copilot's workspace context (focused and open windows, selection) | ✅ (LABS §78) |
+| **SG-UI-a, b, c** | The Glassbox window; the Findings window (admission review); the grounded Copilot window (chips, cited steps, clarify, nothing to do, withheld, the receipt tape) | ✅ (LABS §82) |
+| **SG gaps** | Mixer strip parameters and saved presets grounded; relevant clarify candidates | ✅ |
+| **SG5** | The evaluation harness (`studio copilot eval`, retrieval-only checks, the naive A/B). Five coordinator seed queries stand in; the user's 20 or more queries are missing | Harness ✅ (LABS §84). Live A/B not run; model quality is NOT_ESTABLISHED until it is |
+| **Keys gate** | Every key of every instrument pressed through SAG and judged by its director journey (`apps/web/scripts/keys-gate.ts`, the dev-only `__director`) | ✅ merged (LABS §87); the coordinator's browser run is not recorded here |
 
 **DK3 exit gates:**
 - `desk-reach.mjs`: every built window opens with 0 page errors.
@@ -302,7 +324,7 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
 - follow-up fixes resume the same run (`codex exec resume`) rather than starting fresh.
 
 **After DK, on the desk:**
-- **The L track** (§7.12): the local LLM. L1 and L2 (the local provider and the Copilot) are done; the model stays Qwen3.5-9B (LABS §71).
+- **The L track** (§7.12): the local LLM. L1 and L2 (the local provider and the Copilot) are done, and Track SG (above) has grounded the Copilot; the local model stays Qwen3.5-9B (LABS §71), with Claude Haiku 5.5 as a paid option per ask.
 - **The AL track** (§7.13): AI listening, ears for Claude and the local model. AL0 and AL1 are done; AL2–AL6 and FT0–FT2 follow, beside the L track. Qwen2.5-Omni's own hearing was tried and is too coarse to be the ears (LABS §71).
 - **Phase 3:**
   - P3.4 / P3.4c: the Pro Filter Stage B+/C DSP. Its UI goes into its face.
@@ -715,6 +737,8 @@ Every command has typed preconditions, an inverse test and an example in its tes
 | L4 | Free Lyria prompt drafting and lint on Create, beside the billed path | With L1 | Sol |
 | L5 | Preset drafts for lane P: parameter sets from a module's spec, named and tagged; the user's ear decides | With lane P | Sol |
 | Later | Riffs as notes in the song's scale; a first arrangement draft that respects locked sections; mix hints from DSP meters; search by words over Sounds, presets and packs; offline help over LABS and the docs | After L2 | — |
+
+**The grounded Copilot (Track SG, done 2026-10-12).** The Copilot no longer sends the whole catalogue. `packages/synth/src/node/surface/` retrieves the facts a request touches (exact names, text, one hop, rank fusion) from the committed surface graph and packs them under a budget with a receipt. If the request names nothing real, the host asks a question with candidates before any model call. The model's answer is one of four shapes: commands, a problem, a question, or a noop with a fixed code (`already_done`, `unsupported`, `out_of_scope`, `insufficient_evidence`). The model writes no citations: the host derives them from the ids in each command, and the citation gate withholds a command that names something not in the graph (after one repair). Refusals name the admitted finding behind them, such as LABS §71 for a backwards sidechain. The desk's Copilot window shows the chips, the cited steps and the receipt. The window also chooses the provider: local Qwen (free) or Claude Haiku 5.5 (`packages/core/src/anthropic.ts`, paid per ask at about $0.001, reserved then settled in the ledger, sent only from the user's click). This changed no `schema/**`, `commands.ts` or `validate.ts`. The measured quality of grounding versus the old prompt is not yet established (SG5).
 
 **Risks:**
 - **VRAM:** about 7 GB beside Chrome and the 3D view. The engine is on the CPU, so audio is not at risk; the 3D view falls back to Flat if WebGL memory runs short.
