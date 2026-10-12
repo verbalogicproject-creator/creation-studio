@@ -27,7 +27,7 @@ export function LiveLamp() {
   }
   if (armed === null) return null;
   return (
-    <span className="cs-live is-on" data-ctl="header.live" role="status" title="Notes you play on this track sound at once (dry: no sends, no limiter)">
+    <span className="cs-live is-on" data-ctl="header.live" role="status" title="Notes you play on this track go through the whole song: its effects, sends and the master">
       <i className="cs-live__lamp" aria-hidden="true" />
       <span>Live · {name ?? armed}</span>
     </span>

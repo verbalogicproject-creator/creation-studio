@@ -12,10 +12,17 @@ import { unroll, type Unrolled } from "../unroll.ts";
 import { AheadFloor, effectiveAhead, primeFramesFor, type AheadFloorOptions } from "./ahead.ts";
 import { audibleFrame } from "./player.ts";
 import { FLAG, METER, RING, load, store, type Views } from "./ring.ts";
+import { LIVE_NOTE } from "./live.ts";
+import { repeatGrid, REPEAT_GATE } from "./repeat.ts";
+import { bpmAt } from "../time.ts";
+import type { EngineEvent } from "../engine/core.ts";
 import { restartBeat, timingChanged } from "./timing.ts";
 export { audibleFrame, playerQuantum, type PlayerState } from "./player.ts";
 
 const WINDOW_BEATS = 1;
+/** Shared monitoring (LABS §66, option A): the render-ahead floor while a track is armed, its steps, and the chunk it renders in. */
+export const MONITOR_AHEAD = { minMs: 20, raiseMs: 10, lowerMs: 5, settleMs: 200, cleanMs: 10_000 } as const;
+const MONITOR_CHUNK = 128;
 const liveKey = (key: string, param: string) => `${key}\u0000${param}`;
 
 export type RenderAheadInit = {
@@ -51,6 +58,8 @@ export class RenderAhead {
   private pendingSamples: { atBeat?: number } | undefined;
   private seenSeq: Int32Array;
   private floor: AheadFloor;
+  /** Shared monitoring: the armed channel, its own (short) floor, the held notes and the repeat grid. */
+  private monitored: { channel: string; floor: AheadFloor; held: Map<number, number>; repeat: number } | undefined;
   private clock: () => number;
   readonly chunk: number;
   private buf: Float32Array[];
@@ -74,16 +83,19 @@ export class RenderAhead {
    */
   private tuneAhead() {
     const v = this.v, sr = this.init.sampleRate, flags = v.flags;
-    const floorMs = this.floor.update(this.clock(), Atomics.load(flags, FLAG.UNDERRUNS));
+    const floorMs = (this.monitored?.floor ?? this.floor).update(this.clock(), Atomics.load(flags, FLAG.UNDERRUNS));
     const floorFrames = Math.round((floorMs / 1000) * sr);
     Atomics.store(flags, FLAG.FLOOR_FRAMES, floorFrames);
-    Atomics.store(flags, FLAG.PRIME_FRAMES, primeFramesFor(floorFrames));
+    // While monitoring, the target is short: the player primes on what the target holds, never more.
+    Atomics.store(flags, FLAG.PRIME_FRAMES, this.monitored ? Math.min(primeFramesFor(floorFrames), this.aheadFrames()) : primeFramesFor(floorFrames));
     Atomics.store(flags, FLAG.EFFECTIVE_FRAMES, this.aheadFrames());
   }
 
   /** The render-ahead target in frames: the UI's request, unless the floor is higher, within the ring. */
   private aheadFrames(): number {
     const flags = this.v.flags;
+    // Shared monitoring ignores the UI's (long) request: the floor alone sets how far ahead the armed notes are heard.
+    if (this.monitored) return effectiveAhead(0, Atomics.load(flags, FLAG.FLOOR_FRAMES), this.v.cap - this.chunk);
     return effectiveAhead(Atomics.load(flags, FLAG.AHEAD_FRAMES) || this.v.cap / 2, Atomics.load(flags, FLAG.FLOOR_FRAMES), this.v.cap - this.chunk);
   }
 
@@ -140,6 +152,61 @@ export class RenderAhead {
    */
   note(key: string, midi: number[]) {
     this.core.push([{ frame: this.songFrame, key, midi }]);
+  }
+
+  /**
+   * SHARED MONITORING (LABS §66, the user's option A): an armed channel's live notes are played by THIS engine, so they go through the
+   * track's whole graph, its sends, the buses and the master exactly as its song notes do (a limiter sees playback and the live part
+   * together). The price is the render-ahead: while a channel is monitored it falls to a short floor (`MONITOR_AHEAD`, rising by small
+   * steps after underruns and settling back after a clean stretch), rendered in 128-frame chunks, so a note is heard about that floor
+   * after it is played. `null` stops monitoring; the normal floor returns. Throws when the channel has no instrument.
+   */
+  monitor(channelId: string | null, aheadMs: number = MONITOR_AHEAD.minMs) {
+    const flags = this.v.flags;
+    if (channelId === null) {
+      if (this.monitored) this.liveEvent(LIVE_NOTE.ALL_OFF);
+      this.monitored = undefined;
+      Atomics.store(flags, FLAG.MONITOR, 0);
+      this.tuneAhead();
+      return;
+    }
+    if (!this.compiled.channels[channelId]?.instrument) throw new Error(`Track ${channelId} has no instrument to play.`);
+    const ringMs = ((this.v.cap - this.chunk) / this.init.sampleRate) * 1000;
+    this.monitored = { channel: channelId, floor: new AheadFloor({ ...MONITOR_AHEAD, minMs: aheadMs, maxMs: ringMs }), held: new Map(), repeat: 0 };
+    Atomics.store(flags, FLAG.MONITOR, 1);
+    this.tuneAhead();
+  }
+
+  /** The monitored channel, or undefined. */
+  get monitoring(): string | undefined { return this.monitored?.channel; }
+
+  /**
+   * A live note for the monitored channel (the same kinds as the light live path's queue, live.ts `LIVE_NOTE`): ON (`a` the note, `b`
+   * the velocity, `c` 1 for an accent), OFF, ALL_OFF, PRESSURE (`b` the new velocity of a held note's repeats), REPEAT (`c` the grid in
+   * ticks of 960 per beat, 0 = off). Played at the render cursor. Ignored when nothing is monitored.
+   */
+  liveEvent(kind: number, a = 0, b = 0, c = 0) {
+    const m = this.monitored, key = m && this.compiled.channels[m.channel]?.instrument;
+    if (!m || !key) return;
+    const at = this.songFrame, note = a & 127, vel = Math.max(1, Math.min(127, b));
+    if (kind === LIVE_NOTE.ON) { m.held.set(note, c ? 127 : vel); this.core.push([{ frame: at, key, midi: [0x90, note, c ? 127 : vel], ...(c ? { accent: true } : {}) }]); }
+    else if (kind === LIVE_NOTE.OFF) { m.held.delete(note); this.core.push([{ frame: at, key, midi: [0x80, note, 0] }]); }
+    else if (kind === LIVE_NOTE.ALL_OFF) { m.held.clear(); this.core.push([{ frame: at, key, midi: [0xb0, 123, 0] }]); }
+    else if (kind === LIVE_NOTE.PRESSURE) { if (m.held.has(note)) m.held.set(note, vel); }
+    else if (kind === LIVE_NOTE.REPEAT) m.repeat = Math.max(0, c);
+  }
+
+  /** Note repeat for the monitored channel: each held note re-triggered on the song's grid lines inside [from, from + n) song frames. */
+  private repeatEvents(from: number, n: number): EngineEvent[] {
+    const m = this.monitored, key = m && this.compiled.channels[m.channel]?.instrument;
+    if (!m || !key || m.repeat <= 0 || m.held.size === 0) return [];
+    const sr = this.init.sampleRate, tempo = this.song.tempo, step = m.repeat / 960, out: EngineEvent[] = [];
+    for (const g of repeatGrid(beatAt(tempo, from / sr), beatAt(tempo, (from + n) / sr), m.repeat)) {
+      const at = Math.max(from, Math.min(from + n - 1, this.frame(g)));
+      const gate = Math.max(1, Math.round((REPEAT_GATE * step * 60 * sr) / bpmAt(tempo, g)));
+      for (const [pitch, vel] of m.held) out.push({ frame: at, key, midi: [0x90, pitch, vel] }, { frame: at + gate, key, midi: [0x80, pitch, 0] });
+    }
+    return out;
   }
 
   /** One row of meter values for the chunk that starts at ring frame `at`, stamped last so a reader never pairs a stamp with old values. */
@@ -331,19 +398,21 @@ export class RenderAhead {
       const written = load(v, RING.WRITTEN), read = Math.max(load(v, RING.READ), load(v, RING.EPOCH_START));
       if (written - read >= this.aheadFrames()) break;
       this.applyParams();
-      const n = this.chunk, until = this.songFrame + n;
+      const n = this.monitored ? Math.min(this.chunk, MONITOR_CHUNK) : this.chunk, until = this.songFrame + n;
       while (this.frame(this.sentTo) <= until) {
         const next = this.sentTo + WINDOW_BEATS;
         this.core.push(songEvents(this.song, this.compiled, this.sentTo, next, this.init.sampleRate, this.unrolled));
         this.sentTo = next;
       }
+      const repeats = this.repeatEvents(this.songFrame, n);
+      if (repeats.length) this.core.push(repeats);
       this.core.render(this.songFrame, n, this.buf);
       const at = written & (cap - 1);
       v.data.set(this.buf[0]!.subarray(0, Math.min(n, cap - at)), at);
       v.data.set(this.buf[1]!.subarray(0, Math.min(n, cap - at)), cap + at);
       if (at + n > cap) {
-        v.data.set(this.buf[0]!.subarray(cap - at), 0);
-        v.data.set(this.buf[1]!.subarray(cap - at), cap);
+        v.data.set(this.buf[0]!.subarray(cap - at, n), 0);
+        v.data.set(this.buf[1]!.subarray(cap - at, n), cap);
       }
       this.songFrame += n;
       this.publishMeters(written);

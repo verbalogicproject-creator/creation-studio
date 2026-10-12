@@ -129,6 +129,13 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const liveSamples: Record<string, SampleData> = {};
   const bindings: { slot: number; key: string; param: string }[] = [];
   let armed: string | null = null;
+  /** How the armed channel is heard: "shared" through the song's own engine (the default, LABS §66), or "light" (the dry engine on the audio thread). */
+  let armMode: "shared" | "light" = "shared";
+  /** A live note for the armed channel, by the way it is monitored. */
+  const live = (kind: number, a = 0, b = 0, c = 0) => {
+    if (armMode === "shared") { worker.postMessage({ type: "live", kind, a, b, c }); return true; }
+    return pushLiveNote(v, kind, a, b, c);
+  };
   let liveCompiled: Compiled | undefined;
   let disarmReason = "";
   node.port.onmessage = ({ data }) => {
@@ -262,7 +269,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
         node.port.postMessage({ type: "tempo", tempo: next.tempo }); // note repeat's grid follows the song
         void ensureSamples(next);
         // The live engine follows the song: values go to it as parameter events; a change of the channel's structure rebuilds it.
-        if (armed !== null) {
+        // Shared monitoring needs nothing here: the Worker's engine is the song's.
+        if (armed !== null && armMode === "light") {
           const channel = armed, one = liveSong(next, channel);
           if (!one) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return; }
           const compiled = compileSong(one, infos);
@@ -325,7 +333,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     noteOn(channelId: string, note: number, velocity = 100, accent = false) {
       // Recording takes the same calls the page already makes, stamped with the beat the listener hears at the call.
       if (rec?.channel === channelId) rec.recorder.noteOn(note & 127, Math.max(1, Math.min(127, velocity)) / 127, position(), accent);
-      if (armed === channelId) return pushLiveNote(v, LIVE_NOTE.ON, note & 127, Math.max(1, Math.min(127, Math.round(velocity))), accent ? 1 : 0);
+      if (armed === channelId) return live(LIVE_NOTE.ON, note & 127, Math.max(1, Math.min(127, Math.round(velocity))), accent ? 1 : 0);
       const key = keys?.channels[channelId]?.instrument;
       if (key === undefined) return false;
       worker.postMessage({ type: "note", key, midi: [0x90, note & 127, Math.max(1, Math.min(127, Math.round(velocity)))] });
@@ -333,7 +341,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     },
     noteOff(channelId: string, note: number) {
       if (rec?.channel === channelId) rec.recorder.noteOff(note & 127, position());
-      if (armed === channelId) return pushLiveNote(v, LIVE_NOTE.OFF, note & 127);
+      if (armed === channelId) return live(LIVE_NOTE.OFF, note & 127);
       const key = keys?.channels[channelId]?.instrument;
       if (key === undefined) return false;
       worker.postMessage({ type: "note", key, midi: [0x80, note & 127, 0] });
@@ -372,9 +380,21 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * is armed, false when it has no instrument. Re-arm after a song edit is automatic (values follow, a structural change rebuilds).
      * The player disarms by itself if the live engine keeps missing its deadline (`stats().live.disarms` rises, `onLiveDisarm` is called).
      */
-    async arm(channelId: string | null): Promise<boolean> {
-      if (channelId === null) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return true; }
-      return armChannel(channelId);
+    async arm(channelId: string | null, mode: "shared" | "light" = "shared"): Promise<boolean> {
+      // Whatever was armed stops first, on the path it used.
+      if (armed !== null) {
+        if (armMode === "shared") worker.postMessage({ type: "monitor", channel: null });
+        else node.port.postMessage({ type: "disarm" });
+        armed = null; liveCompiled = undefined;
+      }
+      if (channelId === null) return true;
+      armMode = mode;
+      if (mode === "light") return armChannel(channelId);
+      // Shared (LABS §66, the user's choice): the Worker's engine plays the notes through the whole song at a short render-ahead.
+      if (!keys?.channels[channelId]?.instrument) return false;
+      worker.postMessage({ type: "monitor", channel: channelId });
+      armed = channelId; disarmReason = "";
+      return true;
     },
     /**
      * Note repeat on the live engine: while a note is held on the armed channel it is re-triggered on the song's grid ("1/8", "1/16",
@@ -387,13 +407,14 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       if (ticks === undefined) return false;
       repeatNow = ticks;
       rec?.recorder.setRepeat(ticks);
+      worker.postMessage({ type: "live", kind: LIVE_NOTE.REPEAT, a: 0, b: 0, c: ticks }); // both paths keep the grid, so switching mode keeps it
       return pushLiveNote(v, LIVE_NOTE.REPEAT, 0, 0, ticks);
     },
     /** The pressure of a held pad changed (velocity 1..127): the repeats of that note use it from now on, live and in a recording. */
     pressure(channelId: string, note: number, velocity: number) {
       const vel = Math.max(1, Math.min(127, Math.round(velocity)));
       if (rec?.channel === channelId) rec.recorder.pressure(note & 127, vel / 127, position());
-      return armed === channelId ? pushLiveNote(v, LIVE_NOTE.PRESSURE, note & 127, vel) : false;
+      return armed === channelId ? live(LIVE_NOTE.PRESSURE, note & 127, vel) : false;
     },
     /**
      * Recording played notes into a pattern. `start(channel, opts)` begins a take on a channel: from then on the `noteOn` / `noteOff`
@@ -495,7 +516,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
         floorMs: ms(Atomics.load(v.flags, FLAG.FLOOR_FRAMES)),
         errors: [...errors],
         /** The live engine: armed channel, quanta it has rendered, quanta it was slow or late in, times the guard disarmed it by itself. */
-        live: { armed, quanta: Atomics.load(v.flags, FLAG.LIVE_QUANTA), overruns: Atomics.load(v.flags, FLAG.LIVE_OVERRUNS), disarms: Atomics.load(v.flags, FLAG.LIVE_DISARMS), lastDisarmReason: disarmReason },
+        live: { armed, mode: armMode, monitoring: Atomics.load(v.flags, FLAG.MONITOR) === 1, quanta: Atomics.load(v.flags, FLAG.LIVE_QUANTA), overruns: Atomics.load(v.flags, FLAG.LIVE_OVERRUNS), disarms: Atomics.load(v.flags, FLAG.LIVE_DISARMS), lastDisarmReason: disarmReason },
       };
     },
     destroy() {

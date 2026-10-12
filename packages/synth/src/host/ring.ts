@@ -30,6 +30,7 @@ export const FLAG = {
   LIVE_OVERRUNS: 12, // written by the player: quanta in which the live engine was too slow or late
   LIVE_DISARMS: 13, // written by the player: times the guard disarmed the live engine by itself
   LIVE_QUANTA: 14, // written by the player: quanta rendered by the live engine
+  MONITOR: 15, // written by the Worker: 1 while an armed track plays through the song's own graph (shared monitoring, render-ahead.ts `monitor`)
 } as const;
 
 /** Entries in the live note queue, 4 Int32 each, after a 2-Int32 header (head, tail). */

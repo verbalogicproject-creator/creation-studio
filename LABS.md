@@ -729,3 +729,25 @@ Comp measured 0.157 % on the PC. It keeps its phone measurement (0.543 %), becau
 - The probe instance now wires every input and output channel, and the latency probe listens to every output, because a Crossover's high band answers before its low band.
 - The parameter check skips meters before the first compute: a bargraph holds stray memory until then.
 - **Found, not fixed (a coordinator check in Chrome):** in this probe, comp's `reduction` meter reads 0.99 on silence, in the old build as well as the new one. Check the meter on a quiet track before trusting it.
+
+## 68. DK2 C: shared monitoring (option A) built and checked in Chrome (2026-10-11)
+
+**What it does.** Arming a track (the Roll, the Drums tab, an instrument panel) now plays its live notes in the song's own render engine (`RenderAhead.monitor` and `liveEvent`), so they go through the track's graph, its sends, the buses and the master limiter, exactly as its song notes do.
+
+**How:**
+- While a track is armed, the render-ahead uses its own floor, `MONITOR_AHEAD` (`host/render-ahead.ts`): it starts at 20 ms, rises by 10 ms after a burst of underruns (with a 200 ms settle), and falls by 5 ms after 10 s clean.
+- The worker renders in 128-frame chunks while a track is armed.
+- Priming never asks for more than the target holds.
+- Note repeat, accent and pressure are carried over from the light path.
+- The light, dry path on the audio thread stays an explicit choice: `transport.arm(channel, "light")`. It is never a silent fallback.
+
+**Measured** (`~/pw/desk-monitor.mjs`, headless Chromium, the check song playing, the Roll armed):
+
+| Floor | Result |
+|---|---|
+| 10 ms, rising by 5 ms | 17 underruns in 15 s; the floor reached only 20 ms |
+| 20 ms, rising by 10 ms | 0 underruns in 25 s, ahead 20 ms; disarming returns to 400 ms |
+
+**In Node tests** (`dk2c-monitor.test.ts`): a note is heard within the floor plus a chunk, the limiter holds its ceiling on the live part, repeats land on the song's grid, and disarming stops every note.
+
+**Still to check:** the user's ear on a real device with `latencyHint: "interactive"`, and the phone, which needs a 200 ms floor for playback (§22). The adaptive floor rises there, so a phone gets a longer, safe monitor delay.
