@@ -1,3 +1,7 @@
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+
 /* Creation Studio: "the console and the scribble strip".
    Panels are console slate; labels are masking tape written in marker; amber means signal,
    tally red means recording or spending money. Fader caps carry channel identity. */
@@ -341,3 +345,147 @@ canvas.wave { width: 100%; display: block; cursor: pointer; }
 .step.beat { border-color: var(--alu-dim); }
 .step.on { background: var(--tape); }
 .step.now { box-shadow: 0 0 0 2px var(--amber); }
+
+/* DK5: App mounts only the media pages in .shell, with .dock beside it.
+   Keep the root phone palette and the independently scoped desk/plugin faces intact. */
+.shell, .dock {
+  --bench: #292D30;
+  --face: #3A3F43;
+  --well: #22272B;
+  --paper: #E8ECEB;
+  --etched: #BCC4C7;
+  --pulse: #E9BD67;
+  --pitch: #8EB9D4;
+  --fault: #F1A091;
+  --edge: color-mix(in srgb, var(--etched) 28%, var(--well));
+  --lip: color-mix(in srgb, var(--etched) 42%, var(--face));
+  --key-face: color-mix(in srgb, var(--face) 82%, var(--paper));
+  --kick: var(--pulse);
+  --bass: color-mix(in srgb, var(--pulse) 72%, var(--paper));
+  --acid: var(--pitch);
+  --drums: var(--etched);
+  --texture: color-mix(in srgb, var(--pitch) 58%, var(--pulse));
+  --shape: color-mix(in srgb, var(--pitch) 58%, var(--paper));
+  --depth-rest: -1px -1px 0 rgb(232 236 235 / 9%), 3px 5px 10px rgb(0 0 0 / 34%);
+  --depth-focus: -1px -1px 0 rgb(232 236 235 / 15%), 6px 12px 24px rgb(0 0 0 / 48%);
+  --depth-drag: -1px -1px 0 rgb(232 236 235 / 15%), 8px 16px 32px rgb(0 0 0 / 54%);
+  --radius-control: 3px;
+  --radius-window: 6px;
+  --type-label: 11px;
+  --type-body: 12px;
+  --type-title: 13px;
+  --type-transport: 18px;
+  --type-position: 24px;
+  --font: "IBM Plex Sans", sans-serif;
+  --marker: var(--font);
+  --cs-font-ui: var(--font);
+  --cs-font-tape: var(--font);
+  --cs-slate: var(--face);
+  --cs-slate-deep: var(--bench);
+  --cs-slate-lift: var(--face);
+  --cs-seam: var(--well);
+  --cs-well: var(--well);
+  --cs-alu: var(--etched);
+  --cs-alu-dim: var(--etched);
+  --cs-alu-shade: var(--lip);
+  --cs-tape: var(--paper);
+  --cs-tape-shadow: var(--etched);
+  --cs-ink: var(--well);
+  --cs-amber: var(--pulse);
+  --cs-amber-off: color-mix(in srgb, var(--pulse) 20%, var(--well));
+  --cs-tally: var(--fault);
+  --cs-text: var(--paper);
+  --cs-text-dim: var(--etched);
+  --cs-tally-text: var(--fault);
+  --cs-blue-text: var(--pitch);
+  --cs-green-text: var(--paper);
+  --cs-cap-red: var(--fault);
+  --cs-cap-yellow: var(--pulse);
+  --cs-cap-blue: var(--pitch);
+  --cs-cap-white: var(--paper);
+  --cs-cap-green: var(--shape);
+  --cs-radius-tape: 2px;
+  --cs-radius-cap: var(--radius-control);
+  --cs-radius-key: var(--radius-control);
+  --cs-radius-plate: var(--radius-window);
+  --cs-radius-sheet: var(--radius-window);
+  --cs-depth-panel: var(--depth-rest);
+  --cs-depth-plate: var(--depth-rest);
+  --cs-depth-key: inset 0 1px 0 rgb(232 236 235 / 9%), 1px 2px 2px rgb(0 0 0 / 30%);
+  --cs-depth-key-pressed: inset 0 1px 3px rgb(0 0 0 / 40%);
+  --cs-depth-lifted: var(--depth-focus);
+  --cs-depth-sheet: var(--depth-focus);
+  --cs-focus: 2px solid var(--pitch);
+  --slate: var(--cs-slate);
+  --slate-deep: var(--cs-slate-deep);
+  --slate-lift: var(--cs-slate-lift);
+  --seam: var(--cs-seam);
+  --alu: var(--cs-alu);
+  --alu-dim: var(--cs-alu-dim);
+  --tape: var(--cs-tape);
+  --tape-shadow: var(--cs-tape-shadow);
+  --ink: var(--cs-ink);
+  --amber: var(--cs-amber);
+  --tally: var(--cs-tally);
+  --text: var(--cs-text);
+  --text-dim: var(--cs-text-dim);
+  --cap-red: var(--cs-cap-red);
+  --cap-yellow: var(--cs-cap-yellow);
+  --cap-blue: var(--cs-cap-blue);
+  --cap-white: var(--cs-cap-white);
+  --cap-green: var(--cs-cap-green);
+  color: var(--paper);
+  background: var(--bench);
+  font: 400 var(--type-body)/1.35 var(--font);
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+}
+body:has(.shell > main.studio) { background: #292D30; background-image: none; }
+:is(.shell, .dock) :where(*):not(.pf, .pf *) { font-variant-numeric: tabular-nums; font-stretch: normal; letter-spacing: normal; }
+:is(.shell, .dock) :where(button, input, textarea, select):not(.pf, .pf *) { font-family: var(--font); }
+:is(.shell, .dock) :where(:focus-visible):not(.pf, .pf *) { outline: 2px solid var(--pitch); outline-offset: 2px; }
+.shell .masthead h1:not(.pf, .pf *) { font-size: var(--type-transport); font-weight: 600; }
+.shell .page-title:not(.pf, .pf *), .shell .big-number:not(.pf, .pf *) { font-size: var(--type-position); line-height: 1.2; font-weight: 600; }
+.shell .engraved:not(.pf, .pf *) { font-size: var(--type-title); font-weight: 500; text-transform: none; }
+.shell :is(.lede, .field label, .lint, .notice, .ledger-bar):not(.pf, .pf *) { font-size: var(--type-body); }
+.shell :is(.well, .channel, .take, .variant):not(.pf, .pf *) { border-color: var(--edge); border-radius: var(--radius-window); }
+.shell :is(.channel, .take, .variant):not(.pf, .pf *) { background: var(--face); box-shadow: var(--depth-rest); }
+:is(.shell, .dock) .tape:not(.pf, .pf *) { transform: none; clip-path: none; background: var(--well); color: var(--paper); box-shadow: none; border-radius: 2px; font: 500 var(--type-title)/1.35 var(--font); padding: 4px 8px; }
+:is(.shell, .dock) .tape.small:not(.pf, .pf *) { font-size: var(--type-label); }
+.shell .tape.big:not(.pf, .pf *) { font-size: var(--type-transport); }
+:is(.shell, .dock) :is(.btn, .chip):not(.pf, .pf *) { background: var(--face); color: var(--paper); border: 1px solid var(--lip); border-radius: var(--radius-control); box-shadow: var(--cs-depth-key); font-size: var(--type-body); font-weight: 500; }
+:is(.shell, .dock) :is(.btn, .chip):hover:not(.pf, .pf *) { background: var(--well); }
+:is(.shell, .dock) :is(.btn, .chip):active:not(.pf, .pf *) { transform: none; box-shadow: var(--cs-depth-key-pressed); }
+.shell .btn.spend:not(.pf, .pf *) { color: var(--pulse); background: var(--well); border-color: var(--pulse); }
+:is(.shell, .dock) .btn:disabled:not(.pf, .pf *) { opacity: 1; color: var(--etched); box-shadow: none; cursor: not-allowed; }
+.shell .btn .price:not(.pf, .pf *) { opacity: 1; }
+.shell .chip[aria-pressed='true']:not(.pf, .pf *) { background: var(--well); color: var(--pulse); border-color: var(--pulse); }
+.shell :is(.input, .select, .textarea):not(.pf, .pf *) { background: var(--well); border-color: var(--lip); border-radius: var(--radius-control); }
+.shell .brief:not(.pf, .pf *) { font-size: var(--type-transport); }
+.shell :is(input, textarea):not(.pf, .pf *)::placeholder { color: var(--etched); opacity: 1; }
+.shell .brief:focus-visible:not(.pf, .pf *) { outline: 2px solid var(--pitch); }
+.shell :is(.notice.error, .lint.error, .measured .m-off):not(.pf, .pf *) { color: var(--fault); }
+.shell .take .play:not(.pf, .pf *) { background: var(--key-face); color: var(--paper); border-color: var(--lip); }
+.shell .pad:not(.pf, .pf *) { background: var(--face); color: var(--paper); border-color: var(--lip); font-weight: 600; border-radius: var(--radius-control); }
+.shell .pad:active:not(.pf, .pf *) { transform: none; }
+.shell .step:not(.pf, .pf *) { color: var(--paper); }
+.shell .step.on:not(.pf, .pf *) { color: var(--well); }
+.shell .clip:not(.pf, .pf *) { background: var(--paper); color: var(--well); }
+.shell .clip-label:not(.pf, .pf *) { font-family: var(--font); }
+.shell .fader .slot:not(.pf, .pf *), .shell .meter i:not(.pf, .pf *) { background: var(--well); }
+.shell .stars button:not(.pf, .pf *) { color: var(--etched); }
+.shell .stars button.on:not(.pf, .pf *) { color: var(--pulse); }
+.shell .take .score:not(.pf, .pf *) { font-weight: 600; }
+.dock:not(.pf, .pf *) { border-color: var(--edge); }
+.dock .player:not(.pf, .pf *) { border-color: var(--edge); }
+.dock .transport button:not(.pf, .pf *) { font-size: var(--type-label); }
+.dock .transport .lamp:not(.pf, .pf *) { background: var(--well); }
+.shell .segmented:not(.pf, .pf *) { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.shell .segmented .chip:not(.pf, .pf *) { min-width: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.shell, .dock) :where(*):not(.pf, .pf *),
+  :is(.shell, .dock) :where(*):not(.pf, .pf *)::before,
+  :is(.shell, .dock) :where(*):not(.pf, .pf *)::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+.shell .rec-lamp.on:not(.pf, .pf *) { background: var(--pulse); box-shadow: 0 0 10px var(--pulse); }

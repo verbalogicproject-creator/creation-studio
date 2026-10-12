@@ -115,7 +115,7 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
   const blocking = lints.some((l) => l.level === 'error')
 
   return (
-    <main>
+    <main className="studio">
       <h2 className="page-title">Describe the music</h2>
       <p className="lede">Say what it's for and how it should feel. Write prompts uses Gemini and costs money. Generating music costs extra. You can write your own prompt for free.</p>
 
@@ -145,8 +145,9 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
         <button className="btn ghost" onClick={() => setDraft({ prompt: brief || '', title: 'Untitled', brief })}>Write my own prompt</button>
       </div>
 
-      {error && <p className="notice error">{error}</p>}
+      {error && <p className="notice error" role="alert">{error} Check your connection, then try again.</p>}
 
+      {variants?.length === 0 && <p className="empty">No interpretations yet. Adjust your brief or write your own prompt.</p>}
       {variants && (
         <>
           <h3 className="engraved">Interpretations</h3>
@@ -163,7 +164,7 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
                   <div className="sections" aria-label="Structure">
                     {v.spec.sections.map((s, j) => <span key={j} style={{ ['--w' as string]: 1 / total }} title={s.description}>{s.label}</span>)}
                   </div>
-                  <p className="meta" style={{ color: 'var(--text-dim)', fontSize: 14 }}>{v.spec.notes}</p>
+                  <p className="meta" style={{ color: 'var(--text-dim)', fontSize: 12 }}>{v.spec.notes}</p>
                   <button className="btn small" onClick={() => setDraft({ prompt: v.prompt, title: v.spec.title, brief, project: pack || undefined })}>Use this</button>
                 </section>
               )
@@ -179,21 +180,21 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
           <textarea className="textarea" value={draft.prompt} onChange={(e) => setDraft({ ...draft, prompt: e.target.value })} aria-label="Prompt" rows={6} />
           {lints.map((l, i) => <p key={i} className={`lint ${l.level}`}>{l.message}</p>)}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
-            <label className="meta" style={{ color: 'var(--text-dim)' }}>Takes
-              <select className="select" style={{ width: 'auto', marginLeft: 8 }} value={takes} onChange={(e) => setTakes(Number(e.target.value))}>
-                {[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}
-              </select>
-            </label>
+            <div className="meta" style={{ color: 'var(--text-dim)' }}>Takes{' '}
+              <div className="segmented" role="group" aria-label="Takes">
+                {[1, 2, 3, 4].map((n) => <button key={n} type="button" className="chip" aria-pressed={takes === n} onClick={() => setTakes(n)}>{n}</button>)}
+              </div>
+            </div>
             <button className="btn spend" disabled={running || blocking || !draft.prompt.trim()} onClick={generate}>
               {running ? 'Generating…' : 'Generate'} {cost && <span className="price">{money(cost.usd)}</span>}
             </button>
-            {cost && <span className="meta" style={{ color: 'var(--text-dim)', fontSize: 14 }}>{money(cost.leftToday)} left today</span>}
+            {cost && <span className="meta" style={{ color: 'var(--text-dim)', fontSize: 12 }}>{money(cost.leftToday)} left today</span>}
           </div>
         </section>
       )}
 
       {events.filter((e) => e.type === 'error' || e.type === 'note').map((e, i) => (
-        <p key={i} className={`notice${e.type === 'error' ? ' error' : ''}`}>{e.message}</p>
+        <p key={i} className={`notice${e.type === 'error' ? ' error' : ''}`}>{e.message}{e.type === 'error' && ' Check your connection, then try again.'}</p>
       ))}
 
       {fresh.length > 0 && (
@@ -206,7 +207,7 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
                   {String.fromCharCode(65 + i)}
                 </button>
               ))}
-              <span className="meta" style={{ alignSelf: 'center', color: 'var(--text-dim)', fontSize: 14 }}>Switch takes without losing your place</span>
+              <span className="meta" style={{ alignSelf: 'center', color: 'var(--text-dim)', fontSize: 12 }}>Switch takes without losing your place</span>
               <button className="btn small" disabled={judging} onClick={async () => {
                 setJudging(true)
                 try {
@@ -220,8 +221,8 @@ export default function Create({ onSpent }: { onSpent: () => void }) {
           {revised && draft && (
             <div className="revised">
               <p><strong>Suggested prompt.</strong> {revised.why}</p>
-              <p className="dim" style={{ color: 'var(--text-dim)', fontSize: 14 }}>{revised.prompt}</p>
-              <button className="btn small" onClick={() => { setDraft({ ...draft, prompt: revised.prompt }); setRevised(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Use this prompt</button>
+              <p className="dim" style={{ color: 'var(--text-dim)', fontSize: 12 }}>{revised.prompt}</p>
+              <button className="btn small" onClick={() => { setDraft({ ...draft, prompt: revised.prompt }); setRevised(null); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }}>Use this prompt</button>
               <span className="meta" style={{ marginLeft: 8, color: 'var(--text-dim)', fontSize: 13 }}>Nothing is spent until you press Generate.</span>
             </div>
           )}
