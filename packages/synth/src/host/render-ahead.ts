@@ -1,6 +1,7 @@
 // Render-ahead, without the browser: the loop the render Worker runs, and the quantum the
 // audio-thread player runs. Both work on the shared views (ring.ts), so Node tests drive them
 // exactly as the Worker and the AudioWorklet do.
+import { TAP_LIMIT, resetTap, tapViews, tapWriter, type TapRing, type TapSide, type TapViews } from "./audio-tap.ts";
 import { bayChanged, compileSong, paramsDropped, sequencerPlans, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
 import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
@@ -59,6 +60,7 @@ export class RenderAhead {
   private watched = new Map<number, { key: string; name: string }>();
   /** The analysis feed: watched units by slot, each with its tap and the next row to write. */
   private spectra = new Map<number, { key: string; tap: SpectrumTap; row: number; out: Float32Array }>();
+  private audioTaps = new Map<number, { key: string; side: TapSide; views: TapViews }>();
   /** The ring frame and song frame of the chunk being rendered, so a tap's frame becomes a ring stamp. */
   private chunkAt = { ring: 0, song: 0 };
   private meterChunk = 0;
@@ -118,7 +120,7 @@ export class RenderAhead {
    * have (never delivered, not decoded, or empty), sorted. It changes with `setSong` and `addSamples`; the Worker posts `keys` after both.
    */
   get keys() {
-    return { channels: this.compiled.channels, buses: this.compiled.buses, master: this.compiled.master, meters: { strips: this.stripCols }, missingSamples: this.missingSamples() };
+    return { channels: this.compiled.channels, buses: this.compiled.buses, master: this.compiled.master, audioTapKeys: this.compiled.program.units.flatMap((u) => u.kind === "effect" ? [u.key] : []), meters: { strips: this.stripCols }, missingSamples: this.missingSamples() };
   }
 
   private missingSamples(): string[] {
@@ -232,6 +234,31 @@ export class RenderAhead {
     this.wireSpectra();
   }
 
+  /** Raw on-demand taps; four signal leases, separate from the existing T22 slots. */
+  tap(slot: number, key: string | null, side: TapSide, ring?: TapRing) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= TAP_LIMIT) throw new Error("Tap slot out of range.");
+    const old = this.audioTaps.get(slot);
+    if (old) this.core.tapAudio(old.key, old.side);
+    this.audioTaps.delete(slot);
+    if (key !== null && ring) this.audioTaps.set(slot, { key, side, views: tapViews(ring) });
+    this.wireAudioTaps();
+  }
+
+  private wireAudioTaps() {
+    // Several faces may watch the same insert; share the engine hook, keep independent rings.
+    const groups = new Map<string, { key: string; side: TapSide; views: TapViews }[]>();
+    for (const tap of this.audioTaps.values()) {
+      const id = `${tap.key}\0${tap.side}`;
+      const group = groups.get(id) ?? [];
+      group.push(tap); groups.set(id, group);
+    }
+    for (const group of groups.values()) {
+      const first = group[0]!;
+      const writers = group.map((t) => tapWriter(t.views, (frame) => this.chunkAt.ring + frame - this.chunkAt.song));
+      this.core.tapAudio(first.key, first.side, (pcm, l, r, n, frame) => { for (const write of writers) write(pcm, l, r, n, frame); });
+    }
+  }
+
   /** Point the engine's unit taps at the watched units (again after every new engine). */
   private wireSpectra() {
     if (!this.spectra.size) { this.core.tapUnits([], () => {}); return; }
@@ -332,6 +359,7 @@ export class RenderAhead {
   private set engine(core: EngineCore) {
     this.core = core;
     if (this.spectra) this.wireSpectra();
+    if (this.audioTaps) { for (const t of this.audioTaps.values()) resetTap(t.views); this.wireAudioTaps(); }
   }
 
   /**

@@ -8,8 +8,8 @@ import { cableJourney, noteInput } from "../../debug/reporters.ts";
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
 import { forgetMidi, learnMidi, mappingKey, useMidiLearn } from "./midilearn.ts";
 import { PresetTag, applyCommands, instrumentRoot, addressKey, nodeAt, snapBeat, type ConnectionTarget, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
-import type { Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary, MenuItem } from "@creation-studio/plugin-ui";
-import { appliedValue, holdParam, positionBeat, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
+import type { AnalysisFeed, Gesture, ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary, MenuItem } from "@creation-studio/plugin-ui";
+import { appliedValue, holdParam, positionBeat, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum, watchInsertSpectrum, watchMasterSpectrum } from "./audio.ts";
 import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
 import { collOf, defaultPattern, freshIds, midiPattern, midiPatterns, SHORT_SHARE, TICK } from "./roll.ts";
 import { headNode, type ParamTarget } from "./params.ts";
@@ -39,6 +39,8 @@ export type BridgeEngine = {
   ready(): boolean;
   /** The analysis feed of an engine unit (T22); absent in tests that don't need it. */
   spectrum?(key: string): { read(): Float32Array | undefined; stop(): void } | undefined;
+  masterSpectrum?(): AnalysisFeed | undefined;
+  tap?(key: string, side: "pre" | "post"): AnalysisFeed | undefined;
   /** Hear a note of a channel's instrument (audition); absent in tests that don't need it. */
   noteOn?(channel: string, note: number, velocity: number, accent: boolean): void;
   noteOff?(channel: string, note: number): void;
@@ -53,6 +55,8 @@ export const studioEngine: BridgeEngine = {
   applied: appliedValue,
   ready: () => useAudio.getState().status === "ready",
   spectrum: watchSpectrum,
+  masterSpectrum: watchMasterSpectrum,
+  tap: watchInsertSpectrum,
   // A face key strip reports the same note journey as the controller; its input says where the note came from.
   noteOn: (channel, note, velocity, accent) => { void pressNote(channel, note, velocity, accent, noteInput(`face key strip: note ${note}, velocity ${velocity}`)); },
   noteOff: releaseNote,
@@ -171,6 +175,14 @@ export type StudioParamBridge = Omit<ParamBridge, "presets" | "begin" | "menu"> 
 export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: StudioBridgeDeps = {}) {
   const store = deps.store ?? synthStore;
   const engine = deps.engine ?? studioEngine;
+  const feeds = new Set<AnalysisFeed>();
+  let disposed = false;
+  const ownFeed = (feed: AnalysisFeed | undefined): AnalysisFeed | undefined => {
+    if (!feed) return undefined;
+    const owned: AnalysisFeed = { get closed() { return !feeds.has(owned) || feed.closed === true; }, read: () => feeds.has(owned) ? feed.read() : undefined, stop: () => { if (feeds.delete(owned)) feed.stop(); } };
+    feeds.add(owned);
+    return owned;
+  };
   const key = addressKey(address);
   const specs = new Map(spec.params.map((p) => [p.name, p]));
   const armed = new Set<string>();
@@ -609,9 +621,21 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         return true;
       },
     },
-    capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined, presets: deps.fetch !== undefined || deps.reloadPresets !== undefined || deps.presets !== undefined || deps.sounds !== undefined },
+    capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined || engine.masterSpectrum !== undefined || engine.tap !== undefined, presets: deps.fetch !== undefined || deps.reloadPresets !== undefined || deps.presets !== undefined || deps.sounds !== undefined },
     // The node's own unit key: an insert's `<owner>/<node>`, an instrument's `<channel>/<node>` (engineTargetOf).
-    ...(engine.spectrum ? { analysis: { watch: () => { const t = engineTargetOf(store.getState().song, address, ""); return t ? engine.spectrum!(t.key) : undefined; } } } : {}),
+    ...(engine.spectrum || engine.masterSpectrum || engine.tap ? { analysis: {
+      watch: (scope?: "master") => {
+        if (disposed) return undefined;
+        if (scope === "master" && engine.masterSpectrum) return ownFeed(engine.masterSpectrum());
+        const t = engineTargetOf(store.getState().song, address, "");
+        return t ? ownFeed(engine.spectrum?.(t.key)) : undefined;
+      },
+      ...(engine.tap ? { tap: (side: "pre" | "post") => {
+        if (disposed) return undefined;
+        const t = engineTargetOf(store.getState().song, address, "");
+        return t ? ownFeed(engine.tap!(t.key, side)) : undefined;
+      } } : {}),
+    } } : {}),
     ...(audition ? { audition } : {}),
     ...(context ? { context } : {}),
     ...(tableView ? { table: tableView.table } : {}),
@@ -630,7 +654,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     } satisfies ParamBridge,
     /** Stop listening to the song and the engine (the face's window closed). */
     // A face closed mid-drag: its open gestures are cancelled, so the engine returns to the song and render-ahead to normal (DK4 review 2).
-    dispose() { for (const g of [...openGestures]) g.cancel(); offSong(); tableView?.dispose(); offTransport(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
+    dispose() { disposed = true; for (const feed of feeds) feed.stop(); for (const g of [...openGestures]) g.cancel(); offSong(); tableView?.dispose(); offTransport(); offPatterns(); offMidi(); patternListeners.clear(); polling = false; clearTimeout(timer); listeners.clear(); },
     /** For tests and the contract: stand in for a cable's applied value. */
     moveApplied(p: string, v: number | undefined) { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); },
   };

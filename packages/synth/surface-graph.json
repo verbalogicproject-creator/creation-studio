@@ -21295,12 +21295,33 @@
       "id": "labs::93",
       "lines": [
         1238,
-        1245
+        1246
       ],
       "name": "LABS §93: P3.6: measured render load and the descriptor budget use different clocks (2026-10-12, worker clone)",
       "qualname": "93",
-      "source_hash": "sha256:e908eed22a92a5ab69a03b7a7c05ea3f017b5aa614563a2cd9c6ea646b6ac0ee",
+      "source_hash": "sha256:e4b5f95b644ed63619779857209f59534a8c34d3cd1ae5e823706e1cea1b6259",
       "summary": "P3.6: measured render load and the descriptor budget use different clocks (2026-10-12, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 94,
+        "title": "INV-013: execution-time PCM capture, audible-time FFT (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::94",
+      "lines": [
+        1247,
+        1252
+      ],
+      "name": "LABS §94: INV-013: execution-time PCM capture, audible-time FFT (2026-10-12, worker clone)",
+      "qualname": "94",
+      "source_hash": "sha256:23863f9b346c99383cd4d84bcdff9b4ee275e0ca1987e2abbbb800c3842b8514",
+      "summary": "INV-013: execution-time PCM capture, audible-time FFT (2026-10-12, worker clone)",
       "tags": [
         "labs"
       ],

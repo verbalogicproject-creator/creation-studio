@@ -75,6 +75,13 @@ export class SpectrumTap {
     return ready ? out : undefined;
   }
 
+  /** One complete window, used by off-render-thread PCM readers. Same FFT, calibration and unsmoothed bands as T22. */
+  analyseWindow(l: Float32Array, r: Float32Array, out: Float32Array) {
+    for (let i = 0; i < SPECTRUM.SIZE; i++) this.ring[i] = (l[i]! + r[i]!) * 0.5;
+    this.at = 0;
+    this.analyse(out);
+  }
+
   private analyse(out: Float32Array) {
     const { re, im, ring, window } = this;
     for (let i = 0; i < SPECTRUM.SIZE; i++) { re[i] = ring[(this.at + i) & (SPECTRUM.SIZE - 1)]! * window[i]!; im[i] = 0; }

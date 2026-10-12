@@ -439,6 +439,12 @@ export function watchSpectrum(key: string): { read(): Float32Array | undefined; 
   try { return transport.spectrum(key); } catch { return undefined; }
 }
 
+/** On-demand insert PCM spectrum, analysed on the page at the audible clock. */
+export function watchInsertSpectrum(key: string, side: "pre" | "post"): { read(): Float32Array | undefined; stop(): void } | undefined {
+  if (transport === undefined || useAudio.getState().status !== "ready") return undefined;
+  return transport.tap(key, side);
+}
+
 /** The analysis feed of a channel's strip (INV-036, the kick and bass fit): undefined when the audio is off or the channel has no strip. The caller stops it when done. */
 export function watchChannelSpectrum(channelId: string): { read(): Float32Array | undefined; stop(): void } | undefined {
   const strip = transport?.keys.channels[channelId]?.strip;

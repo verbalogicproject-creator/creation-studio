@@ -41,6 +41,8 @@ export interface Gesture {
  * from one animation frame loop. `stop` frees the engine's slot: call it when the face unmounts.
  */
 export interface AnalysisFeed {
+  /** Hosts expose this when the engine is torn down, so a mounted face can acquire a fresh lease. */
+  readonly closed?: boolean;
   read(): Float32Array | undefined;
   stop(): void;
 }
@@ -151,7 +153,12 @@ export interface ParamBridge {
   };
   capabilities: { audition: boolean; media: boolean; analysis: boolean; presets: boolean };
   /** Present when `capabilities.analysis`: open the node's analysis feed (undefined when the engine is off or has no free slot). */
-  analysis?: { watch(): AnalysisFeed | undefined };
+  analysis?: {
+    /** Bound-node output by default; master fallback for insert faces when raw taps are unavailable. */
+    watch(scope?: "master"): AnalysisFeed | undefined;
+    /** Bound node's main input/output. Each signal uses one of four host leases; stop on close. */
+    tap?(side: "pre" | "post"): AnalysisFeed | undefined;
+  };
   /** Present when `capabilities.audition` (an instrument address): play and release a note of the bound instrument. */
   audition?: Audition;
   /** Present for an instrument address: the pattern it plays, read-only. */

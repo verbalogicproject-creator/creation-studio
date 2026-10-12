@@ -101,7 +101,8 @@ type Queued = EngineEvent & { seq: number; retrigger?: { voice: number; gen: num
 type Voice = { note: number; accent: boolean; /** MIDI velocity (1..127) of the note the voice plays, for the patch bay's per-voice rows. */ vel: number; gate: boolean; on: number; gen: number; asleep: boolean; quiet: number };
 /** `retrig` counts slides and wraps here (a module's slider range is 0 to RETRIG_WRAP - 1; f32 counts exactly far beyond it). */
 const RETRIG_WRAP = 1000000;
-type FaustUnit = { kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
+export type AudioTap = (pcm: Float32Array, left: number, right: number, n: number, frame: number) => void;
+type FaustUnit = { preTap?: AudioTap; postTap?: AudioTap; kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
 type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number; /** Where a stem tap collects this block's output of the strip (`tapStrips`). */ tap?: { l: Float32Array; r: Float32Array } };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
@@ -364,6 +365,15 @@ export class EngineCore {
     }
     this.unitTaps = out;
     this.unitTapCb = cb;
+  }
+
+  /** Insert main input/output, captured at execution time before scratch buffers can be reused. */
+  tapAudio(key: string, side: "pre" | "post", cb?: AudioTap): boolean {
+    const unit = this.faust.get(key);
+    if (!unit || unit.kind !== "effect") return false;
+    if (side === "pre") unit.preTap = cb;
+    else unit.postTap = cb;
+    return true;
   }
 
   /** Queue events. Order is stable: by frame, then by arrival. */
@@ -756,9 +766,11 @@ export class EngineCore {
 
   private runEffect(u: FaustUnit, pos: number, n: number) {
     const unit = u.unit as Extract<Unit, { kind: "effect" }>;
+    u.preTap?.(this.f32, this.bufIndex(unit.in[0]!, 0) + pos, this.bufIndex(unit.in[0]!, 1) + pos, n, this.blockStart + pos);
     this.setPtrs(u, unit.in, unit.out, pos);
     this.fx[u.type]!.compute(u.dsps[0]!, n, u.ins, u.outs);
     if (u.meta.outputs === 1) { const L = this.bufIndex(unit.out, 0), R = this.bufIndex(unit.out, 1); this.f32.copyWithin(R + pos, L + pos, L + pos + n); }
+    u.postTap?.(this.f32, this.bufIndex(unit.out, 0) + pos, this.bufIndex(unit.out, 1) + pos, n, this.blockStart + pos);
   }
 
   private runStrip(s: StripState, pos: number, next: number) {
