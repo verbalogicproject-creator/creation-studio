@@ -70,6 +70,22 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _powf: "control rate: 10^(dB/20) for the level and 13.33^bite for the Q, once per block each",
     _tanf: "control rate: the three filter coefficients tan(pi f / fs) from the formant sliders and mouth, once per block each",
   },
+  phaser: {
+    _expf: "control rate: the 10 ms parameter and stage-count glide poles, once per block",
+    _powf: "control rate: 10^(dB/20) for output level, once per block; all audio-rate squares use mfx_sq",
+  },
+  flanger: {
+    _expf: "control rate: the 10 ms parameter glide poles, once per block",
+    _powf: "control rate: 10^(dB/20) for output level, once per block; all audio-rate squares use mfx_sq",
+  },
+  chorus: {
+    _expf: "control rate: the 10 ms parameter and voice-count glide poles, once per block",
+    _powf: "control rate: 10^(dB/20) for output level, once per block; all audio-rate squares use mfx_sq",
+  },
+  shifter: {
+    _expf: "control rate: the 10 ms parameter glide poles, once per block",
+    _powf: "control rate: 10^(dB/20) for output level, once per block; all audio-rate squares use mfx_sq",
+  },
   space: {
     _expf: "control rate: glide, filter and decay-gain coefficients exp(...), recomputed once per block",
     _powf: "control rate: 10^(dB/20) for the output level and the decay gains, once per block",

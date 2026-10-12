@@ -1,0 +1,66 @@
+// FX0 multimode filter. Consumers import vowel.lib and modfx.lib directly before
+// this file (the local Faust build inlines only direct imports).
+// Modes: 0 LP, 1 HP, 2 BP, 3 notch, 4 peak, 5 ladder, 6 comb, 7 vox, 8 phaser.
+
+mfl_soft(x) = v * (27 + mfx_sq(v)) / (27 + 9 * mfx_sq(v)) with { v = min(3, max(-3, x)); };
+// `gain` is linear. At 0 dB (gain 1) wet is exactly zero, so enabling a
+// pre/post drive position does not colour the filter until the user adds drive.
+mfl_drive(gain, x) = x * (1 - wet) + wet * mfl_soft(x * gain) / max(1, gain)
+with { wet = 1 - 1 / max(1, gain); };
+mfl_svf(g, res) = ((core ~ (_, _)) : (!, !, _, _, _))
+with {
+  // The amplitude-dependent damping makes the small negative damping at full
+  // resonance settle into a bounded self-oscillation instead of running away.
+  core(s1, s2, x) = s1n, s2n, hp, bp, lp
+  with {
+    r = max(-0.005, 0.70710678 * mfx_sq(1 - res) - 0.005 * res) + 0.12 * mfx_sq(s1);
+    h = 1 / (1 + 2 * r * g + mfx_sq(g));
+    hp = (x - (2 * r + g) * s1 - s2) * h;
+    bp = g * hp + s1;
+    lp = g * bp + s2;
+    s1n = mfx_clip(g * hp + bp);
+    s2n = mfx_clip(g * bp + lp);
+  };
+};
+mfl_svfMode(kind, g, res, x) = lp * (kind == 0) + hp * (kind == 1) + bp * (kind == 2) + (lp + hp) * (kind == 3) + (x + (1 - r) * bp) * (kind == 4)
+with { hp = x : mfl_svf(g, res) : (_, !, !); bp = x : mfl_svf(g, res) : (!, _, !); lp = x : mfl_svf(g, res) : (!, !, _); r = max(0.02, 0.70710678 * mfx_sq(1 - res)); };
+
+// A four-pole trapezoidal ladder, with two Newton refinements. This shares the
+// stable feedback form of Pro Filter but keeps all equations local to FX0.
+mfl_ladder(kind, slope, g, res, x) = (core ~ (_, _, _, _)) : (!, !, !, !, _)
+with {
+  G = g / (1 + g); G4 = mfx_sq(mfx_sq(G)); k = 4.2 * res;
+  core(s1, s2, s3, s4, x) = 2 * y1 - s1, 2 * y2 - s2, 2 * y3 - s3, 2 * y4 - s4, out
+  with {
+    S = (1 - G) * (s4 + G * (s3 + G * (s2 + G * s1)));
+    solve(v) = v - (v + k * mfl_soft(G4 * v + S) - x) / (1 + k * G4);
+    u = ((x - k * S) / (1 + k * G4)) : solve : solve;
+    y1 = G * u + (1 - G) * s1; y2 = G * y1 + (1 - G) * s2;
+    y3 = G * y2 + (1 - G) * s3; y4 = G * y3 + (1 - G) * s4;
+    lp = y2 * (slope == 0) + y4 * (slope > 0);
+    hp = (u - 2 * y1 + y2) * (slope == 0) + (u - 4 * y1 + 6 * y2 - 4 * y3 + y4) * (slope > 0);
+    bp = 2 * (y1 - y2) * (slope == 0) + 4 * (y2 - 2 * y3 + y4) * (slope > 0);
+    out = lp * (kind == 0) + hp * (kind == 1) + bp * (kind == 2);
+  };
+};
+
+// All branches run continuously and their 10 ms weights crossfade, retaining
+// state across a mode change. Thus a stepped switch never produces a click.
+mfl_filter(mode, slope, cutoff, res, driveDb, drivePlace, fmAmount, combFeedforward, combFeedback, voxF1, voxF2, voxMouth, voxBite, phaserRange, x, fm) = post
+with {
+  drive = ba.db2linear(driveDb);
+  pre = x * (drivePlace == 0) + mfl_drive(drive, x) * (drivePlace > 0);
+  f = min(0.45 * ma.SR, max(20, cutoff + fmAmount * fm));
+  g = mfx_warp(f);
+  svf0 = mfl_svfMode(0, g, res, pre); svf1 = mfl_svfMode(1, g, res, pre); svf2 = mfl_svfMode(2, g, res, pre);
+  svf3 = mfl_svfMode(3, g, res, pre); svf4 = mfl_svfMode(4, g, res, pre);
+  ladder = mfl_ladder(0, slope, g, res, pre);
+  comb = mfx_comb(combFeedforward, combFeedback, 0, f, 69, pre);
+  vox = vxl_channel(voxF1, voxF2, voxMouth, voxBite, 1, 1, pre);
+  phase = mfx_phaser(8, 0.2, f, phaserRange, 0.15, 0, 120, 0, 0, pre);
+  w0 = mfx_glide(0.010, mode == 0); w1 = mfx_glide(0.010, mode == 1); w2 = mfx_glide(0.010, mode == 2);
+  w3 = mfx_glide(0.010, mode == 3); w4 = mfx_glide(0.010, mode == 4); w5 = mfx_glide(0.010, mode == 5);
+  w6 = mfx_glide(0.010, mode == 6); w7 = mfx_glide(0.010, mode == 7); w8 = mfx_glide(0.010, mode == 8);
+  wet = (w0 * svf0 + w1 * svf1 + w2 * svf2 + w3 * svf3 + w4 * svf4 + w5 * ladder + w6 * comb + w7 * vox + w8 * phase) / max(0.0001, w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8);
+  post = wet * (drivePlace == 0) + mfl_drive(drive, wet) * (drivePlace > 0);
+};

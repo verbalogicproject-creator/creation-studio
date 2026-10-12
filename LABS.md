@@ -773,3 +773,18 @@ Comp measured 0.157 % on the PC. It keeps its phone measurement (0.543 %), becau
 | Heaviest song (`song-acf66a45`: 4 tracks, 2 buses, 34 units) | 0.225 ms (8.4 %) | 0.302 ms (11.3 %) | 0.761 ms |
 
 The graph engine costs the same as the old chains on these songs, since they compile to identical programs. Shared monitoring at a 20 ms floor has wide room on the PC.
+
+## 70. FX0 modulation effects: costs and safety contracts (2026-10-12)
+
+FX0 adds a shared, original Faust modulation library (`modfx.lib`) and a shared multimode filter (`mfilter.lib`). The standalone inserts are Phaser, Flanger, Chorus and Frequency Shifter. They use a bounded return path (±0.95), allpass/delay/Hilbert structures written in our DSP, 10 ms control glides, and a hidden host-owned `bpm` port. Vowel's three-formant TPT block now lives in `vowel.lib`; a compiled pre-extraction golden is sample-identical to the shipped Vowel module.
+
+**CPU.** `measure.ts`, EngineCore with one held Psy Bass input, five alternating 20-second Node 22 PC renders (median): Pro EQ 2.261%, Phaser 1.185%, Flanger 0.169%, Chorus 0.313%, Shifter 0.305%. The descriptors hold phone-core estimates, not these PC figures: `effect_pc × 4.335 / 2.261`.
+
+| Module | PC | Descriptor, phone-core estimate |
+|---|---:|---:|
+| Phaser | 1.185% | 2.272% |
+| Flanger | 0.169% | 0.324% |
+| Chorus | 0.313% | 0.600% |
+| Shifter | 0.305% | 0.585% |
+
+The estimate needs a phone re-measure before it is treated as a device result. Offline contracts: all inserts are exact dry at `mix=0`; feedback extremes stay finite for ten seconds; the shifter at 0 Hz is dry at full wet; eight phaser stages show four cancellation notches; sync responds to the supplied BPM; the mfilter mode crossfade has a bounded sample delta.

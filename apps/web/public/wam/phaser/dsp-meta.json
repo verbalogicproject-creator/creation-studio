@@ -1,0 +1,313 @@
+{
+    "name": "Phaser",
+    "filename": "phaser",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 616,
+    "inputs": 2,
+    "outputs": 2,
+    "meta": [
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "filename": "phaser"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "Phaser"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "version": "0.1.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "Phaser",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "bpm",
+                    "varname": "fHslider6",
+                    "shortname": "bpm",
+                    "address": "/Phaser/bpm",
+                    "index": 72,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        },
+                        {
+                            "unit": "BPM"
+                        }
+                    ],
+                    "init": 145,
+                    "min": 20,
+                    "max": 400,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "center",
+                    "varname": "fHslider1",
+                    "shortname": "center",
+                    "address": "/Phaser/center",
+                    "index": 48,
+                    "meta": [
+                        {
+                            "label": "Center"
+                        },
+                        {
+                            "plate": "Phaser"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 900,
+                    "min": 80,
+                    "max": 6000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "feedback",
+                    "varname": "fHslider8",
+                    "shortname": "feedback",
+                    "address": "/Phaser/feedback",
+                    "index": 372,
+                    "meta": [
+                        {
+                            "label": "Feedback"
+                        },
+                        {
+                            "plate": "Phaser"
+                        }
+                    ],
+                    "init": 0.32,
+                    "min": -0.95,
+                    "max": 0.95,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider9",
+                    "shortname": "level",
+                    "address": "/Phaser/level",
+                    "index": 392,
+                    "meta": [
+                        {
+                            "label": "Level"
+                        },
+                        {
+                            "plate": "Output"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -24,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mix",
+                    "varname": "fHslider0",
+                    "shortname": "mix",
+                    "address": "/Phaser/mix",
+                    "index": 8,
+                    "meta": [
+                        {
+                            "label": "Mix"
+                        },
+                        {
+                            "plate": "Output"
+                        }
+                    ],
+                    "init": 0.45,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "range",
+                    "varname": "fHslider2",
+                    "shortname": "range",
+                    "address": "/Phaser/range",
+                    "index": 52,
+                    "meta": [
+                        {
+                            "label": "Range"
+                        },
+                        {
+                            "plate": "Phaser"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 650,
+                    "min": 10,
+                    "max": 6000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "rate",
+                    "varname": "fHslider4",
+                    "shortname": "rate",
+                    "address": "/Phaser/rate",
+                    "index": 64,
+                    "meta": [
+                        {
+                            "label": "Rate"
+                        },
+                        {
+                            "plate": "LFO"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 0.22,
+                    "min": 0.03,
+                    "max": 20,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "shape",
+                    "varname": "fHslider3",
+                    "shortname": "shape",
+                    "address": "/Phaser/shape",
+                    "index": 56,
+                    "meta": [
+                        {
+                            "label": "Shape"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 3,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "stages",
+                    "varname": "fHslider7",
+                    "shortname": "stages",
+                    "address": "/Phaser/stages",
+                    "index": 96,
+                    "meta": [
+                        {
+                            "label": "Stages"
+                        },
+                        {
+                            "plate": "Phaser"
+                        }
+                    ],
+                    "init": 8,
+                    "min": 4,
+                    "max": 12,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "stereo",
+                    "varname": "fHslider10",
+                    "shortname": "stereo",
+                    "address": "/Phaser/stereo",
+                    "index": 412,
+                    "meta": [
+                        {
+                            "label": "Stereo_phase"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync",
+                    "varname": "fHslider5",
+                    "shortname": "sync",
+                    "address": "/Phaser/sync",
+                    "index": 68,
+                    "meta": [
+                        {
+                            "label": "Tempo_sync"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1
+                }
+            ]
+        }
+    ]
+}

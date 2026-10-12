@@ -1,0 +1,287 @@
+{
+    "name": "Frequency Shifter",
+    "filename": "shifter",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 280,
+    "inputs": 2,
+    "outputs": 2,
+    "meta": [
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "filename": "shifter"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "Frequency Shifter"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "version": "0.1.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "Frequency Shifter",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "bpm",
+                    "varname": "fHslider6",
+                    "shortname": "bpm",
+                    "address": "/Frequency_Shifter/bpm",
+                    "index": 64,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        },
+                        {
+                            "unit": "BPM"
+                        }
+                    ],
+                    "init": 145,
+                    "min": 20,
+                    "max": 400,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "feedback",
+                    "varname": "fHslider7",
+                    "shortname": "feedback",
+                    "address": "/Frequency_Shifter/feedback",
+                    "index": 76,
+                    "meta": [
+                        {
+                            "label": "Feedback"
+                        },
+                        {
+                            "plate": "Shifter"
+                        }
+                    ],
+                    "init": 0.08,
+                    "min": -0.95,
+                    "max": 0.95,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider8",
+                    "shortname": "level",
+                    "address": "/Frequency_Shifter/level",
+                    "index": 168,
+                    "meta": [
+                        {
+                            "label": "Level"
+                        },
+                        {
+                            "plate": "Output"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -24,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mix",
+                    "varname": "fHslider0",
+                    "shortname": "mix",
+                    "address": "/Frequency_Shifter/mix",
+                    "index": 8,
+                    "meta": [
+                        {
+                            "label": "Mix"
+                        },
+                        {
+                            "plate": "Output"
+                        }
+                    ],
+                    "init": 0.35,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "rate",
+                    "varname": "fHslider4",
+                    "shortname": "rate",
+                    "address": "/Frequency_Shifter/rate",
+                    "index": 56,
+                    "meta": [
+                        {
+                            "label": "Rate"
+                        },
+                        {
+                            "plate": "LFO"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 0.12,
+                    "min": 0.03,
+                    "max": 20,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "shape",
+                    "varname": "fHslider3",
+                    "shortname": "shape",
+                    "address": "/Frequency_Shifter/shape",
+                    "index": 48,
+                    "meta": [
+                        {
+                            "label": "Shape"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 3,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "shift_hz",
+                    "varname": "fHslider1",
+                    "shortname": "shift_hz",
+                    "address": "/Frequency_Shifter/shift_hz",
+                    "index": 40,
+                    "meta": [
+                        {
+                            "label": "Shift"
+                        },
+                        {
+                            "plate": "Shifter"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 140,
+                    "min": -2500,
+                    "max": 2500,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "stereo",
+                    "varname": "fHslider9",
+                    "shortname": "stereo",
+                    "address": "/Frequency_Shifter/stereo",
+                    "index": 188,
+                    "meta": [
+                        {
+                            "label": "Stereo_phase"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sweep_hz",
+                    "varname": "fHslider2",
+                    "shortname": "sweep_hz",
+                    "address": "/Frequency_Shifter/sweep_hz",
+                    "index": 44,
+                    "meta": [
+                        {
+                            "label": "Sweep"
+                        },
+                        {
+                            "plate": "Shifter"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync",
+                    "varname": "fHslider5",
+                    "shortname": "sync",
+                    "address": "/Frequency_Shifter/sync",
+                    "index": 60,
+                    "meta": [
+                        {
+                            "label": "Tempo_sync"
+                        },
+                        {
+                            "plate": "LFO"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1
+                }
+            ]
+        }
+    ]
+}
