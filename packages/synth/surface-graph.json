@@ -20462,6 +20462,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 87,
+        "title": "Keys gate: transport acceptance does not prove the worklet (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::87",
+      "lines": [
+        1155,
+        1158
+      ],
+      "name": "LABS §87: Keys gate: transport acceptance does not prove the worklet (2026-10-12, worker branch)",
+      "qualname": "87",
+      "source_hash": "sha256:af2db4871eb3d6d81e2fe1cd1164c26d14786d3f8d8cdbfce8a88af914e4090e",
+      "summary": "Keys gate: transport acceptance does not prove the worklet (2026-10-12, worker branch)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 9,
         "title": "Cross-modal embeddings connect pictures and music"
       },
