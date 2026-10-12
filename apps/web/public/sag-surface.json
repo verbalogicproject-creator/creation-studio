@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 811
+    "parameters": 812
   },
   "windows": [
     {
@@ -8883,6 +8883,34 @@
             0
           ],
           "default": -1,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "main",
+              "name": "Limiter"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "gain",
+          "label": "Drive",
+          "words": [
+            "Limiter",
+            "gain",
+            "Drive",
+            "Limiter"
+          ],
+          "idPattern": "p:{addressKey}#gain",
+          "range": [
+            0,
+            18
+          ],
+          "default": 0,
           "step": 0.1,
           "unit": "dB",
           "choices": null,

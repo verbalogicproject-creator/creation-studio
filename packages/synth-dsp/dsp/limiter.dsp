@@ -18,10 +18,13 @@
 //
 // Latency: LA frames, declared in the descriptor. The hold windows are written for LA = 96, that is
 // 2 ms at 48 kHz; at another sample rate the look-ahead is 96 frames of that rate.
+// 0.2.0 (2026-10-12): `gain` (0 to +18 dB) drives the input into the limiter, for the master's loudness target ("Match
+// loudness" sets it from a measured render). At its default 0 dB the factor glides to exactly 1.0, so 0.1.0 songs are
+// bit-identical; the ceiling and the proof above are unchanged (the gain is applied before the peak side path).
 // `reduction` is a meter (a bargraph): the gain taken off, linear, 0 = none. The level in dB is
 // 20 log10(1 - reduction), which the reader computes (no log per sample here).
 declare name "Limiter";
-declare version "0.1.0";
+declare version "0.2.0";
 import("stdfaust.lib");
 
 first = 1 - 1'; // 1 on the first sample only
@@ -32,6 +35,7 @@ glide(x) = loop ~ _ with { loop(y) = x + pole * (y - x); };
 // The working ceiling is 0.9999 of the setting (0.0009 dB), a margin for float rounding in the moving average.
 ceiling = glide(hslider("ceiling[unit:dB]", -1, -12, 0, 0.1) : ba.db2linear) * 0.9999;
 releasePole = ba.tau2pole(hslider("release[unit:ms]", 100, 10, 1000, 1) * 0.001);
+gain = glide(hslider("gain[unit:dB]", 0, 0, 18, 0.1) : ba.db2linear);
 
 LA = 96;
 // Doubling maxima: m(k) covers 2^k frames. Then 97 frames = 64 + a copy of the 64 delayed by 33.
@@ -54,4 +58,4 @@ with {
   gf = gfRaw <: (_, (1 - _ : hbargraph("reduction", 0, 1))) : attach;
 };
 
-process = limiter;
+process(l, r) = limiter(l * gain, r * gain);

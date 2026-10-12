@@ -311,6 +311,33 @@ song.command("export").description("Export the arranged song: WAV (24 bit), MP3 
     out(exportLines(r).join("\n"), r);
   });
 
+song.command("loudness").description("Match loudness: drive the master limiter until the song reaches a target (default -8 LUFS), measured on offline renders. Free and local; shows the plan unless --apply")
+  .argument("<id>").option("--target <lufs>", "integrated loudness to reach", "-8").option("--max-gain <db>", "the most limiter drive allowed (0 to 18)", "18").option("--apply", "apply the found drive as one undoable edit")
+  .action(async (id: string, o) => {
+    const node = await import("@creation-studio/synth/node");
+    const { releaseReport } = await import("@creation-studio/analysis");
+    const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
+    const song = node.getSong(id);
+    const measure = async (s: typeof song) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "loudness-"));
+      try {
+        const r = await node.exportSong(s, { outDir: dir, wav: true, releaseReport });
+        const rep = r.report;
+        if (!rep || rep.integratedLufs === null) return { integratedLufs: Number.NaN, truePeakDb: Number.NaN, samplePeakDb: Number.NaN, loudnessRange: 0 };
+        return { integratedLufs: rep.integratedLufs, truePeakDb: rep.truePeakDb ?? Number.NaN, samplePeakDb: rep.truePeakDb ?? Number.NaN, loudnessRange: rep.loudnessRange ?? 0 };
+      } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    };
+    const plan = await node.planLoudness(song, measure, { targetLufs: Number(o.target), maxGainDb: Number(o.maxGain) });
+    const line = (s: { gainDb: number; ceilingDb: number; integratedLufs: number; truePeakDb: number }) => `limiter drive ${s.gainDb.toFixed(1)} dB, ceiling ${s.ceilingDb.toFixed(1)} dB: ${s.integratedLufs.toFixed(1)} LUFS, true peak ${s.truePeakDb.toFixed(1)} dBTP`;
+    const lines = [`Target ${plan.targetLufs} LUFS (${plan.reached ? "reached" : "not reached: the drive cap or the render budget stopped it"})`, `  before  ${line(plan.before)}`, `  after   ${line(plan.after)}`, `  renders ${plan.steps.length}`, ...plan.warnings.map((w) => `CAUTION: ${w}`)];
+    if (o.apply && plan.commands.length) {
+      const r = await node.applyToSong(id, { baseRevision: song.revision, idempotencyKey: `loudness-${Date.now()}`, label: `Match loudness ${plan.targetLufs} LUFS`, commands: plan.commands });
+      lines.push(`Applied as revision ${r.revision} (one undo step).`);
+    } else if (plan.commands.length) lines.push("Not applied: run again with --apply.");
+    else lines.push("Nothing to change.");
+    out(lines.join("\n"), plan);
+  });
+
 program.command("licence-audit").description("What each licence profile ships, with every licence; the sellable profile fails on GPL or AGPL").option("--profile <profile>", "personal (everything) or sellable (no *-gpl packs; fails on GPL/AGPL)", "personal").option("--all", "list every dependency, not only the ones that are not plainly permissive").action(async (o) => {
   if (o.profile !== "personal" && o.profile !== "sellable") throw new Error(`--profile must be personal or sellable, not "${o.profile}".`);
   const { formatReport, runAudit } = await import("./licence-audit.ts");

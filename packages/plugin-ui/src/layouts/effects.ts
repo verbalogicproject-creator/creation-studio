@@ -100,6 +100,8 @@ export const DELAY_TIME_ITEM: Item = { param: "time_ms", label: "Time" };
 
 export const LIMITER_ITEMS: Item[] = [
   { param: "ceiling", label: "Ceiling" },
+  // 0.2.0: input drive into the limiter (the master loudness target; `studio song loudness` sets it from a measured render).
+  { param: "gain", label: "Drive" },
   { param: "release", label: "Release", taper: "log" },
 ];
 

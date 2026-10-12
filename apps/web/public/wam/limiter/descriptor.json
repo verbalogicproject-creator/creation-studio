@@ -2,7 +2,7 @@
   "identifier": "studio.synth.limiter",
   "name": "Limiter",
   "vendor": "Creation Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": "2.0.0",
   "isInstrument": false,
   "hasAudioInput": true,
@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "932e8da3af57b41a",
+  "sourceHash": "0288be443c4d2ba6",
   "imports": [
     "_expf",
     "_powf"
@@ -36,7 +36,19 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 1028
+      "index": 1060
+    },
+    {
+      "address": "/Limiter/gain",
+      "name": "gain",
+      "type": "hslider",
+      "min": 0,
+      "max": 18,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 0
     },
     {
       "address": "/Limiter/reduction",
@@ -47,7 +59,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 2320
+      "index": 2332
     },
     {
       "address": "/Limiter/release",
@@ -59,7 +71,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "lin",
-      "index": 2304
+      "index": 2316
     }
   ],
   "licence": "LicenseRef-STK-4.3",
