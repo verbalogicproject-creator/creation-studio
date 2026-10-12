@@ -34,6 +34,26 @@ describe("Psy Bass 0.4.0 against the frozen 0.3.0 build", () => {
   });
 });
 
+describe("switching a branch off", () => {
+  // Voice 2 loud, its filter open and bright, a high-ish note: switch off at 24 phases across a few periods; the biggest step in the next 50 ms
+  // must not exceed the waveform's own steepest step (before the change) by more than a little.
+  const held: Note[] = [{ start: 0, duration: 1.5, pitch: 48 }];
+  const maxStep = (x: Float32Array, from: number, to: number) => { let m = 0; for (let i = Math.floor(from * SR) + 1; i < Math.floor(to * SR); i++) m = Math.max(m, Math.abs(x[i]! - x[i - 1]!)); return m; };
+  for (const [name, base, off] of [
+    ["v2_on", { v2_on: 1, v2_level: 6, v2_cutoff: 8000, v2_env_amount: 0, v2_reso: 0.2, level: -40 }, { v2_on: 0 }],
+    ["supersaw", { supersaw: 1, super_voices: 7, cutoff: 8000, env_amount: 0, level: 0 }, { supersaw: 0 }],
+  ] as const) {
+    it(`${name} off does not tick at any phase`, async () => {
+      const p = { sustain: 1, ...base };
+      const [steady] = await renderPsybass(wamPsybass, held, 1.2, p);
+      const own = maxStep(steady!, 0.3, 1.0);
+      let worst = 0;
+      for (let k = 0; k < 24; k++) { const [m] = await renderPsybass(wamPsybass, held, 1.2, p, [{ at: 0.5 + k * 0.0007, params: off }]); worst = Math.max(worst, maxStep(m!, 0.49, 0.56)); }
+      expect(worst).toBeLessThan(own * 1.25 + 0.01);
+    });
+  }
+});
+
 describe("the Psy Bass 0.4.0 factory Sounds", () => {
   const desc = JSON.parse(fs.readFileSync(path.join(wamPsybass, "descriptor.json"), "utf8")) as { version: string; parameters: { name: string; min: number; max: number; step?: number }[] };
   const fresh = sounds.filter((s) => Object.keys(s.params).some((k) => NEW.test(k)));

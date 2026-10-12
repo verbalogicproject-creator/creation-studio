@@ -48,7 +48,8 @@
 //               two-stage filter (`v2_cutoff`, `v2_reso`, `v2_env_amount`, driven by the SAME filter envelope as the main
 //               voice, so it rolls with the 1/16 and the link), its own `v2_drive` and `v2_level`. It follows the notes, the
 //               slide and the tempo-locked amplitude envelope, and is summed after the main voice's drive, before `level`.
-//               While v2_on is 0 the whole path is skipped and the output is bit-identical to 0.3.0.
+//               While v2_on is 0 the whole path is skipped and the output is bit-identical to 0.3.0. Switching off carries the last value
+//               on and decays it over a few ms (holdOff), so the cut does not tick.
 //
 // Moving a control while a note sounds must not click (LABS 22): the continuous parameters glide
 // (about 10 ms), and the envelopes integrate, so attack, hold, decay, sustain and release can change
@@ -257,13 +258,16 @@ drive = driveOf(driveAmt);
 stage = stageOf(damp, g);
 osc0 = saw * (1 - wave) + pulse(pulseWidth) * wave;
 // Super-saw: crossfade the saw/pulse blend into the stack; with supersaw 0 the term is exactly 0 and osc = osc0, bit for bit.
-osc = osc0 + superSawAmt * ((superStack(pitch, saw) : control(superOn)) - osc0);
+osc = osc0 + superSawAmt * (holdOff(superOn, superStack(pitch, saw) : control(superOn)) - osc0);
 superOn = (superRaw > 0);
+// Switching a branch off stops it at once (a control-rate gate is what lets Faust skip it), so its last value is carried on and decays
+// (about 2 ms time constant) instead of dropping to 0 in one sample: y = x + k * y', k = 0 while the gate is open (y is then x, bit for bit).
+holdOff(on, x) = loop ~ _ with { loop(y) = select2(on > 0.5, ba.tau2pole(0.002) * y, x); };
 
 // ---- Voice 2 (0.4.0): an optional oscillator with its own filter and drive, summed after the main drive.
 v2Raw = hslider("v2_on", 0, 0, 1, 1);
 v2Gain = glide(v2Raw); // a 10 ms fade-in when it is switched on; switching off stops the whole path at once (see v2Active)
-v2Active = (v2Raw > 0.5);
+v2Active = (v2Raw > 0.5) + (v2Gain > 0.00001);
 v2RatioRaw = pow(2.0, hslider("v2_semi", 12, -24, 24, 1) / 12.0 + hslider("v2_fine[unit:cent]", 0, -100, 100, 1) / 1200.0);
 v2Ratio = glide(v2RatioRaw);
 v2Wave = hslider("v2_wave", 0, 0, 2, 1); // 0 saw, 1 square, 2 super-saw
@@ -285,7 +289,7 @@ v2G = ftan(ma.PI * min(0.45 * ma.SR, v2Fc) / ma.SR);
 v2Damp = glide(sqrt(max(0.0025, 1 - v2ResoRaw)));
 v2Stage = stageOf(v2Damp, v2G);
 v2Chain = (v2Osc : v2Stage : v2Stage : *(resoCompOf(v2CutRaw, v2ResoRaw, freq * v2RatioRaw))) : driveOf(v2DriveAmt) : *(v2Level * v2Gain);
-v2Out = v2Chain : control(v2Active);
+v2Out = holdOff(v2Active, v2Chain : control(v2Active));
 
 voice1 = ((osc : stage : stage : *(resoComp)) + subOsc * subLevel * 0.8) : drive;
 voice = voice1 + v2Out;

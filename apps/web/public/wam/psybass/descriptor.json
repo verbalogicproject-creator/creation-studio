@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 16
   },
-  "sourceHash": "db0391e41e7c2a19",
+  "sourceHash": "760fb83edbaa1052",
   "imports": [
     "_expf",
     "_powf"
@@ -84,7 +84,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 16972
+      "index": 16984
     },
     {
       "address": "/PsyBass/env_amount",
@@ -165,7 +165,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 33912
+      "index": 33928
     },
     {
       "address": "/PsyBass/gate",
@@ -200,7 +200,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 33924
+      "index": 33940
     },
     {
       "address": "/PsyBass/pulse_width",
@@ -234,7 +234,7 @@
       "default": 0.35,
       "step": 0.01,
       "curve": "lin",
-      "index": 16916
+      "index": 16928
     },
     {
       "address": "/PsyBass/retrig",
@@ -268,7 +268,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 16996
+      "index": 17008
     },
     {
       "address": "/PsyBass/super_detune",
@@ -280,7 +280,7 @@
       "step": 0.1,
       "unit": "cent",
       "curve": "lin",
-      "index": 16688
+      "index": 16692
     },
     {
       "address": "/PsyBass/super_voices",
@@ -291,7 +291,7 @@
       "default": 5,
       "step": 1,
       "curve": "lin",
-      "index": 16684
+      "index": 16688
     },
     {
       "address": "/PsyBass/supersaw",
@@ -358,7 +358,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 17012
+      "index": 17032
     },
     {
       "address": "/PsyBass/v2_drive",
@@ -369,7 +369,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 33860
+      "index": 33880
     },
     {
       "address": "/PsyBass/v2_env_amount",
@@ -381,7 +381,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "lin",
-      "index": 17028
+      "index": 17048
     },
     {
       "address": "/PsyBass/v2_fine",
@@ -393,7 +393,7 @@
       "step": 1,
       "unit": "cent",
       "curve": "lin",
-      "index": 17064
+      "index": 17084
     },
     {
       "address": "/PsyBass/v2_level",
@@ -405,7 +405,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 33880
+      "index": 33900
     },
     {
       "address": "/PsyBass/v2_on",
@@ -416,7 +416,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 17008
+      "index": 17020
     },
     {
       "address": "/PsyBass/v2_reso",
@@ -427,7 +427,7 @@
       "default": 0.35,
       "step": 0.01,
       "curve": "lin",
-      "index": 33756
+      "index": 33776
     },
     {
       "address": "/PsyBass/v2_semi",
@@ -438,7 +438,7 @@
       "default": 12,
       "step": 1,
       "curve": "lin",
-      "index": 17060
+      "index": 17080
     },
     {
       "address": "/PsyBass/v2_wave",
@@ -449,7 +449,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 17056
+      "index": 17076
     },
     {
       "address": "/PsyBass/wave",
@@ -600,22 +600,22 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 1.833,
+    "percentOfCore": 1.927,
     "per": "voice",
     "runs": [
-      1.824,
-      1.833,
-      1.827,
-      1.835,
-      1.835
+      1.931,
+      1.927,
+      1.937,
+      1.923,
+      1.927
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
     "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, 8 held notes minus the same program asleep, divided by 8; 5 alternating runs of 20 s after a 2 s warm-up, median; worst tested set {\"supersaw\":1,\"super_voices\":7,\"v2_on\":1,\"v2_wave\":2}; PC 0.962% x 4.335 / reference PC 2.275%",
-    "referencePc": 2.275,
-    "pcPercentOfCore": 0.962
+    "method": "EngineCore in Node, 8 held notes minus the same program asleep, divided by 8; 5 alternating runs of 20 s after a 2 s warm-up, median; worst tested set {\"supersaw\":1,\"super_voices\":7,\"v2_on\":1,\"v2_wave\":2}; PC 0.995% x 4.335 / reference PC 2.238%",
+    "referencePc": 2.238,
+    "pcPercentOfCore": 0.995
   }
 }
