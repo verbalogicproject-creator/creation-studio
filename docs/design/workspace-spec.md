@@ -72,6 +72,19 @@ Each row of `song.connections` is drawn as a cable between the ports of the wind
 - The chosen mode is a per-viewer preference, kept in the workspace store.
 - **Ports on plugin faces:** a plugin face marks each parameter's port with `data-port="<param>"`. The cable layer anchors cables there exactly as on rack panels. The face hides its ports in VST mode.
 
+### 3.1 Wiring mode on the desk ("WM", 2026-10-12)
+
+The desk had two ways to make a modulation cable that did not meet: the phone's wiring mode (marks on `<Wire>` controls, only inside the Cables window, blind to every plugin face) and the cable layer (drag from a source jack, but the jacks live only in the Modulators, Macros, Shape and Cables windows). WM makes them one mode.
+
+- **The Wire key** (W, and a "Wire" key on the window bar beside "Cables: …"). Wiring is a mode for making cables; the C key's visibility mode stays separate. Esc or W leaves it.
+- **While wiring:**
+  - every parameter port on every open window lights (plugin faces, mixer strips, panels), and controls stop editing: a click on a control picks its port, a drag on it starts a cable (as the phone's `WireHost` does now);
+  - **the source shelf** slides in along the bench's bottom edge: one jack per source in the song (each LFO, Random and envelope follower, each macro, each shape layer, each XY axis, note velocity, pitch and accent), grouped by track, plus "New LFO" and "New Random" for the focused track.
+- **Connect in any direction:** drag a source jack to a port, drag a port to a source jack, or click one then the other. Keyboard: Tab moves between lit ports and jacks, Enter picks, Enter on the other end connects, Esc drops the pick. One accepted connection is one undo step (`addCable`, as the menu does).
+- **While one end is picked,** only the ends it can legally join stay lit (the same rule as now: the cable picker's catalogue, no structural target, no self-target, no cycle); the others dim to 30 % and say why on hover ("Tempo can't take a cable").
+- **Marks:** "Mark for connection" joins the parameter menu on every control; a marked port shows a small amber notch. The Cables window lists the marks and connects all of them to one source in one undo step. The phone's `WireHost`/`WireBar` stay on the phone page only.
+- **Audio stays in Routing.** WM is for modulation cables only.
+
 ## 4. The 3D view
 
 - **Where:** the mixer's History tab, showing the master's spectrum history.
