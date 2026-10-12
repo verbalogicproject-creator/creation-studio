@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Creation Studio surface findings (SG1)",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "section", "claim", "status", "verified_here", "evidence", "about", "admission"],
+    "properties": {
+      "id": { "type": "string", "minLength": 1 },
+      "section": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "minLength": 1 }] },
+      "claim": { "type": "string", "minLength": 1 },
+      "status": { "enum": ["ESTABLISHED", "DIRECTIONAL", "NOT_ESTABLISHED", "REFUTED", "CONVENTION"] },
+      "verified_here": { "type": "boolean" },
+      "evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "lines", "quote"],
+        "properties": {
+          "source": { "type": "string", "minLength": 1 },
+          "lines": { "type": "array", "prefixItems": [{ "type": "integer", "minimum": 1 }, { "type": "integer", "minimum": 1 }], "minItems": 2, "maxItems": 2 },
+          "quote": { "type": "string", "minLength": 1 }
+        }
+      },
+      "about": { "type": "array", "items": { "type": "string", "pattern": "^[a-z]+::.+$" }, "minItems": 1, "uniqueItems": true },
+      "admission": { "enum": ["candidate", "admitted", "rejected", "quarantined"] }
+    }
+  }
+}

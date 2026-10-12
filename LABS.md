@@ -982,3 +982,30 @@ The Space 3D 60 s tail costs stay within 7.1% of their median: no denormal CPU s
 `auditions/` contains twenty git-ignored float stereo 48 kHz WAVs: sixteen effect comparisons (including Space), two bypasses and the freeze/duck demos. All return comparisons match Zita's wet loudness; both demos are −13.4 mix LUFS, like the big-loop reference. Demos retain its return trim so rematching the ducked wet cannot conceal duck's reduction. Freeze engages on bar 3 at 3.310 s and releases at 10.621 s. The comparison index/measurements are `auditions/rv1-report.md`, `rv1-metrics.json`, `rv1-demos.json` and `rv1-cpu.json`. Render files are safe to listen to; browser/product listening checks were not run. No server is left running.
 
 **Gates.** `npm run typecheck`, full `npm run build -w packages/synth-dsp`, `npx vitest run packages/synth-dsp packages/plugin-ui apps/web/src/pages/Synth/presets.test.ts` (also the focused return swap/mixer tests), `npm run build`, and `node --import tsx packages/cli/src/index.ts licence-audit --profile sellable` pass. No whole-suite run, browser, spending, commit or push. Proposed commits belong in the worker's final report.
+
+## 77. SG0: deterministic DAW facts and the scope of static acceptance (2026-10-12)
+
+The SG0 worker builds the surface graph through the existing Node module and
+factory-library loaders, the command catalogue, Copilot op flags and numbered
+LABS sections. The core has strict declaration, schema validation, six ordered
+integrity checks, canonical JSON, an in-memory Unicode FTS5 index, weighted RRF,
+and evidence/citation gate contracts. This is implemented and structurally
+tested; retrieval quality and a grounded Copilot are not established by SG0.
+
+**Static acceptance has conditions.** `validateProposal` restricts inserted and
+branched modules to effects/utilities. Remove/move category restrictions apply
+inside the instrument patch, rather than universally. A non-null sidechain key
+requires an input with role `key`; clearing a key requires none. Editable and
+cablable parameter caps are separate facts. The graph records those conditions;
+fixtures exercise the real `propose()` validator with an injected JSON reply,
+without running a model. Song ownership, module versions, ranges, structural
+data and cycles remain runtime validation responsibilities.
+
+**Stable provenance needs a projection.** Module, parameter and port hashes
+cover the shared loader's semantic facts, without raw descriptor CPU or clock
+fields. LABS hashes cover exact section text and inclusive source lines. Preset
+and Sound nodes keep id/name and the module relationship only. Integrity reads
+all graph facts; retrieval reads admitted facts. LABS and operations without a
+static category relation are legitimate orphan warnings until findings attach.
+
+**Source access limit, then checked.** The worker's sandbox had no network, so the toolkit, strict-declare and declared-core contracts were written from the brief (credit in `packages/glassbox/NOTICE`). The coordinator then read `NLKE_kg_toolkit/kg_toolkit/integrity.py` through `gh`: the same six checks in the same order (dangling, undeclared types, endpoint types, cycles as errors; orphans, self-loops as warnings), issues grouped by check in that order. Only the check names are shortened (`dangling_edges` → `dangling`, `orphan_nodes` → `orphans`).

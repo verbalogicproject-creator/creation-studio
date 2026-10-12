@@ -1,0 +1,65 @@
+@creation-studio/glassbox
+Copyright 2026 Eyal Nof
+
+TypeScript adaptations of the author's declared-graph designs:
+
+NLKE_kg_toolkit (Apache-2.0)
+https://github.com/verbalogicproject-creator/NLKE_kg_toolkit
+kg_toolkit/schema.py: node/edge contracts and schema self-validation.
+kg_toolkit/store.py: confidence merge; a tie keeps the existing declaration.
+kg_toolkit/integrity.py: six integrity checks and Issue fields.
+kg_toolkit/manager.py: sorted traversal.
+These files could not be fetched in this worker's environment. Their design
+contracts were implemented from the SG0 brief, not copied from unread code.
+The coordinator later read kg_toolkit/integrity.py: the six checks, their
+severities and their order match (LABS §77); the order is tested in INVARIANTS.md.
+
+NLKE-kg-rag-pipeline (Apache-2.0)
+https://github.com/verbalogicproject-creator/NLKE-kg-rag-pipeline
+kg_rag_pipeline/declare.py:124-197: strict declaration and deduplication.
+Likewise implemented from the supplied brief; the source fetch was unavailable.
+
+NLKE-declared_core (Apache-2.0)
+https://github.com/verbalogicproject-creator/NLKE-declared_core
+Literal FTS query sanitising and weighted reciprocal-rank fusion contracts.
+Implemented from the supplied brief; source fetch was unavailable.
+
+kg-rag-cookbook (Apache-2.0)
+https://github.com/verbalogicproject-creator/kg-rag-cookbook
+TS-kg-rag-of-kg-rag.py:63-97,789-842,1077-1092: deterministic doctrine,
+positive evidence, sorted canonical projection without a clock, anchor checks.
+src/nlke_hybrid/pipeline.py:246-278: evidence and packed-citation gates.
+Changes: TypeScript over in-memory JSON; SHA-256; volatile-field rejection;
+command-derived citation ids rather than parsing model-authored citations.
+
+hybrid-graph-memory (MIT)
+https://github.com/verbalogicproject-creator/hybrid-graph-memory
+src/core/database.ts:357-403,409-426,616-659,1135-1214: separate origin and
+admission; admitted-only relation reads; weighted SQLite FTS5.
+Changes: node:sqlite in memory, a DAW column set, Unicode literal terms,
+deterministic id ties, no embeddings, models, persistent rows or clock.
+
+Upstream Apache-2.0 text is in LICENSE. The MIT notice is retained below.
+
+MIT License
+
+Copyright (c) 2026 Eyal Nof
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
