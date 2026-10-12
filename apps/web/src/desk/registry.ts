@@ -78,6 +78,7 @@ export const COMMANDS: readonly DeskCommand[] = [
   { id: "transport.play", label: "Play or stop", menu: "Transport", keys: "Space" },
   { id: "transport.panic", label: "Stop all sound", menu: "Transport" },
   { id: "view.cables", label: "Cycle cable view", menu: "View", keys: "C" },
+  { id: "cables.wire", label: "Wire", menu: "View", keys: "W" },
   { id: "view.tile", label: "Tile windows", menu: "View" },
   { id: "view.palette", label: "Command palette", menu: "View", keys: "Ctrl+Shift+P" },
   { id: "view.snap", label: "Snap windows", menu: "View" },

@@ -1,6 +1,7 @@
 import { session, type Session } from "../pages/Synth/session.ts";
 import { COMMANDS, WINDOWS } from "./registry.ts";
 import { workspaceStore, type createWorkspaceStore } from "./workspace.ts";
+import { setWiring, useWire } from "../pages/Synth/wire.ts";
 
 export type CommandContext = {
   session: Pick<Session, "undo" | "redo" | "togglePlay" | "panic" | "newSong">;
@@ -22,6 +23,7 @@ export const handlers: Readonly<Record<string, CommandHandler>> = {
   "transport.play": (c) => c.session.togglePlay(),
   "transport.panic": (c) => c.session.panic(),
   "view.cables": (c) => c.workspace.getState().cycleCables(),
+  "cables.wire": () => setWiring(!useWire.getState().on),
   "view.tile": (c) => c.workspace.getState().tile(),
   "view.palette": (c) => c.palette(),
   "view.snap": (c) => c.workspace.getState().toggleSnap(),
@@ -55,6 +57,9 @@ export const isTyping = (target: EventTarget | null): boolean => {
  * is attached to a detached window's document with `inside` true: a key typed there is by definition in that window.
  */
 export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: CommandContext, inside = false): boolean {
+  if (event.key === "Escape" && useWire.getState().on && !event.defaultPrevented && (inside || root.contains(root.ownerDocument?.activeElement ?? document.activeElement))) {
+    event.preventDefault(); setWiring(false); return true;
+  }
   if (event.defaultPrevented || event.isComposing || event.repeat || !(inside || root.contains(document.activeElement)) || isTyping(event.target)) return false;
   if (elementOf(event.target)?.closest('[role="menu"], [role="dialog"]')) return false;
   const command = COMMANDS.find((c) => c.keys && matchesKey(c.keys, event));

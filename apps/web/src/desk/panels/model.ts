@@ -37,7 +37,10 @@ export function cableSourceChoices(song: Song): CableSourceChoice[] {
     const id = sourceKey(source);
     if (!choices.has(id)) choices.set(id, { id, label: sourceName(song, source), source, ...(home === undefined ? {} : { home }) });
   };
-  for (const control of song.surface.controls) if (control.type !== "shape") add({ kind: "control", ref: control.id });
+  for (const control of song.surface.controls) if (control.type !== "shape") {
+    add({ kind: "control", ref: control.id });
+    if (control.type === "xy") add({ kind: "control", ref: control.id, axis: "y" });
+  }
   for (const channel of song.channels) {
     if (channel.instrument !== undefined) for (const macro of macrosOf(song, channel.id)) add({ kind: "macro", channel: channel.id, ref: macro.id }, channel.id);
     for (const modulator of modulatorsOf(song).filter((candidate) => candidate.channel === channel.id)) add(modulator.source, channel.id);

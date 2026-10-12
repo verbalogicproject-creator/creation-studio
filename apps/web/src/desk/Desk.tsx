@@ -12,6 +12,8 @@ import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
 import { closeAllDetached, openDetached, popupOf, syncDetached } from "./detach.ts";
 import { Window } from "./Window.tsx";
 import { CableLayer } from "./cables/CableLayer.tsx";
+import { WiringMode } from "./cables/WiringMode.tsx";
+import { useWire } from "../pages/Synth/wire.ts";
 import { Browser } from "./Browser.tsx";
 import { StatusBar } from "./StatusBar.tsx";
 import { ContextMenu } from "./ContextMenu.tsx";
@@ -36,6 +38,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
   const size = useWorkspace((s) => s.bench);
   const width = useWorkspace((s) => s.browserWidth);
   const cables = useWorkspace((s) => s.cableMode);
+  const wiring = useWire((s) => s.on);
   const snap = useWorkspace((s) => s.snap);
   const layouts = useWorkspace((s) => s.layouts);
   const problem = useWorkspace((s) => s.problem);
@@ -117,6 +120,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
       }}>{w.title}</button>)}
       <span className="desk-bar-spacer" />
       <button type="button" onClick={() => run("view.cables")} data-hint="Cycle cable visibility: Full, Dim, Focused, Off">Cables: {cables[0].toUpperCase() + cables.slice(1)}</button>
+      <button type="button" aria-pressed={wiring} onClick={() => run("cables.wire")} data-hint="Wiring mode (W). Pick a source and a parameter. Esc drops the pick or leaves wiring.">Wire: {wiring ? "On" : "Off"}</button>
       <button type="button" aria-pressed={snap} onClick={() => run("view.snap")} data-hint="Snap window edges within 8 px">Snap</button>
       <button type="button" onClick={() => run("view.tile")}>Tile</button>
       <div className="desk-menu-anchor"><button type="button" aria-haspopup="menu" aria-expanded={menu === "Layouts"} onClick={() => setMenu(menu === "Layouts" ? undefined : "Layouts")}>Layouts</button>
@@ -125,11 +129,12 @@ export default function Desk({ onBack }: { onBack(): void }) {
       {windows.filter((w) => w.minimised).map((w) => <button type="button" key={w.id} onClick={() => workspaceStore.getState().restore(w.id)} data-hint="Restore the minimised window">{WINDOWS.find((d) => d.type === w.type)?.title ?? w.type}</button>)}
     </nav>
     {(error || problem || notice) && <div className="desk-notice" role="alert">{error ?? problem ?? notice}</div>}
-    <main className="desk-workspace"><Browser /><div className="desk-bench-scroll"><div ref={bench} className="desk-bench" tabIndex={0} aria-label="Bench" onPointerDown={(e) => { if (e.target === e.currentTarget) focusBench(); }} onContextMenu={(e) => {
+    <main className="desk-workspace"><Browser /><div className="desk-bench-scroll"><div ref={bench} className="desk-bench" data-wiring={wiring ? "true" : undefined} tabIndex={0} aria-label="Bench" onPointerDown={(e) => { if (e.target === e.currentTarget) focusBench(); }} onContextMenu={(e) => {
       if (e.target !== e.currentTarget) return;
       e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setContext({ x: Math.max(0, Math.min(e.clientX - r.left, size.w - 260)), y: Math.max(0, Math.min(e.clientY - r.top, size.h - 260)) });
     }}>
       <CableLayer bench={bench} />
+      <WiringMode bench={bench} />
       {windows.map((w) => <Window key={w.id} window={w} title={windowTitle(w, song)} bench={size} onGuides={setGuides} onBenchFocus={focusBench} onDetach={detach}>{bodyOf(w)}</Window>)}
       {windows.length === 0 && <p className="desk-bench-empty">Open a window from Windows, or choose a layout.</p>}
       {guides.map((g) => <div key={g.axis} className={`desk-guide desk-guide-${g.axis}`} style={g.axis === "x" ? { left: g.at } : { top: g.at }} />)}

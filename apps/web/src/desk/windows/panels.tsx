@@ -9,7 +9,10 @@ import { CableContent } from "../../pages/Synth/parts/CableSheet.tsx";
 import { MacrosView } from "../../pages/Synth/parts/MacrosView.tsx";
 import { ModulatorContent, ModulatorStrip, PanelVisibility } from "../../pages/Synth/parts/ModulatorPanel.tsx";
 import { ShapeContent } from "../../pages/Synth/parts/ShapeEditor.tsx";
-import { WireBar, WireHost, WireKey } from "../../pages/Synth/parts/Wire.tsx";
+import { clearMarks, marksOf, storedMarks, toggleMark, useWire } from "../../pages/Synth/wire.ts";
+import { sameTarget, targetCatalog } from "../../pages/Synth/bay.ts";
+import { useModules } from "../../pages/Synth/modules.ts";
+import { connectMarks } from "../cables/wiring.ts";
 import { modulatorsOf } from "../../pages/Synth/mods.ts";
 import { synthStore, useSynth } from "../../pages/Synth/store.ts";
 import "../panels/panels.css";
@@ -80,6 +83,9 @@ export function ShapeWindow(props: WindowBodyProps) {
 
 export function CablesWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song);
+  useWire((state) => state.marks[song.id] ?? storedMarks(song.id));
+  useModules((state) => state.facts);
+  const marks = marksOf(song), catalog = targetCatalog(song);
   const choices = cableSourceChoices(song);
   const [selected, setSelected] = useState<string>();
   const source = choices.find((choice) => choice.id === selected) ?? choices[0];
@@ -87,7 +93,6 @@ export function CablesWindow(props: WindowBodyProps) {
     ? <p className="cs-panel__msg">No cable sources are available in this song yet.</p>
     : <>
       <SourcePorts song={song} sources={choices.filter((c) => ["song", "note", "meter"].includes(c.source.kind)).map((c) => c.source)} />
-      <WireHost />
       <div className="desk-panel-cables-toolbar">
         <label className="desk-panel-source">
           <span className="cs-knob__name">Source</span>
@@ -95,9 +100,16 @@ export function CablesWindow(props: WindowBodyProps) {
             {choices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
           </Choice>
         </label>
-        <WireKey />
       </div>
-      <WireBar />
+      <section aria-label="Marked parameters">
+        <strong>Marks ({marks.length})</strong>
+        {marks.length === 0 ? <p>Use a parameter menu to mark it for connection.</p> : <ul>{marks.map((target) => {
+          const entry = catalog.find((e) => sameTarget(e.target, target))!;
+          return <li key={entry.id}>{entry.group}, {entry.label.replace(/\u00b7/g, ",")} <button type="button" onClick={() => toggleMark(song, target)}>Unmark</button></li>;
+        })}</ul>}
+        <button type="button" disabled={!marks.length} onClick={() => connectMarks(synthStore, source.source)}>Connect marks to… {source.label.replace(/\u00b7/g, ",")}</button>
+        <button type="button" disabled={!marks.length} onClick={() => clearMarks(song.id)}>Clear marks</button>
+      </section>
       <CableContent sources={[source.source]} home={source.home} Select={Choice} onOpenTarget={openCableTarget} />
     </>}</PanelFrame>;
 }

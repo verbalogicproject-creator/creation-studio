@@ -18,6 +18,7 @@ import { placeShapeCommands, placedOf } from "./playlist.ts";
 import { usePlaylist } from "./playlistui.ts";
 import { resolve, specOf, toUnit, fromUnit } from "@creation-studio/synth";
 import { synthStore, type SynthStore } from "./store.ts";
+import { isMarked, toggleMark } from "./wire.ts";
 
 /** What the bridge needs from the engine; the default is the page's audio session. */
 export type BridgeEngine = {
@@ -116,6 +117,7 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
   if (!target || !p) return { items: [{ id: "unavailable", label: "This parameter cannot take cables", disabled: true }], commands: (_id: string): Command[] | undefined => undefined, plan: (_id: string): Plan => undefined };
   const entry = targetCatalog(song, home).find((e) => sameTarget(e.target, target)) ?? { target, param: { name: param, address: param, type: "slider" as const, min: p.min, max: p.max, default: p.default, step: p.step, unit: p.unit, curve: p.curve === "log" ? "log" as const : "lin" as const } };
   const add = (item: MenuItem, plan: () => Plan) => { items.push(item); plans.set(item.id, plan); };
+  items.push({ id: "mark", label: isMarked(song, target) ? "Unmark" : "Mark for connection" });
   if (home) {
     for (const kind of ["lfo", "random"] as const) add({ id: `new:${kind}`, label: `New ${kind === "lfo" ? "LFO" : "Random"}`, group: "Modulate with…" }, () => {
       const commands = addModulatorCommands(song, home, kind);
@@ -321,6 +323,10 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     menu: {
       items: (p) => parameterMenu(store.getState().song, address, spec, p).items,
       async run(p, id) {
+        if (id === "mark") {
+          const song = store.getState().song, target = parameterTarget(song, address, spec, p);
+          return target !== undefined && toggleMark(song, target);
+        }
         const plan = parameterMenu(store.getState().song, address, spec, p, usePlaylist.getState().selected).plan(id);
         if (!plan) return false;
         if (!Array.isArray(plan)) return plan;
