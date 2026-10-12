@@ -1662,6 +1662,29 @@
       ],
       "description": "A wide quarter-note trail with diffusion and self-duck.",
       "file": "delay3d/wide-stab-trail.json"
+    },
+    {
+      "id": "growl-squash",
+      "name": "Growl squash",
+      "module": "promb",
+      "tags": [
+        "bass",
+        "heavy",
+        "character"
+      ],
+      "description": "A wobbling growl squashed in the mids and highs, then clipped and folded there; the sub stays clean.",
+      "file": "promb/growl-squash.json"
+    },
+    {
+      "id": "mid-crush",
+      "name": "Mid crush",
+      "module": "promb",
+      "tags": [
+        "character",
+        "heavy"
+      ],
+      "description": "Tube drive on the mids (a touch of soft on the highs) after a firm compressor; the sub band is compressed and left clean.",
+      "file": "promb/mid-crush.json"
     }
   ]
 }

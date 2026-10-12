@@ -1,4 +1,5 @@
-// Pro Multiband (promb) 0.1.0. Three bands (xover.lib: LR4, all-pass compensated, so neutral bands sum back flat), each
+// Pro Multiband (promb) 0.2.0 (0.1.0 plus a per-band overdrive: drive.lib's first-order ADAA shapers after each band's gain
+// computer, before the sum; at drive 0 the band is untouched, bit for bit; no oversampling). Three bands (xover.lib: LR4, all-pass compensated, so neutral bands sum back flat), each
 // with its own downward AND upward gain computer (dyn.lib: dB-domain soft knee, 63.2% attack/release of the gain change
 // in dB), a stereo-linked RMS detector, makeup, solo and bypass. `mode` 1 is the OTT view: the four macros (depth, time,
 // upward, downward) drive fixed band settings, a mapping, no other DSP. Original; Apache-2.0. xfer_ott (MIT) was read for
@@ -13,11 +14,13 @@
 // Reduction is 1 - gain of the most reduced band, zero on silent audio; gr_* are per-band dB (positive = reduced,
 // negative = boosted) for the face.
 declare name "Pro Multiband";
-declare version "0.1.0";
+declare version "0.2.0";
+declare compatible_versions "0.1.0";
 declare author "Creation Studio";
 declare license "Apache-2.0";
 import("stdfaust.lib");
 import("dyn.lib");
+import("drive.lib");
 
 // The LR4 split of xover.lib (RBJ Butterworth biquads, all-pass compensated), copied here with polynomial sin and cos so
 // the per-sample glided crossover frequency never calls JavaScript math (xover.lib itself is shared and unchanged).
@@ -81,6 +84,19 @@ b3_gain = hslider("b3_gain[plate:High][unit:dB]", 0, -12, 12, 0.1);
 b3_solo = hslider("b3_solo[plate:High]", 0, 0, 1, 1);
 b3_bypass = hslider("b3_bypass[plate:High]", 0, 0, 1, 1);
 
+driveMids = hslider("drive_mids[plate:Macros]", 0, 0, 1, 0.001);
+b1_drive = hslider("b1_drive[plate:Low][unit:dB]", 0, 0, 24, 0.1);
+b1_drive_type = hslider("b1_drive_type[plate:Low]", 0, 0, 4, 1);
+b1_drive_mix = hslider("b1_drive_mix[plate:Low]", 1, 0, 1, 0.01);
+b2_drive = hslider("b2_drive[plate:Mid][unit:dB]", 0, 0, 24, 0.1);
+b2_drive_type = hslider("b2_drive_type[plate:Mid]", 0, 0, 4, 1);
+b2_drive_mix = hslider("b2_drive_mix[plate:Mid]", 1, 0, 1, 0.01);
+b3_drive = hslider("b3_drive[plate:High][unit:dB]", 0, 0, 24, 0.1);
+b3_drive_type = hslider("b3_drive_type[plate:High]", 0, 0, 4, 1);
+b3_drive_mix = hslider("b3_drive_mix[plate:High]", 1, 0, 1, 0.01);
+// tan(pi * 9 kHz / SR) for the Tape loss, from the polynomial trig (no JS math).
+mb_gTape = mb_sinp(w) / mb_cosp(w) with { w = ma.PI * 9000 / ma.SR; };
+
 soloAny = max(b1_solo, max(b2_solo, b3_solo)) > 0;
 active(solo) = select2(soloAny, 1, solo) : dyn_glide;
 
@@ -90,7 +106,7 @@ upFade(lvl) = min(1, max(0, (lvl - 1e-4) * 4625.2));
 levelDb(lvl) = 8.685889638 * dyn_ln(max(1e-7, min(1e3, lvl)) * 1000) - 60;
 
 // One band, two channels. `ott` = (threshold, up threshold, attack ms, release ms, down slope, up slope) of the OTT view.
-band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel, oD, oU, oMk, win, l, r) = outL, outR, l, r, need, gmin with {
+band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel, oD, oU, oMk, win, dDb, dType, dMix, oDr, keep, l, r) = outL, outR, l, r, need, gmin with {
   m = mode;
   effThr = (thr * (1 - m) + oThr * m) : dyn_glide;
   effUp = (upThr * (1 - m) + oUp * m) : dyn_glide;
@@ -107,8 +123,27 @@ band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel
   gainOf(n) = dyn_expm(-0.1151292546 * (n + 24)) * 15.848931925;
   nl = needOf(ll); nr = needOf(lr);
   gl = gainOf(nl); gr = gainOf(nr);
-  outL = l * act * (bp + (1 - bp) * gl * mk);
-  outR = r * act * (bp + (1 - bp) * gr * mk);
+  // Overdrive: after the gain computer and makeup (and solo), before the band sum. In OTT the sub keeps its own drive and the
+  // mids macro sets bands 2 and 3 (oDr dB at full). At drive 0 the shaper is gated off and the band passes untouched.
+  dRaw = dDb * (1 - m) + m * (dDb * keep + oDr * driveMids);
+  active = dRaw > 0;
+  gD = (dRaw : ba.db2linear : dyn_glide) : control(gate > 0);
+  amt = (active * dMix * (1 - byp)) : dyn_glide;
+  w0 = ((dType == 0) : dyn_glide) : control(gate > 0); w1 = ((dType == 1) : dyn_glide) : control(gate > 0); w2 = ((dType == 2) : dyn_glide) : control(gate > 0);
+  w3 = ((dType == 3) : dyn_glide) : control(gate > 0); w4 = ((dType == 4) : dyn_glide) : control(gate > 0);
+  gate = active + (amt > 0.0000001);
+  comp = 1 / sqrt(max(1, gD));
+  overdrive(x) = x + amt * (wet - x) with {
+    z = min(64, max(-64, x * gD));
+    soft = drv_aa(drv_soft, drv_softF, z) : control((gate > 0) * (((dType == 0) + (dType == 2) + ((w0 + w2) > 0.0000001)) > 0));
+    tube = drv_aa(drv_tube, drv_tubeF, z) : control((gate > 0) * (((dType == 1) + (w1 > 0.0000001)) > 0));
+    hard = drv_aa(drv_clip, drv_hardF, z) : control((gate > 0) * (((dType == 3) + (w3 > 0.0000001)) > 0));
+    fold = drv_aa(drv_fold, drv_foldF, z) : control((gate > 0) * (((dType == 4) + (w4 > 0.0000001)) > 0));
+    tapeLoss = ((soft : drv_lp(mb_gTape)) - soft) * w2;
+    wet = (drv_normal(soft * (w0 + w2) + tapeLoss + tube * w1 + hard * w3 + fold * w4) * comp) : control(gate > 0);
+  };
+  outL = overdrive(l * act * (bp + (1 - bp) * gl * mk));
+  outR = overdrive(r * act * (bp + (1 - bp) * gr * mk));
   need = (1 - bp) * (nl + nr) * 0.5;
   gmin = bp + (1 - bp) * min(gl, gr);
 };
@@ -120,9 +155,9 @@ split(x) = mb_split3(xover1, xover2, x);
 
 process(l, r) = (il, ir) : (split, split) : ro.interleave(3, 2) : (b1, b2, b3) : ro.interleave(6, 3) : finish with {
   il = l * inGain; ir = r * inGain;
-  b1 = band(b1_thr, b1_ratio, b1_up_thr, b1_up_ratio, b1_attack, b1_release, b1_gain, b1_bypass, active(b1_solo), -22, -40, 2, 120, 0.75, 0.20, 5, 10);
-  b2 = band(b2_thr, b2_ratio, b2_up_thr, b2_up_ratio, b2_attack, b2_release, b2_gain, b2_bypass, active(b2_solo), -28, -40, 1.5, 70, 0.85, 0.55, 7.5, 6);
-  b3 = band(b3_thr, b3_ratio, b3_up_thr, b3_up_ratio, b3_attack, b3_release, b3_gain, b3_bypass, active(b3_solo), -32, -42, 0.5, 45, 0.85, 0.60, 7.5, 3);
+  b1 = band(b1_thr, b1_ratio, b1_up_thr, b1_up_ratio, b1_attack, b1_release, b1_gain, b1_bypass, active(b1_solo), -22, -40, 2, 120, 0.75, 0.20, 5, 10, b1_drive, b1_drive_type, b1_drive_mix, 0, 1);
+  b2 = band(b2_thr, b2_ratio, b2_up_thr, b2_up_ratio, b2_attack, b2_release, b2_gain, b2_bypass, active(b2_solo), -28, -40, 1.5, 70, 0.85, 0.55, 7.5, 6, b2_drive, b2_drive_type, b2_drive_mix, 18, 0);
+  b3 = band(b3_thr, b3_ratio, b3_up_thr, b3_up_ratio, b3_attack, b3_release, b3_gain, b3_bypass, active(b3_solo), -32, -42, 0.5, 45, 0.85, 0.60, 7.5, 3, b3_drive, b3_drive_type, b3_drive_mix, 9, 0);
   audible = max(abs(l), abs(r)) > 1e-12;
   // `dry` for the parallel mix is the input through the same all-pass network (the bands summed unprocessed, undoing the
   // input gain), so a blend does not comb at the crossovers; `phased` fades that in as soon as mix leaves zero, and at a

@@ -2,7 +2,10 @@
   "identifier": "studio.synth.promb",
   "name": "Pro Multiband",
   "vendor": "Creation Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "compatibleVersions": [
+    "0.1.0"
+  ],
   "apiVersion": "2.0.0",
   "isInstrument": false,
   "hasAudioInput": true,
@@ -14,7 +17,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "8488d3b44a6059c0",
+  "sourceHash": "5e1ea2859e5fac8b",
   "imports": [
     "_expf",
     "_powf"
@@ -70,6 +73,46 @@
       "taper": "lin"
     },
     {
+      "address": "/Pro_Multiband/b1_drive",
+      "name": "b1_drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 752,
+      "plate": "Low",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Multiband/b1_drive_mix",
+      "name": "b1_drive_mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 748,
+      "plate": "Low",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Multiband/b1_drive_type",
+      "name": "b1_drive_type",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 796,
+      "plate": "Low",
+      "taper": "lin"
+    },
+    {
       "address": "/Pro_Multiband/b1_gain",
       "name": "b1_gain",
       "type": "hslider",
@@ -79,7 +122,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 768,
+      "index": 784,
       "plate": "Low",
       "taper": "db"
     },
@@ -119,7 +162,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 748,
+      "index": 764,
       "plate": "Low",
       "taper": "lin"
     },
@@ -192,6 +235,46 @@
       "taper": "lin"
     },
     {
+      "address": "/Pro_Multiband/b2_drive",
+      "name": "b2_drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 1132,
+      "plate": "Mid",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Multiband/b2_drive_mix",
+      "name": "b2_drive_mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 1128,
+      "plate": "Mid",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Multiband/b2_drive_type",
+      "name": "b2_drive_type",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 1168,
+      "plate": "Mid",
+      "taper": "lin"
+    },
+    {
       "address": "/Pro_Multiband/b2_gain",
       "name": "b2_gain",
       "type": "hslider",
@@ -201,7 +284,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 788,
+      "index": 1156,
       "plate": "Mid",
       "taper": "db"
     },
@@ -241,7 +324,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 752,
+      "index": 768,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -314,6 +397,46 @@
       "taper": "lin"
     },
     {
+      "address": "/Pro_Multiband/b3_drive",
+      "name": "b3_drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 1480,
+      "plate": "High",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Multiband/b3_drive_mix",
+      "name": "b3_drive_mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 1476,
+      "plate": "High",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Multiband/b3_drive_type",
+      "name": "b3_drive_type",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 1492,
+      "plate": "High",
+      "taper": "lin"
+    },
+    {
       "address": "/Pro_Multiband/b3_gain",
       "name": "b3_gain",
       "type": "hslider",
@@ -323,7 +446,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 808,
+      "index": 1544,
       "plate": "High",
       "taper": "db"
     },
@@ -363,7 +486,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 756,
+      "index": 772,
       "plate": "High",
       "taper": "lin"
     },
@@ -431,6 +554,19 @@
       "step": 0.01,
       "curve": "lin",
       "index": 36,
+      "plate": "Macros",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Multiband/drive_mids",
+      "name": "drive_mids",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 1136,
       "plate": "Macros",
       "taper": "lin"
     },
@@ -559,7 +695,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 820,
+      "index": 1820,
       "plate": "Output",
       "taper": "db"
     },
@@ -572,7 +708,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 840,
+      "index": 2392,
       "hidden": true
     },
     {
@@ -665,6 +801,13 @@
         "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
       },
       {
+        "fn": "ba.sAndH",
+        "file": "basics.lib",
+        "line": 2495,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
         "fn": "ba.tau2pole",
         "file": "basics.lib",
         "line": 249,
@@ -691,6 +834,13 @@
         "line": 789,
         "licence": "LicenseRef-STK-4.3",
         "declaredAt": "filters.lib:788"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
       },
       {
         "fn": "ma.PI",
@@ -779,28 +929,26 @@
     "notes": [
       "Pro Multiband is our own: the LR4 crossover (xover.lib, RBJ cookbook biquads through fi.tf2), the dB-domain gain computers and soft knee (dyn.lib, after Giannoulis, Massberg and Reiss, JAES 2012, a method reference), the upward branch with its -70 to -80 dBFS floor, the OTT mapping and the soft ceiling are written from mathematics with no third-party code copied.",
       "Faust's compressors.lib xfer_ott (MIT, David Braun) was read for its structure only (three LR4 bands, a per-band mean-square envelope, up and down gain per band, time as a release scale); none of its fitted constants or code is used. FFcompressor_N_chan and peak_compression_gain_* (GPL-3.0-only) are not used, and the scan lists no function from compressors.lib.",
-      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+      "Not stated in the library, inferred (see declarations): ba.if, ba.sAndH. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
-    "percentOfCore": 4.455,
+    "percentOfCore": 7.49,
     "per": "instance",
     "runs": [
-      4.472,
-      4.395,
-      4.466,
-      4.466,
-      4.455,
-      4.455,
-      4.352
+      7.405,
+      7.451,
+      7.496,
+      7.502,
+      7.49
     ],
-    "seconds": 5,
+    "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
     "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 7 alternating runs of 5 s after a 2 s warm-up, median; worst of the Pro, OTT and solo views (proSolo); PC 2.382% x 4.335 / reference PC 2.318%",
-    "referencePc": 2.318,
-    "pcPercentOfCore": 2.382
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; worst tested set {\"b1_drive\":24,\"b2_drive\":24,\"b3_drive\":24,\"b1_drive_type\":2,\"b2_drive_type\":2,\"b3_drive_type\":2}; PC 3.699% x 4.335 / reference PC 2.141%",
+    "referencePc": 2.141,
+    "pcPercentOfCore": 3.699
   }
 }

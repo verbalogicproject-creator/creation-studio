@@ -43,3 +43,7 @@
 .pf-promb .pf-pmb-meters .pf-meter { flex-direction: row; align-items: center; }
 .pf-promb .pf-pmb-meters .pf-meter-track { height: 40px; }
 @media (prefers-reduced-motion: reduce) { .pf-promb * { transition: none !important; } }
+.pf-promb .pf-pmb-drive { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 6px 10px; width: 100%; padding-top: 6px; border-top: 1px solid #0007; }
+.pf-promb .pf-pmb-strip[data-band="1"] .pf-pmb-drive > .pf-knob { opacity: .6; }
+.pf-promb .pf-pmb-drive-hint { flex-basis: 100%; }
+.pf-promb .pf-pmb-drive-hint.is-on { color: var(--pf-fault); }

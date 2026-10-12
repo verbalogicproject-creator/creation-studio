@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "growl-squash",
+  "name": "Growl squash",
+  "module": {
+    "id": "promb",
+    "version": "0.2.0"
+  },
+  "params": {
+    "knee": 4,
+    "b1_thr": -18,
+    "b1_ratio": 2,
+    "b1_up_ratio": 1,
+    "b1_attack": 15,
+    "b1_release": 120,
+    "b1_gain": 3,
+    "b2_thr": -28,
+    "b2_ratio": 6,
+    "b2_attack": 2,
+    "b2_release": 50,
+    "b2_up_ratio": 1,
+    "b2_gain": 4,
+    "b2_drive": 12,
+    "b2_drive_type": 3,
+    "b2_drive_mix": 0.9,
+    "b3_thr": -26,
+    "b3_ratio": 4,
+    "b3_attack": 1,
+    "b3_release": 40,
+    "b3_up_ratio": 1,
+    "b3_gain": 2,
+    "b3_drive": 8,
+    "b3_drive_type": 4,
+    "b3_drive_mix": 0.6
+  },
+  "tags": [
+    "bass",
+    "heavy",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "A wobbling growl squashed in the mids and highs, then clipped and folded there; the sub stays clean.",
+  "created": "2026-10-12"
+}
