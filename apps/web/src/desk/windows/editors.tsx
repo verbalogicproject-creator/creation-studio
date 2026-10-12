@@ -34,7 +34,7 @@ function EditorShell({ window: win, children, onDrop }: WindowBodyProps & { chil
 }
 export function PlaylistWindow(props: WindowBodyProps) {
   return <EditorShell {...props} onDrop={(event) => { event.preventDefault(); commitDrop({ problem: "Drop a pattern inside a playlist lane." }); }}>
-    <PlaylistView desktop onOpen={openEditorTarget} onDragOver={deskDragOver} onPatternDrop={(event, beat, lane) => {
+    <PlaylistView visible={!props.window.minimised} desktop onOpen={openEditorTarget} onDragOver={deskDragOver} onPatternDrop={(event, beat, lane) => {
       event.preventDefault(); event.stopPropagation();
       commitDrop(playlistDropPlan(synthStore.getState().song, readDrag(event.dataTransfer), beat, lane));
     }} />
@@ -44,11 +44,11 @@ export function RollWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song);
   const active = useWorkspace((state) => state.focused === props.window.id && !props.window.minimised);
   const memory = memoryFor(song, props.window);
-  return <EditorShell {...props}><RollView memory={memory.roll} active={active} Select={Choice} onSubject={(pattern, channel) => openPatternEditor("roll", pattern, channel)} /></EditorShell>;
+  return <EditorShell {...props}><RollView visible={!props.window.minimised} memory={memory.roll} active={active} Select={Choice} onSubject={(pattern, channel) => openPatternEditor("roll", pattern, channel)} /></EditorShell>;
 }
 export function StepsWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song), memory = memoryFor(song, props.window);
-  return <EditorShell {...props}><DrumRoll memory={memory.steps} rollMemory={memory.roll} Select={Choice} onSubject={(pattern) => openPatternEditor("steps", pattern)} /></EditorShell>;
+  return <EditorShell {...props}><DrumRoll visible={!props.window.minimised} memory={memory.steps} rollMemory={memory.roll} Select={Choice} onSubject={(pattern) => openPatternEditor("steps", pattern)} /></EditorShell>;
 }
 export function RackWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song);

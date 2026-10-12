@@ -4,6 +4,11 @@ import { stateProps, type ForcedState } from "./state.ts";
 
 import { PresetList, PresetSave } from "./PresetList.tsx";
 
+/** Legacy host adapters return void; the studio returns false when an A/B operation is refused. */
+export async function checkAB(result: unknown): Promise<void> {
+  if (await result === false) throw new Error("This preset could not be opened.");
+}
+
 type Slot = "a" | "b";
 
 /**
@@ -42,15 +47,15 @@ export function PresetStrip({ bridge, state, error, onKeep, onUndo, onRedo, canU
     const to = index < 0 ? (dir === 1 ? 0 : list.length - 1) : (index + dir + list.length) % list.length;
     return apply(list[to]!.id);
   };
-  const pick = (to: Slot) => {
+  const pick = (to: Slot) => run(async () => {
     if (active === to) return;
     const s = [...stored];
-    if (active) { bridge.presets.ab(active === "a" ? "store-a" : "store-b"); if (!s.includes(active)) s.push(active); }
-    if (s.includes(to)) bridge.presets.ab(to === "a" ? "recall-a" : "recall-b");
-    else { bridge.presets.ab(to === "a" ? "store-a" : "store-b"); s.push(to); }
+    if (active) { await checkAB(bridge.presets.ab(active === "a" ? "store-a" : "store-b")); if (!s.includes(active)) s.push(active); }
+    if (s.includes(to)) await checkAB(bridge.presets.ab(to === "a" ? "recall-a" : "recall-b"));
+    else { await checkAB(bridge.presets.ab(to === "a" ? "store-a" : "store-b")); s.push(to); }
     setStored(s);
     setActive(to);
-  };
+  });
   const name = list.find((p) => p.id === current)?.name ?? "Current settings";
   const off = disabled ? { "aria-disabled": true as const } : {};
   const key = (label: string, onClick: (() => void) | undefined, extra: Record<string, unknown> = {}, off2 = false) => (
@@ -64,9 +69,9 @@ export function PresetStrip({ bridge, state, error, onKeep, onUndo, onRedo, canU
         {key("Next", () => { void go(1); }, { "aria-label": "Next preset" }, disabled || !list.length)}
         {key("Save", () => setPanel("save"), { "aria-label": "Save as preset…", "aria-haspopup": "dialog" }, disabled || !bridge.presets.save)}
         <span className="pf-ab" role="group" aria-label="A and B">
-          {key("A", () => pick("a"), { "aria-pressed": active === "a" }, disabled)}
-          {key("B", () => pick("b"), { "aria-pressed": active === "b" }, disabled)}
-          {key("Copy A to B", () => { bridge.presets.ab("copy-a-to-b"); setStored((s) => (s.includes("b") ? s : [...s, "b"])); }, {}, disabled || !stored.includes("a"))}
+          {key("A", () => { void pick("a"); }, { "aria-pressed": active === "a" }, disabled)}
+          {key("B", () => { void pick("b"); }, { "aria-pressed": active === "b" }, disabled)}
+          {key("Copy A to B", () => { void run(async () => { await checkAB(bridge.presets.ab("copy-a-to-b")); setStored((s) => (s.includes("b") ? s : [...s, "b"])); }); }, {}, disabled || !stored.includes("a"))}
         </span>
         <span className="pf-history">
           {key("Undo", onUndo, {}, !canUndo || !onUndo)}

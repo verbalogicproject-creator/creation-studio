@@ -1,7 +1,7 @@
 // The kit's instrument pieces (IF, `docs/design/instrument-spec.md`; the mockups in docs/design/instruments/claude): drawn
 // waveforms, the ratio drum, the audition key strip, the envelope graph and the step lane. Every edit goes through the
 // ParamBridge: a drag is one gesture (one undo step), a click or wheel notch one step, a lane edit one note action.
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Gesture, ParamBridge, PatternView } from "../bridge.ts";
 import { stateProps, useParam, type ForcedState } from "./state.ts";
 import { Port } from "./Port.tsx";
@@ -78,24 +78,67 @@ export function RatioDrum({ bridge, param, label, text = ratioText, state, disab
 const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 export const noteName = (n: number) => `${NAMES[((n % 12) + 12) % 12]}${Math.floor(n / 12) - 1}`;
 
+/** Track every input owner as well as every held pitch: overlapping fingers and keys release independently. */
+export function heldKeys(audition: ParamBridge["audition"]) {
+  const held = new Set<number>(), sources = new Map<string, number>();
+  const release = (source: string) => {
+    const pitch = sources.get(source);
+    sources.delete(source);
+    if (pitch !== undefined && ![...sources.values()].includes(pitch)) { held.delete(pitch); audition?.noteOff(pitch); }
+  };
+  return {
+    held,
+    press(pitch: number, source: string) {
+      if (sources.has(source)) return;
+      sources.set(source, pitch);
+      if (!held.has(pitch)) { held.add(pitch); audition?.noteOn(pitch, 100); }
+    },
+    release,
+    clear() { for (const pitch of held) audition?.noteOff(pitch); held.clear(); sources.clear(); },
+  };
+}
+
+export function auditionKey(keys: ReturnType<typeof heldKeys>, pitch: number, key: string, pressed: boolean): boolean {
+  if (key !== "Enter" && key !== " ") return false;
+  const source = `key:${pitch}:${key}`;
+  if (pressed) keys.press(pitch, source);
+  else keys.release(source);
+  return true;
+}
+
 /** An audition keyboard on `bridge.audition`. Without one it is disabled and says why. */
 export function KeyStrip({ bridge, from = 36, octaves = 2, state }: { bridge: ParamBridge; from?: number; octaves?: number; state?: ForcedState }) {
   const audition = bridge.capabilities.audition ? bridge.audition : undefined;
-  const [down, setDown] = useState<number | undefined>(undefined);
+  const keys = useMemo(() => heldKeys(audition), [audition]);
+  const [down, setDown] = useState<Set<number>>(() => new Set());
+  const refresh = () => setDown(new Set(keys.held));
   const notes = Array.from({ length: octaves * 12 + 1 }, (_, i) => from + i);
   const whites = notes.filter((n) => !NAMES[n % 12]!.includes("♯"));
   const sp = stateProps("pf-keys", state, audition === undefined, false);
-  const press = (n: number) => { setDown(n); audition?.noteOn(n, 100); };
-  const release = () => { if (down !== undefined) audition?.noteOff(down); setDown(undefined); };
-  useEffect(() => () => { if (down !== undefined) audition?.noteOff(down); }, [down, audition]);
+  useEffect(() => () => keys.clear(), [keys]);
+  const events = (n: number) => ({
+    onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+      e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+      keys.press(n, `pointer:${e.pointerId}`); refresh();
+    },
+    onPointerUp(e: PointerEvent<HTMLButtonElement>) { keys.release(`pointer:${e.pointerId}`); refresh(); },
+    onPointerCancel(e: PointerEvent<HTMLButtonElement>) { keys.release(`pointer:${e.pointerId}`); refresh(); },
+    onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) { keys.release(`pointer:${e.pointerId}`); refresh(); },
+    onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+      if (auditionKey(keys, n, e.key, true)) { e.preventDefault(); refresh(); }
+    },
+    onKeyUp(e: KeyboardEvent<HTMLButtonElement>) {
+      if (auditionKey(keys, n, e.key, false)) { e.preventDefault(); refresh(); }
+    },
+    onBlur() { keys.release(`key:${n}:Enter`); keys.release(`key:${n}: `); refresh(); },
+  });
   return (
-    <div {...sp} role="group" aria-label={audition ? "Audition keys" : "Audition keys: start the audio to play them"} title={audition ? undefined : "Start the audio to play these keys"}
-      onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>
+    <div {...sp} role="group" aria-label={audition ? "Audition keys" : "Audition keys: start the audio to play them"} title={audition ? undefined : "Start the audio to play these keys"}>
       {whites.map((n, wi) => {
         const black = NAMES[(n + 1) % 12]!.includes("♯") && n + 1 <= notes.at(-1)! ? n + 1 : undefined;
         return <div key={n} className="pf-key-slot">
-          <button type="button" className={`pf-white${down === n ? " is-down" : ""}`} aria-label={noteName(n)} disabled={!audition} onPointerDown={() => press(n)}>{n % 12 === 0 || wi === 0 ? noteName(n) : ""}</button>
-          {black !== undefined && <button type="button" className={`pf-black${down === black ? " is-down" : ""}`} aria-label={noteName(black)} disabled={!audition} onPointerDown={(e) => { e.stopPropagation(); press(black); }} />}
+          <button type="button" className={`pf-white${down.has(n) ? " is-down" : ""}`} aria-label={noteName(n)} disabled={!audition} {...events(n)}>{n % 12 === 0 || wi === 0 ? noteName(n) : ""}</button>
+          {black !== undefined && <button type="button" className={`pf-black${down.has(black) ? " is-down" : ""}`} aria-label={noteName(black)} disabled={!audition} {...events(black)} />}
         </div>;
       })}
     </div>
@@ -105,6 +148,18 @@ export function KeyStrip({ bridge, from = 36, octaves = 2, state }: { bridge: Pa
 // ---------- the envelope graph ----------
 
 export type EnvelopeParams = { attack: string; hold?: string; decay: string; sustain: string; release: string };
+
+/** Horizontal arrows edit time; vertical arrows on decay edit sustain. One bridge write per key. */
+export function envelopeKey(bridge: ParamBridge, params: EnvelopeParams, which: "a" | "d" | "r", key: string, fine = false): boolean {
+  const dx = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
+  const dy = key === "ArrowUp" ? 1 : key === "ArrowDown" ? -1 : 0;
+  if (!dx && !dy) return false;
+  const name = which === "a" ? params.attack : which === "r" ? params.release : dy ? params.sustain : params.decay;
+  const p = bridge.spec.params.find((p) => p.name === name)!;
+  const v = bridge.get(name);
+  void bridge.set(name, clamp((v.gesture ?? v.base) + (dx || dy) * (p.max - p.min) * (fine ? 0.005 : 0.03), p.min, p.max));
+  return true;
+}
 
 /**
  * Attack, (hold,) decay to sustain and release on a glass, with handles: attack, decay and sustain (one handle, both),
@@ -139,7 +194,11 @@ export function EnvelopeGraph({ bridge, params, width = 320, height = 200, title
   };
   const end = () => { const dr = drag.current; drag.current = undefined; if (dr) void dr.g.commit(); };
   const handle = (which: "a" | "d" | "r", x: number, yy: number, label: string) => (
-    <g className="pf-env-handle" onPointerDown={start(which)} role="img" aria-label={label}><circle className="pf-env-hit" cx={x} cy={yy} r={16} /><circle className="pf-env-dot" cx={x} cy={yy} r={6.5} /></g>
+    <g className="pf-env-handle" onPointerDown={start(which)} role="slider" tabIndex={0} aria-label={label}
+      aria-valuemin={spec(which === "a" ? params.attack : which === "d" ? params.decay : params.release).min}
+      aria-valuemax={spec(which === "a" ? params.attack : which === "d" ? params.decay : params.release).max}
+      aria-valuenow={which === "a" ? a : which === "d" ? d : r} aria-valuetext={label}
+      onKeyDown={(e) => { if (envelopeKey(bridge, params, which, e.key, e.shiftKey)) e.preventDefault(); }}><circle className="pf-env-hit" cx={x} cy={yy} r={16} /><circle className="pf-env-dot" cx={x} cy={yy} r={6.5} /></g>
   );
   return (
     <svg ref={svg} className="pf-env" viewBox={`0 0 ${width} ${height}`} role="group" aria-label={title ?? "Envelope"} onPointerMove={move} onPointerUp={end} onPointerCancel={() => { drag.current?.g.cancel(); drag.current = undefined; }}>
@@ -160,6 +219,10 @@ export function laneSteps(view: PatternView | undefined, count = 16) {
   return Array.from({ length: count }, (_, i) => view?.notes.find((n) => Math.abs(n.start - i * 0.25) < 1e-6));
 }
 
+export async function noteActionResult(result: Promise<boolean> | boolean): Promise<void> {
+  if (!await result) throw new Error("This note could not be changed: the pattern or note may no longer exist, or the edit is outside its allowed range.");
+}
+
 /**
  * Sixteen cells over `bridge.context`: the note name or "Rest", an accent dot, a slide tie. A click toggles a note (at the
  * last pitch used), Alt-click an accent, Shift-click a slide, the wheel moves the pitch. Each is one note action (one undo).
@@ -169,23 +232,30 @@ export function StepLane({ bridge, pitch = 45, state }: { bridge: ParamBridge; p
   const [view, setView] = useState<PatternView | undefined>(() => ctx?.pattern());
   useEffect(() => { if (!ctx) return; setView(ctx.pattern()); return ctx.subscribe(() => setView(ctx.pattern())); }, [ctx]);
   const steps = laneSteps(view);
+  const [fault, setFault] = useState<string>();
+  const act = async (name: string, payload: unknown) => {
+    try { await noteActionResult(bridge.action(name, payload)); setFault(undefined); }
+    catch (e) { setFault(e instanceof Error ? e.message : "This note could not be changed."); }
+  };
   const sp = stateProps("pf-lane", state, ctx === undefined, false);
   if (!ctx) return <div {...sp} role="group" aria-label="Steps"><p className="pf-lane-none">This instrument has no pattern here</p></div>;
   return (
     <div {...sp} role="group" aria-label={`Pattern ${view?.name ?? ""}: sixteen steps`}>
       {steps.map((n, i) => (
         <button key={i} type="button" className={`pf-step${n ? "" : " is-rest"}${n?.slide ? " has-slide" : ""}${i % 4 === 0 ? " is-beat" : ""}`}
+          disabled={!view || i >= view.steps} title={!view ? "This instrument has no pattern here" : i >= view.steps ? "Past the pattern length: extend the pattern to edit this step" : undefined}
           aria-label={`Step ${i + 1}: ${n ? noteName(n.pitch) : "rest"}${n?.accent ? ", accent" : ""}${n?.slide ? ", slide" : ""}`}
           onClick={(e) => {
-            if (n && e.altKey) void bridge.action("note-accent", { id: n.id, on: !n.accent });
-            else if (n && e.shiftKey) void bridge.action("note-slide", { id: n.id, on: !n.slide });
-            else void bridge.action("note-toggle", { step: i, pitch: n?.pitch ?? pitch });
+            if (n && e.altKey) void act("note-accent", { id: n.id, on: !n.accent });
+            else if (n && e.shiftKey) void act("note-slide", { id: n.id, on: !n.slide });
+            else void act("note-toggle", { step: i, pitch: n?.pitch ?? pitch });
           }}
-          onWheel={(e) => { if (n) void bridge.action("note-pitch", { id: n.id, pitch: clamp(n.pitch + (e.deltaY < 0 ? 1 : -1), 0, 127) }); }}>
+          onWheel={(e) => { if (view && i < view.steps && n) void act("note-pitch", { id: n.id, pitch: clamp(n.pitch + (e.deltaY < 0 ? 1 : -1), 0, 127) }); }}>
           <span className="pf-step-note">{n ? noteName(n.pitch) : "Rest"}</span>
           <i className={`pf-step-acc${n?.accent ? " is-on" : ""}`} aria-hidden="true" />
         </button>
       ))}
+      {fault && <p role="alert">{fault}</p>}
     </div>
   );
 }

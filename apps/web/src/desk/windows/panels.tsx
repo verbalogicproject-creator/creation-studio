@@ -6,7 +6,7 @@ import { cableSourceChoices, cableTargetAddress, macroColumns, shapeWindowRef } 
 import { workspaceStore, openPlugin, useWorkspace } from "../workspace.ts";
 import { CableContent } from "../../pages/Synth/parts/CableSheet.tsx";
 import { MacrosView } from "../../pages/Synth/parts/MacrosView.tsx";
-import { ModulatorContent, ModulatorStrip } from "../../pages/Synth/parts/ModulatorPanel.tsx";
+import { ModulatorContent, ModulatorStrip, PanelVisibility } from "../../pages/Synth/parts/ModulatorPanel.tsx";
 import { ShapeContent } from "../../pages/Synth/parts/ShapeEditor.tsx";
 import { WireBar, WireHost, WireKey } from "../../pages/Synth/parts/Wire.tsx";
 import { modulatorsOf } from "../../pages/Synth/mods.ts";
@@ -36,7 +36,7 @@ function PanelFrame({ window: win, className, children }: WindowBodyProps & { cl
   const size = usePanelSize(element);
   const focused = useWorkspace((state) => state.focused === win.id);
   return <div ref={element} className={`desk-panel ${className}${focused && !win.minimised ? " cs-app" : ""}`} style={{ ["--desk-panel-width" as string]: `${size.width}px`, ["--desk-panel-height" as string]: `${size.height}px` }}>
-    <div className="desk-panel-scroll"><div className="desk-panel-content">{children(size)}</div></div>
+    <div className="desk-panel-scroll"><div className="desk-panel-content"><PanelVisibility value={!win.minimised}>{children(size)}</PanelVisibility></div></div>
   </div>;
 }
 

@@ -80,11 +80,18 @@ function cablesOn(song: Song, a: NodeAddress, param: string): number {
   return song.connections.filter((c) => {
     const t = c.target;
     if ((t.kind !== "instrument" && t.kind !== "insert") || t.param !== param) return false;
-    if (t.kind === "instrument") return a.patch === "instrument" && a.owner.kind === "channel" && a.owner.id === t.channel && headNode(song.channels.find((x) => x.id === t.channel)!)?.id === a.node;
+    if (t.kind === "instrument") return a.patch === "instrument" && a.owner.kind === "channel" && a.owner.id === t.channel && song.channels.some((x) => x.id === t.channel && headNode(x)?.id === a.node);
     if (t.kind === "insert") return a.patch === "inserts" && t.node === a.node && t.owner === (a.owner.kind === "master" ? "master" : a.owner.id);
     return false;
   }).length;
 }
+
+/** The studio reports every A/B refusal; legacy host bridges may still return void. */
+export type StudioParamBridge = Omit<ParamBridge, "presets"> & {
+  presets: Omit<ParamBridge["presets"], "ab"> & {
+    ab(op: Parameters<ParamBridge["presets"]["ab"]>[0]): boolean;
+  };
+};
 
 /** A ParamBridge bound to one node of the open song. */
 export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: StudioBridgeDeps = {}) {
@@ -108,8 +115,8 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
 
   /** One undo step: a `set_params` envelope. False when the store refuses it (the node is gone, or the value is out of range). */
   const write = (params: Record<string, number>, label: string): boolean => {
-    if (Object.keys(params).length === 0) return true;
     if (!node()) return false;
+    if (Object.keys(params).length === 0) return true;
     return store.getState().edit(label, [{ op: "set_params", address, params }]);
   };
 
@@ -237,7 +244,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     subscribe(fn) { patternListeners.add(fn); return () => { patternListeners.delete(fn); }; },
   };
 
-  const bridge: ParamBridge = {
+  const bridge: StudioParamBridge = {
     address: key,
     spec,
     get(p): ParamValue {
@@ -350,13 +357,15 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         },
       } : {}),
       ab(op) {
+        if (!node()) return false;
         if (op === "store-a") slots.a = values();
         else if (op === "store-b") slots.b = values();
-        else if (op === "copy-a-to-b") { if (slots.a) slots.b = { ...slots.a }; }
+        else if (op === "copy-a-to-b") { if (!slots.a) return false; slots.b = { ...slots.a }; }
         else {
           const s = op === "recall-a" ? slots.a : slots.b;
-          if (s) write(Object.fromEntries(Object.entries(s).filter(([p, v]) => baseOf(p) !== v)), `${spec.name} ${op === "recall-a" ? "A" : "B"}`);
+          return s !== undefined && write(Object.fromEntries(Object.entries(s).filter(([p, v]) => baseOf(p) !== v)), `${spec.name} ${op === "recall-a" ? "A" : "B"}`);
         }
+        return true;
       },
     },
     capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined, presets: deps.fetch !== undefined || deps.reloadPresets !== undefined || deps.presets !== undefined || deps.sounds !== undefined },

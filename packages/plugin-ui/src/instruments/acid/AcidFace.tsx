@@ -43,6 +43,14 @@ const ride = (v: Values): RideValues => ({ cutoff: v.cutoff, envMod: v.env_mod, 
 const hz = (v: number) => formatValue(v, { unit: "Hz" });
 const yHz = (f: number) => BOT - rideNorm(f) * (BOT - TOP);
 
+/** Each tick schedules its successor using the latest tempo, including after a BPM edit. */
+export function lineClock(tick: () => void, step: () => number): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const next = () => { tick(); timer = setTimeout(next, 1000 * step()); };
+  next();
+  return () => clearTimeout(timer);
+}
+
 export function AcidFace({ bridge, host, history }: FaceProps) {
   const { set, applied } = useValues(bridge);
   const view = usePattern(bridge);
@@ -75,9 +83,8 @@ export function AcidFace({ bridge, host, history }: FaceProps) {
       if (plan.gated && plan.on) { const p = plan.on.pitch; gate = setTimeout(() => { if (held === p) { audition.noteOff(p); held = undefined; } }, len * GATE * 1000); }
       setNow(i);
     };
-    const timer = setInterval(tick, 1000 * latest.current.step);
-    tick();
-    player.current = { stop() { clearInterval(timer); if (gate) clearTimeout(gate); if (held !== undefined) audition.noteOff(held); } };
+    const stopClock = lineClock(tick, () => latest.current.step);
+    player.current = { stop() { stopClock(); if (gate) clearTimeout(gate); if (held !== undefined) audition.noteOff(held); } };
     setPlaying(true);
   };
   useEffect(() => () => { player.current?.stop(); }, []);

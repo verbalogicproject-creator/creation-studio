@@ -5,6 +5,7 @@
 // Phone layout: the row names are a fixed column on the left (tap = hear the pad and choose its row; hold = the pad's menu; M mutes: the pad's saved `padN/mute`, the kick
 // channel's mute for the kick row). A page of 16 steps is shown at a time, a pager moves by page, beats are shaded and the playhead runs. The tools are ONE row, folded by a
 // "Tools" key. Steps are at least 36 px tall.
+import { watchPlayhead } from "./RollView.tsx";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { Note, Song } from "@creation-studio/synth";
 import { auditionNote, positionBeat, pressNote, releaseNote, useAudio } from "../audio.ts";
@@ -136,13 +137,14 @@ export type DrumRollProps = {
   onSelectPad?: (pad: number) => void;
   /** Whether the tool row is shown, instead of what was remembered (for a static render in a test). */
   tools?: boolean;
+  visible?: boolean;
   memory?: typeof useDroll;
   rollMemory?: typeof useRoll;
   onSubject?: (pattern: string) => void;
   Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
 };
 
-export function DrumRoll({ onPadMenu, onSelectPad, tools, memory = useDroll, rollMemory = useRoll, onSubject, Select = "select" }: DrumRollProps) {
+export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory = useDroll, rollMemory = useRoll, onSubject, Select = "select" }: DrumRollProps) {
   const setDroll = memory.setState;
   const setRoll = rollMemory.setState;
   const separator = memory === useDroll ? " · " : ", ";
@@ -151,7 +153,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, memory = useDroll, rol
   const rollPattern = rollMemory((s) => s.pattern);
   const storedTools = useTools((s) => s.open.droll);
   const toolsOpen = tools ?? storedTools;
-  const playing = useAudio((s) => s.status === "ready");
+  const playing = useAudio((s) => s.playing);
   const [width, setWidth] = useState(FALLBACK_W);
   const [draft, setDraft] = useState<DrumEdit[] | undefined>(undefined);
   const [playhead, setPlayhead] = useState<number | undefined>(undefined);
@@ -194,10 +196,8 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, memory = useDroll, rol
       const at = patternBeatAt(synthStore.getState().song, patternId, positionBeat(), rollMemory.getState().block);
       setPlayhead((old) => (old !== undefined && at !== undefined && Math.abs(old - at) < 0.01 ? old : at));
     };
-    read();
-    const id = window.setInterval(read, playing ? 90 : 400);
-    return () => window.clearInterval(id);
-  }, [patternId, playing]);
+    return watchPlayhead(read, visible, playing);
+  }, [patternId, playing, visible, rollMemory]);
   useEffect(() => {
     if (!playing || playhead === undefined) return;
     const step = Math.floor(playhead / stepBeats);
