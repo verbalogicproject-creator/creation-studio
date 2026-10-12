@@ -284,6 +284,10 @@ export const PORTS: Record<string, PortDecl[]> = {
   blend: [stereo("in", "in"), stereo("b", "in"), stereo("out", "out")],
   /** Four mains, each with its level. */
   mix: [stereo("in", "in"), stereo("in2", "in"), stereo("in3", "in"), stereo("in4", "in"), stereo("out", "out")],
+  /** One input, three bands out: low, mid, high. */
+  crossover: [stereo("in", "in"), stereo("out", "out"), stereo("out2", "out"), stereo("out3", "out")],
+  /** One input, one output. */
+  utility: [stereo("in", "in"), stereo("out", "out")],
 };
 
 export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly: true }> = {

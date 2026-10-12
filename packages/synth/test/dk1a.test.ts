@@ -35,7 +35,7 @@ describe("the module spec", () => {
         expect(portsOf(s, "in", "event").length, id).toBe(1);
         expect(portsOf(s, "in", "audio"), id).toEqual([]);
         expect(portsOf(s, "out", "audio")[0]?.channels, id).toBe(2);
-      } else if (s.category === "effect") {
+      } else if (s.category === "effect" || s.category === "utility") {
         expect(portsOf(s, "in", "audio")[0]?.role, id).toBe("main");
         expect(portsOf(s, "out", "audio").length, id).toBeGreaterThanOrEqual(1);
       } else {

@@ -181,5 +181,21 @@
     "date": "2026-10-12",
     "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
   },
-  "category": "utility"
+  "category": "utility",
+  "ports": [
+    {
+      "name": "in",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "main"
+    },
+    {
+      "name": "out",
+      "kind": "audio",
+      "direction": "out",
+      "channels": 2,
+      "role": "main"
+    }
+  ]
 }
