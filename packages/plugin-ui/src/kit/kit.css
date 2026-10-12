@@ -209,3 +209,5 @@
 .pf-menu-item:disabled { color: var(--pf-legend-dim); }
 .pf-menu-problem { color: var(--pf-fault); margin: 6px 4px 0; }
 .pf-cable-count { color: var(--pf-patina); margin-left: 3px; }
+
+.pf-midi-badge { font-size: 10px; color: var(--pf-trace); border: 1px solid var(--pf-tint); border-radius: 3px; padding: 1px 3px; }

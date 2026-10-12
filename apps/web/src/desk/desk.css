@@ -189,3 +189,8 @@ body.desk { margin: 0; }
 .desk-detached-note { color: var(--etched); font-size: var(--type-label); white-space: nowrap; }
 .desk-reopen { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 3px 10px; background: var(--well); color: var(--etched); font-size: var(--type-label); border-bottom: 1px solid var(--edge); }
 .desk-reopen span { flex: 1; }
+
+.desk-midi { display: flex; flex-direction: column; gap: 10px; }
+.desk-midi h3, .desk-midi p { margin: 0; }
+.desk-midi label { display: flex; align-items: center; gap: 10px; }
+.desk-midi .desk-editor-choice { min-width: 140px; }

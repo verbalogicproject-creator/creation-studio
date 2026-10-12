@@ -4,9 +4,10 @@ import { browserJournal, type Journal } from "../../pages/Synth/journal.ts";
 import { session, useSession } from "../../pages/Synth/session.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { ensureSample, forgetSample, useMissingSamples } from "../../pages/Synth/samples.ts";
+import { MidiSection } from "../performance/MidiSection.tsx";
 import { downloadProject, projectApi, type LibraryChoice, type ProjectApi } from "./projectApi.ts";
 
-type Tab = "Versions" | "Recover" | "Missing media";
+type Tab = "Versions" | "Recover" | "Missing media" | "MIDI";
 export type ProjectWindowProps = { api?: ProjectApi; journal?: Journal; workspace?: Workspace };
 const words = (e: unknown) => e instanceof Error ? e.message : String(e);
 const entryKey = (entry: JournalEntry) => `${entry.songId}:${entry.idempotencyKey}`;
@@ -103,9 +104,10 @@ export function ProjectWindow({ api = projectApi, journal = browserJournal, work
     {notice && <p className="cs-project-notice" role="status">{notice}</p>}
     {error && <p className="cs-project-error" role="alert">{error}</p>}
     <div className="cs-project-tabs" role="tablist" aria-label="Project">
-      {(["Versions", "Recover", "Missing media"] as const).map((value) => <button key={value} role="tab" aria-selected={tab === value} aria-controls={`cs-project-${value.replace(" ", "-")}`} onClick={() => setTab(value)}>{value}</button>)}
+      {(["Versions", "Recover", "Missing media", "MIDI"] as const).map((value) => <button key={value} role="tab" aria-selected={tab === value} aria-controls={`cs-project-${value.replace(" ", "-")}`} onClick={() => setTab(value)}>{value}</button>)}
     </div>
     <div className="cs-project-panel" role="tabpanel" id={`cs-project-${tab.replace(" ", "-")}`} aria-label={tab}>
+      {tab === "MIDI" && <MidiSection />}
       {tab === "Versions" && <>
         <button disabled={busy || !songId || !saved} onClick={() => setNaming(true)}>Save version…</button>
         {naming && <form onSubmit={(e) => { e.preventDefault(); if (songId) void act(async () => { await api.saveVersion(songId, name.trim()); setNaming(false); setName(""); }); }}>

@@ -1,3 +1,4 @@
+import { configure, performanceKey, tap, toggleRecord, usePerformance } from "./performance/controller.ts";
 import { session, type Session } from "../pages/Synth/session.ts";
 import { COMMANDS, WINDOWS } from "./registry.ts";
 import { workspaceStore, type createWorkspaceStore } from "./workspace.ts";
@@ -20,6 +21,9 @@ export const handlers: Readonly<Record<string, CommandHandler>> = {
   "edit.undo": (c) => { c.session.undo(); },
   "edit.redo": (c) => { c.session.redo(); },
   "transport.play": (c) => c.session.togglePlay(),
+  "transport.record": () => toggleRecord(),
+  "transport.tap": () => tap(),
+  "view.keys": () => configure({ keys: !usePerformance.getState().keys }),
   "transport.panic": (c) => c.session.panic(),
   "view.cables": (c) => c.workspace.getState().cycleCables(),
   "view.tile": (c) => c.workspace.getState().tile(),
@@ -55,7 +59,9 @@ export const isTyping = (target: EventTarget | null): boolean => {
  * is attached to a detached window's document with `inside` true: a key typed there is by definition in that window.
  */
 export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: CommandContext, inside = false): boolean {
-  if (event.defaultPrevented || event.isComposing || event.repeat || !(inside || root.contains(document.activeElement)) || isTyping(event.target)) return false;
+  if (event.defaultPrevented || event.isComposing || !(inside || root.contains(document.activeElement)) || isTyping(event.target)) return false;
+  if (performanceKey(event, true)) return true;
+  if (event.repeat) return false;
   if (elementOf(event.target)?.closest('[role="menu"], [role="dialog"]')) return false;
   const command = COMMANDS.find((c) => c.keys && matchesKey(c.keys, event));
   if (!command) return false;

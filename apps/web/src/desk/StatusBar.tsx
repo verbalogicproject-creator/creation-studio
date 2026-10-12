@@ -1,3 +1,4 @@
+import { usePerformance } from "./performance/controller.ts";
 import { useLocalHealth } from "./copilot/localModel.ts";
 import { synthStore } from "../pages/Synth/store.ts";
 import { bridgeStore } from "../pages/Synth/bridge-client.ts";
@@ -12,6 +13,7 @@ export function hintOf(target: EventTarget | null): string {
   return hint ?? target.closest("[aria-label]")?.getAttribute("aria-label") ?? "";
 }
 export function StatusBar({ root }: { root: RefObject<HTMLElement | null> }) {
+  const keys = usePerformance((s) => s.keys), recording = usePerformance((s) => s.recording), countdown = usePerformance((s) => s.countdown);
   const [hint, setHint] = useState("");
   const local = useLocalHealth();
   const rate = useSession("sampleRate");
@@ -31,5 +33,5 @@ export function StatusBar({ root }: { root: RefObject<HTMLElement | null> }) {
   const [bridge, setBridge] = useState(() => bridgeStore.getState());
   useEffect(() => bridgeStore.subscribe(setBridge), []);
   const lamps = devLamps({ ...stats, audio, lost }, bridge);
-  return <footer className="desk-status" aria-label="Desk status"><span className="desk-hint">{hint}</span><span>{rate === undefined ? "Sample rate unavailable" : `${(rate / 1000).toLocaleString()} kHz`}</span><span>{stats.latencyMs === undefined ? "Latency unavailable" : `${stats.latencyMs.toFixed(1)} ms latency`}</span>{Object.entries(lamps).map(([name, lamp]) => <button key={name} type="button" className="desk-dev-lamp" data-tone={lamp.tone} aria-label={lamp.label} data-hint={lamp.label} onClick={() => workspaceStore.getState().open("dev")}><span aria-hidden="true" className="desk-dev-dot" />{name === "engine" ? `${stats.underruns} underruns` : "Agent"}</button>)}<button type="button" className="desk-dev-lamp" data-tone={local.state === "on" ? "on" : local.state === "busy" ? "busy" : "off"} aria-label={`Local model: ${local.state}`} data-hint={local.reason ?? `Local model: ${local.state}`} onClick={() => { synthStore.getState().setNotice(`Start the local model in a terminal: ${local.start}`); workspaceStore.getState().open("copilot"); }}><span aria-hidden="true" className="desk-dev-dot" />Local model {local.state}</button><span>{save}</span></footer>;
+  return <footer className="desk-status" aria-label="Desk status"><span className="desk-hint">{hint}</span><span>{rate === undefined ? "Sample rate unavailable" : `${(rate / 1000).toLocaleString()} kHz`}</span><span>{stats.latencyMs === undefined ? "Latency unavailable" : `${stats.latencyMs.toFixed(1)} ms latency`}</span>{Object.entries(lamps).map(([name, lamp]) => <button key={name} type="button" className="desk-dev-lamp" data-tone={lamp.tone} aria-label={lamp.label} data-hint={lamp.label} onClick={() => workspaceStore.getState().open("dev")}><span aria-hidden="true" className="desk-dev-dot" />{name === "engine" ? `${stats.underruns} underruns` : "Agent"}</button>)}<button type="button" className="desk-dev-lamp" data-tone={local.state === "on" ? "on" : local.state === "busy" ? "busy" : "off"} aria-label={`Local model: ${local.state}`} data-hint={local.reason ?? `Local model: ${local.state}`} onClick={() => { synthStore.getState().setNotice(`Start the local model in a terminal: ${local.start}`); workspaceStore.getState().open("copilot"); }}><span aria-hidden="true" className="desk-dev-dot" />Local model {local.state}</button><button type="button" onClick={() => workspaceStore.getState().open("project")} data-hint="MIDI input, computer Keys and recording settings are in Project, MIDI">MIDI / Keys {keys ? "on" : "off"}{recording === "count-in" ? ` / Count-in ${countdown}` : recording === "recording" ? " / Recording" : ""}</button><span>{save}</span></footer>;
 }

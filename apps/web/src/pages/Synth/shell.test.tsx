@@ -88,7 +88,7 @@ describe("the shell", () => {
     expect(tagOf(m, "transport.stop")).toContain('aria-label="Stop"');
     const rec = tagOf(m, "transport.record");
     expect(rec).toContain("disabled");
-    expect(rec).toMatch(/title="[^"]*[Rr]ecording arrives/);
+    expect(rec).toContain("Note recording is available on the desk");
     expect(tagOf(m, "transport.loop")).toContain('aria-pressed="true"');
     const panic = tagOf(m, "transport.panic");
     expect(panic).toContain("cs-key--danger");

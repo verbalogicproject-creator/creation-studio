@@ -89,8 +89,8 @@ export function copyStyles(from: StyleDoc, to: StyleDoc, watch: (head: StyleDoc[
  */
 export function forwardKeys(doc: Pick<Document, "addEventListener" | "removeEventListener">, handle: (event: KeyboardEvent) => unknown): () => void {
   const listener = (event: KeyboardEvent) => { handle(event); };
-  doc.addEventListener("keydown", listener);
-  return () => doc.removeEventListener("keydown", listener);
+  doc.addEventListener("keydown", listener, true); doc.addEventListener("keyup", listener);
+  return () => { doc.removeEventListener("keydown", listener, true); doc.removeEventListener("keyup", listener); };
 }
 
 // ---- The popup ----------------------------------------------------------------------------------------------------------
@@ -109,8 +109,10 @@ export type DetachedPopup = {
 };
 export type OpenOptions = {
   id: string; title: string; rect: { w: number; h: number };
-  /** The popup's keydown handler (the desk's command keys). */
+  /** The popup's keydown and keyup handler (desk commands and held notes). */
   onKey(event: KeyboardEvent): unknown;
+  /** Release held notes when focus leaves or the popup closes. */
+  onBlur?(): void;
   /** The user closed the popup (or it went away): the window comes back. */
   onClosed(): void;
 };
@@ -135,11 +137,14 @@ export function openDetached(o: OpenOptions): DetachedPopup | undefined {
   doc.body.append(container);
   const styles = copyStyles(document as unknown as StyleDoc, doc as unknown as StyleDoc);
   const stopKeys = forwardKeys(doc, o.onKey);
+  const lostFocus = () => o.onBlur?.();
+  view.addEventListener("blur", lostFocus);
   let done = false;
   const finish = (byUser: boolean) => {
     if (done) return;
     done = true;
-    view.removeEventListener("pagehide", onHide);
+    view.removeEventListener("pagehide", onHide); view.removeEventListener("blur", lostFocus);
+    lostFocus();
     stopKeys(); styles.stop();
     popups.delete(o.id);
     if (!byUser && !view.closed) view.close();

@@ -24,6 +24,10 @@ vi.mock("../pages/Synth/samples.ts", async (importActual) => {
   const actual = await importActual<typeof import("../pages/Synth/samples.ts")>();
   return { ...actual, useSamples: (selector: (s: ReturnType<typeof actual.useSamples.getState>) => unknown) => selector(actual.useSamples.getState()) };
 });
+vi.mock("./performance/controller.ts", async (importActual) => {
+  const actual = await importActual<typeof import("./performance/controller.ts")>();
+  return { ...actual, usePerformance: Object.assign((selector: (s: ReturnType<typeof actual.usePerformance.getState>) => unknown) => selector(actual.usePerformance.getState()), actual.usePerformance) };
+});
 import { elements, renderPage, resetPage } from "../pages/page-test-support.ts";
 import { Palette } from "./Palette.tsx";
 import { Browser, BrowserItems, writeDrag } from "./Browser.tsx";
