@@ -1,0 +1,59 @@
+import { session, type Session } from "../pages/Synth/session.ts";
+import { COMMANDS, WINDOWS } from "./registry.ts";
+import { workspaceStore, type createWorkspaceStore } from "./workspace.ts";
+
+export type CommandContext = {
+  session: Pick<Session, "undo" | "redo" | "togglePlay" | "panic">;
+  workspace: ReturnType<typeof createWorkspaceStore>;
+  palette(): void;
+  saveLayout(): void;
+};
+export type CommandHandler = (context: CommandContext) => void | Promise<void>;
+const project: CommandHandler = (c) => { c.workspace.getState().open("project"); };
+export const handlers: Readonly<Record<string, CommandHandler>> = {
+  ...Object.fromEntries(WINDOWS.filter((w) => w.status !== "hidden").map((w) => [w.command, ((c) => { c.workspace.getState().open(w.type); }) satisfies CommandHandler])),
+  // The session has no new/save API yet. File actions open the Project surface, per the desk contract.
+  "file.new": project,
+  "file.open": project,
+  "file.save": project,
+  "edit.undo": (c) => { c.session.undo(); },
+  "edit.redo": (c) => { c.session.redo(); },
+  "transport.play": (c) => c.session.togglePlay(),
+  "transport.panic": (c) => c.session.panic(),
+  "view.cables": (c) => c.workspace.getState().cycleCables(),
+  "view.tile": (c) => c.workspace.getState().tile(),
+  "view.palette": (c) => c.palette(),
+  "view.snap": (c) => c.workspace.getState().toggleSnap(),
+  "view.layout.arrange": (c) => c.workspace.getState().layout("arrange"),
+  "view.layout.mix": (c) => c.workspace.getState().layout("mix"),
+  "view.layout.sound": (c) => c.workspace.getState().layout("sound"),
+  "view.layout.save": (c) => c.saveLayout(),
+};
+export const commandContext = (palette: () => void, saveLayout: () => void): CommandContext => ({ session, workspace: workspaceStore, palette, saveLayout });
+export function runCommand(id: string, context: CommandContext): void | Promise<void> {
+  const handler = handlers[id];
+  if (!handler) throw new Error(`Command ${id} has no handler.`);
+  return handler(context);
+}
+
+type Key = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+export function matchesKey(keys: string, event: Key): boolean {
+  const parts = keys.toLowerCase().split("+");
+  const key = parts.at(-1)!;
+  return (event.key === " " ? "space" : event.key.toLowerCase()) === key &&
+    (event.ctrlKey || event.metaKey) === parts.includes("ctrl") && event.shiftKey === parts.includes("shift") && event.altKey === parts.includes("alt");
+}
+export const isTyping = (target: EventTarget | null): boolean => target instanceof HTMLElement &&
+  (target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="textbox"]') !== null);
+/** One listener, attached to the desk root. Events from editable fields and outside focus never run commands. */
+export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: CommandContext): boolean {
+  if (event.defaultPrevented || event.isComposing || event.repeat || !root.contains(document.activeElement) || isTyping(event.target)) return false;
+  if (event.target instanceof HTMLElement && event.target.closest('[role="menu"], [role="dialog"]')) return false;
+  const command = COMMANDS.find((c) => c.keys && matchesKey(c.keys, event));
+  if (!command) return false;
+  event.preventDefault();
+  const result = runCommand(command.id, context);
+  // The caller can show an async failure without an unhandled rejection.
+  if (result instanceof Promise) result.catch((error: unknown) => root.dispatchEvent(new CustomEvent("desk-command-error", { detail: error })));
+  return true;
+}

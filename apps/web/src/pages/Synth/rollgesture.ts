@@ -11,9 +11,11 @@
 // A drag begins only after `slop` pixels, so a tap is never a tiny drag. Every number comes from roll.ts.
 import type { Note } from "@creation-studio/synth";
 import {
-  TICK, addNotes, deleteNotes, feelDuration, hitNote, moveNotes, nearestInScale, notesInBox, pitchByRows, resizeNotes, rowAtY, snapTo, floorTo, beatAtX, stepOf, toggleId, trimStarts,
-  type NewNote, type Pt, type RowMap, type SnapMode, type View,
+  TICK, addNotes, deleteNotes, feelDuration, hitNote, moveNotes, nearestInScale, notesInBox, pitchByRows, resizeNotes, rowAtY, beatAtX, trimStarts,
+  type NewNote, type RowMap, type View,
 } from "./roll.ts";
+
+import { beyondSlop, SLOP, DOUBLE_TAP_MS, snapTo, floorTo, stepOf, toggleId, type Pt, type SnapMode } from "./grid.ts";
 
 export type Tool = "draw" | "select" | "erase";
 
@@ -74,9 +76,9 @@ export type Gesture = {
   readonly pendingOnNote: boolean;
 };
 
-export const SLOP = 6;
+export { SLOP, DOUBLE_TAP_MS } from "./grid.ts";
 /** Two taps on the same note this close together are a double tap. */
-export const DOUBLE_TAP_MS = 300;
+
 
 /** `clock` is the time in ms (injected, so a test passes its own): it times the double tap. */
 export function createGesture(getContext: () => GestureContext, out: GestureOutput, slop = SLOP, clock: () => number = () => Date.now()): Gesture {
@@ -84,7 +86,7 @@ export function createGesture(getContext: () => GestureContext, out: GestureOutp
   /** The last tap on a note (where it ended and when), and the last note a tap placed. */
   let lastTap: { id: string; at: Pt; t: number } | undefined;
   let lastPlaced: { id: string; t: number } | undefined;
-  const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) > slop;
+  const far = (a: Pt, b: Pt) => beyondSlop(a, b, slop);
 
   const pitchAt = (c: GestureContext, p: Pt): number | undefined => {
     const row = rowAtY(c.view, p.y);
