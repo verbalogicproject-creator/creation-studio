@@ -85,7 +85,7 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
   const bypass = (on: boolean) => synthStore.getState().edit(`${moduleLabel(module)} ${on ? "bypass" : "on"}`, [{ op: "set_bypass", address, on }]);
   return <div className="desk-plugin" data-node={key}>
     <div className="desk-plugin-strip">
-      <span className="desk-plugin-name">{ownerName(song, address)}, {moduleLabel(module)}</span>
+      <span className="desk-plugin-name" />
       {address.patch === "inserts" && <button type="button" aria-pressed={node.bypass} onClick={() => bypass(!node.bypass)} data-hint="Bypass: the effect stays in its slot, silent">Bypass</button>}
       <span className="desk-plugin-scale" role="radiogroup" aria-label="Face size">
         {PLUGIN_SCALES.map((s) => <button key={s} type="button" role="radio" aria-checked={scale === s} onClick={() => workspaceStore.getState().setScale(w.id, s)}>{Math.round(s * 100)} %</button>)}

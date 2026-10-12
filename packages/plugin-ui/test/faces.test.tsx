@@ -6,7 +6,7 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
-import { AutoFace, FACES, faceFor, hasCustomFace, mockBridge, platesFor, platesItems, portAnchor, registerFace, STATE_MATRIX_NOT_YET } from "../src/index.ts";
+import { AutoFace, FACES, faceFor, hasCustomFace, levelDbOf, mockBridge, platesFor, platesItems, portAnchor, registerFace, STATE_MATRIX_NOT_YET } from "../src/index.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const wam = path.join(root, "apps/web/public/wam");
@@ -81,12 +81,22 @@ describe("AutoFace", () => {
     expect(html).toContain("--pf-tint:#4E4A5E");
     expect(renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("comp")).bridge} />)).toContain("--pf-tint:#45484C");
   });
-  it("draws the generic glass of each kind: an output meter, a trace, the name plate", () => {
-    expect(renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("comp")).bridge} />)).toContain('role="meter"');
-    expect(renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("lfo")).bridge} />)).toContain("pf-trace");
-    const inst = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("kick")).bridge} />);
-    expect(inst).toContain("pf-display-name");
-    expect(inst).not.toContain('role="meter"');
+  it("draws the generic glass of each kind: the output spectrum and meter for effects and instruments, a trace for modulators", () => {
+    for (const m of ["comp", "kick"]) {
+      const html = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf(m)).bridge} />);
+      expect(html).toContain('role="meter"');
+      expect(html).toContain("pf-spectrum");
+      // The mock has no analysis feed, so the glass says how to get one rather than drawing nothing.
+      expect(html).toContain("Start the audio to see the output");
+    }
+    const lfo = renderToStaticMarkup(<AutoFace bridge={mockBridge(specOf("lfo")).bridge} />);
+    expect(lfo).toContain("pf-trace");
+    expect(lfo).not.toContain('role="meter"');
+  });
+
+  it("totals a band spectrum's power", () => {
+    expect(levelDbOf([-6, -6])).toBeCloseTo(-2.99, 1);
+    expect(levelDbOf([])).toBe(-Infinity);
   });
   it("hides the port anchors in a VST host", () => {
     expect(renderToStaticMarkup(<AutoFace host="vst" bridge={mockBridge(specOf("comp")).bridge} />)).toContain('data-host="vst"');

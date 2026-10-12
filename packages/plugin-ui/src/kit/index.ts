@@ -12,3 +12,4 @@ export { PresetStrip } from "./PresetStrip.tsx";
 export { Glass, Readout } from "./Glass.tsx";
 export { Meter } from "./Meter.tsx";
 export { Port } from "./Port.tsx";
+export * from "./Spectrum.tsx";

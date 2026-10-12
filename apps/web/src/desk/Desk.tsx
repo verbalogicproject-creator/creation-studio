@@ -6,6 +6,8 @@ import { reconcileWorkspace, useWorkspace, workspaceStore } from "./workspace.ts
 import type { WindowState } from "@creation-studio/synth";
 import { bodyFor } from "./bodies.ts";
 import "./windows/index.ts";
+import { windowTitle } from "./titles.ts";
+import { useSynth } from "../pages/Synth/store.ts";
 import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
 import { Window } from "./Window.tsx";
 import { Browser } from "./Browser.tsx";
@@ -36,6 +38,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
   const layouts = useWorkspace((s) => s.layouts);
   const problem = useWorkspace((s) => s.problem);
   const title = useSession("title");
+  const song = useSynth((s) => s.song);
   const notice = useSession("notice");
   const [guides, setGuides] = useState<Guide[]>([]);
   const [palette, setPalette] = useState(false);
@@ -103,7 +106,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
       if (e.target !== e.currentTarget) return;
       e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setContext({ x: Math.max(0, Math.min(e.clientX - r.left, size.w - 260)), y: Math.max(0, Math.min(e.clientY - r.top, size.h - 260)) });
     }}>
-      {windows.map((w) => <Window key={w.id} window={w} bench={size} onGuides={setGuides} onBenchFocus={focusBench}>{bodyOf(w)}</Window>)}
+      {windows.map((w) => <Window key={w.id} window={w} title={windowTitle(w, song)} bench={size} onGuides={setGuides} onBenchFocus={focusBench}>{bodyOf(w)}</Window>)}
       {windows.length === 0 && <p className="desk-bench-empty">Open a window from Windows, or choose a layout.</p>}
       {guides.map((g) => <div key={g.axis} className={`desk-guide desk-guide-${g.axis}`} style={g.axis === "x" ? { left: g.at } : { top: g.at }} />)}
       {context && <ContextMenu label="Bench actions" commands={COMMANDS.filter((c) => c.menu === "View")} onRun={run} onClose={closeContext} x={context.x} y={context.y} />}

@@ -145,3 +145,9 @@
 @media (prefers-reduced-motion: reduce) {
   .pf *, .pf *::before, .pf *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* The output spectrum in a generic glass (SpectrumGlass). */
+.pf { --pf-analysis-fill: rgba(159, 186, 172, .2); --pf-analysis-line: rgba(186, 208, 196, .75); }
+.pf .pf-spectrum { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pf .pf-spectrum-off { font-size: 15px; font-weight: 400; opacity: .6; }
+.pf .pf-spectrum-meter { position: absolute; right: 12px; top: 12px; bottom: 12px; display: flex; align-items: center; }

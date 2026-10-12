@@ -5,7 +5,7 @@
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
 import { addressKey, nodeAt, type ModulePreset, type ModuleSpec, type NodeAddress, type Song } from "@creation-studio/synth";
 import type { ParamBridge, ParamValue, PresetSummary } from "@creation-studio/plugin-ui";
-import { appliedValue, liveParam, setTouched, useAudio } from "./audio.ts";
+import { appliedValue, liveParam, setTouched, useAudio, watchSpectrum } from "./audio.ts";
 import { headNode, type ParamTarget } from "./params.ts";
 import { synthStore, type SynthStore } from "./store.ts";
 
@@ -15,6 +15,8 @@ export type BridgeEngine = {
   touch(active: boolean): void;
   applied(key: string, param: string): Promise<number | undefined>;
   ready(): boolean;
+  /** The analysis feed of an engine unit (T22); absent in tests that don't need it. */
+  spectrum?(key: string): { read(): Float32Array | undefined; stop(): void } | undefined;
 };
 
 export const studioEngine: BridgeEngine = {
@@ -22,6 +24,7 @@ export const studioEngine: BridgeEngine = {
   touch: setTouched,
   applied: appliedValue,
   ready: () => useAudio.getState().status === "ready",
+  spectrum: watchSpectrum,
 };
 
 export type StudioBridgeDeps = {
@@ -195,7 +198,9 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         }
       },
     },
-    capabilities: { audition: false, media: false, analysis: false, presets: deps.presets !== undefined },
+    capabilities: { audition: false, media: false, analysis: engine.spectrum !== undefined, presets: deps.presets !== undefined },
+    // The node's own unit key: an insert's `<owner>/<node>`, an instrument's `<channel>/<node>` (engineTargetOf).
+    ...(engine.spectrum ? { analysis: { watch: () => { const t = engineTargetOf(store.getState().song, address, ""); return t ? engine.spectrum!(t.key) : undefined; } } } : {}),
     scale: deps.scale ?? 1,
   };
 

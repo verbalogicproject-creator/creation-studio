@@ -10,8 +10,8 @@ export function PlaceholderWindow({ type }: { type: string }) {
 }
 
 type Drag = { pointer: number; x: number; y: number; edge: Edges; rect: Rect };
-export function Window({ window: win, bench, onGuides, onBenchFocus, children }: {
-  window: WindowState; bench: Bench; onGuides(guides: Guide[]): void; onBenchFocus(): void; children?: ReactNode;
+export function Window({ window: win, bench, onGuides, onBenchFocus, children, title: given }: {
+  window: WindowState; bench: Bench; onGuides(guides: Guide[]): void; onBenchFocus(): void; children?: ReactNode; title?: string;
 }) {
   const focused = useWorkspace((s) => s.focused === win.id);
   const section = useRef<HTMLElement>(null);
@@ -22,7 +22,7 @@ export function Window({ window: win, bench, onGuides, onBenchFocus, children }:
   }, [focused, win.minimised]);
   const [dragging, setDragging] = useState(false);
   const def = WINDOWS.find((w) => w.type === win.type);
-  const title = def?.title ?? win.type;
+  const title = given ?? def?.title ?? win.type;
   const rect = win.maximised ? { x: 0, y: 0, ...bench } : win;
   const begin = (e: PointerEvent<HTMLElement>, edge: Edges) => {
     if (e.button !== 0 || win.maximised || (e.target instanceof HTMLElement && e.target.closest("button"))) return;

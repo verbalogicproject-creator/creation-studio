@@ -32,6 +32,23 @@ export interface Gesture {
   cancel(): void;
 }
 
+/**
+ * The analysis feed of the bound node (T22): its output's spectrum, as the listener hears it now. `read` gives the newest
+ * band levels (dB, log-spaced 20 Hz to 20 kHz; 0 dB is a full-scale sine in its band) or undefined before the first; call it
+ * from one animation frame loop. `stop` frees the engine's slot: call it when the face unmounts.
+ */
+export interface AnalysisFeed {
+  read(): Float32Array | undefined;
+  stop(): void;
+}
+
+/** The total level (dB) of a band spectrum: the bands hold power, so they add. */
+export function levelDbOf(bands: ArrayLike<number>): number {
+  let p = 0;
+  for (let i = 0; i < bands.length; i++) p += 10 ** (bands[i]! / 10);
+  return p > 0 ? 10 * Math.log10(p) : -Infinity;
+}
+
 export type PresetSummary = { id: string; name: string; origin: "factory" | "user"; tags: string[] };
 
 export interface ParamBridge {
@@ -58,6 +75,8 @@ export interface ParamBridge {
     ab(op: "store-a" | "store-b" | "recall-a" | "recall-b" | "copy-a-to-b"): void;
   };
   capabilities: { audition: boolean; media: boolean; analysis: boolean; presets: boolean };
+  /** Present when `capabilities.analysis`: open the node's analysis feed (undefined when the engine is off or has no free slot). */
+  analysis?: { watch(): AnalysisFeed | undefined };
   /** The face's scale step (1, 1.25, 1.5 or 2). */
   readonly scale: number;
 }

@@ -12,7 +12,7 @@ import {
 import { Glass } from "./kit/Glass.tsx";
 import { Knob } from "./kit/Knob.tsx";
 import { Latch } from "./kit/Latch.tsx";
-import { Meter } from "./kit/Meter.tsx";
+import { SpectrumGlass } from "./kit/Spectrum.tsx";
 import { PresetStrip } from "./kit/PresetStrip.tsx";
 import { Segments } from "./kit/Segments.tsx";
 import { useParam } from "./kit/state.ts";
@@ -127,8 +127,8 @@ function CollapsingItems({ bridge, def, items, size }: { bridge: ParamBridge; de
 const TRACE = "M0 60 C 40 60, 50 20, 90 20 S 140 100, 180 100 S 230 20, 270 20 S 320 60, 360 60";
 
 /**
- * The generic face of a module without a hand-made one: the preset strip on top, a generic glass (an output meter for an
- * effect or utility, a trace area for a modulator, the name plate for an instrument), then the module's plates from its
+ * The generic face of a module without a hand-made one: the preset strip on top, a generic glass (the output spectrum and meter for an
+ * effect, a utility or an instrument; a trace area for a modulator), then the module's plates from its
  * layout. It places no parameter the module cannot write and shows no control without a parameter.
  */
 export function AutoFace({ bridge, host }: FaceProps) {
@@ -143,14 +143,14 @@ export function AutoFace({ bridge, host }: FaceProps) {
       </div>
       <div className="pf-display">
         {spec.category === "instrument" ? (
-          <Glass tint={tint} label={`${spec.name} name plate`}><div className="pf-display-name">{spec.name}</div></Glass>
+          <Glass tint={tint} label={`${spec.name} output`}><SpectrumGlass bridge={bridge} /></Glass>
         ) : spec.category === "modulator" ? (
           <Glass tint={tint} label={`${spec.name} trace`}>
             <svg className="pf-trace" viewBox="0 0 360 120" preserveAspectRatio="none" role="img" aria-label={`${spec.name} output trace`}><path d={TRACE} /></svg>
           </Glass>
         ) : (
           <Glass tint={tint} label={`${spec.name} output`}>
-            <div className="pf-display-name"><Meter label="Output" level={0} valueText="No signal" /></div>
+            <SpectrumGlass bridge={bridge} />
           </Glass>
         )}
       </div>

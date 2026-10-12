@@ -396,6 +396,15 @@ export function requireReady(): void {
   }
 }
 
+/**
+ * The analysis feed of one engine unit (T22): its spectrum as heard now, or undefined when the audio is off or every feed slot
+ * is taken. The caller stops it when done.
+ */
+export function watchSpectrum(key: string): { read(): Float32Array | undefined; stop(): void } | undefined {
+  if (transport === undefined || useAudio.getState().status !== "ready") return undefined;
+  try { return transport.spectrum(key); } catch { return undefined; }
+}
+
 /** The render engine's most recently applied value; it can be ahead of audible playback. */
 export async function appliedValue(key: string, param: string): Promise<number | undefined> {
   if (transport === undefined) return undefined;
