@@ -1,0 +1,17 @@
+.pf.pf-perc { --pf-tint: #4E4A5E; width: 850px; min-height: 500px; }
+.pf-perc .pf-perc-glass { position: relative; }
+.pf-perc .pf-perc-glass svg { display: block; width: 100%; height: 218px; }
+.pf-perc .pf-perc-glass text { fill: var(--pf-legend-dim); font: 12px var(--pf-font); }
+.pf-perc .pf-perc-summary { position: absolute; right: 20px; top: 12px; display: flex; gap: 12px; color: var(--pf-legend); font-size: 12px; }
+.pf-perc .pf-perc-grid { stroke: color-mix(in srgb, var(--pf-legend) 12%, transparent); fill: none; }
+.pf-perc .pf-perc-curve { stroke: var(--pf-trace); stroke-width: 2; fill: none; }
+.pf-perc .pf-perc-curve.is-applied { stroke: var(--pf-patina); stroke-dasharray: 4 3; }
+.pf-perc .pf-perc-partial { stroke: var(--pf-legend-dim); stroke-width: 1; }
+.pf-perc .pf-perc-models { padding: 10px 12px; }
+.pf-perc .pf-perc-models .pf-segments { width: 100%; }
+.pf-perc .pf-perc-models .pf-seg { flex: 1; }
+.pf-perc .pf-perc-deck { flex-wrap: wrap; }
+.pf-perc .pf-perc-deck .pf-plate { flex: 1; padding: 12px 8px; gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .pf-perc *, .pf-perc *::before, .pf-perc *::after { animation: none !important; transition: none !important; }
+}

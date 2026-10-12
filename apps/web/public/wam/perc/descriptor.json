@@ -1,0 +1,435 @@
+{
+  "identifier": "studio.synth.perc",
+  "name": "Hats and Perc",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": true,
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module.wasm",
+  "faustMeta": {
+    "poly": true,
+    "voices": 4
+  },
+  "sourceHash": "d216d0927ef7b3d1",
+  "imports": [
+    "_expf",
+    "_powf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: filter coefficients; init: 5 ms glide pole",
+    "_powf": "control rate: tune ratio and level dB gain; audio squares use sq"
+  },
+  "latency": 0,
+  "latencyMethod": "instrument: no audio input, so 0; onsetFrames is the first frame above -140 dBFS after a note-on at frame 0 (parameters at their defaults)",
+  "onsetFrames": 22,
+  "parameters": [
+    {
+      "address": "/Hats_and_Perc/bpm",
+      "name": "bpm",
+      "type": "hslider",
+      "min": 20,
+      "max": 300,
+      "default": 145,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 60,
+      "hidden": true
+    },
+    {
+      "address": "/Hats_and_Perc/choke_group",
+      "name": "choke_group",
+      "type": "hslider",
+      "min": 0,
+      "max": 8,
+      "default": 1,
+      "step": 1,
+      "curve": "lin",
+      "index": 0
+    },
+    {
+      "address": "/Hats_and_Perc/choke_on",
+      "name": "choke_on",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 492,
+      "hidden": true
+    },
+    {
+      "address": "/Hats_and_Perc/decay",
+      "name": "decay",
+      "type": "hslider",
+      "min": 0.015,
+      "max": 3,
+      "default": 0.08,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "log",
+      "index": 52
+    },
+    {
+      "address": "/Hats_and_Perc/freq",
+      "name": "freq",
+      "type": "hslider",
+      "min": 8,
+      "max": 20000,
+      "default": 262,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 532,
+      "hidden": true
+    },
+    {
+      "address": "/Hats_and_Perc/gain",
+      "name": "gain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 276,
+      "hidden": true
+    },
+    {
+      "address": "/Hats_and_Perc/gate",
+      "name": "gate",
+      "type": "button",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 4,
+      "hidden": true
+    },
+    {
+      "address": "/Hats_and_Perc/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -48,
+      "max": 6,
+      "default": -12,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 516
+    },
+    {
+      "address": "/Hats_and_Perc/metal",
+      "name": "metal",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.75,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 140
+    },
+    {
+      "address": "/Hats_and_Perc/model",
+      "name": "model",
+      "type": "hslider",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 84
+    },
+    {
+      "address": "/Hats_and_Perc/noise_mix",
+      "name": "noise_mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 96
+    },
+    {
+      "address": "/Hats_and_Perc/pan_spread",
+      "name": "pan_spread",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 528
+    },
+    {
+      "address": "/Hats_and_Perc/retrig",
+      "name": "retrig",
+      "type": "hslider",
+      "min": 0,
+      "max": 999999,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 16,
+      "hidden": true
+    },
+    {
+      "address": "/Hats_and_Perc/snap",
+      "name": "snap",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.25,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 412
+    },
+    {
+      "address": "/Hats_and_Perc/sync",
+      "name": "sync",
+      "type": "checkbox",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 48
+    },
+    {
+      "address": "/Hats_and_Perc/sync_decay",
+      "name": "sync_decay",
+      "type": "hslider",
+      "min": 0.1,
+      "max": 1,
+      "default": 0.75,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 56
+    },
+    {
+      "address": "/Hats_and_Perc/tone",
+      "name": "tone",
+      "type": "hslider",
+      "min": 300,
+      "max": 18000,
+      "default": 8000,
+      "step": 10,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 272
+    },
+    {
+      "address": "/Hats_and_Perc/tune",
+      "name": "tune",
+      "type": "hslider",
+      "min": -24,
+      "max": 24,
+      "default": 0,
+      "step": 0.1,
+      "unit": "st",
+      "curve": "lin",
+      "index": 112
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.selector",
+        "file": "basics.lib",
+        "line": 2181,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.semi2ratio",
+        "file": "basics.lib",
+        "line": 397,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "basics::pick",
+        "file": "basics.lib",
+        "line": 1097,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::pickN",
+        "file": "basics.lib",
+        "line": 1137,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "no.noise",
+        "file": "noises.lib",
+        "line": 113,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::_noise_env",
+        "file": "noises.lib",
+        "line": 66,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::dnoise",
+        "file": "noises.lib",
+        "line": 212,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::multinoise",
+        "file": "noises.lib",
+        "line": 156,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::multirandom",
+        "file": "noises.lib",
+        "line": 134,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::noises",
+        "file": "noises.lib",
+        "line": 179,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      },
+      {
+        "fn": "si.smooth",
+        "file": "signals.lib",
+        "line": 371,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "signals.lib:318-329 (jos)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "noises.lib:32-64 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 54: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "signals.lib:318-329 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 321-323: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if, ba.selector, basics::pick, basics::pickN. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 1.147,
+    "per": "voice",
+    "runs": [
+      1.147,
+      1.145,
+      1.143,
+      1.154,
+      1.148
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, 1 held notes minus the same program asleep, divided by 1; 5 alternating runs of 20 s after a 2 s warm-up, median; worst tested model 2; PC 0.621% × 4.335 / reference PC 2.348%",
+    "referencePc": 2.348,
+    "pcPercentOfCore": 0.621
+  }
+}

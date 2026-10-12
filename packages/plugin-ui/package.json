@@ -38,7 +38,9 @@
     "./instruments/psyfx": "./src/instruments/psyfx/index.ts",
     "./instruments/psyfx.css": "./src/instruments/psyfx/psyfx-face.css",
     "./procomp": "./src/procomp/index.ts",
-    "./procomp.css": "./src/procomp/procomp-face.css"
+    "./procomp.css": "./src/procomp/procomp-face.css",
+    "./instruments/perc": "./src/instruments/perc/index.ts",
+    "./instruments/perc.css": "./src/instruments/perc/perc-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",

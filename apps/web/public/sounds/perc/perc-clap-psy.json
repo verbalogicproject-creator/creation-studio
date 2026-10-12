@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-clap-psy",
+  "name": "Psy clap",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 5,
+    "decay": 0.2,
+    "tone": 3800,
+    "noise_mix": 1,
+    "snap": 0.4,
+    "choke_group": 0,
+    "level": -9
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "clap",
+    "psy"
+  ],
+  "description": "Psy clap. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

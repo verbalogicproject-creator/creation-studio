@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-hat-tight",
+  "name": "Tight closed hat",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 0,
+    "decay": 0.035,
+    "tone": 11000,
+    "metal": 0.8,
+    "noise_mix": 0.12,
+    "snap": 0.4,
+    "choke_group": 1,
+    "level": 1.8
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "hat",
+    "closed",
+    "tight"
+  ],
+  "description": "Tight closed hat. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

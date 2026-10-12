@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-tom-high",
+  "name": "High tom",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 7,
+    "tune": 8,
+    "decay": 0.18,
+    "tone": 3500,
+    "noise_mix": 0.1,
+    "snap": 0.7,
+    "choke_group": 0,
+    "level": -11
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "tom",
+    "high"
+  ],
+  "description": "High tom. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

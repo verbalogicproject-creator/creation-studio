@@ -15,6 +15,10 @@ export type Allow = Record<string, string>;
  * init, which costs nothing that matters; "per sample" means the sound needs it.
  */
 export const IMPORT_ALLOW: Record<string, Allow> = {
+  perc: {
+    _expf: "control rate: filter coefficients; init: 5 ms glide pole",
+    _powf: "control rate: tune ratio and level dB gain; audio squares use sq",
+  },
   kick: {
     _expf: "init: the one-pole glide coefficient exp(-1/(tau*SR)), computed once when the voice starts",
     _tanf: "control rate: the click band-pass design (fi.bandpass) from the click_tone slider, recomputed once per block",

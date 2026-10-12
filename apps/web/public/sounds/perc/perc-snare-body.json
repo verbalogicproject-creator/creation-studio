@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-snare-body",
+  "name": "Body snare",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 6,
+    "tune": -3,
+    "decay": 0.22,
+    "tone": 2800,
+    "noise_mix": 0.4,
+    "snap": 0.35,
+    "choke_group": 0,
+    "level": -9
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "snare",
+    "body"
+  ],
+  "description": "Body snare. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

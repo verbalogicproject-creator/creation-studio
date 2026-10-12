@@ -1996,6 +1996,221 @@
       ],
       "description": "A band-pass wind with drifting gusts and slow stereo movement behind the track.",
       "file": "psyfx/fx-texture-wind.json"
+    },
+    {
+      "id": "perc-hat-tight",
+      "name": "Tight closed hat",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "hat",
+        "closed",
+        "tight"
+      ],
+      "description": "Tight closed hat. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade.",
+      "file": "perc/perc-hat-tight.json"
+    },
+    {
+      "id": "perc-hat-dark",
+      "name": "Dark closed hat",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "hat",
+        "closed",
+        "dark"
+      ],
+      "description": "Dark closed hat. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade.",
+      "file": "perc/perc-hat-dark.json"
+    },
+    {
+      "id": "perc-hat-air",
+      "name": "Air closed hat",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "hat",
+        "closed",
+        "air"
+      ],
+      "description": "Air closed hat. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade.",
+      "file": "perc/perc-hat-air.json"
+    },
+    {
+      "id": "perc-hat-open",
+      "name": "Open metal hat",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "hat",
+        "open",
+        "metal"
+      ],
+      "description": "Open metal hat. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade.",
+      "file": "perc/perc-hat-open.json"
+    },
+    {
+      "id": "perc-hat-open-noise",
+      "name": "Open noise hat",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "hat",
+        "open",
+        "noise"
+      ],
+      "description": "Open noise hat. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade.",
+      "file": "perc/perc-hat-open-noise.json"
+    },
+    {
+      "id": "perc-shaker-tight",
+      "name": "Tight shaker",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "shaker",
+        "tight"
+      ],
+      "description": "Tight shaker. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-shaker-tight.json"
+    },
+    {
+      "id": "perc-shaker-sand",
+      "name": "Sand shaker",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "shaker",
+        "dark"
+      ],
+      "description": "Sand shaker. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-shaker-sand.json"
+    },
+    {
+      "id": "perc-ride-bright",
+      "name": "Bright ride",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "ride",
+        "bright"
+      ],
+      "description": "Bright ride. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-ride-bright.json"
+    },
+    {
+      "id": "perc-ride-dark",
+      "name": "Dark ride",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "ride",
+        "dark"
+      ],
+      "description": "Dark ride. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-ride-dark.json"
+    },
+    {
+      "id": "perc-bell-psy",
+      "name": "Psy bell",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "bell",
+        "metal"
+      ],
+      "description": "Psy bell. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-bell-psy.json"
+    },
+    {
+      "id": "perc-clap-psy",
+      "name": "Psy clap",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "clap",
+        "psy"
+      ],
+      "description": "Psy clap. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-clap-psy.json"
+    },
+    {
+      "id": "perc-snare-tight",
+      "name": "Tight snare",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "snare",
+        "tight"
+      ],
+      "description": "Tight snare. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-snare-tight.json"
+    },
+    {
+      "id": "perc-snare-body",
+      "name": "Body snare",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "snare",
+        "body"
+      ],
+      "description": "Body snare. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-snare-body.json"
+    },
+    {
+      "id": "perc-tom-low",
+      "name": "Low tom",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "tom",
+        "low"
+      ],
+      "description": "Low tom. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-tom-low.json"
+    },
+    {
+      "id": "perc-tom-high",
+      "name": "High tom",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "tom",
+        "high"
+      ],
+      "description": "High tom. Velocity shapes level and tone. Independent ringing tail.",
+      "file": "perc/perc-tom-high.json"
+    },
+    {
+      "id": "perc-hat-rolling",
+      "name": "Rolling 1/16 hats",
+      "module": "perc",
+      "tags": [
+        "perc",
+        "psy",
+        "hat",
+        "rolling",
+        "tempo-locked",
+        "velocity"
+      ],
+      "description": "Rolling 1/16 hats. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade. The decay ends inside the host's 1/16; vary note velocities for the roll.",
+      "file": "perc/perc-hat-rolling.json"
     }
   ]
 }

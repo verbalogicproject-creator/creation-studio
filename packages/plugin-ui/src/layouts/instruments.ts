@@ -8,6 +8,18 @@ import { PROCOMP_LAYOUT } from "./procomp.ts";
 import { CHORUS_LAYOUT, FLANGER_LAYOUT, PHASER_LAYOUT, SHIFTER_LAYOUT, SPACE3D_LAYOUT } from "./effects.ts";
 
 
+export const PERC_LAYOUT: LayoutMap = {
+  module: "perc",
+  quick: [{ param: "model", label: "Model", control: "steps", choices: ["Hat", "Noise hat", "Shaker", "Ride", "Bell", "Clap", "Snare", "Tom"] }, { param: "decay", label: "Decay" }, { param: "tone", label: "Tone" }],
+  plates: [
+    { id: "model", title: "Model", items: [{ param: "model", label: "Model", control: "steps", choices: ["Hat", "Noise hat", "Shaker", "Ride", "Bell", "Clap", "Snare", "Tom"] }] },
+    { id: "body", title: "Body", items: [{ param: "tune", label: "Tune" }, { param: "decay", label: "Decay" }, { param: "tone", label: "Tone" }] },
+    { id: "texture", title: "Texture", items: [{ param: "metal", label: "Metal", percent: true }, { param: "snap", label: "Snap", percent: true }, { param: "noise_mix", label: "Noise", percent: true }] },
+    { id: "timing", title: "Timing", items: [{ param: "sync", label: "1⁄16", control: "switch" }, { param: "sync_decay", label: "Step share", percent: true }, { param: "choke_group", label: "Choke group", taper: "lin" }] },
+    { id: "output", title: "Output", items: [{ param: "pan_spread", label: "Pan spread", percent: true }, { param: "level", label: "Level" }] },
+  ],
+};
+
 export const KICK_LAYOUT: LayoutMap = {
   module: "kick",
   quick: [{ param: "tune", label: "Tune", note: "show" }, { param: "decay", label: "Decay" }, { param: "click", label: "Click", percent: true }, { param: "drive", label: "Drive", unit: "×" }],
@@ -673,6 +685,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   proeq: PROEQ_LAYOUT,
   profilter: PROFILTER_LAYOUT,
   kick: KICK_LAYOUT,
+  perc: PERC_LAYOUT,
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,
   wavetable: WAVETABLE_LAYOUT,

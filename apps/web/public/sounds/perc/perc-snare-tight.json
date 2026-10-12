@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-snare-tight",
+  "name": "Tight snare",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 6,
+    "tune": 2,
+    "decay": 0.14,
+    "tone": 6000,
+    "noise_mix": 0.7,
+    "snap": 0.55,
+    "choke_group": 0,
+    "level": -9.2
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "snare",
+    "tight"
+  ],
+  "description": "Tight snare. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

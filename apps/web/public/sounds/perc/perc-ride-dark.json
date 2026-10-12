@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "perc-ride-dark",
+  "name": "Dark ride",
+  "module": {
+    "id": "perc",
+    "version": "0.1.0"
+  },
+  "params": {
+    "model": 3,
+    "decay": 0.9,
+    "tone": 4500,
+    "metal": 0.45,
+    "noise_mix": 0.08,
+    "snap": 0.12,
+    "choke_group": 0,
+    "level": -16.7
+  },
+  "tags": [
+    "perc",
+    "psy",
+    "ride",
+    "dark"
+  ],
+  "description": "Dark ride. Velocity shapes level and tone. Independent ringing tail.",
+  "licence": "MIT",
+  "created": "2026-10-12",
+  "origin": "factory"
+}
