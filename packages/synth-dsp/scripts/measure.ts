@@ -30,7 +30,7 @@ export type Cpu = {
   method: string;
 };
 
-export type MeasureOptions = { seconds?: number; reps?: number; voices?: number };
+export type MeasureOptions = { seconds?: number; reps?: number; voices?: number; params?: Record<string, number> };
 
 export const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 
@@ -78,7 +78,7 @@ export function measureCpu(dir: string, type: string, opts: MeasureOptions = {})
     n = 1;
     const modules = { psybass: load(dir, "psybass"), [type]: me };
     const src = { kind: "instrument" as const, key: "i", type: "psybass", voices: 1, out: 0 };
-    heldRun = runner({ modules, buffers: 2, output: 1, units: [src, { kind: "effect", key: "z", type, in: [0], out: 1 }], params: { i: { sustain: 1 } } }, held(1, 31));
+    heldRun = runner({ modules, buffers: 2, output: 1, units: [src, { kind: "effect", key: "z", type, in: [0], out: 1 }], params: { i: { sustain: 1 }, z: opts.params ?? {} } }, held(1, 31));
     idleRun = runner({ modules: { psybass: modules.psybass }, buffers: 1, output: 0, units: [src], params: { i: { sustain: 1 } } }, held(1, 31));
   }
   const runs: number[] = [];

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "plate-like",
+  "name": "Plate-like",
+  "module": {
+    "id": "space3d",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 2.4,
+    "size": 0.6,
+    "predelay": 10,
+    "low_mult": 0.5,
+    "high_mult": 0.85,
+    "diffusion": 1,
+    "mod_depth": 0.2,
+    "width": 0.85,
+    "low_cut": 180,
+    "high_cut": 16000
+  },
+  "tags": [
+    "lead",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Dense compact reflections for melodic stabs.",
+  "created": "2026-10-11"
+}
