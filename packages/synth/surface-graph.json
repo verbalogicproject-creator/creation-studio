@@ -20871,11 +20871,11 @@
       "id": "labs::89",
       "lines": [
         1172,
-        1179
+        1180
       ],
       "name": "LABS §89: FX3: the sweep glass must draw the DSP's curve (2026-10-12, worker branch)",
       "qualname": "89",
-      "source_hash": "sha256:d1be1085b4f8d352c3058e81d1fa91ba8b671b99e10f4e805306ab858d3d6d48",
+      "source_hash": "sha256:46584185cda2f15b0fdab35ae8207921760920d6d7d3101e68635c76cc1921c7",
       "summary": "FX3: the sweep glass must draw the DSP's curve (2026-10-12, worker branch)",
       "tags": [
         "labs"
@@ -20898,6 +20898,27 @@
       "qualname": "9",
       "source_hash": "sha256:665327a8f3efc73067153835eb79700fdcbd71f7057970e89a0e8b6450e70dd7",
       "summary": "Cross-modal embeddings connect pictures and music",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 90,
+        "title": "FX optimisation: remove Psy FX's four zero-weight phaser stages (2026-10-12, worker branch)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::90",
+      "lines": [
+        1181,
+        1211
+      ],
+      "name": "LABS §90: FX optimisation: remove Psy FX's four zero-weight phaser stages (2026-10-12, worker branch)",
+      "qualname": "90",
+      "source_hash": "sha256:e098b9e6b001ccea2b0a73c0016e1d4d8d74798ac116e97c053db0f8b51b9fdd",
+      "summary": "FX optimisation: remove Psy FX's four zero-weight phaser stages (2026-10-12, worker branch)",
       "tags": [
         "labs"
       ],
