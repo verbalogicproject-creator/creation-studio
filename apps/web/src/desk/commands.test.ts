@@ -4,7 +4,7 @@ import { COMMANDS, WINDOWS } from "./registry.ts";
 import { createWorkspaceStore } from "./workspace.ts";
 import { handleDeskKey, handlers, matchesKey, runCommand, type CommandContext } from "./commands.ts";
 const rig = () => ({
-  session: { undo: vi.fn(() => true), redo: vi.fn(() => true), togglePlay: vi.fn(async () => {}), panic: vi.fn() },
+  session: { undo: vi.fn(() => true), redo: vi.fn(() => true), togglePlay: vi.fn(async () => {}), panic: vi.fn(), newSong: vi.fn(async () => "song-new") },
   workspace: createWorkspaceStore({ getItem: () => null, setItem: () => {} }), palette: vi.fn(), saveLayout: vi.fn(),
 }) satisfies CommandContext;
 
@@ -14,10 +14,11 @@ describe("registry handlers", () => {
     const c = rig(); for (const w of WINDOWS.filter((w) => w.status !== "hidden")) { runCommand(w.command, c); expect(c.workspace.getState().windows.find((x) => x.id === c.workspace.getState().focused)?.type).toBe(w.type); }
     expect(c.workspace.getState().windows).toHaveLength(WINDOWS.filter((w) => w.status !== "hidden").length);
   });
-  it("calls session actions, routes file actions to Project and handles view actions", async () => {
+  it("calls session actions, makes a new song on File New, routes Open and Save to Project and handles view actions", async () => {
     const c = rig(); await runCommand("transport.play", c); runCommand("transport.panic", c); runCommand("edit.undo", c); runCommand("edit.redo", c);
     expect(c.session.togglePlay).toHaveBeenCalledOnce(); expect(c.session.panic).toHaveBeenCalledOnce(); expect(c.session.undo).toHaveBeenCalledOnce(); expect(c.session.redo).toHaveBeenCalledOnce();
-    for (const id of ["file.new", "file.open", "file.save"]) runCommand(id, c);
+    await runCommand("file.new", c); expect(c.session.newSong).toHaveBeenCalledOnce();
+    for (const id of ["file.open", "file.save"]) runCommand(id, c);
     expect(c.workspace.getState().windows.map((w) => w.type)).toEqual(["project"]);
     runCommand("view.cables", c); expect(c.workspace.getState().cableMode).toBe("off"); runCommand("view.snap", c); expect(c.workspace.getState().snap).toBe(false);
     runCommand("view.palette", c); expect(c.palette).toHaveBeenCalledOnce(); runCommand("view.layout.save", c); expect(c.saveLayout).toHaveBeenCalledOnce();

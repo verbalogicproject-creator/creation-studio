@@ -11,7 +11,7 @@ import { useSyncExternalStore } from "react";
 import type { Song } from "@creation-studio/synth";
 import { disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
 import { saveBadge, synthStore, type SaveBadge } from "./store.ts";
-import { currentSongId, openSongSync, refreshSync, startSync } from "./sync.ts";
+import { currentSongId, newSongSync, openSongSync, refreshSync, startSync } from "./sync.ts";
 import { PLAYER_PLAY_EVENT, useSessionLamp } from "../../sessionLamp.ts";
 
 /** What views may read about the session. Primitives only: select one field at a time (zustand rule, React error 185). */
@@ -36,6 +36,8 @@ export interface Session {
   open(): Promise<void>;
   /** Open another song by id. Rejects in words while edits are unsaved. */
   openSong(id: string): Promise<void>;
+  /** File → New: a new song from the psy template, opened at once (refused in words while edits are unsaved). Resolves to its id. */
+  newSong(title?: string): Promise<string>;
   /** Look for changes made elsewhere (an agent, another tab). */
   refresh(): Promise<void>;
   /** Start the engine. Call from a tap; resolves false with the reason in `useAudio().issue`. */
@@ -70,6 +72,7 @@ export interface Session {
 export const session: Session = {
   open: () => startSync(),
   openSong: (id) => openSongSync(id),
+  newSong: (title) => newSongSync(title),
   refresh: () => refreshSync(),
   startAudio: () => startAudio(),
   play,

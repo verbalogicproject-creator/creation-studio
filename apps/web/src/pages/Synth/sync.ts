@@ -69,6 +69,11 @@ export type Sync = {
    * Refused in words while edits are unsaved: the page never drops them. Undo history starts again.
    */
   open(songId: string): Promise<void>;
+  /**
+   * File → New: a new song on the server from the page's psy template (kick, bass, drums and their effects), opened at once.
+   * Refused in words while edits are unsaved, before anything is created. Resolves to the new song's id.
+   */
+  create(title?: string): Promise<string>;
   stop(): void;
 };
 
@@ -272,8 +277,8 @@ export function createSync(opts: SyncOptions): Sync {
    * the template does not go on (the network drops between the two calls), the empty song's id is
    * kept apart from the remembered song, and the next load puts the template on that same song.
    */
-  async function createFirst(): Promise<Song> {
-    const template = psyTemplate();
+  async function createFirst(title?: string): Promise<Song> {
+    const template = title === undefined ? psyTemplate() : { ...psyTemplate(), title };
     const waiting = storage.get(TEMPLATE_PENDING_KEY);
     let target: Song | undefined;
     if (waiting !== null && waiting !== "") {
@@ -366,6 +371,14 @@ export function createSync(opts: SyncOptions): Sync {
     flush: () => running ?? Promise.resolve(),
     refresh,
     songId: () => id,
+    async create(title) {
+      if (starting !== undefined) await starting;
+      const s = state();
+      if (s.pending.length > 0 || running !== undefined || s.saveFailed) throw new Error("This song has edits that are not saved yet. Wait for \"saved\", then make the new song.");
+      const song = await createFirst(title);
+      await this.open(song.id);
+      return song.id;
+    },
     async open(songId) {
       if (starting !== undefined) await starting;
       const s = state();
@@ -402,6 +415,12 @@ export function startSync(): Promise<void> {
 export function openSongSync(songId: string): Promise<void> {
   shared ??= createSync({ store: synthStore, api: createSongApi(), journal: browserJournal });
   return shared.open(songId);
+}
+
+/** File → New (see `Sync.create`). */
+export function newSongSync(title?: string): Promise<string> {
+  shared ??= createSync({ store: synthStore, api: createSongApi(), journal: browserJournal });
+  return shared.create(title);
 }
 
 /** The open song's id on the server, or undefined while it lives only in this page. */

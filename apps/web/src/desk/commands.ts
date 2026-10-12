@@ -3,7 +3,7 @@ import { COMMANDS, WINDOWS } from "./registry.ts";
 import { workspaceStore, type createWorkspaceStore } from "./workspace.ts";
 
 export type CommandContext = {
-  session: Pick<Session, "undo" | "redo" | "togglePlay" | "panic">;
+  session: Pick<Session, "undo" | "redo" | "togglePlay" | "panic" | "newSong">;
   workspace: ReturnType<typeof createWorkspaceStore>;
   palette(): void;
   saveLayout(): void;
@@ -12,8 +12,9 @@ export type CommandHandler = (context: CommandContext) => void | Promise<void>;
 const project: CommandHandler = (c) => { c.workspace.getState().open("project"); };
 export const handlers: Readonly<Record<string, CommandHandler>> = {
   ...Object.fromEntries(WINDOWS.filter((w) => w.status !== "hidden").map((w) => [w.command, ((c) => { c.workspace.getState().open(w.type); }) satisfies CommandHandler])),
-  // The session has no new/save API yet. File actions open the Project surface, per the desk contract.
-  "file.new": project,
+  // File → New makes a song from the psy template and opens it (refused in words while edits are unsaved); Open and
+  // Save are the Project window (projects, versions, .csp files).
+  "file.new": async (c) => { await c.session.newSong(); },
   "file.open": project,
   "file.save": project,
   "edit.undo": (c) => { c.session.undo(); },

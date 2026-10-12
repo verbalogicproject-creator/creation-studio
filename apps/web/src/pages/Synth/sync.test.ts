@@ -253,6 +253,31 @@ describe("opening another song (the session's openSong)", () => {
   });
 });
 
+describe("File → New (the session's newSong)", () => {
+  it("makes a song from the psy template, opens it, and remembers it", async () => {
+    const s = setup();
+    await s.sync.start();
+    const id = await s.sync.create("Idea");
+    const state = s.store.getState();
+    expect(state.song.id).toBe(id);
+    expect(state.song.title).toBe("Idea");
+    expect(state.song.channels.map((c) => c.id)).toEqual(["kick", "bass", "drums"]);
+    expect(state.song.buses.map((b) => b.id)).toEqual(["verb", "delay"]);
+    expect(s.storage.data[LAST_SONG_KEY]).toBe(id);
+    expect(state.undoStack).toEqual([]);
+  });
+  it("refuses while edits are unsaved, before anything is created", async () => {
+    const s = setup();
+    await s.sync.start();
+    const before = s.server.created;
+    s.server.hold = new Promise(() => {});
+    expect(s.store.getState().edit("Tempo", [{ op: "set", field: "tempo", value: [{ beat: 0, bpm: 151 }] }])).toBe(true);
+    await expect(s.sync.create()).rejects.toThrow(/not saved yet/);
+    expect(s.server.created).toBe(before);
+    expect(s.store.getState().song.id).toBe("song-fake");
+  });
+});
+
 describe("sending edits", () => {
   it("sends the envelopes in order, one at a time, as source ui", async () => {
     const s = setup();
