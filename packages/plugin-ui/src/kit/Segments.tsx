@@ -11,6 +11,7 @@ import { isModulated, specOfParam, stateProps, useParam, type ForcedState } from
 export const WRAP_AFTER = 5;
 
 type Common = {
+  sag?: ReturnType<typeof parameterAttributes>;
   label: string; options: readonly string[]; state?: ForcedState; disabled?: boolean;
   /** Draw each option's waveform before (or, with `compact`, instead of) its name; the name stays the accessible label. */
   glyphs?: readonly WaveKind[]; compact?: boolean;
@@ -23,7 +24,7 @@ type Common = {
  */
 export function Segments(props: Common & ({ bridge: ParamBridge; param: string } | { index: number; onSelect: (i: number) => void })) {
   if ("bridge" in props) return <BoundSegments {...props} />;
-  return <SegmentsView label={props.label} options={props.options} index={props.index} disabled={props.disabled ?? false} modulated={false} state={props.state} onSelect={props.onSelect} glyphs={props.glyphs} compact={props.compact} />;
+  return <SegmentsView sag={props.sag} label={props.label} options={props.options} index={props.index} disabled={props.disabled ?? false} modulated={false} state={props.state} onSelect={props.onSelect} glyphs={props.glyphs} compact={props.compact} />;
 }
 
 function BoundSegments({ bridge, param, label, options, state, disabled, glyphs, compact }: Common & { bridge: ParamBridge; param: string }) {
@@ -41,7 +42,8 @@ function SegmentsView({ sag, label, options, index, disabled, modulated, state, 
   const sp = stateProps("pf-segments", state, disabled, modulated);
   const ref = useRef<HTMLDivElement>(null);
   const rows = options.length > WRAP_AFTER && !compact ? 2 : 1;
-  const active = Math.min(options.length - 1, Math.max(0, index));
+  // A host may set a value between the face's preset keys (Length, for example).
+  const active = index < 0 ? -1 : Math.min(options.length - 1, index);
   const move = (to: number) => {
     const i = (to + options.length) % options.length;
     onSelect(i);
@@ -54,10 +56,10 @@ function SegmentsView({ sag, label, options, index, disabled, modulated, state, 
         onKeyDown={disabled ? undefined : (e) => {
           const k = e.key;
           if (k === "ArrowRight" || k === "ArrowDown") { e.preventDefault(); move(active + 1); }
-          else if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); move(active - 1); }
+          else if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); move((active < 0 ? 0 : active) - 1); }
         }}>
         {options.map((name, i) => (
-          <button key={i} type="button" role="radio" aria-checked={i === active} tabIndex={i === active ? 0 : -1} className={`pf-seg${i === active ? " is-on" : ""}${glyphs?.[i] ? " has-glyph" : ""}`}
+          <button key={i} type="button" role="radio" aria-checked={i === active} tabIndex={i === (active < 0 ? 0 : active) ? 0 : -1} className={`pf-seg${i === active ? " is-on" : ""}${glyphs?.[i] ? " has-glyph" : ""}`}
             aria-label={glyphs?.[i] && compact ? name : undefined} title={glyphs?.[i] && compact ? name : undefined}
             onClick={disabled ? undefined : () => onSelect(i)}>{glyphs?.[i] && <WaveGlyph kind={glyphs[i]!} />}{!(compact && glyphs?.[i]) && name}</button>
         ))}

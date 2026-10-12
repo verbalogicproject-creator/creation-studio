@@ -12351,9 +12351,9 @@
             "Velocity",
             "Progress",
             "Random per note",
-            "Seq Pitch",
-            "Seq Filter",
-            "Seq FX"
+            "Step sequencer pitch",
+            "Step sequencer filter",
+            "Step sequencer FX depth"
           ],
           "cablable": true,
           "editable": true,
@@ -12453,9 +12453,9 @@
             "Velocity",
             "Progress",
             "Random per note",
-            "Seq Pitch",
-            "Seq Filter",
-            "Seq FX"
+            "Step sequencer pitch",
+            "Step sequencer filter",
+            "Step sequencer FX depth"
           ],
           "cablable": true,
           "editable": true,
@@ -12555,9 +12555,9 @@
             "Velocity",
             "Progress",
             "Random per note",
-            "Seq Pitch",
-            "Seq Filter",
-            "Seq FX"
+            "Step sequencer pitch",
+            "Step sequencer filter",
+            "Step sequencer FX depth"
           ],
           "cablable": true,
           "editable": true,
@@ -12657,9 +12657,9 @@
             "Velocity",
             "Progress",
             "Random per note",
-            "Seq Pitch",
-            "Seq Filter",
-            "Seq FX"
+            "Step sequencer pitch",
+            "Step sequencer filter",
+            "Step sequencer FX depth"
           ],
           "cablable": true,
           "editable": true,
@@ -13158,11 +13158,11 @@
         },
         {
           "name": "seq_rate",
-          "label": "Rate",
+          "label": "Step length",
           "words": [
             "Psy FX",
             "seq rate",
-            "Rate",
+            "Step length",
             "Sequencer"
           ],
           "idPattern": "p:{addressKey}#seq_rate",

@@ -34,7 +34,9 @@
     "./instruments/drumkit": "./src/instruments/drumkit/index.ts",
     "./instruments/drumkit.css": "./src/instruments/drumkit/drumkit-face.css",
     "./instruments/wavetable": "./src/instruments/wavetable/index.ts",
-    "./instruments/wavetable.css": "./src/instruments/wavetable/wavetable-face.css"
+    "./instruments/wavetable.css": "./src/instruments/wavetable/wavetable-face.css",
+    "./instruments/psyfx": "./src/instruments/psyfx/index.ts",
+    "./instruments/psyfx.css": "./src/instruments/psyfx/psyfx-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",

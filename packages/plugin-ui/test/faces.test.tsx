@@ -45,8 +45,8 @@ describe("the face registry", () => {
   it("splits the modules into auto and custom faces", () => {
     expect([...autos, ...customs].sort()).toEqual(modules);
     expect(customs).toContain("wavetable");
-    expect(autos).toContain("psyfx");
-    expect(customs).toEqual(["acid", "drumkit", "fm", "proeq", "profilter", "wavetable"]);
+    expect(customs).toContain("psyfx");
+    expect(customs).toEqual(["acid", "drumkit", "fm", "proeq", "profilter", "psyfx", "wavetable"]);
   });
 });
 

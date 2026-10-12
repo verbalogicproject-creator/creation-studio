@@ -2,7 +2,7 @@
 // touches its module. In the studio an adapter (apps/web/src/pages/Synth/pluginbridge.ts, DK3) turns it into command
 // envelopes and engine reads; in a CLAP/VST3 webview a host adapter turns it into host parameters and automation
 // gestures. A face never imports the web app or a store (the boundary test enforces it).
-import { PresetTag, factoryFrames, WT_TABLE_INFO, WT_MOD_TARGETS, type ModuleSpec } from "@creation-studio/synth";
+import { parsePsyfxSeq, seqWithParams, PsyfxSeq, SEQ_RATES, PresetTag, factoryFrames, WT_TABLE_INFO, WT_MOD_TARGETS, type ModuleSpec } from "@creation-studio/synth";
 
 /** What a face knows about one parameter at this moment. Amber shows `base`/`gesture`; patina shows `applied`. */
 export type ParamValue = {
@@ -74,6 +74,8 @@ export interface Audition {
  */
 export interface PatternContext {
   pattern(): PatternView | undefined;
+  /** Current host tempo for note-relative audition displays. */
+  tempo?(): number;
   /** Psy FX's current lanes and effective timing, detached from the song. Edit with action("seq", pattern). */
   seq?(): Readonly<{ steps: number; rate: "1/16" | "1/8" | "1/32" | "1/8T" | "1/16T"; swing: number;
     lanes: Readonly<{ pitch: readonly number[]; filter: readonly number[]; gate: readonly number[]; fx: readonly number[]; prob: readonly number[] }> }>;
@@ -183,6 +185,9 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
   const tableCache = new Map<string, Float32Array[]>();
   const tables = { 1: "analog", 2: "analog" };
   const tableActions: { name: string; payload: unknown }[] = [];
+  let sequence = parsePsyfxSeq(undefined);
+  const seqListeners = new Set<() => void>();
+  const seqActions: { name: string; payload: unknown }[] = [];
   const generated = (id: string) => { let f = tableCache.get(id); if (!f) { f = factoryFrames(id); tableCache.set(id, f); } return f; };
   const bridge: ParamBridge = {
     address: opts.address ?? `mock/${spec.id}`,
@@ -207,6 +212,13 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
     },
     set(p, v) { const g = bridge.begin([p]); g.set(p, v); return g.commit(); },
     action(name, payload) {
+      if (name === "seq" && spec.id === "psyfx") {
+        const parsed = PsyfxSeq.safeParse(payload);
+        if (!parsed.success) return false;
+        sequence = parsed.data; undo.push({}); seqActions.push({ name, payload: structuredClone(sequence) });
+        base.set("seq_steps", sequence.steps); base.set("seq_rate", SEQ_RATES.indexOf(sequence.rate)); base.set("seq_swing", sequence.swing);
+        emit(["seq_steps", "seq_rate", "seq_swing"]); for (const fn of seqListeners) fn(); return true;
+      }
       if (name !== "table" || spec.id !== "wavetable" || !payload || typeof payload !== "object") return false;
       const a = payload as { osc?: unknown; ref?: unknown };
       const ref = typeof a.ref === "string" ? tableReference(a.ref) : a.ref as { kind?: string; id?: string } | undefined;
@@ -215,6 +227,11 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
       for (const fn of tableListeners) fn();
       return true;
     },
+    ...(spec.id === "psyfx" ? { context: {
+      pattern: () => undefined, tempo: () => 145,
+      seq: () => { const p = seqWithParams(structuredClone(sequence), Object.fromEntries(base)); for (const lane of Object.values(p.lanes)) Object.freeze(lane); Object.freeze(p.lanes); return Object.freeze(p); },
+      subscribe: (fn: () => void) => { seqListeners.add(fn); return () => { seqListeners.delete(fn); }; },
+    } } : {}),
     ...(spec.id === "wavetable" ? { table: {
       frames: (osc: 1 | 2) => generated(tables[osc]),
       name: (osc: 1 | 2) => WT_TABLE_INFO.find((t) => t.id === tables[osc])?.name,
@@ -261,7 +278,7 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
     },
     scale: 1,
   };
-  return { bridge, auditions, tableActions, moveModulation: (p: string, value: ParamValue["modulation"]) => { known(p); if (value) modulation.set(p, value); else modulation.delete(p); emit([p]); }, undoSteps: () => undo.length, moveApplied: (p: string, v: number | undefined) => { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); } };
+  return { bridge, auditions, tableActions, seqActions, moveModulation: (p: string, value: ParamValue["modulation"]) => { known(p); if (value) modulation.set(p, value); else modulation.delete(p); emit([p]); }, undoSteps: () => undo.length, moveApplied: (p: string, v: number | undefined) => { if (v === undefined) applied.delete(p); else applied.set(p, v); emit([p]); } };
 }
 
 /**
