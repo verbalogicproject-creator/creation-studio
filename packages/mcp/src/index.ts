@@ -12,6 +12,7 @@ import {
 import { craftSpecs, cuePrompt, generateSmart, lint, renderPrompt } from "@creation-studio/prompt";
 import { describe, indexLibrary, judge, pendingIndex, renderRealtime, revisePrompt, scoreVideo, sectionLoop, semanticSearch, transcribe } from "@creation-studio/labs";
 
+import { registerListenTools } from "./listen-tools.ts";
 import { BRIDGE_VERBS } from "../../../apps/server/src/bridge-verbs.ts";
 
 const server = new McpServer({ name: "creation-studio", version: "1.0.0" });
@@ -316,5 +317,7 @@ server.registerTool(
 );
 
 server.registerTool("cost_status", { description: "Spending today and in total, against the daily cap." }, async () => json(ledgerSummary()));
+
+registerListenTools(server);
 
 await server.connect(new StdioServerTransport());
