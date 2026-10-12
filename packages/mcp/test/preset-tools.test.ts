@@ -1,6 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { describe, expect, it, vi } from "vitest";
 import { registerPresetTools } from "../src/preset-tools.ts";
+import { readFileSync } from "node:fs";
+/** The factory Sounds the index lists (never a pinned count: packs grow). */
+const FACTORY_SOUNDS = (JSON.parse(readFileSync(new URL("../../../apps/web/public/sounds/index.json", import.meta.url), "utf8")) as { sounds: unknown[] }).sounds.length;
 describe("preset MCP discovery", () => {
   it("registers two free tools naming their application commands", () => {
     const server = new McpServer({ name: "test", version: "1" });
@@ -16,6 +19,6 @@ describe("preset MCP discovery", () => {
     const call = async (name: string, args: Record<string, unknown>) => JSON.parse((await handlers.get(name)!(args)).content[0]!.text);
     expect((await call("list_module_presets", { module: "eq3" })).presets).toHaveLength(4);
     expect((await call("list_sounds", { module: "drumkit" })).sounds).toHaveLength(4);
-    expect((await call("list_sounds", {})).sounds).toHaveLength(51);
+    expect((await call("list_sounds", {})).sounds).toHaveLength(FACTORY_SOUNDS);
   });
 });

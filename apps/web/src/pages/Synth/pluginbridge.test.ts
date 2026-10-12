@@ -136,3 +136,20 @@ describe("studioBridge", () => {
     expect(bridge.get(p.name).base).toBe(p.default);
   });
 });
+
+describe("Sounds on an instrument's preset strip", () => {
+  it("lists the instrument's Sounds beside its presets and applies one as one apply_sound step", async () => {
+    const store = createSynthStore(psyTemplate());
+    const channel = store.getState().song.channels.find((c) => headNode(c)?.module.id === "psybass")!;
+    const s = spec("psybass");
+    const address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: headNode(channel)!.id };
+    const sound = { schemaVersion: 1, id: "deep", name: "Deep", module: { id: "psybass", version: s.version }, params: { cutoff: 120 }, tags: ["bass"], origin: "factory", created: "2026-10-12" } as never;
+    const { bridge } = studioBridge(address, s, { store, engine: recorder().engine, sounds: () => [sound] });
+    expect(bridge.capabilities.presets).toBe(true);
+    expect(bridge.presets.list().map((p) => p.name)).toEqual(["Deep"]);
+    const before = store.getState().undoStack.length;
+    expect(bridge.presets.apply("sound:deep")).toBe(true);
+    expect(store.getState().undoStack.length).toBe(before + 1);
+    expect(bridge.get("cutoff").base).toBe(120);
+  });
+});

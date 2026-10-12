@@ -1,6 +1,9 @@
 import { Command } from "commander";
 import { describe, expect, it, vi } from "vitest";
 import { registerPresetTools } from "../src/preset-tools.ts";
+import { readFileSync } from "node:fs";
+/** The factory Sounds the index lists (never a pinned count: packs grow). */
+const FACTORY_SOUNDS = (JSON.parse(readFileSync(new URL("../../../apps/web/public/sounds/index.json", import.meta.url), "utf8")) as { sounds: unknown[] }).sounds.length;
 describe("preset CLI discovery", () => {
   it("returns usable factory presets without taking the cue-pack command", async () => {
     const program = new Command(), out = vi.fn();
@@ -15,6 +18,6 @@ describe("preset CLI discovery", () => {
     await program.parseAsync(["sounds", "kick"], { from: "user" });
     expect(out.mock.calls[0]![1].sounds).toHaveLength(4);
     await program.parseAsync(["sounds"], { from: "user" });
-    expect(out.mock.calls[1]![1].sounds).toHaveLength(51);
+    expect(out.mock.calls[1]![1].sounds).toHaveLength(FACTORY_SOUNDS);
   });
 });

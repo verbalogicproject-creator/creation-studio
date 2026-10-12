@@ -3,7 +3,7 @@
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
 // are read back from the render engine only for the parameters a cable moves, only while someone listens. Every face,
 // AutoFace or custom glass, uses this; it passes `bridgeContract` (pluginbridge.test.ts).
-import { addressKey, nodeAt, snapBeat, type Command, type ModulePreset, type ModuleSpec, type NodeAddress, type Song } from "@creation-studio/synth";
+import { addressKey, nodeAt, snapBeat, type Command, type ModulePreset, type ModuleSpec, type Sound, type NodeAddress, type Song } from "@creation-studio/synth";
 import type { ParamBridge, ParamValue, PatternContext, PatternView, PresetSummary } from "@creation-studio/plugin-ui";
 import { appliedValue, liveParam, pressNote, releaseNote, setTouched, useAudio, watchSpectrum } from "./audio.ts";
 import { copyPadCommand, setPadCommand, type PadSample } from "./drumkit.ts";
@@ -50,6 +50,8 @@ export type StudioBridgeDeps = {
   engine?: BridgeEngine;
   /** The module's factory and user presets (lane P fills these; empty until then). */
   presets?: () => readonly ModulePreset[];
+  /** An instrument's Sounds (its presets): applied with `apply_sound` on the address's channel, one undo step. */
+  sounds?: () => readonly Sound[];
   /** The face's scale step. */
   scale?: number;
   /** How often cabled values are read back while subscribed (ms). */
@@ -279,8 +281,16 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       };
     },
     presets: {
-      list: (): PresetSummary[] => (deps.presets?.() ?? []).filter((p) => p.module.id === spec.id).map((p) => ({ id: p.id, name: p.name, origin: p.origin, tags: [...p.tags] })),
+      list: (): PresetSummary[] => [
+        ...(deps.presets?.() ?? []).filter((p) => p.module.id === spec.id).map((p) => ({ id: p.id, name: p.name, origin: p.origin, tags: [...p.tags] })),
+        ...(address.patch === "instrument" ? (deps.sounds?.() ?? []).filter((x) => x.module.id === spec.id).map((x) => ({ id: `sound:${x.id}`, name: x.name, origin: (x.origin === "user" ? "user" : "factory") as PresetSummary["origin"], tags: [...(x.tags ?? [])] })) : []),
+      ],
       apply(id) {
+        if (id.startsWith("sound:")) {
+          const sound = deps.sounds?.().find((x) => `sound:${x.id}` === id && x.module.id === spec.id);
+          if (!sound || address.patch !== "instrument" || address.owner.kind !== "channel" || !node()) return false;
+          return store.getState().edit(`${spec.name} Sound ${sound.name}`, [{ op: "apply_sound", channel: address.owner.id, sound }]);
+        }
         const preset = deps.presets?.().find((p) => p.id === id && p.module.id === spec.id);
         if (!preset || !node()) return false;
         if (Number(preset.module.version.split(".")[0]) > Number(spec.version.split(".")[0])) return false;
@@ -296,7 +306,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         }
       },
     },
-    capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined, presets: deps.presets !== undefined },
+    capabilities: { audition: audition !== undefined, media: false, analysis: engine.spectrum !== undefined, presets: deps.presets !== undefined || deps.sounds !== undefined },
     // The node's own unit key: an insert's `<owner>/<node>`, an instrument's `<channel>/<node>` (engineTargetOf).
     ...(engine.spectrum ? { analysis: { watch: () => { const t = engineTargetOf(store.getState().song, address, ""); return t ? engine.spectrum!(t.key) : undefined; } } } : {}),
     ...(audition ? { audition } : {}),

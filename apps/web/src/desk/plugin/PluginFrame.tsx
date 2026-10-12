@@ -3,7 +3,7 @@
 // the frame's own controls: bypass for an insert, and the face scale. Modules get their kit face (AutoFace, or a custom
 // glass once registered); the five custom-glass modules and the Sample Synth (whose sample actions the bridge does not take
 // yet) show the editor the phone has for them until their face lands.
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { addressKey, allNodes, nodeAt, PLUGIN_SCALES, type NodeAddress, type Song, type WindowState } from "@creation-studio/synth";
 import { useSynth, synthStore } from "../../pages/Synth/store.ts";
 import { headNode, moduleLabel } from "../../pages/Synth/params.ts";
@@ -15,6 +15,7 @@ import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
 import type { Owner } from "../../pages/Synth/fx.ts";
 import { faceFor, hasCustomFace, type FaceHistory, type FaceProps, type ParamBridge } from "@creation-studio/plugin-ui";
 import { drumkitMedia } from "./drumkitMedia.ts";
+import { loadFacePresets, type FacePresets } from "./presets.ts";
 import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
 import "@creation-studio/plugin-ui/profilter.css";
@@ -85,8 +86,17 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
   const node = address ? nodeAt(song, address) : undefined;
   const module = node?.module.id;
   const spec = module ? specOf(module) : undefined;
+  // The module's presets (and an instrument's Sounds), loaded before the bridge so the preset strip lists them at once.
+  const [presets, setPresets] = useState<FacePresets | undefined>(undefined);
+  useEffect(() => {
+    if (!module) return;
+    let live = true;
+    setPresets(undefined);
+    loadFacePresets(module, address?.patch === "instrument").then((p) => { if (live) setPresets(p); }, () => { if (live) setPresets({ presets: [], sounds: [] }); });
+    return () => { live = false; };
+  }, [module, address?.patch]);
   // One bridge per bound node; the faces read it (the interim editors still use their own paths).
-  const bound = useMemo(() => (address && spec ? studioBridge(address, spec) : undefined), [key, spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bound = useMemo(() => (address && spec && presets ? studioBridge(address, spec, { presets: () => presets.presets, sounds: () => presets.sounds }) : undefined), [key, spec, presets]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => bound?.dispose(), [bound]);
   if (w.ref.kind === "song") return <Chooser song={song} />;
   if (!address || !node || !module) return <p className="desk-plugin-pending">This module is no longer in the song.</p>;
@@ -100,6 +110,6 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
         {PLUGIN_SCALES.map((s) => <button key={s} type="button" role="radio" aria-checked={scale === s} onClick={() => workspaceStore.getState().setScale(w.id, s)}>{Math.round(s * 100)} %</button>)}
       </span>
     </div>
-    <div className="desk-plugin-face" style={{ zoom: scale }}>{faceOf(song, address, module, bound?.bridge, history)}</div>
+    <div className="desk-plugin-face" style={{ zoom: scale }}>{!presets ? <p className="desk-plugin-pending">Loading…</p> : faceOf(song, address, module, bound?.bridge, history)}</div>
   </div>;
 }
