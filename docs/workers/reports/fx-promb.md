@@ -17,10 +17,10 @@
 
 ## Measurements
 
-- **Flatness**, every band neutral, 20 Hz to 20 kHz: worst 0.0028 dB (xover 40/12000 and 40/1000), 0.0009 dB defaults, 0.0002 dB or less at 1000/1000, 1000/12000, 400/1000; same at `mix` 0.5 (dry goes through the same all-pass network). Bar was 0.1 dB.
+- **Flatness**, every band neutral, 20 Hz to 20 kHz: worst 0.0028 dB (xover 40/12000 and 40/1000), 0.0020 dB defaults, 0.0002 dB or less at 1000/1000, 1000/12000, 400/1000; same at `mix` 0.5 (dry goes through the same all-pass network). Bar was 0.1 dB.
 - **Static curves**: down within 0.036 dB, up within 0.032 dB (bar 0.2).
 - **Silence safety**: 60 s extreme loud then 60 s silence, both modes: finite, no subnormals (needed an output `dyn_zero` flush), no sample past the ceiling, last sample exactly 0, six meters 0. Pump on silence: pad dying into a -84 dBFS floor, strongest upward settings: with the floor the tail stays at -88.77 dBFS (the input's), without it +18 dB (-70.82 dBFS). Digital silence in gives exactly 0 out.
-- **CPU**: Pro EQ 0.1.0 reference PC 2.168 %; promb PC 2.305 / 2.342 / 2.324 % (Pro / OTT / solo) = **4.61 / 4.68 / 4.65 % phone-core**; 4.683 written. Over the 2.5 % budget (accepted). About 1 % of PC is the audio-rate `cos`/`sin` of the glided crossover (2 calls of each per frame): the control-rate version clicked (0.95 step), see LABS 105.
+- **CPU**: Pro EQ 0.1.0 reference PC 2.318 %; promb PC 2.378 / 2.317 / 2.382 % (Pro / OTT / solo) = **4.45 / 4.33 / 4.46 % phone-core**; 4.455 written. Over the 2.5 % budget (accepted). Crossover trig is now in-WASM polynomial: imports are only `_expf`, `_powf`.
 - **Preset loudness** (BS.1770 LU change vs the unprocessed source, synthetic programmes): Air lift +0.1, Bass tame -2.4, Glue bus -1.3, Kick punch -1.2, OTT 100 +0.2, OTT soft -0.1, Pad swell +1.5, Parallel crush +0.2, Wob squash -3.9. Psy bass ladder (neutral / OTT 50 / OTT 100): 0.0 / -2.5 / -4.4 (the sub band is only compressed).
 - Audition WAVs: `auditions/promb/` (git-ignored): `<preset>.wav`, `source-*.wav`, `ladder-*.wav`, `pump-floor-on.wav`, `pump-floor-off.wav`, `measurements.json`, `cpu.json`.
 
@@ -40,7 +40,7 @@
 - **Pro view vs OTT view**: the macros are inert in Pro; in OTT the band threshold, ratio, up threshold, up ratio, attack and release are inert (dimmed on the face, never removed); band gain, solo, bypass, knee, link, in, out and mix work in both. OTT adds make-up scaled by `depth` (5/7.5/7.5 dB), so `depth` 0 is exactly neutral.
 - Meters: `gr_*` are in dB (positive reduced), not 1-gain; `reduction` follows the 1-gain contract.
 - `mix` blends against the input through the same all-pass (not the raw input) so a blend does not comb; at a settled `mix` 0 the output is the raw input, bit-exact.
-- `scripts/facts.ts` `IMPORT_ALLOW.promb` rewritten: the stub's "control rate" reason for `cos`/`sin` was untrue once the frequencies glide; reasons now state 2 audio-rate calls per frame each.
+- `IMPORT_ALLOW.promb` has `_expf` and `_powf` only; promb has its own LR4 split (`mb_*`) with polynomial sin/cos, `xover.lib` untouched.
 
 ## Gates
 

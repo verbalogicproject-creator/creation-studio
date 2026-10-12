@@ -18,7 +18,24 @@ declare author "Creation Studio";
 declare license "Apache-2.0";
 import("stdfaust.lib");
 import("dyn.lib");
-import("xover.lib");
+
+// The LR4 split of xover.lib (RBJ Butterworth biquads, all-pass compensated), copied here with polynomial sin and cos so
+// the per-sample glided crossover frequency never calls JavaScript math (xover.lib itself is shared and unchanged).
+mb_sinp(w) = w*(1+w2*(-1.0/6+w2*(1.0/120+w2*(-1.0/5040+w2/362880)))) with { w2 = dyn_sq(w); };
+mb_cosp(w) = 1+w2*(-0.5+w2*(1.0/24+w2*(-1.0/720+w2*(1.0/40320-w2/3628800)))) with { w2 = dyn_sq(w); };
+mb_w(f) = 2*ma.PI*min(0.24*ma.SR, max(1, f))/ma.SR;
+mb_lp2(f) = fi.tf2(b0, 2*b0, b0, a1, a2) with { w = mb_w(f); c = mb_cosp(w); al = mb_sinp(w)/(2*0.7071067812); n = 1+al; b0 = (1-c)/2/n; a1 = -2*c/n; a2 = (1-al)/n; };
+mb_hp2(f) = fi.tf2(b0, -2*b0, b0, a1, a2) with { w = mb_w(f); c = mb_cosp(w); al = mb_sinp(w)/(2*0.7071067812); n = 1+al; b0 = (1+c)/2/n; a1 = -2*c/n; a2 = (1-al)/n; };
+mb_lr4lp(f) = mb_lp2(f) : mb_lp2(f);
+mb_lr4hp(f) = mb_hp2(f) : mb_hp2(f);
+mb_ap(f) = _ <: mb_lr4lp(f), mb_lr4hp(f) :> _;
+mb_split3(f1, f2, x) = low, mid, high with {
+  fa = min(f1, f2*0.5);
+  low = x : mb_lr4lp(fa) : mb_ap(f2);
+  rest = x : mb_lr4hp(fa);
+  mid = rest : mb_lr4lp(f2);
+  high = rest : mb_lr4hp(f2);
+};
 
 xover1 = hslider("xover1[plate:Bands][unit:Hz][scale:log]", 120, 40, 1000, 1) : dyn_glide;
 xover2 = hslider("xover2[plate:Bands][unit:Hz][scale:log]", 2500, 1000, 12000, 1) : dyn_glide;
@@ -99,7 +116,7 @@ band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel
 // A soft ceiling at -1 dBFS (0.89): linear below, a rational curve with matching slope above that tends to 1.0.
 softCeil(x) = select2(abs(x) < 0.89, s * (0.89 + 0.11 * d / (1 + d)), x) with { s = select2(x < 0, 1, -1); d = (abs(x) - 0.89) / 0.11; };
 
-split(x) = xo_split3(xover1, xover2, x);
+split(x) = mb_split3(xover1, xover2, x);
 
 process(l, r) = (il, ir) : (split, split) : ro.interleave(3, 2) : (b1, b2, b3) : ro.interleave(6, 3) : finish with {
   il = l * inGain; ir = r * inGain;

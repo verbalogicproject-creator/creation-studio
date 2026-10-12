@@ -14,18 +14,14 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "8928789ad26e13d8",
+  "sourceHash": "8488d3b44a6059c0",
   "imports": [
-    "_cosf",
     "_expf",
-    "_powf",
-    "_sinf"
+    "_powf"
   ],
   "importsAllowed": {
-    "_cosf": "audio rate, 2 calls per frame: cos of the glided crossover frequencies (shared by both channels). A control-rate coefficient stepped once per block clicked (a 0.95 jump on a tone sweep), so the frequencies glide per sample",
     "_expf": "control rate: dyn_glide and attack/release/detector poles exp(-1/(tau*SR)), once per block or init",
-    "_powf": "control rate: 10^(dB/20) for the input, output and band makeup gains, once per block; the gain computers use roots and polynomials",
-    "_sinf": "audio rate, 2 calls per frame: sin of the same glided crossover frequencies"
+    "_powf": "control rate: 10^(dB/20) for the input, output and band makeup gains, once per block; the gain computers use roots and polynomials"
   },
   "latency": 0,
   "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
@@ -56,7 +52,7 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "log",
-      "index": 316,
+      "index": 332,
       "plate": "Low",
       "taper": "log"
     },
@@ -83,7 +79,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 752,
+      "index": 768,
       "plate": "Low",
       "taper": "db"
     },
@@ -110,7 +106,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "log",
-      "index": 296,
+      "index": 316,
       "plate": "Low",
       "taper": "log"
     },
@@ -123,7 +119,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 732,
+      "index": 748,
       "plate": "Low",
       "taper": "lin"
     },
@@ -150,7 +146,7 @@
       "default": 1,
       "step": 0.05,
       "curve": "lin",
-      "index": 272,
+      "index": 292,
       "plate": "Low",
       "taper": "lin"
     },
@@ -164,7 +160,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 284,
+      "index": 304,
       "plate": "Low",
       "taper": "db"
     },
@@ -178,7 +174,7 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "log",
-      "index": 508,
+      "index": 524,
       "plate": "Mid",
       "taper": "log"
     },
@@ -191,7 +187,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 344,
+      "index": 360,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -205,7 +201,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 772,
+      "index": 788,
       "plate": "Mid",
       "taper": "db"
     },
@@ -218,7 +214,7 @@
       "default": 3,
       "step": 0.1,
       "curve": "lin",
-      "index": 356,
+      "index": 372,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -232,7 +228,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "log",
-      "index": 496,
+      "index": 512,
       "plate": "Mid",
       "taper": "log"
     },
@@ -245,7 +241,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 736,
+      "index": 752,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -259,7 +255,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 368,
+      "index": 384,
       "plate": "Mid",
       "taper": "db"
     },
@@ -272,7 +268,7 @@
       "default": 2,
       "step": 0.05,
       "curve": "lin",
-      "index": 472,
+      "index": 488,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -286,7 +282,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 484,
+      "index": 500,
       "plate": "Mid",
       "taper": "db"
     },
@@ -300,7 +296,7 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "log",
-      "index": 652,
+      "index": 668,
       "plate": "High",
       "taper": "log"
     },
@@ -313,7 +309,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 536,
+      "index": 552,
       "plate": "High",
       "taper": "lin"
     },
@@ -327,7 +323,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 792,
+      "index": 808,
       "plate": "High",
       "taper": "db"
     },
@@ -340,7 +336,7 @@
       "default": 3,
       "step": 0.1,
       "curve": "lin",
-      "index": 548,
+      "index": 564,
       "plate": "High",
       "taper": "lin"
     },
@@ -354,7 +350,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "log",
-      "index": 640,
+      "index": 656,
       "plate": "High",
       "taper": "log"
     },
@@ -367,7 +363,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 740,
+      "index": 756,
       "plate": "High",
       "taper": "lin"
     },
@@ -381,7 +377,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 560,
+      "index": 576,
       "plate": "High",
       "taper": "db"
     },
@@ -394,7 +390,7 @@
       "default": 2,
       "step": 0.05,
       "curve": "lin",
-      "index": 616,
+      "index": 632,
       "plate": "High",
       "taper": "lin"
     },
@@ -408,7 +404,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 628,
+      "index": 644,
       "plate": "High",
       "taper": "db"
     },
@@ -447,7 +443,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 692,
+      "index": 708,
       "hidden": true
     },
     {
@@ -459,7 +455,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 684,
+      "index": 700,
       "hidden": true
     },
     {
@@ -471,7 +467,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 688,
+      "index": 704,
       "hidden": true
     },
     {
@@ -484,7 +480,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 108,
+      "index": 128,
       "plate": "Output",
       "taper": "db"
     },
@@ -497,7 +493,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 708,
+      "index": 724,
       "hidden": true
     },
     {
@@ -523,7 +519,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 188,
+      "index": 208,
       "plate": "Detector",
       "taper": "lin"
     },
@@ -536,7 +532,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 712,
+      "index": 728,
       "plate": "Output",
       "taper": "lin"
     },
@@ -563,7 +559,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 804,
+      "index": 820,
       "plate": "Output",
       "taper": "db"
     },
@@ -576,7 +572,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 824,
+      "index": 840,
       "hidden": true
     },
     {
@@ -588,7 +584,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 680,
+      "index": 696,
       "hidden": true
     },
     {
@@ -600,7 +596,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "log",
-      "index": 300,
+      "index": 320,
       "plate": "Macros",
       "taper": "log"
     },
@@ -613,7 +609,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 268,
+      "index": 288,
       "plate": "Macros",
       "taper": "lin"
     },
@@ -627,7 +623,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 96,
+      "index": 116,
       "plate": "Bands",
       "taper": "log"
     },
@@ -641,7 +637,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 84,
+      "index": 88,
       "plate": "Bands",
       "taper": "log"
     }
@@ -787,24 +783,24 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 4.683,
+    "percentOfCore": 4.455,
     "per": "instance",
     "runs": [
-      4.683,
-      4.725,
-      4.701,
-      4.683,
-      4.691,
-      4.673,
-      4.659
+      4.472,
+      4.395,
+      4.466,
+      4.466,
+      4.455,
+      4.455,
+      4.352
     ],
     "seconds": 5,
     "sampleRate": 48000,
     "blockFrames": 128,
     "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 7 alternating runs of 5 s after a 2 s warm-up, median; worst of the Pro, OTT and solo views (ott); PC 2.342% x 4.335 / reference PC 2.168%",
-    "referencePc": 2.168,
-    "pcPercentOfCore": 2.342
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 7 alternating runs of 5 s after a 2 s warm-up, median; worst of the Pro, OTT and solo views (proSolo); PC 2.382% x 4.335 / reference PC 2.318%",
+    "referencePc": 2.318,
+    "pcPercentOfCore": 2.382
   }
 }

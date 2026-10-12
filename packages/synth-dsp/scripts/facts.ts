@@ -116,8 +116,6 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
   progate: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
   promb: {
     _expf: "control rate: dyn_glide and attack/release/detector poles exp(-1/(tau*SR)), once per block or init",
-    _cosf: "audio rate, 2 calls per frame: cos of the glided crossover frequencies (shared by both channels). A control-rate coefficient stepped once per block clicked (a 0.95 jump on a tone sweep), so the frequencies glide per sample",
-    _sinf: "audio rate, 2 calls per frame: sin of the same glided crossover frequencies",
     _powf: "control rate: 10^(dB/20) for the input, output and band makeup gains, once per block; the gain computers use roots and polynomials",
   },
   autopan: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },

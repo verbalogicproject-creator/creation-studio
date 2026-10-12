@@ -219,11 +219,11 @@ describe("Pro Multiband's safety", () => {
     }
   });
 
-  it("answers at once (latency 0) and imports only the control-rate and glided-crossover math", () => {
+  it("answers at once (latency 0) and imports only the control-rate math", () => {
     expect(descriptor.latency).toBe(0);
     const o = promb({ ...NEUTRAL }).run(0.01, (c, n) => c === 0 && n === 0 ? 0.5 : 0).out[0]!;
     expect(Math.abs(o[0]!)).toBeGreaterThan(1e-3);
-    expect(descriptor.imports.every((i: string) => ["_cosf", "_expf", "_powf", "_sinf"].includes(i))).toBe(true);
+    expect(descriptor.imports.every((i: string) => ["_expf", "_powf"].includes(i))).toBe(true);
   });
 
   it("exposes the permanent parameter names and the hidden meters", () => {
