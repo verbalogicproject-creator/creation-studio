@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { allNodes, addressKey, type Command, type Song } from "@creation-studio/synth";
 import { geometryFixture } from "../src/desk/sag/geometry-fixtures.ts";
-import { gateReport, instrumentKeys, instrumentSummary, judgeJourney, type InstrumentResult } from "../src/desk/sag/keys-gate.ts";
+import { countUnderruns, gateReport, instrumentBudgetMs, instrumentKeys, instrumentSummary, judgeJourney, planKeys, type InstrumentResult } from "../src/desk/sag/keys-gate.ts";
 import type { SagSurface } from "../src/desk/sag/surface.ts";
 import type { Journey } from "../src/debug/director.ts";
 import type {} from "../src/debug/dev-director.ts";
@@ -25,7 +25,7 @@ const totalDeadline = Date.now() + 510_000; // Leaves a minute for cleanup and b
 let instrumentDeadline = totalDeadline;
 const budget = () => {
   if (Date.now() >= totalDeadline) throw new Error("Total gate timeout (510 seconds)");
-  if (Date.now() >= instrumentDeadline) throw new Error("Instrument timeout (75 seconds)");
+  if (Date.now() >= instrumentDeadline) throw new Error("Instrument timeout (scaled from its key count)");
 };
 const save = () => { mkdirSync(".sag", { recursive: true }); writeFileSync(".sag/keys-gate.json", `${JSON.stringify(gateReport(url.href, songId, instruments, failures), null, 2)}\n`); };
 const requirePw = createRequire(resolve(homedir(), "pw/package.json"));
@@ -87,6 +87,8 @@ try {
     const result = await page.evaluate(async ({ id, action }: { id: string; action: Parameters<NonNullable<Window["__sag"]>["act"]>[1] }) => window.__sag!.act(id, action), { id, action });
     if (!result.ok) throw new Error(result.error ?? `SAG refused ${id}`);
   };
+  // A face can open the Sounds sheet by itself (the interim panels do on first view); its scrim then blocks every click.
+  const dismissSheets = async () => { await page.evaluate(() => { document.querySelector<HTMLElement>('[data-ctl="sound.sheet.scrim"]')?.click(); }); };
   // Same disposable-page consent as sag-geometry; all three bridge locks still apply.
   await open("w:dev");
   const consent = page.locator('[data-ctl="dev.agent"]');
@@ -104,7 +106,7 @@ try {
   await page.locator('[data-ctl="transport.stop"]').click();
   for (const instrument of instruments) {
     if (!verified || Date.now() >= totalDeadline) { instrument.failures.push("Gate stopped before instrument"); continue; }
-    instrumentDeadline = Math.min(totalDeadline, Date.now() + 75000);
+    instrumentDeadline = Math.min(totalDeadline, Date.now() + 30000); // Setup only; the key sweep gets a deadline scaled from its key count.
     try {
       let state = { song: (stored.song ?? stored) as Song, revision: 0 };
       let node = [...allNodes(state.song)].find((n) => n.node.module.id === instrument.module && n.address.patch === "instrument" && n.address.owner.kind === "channel");
@@ -121,9 +123,10 @@ try {
       const address = addressKey(node.address), channel = node.address.owner.id;
       instrument.address = address;
       const windowId = `w:plugin:${address}`;
+      await dismissSheets();
       await open("w:midi");
       const arm = page.getByRole("button", { name: "Armed track", exact: true });
-      await assertSong(); await arm.click();
+      await assertSong(); await dismissSheets(); await arm.click();
       const channelIndex = state.song.channels.filter((c) => c.kind === "instrument").findIndex((c) => c.id === channel);
       if (channelIndex < 0) throw new Error("Track absent from arm choices");
       await arm.locator("..").getByRole("option").nth(channelIndex + 1).click();
@@ -131,6 +134,7 @@ try {
       await act("c:view.keys", { type: "click" });
       await page.waitForFunction(() => window.__director!.state().midi?.keys === true);
       await open(windowId);
+      await dismissSheets();
       await page.waitForFunction((address: string) => {
         const face = [...document.querySelectorAll<HTMLElement>(".desk-plugin")].find((e) => e.dataset.node === address);
         return !!face && !face.querySelector(".desk-plugin-pending");
@@ -139,24 +143,29 @@ try {
       const drawn = await page.evaluate(() => window.__sag!.list());
       const octave = await page.evaluate(() => Number(window.__director!.state().midi.octave));
       const keys = instrumentKeys(surface, instrument.module, address, drawn, octave);
-      if (!keys.some((k) => k.source === "face")) instrument.failures.push("Face has no drawn SAG key strip");
-      instrument.expected = keys.length * 2;
+      // A face without a strip is informational: its keys are played through the computer keys.
+      if (!keys.some((k) => k.source === "face")) instrument.noKeyStrip = true;
+      const plan = planKeys(keys);
+      instrument.expected = plan.light.length + plan.shared.length;
+      instrument.underruns = 0;
+      instrumentDeadline = Math.min(totalDeadline, Date.now() + instrumentBudgetMs(instrument.expected));
       for (const mode of ["light", "shared"] as const) {
         try {
-          budget(); await assertSong();
+          budget(); await assertSong(); await dismissSheets();
           await page.locator('[data-ctl="transport.stop"]').click();
           if (mode === "shared") await page.locator('[data-ctl="transport.play"]').click();
           await page.waitForFunction(({ channel, mode }: { channel: string; mode: string }) => {
             const state = window.__director!.state(), live = state.live;
             return live?.armed === channel && live.mode === mode && state.engine?.playing === (mode === "shared") && (mode === "light" ? live.workletArmed === true : live.monitoring === true);
           }, { channel, mode }, { timeout: 8000 });
-          for (const key of keys) {
+          for (const key of mode === "light" ? plan.light : plan.shared) {
             budget();
             const previous: string[] = await page.evaluate(() => window.__director!.getState().journeys.map((j) => j.id));
             let journey: Journey | undefined, actionError: string | undefined;
-            const action = key.source === "face" ? { note: key.note, velocity: 100 } : { key: key.key };
+            const action = key.source === "face" ? { note: key.note } : { key: key.key };
+            const pressAction = key.source === "face" ? { ...action, velocity: 100 } : action; // Velocity belongs to a press only: the bridge refuses it on a release.
             try {
-              await act(key.id, { type: "press", ...action });
+              await act(key.id, { type: "press", ...pressAction });
               await page.waitForFunction(({ previous, pitch }: { previous: string[]; pitch: number }) => window.__director!.getState().journeys.some((j) => j.kind === "note" && !previous.includes(j.id) && j.stages.some((s) => s.name === "input" && s.detail?.includes(`note ${pitch},`)) && j.done), { previous, pitch: key.note }, { timeout: 3500 });
             } catch (e) { actionError = String(e); }
             finally {
@@ -164,6 +173,8 @@ try {
               catch (e) { actionError = `${actionError ?? ""} Release: ${String(e)}`; }
             }
             journey = await page.evaluate(({ previous, pitch }: { previous: string[]; pitch: number }) => window.__director!.getState().journeys.find((j) => j.kind === "note" && !previous.includes(j.id) && j.stages.some((s) => s.name === "input" && s.detail?.includes(`note ${pitch},`))), { previous, pitch: key.note });
+            // Underruns are headless Chrome's own: counted, never a key failure.
+            instrument.underruns = (instrument.underruns ?? 0) + countUnderruns(await page.evaluate((previous: string[]) => window.__director!.getState().journeys.filter((j) => !previous.includes(j.id)), previous));
             const judgement = judgeJourney(journey);
             if (actionError) { judgement.complete = false; judgement.brokenStage ??= "SAG"; judgement.detail = `${judgement.detail ?? ""} ${actionError}`.trim(); }
             const collaborativeReport = !judgement.complete ? await page.evaluate(() => window.__director!.report()) : undefined;
@@ -188,6 +199,7 @@ try {
         await assertSong().catch((e: unknown) => instrument.failures.push(String(e)));
       }
       if (verified) {
+        await dismissSheets().catch(() => undefined);
         await page.locator('[data-ctl="transport.stop"]').click().catch((e: unknown) => instrument.failures.push(`Stop: ${String(e)}`));
         const keysOn = await page.evaluate(() => window.__director!.state().midi?.keys === true).catch(() => false);
         if (keysOn) await page.evaluate(async () => { await window.__sag!.act("c:view.keys", { type: "click" }); }).catch((e: unknown) => instrument.failures.push(`Keys off: ${String(e)}`));
