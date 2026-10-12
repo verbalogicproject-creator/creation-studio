@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "air-lift",
+  "name": "Air lift",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b1_ratio": 1,
+    "b1_up_ratio": 1,
+    "b2_ratio": 1,
+    "b2_up_ratio": 1,
+    "b3_ratio": 1,
+    "b3_up_thr": -40,
+    "b3_up_ratio": 3,
+    "b3_attack": 6,
+    "b3_release": 120,
+    "b3_gain": 1
+  },
+  "tags": [
+    "bright",
+    "drums"
+  ],
+  "origin": "factory",
+  "description": "Upward compression of the high band only: hats and air come up between the hits.",
+  "created": "2026-10-12"
+}

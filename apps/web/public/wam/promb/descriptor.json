@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "eb7aa7cd7de5fdf4",
+  "sourceHash": "8928789ad26e13d8",
   "imports": [
     "_cosf",
     "_expf",
@@ -56,7 +56,7 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "log",
-      "index": 320,
+      "index": 316,
       "plate": "Low",
       "taper": "log"
     },
@@ -83,7 +83,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 748,
+      "index": 752,
       "plate": "Low",
       "taper": "db"
     },
@@ -110,7 +110,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "log",
-      "index": 300,
+      "index": 296,
       "plate": "Low",
       "taper": "log"
     },
@@ -123,7 +123,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 728,
+      "index": 732,
       "plate": "Low",
       "taper": "lin"
     },
@@ -150,7 +150,7 @@
       "default": 1,
       "step": 0.05,
       "curve": "lin",
-      "index": 276,
+      "index": 272,
       "plate": "Low",
       "taper": "lin"
     },
@@ -164,7 +164,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 288,
+      "index": 284,
       "plate": "Low",
       "taper": "db"
     },
@@ -178,7 +178,7 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "log",
-      "index": 512,
+      "index": 508,
       "plate": "Mid",
       "taper": "log"
     },
@@ -191,7 +191,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 348,
+      "index": 344,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -205,7 +205,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 768,
+      "index": 772,
       "plate": "Mid",
       "taper": "db"
     },
@@ -218,7 +218,7 @@
       "default": 3,
       "step": 0.1,
       "curve": "lin",
-      "index": 360,
+      "index": 356,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -232,7 +232,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "log",
-      "index": 500,
+      "index": 496,
       "plate": "Mid",
       "taper": "log"
     },
@@ -245,7 +245,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 732,
+      "index": 736,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -259,7 +259,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 372,
+      "index": 368,
       "plate": "Mid",
       "taper": "db"
     },
@@ -272,7 +272,7 @@
       "default": 2,
       "step": 0.05,
       "curve": "lin",
-      "index": 476,
+      "index": 472,
       "plate": "Mid",
       "taper": "lin"
     },
@@ -286,7 +286,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 488,
+      "index": 484,
       "plate": "Mid",
       "taper": "db"
     },
@@ -300,7 +300,7 @@
       "step": 0.1,
       "unit": "ms",
       "curve": "log",
-      "index": 656,
+      "index": 652,
       "plate": "High",
       "taper": "log"
     },
@@ -313,7 +313,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 540,
+      "index": 536,
       "plate": "High",
       "taper": "lin"
     },
@@ -327,7 +327,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 788,
+      "index": 792,
       "plate": "High",
       "taper": "db"
     },
@@ -340,7 +340,7 @@
       "default": 3,
       "step": 0.1,
       "curve": "lin",
-      "index": 552,
+      "index": 548,
       "plate": "High",
       "taper": "lin"
     },
@@ -354,7 +354,7 @@
       "step": 1,
       "unit": "ms",
       "curve": "log",
-      "index": 644,
+      "index": 640,
       "plate": "High",
       "taper": "log"
     },
@@ -367,7 +367,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 736,
+      "index": 740,
       "plate": "High",
       "taper": "lin"
     },
@@ -381,7 +381,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 564,
+      "index": 560,
       "plate": "High",
       "taper": "db"
     },
@@ -394,7 +394,7 @@
       "default": 2,
       "step": 0.05,
       "curve": "lin",
-      "index": 620,
+      "index": 616,
       "plate": "High",
       "taper": "lin"
     },
@@ -408,7 +408,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 632,
+      "index": 628,
       "plate": "High",
       "taper": "db"
     },
@@ -447,7 +447,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 696,
+      "index": 692,
       "hidden": true
     },
     {
@@ -459,7 +459,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 688,
+      "index": 684,
       "hidden": true
     },
     {
@@ -471,7 +471,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 692,
+      "index": 688,
       "hidden": true
     },
     {
@@ -497,7 +497,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 712,
+      "index": 708,
       "hidden": true
     },
     {
@@ -523,7 +523,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 192,
+      "index": 188,
       "plate": "Detector",
       "taper": "lin"
     },
@@ -536,7 +536,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 716,
+      "index": 712,
       "plate": "Output",
       "taper": "lin"
     },
@@ -563,7 +563,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 800,
+      "index": 804,
       "plate": "Output",
       "taper": "db"
     },
@@ -576,7 +576,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 820,
+      "index": 824,
       "hidden": true
     },
     {
@@ -588,7 +588,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 684,
+      "index": 680,
       "hidden": true
     },
     {
@@ -600,7 +600,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "log",
-      "index": 304,
+      "index": 300,
       "plate": "Macros",
       "taper": "log"
     },
@@ -613,7 +613,7 @@
       "default": 1,
       "step": 0.01,
       "curve": "lin",
-      "index": 272,
+      "index": 268,
       "plate": "Macros",
       "taper": "lin"
     },

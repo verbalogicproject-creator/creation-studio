@@ -73,7 +73,7 @@ upFade(lvl) = min(1, max(0, (lvl - 1e-4) * 4625.2));
 levelDb(lvl) = 8.685889638 * dyn_ln(max(1e-7, min(1e3, lvl)) * 1000) - 60;
 
 // One band, two channels. `ott` = (threshold, up threshold, attack ms, release ms, down slope, up slope) of the OTT view.
-band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel, oD, oU, win, l, r) = outL, outR, need, gmin with {
+band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel, oD, oU, oMk, win, l, r) = outL, outR, l, r, need, gmin with {
   m = mode;
   effThr = (thr * (1 - m) + oThr * m) : dyn_glide;
   effUp = (upThr * (1 - m) + oUp * m) : dyn_glide;
@@ -82,7 +82,7 @@ band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel
   rms(x) = sqrt(max(0, dyn_follow(ba.tau2pole(win * 0.001), dyn_sq(x))));
   pa = ba.tau2pole((att * (1 - m) + oAtt * m) * 0.001) : dyn_glide;
   pr = ba.tau2pole((rel * (1 - m) + oRel * time * m) * 0.001) : dyn_glide;
-  mk = gain : ba.db2linear : dyn_glide;
+  mk = (gain + m * oMk * depth) : ba.db2linear : dyn_glide;
   bp = byp : dyn_glide;
   el = rms(l); er = rms(r); common = max(el, er);
   ll = el + link * (common - el); lr = er + link * (common - er);
@@ -101,22 +101,27 @@ softCeil(x) = select2(abs(x) < 0.89, s * (0.89 + 0.11 * d / (1 + d)), x) with { 
 
 split(x) = xo_split3(xover1, xover2, x);
 
-process(l, r) = (il, ir) : (split, split) : ro.interleave(3, 2) : (b1, b2, b3) : ro.interleave(4, 3) : finish with {
+process(l, r) = (il, ir) : (split, split) : ro.interleave(3, 2) : (b1, b2, b3) : ro.interleave(6, 3) : finish with {
   il = l * inGain; ir = r * inGain;
-  b1 = band(b1_thr, b1_ratio, b1_up_thr, b1_up_ratio, b1_attack, b1_release, b1_gain, b1_bypass, active(b1_solo), -22, -42, 12, 160, 0.70, 0.25, 20);
-  b2 = band(b2_thr, b2_ratio, b2_up_thr, b2_up_ratio, b2_attack, b2_release, b2_gain, b2_bypass, active(b2_solo), -26, -46, 6, 100, 0.75, 0.55, 8);
-  b3 = band(b3_thr, b3_ratio, b3_up_thr, b3_up_ratio, b3_attack, b3_release, b3_gain, b3_bypass, active(b3_solo), -30, -50, 2, 60, 0.75, 0.60, 4);
+  b1 = band(b1_thr, b1_ratio, b1_up_thr, b1_up_ratio, b1_attack, b1_release, b1_gain, b1_bypass, active(b1_solo), -22, -40, 2, 120, 0.75, 0.20, 5, 10);
+  b2 = band(b2_thr, b2_ratio, b2_up_thr, b2_up_ratio, b2_attack, b2_release, b2_gain, b2_bypass, active(b2_solo), -28, -40, 1.5, 70, 0.85, 0.55, 7.5, 6);
+  b3 = band(b3_thr, b3_ratio, b3_up_thr, b3_up_ratio, b3_attack, b3_release, b3_gain, b3_bypass, active(b3_solo), -32, -42, 0.5, 45, 0.85, 0.60, 7.5, 3);
   audible = max(abs(l), abs(r)) > 1e-12;
-  finish(l1, l2, l3, r1, r2, r3, n1, n2, n3, g1, g2, g3) = attach(attach(out(oL, l), meters), 0), out(oR, r) with {
-    oL = softCeil(dyn_zero((l1 + l2 + l3) * outGain)); oR = softCeil(dyn_zero((r1 + r2 + r3) * outGain));
-    out(w, dry) = select2((mixRaw == 0) & (mix < 1e-5), dry + mix * (w - dry), dry);
+  // `dry` for the parallel mix is the input through the same all-pass network (the bands summed unprocessed, undoing the
+  // input gain), so a blend does not comb at the crossovers; `phased` fades that in as soon as mix leaves zero, and at a
+  // settled mix of zero the output is the input itself, sample for sample.
+  phased = (mixRaw > 0) : dyn_glide;
+  finish(wl1, wl2, wl3, wr1, wr2, wr3, rl1, rl2, rl3, rr1, rr2, rr3, n1, n2, n3, g1, g2, g3) = attach(attach(out(oL, l, apL), meters), 0), out(oR, r, apR) with {
+    oL = softCeil(dyn_zero((wl1 + wl2 + wl3) * outGain)); oR = softCeil(dyn_zero((wr1 + wr2 + wr3) * outGain));
+    apL = (rl1 + rl2 + rl3) / inGain; apR = (rr1 + rr2 + rr3) / inGain;
+    out(w, x, ap) = select2((mixRaw == 0) & (mix < 1e-5), d + mix * (w - d), x) with { d = x + phased * (ap - x); };
     gr(n) = select2(audible, 0, n);
     reduction = select2(audible, 0, max(0, 1 - min(g1, min(g2, g3)))) : hbargraph("reduction[hidden:1]", 0, 1);
     grLow = gr(n1) : hbargraph("gr_low[hidden:1]", -24, 60);
     grMid = gr(n2) : hbargraph("gr_mid[hidden:1]", -24, 60);
     grHigh = gr(n3) : hbargraph("gr_high[hidden:1]", -24, 60);
     inMeter = dyn_peakMeter(max(abs(l), abs(r))) : hbargraph("input_level[hidden:1]", 0, 16);
-    outMeter = dyn_peakMeter(max(abs(out(oL, l)), abs(out(oR, r)))) : hbargraph("output_level[hidden:1]", 0, 64);
+    outMeter = dyn_peakMeter(max(abs(out(oL, l, apL)), abs(out(oR, r, apR)))) : hbargraph("output_level[hidden:1]", 0, 64);
     meters = reduction + grLow + grMid + grHigh + inMeter + outMeter;
   };
 };

@@ -14,8 +14,7 @@ type Exports = {
   getParamValue(dsp: number, index: number): number;
 };
 
-export function promb(params: Record<string, number> = {}, sr = 48000) {
-  const dir = path.join(wamDir, "promb");
+export function promb(params: Record<string, number> = {}, sr = 48000, dir = path.join(wamDir, "promb")) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "dsp-meta.json"), "utf8")) as FaustMetaJson;
   const module = new WebAssembly.Module(fs.readFileSync(path.join(dir, "dsp-module-shared.wasm")));
   const dsp = 16, ptrs = align(dsp + meta.size), bufs = ptrs + 64, end = bufs + 4 * BLOCK * 4;

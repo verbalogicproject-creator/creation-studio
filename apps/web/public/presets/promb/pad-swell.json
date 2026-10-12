@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "pad-swell",
+  "name": "Pad swell",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b1_ratio": 1,
+    "b1_up_ratio": 1,
+    "b2_ratio": 1,
+    "b2_up_thr": -40,
+    "b2_up_ratio": 3,
+    "b2_attack": 20,
+    "b2_release": 600,
+    "b2_gain": 2,
+    "b3_ratio": 1,
+    "b3_up_thr": -42,
+    "b3_up_ratio": 3,
+    "b3_attack": 20,
+    "b3_release": 500,
+    "b3_gain": 2
+  },
+  "tags": [
+    "pad",
+    "swell"
+  ],
+  "origin": "factory",
+  "description": "Upward only with a long release: a pad's tail blooms instead of fading.",
+  "created": "2026-10-12"
+}

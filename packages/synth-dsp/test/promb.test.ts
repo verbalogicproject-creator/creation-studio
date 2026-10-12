@@ -44,6 +44,14 @@ describe("Pro Multiband's three bands", () => {
     for (let c = 0; c < 2; c++) for (let n = 0; n < dry[c]!.length; n++) expect(dry[c]![n]).toBe(source(c, n));
   });
 
+  it("blends the dry through the same all-pass network, so a parallel mix does not comb at the crossovers", () => {
+    const N = 16384;
+    for (const mix of [0.25, 0.5, 0.9]) {
+      const r = promb({ ...NEUTRAL, mix }).run(N / SR, (c, n) => c === 0 && n === 0 ? 0.1 : 0).out[0]!;
+      expect(Math.max(...magnitudeDb(r).slice(7, 6000).map((v) => Math.abs(v + 20))), `mix ${mix}`).toBeLessThan(0.1);
+    }
+  });
+
   it("solo gives that band's crossover output alone, equal to the Crossover module's split", () => {
     const dir = path.join(wamDir, "crossover");
     const meta = JSON.parse(fs.readFileSync(path.join(dir, "dsp-meta.json"), "utf8")) as FaustMetaJson;
@@ -142,13 +150,12 @@ describe("Pro Multiband's gain computers", () => {
 });
 
 describe("Pro Multiband's OTT view", () => {
-  it("maps the macros: downward 0 removes the cuts, upward 0 the boosts, time stretches the release", () => {
+  it("maps the macros: downward 0 removes the cuts, upward 0 the boosts, depth 0 everything, time stretches the release", () => {
     const loud = (p: Record<string, number>) => steadyGain(-6, { mode: 1, ...p });
     const quiet = (p: Record<string, number>) => steadyGain(-60, { mode: 1, ...p });
-    expect(loud({ downward: 1 })).toBeLessThan(-1);
-    expect(Math.abs(loud({ downward: 0 }))).toBeLessThan(0.1);
-    expect(quiet({ upward: 1 })).toBeGreaterThan(2);
-    expect(Math.abs(quiet({ upward: 0 }))).toBeLessThan(0.1);
+    // The OTT view adds make-up with depth, so the macros are judged against each other, and depth 0 against unity.
+    expect(loud({ downward: 0 }) - loud({ downward: 1 })).toBeGreaterThan(1);
+    expect(quiet({ upward: 1 }) - quiet({ upward: 0 })).toBeGreaterThan(2);
     expect(Math.abs(loud({ depth: 0 })) + Math.abs(quiet({ depth: 0 }))).toBeLessThan(0.2);
     const tail = (time: number) => {
       const m = promb({ ...NEUTRAL, ...MID, mode: 1, time });
@@ -182,6 +189,17 @@ describe("Pro Multiband's safety", () => {
       for (let n = 1; n < x.length; n++) jump = Math.max(jump, Math.abs(x[n]! - x[n - 1]!));
       expect(jump, param).toBeLessThan(0.1);
     }
+  });
+
+  it("leaves the exact dry path without a step when mix rises from zero", () => {
+    const m = promb({ mix: 0, b2_ratio: 20, b2_thr: -60 });
+    const f = tone(500, 0.3);
+    const before = m.run(1, f).out[0]!.at(-1)!;
+    m.set("mix", 0.5);
+    const x = m.run(0.25, f).out[0]!;
+    let jump = Math.abs(x[0]! - before);
+    for (let n = 1; n < x.length; n++) jump = Math.max(jump, Math.abs(x[n]! - x[n - 1]!));
+    expect(jump).toBeLessThan(0.1);
   });
 
   it("keeps 60 s of extreme loud programme finite and normal, then 60 s of silence ends at zero with zero meters", () => {

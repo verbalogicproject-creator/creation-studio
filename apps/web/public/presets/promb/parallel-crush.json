@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "parallel-crush",
+  "name": "Parallel crush",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mode": 1,
+    "depth": 1,
+    "time": 1,
+    "upward": 1.4,
+    "downward": 1.4,
+    "mix": 0.4
+  },
+  "tags": [
+    "parallel",
+    "heavy",
+    "drums"
+  ],
+  "origin": "factory",
+  "description": "An aggressive OTT squash blended at 40 percent under the dry signal.",
+  "created": "2026-10-12"
+}

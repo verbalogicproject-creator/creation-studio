@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-tame",
+  "name": "Bass tame",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b1_thr": -24,
+    "b1_ratio": 4,
+    "b1_attack": 10,
+    "b1_release": 150,
+    "b1_up_ratio": 1,
+    "b1_gain": 9,
+    "b2_ratio": 1,
+    "b2_up_thr": -42,
+    "b2_up_ratio": 2.5,
+    "b2_attack": 8,
+    "b2_release": 120,
+    "b3_ratio": 1,
+    "b3_up_ratio": 1
+  },
+  "tags": [
+    "bass",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Hold the low band down and lift the quiet mids of a rolling bass.",
+  "created": "2026-10-12"
+}

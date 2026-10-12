@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 824,
+    "size": 828,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -119,7 +119,7 @@
                     "varname": "fHslider16",
                     "shortname": "b1_attack",
                     "address": "/Pro_Multiband/b1_attack",
-                    "index": 320,
+                    "index": 316,
                     "meta": [
                         {
                             "plate": "Low"
@@ -159,7 +159,7 @@
                     "varname": "fHslider35",
                     "shortname": "b1_gain",
                     "address": "/Pro_Multiband/b1_gain",
-                    "index": 748,
+                    "index": 752,
                     "meta": [
                         {
                             "plate": "Low"
@@ -196,7 +196,7 @@
                     "varname": "fHslider14",
                     "shortname": "b1_release",
                     "address": "/Pro_Multiband/b1_release",
-                    "index": 300,
+                    "index": 296,
                     "meta": [
                         {
                             "plate": "Low"
@@ -219,7 +219,7 @@
                     "varname": "fHslider32",
                     "shortname": "b1_solo",
                     "address": "/Pro_Multiband/b1_solo",
-                    "index": 728,
+                    "index": 732,
                     "meta": [
                         {
                             "plate": "Low"
@@ -256,7 +256,7 @@
                     "varname": "fHslider12",
                     "shortname": "b1_up_ratio",
                     "address": "/Pro_Multiband/b1_up_ratio",
-                    "index": 276,
+                    "index": 272,
                     "meta": [
                         {
                             "plate": "Low"
@@ -273,7 +273,7 @@
                     "varname": "fHslider13",
                     "shortname": "b1_up_thr",
                     "address": "/Pro_Multiband/b1_up_thr",
-                    "index": 288,
+                    "index": 284,
                     "meta": [
                         {
                             "plate": "Low"
@@ -293,7 +293,7 @@
                     "varname": "fHslider23",
                     "shortname": "b2_attack",
                     "address": "/Pro_Multiband/b2_attack",
-                    "index": 512,
+                    "index": 508,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -316,7 +316,7 @@
                     "varname": "fHslider17",
                     "shortname": "b2_bypass",
                     "address": "/Pro_Multiband/b2_bypass",
-                    "index": 348,
+                    "index": 344,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -333,7 +333,7 @@
                     "varname": "fHslider36",
                     "shortname": "b2_gain",
                     "address": "/Pro_Multiband/b2_gain",
-                    "index": 768,
+                    "index": 772,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -353,7 +353,7 @@
                     "varname": "fHslider18",
                     "shortname": "b2_ratio",
                     "address": "/Pro_Multiband/b2_ratio",
-                    "index": 360,
+                    "index": 356,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -370,7 +370,7 @@
                     "varname": "fHslider22",
                     "shortname": "b2_release",
                     "address": "/Pro_Multiband/b2_release",
-                    "index": 500,
+                    "index": 496,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -393,7 +393,7 @@
                     "varname": "fHslider33",
                     "shortname": "b2_solo",
                     "address": "/Pro_Multiband/b2_solo",
-                    "index": 732,
+                    "index": 736,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -410,7 +410,7 @@
                     "varname": "fHslider19",
                     "shortname": "b2_thr",
                     "address": "/Pro_Multiband/b2_thr",
-                    "index": 372,
+                    "index": 368,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -430,7 +430,7 @@
                     "varname": "fHslider20",
                     "shortname": "b2_up_ratio",
                     "address": "/Pro_Multiband/b2_up_ratio",
-                    "index": 476,
+                    "index": 472,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -447,7 +447,7 @@
                     "varname": "fHslider21",
                     "shortname": "b2_up_thr",
                     "address": "/Pro_Multiband/b2_up_thr",
-                    "index": 488,
+                    "index": 484,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -467,7 +467,7 @@
                     "varname": "fHslider30",
                     "shortname": "b3_attack",
                     "address": "/Pro_Multiband/b3_attack",
-                    "index": 656,
+                    "index": 652,
                     "meta": [
                         {
                             "plate": "High"
@@ -490,7 +490,7 @@
                     "varname": "fHslider24",
                     "shortname": "b3_bypass",
                     "address": "/Pro_Multiband/b3_bypass",
-                    "index": 540,
+                    "index": 536,
                     "meta": [
                         {
                             "plate": "High"
@@ -507,7 +507,7 @@
                     "varname": "fHslider37",
                     "shortname": "b3_gain",
                     "address": "/Pro_Multiband/b3_gain",
-                    "index": 788,
+                    "index": 792,
                     "meta": [
                         {
                             "plate": "High"
@@ -527,7 +527,7 @@
                     "varname": "fHslider25",
                     "shortname": "b3_ratio",
                     "address": "/Pro_Multiband/b3_ratio",
-                    "index": 552,
+                    "index": 548,
                     "meta": [
                         {
                             "plate": "High"
@@ -544,7 +544,7 @@
                     "varname": "fHslider29",
                     "shortname": "b3_release",
                     "address": "/Pro_Multiband/b3_release",
-                    "index": 644,
+                    "index": 640,
                     "meta": [
                         {
                             "plate": "High"
@@ -567,7 +567,7 @@
                     "varname": "fHslider34",
                     "shortname": "b3_solo",
                     "address": "/Pro_Multiband/b3_solo",
-                    "index": 736,
+                    "index": 740,
                     "meta": [
                         {
                             "plate": "High"
@@ -584,7 +584,7 @@
                     "varname": "fHslider26",
                     "shortname": "b3_thr",
                     "address": "/Pro_Multiband/b3_thr",
-                    "index": 564,
+                    "index": 560,
                     "meta": [
                         {
                             "plate": "High"
@@ -604,7 +604,7 @@
                     "varname": "fHslider27",
                     "shortname": "b3_up_ratio",
                     "address": "/Pro_Multiband/b3_up_ratio",
-                    "index": 620,
+                    "index": 616,
                     "meta": [
                         {
                             "plate": "High"
@@ -621,7 +621,7 @@
                     "varname": "fHslider28",
                     "shortname": "b3_up_thr",
                     "address": "/Pro_Multiband/b3_up_thr",
-                    "index": 632,
+                    "index": 628,
                     "meta": [
                         {
                             "plate": "High"
@@ -675,7 +675,7 @@
                     "varname": "fHbargraph3",
                     "shortname": "gr_high",
                     "address": "/Pro_Multiband/gr_high",
-                    "index": 696,
+                    "index": 692,
                     "meta": [
                         {
                             "hidden": "1"
@@ -690,7 +690,7 @@
                     "varname": "fHbargraph1",
                     "shortname": "gr_low",
                     "address": "/Pro_Multiband/gr_low",
-                    "index": 688,
+                    "index": 684,
                     "meta": [
                         {
                             "hidden": "1"
@@ -705,7 +705,7 @@
                     "varname": "fHbargraph2",
                     "shortname": "gr_mid",
                     "address": "/Pro_Multiband/gr_mid",
-                    "index": 692,
+                    "index": 688,
                     "meta": [
                         {
                             "hidden": "1"
@@ -740,7 +740,7 @@
                     "varname": "fHbargraph4",
                     "shortname": "input_level",
                     "address": "/Pro_Multiband/input_level",
-                    "index": 712,
+                    "index": 708,
                     "meta": [
                         {
                             "hidden": "1"
@@ -775,7 +775,7 @@
                     "varname": "fHslider10",
                     "shortname": "link",
                     "address": "/Pro_Multiband/link",
-                    "index": 192,
+                    "index": 188,
                     "meta": [
                         {
                             "plate": "Detector"
@@ -792,7 +792,7 @@
                     "varname": "fHslider31",
                     "shortname": "mix",
                     "address": "/Pro_Multiband/mix",
-                    "index": 716,
+                    "index": 712,
                     "meta": [
                         {
                             "plate": "Output"
@@ -826,7 +826,7 @@
                     "varname": "fHslider38",
                     "shortname": "out_gain",
                     "address": "/Pro_Multiband/out_gain",
-                    "index": 800,
+                    "index": 804,
                     "meta": [
                         {
                             "plate": "Output"
@@ -846,7 +846,7 @@
                     "varname": "fHbargraph5",
                     "shortname": "output_level",
                     "address": "/Pro_Multiband/output_level",
-                    "index": 820,
+                    "index": 824,
                     "meta": [
                         {
                             "hidden": "1"
@@ -861,7 +861,7 @@
                     "varname": "fHbargraph0",
                     "shortname": "reduction",
                     "address": "/Pro_Multiband/reduction",
-                    "index": 684,
+                    "index": 680,
                     "meta": [
                         {
                             "hidden": "1"
@@ -876,7 +876,7 @@
                     "varname": "fHslider15",
                     "shortname": "time",
                     "address": "/Pro_Multiband/time",
-                    "index": 304,
+                    "index": 300,
                     "meta": [
                         {
                             "plate": "Macros"
@@ -896,7 +896,7 @@
                     "varname": "fHslider11",
                     "shortname": "upward",
                     "address": "/Pro_Multiband/upward",
-                    "index": 272,
+                    "index": 268,
                     "meta": [
                         {
                             "plate": "Macros"

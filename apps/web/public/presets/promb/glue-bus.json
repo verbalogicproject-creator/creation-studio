@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "glue-bus",
+  "name": "Glue bus",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "knee": 9,
+    "b1_thr": -20,
+    "b1_ratio": 2,
+    "b1_attack": 25,
+    "b1_release": 200,
+    "b2_thr": -20,
+    "b2_ratio": 2,
+    "b2_attack": 20,
+    "b2_release": 140,
+    "b3_thr": -20,
+    "b3_ratio": 2,
+    "b3_attack": 12,
+    "b3_release": 90,
+    "b1_gain": 1.2,
+    "b2_gain": 1.2,
+    "b3_gain": 1.2,
+    "b1_up_ratio": 1,
+    "b2_up_ratio": 1,
+    "b3_up_ratio": 1
+  },
+  "tags": [
+    "bus",
+    "subtle",
+    "glue"
+  ],
+  "origin": "factory",
+  "description": "Down-only, low ratio, slow recovery: three bands that settle a mix together.",
+  "created": "2026-10-12"
+}

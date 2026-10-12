@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-punch",
+  "name": "Kick punch",
+  "module": {
+    "id": "promb",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b1_thr": -22,
+    "b1_ratio": 3,
+    "b1_attack": 30,
+    "b1_release": 40,
+    "b1_up_ratio": 1,
+    "b2_thr": -20,
+    "b2_ratio": 2,
+    "b2_attack": 20,
+    "b2_release": 60,
+    "b2_up_ratio": 1,
+    "b3_ratio": 1,
+    "b3_up_ratio": 1,
+    "knee": 4
+  },
+  "tags": [
+    "kick",
+    "drums",
+    "punchy"
+  ],
+  "origin": "factory",
+  "description": "A slow attack lets the kick's click through while the body is held; fast release, no lift.",
+  "created": "2026-10-12"
+}
