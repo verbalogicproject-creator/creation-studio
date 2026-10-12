@@ -1,1 +1,784 @@
-[]
+[
+  {
+    "id": "sidechain-backwards-passes-validator",
+    "section": "71",
+    "claim": "A structurally valid but backwards sidechain (a new compressor on the Kick keyed from the Bass, for 'sidechain the bass from the kick') passed the structural validator, so direction needs a semantic check.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#71",
+      "lines": [
+        809,
+        809
+      ],
+      "quote": "**backwards**: a new compressor on the Kick, keyed from the Bass."
+    },
+    "about": [
+      "op::set_key",
+      "module::comp",
+      "port::comp/key"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "qwen35-stays-copilot-model",
+    "section": "71",
+    "claim": "Qwen3.5 stays the Copilot's model: Omni is faster but gets meaning wrong in ways the structural validator cannot catch.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#71",
+      "lines": [
+        814,
+        814
+      ],
+      "quote": "**Qwen3.5 stays the Copilot's model.**"
+    },
+    "about": [
+      "op::set_key"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "omni-hearing-coarse",
+    "section": "71",
+    "claim": "Qwen2.5-Omni identified 2 of 5 Sounds by ear (5 clips only), so it is not a source of timbre or genre facts.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#71",
+      "lines": [
+        801,
+        801
+      ],
+      "quote": "it got 2 of 5, the pad and the acid pluck."
+    },
+    "about": [
+      "module::acid"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "bay-one-shared-converter",
+    "section": "31",
+    "claim": "The page and the engine share one cable converter library, checked by 21 parity tests.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#31",
+      "lines": [
+        280,
+        280
+      ],
+      "quote": "exported from the package so the page and the engine share it."
+    },
+    "about": [
+      "op::add"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "bay-cost-grows-with-moving-sources",
+    "section": "31",
+    "claim": "Engine cable cost (about 2% of the block budget for 20 rows on a busy bar) grows with how many sources move, not with the row count.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#31",
+      "lines": [
+        282,
+        282
+      ],
+      "quote": "It grows with how many sources move, not with how many rows exist."
+    },
+    "about": [
+      "op::add"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "bay-meter-duck-follows-tail",
+    "section": "31",
+    "claim": "A meter-driven duck follows the kick's audio tail, so it dips shallower and later than the note-scheduled duck (correlation above 0.6, not the same shape).",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#31",
+      "lines": [
+        285,
+        285
+      ],
+      "quote": "**A meter-driven duck follows the kick's audio tail**"
+    },
+    "about": [
+      "module::kick",
+      "module::comp",
+      "param::comp#reduction"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "bay-modulated-voldb-not-in-post-sends",
+    "section": "31",
+    "claim": "Listed as open in the section: a modulated volDb does not carry into post-fader sends.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#31",
+      "lines": [
+        286,
+        286
+      ],
+      "quote": "a modulated `volDb` does not carry into post-fader sends"
+    },
+    "about": [
+      "op::add_send",
+      "op::set_send"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "bay-master-return-cable-cap",
+    "section": "32",
+    "claim": "A cable into the master or a return is capped at 6 dB on levels and 20 percent of the range otherwise, on edit and in evaluation.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#32",
+      "lines": [
+        292,
+        292
+      ],
+      "quote": "a cable into the master or a return is limited to ±6 dB on levels"
+    },
+    "about": [
+      "op::add",
+      "op::set_send"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "bay-db-crossfade-no-silence",
+    "section": "32",
+    "claim": "Two set rows on an exponential dB curve give minus 3 dB at the middle but stop at minus 12 dB at the ends; a gain-domain curve was queued.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#32",
+      "lines": [
+        293,
+        293
+      ],
+      "quote": "A crossfade in dB space cannot reach silence"
+    },
+    "about": [
+      "op::add"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "modulators-deterministic",
+    "section": "33",
+    "claim": "LFO, envelope follower and random modulators are deterministic functions of the song frame: a fresh engine at beat 8 matches playing to beat 8, at any chunk size.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#33",
+      "lines": [
+        301,
+        301
+      ],
+      "quote": "A fresh engine at beat 8 gives the same value as playing to beat 8 (to 9 decimals)"
+    },
+    "about": [
+      "module::lfo",
+      "module::envfollow",
+      "module::random"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "modulators-patch-limits",
+    "section": "33",
+    "claim": "Modulators are not supported in insert, bus or master patches, nor as cable targets.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#33",
+      "lines": [
+        304,
+        304
+      ],
+      "quote": "modulators in insert, bus or master patches"
+    },
+    "about": [
+      "module::lfo",
+      "op::add_insert"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "sound-applied-by-one-command",
+    "section": "34",
+    "claim": "A Sound is applied by one command, apply_sound, and one undo restores the channel exactly.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#34",
+      "lines": [
+        309,
+        309
+      ],
+      "quote": "**A Sound is applied by one command** (`apply_sound`)"
+    },
+    "about": [
+      "op::apply_sound"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "envelope-jump-on-parameter-change",
+    "section": "23",
+    "claim": "Library envelopes recompute level from note start time, so changing attack, decay or sustain mid-note makes the level jump (up to 500 times the steepest slope in the test); integrating envelopes fix it.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#23",
+      "lines": [
+        172,
+        172
+      ],
+      "quote": "Changing an attack, decay or sustain while a note sounds makes the level **jump**"
+    },
+    "about": [
+      "module::kick",
+      "param::kick#decay"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "psybass-envelope-one-sixteenth",
+    "section": "28",
+    "claim": "The Psy Bass envelope is always one 1/16 note long (15000 / bpm ms) so no note runs into the next or into the kick.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#28",
+      "lines": [
+        252,
+        252
+      ],
+      "quote": "The user's rule: the Psy Bass envelope is always one 1/16 note long"
+    },
+    "about": [
+      "module::psybass",
+      "param::psybass#sync"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "host-owned-bpm-retrig",
+    "section": "28",
+    "claim": "bpm and retrig on Psy Bass are host-written parameters that the UI skips by name.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#28",
+      "lines": [
+        255,
+        255
+      ],
+      "quote": "`bpm` and `retrig` are host-written parameters"
+    },
+    "about": [
+      "param::psybass#bpm",
+      "param::psybass#retrig"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "litesynth-level-per-sound",
+    "section": "60",
+    "claim": "The level that makes one Lite Synth note peak at minus 8 dBFS varies by patch from minus 8.7 to minus 1, so levels are a per-Sound number.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#60",
+      "lines": [
+        574,
+        574
+      ],
+      "quote": "The `level` that gets there varies a lot with the patch"
+    },
+    "about": [
+      "module::litesynth",
+      "param::litesynth#level",
+      "op::apply_sound"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "engine-owned-cables-not-written-by-page",
+    "section": "62",
+    "claim": "Focused audio-session tests prove live values survive unrelated song edits and a parameter cable is never written through a page slot.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#62",
+      "lines": [
+        592,
+        592
+      ],
+      "quote": "a parameter cable is never written through a page slot"
+    },
+    "about": [
+      "op::add"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "readback-leads-audible",
+    "section": "62",
+    "claim": "engine.applied read-back is from the render cursor, so it can lead audible playback by the buffered audio.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#62",
+      "lines": [
+        594,
+        594
+      ],
+      "quote": "it is not an audible-frame observation"
+    },
+    "about": [
+      "module::acid",
+      "param::acid#cutoff"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "limited-sums-clip",
+    "section": "66",
+    "claim": "Summing two separately limited signals after their limiters overshoots the ceiling (+1.84 and +1.79 dBFS measured); the shared graph holds minus 1 dBFS.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#66",
+      "lines": [
+        679,
+        679
+      ],
+      "quote": "Two limited signals summed after their limiters exceed the ceiling"
+    },
+    "about": [
+      "module::limiter"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "shared-monitoring-option-a",
+    "section": "66",
+    "claim": "While a track is armed its notes enter the main engine and go through the track's graph, sends, buses and master limiter (option A, decided by the user).",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#66",
+      "lines": [
+        683,
+        683
+      ],
+      "quote": "**Decision: option A** (the user, 2026-10-11, after listening)."
+    },
+    "about": [
+      "module::limiter"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "graph-feedback-ring",
+    "section": "67",
+    "claim": "Feedback edges go through a ring of at least one block with the gain capped at 0.98 and soft-clipped.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#67",
+      "lines": [
+        699,
+        699
+      ],
+      "quote": "Feedback goes through a ring of at least one block"
+    },
+    "about": [
+      "op::connect_audio",
+      "op::set_edge"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "graph-engine-identical-programs",
+    "section": "67",
+    "claim": "A straight chain compiles exactly as before under the graph engine: 36 of 36 real songs compile to identical programs.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#67",
+      "lines": [
+        700,
+        700
+      ],
+      "quote": "**36 of 36 real songs compile to identical programs.**"
+    },
+    "about": [
+      "op::connect_audio",
+      "op::add_insert"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "graph-keys-read-taps",
+    "section": "67",
+    "claim": "Sidechain keys read taps, pre-fader or post-fader through a copy of the strip, from channels and from buses.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#67",
+      "lines": [
+        701,
+        701
+      ],
+      "quote": "Keys read taps: pre-fader, or post-fader through a copy of the strip, from channels and from buses."
+    },
+    "about": [
+      "op::set_key",
+      "module::comp",
+      "port::comp/key"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "explicit-ports-for-blend-mix",
+    "section": "67",
+    "claim": "Explicit ports in facts.ts PORTS are needed because otherwise Blend's b and Mix's extra inputs would be taken as a sidechain key.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#67",
+      "lines": [
+        714,
+        714
+      ],
+      "quote": "Without them, Blend's and Mix's extra inputs would be taken as a sidechain key."
+    },
+    "about": [
+      "module::blend",
+      "module::mix",
+      "port::blend/b",
+      "port::mix/in2"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "comp-key-on-compiler-set",
+    "section": "67",
+    "claim": "Comp 2.0 has a key input pair and a hidden key_on that the compiler sets when the graph wires a key, so a comp without a key behaves as before.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#67",
+      "lines": [
+        715,
+        715
+      ],
+      "quote": "The compiler sets `key_on` when the graph wires a key"
+    },
+    "about": [
+      "module::comp",
+      "param::comp#key_on",
+      "port::comp/key"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "crossover-lr4-allpass",
+    "section": "67",
+    "claim": "Crossover splits with LR4 filters whose bands sum to an all-pass, with three outputs out, out2, out3.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#67",
+      "lines": [
+        711,
+        711
+      ],
+      "quote": "LR4, and the bands sum to an all-pass"
+    },
+    "about": [
+      "module::crossover",
+      "port::crossover/out2",
+      "port::crossover/out3"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "comp-reduction-meter-silence",
+    "section": "67",
+    "claim": "Found, not fixed: comp's reduction meter reads 0.99 on silence in the probe, in the old and new builds; check on a quiet track before trusting it.",
+    "status": "DIRECTIONAL",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#67",
+      "lines": [
+        731,
+        731
+      ],
+      "quote": "comp's `reduction` meter reads 0.99 on silence"
+    },
+    "about": [
+      "module::comp",
+      "param::comp#reduction"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "fx0-inserts-dry-at-mix-zero",
+    "section": "70",
+    "claim": "The FX0 modulation inserts (Phaser, Flanger, Chorus, Frequency Shifter) are exact dry at mix=0 and their feedback extremes stay finite for ten seconds.",
+    "status": "ESTABLISHED",
+    "verified_here": false,
+    "evidence": {
+      "source": "LABS.md#70",
+      "lines": [
+        790,
+        790
+      ],
+      "quote": "all inserts are exact dry at `mix=0`"
+    },
+    "about": [
+      "module::phaser",
+      "param::phaser#mix",
+      "module::flanger",
+      "module::chorus",
+      "module::shifter"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-acid-not-bass",
+    "section": "copilot.ts",
+    "claim": "Acid is a melody synth, never the bass; Psy Bass is the bass.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        82,
+        82
+      ],
+      "quote": "Acid is a melody synth, never the bass; Psy Bass is the bass."
+    },
+    "about": [
+      "module::acid",
+      "module::psybass"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-no-structural-edits",
+    "section": "copilot.ts",
+    "claim": "The Copilot does not change notes, arrangement, structural data, samples or instrument modules.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        83,
+        83
+      ],
+      "quote": "Do not change notes, arrangement, structural data, samples or instrument modules."
+    },
+    "about": [
+      "op::remove_insert",
+      "op::move_insert"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-params-real-and-in-range",
+    "section": "copilot.ts",
+    "claim": "Proposed parameters must exist, stay in range and be editable (not host-owned, note-driven or read-only).",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        83,
+        83
+      ],
+      "quote": "Do not invent parameter names, exceed their ranges, or write host-owned, note-driven or read-only parameters."
+    },
+    "about": [
+      "op::set_params",
+      "op::apply_preset"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-sidechain-recipe",
+    "section": "copilot.ts",
+    "claim": "A sidechain adds a compressor if needed, then keys that node from the requested channel or bus.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        84,
+        84
+      ],
+      "quote": "Sidechain: add a compressor if needed, then set_key on that node from the requested channel or bus."
+    },
+    "about": [
+      "op::set_key",
+      "op::add_insert",
+      "module::comp"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-keys-need-key-port",
+    "section": "copilot.ts",
+    "claim": "set_key needs a module with a key input; the validator rejects a key on a module without a key-role input port.",
+    "status": "CONVENTION",
+    "verified_here": true,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        84,
+        84
+      ],
+      "quote": "Keys need a module with a key input."
+    },
+    "about": [
+      "op::set_key",
+      "port::comp/key"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-sidechain-direction-check",
+    "section": "copilot.ts",
+    "claim": "sidechainProblem rejects a proposal that keys the keyer's compressor from the ducked track: the ducked track's own compressor takes the key from the keyer.",
+    "status": "CONVENTION",
+    "verified_here": true,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        125,
+        125
+      ],
+      "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71)."
+    },
+    "about": [
+      "op::set_key",
+      "module::comp"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-sends-need-bus",
+    "section": "copilot.ts",
+    "claim": "A send needs an existing bus; create it first (add_bus) when the request names a new return.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        84,
+        84
+      ],
+      "quote": "Sends need an existing bus; create it first if requested."
+    },
+    "about": [
+      "op::add_send",
+      "op::add_bus"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-output-null-master",
+    "section": "copilot.ts",
+    "claim": "An output of null means the master.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        84,
+        84
+      ],
+      "quote": "Output null means master."
+    },
+    "about": [
+      "op::set_output"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-pad-output-receiver",
+    "section": "copilot.ts",
+    "claim": "set_pad_output.channel is the receiving track; source names the kit track and the pad (1 to 8).",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        84,
+        84
+      ],
+      "quote": "set_pad_output.channel is the receiving track, source names the kit track and pad (1..8)."
+    },
+    "about": [
+      "op::set_pad_output",
+      "module::drumkit"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-no-structural-cable-targets",
+    "section": "copilot.ts",
+    "claim": "Cables (add on connections) target parameters only: no structural targets, self-targets or cycles, and never audio edges.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        85,
+        85
+      ],
+      "quote": "Targets are parameters only; no structural targets, self-targets or cycles."
+    },
+    "about": [
+      "op::add",
+      "op::connect_audio"
+    ],
+    "admission": "candidate"
+  },
+  {
+    "id": "copilot-insert-appends-before-out",
+    "section": "copilot.ts",
+    "claim": "add_insert without onEdge appends before out; otherwise onEdge must be an existing edge id.",
+    "status": "CONVENTION",
+    "verified_here": false,
+    "evidence": {
+      "source": "packages/synth/src/node/copilot.ts",
+      "lines": [
+        84,
+        84
+      ],
+      "quote": "add_insert without onEdge appends before out; otherwise use an existing edge id."
+    },
+    "about": [
+      "op::add_insert"
+    ],
+    "admission": "candidate"
+  }
+]
