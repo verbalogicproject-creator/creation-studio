@@ -299,12 +299,14 @@ song.command("open").description("Open a .csp or .cspz as a new song; report mis
 song.command("export").description("Export the arranged song: WAV (24 bit), MP3 (320 kbps), stems, MIDI (default: WAV only), with a sidecar JSON and READMEs")
   .argument("<id>").option("--wav", "24-bit WAV, 48 kHz").option("--mp3", "MP3 320 kbps CBR").option("--stems", "one WAV per channel and return, and the master").option("--midi", "a format-1 .mid with one track per instrument channel")
   .option("--out <folder>", "the folder (default: <data>/renders/<song id>)").option("--from <bar>", "first bar (counted from 1)").option("--to <bar>", "last bar included").option("--tail <seconds>", "tail after the end", "2")
+  .option("--format <format>", "WAV sample format: s16 (16 bit, dithered), s24 (default) or f32 (32 bit float)").option("--rate <hz>", "sample rate: 44100 or 48000 (default)")
   .action(async (id: string, o) => {
     const node = await import("@creation-studio/synth/node");
-    const { exportLines, exportWithReport } = await import("./export-report.ts");
+    const { exportFormatOptions, exportLines, exportWithReport } = await import("./export-report.ts");
+    const formatOptions = exportFormatOptions(o.format, o.rate);
     const r = await exportWithReport(node as never, id, {
       ...(o.out ? { outDir: o.out } : {}), ...(o.wav ? { wav: true } : {}), ...(o.mp3 ? { mp3: true } : {}), ...(o.stems ? { stems: true } : {}), ...(o.midi ? { midi: true } : {}),
-      ...(o.from ? { fromBar: Number(o.from) } : {}), ...(o.to ? { toBar: Number(o.to) } : {}), tailSeconds: Number(o.tail),
+      ...(o.from ? { fromBar: Number(o.from) } : {}), ...(o.to ? { toBar: Number(o.to) } : {}), tailSeconds: Number(o.tail), ...formatOptions,
     });
     out(exportLines(r).join("\n"), r);
   });

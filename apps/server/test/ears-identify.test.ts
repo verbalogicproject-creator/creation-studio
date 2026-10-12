@@ -42,7 +42,7 @@ beforeAll(async () => {
   expect(process.env.STUDIO_DATA).toContain("studio-test-");
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "ears-fixtures-"));
   source = path.join(dir, "render.wav"); other = path.join(dir, "other.wav");
-  render(source, 1729); render(other, 23423);
+  render(source, 90210); render(other, 777);
   const a = await addAsset({ source: "render", kind: "render", model: "synth", title: "Ears source", prompt: "own FM", audio: fs.readFileSync(source), ext: "wav", mime: "audio/wav", licence: "project fixture" });
   sourceId = a.id;
   await fingerprintAsset(sourceId);

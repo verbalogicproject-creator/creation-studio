@@ -26,3 +26,17 @@ export function exportLines(r: ExportResult): string[] {
 export async function exportWithReport(node: Node, id: string, options: ExportOptions, measure: typeof releaseReport = releaseReport): Promise<ExportResult> {
   return node.exportSong(node.getSong(id), { ...options, releaseReport: measure });
 }
+
+/** `--format` and `--rate` as export options, with the same validation as the Export sheet (s16, s24 or f32; 44100 or 48000). */
+export function exportFormatOptions(format?: string, rate?: string): Pick<ExportOptions, "format" | "sampleRate"> {
+  const out: Pick<ExportOptions, "format" | "sampleRate"> = {};
+  if (format !== undefined) {
+    if (format !== "s16" && format !== "s24" && format !== "f32") throw new Error(`--format must be s16, s24 or f32, not "${format}".`);
+    out.format = format;
+  }
+  if (rate !== undefined) {
+    if (rate !== "44100" && rate !== "48000") throw new Error(`--rate must be 44100 or 48000, not "${rate}".`);
+    out.sampleRate = Number(rate);
+  }
+  return out;
+}

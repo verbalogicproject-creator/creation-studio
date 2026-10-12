@@ -1,5 +1,11 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { exportLines, exportWithReport, releaseLines } from "../src/export-report.ts";
+import { probe } from "@creation-studio/core";
+import { Song } from "@creation-studio/synth";
+import { exportSong } from "@creation-studio/synth/node";
+import { exportFormatOptions, exportLines, exportWithReport, releaseLines } from "../src/export-report.ts";
 
 const summary = { integratedLufs: -13.2, truePeakDb: -1.4, loudnessRange: 6.04, targets: { lufs: -14, truePeakDb: -1 } as const, lufsOverTarget: 0.8, truePeakOk: true };
 const result = { dir: "/tmp/r", files: [{ kind: "wav" as const, file: "/tmp/r/a.wav", detail: "24 bit" }], from: 0, to: 16, seconds: 8, peakDb: -1, truePeakDb: -1.4, mp3TruePeakDb: null, report: summary, warnings: ["careful"], identity: {} } as never;
@@ -24,5 +30,26 @@ describe("studio song export and the release report", () => {
     expect(all[0]).toContain("Exported to /tmp/r");
     expect(all.indexOf("Release report")).toBeGreaterThan(0);
     expect(all[all.length - 1]).toBe("WARNING: careful");
+  });
+  it("reads --format and --rate with the Export sheet's validation", () => {
+    expect(exportFormatOptions()).toEqual({});
+    expect(exportFormatOptions("s16", "44100")).toEqual({ format: "s16", sampleRate: 44100 });
+    expect(exportFormatOptions("f32", "48000")).toEqual({ format: "f32", sampleRate: 48000 });
+    expect(() => exportFormatOptions("s32")).toThrow(/--format must be s16, s24 or f32/);
+    expect(() => exportFormatOptions(undefined, "96000")).toThrow(/--rate must be 44100 or 48000/);
+  });
+  it("a short real export honours the format and rate", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cli-export-"));
+    try {
+      const song = Song.parse({ schemaVersion: 1, id: "fmt", title: "Format Test", created: "x", updated: "x", tempo: [{ beat: 0, bpm: 120 }],
+        channels: [{ id: "kick", name: "Kick", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "kick", version: "0.1.0" }, state: { params: {} } }] }, volDb: -3 }],
+        patterns: [{ id: "p", kind: "midi", name: "P", lengthBeats: 4, notes: { kick: [0, 1, 2, 3].map((i) => ({ id: `k${i}`, pitch: 48, start: i, duration: 0.25, velocity: 0.8 })) } }],
+        lanes: [{ id: "L1", blocks: [{ id: "b1", pattern: "p", start: 0, length: 4 }] }] });
+      const r = await exportSong(song, { outDir: dir, wav: true, tailSeconds: 0, ...exportFormatOptions("s16", "44100") });
+      const wav = r.files.find((f) => f.kind === "wav")!.file;
+      const info = await probe(wav);
+      expect(info.sampleRate).toBe(44100);
+      expect(fs.readFileSync(wav).readUInt16LE(34)).toBe(16);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 });
