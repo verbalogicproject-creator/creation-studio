@@ -2,7 +2,7 @@
 // last second (the engine's live value, `transport.watch("<channel>/<node>", "value")`). A tap opens the PANEL, built from the module's descriptor: the LFO's shape
 // (segmented keys), Sync as a stepper with the note value's name, Rate, Phase, Retrigger and Smooth; the follower's source track, Attack, Release and Floor;
 // the random source's Sync, Rate, Retrigger and Glide. "Cables…" opens the cable sheet with the modulator as the source. The engine applies the cables.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type SelectHTMLAttributes } from "react";
 import { modulatorValue, useAudio } from "../audio.ts";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { Key } from "../controls/Key.tsx";
@@ -20,6 +20,7 @@ import { channelCap } from "../tracks.ts";
 import { CableSheet } from "./CableSheet.tsx";
 
 const COLOUR: Record<string, string> = { red: "var(--cs-cap-red)", yellow: "var(--cs-cap-yellow)", blue: "var(--cs-cap-blue)", white: "var(--cs-cap-white)", green: "var(--cs-cap-green)" };
+type SelectControl = "select" | ComponentType<SelectHTMLAttributes<HTMLSelectElement>>;
 
 /** The last second of a modulator's live value, 20 readings a second while the transport plays. */
 export function useTrace(channel: string, node: string, playing: boolean): number[] {
@@ -56,7 +57,7 @@ function Tile({ mod, song, onOpen }: { mod: ModNode; song: ReturnType<typeof syn
 }
 
 /** The strip: every modulator of the song, above the grid. Nothing when there are none. */
-export function ModulatorStrip({ given }: { given?: ReturnType<typeof synthStore.getState>["song"] }) {
+export function ModulatorStrip({ given, onOpen, Select = "select", onOpenCableTarget }: { given?: ReturnType<typeof synthStore.getState>["song"]; onOpen?: (channel: string, node: string) => void; Select?: SelectControl; onOpenCableTarget?: (target: import("@creation-studio/synth").ConnectionTarget) => void }) {
   const live = useSynth((s) => s.song);
   const song = given ?? live;
   const mods = useMemo(() => modulatorsOf(song), [song]);
@@ -67,10 +68,10 @@ export function ModulatorStrip({ given }: { given?: ReturnType<typeof synthStore
       <span className="cs-knob__name">Modulators</span>
       <div className="cs-modstrip__row">
         {mods.map((m) => (
-          <Tile key={`${m.channel}/${m.node}`} mod={m} song={song} onOpen={() => setOpen({ channel: m.channel, node: m.node })} />
+          <Tile key={`${m.channel}/${m.node}`} mod={m} song={song} onOpen={() => { if (onOpen === undefined) setOpen({ channel: m.channel, node: m.node }); else onOpen(m.channel, m.node); }} />
         ))}
       </div>
-      {open !== undefined && <ModulatorSheet open onClose={() => setOpen(undefined)} channel={open.channel} node={open.node} />}
+      {open !== undefined && <ModulatorSheet open onClose={() => setOpen(undefined)} channel={open.channel} node={open.node} Select={Select} onOpenCableTarget={onOpenCableTarget} />}
     </section>
   );
 }
@@ -101,7 +102,7 @@ function ModControl({ song, mod, model, choices }: { song: ReturnType<typeof syn
 }
 
 /** The panel's content for one modulator. `given` shows a song instead of the live one (tests). */
-export function ModulatorContent({ channel, node, given, onClose }: { channel: string; node: string; given?: ReturnType<typeof synthStore.getState>["song"]; onClose?: () => void }) {
+export function ModulatorContent({ channel, node, given, onClose, Select = "select", onOpenCableTarget }: { channel: string; node: string; given?: ReturnType<typeof synthStore.getState>["song"]; onClose?: () => void; Select?: SelectControl; onOpenCableTarget?: (target: import("@creation-studio/synth").ConnectionTarget) => void }) {
   const live = useSynth((s) => s.song);
   const song = given ?? live;
   const mod = modulatorsOf(song).find((m) => m.channel === channel && m.node === node);
@@ -128,7 +129,7 @@ export function ModulatorContent({ channel, node, given, onClose }: { channel: s
       {type === "envfollow" && (
         <label className="cs-field">
           <span className="cs-knob__name">Follows the track</span>
-          <select
+          <Select
             className="cs-conn__select"
             data-ctl="mod.source"
             aria-label="The track the follower listens to"
@@ -143,7 +144,7 @@ export function ModulatorContent({ channel, node, given, onClose }: { channel: s
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {facts === undefined ? (
@@ -170,7 +171,7 @@ export function ModulatorContent({ channel, node, given, onClose }: { channel: s
         <Key ctl="mod.cables" label={`Cables… · ${cables}`} ariaLabel={`Cables from ${mod.name}`} onClick={() => setCabling(true)} />
         <Key ctl="mod.remove" variant="danger" label="Remove" onClick={() => setRemoving(true)} />
       </div>
-      <CableSheet open={cabling} onClose={() => setCabling(false)} sources={[mod.source]} home={channel} />
+      <CableSheet open={cabling} onClose={() => setCabling(false)} sources={[mod.source]} home={channel} Select={Select} onOpenTarget={onOpenCableTarget} />
       <ConfirmSheet
         open={removing}
         ctl="mod.confirm"
@@ -188,12 +189,12 @@ export function ModulatorContent({ channel, node, given, onClose }: { channel: s
   );
 }
 
-export function ModulatorSheet({ open, onClose, channel, node }: { open: boolean; onClose: () => void; channel: string; node: string }) {
+export function ModulatorSheet({ open, onClose, channel, node, Select = "select", onOpenCableTarget }: { open: boolean; onClose: () => void; channel: string; node: string; Select?: SelectControl; onOpenCableTarget?: (target: import("@creation-studio/synth").ConnectionTarget) => void }) {
   const song = useSynth((s) => s.song);
   const name = useMemo(() => modulatorsOf(song).find((m) => m.channel === channel && m.node === node)?.name ?? "Modulator", [song, channel, node]);
   return (
     <Sheet open={open} onClose={onClose} label={name} ctl="mod.sheet" tall title={<><Tape size="m">{name}</Tape><span className="cs-entry__sub">Modulator</span></>}>
-      <ModulatorContent channel={channel} node={node} onClose={onClose} />
+      <ModulatorContent channel={channel} node={node} onClose={onClose} Select={Select} onOpenCableTarget={onOpenCableTarget} />
     </Sheet>
   );
 }

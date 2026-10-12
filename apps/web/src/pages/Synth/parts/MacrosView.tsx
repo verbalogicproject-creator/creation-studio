@@ -8,7 +8,7 @@
 //   Move        drag with cell snapping, or the arrow keys (the bar's four keys are the tap alternative)
 //   Resize      width and height steppers
 import type { ConnectionSource, Song, SurfaceControl } from "@creation-studio/synth";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type SelectHTMLAttributes } from "react";
 import { setTouched } from "../audio.ts";
 import { ConfirmSheet } from "../controls/ConfirmSheet.tsx";
 import { ContextSheet } from "../controls/ContextSheet.tsx";
@@ -43,6 +43,7 @@ const HELP: Record<ControlType, string> = {
   pad: "Plays while you hold it. Latch makes it stay on until tapped again.",
   toggle: "On or off.",
 };
+type SelectControl = "select" | ComponentType<SelectHTMLAttributes<HTMLSelectElement>>;
 
 function currentCols(): number {
   return typeof matchMedia === "function" && matchMedia("(orientation: landscape)").matches ? COLS_LANDSCAPE : COLS_PORTRAIT;
@@ -65,7 +66,7 @@ function useCols(given?: number): number {
 const DIR_LABEL: Record<Dir, string> = { up: "Up", down: "Down", left: "Left", right: "Right" };
 const ARROW: Record<string, Dir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 
-export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show this song instead of the live one (tests). */ given?: Song }) {
+export function MacrosView({ cols: pinned, given, Select = "select", onOpenShape, onOpenCableTarget }: { cols?: number; /** Show this song instead of the live one (tests). */ given?: Song; Select?: SelectControl; onOpenShape?: (shapeId: string) => void; onOpenCableTarget?: (target: import("@creation-studio/synth").ConnectionTarget) => void }) {
   const liveSong = useSynth((s) => s.song);
   const song = given ?? liveSong;
   const cols = useCols(pinned);
@@ -104,6 +105,11 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
   };
   const control = (id: string | undefined): SurfaceControl | undefined => (id === undefined ? undefined : controls.find((c) => c.id === id));
   const nameFor = (c: SurfaceControl) => nameOf(controls, c);
+  const openShape = (shapeId: string | undefined) => {
+    if (shapeId === undefined) return;
+    if (onOpenShape === undefined) setEditingShape(shapeId);
+    else onOpenShape(shapeId);
+  };
   const onPage = controls.filter((c) => pageOf(layout.get(c.id)!.y) === shownPage);
   const rows = moving !== undefined ? PAGE_ROWS : Math.max(2, ...onPage.map((c) => layout.get(c.id)!.y + layout.get(c.id)!.h - shownPage * PAGE_ROWS));
 
@@ -128,7 +134,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
     resize: () => setResizing(id),
     cables: () => setCabling(id),
     remove: () => setDeleting(id),
-    edit: () => setEditingShape(control(id)?.shape),
+    edit: () => openShape(control(id)?.shape),
     place: () => {
       setMenuFor(undefined);
       const shapeId = control(id)?.shape;
@@ -202,7 +208,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
           <Key ctl="macros.move.done" label="Done" onClick={() => setMoving(undefined)} />
         </div>
       )}
-      <ModulatorStrip given={given} />
+      <ModulatorStrip given={given} Select={Select} onOpenCableTarget={onOpenCableTarget} />
       {controls.length === 0 && (
         <p className="cs-panel__msg" data-ctl="macros.empty">
           No controls yet. Add a slider, a knob, an XY pad, a pad or a toggle, then connect it to anything in the song.
@@ -231,7 +237,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
                 zIndex: isMoving ? 3 : undefined,
               }}
             >
-              <SurfaceControlView control={c} name={name} menu={menuItems(c.id)} openMenu={() => setMenuFor(c.id)} openValues={() => setValues(c.id)} openShape={setEditingShape} shape={c.shape === undefined ? undefined : song.shapes.find((x) => x.id === c.shape)} />
+              <SurfaceControlView control={c} name={name} menu={menuItems(c.id)} openMenu={() => setMenuFor(c.id)} openValues={() => setValues(c.id)} openShape={openShape} shape={c.shape === undefined ? undefined : song.shapes.find((x) => x.id === c.shape)} />
               {wiring && !edit && !isMoving && (
                 <button
                   type="button"
@@ -361,7 +367,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
       />
       {resized !== undefined && <ResizeSheet control={resized} layout={layout.get(resized.id)!} cols={cols} name={nameFor(resized)} onClose={() => setResizing(undefined)} />}
       {control(values) !== undefined && <XYValuesSheet control={control(values)!} name={nameFor(control(values)!)} onClose={() => setValues(undefined)} />}
-      {editingShape !== undefined && <ShapeEditor open onClose={() => setEditingShape(undefined)} shapeId={editingShape} />}
+      {editingShape !== undefined && <ShapeEditor open onClose={() => setEditingShape(undefined)} shapeId={editingShape} Select={Select} onOpenCableTarget={onOpenCableTarget} />}
       <MarkedSheet open={markedOpen} onClose={() => setMarkedOpen(false)} cols={cols} page={shownPage} />
       <ConfirmSheet
         open={placing !== undefined}
@@ -383,7 +389,7 @@ export function MacrosView({ cols: pinned, given }: { cols?: number; /** Show th
           </div>
         </div>
       )}
-      <CableSheet open={cabled !== undefined} onClose={() => setCabling(undefined)} sources={cableSources} />
+      <CableSheet open={cabled !== undefined} onClose={() => setCabling(undefined)} sources={cableSources} Select={Select} onOpenTarget={onOpenCableTarget} />
     </section>
   );
 }

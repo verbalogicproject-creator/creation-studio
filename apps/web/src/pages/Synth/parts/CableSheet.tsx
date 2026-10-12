@@ -11,8 +11,8 @@
 //
 // The target picker lists the SUGGESTED targets for the kind of source first (Quick knobs, sends, each effect's main knobs), then every
 // target by scope. "Crossfade two tracks" is a recipe that adds two cables (bay.ts crossfadeCommands).
-import { ALL_CURVES, tempoPresets, type Command, type Connection, type ConnectionSource, type Song } from "@creation-studio/synth";
-import { useEffect, useMemo, useState } from "react";
+import { ALL_CURVES, tempoPresets, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song } from "@creation-studio/synth";
+import { useEffect, useMemo, useState, type ComponentType, type SelectHTMLAttributes } from "react";
 import { useAppliedValue } from "../applied.ts";
 import { setTouched } from "../audio.ts";
 import { SCOPE_LABEL, addCable, connectionsFrom, crossfadeCommands, defaultReach, entryFor, insertNodesOf, offersCrossfade, optionGroups, reachCap, removeCable, setCable, sourceKey, sourceName, specForRow, targetCatalog, targetKey, type TargetEntry } from "../bay.ts";
@@ -35,6 +35,7 @@ const DEPTH_SPEC: ParamSpec = { min: 0, max: 100, unit: "%", default: 100, decim
 const SOURCE_SPEC: ParamSpec = { min: 0, max: 100, unit: "%", default: 0, decimals: 0 };
 const CURVE_LABEL: Record<string, string> = { linear: "Linear", exponential: "Exponential", logarithmic: "Logarithmic", hold: "Hold" };
 const SMOOTH: ModuleParam = { name: "smooth", address: "smooth", type: "slider", min: 0, max: 5000, default: 0, step: 1, unit: undefined, curve: "lin" };
+type SelectControl = "select" | ComponentType<SelectHTMLAttributes<HTMLSelectElement>>;
 
 /** The model of a target's entry fields (units, taper, scale): the layout's item when it has one, else the descriptor's parameter. */
 export function modelOf(e: Pick<TargetEntry, "param" | "item" | "target">): ControlModel {
@@ -103,7 +104,7 @@ export function SourceKnob({ source, ctl }: { source: ConnectionSource; ctl: str
 type Pick_ = { kind: "list" } | { kind: "pick" } | { kind: "crossfade" };
 
 /** The sheet's content. `sources`: the sources whose cables are listed (an XY pad has two). `home`: the source's own track, for the scope of each target. `given` shows a song instead of the live one (tests). */
-export function CableContent({ sources, home, given, startPicking = false }: { sources: ConnectionSource[]; home?: string; given?: Song; startPicking?: boolean }) {
+export function CableContent({ sources, home, given, startPicking = false, Select = "select", onOpenTarget }: { sources: ConnectionSource[]; home?: string; given?: Song; startPicking?: boolean; Select?: SelectControl; onOpenTarget?: (target: ConnectionTarget) => void }) {
   const live = useSynth((s) => s.song);
   const song = given ?? live;
   const facts = useModules((s) => s.facts);
@@ -151,13 +152,13 @@ export function CableContent({ sources, home, given, startPicking = false }: { s
         {(["a", "b"] as const).map((k) => (
           <label key={k} className="cs-field">
             <span className="cs-knob__name">{k === "a" ? "Track A (at the bottom of the slider)" : "Track B (at the top)"}</span>
-            <select className="cs-conn__select" data-ctl={`cable.crossfade.${k}`} aria-label={`Crossfade track ${k.toUpperCase()}`} value={xfade[k]} onChange={(e) => setXfade({ ...xfade, [k]: e.target.value })}>
+            <Select className="cs-conn__select" data-ctl={`cable.crossfade.${k}`} aria-label={`Crossfade track ${k.toUpperCase()}`} value={xfade[k]} onChange={(e) => setXfade({ ...xfade, [k]: e.target.value })}>
               {song.channels.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
         <Key
@@ -253,7 +254,7 @@ export function CableContent({ sources, home, given, startPicking = false }: { s
       ) : (
         <ol className="cs-conn__list" aria-label="Cables">
           {rows.map((t, i) => (
-            <CableRow key={t.id} song={song} row={t} k={i + 1} entries={entries} groups={groups} bpm={bpm} smoothing={smoothing} run={run} />
+            <CableRow key={t.id} song={song} row={t} k={i + 1} entries={entries} groups={groups} bpm={bpm} smoothing={smoothing} run={run} Select={Select} onOpenTarget={onOpenTarget} />
           ))}
         </ol>
       )}
@@ -264,7 +265,7 @@ export function CableContent({ sources, home, given, startPicking = false }: { s
   );
 }
 
-function CableRow({ song, row: t, k, entries, groups, bpm, smoothing, run }: { song: Song; row: Connection; k: number; entries: TargetEntry[]; groups: ReturnType<typeof optionGroups>; bpm: number; smoothing: boolean; run: (r: { commands?: Command[]; problem?: string }, label: string) => boolean }) {
+function CableRow({ song, row: t, k, entries, groups, bpm, smoothing, run, Select, onOpenTarget }: { song: Song; row: Connection; k: number; entries: TargetEntry[]; groups: ReturnType<typeof optionGroups>; bpm: number; smoothing: boolean; run: (r: { commands?: Command[]; problem?: string }, label: string) => boolean; Select: SelectControl; onOpenTarget?: (target: ConnectionTarget) => void }) {
   const entry = entryFor(entries, t.target);
   const c = entry === undefined ? undefined : modelOf(entry);
   const spec = specForRow(song, t);
@@ -274,7 +275,7 @@ function CableRow({ song, row: t, k, entries, groups, bpm, smoothing, run }: { s
   return (
     <li className="cs-fx__sec" data-ctl={`cable.row.${k}`} data-cable={t.id}>
       <div className="cs-conn__head">
-        <select
+        <Select
           className="cs-conn__select"
           data-ctl={`cable.row.${k}.param`}
           aria-label={`Cable ${k} target`}
@@ -296,8 +297,9 @@ function CableRow({ song, row: t, k, entries, groups, bpm, smoothing, run }: { s
               ))}
             </optgroup>
           ))}
-        </select>
+        </Select>
         <Key ctl={`cable.row.${k}.remove`} square variant="ghost" label="×" ariaLabel={`Remove cable ${k}`} onClick={() => run({ commands: [removeCable(t.id)] }, "remove cable")} />
+        {onOpenTarget !== undefined && <Key ctl={`cable.row.${k}.open`} label="Open target" onClick={() => onOpenTarget(t.target)} />}
       </div>
       <div className="cs-conn__mode">
         {entry !== undefined && (
@@ -358,14 +360,14 @@ function CableRow({ song, row: t, k, entries, groups, bpm, smoothing, run }: { s
   );
 }
 
-export function CableSheet({ open, onClose, sources, home, startPicking }: { open: boolean; onClose: () => void; sources: ConnectionSource[]; home?: string; startPicking?: boolean }) {
+export function CableSheet({ open, onClose, sources, home, startPicking, Select = "select", onOpenTarget }: { open: boolean; onClose: () => void; sources: ConnectionSource[]; home?: string; startPicking?: boolean; Select?: SelectControl; onOpenTarget?: (target: ConnectionTarget) => void }) {
   // Select the song, derive the name with useMemo: a selector that builds a new object on every call makes zustand re-render without end (React error 185).
   const song = useSynth((s) => s.song);
   const title = useMemo(() => (sources[0] === undefined ? "" : sourceName(song, sources[0]).replace(/ [XY]$/, "")), [song, sources]);
   if (!open || sources.length === 0) return null;
   return (
     <Sheet open onClose={onClose} label={`Cables from ${title}`} ctl="cable.sheet" tall title={<><Tape size="m">{title}</Tape><span className="cs-entry__sub">Cables</span></>}>
-      <CableContent sources={sources} home={home} startPicking={startPicking} />
+      <CableContent sources={sources} home={home} startPicking={startPicking} Select={Select} onOpenTarget={onOpenTarget} />
     </Sheet>
   );
 }
