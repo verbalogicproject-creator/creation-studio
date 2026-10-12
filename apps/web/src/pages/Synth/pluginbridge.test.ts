@@ -153,3 +153,80 @@ describe("Sounds on an instrument's preset strip", () => {
     expect(bridge.get("cutoff").base).toBe(120);
   });
 });
+
+describe("preset library writes with injected fetch", () => {
+  it("saves current effect parameters and data, renames and deletes through module routes", async () => {
+    const { store, s, address } = withInsert("comp");
+    const calls: { url: string; method: string; body: any }[] = [];
+    const request: typeof fetch = async (url, init) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ url: String(url), method: init!.method!, body });
+      return Response.json(init?.method === "POST" ? { preset: { ...body, schemaVersion: 1, id: "user-save", origin: "user", created: "2026-10-12" } } : {});
+    };
+    const b = studioBridge(address, s, { store, engine: recorder().engine, fetch: request });
+    await b.bridge.set("threshold", -30);
+    const before = store.getState().undoStack.length;
+    const saved = await b.bridge.presets.save!("  My comp  ", ["warm"]);
+    expect(saved).toMatchObject({ id: "user-save", name: "My comp", origin: "user", tags: ["warm"] });
+    expect(calls[0]).toEqual({ url: "/api/module-presets", method: "POST", body: { name: "My comp", tags: ["warm"], module: { id: "comp", version: s.version }, params: { threshold: -30 }, data: {} } });
+    const { ModulePreset } = await import("@creation-studio/synth");
+    expect(ModulePreset.safeParse({ ...calls[0]!.body, id: "user-save", origin: "user", created: "2026-10-12" }).success).toBe(true);
+    expect(await b.bridge.presets.rename!(saved.id, "Renamed")).toBe(true);
+    expect(b.bridge.presets.list()[0]?.name).toBe("Renamed");
+    expect(await b.bridge.presets.remove!(saved.id)).toBe(true);
+    expect(b.bridge.presets.list()).toEqual([]);
+    expect(calls.slice(1)).toEqual([{ url: "/api/module-presets/comp/user-save", method: "PATCH", body: { name: "Renamed" } }, { url: "/api/module-presets/comp/user-save", method: "DELETE", body: undefined }]);
+    expect(store.getState().undoStack.length).toBe(before);
+    b.dispose();
+  });
+
+  it("saves a channel Sound with its track and uses the existing Sound rename route", async () => {
+    const store = createSynthStore(psyTemplate());
+    const ch = store.getState().song.channels.find((c) => headNode(c)?.module.id === "psybass")!;
+    const s = spec("psybass");
+    const address: NodeAddress = { owner: { kind: "channel", id: ch.id }, patch: "instrument", node: headNode(ch)!.id };
+    const calls: { url: string; method: string; body: any }[] = [];
+    const request: typeof fetch = async (url, init) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ url: String(url), method: init!.method!, body });
+      return Response.json(init?.method === "POST" ? { sound: { ...body, schemaVersion: 1, id: "user-bass", origin: "user", created: "2026-10-12" } } : {});
+    };
+    const b = studioBridge(address, s, { store, engine: recorder().engine, fetch: request });
+    const saved = await b.bridge.presets.save!("My rolling", ["bass", "tight"]);
+    const { soundFromChannel } = await import("./sounds.ts");
+    const { Sound } = await import("@creation-studio/synth");
+    expect(calls[0]).toEqual({ url: "/api/sounds", method: "POST", body: soundFromChannel(store.getState().song, ch.id, { name: "My rolling", tags: ["bass", "tight"], withEffects: true }) });
+    expect(Sound.safeParse({ ...calls[0]!.body, schemaVersion: 1, id: "user-bass", origin: "user", created: "2026-10-12" }).success).toBe(true);
+    expect(saved.id).toBe("sound:user-bass");
+    expect(b.bridge.presets.apply(saved.id)).toBe(true);
+    await b.bridge.presets.rename!(saved.id, "Rolling copy");
+    await b.bridge.presets.remove!(saved.id);
+    expect(calls.slice(1).map(({ url, method }) => ({ url, method }))).toEqual([{ url: "/api/sounds/user-bass", method: "PUT" }, { url: "/api/sounds/user-bass", method: "DELETE" }]);
+    b.dispose();
+  });
+
+  it("rejects invalid inputs and factory edits without fetching, and reports network failures", async () => {
+    const { store, s, address } = withInsert("comp");
+    let calls = 0;
+    const b = studioBridge(address, s, { store, engine: recorder().engine, presets: () => [{ schemaVersion: 1, id: "factory", name: "Factory", module: { id: s.id, version: s.version }, params: {}, tags: [], origin: "factory", created: "2026-10-12" }], fetch: async () => { calls++; throw new Error("offline"); } });
+    await expect(b.bridge.presets.save!(" ", [])).rejects.toThrow("1 to 60");
+    await expect(b.bridge.presets.save!("a".repeat(61), [])).rejects.toThrow("1 to 60");
+    await expect(b.bridge.presets.save!("Valid", ["invalid"])).rejects.toThrow("tags");
+    expect(await b.bridge.presets.rename!("factory", "New")).toBe(false);
+    expect(await b.bridge.presets.remove!("factory")).toBe(false);
+    expect(calls).toBe(0);
+    await expect(b.bridge.presets.save!("Valid", [])).rejects.toThrow("Could not reach");
+    b.dispose();
+  });
+
+  it("reloads the library after each successful write", async () => {
+    const { store, s, address } = withInsert("comp");
+    let reloads = 0;
+    const preset: ModulePreset = { schemaVersion: 1, id: "user-reloaded", name: "Saved", module: { id: s.id, version: s.version }, params: {}, tags: [], origin: "user", created: "2026-10-12" };
+    const b = studioBridge(address, s, { store, engine: recorder().engine, fetch: async () => Response.json({ preset }), reloadPresets: async () => { reloads++; return { presets: [preset], sounds: [] }; } });
+    const saved = await b.bridge.presets.save!("Saved", []);
+    expect(b.bridge.presets.list().map((p) => p.id)).toContain(saved.id);
+    expect(reloads).toBe(1);
+    b.dispose();
+  });
+});

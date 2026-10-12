@@ -2,7 +2,7 @@
 // touches its module. In the studio an adapter (apps/web/src/pages/Synth/pluginbridge.ts, DK3) turns it into command
 // envelopes and engine reads; in a CLAP/VST3 webview a host adapter turns it into host parameters and automation
 // gestures. A face never imports the web app or a store (the boundary test enforces it).
-import type { ModuleSpec } from "@creation-studio/synth";
+import { PresetTag, type ModuleSpec } from "@creation-studio/synth";
 
 /** What a face knows about one parameter at this moment. Amber shows `base`/`gesture`; patina shows `applied`. */
 export type ParamValue = {
@@ -95,6 +95,9 @@ export interface ParamBridge {
     list(): PresetSummary[];
     /** Apply one: one undo step. Resolves false when refused (for example, a preset from a newer major version). */
     apply(id: string): Promise<boolean> | boolean;
+    save?(name: string, tags: string[]): Promise<PresetSummary> | PresetSummary;
+    rename?(id: string, name: string): Promise<boolean> | boolean;
+    remove?(id: string): Promise<boolean> | boolean;
     /** Keep the current settings as A or B, recall one, or copy A to B. Scoped to this address. */
     ab(op: "store-a" | "store-b" | "recall-a" | "recall-b" | "copy-a-to-b"): void;
   };
@@ -116,6 +119,9 @@ export const portAnchor = (address: string, param: string) => `${address}#${para
 
 /** An in-memory bridge for tests and the mockups: it records undo steps and lets a test move `applied` values. */
 export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?: { id: string; name: string; params: Record<string, number> }[] } = {}) {
+  const presets = (opts.presets ?? []).map((p) => ({ ...p, origin: "factory" as "factory" | "user", tags: [] as string[] }));
+  let nextPreset = 0;
+  const checkedName = (name: string) => { const n = name.trim(); if (!n || n.length > 60) throw new Error("Give the preset a name of 1 to 60 characters."); return n; };
   const base = new Map(spec.params.map((p) => [p.name, p.default]));
   const applied = new Map<string, number>();
   const gesture = new Map<string, number>();
@@ -151,9 +157,20 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
     action: () => false,
     subscribe: (f) => { listeners.add(f); return () => listeners.delete(f); },
     presets: {
-      list: () => (opts.presets ?? []).map((x) => ({ id: x.id, name: x.name, origin: "factory", tags: [] })),
+      list: () => presets.map(({ id, name, origin, tags }) => ({ id, name, origin, tags: [...tags] })),
+      save(name, tags) {
+        const n = checkedName(name);
+        if (tags.length > 12 || tags.some((t) => !PresetTag.safeParse(t).success)) throw new Error("Choose up to 12 preset tags.");
+        let id: string;
+        do id = `user-${++nextPreset}`; while (presets.some((p) => p.id === id));
+        const preset = { id, name: n, origin: "user" as const, tags: [...tags], params: Object.fromEntries(base) };
+        presets.push(preset);
+        return { id, name: n, origin: "user", tags: [...tags] };
+      },
+      rename(id, name) { const n = checkedName(name); const p = presets.find((p) => p.id === id && p.origin === "user"); if (!p) return false; p.name = n; return true; },
+      remove(id) { const i = presets.findIndex((p) => p.id === id && p.origin === "user"); if (i < 0) return false; presets.splice(i, 1); return true; },
       apply(id) {
-        const pr = opts.presets?.find((x) => x.id === id);
+        const pr = presets.find((x) => x.id === id);
         if (!pr) return false;
         undo.push(Object.fromEntries(base));
         for (const p of spec.params) base.set(p.name, pr.params[p.name] ?? p.default);
@@ -227,6 +244,20 @@ export async function bridgeContract(make: () => { bridge: ParamBridge; undoStep
 
   try { bridge.get("no-such-parameter"); fail.push("Reading an unknown parameter did not fail."); } catch { /* expected */ }
   if ((await bridge.action("no-such-action", null)) !== false) fail.push("An unknown action was accepted.");
+  if (bridge.presets.save) {
+    const before = undoSteps();
+    try {
+      const saved = await bridge.presets.save("Contract preset", ["warm"]);
+      if (!bridge.presets.list().some((p) => p.id === saved.id && p.origin === "user" && p.tags.includes("warm"))) fail.push("A saved preset is missing from the list.");
+      if (bridge.presets.rename) {
+        if (!await bridge.presets.rename(saved.id, "Renamed preset") || !bridge.presets.list().some((p) => p.id === saved.id && p.name === "Renamed preset")) fail.push("A renamed preset did not change in the list.");
+      }
+      if (bridge.presets.remove) {
+        if (!await bridge.presets.remove(saved.id) || bridge.presets.list().some((p) => p.id === saved.id)) fail.push("A removed preset stayed in the list.");
+      }
+      if (undoSteps() !== before) fail.push("Managing presets changed the song's undo history.");
+    } catch { fail.push("Preset management failed."); }
+  }
   off();
   return fail;
 }
