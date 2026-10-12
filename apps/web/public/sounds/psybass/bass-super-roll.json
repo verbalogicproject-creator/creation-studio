@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-super-roll",
+  "name": "Super roll",
+  "module": {
+    "id": "psybass",
+    "version": "0.4.0"
+  },
+  "params": {
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.025,
+    "reso": 0.35,
+    "sync_decay": 0.5,
+    "sync_release": 0.25,
+    "sustain": 0.35,
+    "cutoff": 300,
+    "env_amount": 2200,
+    "env_link": 1,
+    "supersaw": 1,
+    "super_voices": 5,
+    "super_detune": 14,
+    "sub": 0.45,
+    "level": -7.2
+  },
+  "tags": [
+    "psy",
+    "bass",
+    "tempo-locked",
+    "super-saw"
+  ],
+  "description": "The rolling bass on a five-saw super-saw, a little sub underneath: wider and thicker than the single saw.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

@@ -34,6 +34,33 @@ describe("Psy Bass 0.4.0 against the frozen 0.3.0 build", () => {
   });
 });
 
+describe("the Psy Bass 0.4.0 factory Sounds", () => {
+  const desc = JSON.parse(fs.readFileSync(path.join(wamPsybass, "descriptor.json"), "utf8")) as { version: string; parameters: { name: string; min: number; max: number; step?: number }[] };
+  const fresh = sounds.filter((s) => Object.keys(s.params).some((k) => NEW.test(k)));
+  it("are four, on the current version, inside every parameter's range and step", () => {
+    expect(fresh).toHaveLength(4);
+    for (const s of fresh) {
+      expect(s.module.version).toBe(desc.version);
+      for (const [k, v] of Object.entries(s.params)) {
+        const p = desc.parameters.find((x) => x.name === k);
+        expect(p, `${s.id}: ${k}`).toBeDefined();
+        expect(v, `${s.id}: ${k}`).toBeGreaterThanOrEqual(p!.min);
+        expect(v, `${s.id}: ${k}`).toBeLessThanOrEqual(p!.max);
+        if (p!.step !== undefined && p!.step >= 1) expect(Number.isInteger((v - p!.min) / p!.step), `${s.id}: ${k}`).toBe(true);
+      }
+    }
+  });
+  it("sound, finite and not clipping on a bass line", async () => {
+    for (const s of fresh) {
+      const [l] = await renderPsybass(wamPsybass, line, 3, s.params);
+      let peak = 0;
+      for (const x of l!) { expect(Number.isFinite(x)).toBe(true); peak = Math.max(peak, Math.abs(x)); }
+      expect(peak, s.id).toBeGreaterThan(0.01);
+      expect(peak, s.id).toBeLessThan(1);
+    }
+  });
+});
+
 describe("Psy Bass 0.4.0 quality", () => {
   it("stays finite, bounded and free of subnormals for 60 s at the extremes", async () => {
     const long: Note[] = Array.from({ length: 240 }, (_, i) => ({ start: i * 0.25, duration: i % 7 === 0 ? 0.6 : 0.2, pitch: 24 + ((i * 7) % 40) }));

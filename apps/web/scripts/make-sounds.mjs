@@ -43,6 +43,24 @@ sounds.push({
   description: "A resonant saw bass with its own filter envelope and 60 ms slides. Accented notes open the filter further, decay faster and play louder, and a run of accents lifts the cutoff, as on a TB-303.",
 });
 
+// Psy Bass 0.4.0 (task G): the super-saw and the optional second voice. All four sit on the Rolling (link) base (tempo-locked, the filter follows the amp), so they
+// roll like it; `level` is matched by ear-free measurement to the Rolling bass on the same 1/16 line (packages/synth-dsp/scripts/audition-psybass-v2.ts --fit, LABS 107).
+const BASS4 = { id: "psybass", version: "0.4.0" };
+const rolling = { sync: 1, attack: 0.001, hold: 0.025, reso: 0.4, sync_decay: 0.5, sync_release: 0.25, sustain: 0.35, cutoff: 250, env_amount: 2200, env_link: 1 };
+const bass4Levels = { "bass-rolling-mid": -8.4, "bass-super-roll": -7.2, "bass-square-super-mids": -10.8, "bass-growl-layer": -8.9 }; // dB, from the --fit run (LUFS matched to Rolling (link) on the same line)
+for (const b of [
+  { id: "bass-rolling-mid", name: "Rolling + mid saw", tags: ["psy", "bass", "tempo-locked", "layered", "voice 2"], text: "The rolling bass with a second saw an octave up through its own squelchy filter: the sub stays clean while the mids move with the 1/16.",
+    p: { v2_on: 1, v2_semi: 12, v2_wave: 0, v2_level: -9, v2_cutoff: 900, v2_reso: 0.55, v2_env_amount: 3200, v2_drive: 0.15 } },
+  { id: "bass-super-roll", name: "Super roll", tags: ["psy", "bass", "tempo-locked", "super-saw"], text: "The rolling bass on a five-saw super-saw, a little sub underneath: wider and thicker than the single saw.",
+    p: { supersaw: 1, super_voices: 5, super_detune: 14, sub: 0.45, cutoff: 300, reso: 0.35 } },
+  { id: "bass-square-super-mids", name: "Square sub + super mids", tags: ["psy", "bass", "tempo-locked", "layered", "super-saw", "voice 2"], text: "A square low voice with a sub, and an octave-up super-saw second voice with its own filter for the mids.",
+    p: { wave: 1, pulse_width: 0.5, sub: 0.5, v2_on: 1, v2_semi: 12, v2_wave: 2, v2_level: -8, v2_cutoff: 1400, v2_reso: 0.35, v2_env_amount: 2600 } },
+  { id: "bass-growl-layer", name: "Growl layer", tags: ["psy", "bass", "tempo-locked", "layered", "growl", "voice 2"], text: "A driven square second voice, slightly out of tune, through a resonant filter that opens wide on every step: a growl over the rolling bass.",
+    p: { drive: 0.2, v2_on: 1, v2_semi: 12, v2_fine: 8, v2_wave: 1, v2_level: -6, v2_cutoff: 700, v2_reso: 0.8, v2_env_amount: 4500, v2_drive: 0.6 } },
+]) {
+  sounds.push({ id: b.id, name: b.name, module: BASS4, params: { ...rolling, ...b.p, level: bass4Levels[b.id] }, tags: b.tags, description: b.text, created: "2026-10-12" });
+}
+
 // Acid 0.2.0 (the acid line synth for melodies and patterns: never a bass). The module takes accent and slide from the notes themselves (the engine hands it each
 // note's accent flag and the slide), so these Sounds carry no cables. Built from the audition base (packages/synth-dsp/auditions/a14): saw, cutoff 800, reso 0.7,
 // env_mod 0.5, decay 0.4, accent 0.7. `dist_type` and `level` are explicit in every Sound. NOT TUNED BY EAR YET.
