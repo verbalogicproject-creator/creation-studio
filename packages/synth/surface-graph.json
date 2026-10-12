@@ -18135,11 +18135,11 @@
       "id": "file::packages/synth/src/node/copilot.ts",
       "lines": [
         1,
-        326
+        328
       ],
       "name": "packages/synth/src/node/copilot.ts",
       "qualname": "packages/synth/src/node/copilot.ts",
-      "source_hash": "sha256:4bfa05ad04f4cac71c008c0b9c9d4abfa39d7f76b134611f4c47e947b6fc8609",
+      "source_hash": "sha256:33dc6e210b9def445c3e35f339c512204b153ccb9f79bf34159bcb7decd65792",
       "summary": "Copilot host contracts.",
       "tags": [],
       "type": "file"
@@ -18677,8 +18677,8 @@
         "admission": "admitted",
         "evidence": {
           "lines": [
-            175,
-            175
+            177,
+            177
           ],
           "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71).",
           "source": "packages/synth/src/node/copilot.ts"
@@ -18690,8 +18690,8 @@
       "file_path": "packages/synth/src/node/copilot.ts",
       "id": "finding::copilot-sidechain-direction-check",
       "lines": [
-        175,
-        175
+        177,
+        177
       ],
       "name": "copilot-sidechain-direction-check",
       "qualname": "copilot-sidechain-direction-check",

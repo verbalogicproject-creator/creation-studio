@@ -40,6 +40,22 @@ describe("cloud Copilot provider (fake fetch only)", () => {
     await expect(cloudChat({ ...input, messages: [...input.messages, { role: "assistant" as const, content: "{" }] })).rejects.toThrow("prefill");
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("settles a billed but unusable reply to its usage, and keeps the reservation when usage is missing", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key"); budget.dailyUsd = 1;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ stop_reason: "max_tokens", content: [], usage: { input_tokens: 2000, output_tokens: 800 } }))));
+    await expect(cloudChat(input)).rejects.toThrow("answer room");
+    expect(last()).toMatchObject({ note: expect.stringContaining("settled to its usage") });
+    expect(last().usd).toBeCloseTo((2000 * 0.1 + 800 * 0.5) / 1e6, 9);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ stop_reason: "tool_use", content: [{ type: "tool_use", name: "answer", input: { commands: [] } }] }))));
+    await cloudChat(input);
+    expect(last().usd).toBeCloseTo(cloudWorstUsd(input)!, 9);
+  });
+  it("masks key-shaped text in a provider error", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key"); budget.dailyUsd = 1;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"error":{"message":"bad key sk-ant-abcdefghijklmnop"}}', { status: 401 })));
+    const error = await cloudChat(input).catch((e: Error) => e);
+    expect(String(error)).not.toContain("sk-ant-abc"); expect(String(error)).toContain("[key]");
+  });
   it("refuses without a key, before any request", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);

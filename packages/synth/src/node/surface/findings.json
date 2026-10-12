@@ -672,8 +672,8 @@
     "evidence": {
       "source": "packages/synth/src/node/copilot.ts",
       "lines": [
-        175,
-        175
+        177,
+        177
       ],
       "quote": "A proposal that keys Y's compressor from X is valid structure but backwards (LABS §71)."
     },

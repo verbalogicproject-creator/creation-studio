@@ -146,7 +146,7 @@ function Chip({ id, name, status, missing, hideType, lit, setLit }: { id: string
 }
 
 function Receipt({ receipt, provider, finding, lit, setLit }: { receipt: CopilotReceipt; provider: Provider; finding(id: string): FindingFact | undefined; lit?: Part; setLit(part: Part | undefined): void }) {
-  const limit = promptLimit(provider), total = receiptTotal(receipt), packed = new Set(receipt.packedIds), dropped = new Set(receipt.dropped);
+  const limit = receipt.budget ?? promptLimit(provider), total = receiptTotal(receipt), packed = new Set(receipt.packedIds), dropped = new Set(receipt.dropped);
   return <details className="desk-copilot-receipt"><summary><span>Receipt</span><span>{receipt.hits.length} facts retrieved, {number(total)} of {number(limit)} tokens</span></summary><div className="desk-copilot-receipt-body">
     <div className="desk-copilot-tape-wrap"><div className="desk-copilot-tape" aria-label={`Prompt budget: ${number(total)} of ${number(limit)} tokens`}>
       {PARTS.map(([part, label, colour]) => receipt.parts[part] > 0 && <span key={part} data-part={part} className={lit === part ? "is-lit" : undefined} style={{ width: `${Math.min(100, receipt.parts[part] / limit * 100)}%`, background: colour }} title={`${label}: ${number(receipt.parts[part])} tokens`} onMouseEnter={() => setLit(part)} onMouseLeave={() => setLit(undefined)} />)}

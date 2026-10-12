@@ -58,6 +58,14 @@ export function cloudContent(data: Reply, wantJson: boolean, wrapped = false): s
   return text;
 }
 
+/** The cost of a reply's usage, or undefined when the reply carried no usage (the reservation then stands). */
+function usdOf(model: string, usage: { prompt_tokens?: number; completion_tokens?: number } | undefined): number | undefined {
+  if (usage?.prompt_tokens === undefined && usage?.completion_tokens === undefined) return undefined;
+  return tokenUsd(model, { input: usage.prompt_tokens, output: usage.completion_tokens }) ?? undefined;
+}
+/** Provider error text, shortened and with anything key-shaped masked, before it reaches a response or the ledger. */
+const redact = (text: string) => text.replace(/sk-ant-[A-Za-z0-9_-]+/g, "[key]").replace(/[A-Za-z0-9_-]{40,}/g, "[redacted]").slice(0, 200);
+
 export async function cloudChat(input: LocalChatInput, model = CLOUD_COPILOT_MODEL): Promise<LocalReply> {
   if (!Number.isInteger(input.maxTokens) || input.maxTokens < 1 || input.maxTokens > 4096 || !input.messages.length) {
     throw new Error("Give the cloud model messages and 1–4096 output tokens.");
@@ -75,11 +83,14 @@ export async function cloudChat(input: LocalChatInput, model = CLOUD_COPILOT_MOD
       });
       const data = await response.json().catch(() => ({})) as Reply & { error?: { message?: string } };
       // A 4xx is refused and not billed; billedCall reads `status`. Never echo headers (the key).
-      if (!response.ok) throw Object.assign(new Error(`The cloud model refused the call (${response.status}): ${data.error?.message ?? "no reason given"}`), { status: response.status });
-      return { content: cloudContent(data, !!input.schema, !!input.schema && toolSchema(input.schema).wrapped), model: data.model ?? model, usage: { prompt_tokens: data.usage?.input_tokens, completion_tokens: data.usage?.output_tokens } };
+      if (!response.ok) throw Object.assign(new Error(`The cloud model refused the call (${response.status}): ${redact(data.error?.message ?? "no reason given")}`), { status: response.status });
+      const usage = { prompt_tokens: data.usage?.input_tokens, completion_tokens: data.usage?.output_tokens };
+      // A 200 is billed even when its answer is unusable (refusal, max_tokens, context exceeded): settle to its usage.
+      try { return { content: cloudContent(data, !!input.schema, !!input.schema && toolSchema(input.schema).wrapped), model: data.model ?? model, usage }; }
+      catch (error) { throw Object.assign(error as Error, { settledUsd: usdOf(model, usage) }); }
     } catch (error) {
       if ((error as Error).name === "AbortError") throw new Error("The cloud model took too long (60 seconds).");
       throw error;
     } finally { clearTimeout(timer); }
-  }, (r) => ({ usd: tokenUsd(model, { input: r.usage?.prompt_tokens, output: r.usage?.completion_tokens }), note: `provider=anthropic; Copilot; ${r.usage?.prompt_tokens ?? "?"} in, ${r.usage?.completion_tokens ?? "?"} out` }));
+  }, (r) => ({ usd: usdOf(model, r.usage), note: `provider=anthropic; Copilot; ${r.usage?.prompt_tokens ?? "?"} in, ${r.usage?.completion_tokens ?? "?"} out` }));
 }

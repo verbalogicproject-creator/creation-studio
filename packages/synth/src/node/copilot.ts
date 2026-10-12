@@ -28,7 +28,7 @@ const choices = [...Command.options[0].options, ...Command.options[1].options, .
 export const CopilotCommand = z.union([...choices, cableCommand] as unknown as [z.ZodTypeAny, z.ZodTypeAny, ...z.ZodTypeAny[]]);
 const Proposal = z.object({ commands: z.array(CopilotCommand).min(1).max(24), explanation: z.string().trim().min(1).max(600) }).strict();
 const Refusal = z.object({ problem: z.string().trim().min(1).max(600) }).strict();
-export type CopilotReceipt = { hits: Hit[]; parts: Packed["parts"]; packedIds: string[]; dropped: string[] };
+export type CopilotReceipt = { hits: Hit[]; parts: Packed["parts"]; packedIds: string[]; dropped: string[]; /** The prompt room the packer used, in tokens. */ budget?: number };
 const Noop = z.object({ noop: z.object({ code: z.enum(["already_done", "unsupported", "out_of_scope", "insufficient_evidence"]), reason: z.string().trim().min(1).max(600) }).strict() }).strict();
 export type NoopCode = z.infer<typeof Noop>["noop"]["code"];
 export type CopilotResult = (
@@ -138,6 +138,8 @@ const ruleProblem = (message: string, ...findings: string[]) => new RuleProblem(
 
 // The schema estimate and reply reserve match propose's existing 8k guard.
 export const COPILOT_PROMPT_BUDGET = 7900 - 1400 - 3800 / 3;
+/** The packing room for a model's context: the reply reserve and the schema estimate come off the top. */
+export const promptBudget = (contextTokens: number) => contextTokens - 1400 - 3800 / 3;
 // The artifact is about 1.5 MB: declare it once, again only when the file changes.
 let loaded: { mtime: number; graph: ReturnType<typeof loadSurfaceGraph> } | undefined;
 function surfaceGraph() {
@@ -147,12 +149,12 @@ function surfaceGraph() {
 }
 /** Saved (user) presets as bare identities; their parameters and data never enter the prompt. */
 const savedPresets = (): PresetRef[] => userPresets().map((p) => ({ id: p.id, name: p.name, module: p.module.id }));
-export function buildCopilotContext(song: Song, request: string, context?: CopilotContext): { text: string; receipt: CopilotReceipt } | Clarify {
+export function buildCopilotContext(song: Song, request: string, context?: CopilotContext, budget = COPILOT_PROMPT_BUDGET): { text: string; receipt: CopilotReceipt } | Clarify {
   const graph = surfaceGraph();
   const presets = savedPresets(), retrieved = gate(graph, song, request, context, presets);
   if ("kind" in retrieved) return retrieved;
-  const packed = pack(retrieved.hits, { tokens: COPILOT_PROMPT_BUDGET - request.length / 3, graph, song, request, rules: COPILOT_SYSTEM, presets });
-  return { text: packed.text, receipt: { hits: retrieved.hits, parts: packed.parts, packedIds: packed.packedIds, dropped: packed.dropped } };
+  const packed = pack(retrieved.hits, { tokens: budget - request.length / 3, graph, song, request, rules: COPILOT_SYSTEM, presets });
+  return { text: packed.text, receipt: { hits: retrieved.hits, parts: packed.parts, packedIds: packed.packedIds, dropped: packed.dropped, budget } };
 }
 
 /** Retains the string API for callers that inspect the prompt without invoking a model. */
@@ -256,7 +258,7 @@ export type ProposeOptions = { context?: CopilotContext; contextTokens?: number 
 export async function propose(song: Song, request: string, chat: CopilotChat, { context, contextTokens = 7900 }: ProposeOptions = {}): Promise<CopilotResult> {
   if (!request.trim() || request.length > 1200) return { problem: "Describe the edit in 1–1200 characters." };
   const snapshot = structuredClone(song);
-  const grounded = buildCopilotContext(snapshot, request, context);
+  const grounded = buildCopilotContext(snapshot, request, context, promptBudget(contextTokens));
   if ("kind" in grounded) return grounded;
   let withheld: Extract<CopilotResult, { kind: "withheld" }> | undefined;
   const failure = (problem: string): CopilotResult => withheld ? { ...withheld, problem } : { problem };

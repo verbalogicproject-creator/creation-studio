@@ -73,7 +73,9 @@ export async function billedCall<T>(bill: Bill, call: () => Promise<T>, settle?:
   } catch (err) {
     const e = err as { status?: number; message?: string };
     const refused = typeof e.status === "number" && e.status >= 400 && e.status < 500;
-    update.run(refused ? 0 : bill.usd ?? 0, null, `${note} ${refused ? `refused (${e.status}), not billed` : "failed, charge uncertain"}: ${String(e.message ?? err).slice(0, 120)}${unknown}`.trim(), id);
+    // A call that was billed but failed afterwards (a 200 with an unusable answer) settles to what it actually cost.
+    const settled = (err as { settledUsd?: number }).settledUsd;
+    update.run(typeof settled === "number" ? settled : refused ? 0 : bill.usd ?? 0, null, `${note} ${typeof settled === "number" ? "failed after a billed reply, settled to its usage" : refused ? `refused (${e.status}), not billed` : "failed, charge uncertain"}: ${String(e.message ?? err).slice(0, 120)}${unknown}`.trim(), id);
     throw err;
   }
 }
