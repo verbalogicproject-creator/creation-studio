@@ -122,7 +122,7 @@ function spreadDb(x: Float32Array) {
 }
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
 
-const plan: Record<string, string> = { "ott-100": "loop", "ott-soft": "loop", "glue-bus": "loop", "kick-punch": "drums", "bass-tame": "psybass", "air-lift": "loop", "wob-squash": "wob", "parallel-crush": "drums", "pad-swell": "pad" };
+const plan: Record<string, string> = { "ott-100": "loop", "ott-soft": "loop", "glue-bus": "loop", "kick-punch": "drums", "bass-tame": "psybass", "air-lift": "loop", "wob-squash": "wob", "mid-crush": "loop", "growl-squash": "wob", "parallel-crush": "drums", "pad-swell": "pad" };
 const presetDir = path.resolve("apps/web/public/presets/promb");
 const rows: unknown[] = [];
 const bypassCache = new Map<string, { file: string; lufs: number } & ReturnType<typeof stats>>();
@@ -140,6 +140,9 @@ for (const file of fs.readdirSync(presetDir).filter((f) => f.endsWith(".json")).
   const row = { id: preset.id, source, wet: { lufs: lufs(wetFile), ...stats(r.wet) }, bypass: { lufs: ref.lufs, peakDb: ref.peakDb, crestDb: ref.crestDb },
     loudnessDeltaLu: lufs(wetFile) - ref.lufs, spreadDb: spreadDb(r.wet[0]!), bypassSpreadDb: spreadDb(s),
     reductionMeanDb: mean(r.reduction.map((v) => -20 * Math.log10(Math.max(1e-6, 1 - v)))), grMeanDb: r.gr.map(mean), wetFile };
+  // The same preset with every drive at zero: what the drive adds (loudness and the file for an A/B).
+  const flat = process(s, { ...preset.params, b1_drive: 0, b2_drive: 0, b3_drive: 0 });
+  if (JSON.stringify(preset.params).includes("drive")) { const f0 = write(`${preset.id}-drive0`, flat.wet); (row as Record<string, unknown>).drive0Lufs = lufs(f0); (row as Record<string, unknown>).driveAddsLu = row.wet.lufs - lufs(f0); }
   rows.push(row); console.log(JSON.stringify(row));
 }
 

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "mid-crush",
+  "name": "Mid crush",
+  "module": {
+    "id": "promb",
+    "version": "0.2.0"
+  },
+  "params": {
+    "knee": 6,
+    "b1_thr": -20,
+    "b1_ratio": 2,
+    "b1_up_ratio": 1,
+    "b1_release": 160,
+    "b2_thr": -26,
+    "b2_ratio": 3,
+    "b2_up_thr": -42,
+    "b2_up_ratio": 1.5,
+    "b2_attack": 4,
+    "b2_release": 90,
+    "b2_drive": 14,
+    "b2_drive_type": 1,
+    "b2_drive_mix": 0.85,
+    "b2_gain": 1,
+    "b3_ratio": 1,
+    "b3_up_ratio": 1,
+    "b3_drive": 5,
+    "b3_drive_type": 0,
+    "b3_drive_mix": 0.5
+  },
+  "tags": [
+    "character",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "Tube drive on the mids (a touch of soft on the highs) after a firm compressor; the sub band is compressed and left clean.",
+  "created": "2026-10-12"
+}

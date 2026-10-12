@@ -39,9 +39,9 @@ describe("the Pro Multiband face", () => {
     const ott = renderToStaticMarkup(<ProMbFace bridge={m.bridge} />);
     expect(ott).toContain('data-view="ott"');
     const disabled = (html: string) => (html.match(/pf-knob is-S is-disabled/g) ?? []).length;
-    // Pro dims the four macros; OTT dims the six timing and threshold knobs of each of the three bands.
-    expect(disabled(pro)).toBe(4);
-    expect(disabled(ott)).toBe(18);
+    // Pro dims the five macros; OTT dims the six timing and threshold knobs of each band and the mids and highs drive knobs.
+    expect(disabled(pro)).toBe(5);
+    expect(disabled(ott)).toBe(20);
   });
 
   it("shows the live gain columns and the most reduced band from the meters", () => {

@@ -53,3 +53,13 @@ The face in Chrome: glass height and spectrum painting (the pre/post taps), drag
 ## Not verified
 
 A phone measurement (the CPU is the Pro EQ-calibrated estimate); real music; the face's look; hosting in a VST webview; the 44.1 kHz behaviour beyond the attack/release test; sample-rate dependence of the RMS windows (set in ms) at other rates.
+
+## Follow-up: per-band overdrive (promb 0.2.0)
+
+- **Done**: DSP (`dsp/promb.dsp`, imports `drive.lib`), 10 appended parameters (`b1_/b2_/b3_drive`, `_drive_type`, `_drive_mix`, `drive_mids`), 22 DSP tests (5 new), layout, face rows (a Drive row per strip: knob, type segments, mix; the sub's row dimmed with "Keep the sub clean" hint, still usable; OTT view dims the mids/highs drive and shows `drive_mids`), presets "Mid crush" and "Growl squash" (module version 0.2.0), audition pairs with a drive-0 version, aliasing probe `scripts/probe-promb-drive.ts`, CPU calibrated, LABS 105 extended, surfaces regenerated.
+- **Bit-identity**: passes against the committed 0.1.0 wasm (`test/fixtures/promb-pre-drive/`), eight parameter sets; needs the `x + amt*(wet-x)` form (no `select2`); -0 input becomes +0.
+- **Aliasing** (peak folded partial, 5 kHz tone in the high band, +24 dB): Soft -19.1, Tube -18.9, Tape -33.6, Hard -18.9, Fold -12.1 dBc; +12 dB: -38.9, -30.4, -58.8, -33.7, -20.2. No oversampling, as asked.
+- **CPU**: 5.77 % phone-core at drive 0 (was 4.45 %), worst 7.15 % (Tape on all bands) written to the descriptor.
+- **Preset loudness**: Mid crush -1.3 LU vs bypass (drive adds +2.0), Growl squash -3.4 LU (drive adds +0.9).
+- Browser: the new Drive rows (layout in a 960 px strip, the sub dim and hint).
+- `presets/index.json` untouched: add `mid-crush` and `growl-squash`.

@@ -933,24 +933,22 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 4.455,
+    "percentOfCore": 7.15,
     "per": "instance",
     "runs": [
-      4.472,
-      4.395,
-      4.466,
-      4.466,
-      4.455,
-      4.455,
-      4.352
+      7.162,
+      7.105,
+      7.162,
+      7.144,
+      7.15
     ],
-    "seconds": 5,
+    "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
     "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 7 alternating runs of 5 s after a 2 s warm-up, median; worst of the Pro, OTT and solo views (proSolo); PC 2.382% x 4.335 / reference PC 2.318%",
-    "referencePc": 2.318,
-    "pcPercentOfCore": 2.382
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; worst tested set {\"b1_drive\":24,\"b2_drive\":24,\"b3_drive\":24,\"b1_drive_type\":2,\"b2_drive_type\":2,\"b3_drive_type\":2}; PC 3.523% x 4.335 / reference PC 2.136%",
+    "referencePc": 2.136,
+    "pcPercentOfCore": 3.523
   }
 }

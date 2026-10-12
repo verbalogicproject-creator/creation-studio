@@ -18,7 +18,7 @@ import { Segments } from "../kit/Segments.tsx";
 import { parameterAttributes } from "../kit/sag.ts";
 import { formatValue } from "../kit/values.ts";
 import { useParameterReveal } from "../kit/reveal.ts";
-import { PROMB_LAYOUT } from "../layouts/promb.ts";
+import { DRIVE_TYPES, PROMB_LAYOUT } from "../layouts/promb.ts";
 import type { Item } from "../layouts/types.ts";
 import { TINTS } from "../manifest.ts";
 import { BANDS, bandSpans, clamp, fmtGr, grFill, GR_ZERO, meterOf, meterReductionDb, xOfHz, XOVER, xoverAt, type XoverParam } from "./model.ts";
@@ -177,7 +177,7 @@ export function ProMbFace({ bridge, host, history }: FaceProps) {
           <Knob bridge={bridge} param="xover2" label="High split" size="S" item={itemOf("xover2")} />
         </section>
         <section className="pf-plate" aria-label="OTT macros" data-plate="macros">
-          {["depth", "time", "upward", "downward"].map((p) => <Knob key={p} bridge={bridge} param={p} label={itemOf(p).label} size="S" item={itemOf(p)} disabled={!ott} />)}
+          {["depth", "time", "upward", "downward", "drive_mids"].map((p) => <Knob key={p} bridge={bridge} param={p} label={itemOf(p).label} size="S" item={itemOf(p)} disabled={!ott} />)}
         </section>
         <section className="pf-plate" aria-label="Shared" data-plate="dynamics">
           <Knob bridge={bridge} param="knee" label="Knee" size="S" item={itemOf("knee")} />
@@ -203,6 +203,12 @@ export function ProMbFace({ bridge, host, history }: FaceProps) {
                 {["thr", "ratio", "up_thr", "up_ratio", "attack", "release"].map((s) => <Knob key={s} bridge={bridge} param={`b${b.n}_${s}`} label={itemOf(`b${b.n}_${s}`).label} size="S" item={itemOf(`b${b.n}_${s}`)} disabled={ott} />)}
                 <Knob bridge={bridge} param={`b${b.n}_gain`} label="Gain" size="S" item={itemOf(`b${b.n}_gain`)} />
               </div>
+            </div>
+            <div className="pf-pmb-drive" data-row="drive">
+              <Knob bridge={bridge} param={`b${b.n}_drive`} label="Drive" size="S" item={itemOf(`b${b.n}_drive`)} disabled={ott && b.n > 1} />
+              <Segments bridge={bridge} param={`b${b.n}_drive_type`} label="Drive type" options={DRIVE_TYPES} compact />
+              <Knob bridge={bridge} param={`b${b.n}_drive_mix`} label="Drive mix" size="S" item={itemOf(`b${b.n}_drive_mix`)} />
+              {b.n === 1 && <span className={`pf-legend pf-pmb-drive-hint${(base.b1_drive ?? 0) > 0 ? " is-on" : ""}`}>Keep the sub clean: drive is off here by default</span>}
             </div>
           </section>
         ))}

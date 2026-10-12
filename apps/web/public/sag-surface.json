@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 811
+    "parameters": 821
   },
   "windows": [
     {
@@ -14416,6 +14416,96 @@
           "placement": "declared"
         },
         {
+          "name": "b1_drive",
+          "label": "Drive",
+          "words": [
+            "Pro Multiband",
+            "b1 drive",
+            "Drive",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_drive",
+          "range": [
+            0,
+            24
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_drive_mix",
+          "label": "Drive mix",
+          "words": [
+            "Pro Multiband",
+            "b1 drive mix",
+            "Drive mix",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_drive_mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_drive_type",
+          "label": "Drive type",
+          "words": [
+            "Pro Multiband",
+            "b1 drive type",
+            "Drive type",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_drive_type",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Soft",
+            "Tube",
+            "Tape",
+            "Hard",
+            "Fold"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "b1_gain",
           "label": "Gain",
           "words": [
@@ -14657,6 +14747,96 @@
           "step": 1,
           "unit": null,
           "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_drive",
+          "label": "Drive",
+          "words": [
+            "Pro Multiband",
+            "b2 drive",
+            "Drive",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_drive",
+          "range": [
+            0,
+            24
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_drive_mix",
+          "label": "Drive mix",
+          "words": [
+            "Pro Multiband",
+            "b2 drive mix",
+            "Drive mix",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_drive_mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_drive_type",
+          "label": "Drive type",
+          "words": [
+            "Pro Multiband",
+            "b2 drive type",
+            "Drive type",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_drive_type",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Soft",
+            "Tube",
+            "Tape",
+            "Hard",
+            "Fold"
+          ],
           "cablable": true,
           "editable": true,
           "plates": [
@@ -14920,6 +15100,96 @@
           "placement": "declared"
         },
         {
+          "name": "b3_drive",
+          "label": "Drive",
+          "words": [
+            "Pro Multiband",
+            "b3 drive",
+            "Drive",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_drive",
+          "range": [
+            0,
+            24
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_drive_mix",
+          "label": "Drive mix",
+          "words": [
+            "Pro Multiband",
+            "b3 drive mix",
+            "Drive mix",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_drive_mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_drive_type",
+          "label": "Drive type",
+          "words": [
+            "Pro Multiband",
+            "b3 drive type",
+            "Drive type",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_drive_type",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Soft",
+            "Tube",
+            "Tape",
+            "Hard",
+            "Fold"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "b3_gain",
           "label": "Gain",
           "words": [
@@ -15159,6 +15429,34 @@
           ],
           "default": 1,
           "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "OTT macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "drive_mids",
+          "label": "Drive mids",
+          "words": [
+            "Pro Multiband",
+            "drive mids",
+            "Drive mids",
+            "OTT macros"
+          ],
+          "idPattern": "p:{addressKey}#drive_mids",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
           "unit": null,
           "choices": null,
           "cablable": true,
