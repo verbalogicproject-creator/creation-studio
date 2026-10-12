@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-psy-chatter",
+  "name": "Alien chatter",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.3,
+    "osc1_level": 1,
+    "osc1_warp": 2,
+    "osc1_warp_amt": 0.2,
+    "osc2_level": 0.6,
+    "osc2_pos": 0.5,
+    "osc2_octave": 1,
+    "filter_cutoff": 8000,
+    "filter_resonance": 0.3,
+    "amp_attack": 0.001,
+    "amp_decay": 0.12,
+    "amp_sustain": 0.3,
+    "amp_release": 0.05,
+    "level": 6
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "asset",
+      "id": "wt:akwf/bitreduced-1"
+    },
+    "osc2Table": {
+      "kind": "asset",
+      "id": "wt:akwf/videogame-2"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "psychedelic",
+    "alien",
+    "chatter",
+    "random"
+  ],
+  "description": "Short chirps and squeaks: a fast Random modulator throws the position and the sync amount somewhere new for every note.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 3,
+            "feedback": 0.3,
+            "level": -11
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "modulators": [
+    {
+      "id": "rnd1",
+      "module": {
+        "id": "random",
+        "version": "0.1.0"
+      },
+      "params": {
+        "rate_hz": 13,
+        "smooth_ms": 6,
+        "retrig": 0
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "rnd1-1",
+      "source": {
+        "kind": "modulator",
+        "channel": "inst",
+        "ref": "rnd1"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "inst",
+        "param": "osc1_pos"
+      },
+      "min": 0,
+      "max": 0.8,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "rnd1-2",
+      "source": {
+        "kind": "modulator",
+        "channel": "inst",
+        "ref": "rnd1"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "inst",
+        "param": "osc1_warp_amt"
+      },
+      "min": 0,
+      "max": 0.7,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "rnd1-3",
+      "source": {
+        "kind": "modulator",
+        "channel": "inst",
+        "ref": "rnd1"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "inst",
+        "param": "osc2_pos"
+      },
+      "min": 0,
+      "max": 0.7,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    }
+  ],
+  "origin": "factory"
+}

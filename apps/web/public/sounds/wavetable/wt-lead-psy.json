@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-lead-psy",
+  "name": "Moving psy lead",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.3,
+    "osc1_level": 1,
+    "osc1_unison": 3,
+    "osc1_detune": 14,
+    "osc1_spread": 0.7,
+    "osc2_level": 0.4,
+    "osc2_octave": 1,
+    "osc2_pos": 0.3,
+    "filter_cutoff": 5200,
+    "filter_resonance": 0.25,
+    "amp_attack": 0.004,
+    "amp_decay": 0.25,
+    "amp_sustain": 0.85,
+    "amp_release": 0.12,
+    "lfo1_sync": 1,
+    "lfo1_beats": 2,
+    "lfo1_shape": 1,
+    "lfo2_sync": 1,
+    "lfo2_beats": 0.75,
+    "lfo2_shape": 0,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.6,
+    "mod2_source": 3,
+    "mod2_target": 11,
+    "mod2_depth": 0.5,
+    "mod3_source": 2,
+    "mod3_target": 25,
+    "mod3_depth": 0.15,
+    "level": 1.6
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "saw-square"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "digital"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "psychedelic",
+    "moving"
+  ],
+  "description": "A bright psy lead whose table position glides back and forth every two beats while a second table shimmers above it: a lead that never sits still.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.35,
+            "level": -9
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

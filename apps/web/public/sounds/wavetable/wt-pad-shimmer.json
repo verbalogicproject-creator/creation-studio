@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-pad-shimmer",
+  "name": "Shimmer pad",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.5,
+    "osc1_unison": 6,
+    "osc1_detune": 22,
+    "osc1_spread": 1,
+    "osc2_level": 0.4,
+    "osc2_octave": 1,
+    "osc2_unison": 3,
+    "osc2_detune": 14,
+    "osc2_pos": 0.4,
+    "filter_cutoff": 15000,
+    "amp_attack": 1.6,
+    "amp_decay": 1,
+    "amp_sustain": 0.9,
+    "amp_release": 2.5,
+    "lfo1_rate": 0.12,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.3,
+    "level": -3.7
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "bell-partials"
+    },
+    "osc2Table": {
+      "kind": "asset",
+      "id": "wt:akwf/sine-harmonics"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "pad",
+    "shimmer",
+    "bright",
+    "airy"
+  ],
+  "description": "A bright, airy pad of bell partials an octave apart with a long reverb: sparkle that hangs above the chords.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "zita1",
+        "module": {
+          "id": "zita",
+          "version": "0.2.0"
+        },
+        "state": {
+          "params": {
+            "rt60_mid": 6,
+            "wet": 0.35
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-pad-evolve",
+  "name": "Evolving texture",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.3,
+    "osc1_unison": 3,
+    "osc1_detune": 16,
+    "osc2_level": 0.4,
+    "osc2_pos": 0.4,
+    "osc2_octave": 1,
+    "noise_level": 0.03,
+    "noise_colour": 0.7,
+    "filter_cutoff": 5000,
+    "filter_resonance": 0.15,
+    "amp_attack": 1.5,
+    "amp_decay": 1,
+    "amp_sustain": 0.9,
+    "amp_release": 2.4,
+    "level": -6.4
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "asset",
+      "id": "wt:akwf/granular"
+    },
+    "osc2Table": {
+      "kind": "asset",
+      "id": "wt:akwf/hand-drawn"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "pad",
+    "evolving",
+    "texture",
+    "random"
+  ],
+  "description": "A grainy texture that wanders: a Random modulator steers both table positions, so no two chords are quite the same.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "space1",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.6,
+            "decay": 5,
+            "wet": 0.25,
+            "mod_depth": 0.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "modulators": [
+    {
+      "id": "rnd1",
+      "module": {
+        "id": "random",
+        "version": "0.1.0"
+      },
+      "params": {
+        "rate_hz": 0.35,
+        "smooth_ms": 900,
+        "retrig": 0
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "rnd1-1",
+      "source": {
+        "kind": "modulator",
+        "channel": "inst",
+        "ref": "rnd1"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "inst",
+        "param": "osc1_pos"
+      },
+      "min": 0,
+      "max": 0.6,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "rnd1-2",
+      "source": {
+        "kind": "modulator",
+        "channel": "inst",
+        "ref": "rnd1"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "inst",
+        "param": "osc2_pos"
+      },
+      "min": 0,
+      "max": 0.6,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "rnd1-3",
+      "source": {
+        "kind": "modulator",
+        "channel": "inst",
+        "ref": "rnd1"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "inst",
+        "param": "filter_cutoff"
+      },
+      "min": 1000,
+      "max": 4000,
+      "curve": "linear",
+      "mode": "add",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    }
+  ],
+  "origin": "factory"
+}

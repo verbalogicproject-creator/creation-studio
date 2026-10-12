@@ -314,6 +314,186 @@ add("psy-cosmic-sweep", "Cosmic sweep", FMM,
   { inserts: chainOf(["space", { size: 2.8, decay: 16, wet: 0.5, mod_depth: 0.6, predelay: 40 }]) });
 sounds.push(...psy);
 
+// ---------- The Wavetable pack (WT4): leads, pads, plucks, basses and psychedelic sounds (30) ----------
+// The Wavetable (apps/web/public/wam/wavetable/descriptor.json): two table oscillators (position, warp), a sub, noise, unison, the multimode filter, two
+// envelopes, two LFOs, an eight-slot mod matrix, glide and mono. A Sound names its tables in `data` (a generated table is `factory`, a shipped one `asset`,
+// `wt:<pack>/<name>`), moves position and warp with the matrix (the LFOs and the mod envelope) and, where it wants chance, with a Random modulator the
+// Sound carries and a cable from it. Every Sound's `level` is set so its audition (apps/web/scripts/audition-sounds.ts) lands between -20 and -12 dBFS (RMS).
+const WTM = { id: "wavetable", version: "0.1.0" };
+const WTD = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../public/wam/wavetable/descriptor.json"), "utf8"));
+const WT_SRC = WTD.modulation.sources, WT_TGT = WTD.modulation.targets;
+const tab = (id) => ({ kind: id.startsWith("wt:") ? "asset" : "factory", id });
+// The level of each Sound, written by the audition tuning (id -> dB); the default is 0.
+const WT_LEVELS = {"wt-bass-growl":2.1,"wt-bass-reese":-3.1,"wt-bass-rolling":-3.9,"wt-bass-sub-table":-5.9,"wt-bass-warp":-3.3,"wt-lead-glass":5.2,"wt-lead-glide":3.9,"wt-lead-psy":1.6,"wt-lead-scream":-0.5,"wt-lead-super":-2.2,"wt-lead-talker":6,"wt-pad-breath":-2.6,"wt-pad-dark":-8.7,"wt-pad-evolve":-6.4,"wt-pad-harmonic":-6,"wt-pad-morph":-8.5,"wt-pad-shimmer":-3.7,"wt-pluck-digital":1.3,"wt-pluck-glass-mallet":-5.7,"wt-pluck-metal-key":-1.1,"wt-pluck-psy":4.9,"wt-pluck-stab":-1.3,"wt-psy-chatter":6,"wt-psy-crush-drift":-3.1,"wt-psy-fm-warble":3.7,"wt-psy-riser":-4.7,"wt-psy-scanner":-3.5,"wt-psy-swirl":-3.6,"wt-psy-sync-sweep":-0.7,"wt-psy-talking":3.4}; // WT_LEVELS
+/** One Wavetable Sound. `t` = [osc 1 table, osc 2 table]; `mods` = matrix rows [source, target, depth] (at most 8). */
+function wt(id, name, t, params, mods, tags, description, more = {}) {
+  if (mods.length > 8) throw new Error(`${id}: more than eight matrix rows`);
+  const m = {};
+  mods.forEach(([s, g, d], i) => {
+    if (!WT_SRC.includes(s) || !WT_TGT.includes(g)) throw new Error(`${id}: matrix ${s} -> ${g}`);
+    m[`mod${i + 1}_source`] = WT_SRC.indexOf(s); m[`mod${i + 1}_target`] = WT_TGT.indexOf(g); m[`mod${i + 1}_depth`] = d;
+  });
+  wtSounds.push({ id, name, module: WTM, params: { ...params, ...m, level: WT_LEVELS[id] ?? 0 }, data: { osc1Table: tab(t[0]), osc2Table: tab(t[1] ?? "sine") },
+    tags: ["wavetable", ...tags], description, created: "2026-10-12", ...more });
+}
+const wtSounds = [];
+/** A Random modulator the Sound carries, and cables from it: [[param, min, max], ...] (reach in the parameter's own units, added to its value). */
+const rnd = (ref, rate, smooth, cables) => ({
+  modulators: [{ id: ref, module: { id: "random", version: "0.1.0" }, params: { rate_hz: rate, smooth_ms: smooth, retrig: 0 } }],
+  connections: cables.map(([param, min, max], i) => ({ id: `${ref}-${i + 1}`, source: { kind: "modulator", channel: "inst", ref }, target: { kind: "instrument", channel: "inst", param }, min, max, curve: "linear", mode: "add", depth: 1, invert: false, smoothMs: 0, on: true })),
+});
+const D = (sync, fb, lvl, extra = {}) => ["delay", { sync, feedback: fb, level: lvl, ...extra }];
+
+// ----- Leads (6) -----
+wt("wt-lead-psy", "Moving psy lead", ["saw-square", "digital"],
+  { osc1_pos: 0.3, osc1_level: 1, osc1_unison: 3, osc1_detune: 14, osc1_spread: 0.7, osc2_level: 0.4, osc2_octave: 1, osc2_pos: 0.3, filter_cutoff: 5200, filter_resonance: 0.25, amp_attack: 0.004, amp_decay: 0.25, amp_sustain: 0.85, amp_release: 0.12, lfo1_sync: 1, lfo1_beats: 2, lfo1_shape: 1, lfo2_sync: 1, lfo2_beats: 0.75, lfo2_shape: 0 },
+  [["lfo1", "osc1_pos", 0.6], ["lfo2", "osc2_pos", 0.5], ["lfo1", "filter_cutoff", 0.15]],
+  ["lead", "psychedelic", "moving"], "A bright psy lead whose table position glides back and forth every two beats while a second table shimmers above it: a lead that never sits still.",
+  { inserts: chainOf(D(4, 0.35, -9)) });
+wt("wt-lead-scream", "Screaming sync lead", ["digital", "analog"],
+  { osc1_pos: 0.45, osc1_warp: 2, osc1_warp_amt: 0.3, osc1_unison: 2, osc1_detune: 9, osc2_level: 0.3, osc2_warp: 2, osc2_warp_amt: 0.3, osc2_semi: 7, filter_cutoff: 9500, filter_resonance: 0.3, filter_drive: 0.2, amp_attack: 0.003, amp_decay: 0.2, amp_sustain: 0.9, amp_release: 0.1, mod_attack: 0.01, mod_decay: 0.55, mod_sustain: 0.15, lfo1_rate: 5.5 },
+  [["env2", "osc1_warp_amt", 0.55], ["env2", "osc2_warp_amt", 0.4], ["lfo1", "osc1_warp_amt", 0.06]],
+  ["lead", "sync", "screaming"], "A hard-sync lead: the sync amount snaps open on every note and settles back, so each note starts with a scream and ends in a buzz.");
+wt("wt-lead-talker", "Vowel table talker", ["formant-tenor", "vowel-i-u"],
+  { osc1_pos: 0.3, osc1_level: 1, osc1_unison: 2, osc1_detune: 8, osc2_level: 0.55, osc2_pos: 0.7, osc2_octave: 0, filter_cutoff: 9000, filter_resonance: 0.15, amp_attack: 0.006, amp_decay: 0.2, amp_sustain: 0.9, amp_release: 0.15, mono: 1, glide: 0.06, lfo1_sync: 1, lfo1_beats: 1.5, lfo1_shape: 1, lfo2_rate: 0.7 },
+  [["lfo1", "osc1_pos", 0.55], ["lfo2", "osc2_pos", -0.5], ["velocity", "osc1_pos", 0.2]],
+  ["lead", "vowel", "talking"], "A lead made of voice tables: the position walks through the vowels a, e, i, o, u in time with the track, so the line seems to speak.",
+  { inserts: chainOf(D(3, 0.3, -10)) });
+wt("wt-lead-super", "Detuned supersaw lead", ["analog", "saw-square"],
+  { osc1_pos: 0, osc1_unison: 7, osc1_detune: 30, osc1_spread: 1, osc2_level: 0.4, osc2_unison: 5, osc2_detune: 22, osc2_fine: 7, osc2_pos: 0.1, filter_cutoff: 8500, filter_resonance: 0.12, amp_attack: 0.008, amp_decay: 0.3, amp_sustain: 0.85, amp_release: 0.2 },
+  [],
+  ["lead", "supersaw", "wide"], "A wall of detuned saws, twelve voices wide: the big open lead for the peak of a drop.",
+  { inserts: chainOf(["room", { size: 0.7, decay: 1.4, wet: 0.15 }]) });
+wt("wt-lead-glass", "Glassy digital lead", ["wt:akwf/fm-3", "metallic-1"],
+  { osc1_pos: 0.4, osc1_level: 1, osc1_unison: 2, osc1_detune: 6, osc2_level: 0.35, osc2_octave: 1, osc2_pos: 0.3, filter_cutoff: 13000, filter_resonance: 0.1, amp_attack: 0.004, amp_decay: 0.35, amp_sustain: 0.75, amp_release: 0.3, lfo1_rate: 0.35, mod_attack: 0.003, mod_decay: 0.3, mod_sustain: 0 },
+  [["lfo1", "osc1_pos", 0.35], ["env2", "osc2_pos", 0.5]],
+  ["lead", "glass", "digital", "bright"], "A thin, glassy digital lead: FM tables that brighten and dull slowly, with a metallic ping on every note start.",
+  { inserts: chainOf(D(4, 0.4, -9), ["room", { size: 1, decay: 2, wet: 0.2 }]) });
+wt("wt-lead-glide", "Mono glide lead", ["tri-saw", "sine-saw"],
+  { osc1_pos: 0.5, osc1_unison: 2, osc1_detune: 10, osc2_level: 0.4, osc2_octave: -1, osc2_pos: 0.3, filter_mode: 4, filter_cutoff: 2600, filter_resonance: 0.35, filter_env_amt: 2.2, mono: 1, legato: 1, glide: 0.09, amp_attack: 0.005, amp_decay: 0.3, amp_sustain: 0.8, amp_release: 0.12, mod_attack: 0.005, mod_decay: 0.35, mod_sustain: 0.3 },
+  [],
+  ["lead", "mono", "glide"], "A mono lead that slides between notes through a 24 dB ladder filter that opens on each new note: a classic gliding line.");
+
+// ----- Pads (6) -----
+wt("wt-pad-morph", "Morphing pad", ["odd-sweep", "analog"],
+  { osc1_pos: 0.4, osc1_unison: 4, osc1_detune: 14, osc1_spread: 0.9, osc2_level: 0.3, osc2_unison: 3, osc2_detune: 10, osc2_octave: 1, osc2_pos: 0.1, filter_cutoff: 4200, filter_resonance: 0.12, amp_attack: 1.1, amp_decay: 1, amp_sustain: 0.85, amp_release: 1.8, lfo1_sync: 1, lfo1_beats: 16, lfo1_shape: 1, lfo1_retrigger: 0 },
+  [["lfo1", "osc1_pos", 0.85]],
+  ["pad", "morphing", "slow"], "A pad whose table position drifts slowly through odd harmonics, a full sweep every sixteen beats: the colour changes under held chords.",
+  { inserts: chainOf(["zita", { rt60_mid: 3.5, wet: 0.22 }]) });
+wt("wt-pad-harmonic", "Harmonic sweep pad", ["harmonic", "even-sweep"],
+  { osc1_pos: 0.2, osc1_unison: 3, osc1_detune: 12, osc2_level: 0.25, osc2_octave: 1, osc2_pos: 0.6, filter_cutoff: 6000, amp_attack: 1.4, amp_decay: 1, amp_sustain: 0.9, amp_release: 2, lfo1_sync: 1, lfo1_beats: 24, lfo1_shape: 1, lfo1_retrigger: 0, lfo2_sync: 1, lfo2_beats: 32, lfo2_shape: 1, lfo2_retrigger: 0 },
+  [["lfo1", "osc1_pos", 0.55], ["lfo2", "osc2_pos", -0.4]],
+  ["pad", "harmonic", "sweep"], "A pad that opens one harmonic at a time, then closes again; a second layer sweeps the other way a little slower.",
+  { inserts: chainOf(["space", { size: 1.8, decay: 6, wet: 0.25, mod_depth: 0.4 }]) });
+wt("wt-pad-dark", "Dark drone", ["sine-saw", "formant-bass-low"],
+  { osc1_pos: 0.25, osc1_unison: 3, osc1_detune: 20, osc1_octave: -1, osc2_level: 0.45, osc2_octave: -1, osc2_pos: 0.4, sub_level: 0.3, filter_cutoff: 900, filter_resonance: 0.25, amp_attack: 2.4, amp_decay: 1, amp_sustain: 1, amp_release: 3, lfo1_sync: 1, lfo1_beats: 32, lfo1_shape: 1, lfo1_retrigger: 0 },
+  [["lfo1", "filter_cutoff", 0.35], ["lfo1", "osc2_pos", 0.3]],
+  ["pad", "dark", "drone", "low"], "A low, dark drone: sub-heavy saws and a bass vowel under a filter that breathes once every eight bars. Hold it under a breakdown.",
+  { inserts: chainOf(["room", { size: 1.4, decay: 3, wet: 0.2, damping: 0.6 }]) });
+wt("wt-pad-shimmer", "Shimmer pad", ["bell-partials", "wt:akwf/sine-harmonics"],
+  { osc1_pos: 0.5, osc1_unison: 6, osc1_detune: 22, osc1_spread: 1, osc2_level: 0.4, osc2_octave: 1, osc2_unison: 3, osc2_detune: 14, osc2_pos: 0.4, filter_cutoff: 15000, amp_attack: 1.6, amp_decay: 1, amp_sustain: 0.9, amp_release: 2.5, lfo1_rate: 0.12 },
+  [["lfo1", "osc1_pos", 0.3]],
+  ["pad", "shimmer", "bright", "airy"], "A bright, airy pad of bell partials an octave apart with a long reverb: sparkle that hangs above the chords.",
+  { inserts: chainOf(["zita", { rt60_mid: 6, wet: 0.35 }]) });
+wt("wt-pad-evolve", "Evolving texture", ["wt:akwf/granular", "wt:akwf/hand-drawn"],
+  { osc1_pos: 0.3, osc1_unison: 3, osc1_detune: 16, osc2_level: 0.4, osc2_pos: 0.4, osc2_octave: 1, noise_level: 0.03, noise_colour: 0.7, filter_cutoff: 5000, filter_resonance: 0.15, amp_attack: 1.5, amp_decay: 1, amp_sustain: 0.9, amp_release: 2.4 },
+  [],
+  ["pad", "evolving", "texture", "random"], "A grainy texture that wanders: a Random modulator steers both table positions, so no two chords are quite the same.",
+  { inserts: chainOf(["space", { size: 1.6, decay: 5, wet: 0.25, mod_depth: 0.5 }]), ...rnd("rnd1", 0.35, 900, [["osc1_pos", 0, 0.6], ["osc2_pos", 0, 0.6], ["filter_cutoff", 1000, 4000]]) });
+wt("wt-pad-breath", "Breathing formant pad", ["vowel-a-o", "formant-tenor-low"],
+  { osc1_pos: 0.3, osc1_unison: 3, osc1_detune: 10, osc2_level: 0.35, osc2_pos: 0.4, osc2_octave: -1, filter_cutoff: 3800, amp_attack: 0.9, amp_decay: 1, amp_sustain: 0.85, amp_release: 1.6, lfo1_sync: 1, lfo1_beats: 8, lfo1_shape: 0, lfo1_retrigger: 0 },
+  [["lfo1", "osc1_pos", 0.35], ["lfo1", "filter_cutoff", 0.15], ["lfo1", "osc2_pos", 0.25]],
+  ["pad", "formant", "choir", "breathing"], "A choir-like pad that breathes: the vowel and the brightness swell and fall together every two bars.",
+  { inserts: chainOf(["room", { size: 1.2, decay: 2.6, wet: 0.25 }]) });
+
+// ----- Plucks and keys (5) -----
+wt("wt-pluck-psy", "Psy pluck", ["fm-2", "analog"],
+  { osc1_pos: 0.25, osc1_level: 1, osc1_unison: 2, osc1_detune: 8, osc2_level: 0.3, osc2_octave: 1, filter_cutoff: 3600, filter_resonance: 0.3, filter_env_amt: 2.5, amp_attack: 0.002, amp_decay: 0.2, amp_sustain: 0, amp_release: 0.08, mod_attack: 0.002, mod_decay: 0.14, mod_sustain: 0 },
+  [["env2", "osc1_pos", 0.45]],
+  ["pluck", "psy", "short"], "A short psy pluck: the table opens and the filter closes in a tenth of a second, so a 1/16 arpeggio stays crisp.",
+  { inserts: chainOf(D(3, 0.3, -10)) });
+wt("wt-pluck-digital", "Digital pluck with delay", ["digital", "wt:akwf/chip-2"],
+  { osc1_pos: 0.5, osc2_level: 0.25, osc2_octave: 1, osc2_pos: 0.4, filter_cutoff: 6000, filter_env_amt: 1.5, amp_attack: 0.002, amp_decay: 0.32, amp_sustain: 0, amp_release: 0.12, mod_attack: 0.002, mod_decay: 0.2, mod_sustain: 0 },
+  [["env2", "osc1_pos", -0.5], ["env2", "osc2_pos", 0.4]],
+  ["pluck", "digital", "delay"], "A steely digital pluck with a dotted echo trailing behind each note: a bright arpeggio that fills the space between hits.",
+  { inserts: chainOf(D(4, 0.5, -6, { pingpong: 1 })) });
+wt("wt-pluck-metal-key", "Metallic key", ["metallic-1", "bell-partials"],
+  { osc1_pos: 0.4, osc2_level: 0.4, osc2_pos: 0.3, osc2_octave: 1, osc2_semi: 7, osc2_fine: 9, filter_cutoff: 9000, amp_attack: 0.001, amp_decay: 0.9, amp_sustain: 0, amp_release: 0.4, mod_attack: 0.001, mod_decay: 0.4, mod_sustain: 0 },
+  [["env2", "osc1_pos", -0.35], ["env2", "osc2_pos", 0.3]],
+  ["key", "metallic", "pluck"], "A clangy electric-piano-like key: a metallic strike that rings for most of a second.",
+  { inserts: chainOf(["room", { size: 0.9, decay: 1.8, wet: 0.2 }]) });
+wt("wt-pluck-glass-mallet", "Glass mallet", ["wt:akwf/sine-harmonics", "sine"],
+  { osc1_pos: 0.15, osc1_octave: 1, osc2_level: 0.3, osc2_octave: 2, filter_cutoff: 14000, amp_attack: 0.001, amp_decay: 1.3, amp_sustain: 0, amp_release: 0.5, mod_attack: 0.001, mod_decay: 0.18, mod_sustain: 0 },
+  [["env2", "osc1_pos", 0.5], ["velocity", "osc1_pos", 0.15]],
+  ["mallet", "glass", "pluck"], "A glassy mallet: a sine with bright overtones that die away fast, then a pure ring. Harder notes are brighter.",
+  { inserts: chainOf(["room", { size: 1.1, decay: 2.2, wet: 0.28 }]) });
+wt("wt-pluck-stab", "Short stab", ["saw-square", "analog"],
+  { osc1_pos: 0.3, osc1_unison: 4, osc1_detune: 16, osc2_level: 0.35, osc2_fine: 10, osc2_unison: 3, osc2_detune: 12, filter_cutoff: 2000, filter_resonance: 0.2, filter_env_amt: 3, amp_attack: 0.002, amp_decay: 0.16, amp_sustain: 0, amp_release: 0.06, mod_attack: 0.001, mod_decay: 0.13, mod_sustain: 0 },
+  [],
+  ["stab", "chord", "short"], "A very short, wide stab: detuned saws that snap shut in under a sixth of a second. Play chords on the off-beat.");
+
+// ----- Basses (5): mono and low; levels are for the bass alone (the audition also plays the kick) -----
+wt("wt-bass-growl", "Growl seed bass", ["growl-1", "growl-3"],
+  { osc1_pos: 0.3, osc1_octave: -1, osc2_level: 0.2, osc2_octave: -1, osc2_pos: 0.5, sub_level: 0.35, filter_mode: 4, filter_cutoff: 1300, filter_resonance: 0.3, filter_drive: 0.3, mono: 1, legato: 1, glide: 0.05, amp_attack: 0.004, amp_decay: 0.3, amp_sustain: 0.8, amp_release: 0.1, lfo1_sync: 1, lfo1_beats: 0.5, lfo1_shape: 1, lfo1_retrigger: 1 },
+  [["lfo1", "osc1_pos", 0.45], ["lfo1", "filter_cutoff", 0.15]],
+  ["bass", "growl", "mono"], "A growling mono bass: the table position wobbles on 1/8 notes, locked to the tempo, with the glide on for slides between notes.");
+wt("wt-bass-reese", "Reese-style bass", ["analog", "saw-square"],
+  { osc1_pos: 0, osc1_octave: -1, osc1_unison: 5, osc1_detune: 24, osc1_spread: 0.25, osc2_level: 0.4, osc2_octave: -1, osc2_unison: 3, osc2_detune: 18, osc2_fine: 11, osc2_spread: 0.2, filter_cutoff: 800, filter_resonance: 0.25, filter_drive: 0.15, mono: 1, amp_attack: 0.006, amp_decay: 0.3, amp_sustain: 0.9, amp_release: 0.15, lfo1_sync: 1, lfo1_beats: 4, lfo1_shape: 1, lfo1_retrigger: 0 },
+  [["lfo1", "filter_cutoff", 0.25]],
+  ["bass", "reese", "unison"], "A thick, slowly beating bass of detuned saws an octave down, with the filter opening and closing once a bar.");
+wt("wt-bass-sub-table", "Sub plus table bass", ["wt:akwf/digital-bass-1", "sine"],
+  { osc1_pos: 0.3, osc1_octave: -1, osc1_level: 0.45, sub_level: 0.7, sub_shape: 0, sub_octave: -1, filter_cutoff: 1800, filter_resonance: 0.15, mono: 1, amp_attack: 0.004, amp_decay: 0.35, amp_sustain: 0.8, amp_release: 0.1, mod_attack: 0.003, mod_decay: 0.18, mod_sustain: 0.2 },
+  [["env2", "osc1_pos", 0.4]],
+  ["bass", "sub", "clean"], "A clean low end: a pure sub with a digital bass table above it that opens on each note for the attack.");
+wt("wt-bass-warp", "Warp-bend bass", ["sine-saw", "analog"],
+  { osc1_pos: 0.4, osc1_octave: -1, osc1_warp: 1, osc1_warp_amt: 0.35, osc2_level: 0.3, osc2_octave: -1, osc2_warp: 1, osc2_warp_amt: -0.3, sub_level: 0.3, filter_cutoff: 1500, filter_resonance: 0.2, mono: 1, glide: 0.04, amp_attack: 0.004, amp_decay: 0.25, amp_sustain: 0.85, amp_release: 0.1, mod_attack: 0.004, mod_decay: 0.22, mod_sustain: 0.25 },
+  [["env2", "osc1_warp_amt", 0.5], ["env2", "osc2_warp_amt", -0.3]],
+  ["bass", "warp", "bend"], "A bass that bends its own wave: each note starts with a hard bend that relaxes, a rubbery growl without a filter sweep.");
+wt("wt-bass-rolling", "Rolling psy bass", ["sine-saw", "analog"],
+  { osc1_pos: 0.2, osc1_octave: -1, osc2_level: 0.2, osc2_octave: -1, sub_level: 0.5, filter_cutoff: 450, filter_resonance: 0.35, filter_env_amt: 2.4, mono: 1, legato: 0, amp_attack: 0.002, amp_decay: 0.1, amp_sustain: 0.25, amp_release: 0.04, mod_attack: 0.001, mod_decay: 0.06, mod_sustain: 0 },
+  [],
+  ["bass", "psy", "rolling", "tempo-locked"], "The rolling off-beat psy bass: low and short, each note gone before the next 1/16, so it sits in the gaps between the kicks.");
+
+// ----- Psychedelic (8) -----
+wt("wt-psy-talking", "Talking table", ["formant-tenor", "vowel-a-o"],
+  { osc1_pos: 0.2, osc1_level: 1, osc1_unison: 2, osc1_detune: 10, osc2_level: 0.6, osc2_pos: 0.6, filter_cutoff: 8500, filter_resonance: 0.2, amp_attack: 0.004, amp_decay: 0.15, amp_sustain: 0.8, amp_release: 0.12, lfo1_rate: 2.2, lfo1_shape: 1, lfo2_rate: 3.1, lfo2_shape: 0, lfo1_retrigger: 0, lfo2_retrigger: 0 },
+  [["lfo1", "osc1_pos", 0.65], ["lfo2", "osc2_pos", 0.5]],
+  ["psychedelic", "vowel", "talking", "lfo"], "Two voice tables with an LFO on each position, a little out of step with each other: it mumbles vowels over a running line.",
+  { inserts: chainOf(D(4, 0.4, -9, { pingpong: 1 })) });
+wt("wt-psy-scanner", "Table scanner", ["wt:akwf/classic-5", "wt:akwf/classic-8"],
+  { osc1_pos: 0, osc1_unison: 2, osc1_detune: 8, osc2_level: 0.3, osc2_pos: 0.9, osc2_octave: 1, filter_cutoff: 7500, filter_resonance: 0.2, amp_attack: 0.003, amp_decay: 0.25, amp_sustain: 0.85, amp_release: 0.1, lfo1_sync: 1, lfo1_beats: 3, lfo1_shape: 2, lfo1_retrigger: 0, lfo2_sync: 1, lfo2_beats: 5, lfo2_shape: 2, lfo2_retrigger: 0 },
+  [["lfo1", "osc1_pos", 0.5], ["lfo2", "osc2_pos", -0.45]],
+  ["psychedelic", "scanner", "sweep"], "Two sixty-four-frame tables scanned in opposite directions, one over three beats and one over five: the pattern only repeats every fifteen.");
+wt("wt-psy-chatter", "Alien chatter", ["wt:akwf/bitreduced-1", "wt:akwf/videogame-2"],
+  { osc1_pos: 0.3, osc1_level: 1, osc1_warp: 2, osc1_warp_amt: 0.2, osc2_level: 0.6, osc2_pos: 0.5, osc2_octave: 1, filter_cutoff: 8000, filter_resonance: 0.3, amp_attack: 0.001, amp_decay: 0.12, amp_sustain: 0.3, amp_release: 0.05 },
+  [],
+  ["psychedelic", "alien", "chatter", "random"], "Short chirps and squeaks: a fast Random modulator throws the position and the sync amount somewhere new for every note.",
+  { inserts: chainOf(D(3, 0.3, -11)), ...rnd("rnd1", 13, 6, [["osc1_pos", 0, 0.8], ["osc1_warp_amt", 0, 0.7], ["osc2_pos", 0, 0.7]]) });
+wt("wt-psy-sync-sweep", "Sync sweep", ["analog", "saw-square"],
+  { osc1_pos: 0, osc1_warp: 2, osc1_warp_amt: 0.05, osc1_unison: 2, osc1_detune: 12, osc2_level: 0.3, osc2_warp: 2, osc2_warp_amt: 0.05, osc2_octave: -1, filter_cutoff: 6500, filter_resonance: 0.25, amp_attack: 0.004, amp_decay: 0.3, amp_sustain: 0.9, amp_release: 0.12, lfo1_sync: 1, lfo1_beats: 4, lfo1_shape: 2, lfo1_retrigger: 0 },
+  [["lfo1", "osc1_warp_amt", 0.9], ["lfo1", "osc2_warp_amt", 0.6]],
+  ["psychedelic", "sync", "sweep", "tempo-locked"], "A hard-sync sweep: the sync amount climbs from nothing to full over a bar and snaps back, a rising laser in the middle of the track.");
+wt("wt-psy-fm-warble", "FM warble", ["fm-1", "sine"],
+  { osc1_pos: 0.4, osc1_warp: 5, osc1_warp_amt: 0.45, osc2_level: 0.0, osc2_octave: 1, osc2_pos: 0.5, filter_cutoff: 9000, amp_attack: 0.01, amp_decay: 0.3, amp_sustain: 0.9, amp_release: 0.15, lfo1_rate: 6.5, lfo1_shape: 0, lfo2_rate: 0.5, lfo2_shape: 1 },
+  [["lfo1", "osc1_warp_amt", 0.3], ["lfo1", "osc1_fine", 0.06], ["lfo2", "osc1_pos", 0.4]],
+  ["psychedelic", "fm", "warble"], "An FM voice that wobbles in tone and pitch together, like a siren made of glass; a slow second LFO moves the table underneath.",
+  { inserts: chainOf(D(4, 0.35, -10)) });
+wt("wt-psy-crush-drift", "Bit-crushed drift", ["wt:akwf/bitreduced-2", "wt:akwf/bitreduced-1"],
+  { osc1_pos: 0.4, osc1_warp: 6, osc1_warp_amt: 0.5, osc2_level: 0.35, osc2_pos: 0.3, osc2_octave: -1, filter_cutoff: 7000, filter_resonance: 0.2, amp_attack: 0.003, amp_decay: 0.2, amp_sustain: 0.85, amp_release: 0.1, lfo1_sync: 1, lfo1_beats: 16, lfo1_shape: 1, lfo1_retrigger: 0, lfo2_sync: 1, lfo2_beats: 6, lfo2_shape: 4 },
+  [["lfo1", "osc1_warp_amt", 0.5], ["lfo1", "osc1_pos", 0.4], ["lfo2", "osc2_pos", 0.4]],
+  ["psychedelic", "crush", "quantise", "drift"], "A stair-stepped, bit-crushed tone whose steps get coarser and finer over sixteen beats, while a sample-and-hold LFO jumps the second table around.");
+wt("wt-psy-swirl", "Swirling spread", ["sine-saw", "tri-saw"],
+  { osc1_pos: 0.3, osc1_unison: 8, osc1_detune: 40, osc1_spread: 1, osc2_level: 0.5, osc2_unison: 6, osc2_detune: 32, osc2_octave: 1, osc2_pos: 0.4, filter_cutoff: 6000, filter_resonance: 0.2, amp_attack: 0.02, amp_decay: 0.3, amp_sustain: 0.9, amp_release: 0.3, lfo1_rate: 0.45, lfo1_shape: 0, lfo2_rate: 0.3, lfo2_shape: 1 },
+  [["lfo1", "osc1_pan", 0.9], ["lfo1", "osc2_pan", -0.9], ["lfo2", "osc1_pos", 0.4], ["lfo2", "osc2_pos", -0.3]],
+  ["psychedelic", "swirl", "stereo", "wide"], "Fourteen detuned voices swinging left and right in opposite directions: the sound circles the head while its colour drifts.",
+  { inserts: chainOf(["space", { size: 1.4, decay: 4, wet: 0.2, mod_depth: 0.6 }]) });
+wt("wt-psy-riser", "Envelope riser", ["harmonic", "metallic-2"],
+  { osc1_pos: 0, osc1_level: 1, osc1_unison: 4, osc1_detune: 18, osc2_level: 0.5, osc2_pos: 0, osc2_octave: 1, noise_level: 0.1, noise_colour: 0.8, filter_mode: 0, filter_cutoff: 220, filter_resonance: 0.3, filter_env_amt: 6, amp_attack: 0.4, amp_decay: 1, amp_sustain: 1, amp_release: 0.08, mod_attack: 1.7, mod_decay: 1, mod_sustain: 1, mod_release: 0.1 },
+  [["env2", "osc1_pos", 1], ["env2", "osc2_pos", 0.8], ["env2", "noise_level", 0.4]],
+  ["psychedelic", "riser", "build", "envelope"], "A riser made by the mod envelope alone: a low-pass filter, the table position and the noise all open over about three seconds. Hold one note into the drop.",
+  { inserts: chainOf(["zita", { rt60_mid: 3, wet: 0.2 }]) });
+sounds.push(...wtSounds);
+
 fs.rmSync(out, { recursive: true, force: true });
 const index = [];
 for (const s of sounds) {

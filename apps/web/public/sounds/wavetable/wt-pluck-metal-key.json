@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-pluck-metal-key",
+  "name": "Metallic key",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.4,
+    "osc2_level": 0.4,
+    "osc2_pos": 0.3,
+    "osc2_octave": 1,
+    "osc2_semi": 7,
+    "osc2_fine": 9,
+    "filter_cutoff": 9000,
+    "amp_attack": 0.001,
+    "amp_decay": 0.9,
+    "amp_sustain": 0,
+    "amp_release": 0.4,
+    "mod_attack": 0.001,
+    "mod_decay": 0.4,
+    "mod_sustain": 0,
+    "mod1_source": 1,
+    "mod1_target": 1,
+    "mod1_depth": -0.35,
+    "mod2_source": 1,
+    "mod2_target": 11,
+    "mod2_depth": 0.3,
+    "level": -1.1
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "metallic-1"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "bell-partials"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "key",
+    "metallic",
+    "pluck"
+  ],
+  "description": "A clangy electric-piano-like key: a metallic strike that rings for most of a second.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 0.9,
+            "decay": 1.8,
+            "wet": 0.2
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

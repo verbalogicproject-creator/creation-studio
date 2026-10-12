@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-psy-fm-warble",
+  "name": "FM warble",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.4,
+    "osc1_warp": 5,
+    "osc1_warp_amt": 0.45,
+    "osc2_level": 0,
+    "osc2_octave": 1,
+    "osc2_pos": 0.5,
+    "filter_cutoff": 9000,
+    "amp_attack": 0.01,
+    "amp_decay": 0.3,
+    "amp_sustain": 0.9,
+    "amp_release": 0.15,
+    "lfo1_rate": 6.5,
+    "lfo1_shape": 0,
+    "lfo2_rate": 0.5,
+    "lfo2_shape": 1,
+    "mod1_source": 2,
+    "mod1_target": 2,
+    "mod1_depth": 0.3,
+    "mod2_source": 2,
+    "mod2_target": 5,
+    "mod2_depth": 0.06,
+    "mod3_source": 3,
+    "mod3_target": 1,
+    "mod3_depth": 0.4,
+    "level": 3.7
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "fm-1"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "sine"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "psychedelic",
+    "fm",
+    "warble"
+  ],
+  "description": "An FM voice that wobbles in tone and pitch together, like a siren made of glass; a slow second LFO moves the table underneath.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.35,
+            "level": -10
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

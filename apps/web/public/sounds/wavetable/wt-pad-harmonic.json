@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-pad-harmonic",
+  "name": "Harmonic sweep pad",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.2,
+    "osc1_unison": 3,
+    "osc1_detune": 12,
+    "osc2_level": 0.25,
+    "osc2_octave": 1,
+    "osc2_pos": 0.6,
+    "filter_cutoff": 6000,
+    "amp_attack": 1.4,
+    "amp_decay": 1,
+    "amp_sustain": 0.9,
+    "amp_release": 2,
+    "lfo1_sync": 1,
+    "lfo1_beats": 24,
+    "lfo1_shape": 1,
+    "lfo1_retrigger": 0,
+    "lfo2_sync": 1,
+    "lfo2_beats": 32,
+    "lfo2_shape": 1,
+    "lfo2_retrigger": 0,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.55,
+    "mod2_source": 3,
+    "mod2_target": 11,
+    "mod2_depth": -0.4,
+    "level": -6
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "harmonic"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "even-sweep"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "pad",
+    "harmonic",
+    "sweep"
+  ],
+  "description": "A pad that opens one harmonic at a time, then closes again; a second layer sweeps the other way a little slower.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "space1",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.8,
+            "decay": 6,
+            "wet": 0.25,
+            "mod_depth": 0.4
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

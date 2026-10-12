@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-psy-talking",
+  "name": "Talking table",
+  "module": {
+    "id": "wavetable",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_pos": 0.2,
+    "osc1_level": 1,
+    "osc1_unison": 2,
+    "osc1_detune": 10,
+    "osc2_level": 0.6,
+    "osc2_pos": 0.6,
+    "filter_cutoff": 8500,
+    "filter_resonance": 0.2,
+    "amp_attack": 0.004,
+    "amp_decay": 0.15,
+    "amp_sustain": 0.8,
+    "amp_release": 0.12,
+    "lfo1_rate": 2.2,
+    "lfo1_shape": 1,
+    "lfo2_rate": 3.1,
+    "lfo2_shape": 0,
+    "lfo1_retrigger": 0,
+    "lfo2_retrigger": 0,
+    "mod1_source": 2,
+    "mod1_target": 1,
+    "mod1_depth": 0.65,
+    "mod2_source": 3,
+    "mod2_target": 11,
+    "mod2_depth": 0.5,
+    "level": 3.4
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "formant-tenor"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "vowel-a-o"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "psychedelic",
+    "vowel",
+    "talking",
+    "lfo"
+  ],
+  "description": "Two voice tables with an LFO on each position, a little out of step with each other: it mumbles vowels over a running line.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.4,
+            "level": -9,
+            "pingpong": 1
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}
