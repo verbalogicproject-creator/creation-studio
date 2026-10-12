@@ -26,6 +26,8 @@ const TABLE: Record<string, Rate[]> = {
   "gemini-3.1-flash-image": [{ perImage: { "0.5K": 0.045, "1K": 0.067, "2K": 0.101, "4K": 0.151 } }],
   "gemini-3-pro-image": [{ perImage: { "1K": 0.134, "2K": 0.134, "4K": 0.24 } }],
   "gpt-4o-mini-tts": [{ inPerM: 0.6, outPerM: 12 }],
+  // Prompts up to 100,000 tokens (the Copilot's are far below); checked 2026-10-12 on platform.claude.com pricing.
+  "claude-haiku-5-5": [{ inPerM: 0.1, outPerM: 0.5 }],
 };
 
 /** Audio tokens per second (Gemini input audio; used for estimates before a call). */

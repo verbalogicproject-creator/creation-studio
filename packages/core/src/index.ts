@@ -11,3 +11,4 @@ export * from "./discover.ts";
 export * from "./export.ts";
 export * from "./db.ts";
 export * from "./local.ts";
+export * from "./anthropic.ts";

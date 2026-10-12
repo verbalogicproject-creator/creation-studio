@@ -1,0 +1,68 @@
+// Claude through the Anthropic Messages API, for the Copilot's cloud option. Same input and reply as the local helper,
+// so `propose` takes either. Paid: every call reserves its worst case in the ledger first (billedCall), then settles to
+// the response's token usage. The key stays on the server. The Messages API has no `store` flag (OpenAI's); API data is
+// not used for training by default.
+import { anthropicKey } from "./config.ts";
+import { billedCall } from "./ledger.ts";
+import type { LocalChatInput, LocalReply } from "./local.ts";
+import { tokenUsd } from "./prices.ts";
+
+export const CLOUD_COPILOT_MODEL = "claude-haiku-5-5";
+const API = "https://api.anthropic.com/v1/messages";
+
+/** The most a call can cost: its prompt (about 3 characters a token, rounded up generously) plus every output token. */
+export function cloudWorstUsd(input: LocalChatInput, model = CLOUD_COPILOT_MODEL): number | null {
+  const chars = input.messages.reduce((n, m) => n + m.content.length, 0) + JSON.stringify(input.schema ?? {}).length;
+  return tokenUsd(model, { input: Math.ceil(chars / 2) + 1000, output: input.maxTokens });
+}
+
+/** Builds the request body. A schema becomes one forced tool, so the answer is always JSON of that shape. */
+export function cloudBody(input: LocalChatInput, model = CLOUD_COPILOT_MODEL) {
+  const system = input.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+  const messages = input.messages.filter((m) => m.role !== "system").map(({ role, content }) => ({ role, content }));
+  return {
+    model, max_tokens: input.maxTokens, temperature: Math.min(input.temperature, 1), messages,
+    ...(system ? { system } : {}),
+    ...(input.schema ? { tools: [{ name: "answer", description: "Give the answer in this exact shape.", input_schema: input.schema }], tool_choice: { type: "tool", name: "answer" } } : {}),
+  };
+}
+
+type Reply = { content?: { type: string; text?: string; input?: unknown }[]; stop_reason?: string; model?: string; usage?: { input_tokens?: number; output_tokens?: number } };
+
+/** Reads the answer: the forced tool's input as JSON text, or the text blocks. */
+export function cloudContent(data: Reply, wantJson: boolean): string {
+  if (data.stop_reason === "max_tokens") throw new Error("The cloud model ran out of answer room. Try a shorter request.");
+  if (wantJson) {
+    const tool = data.content?.find((b) => b.type === "tool_use");
+    if (!tool || typeof tool.input !== "object") throw new Error("The cloud model did not answer in the expected shape.");
+    return JSON.stringify(tool.input);
+  }
+  const text = (data.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+  if (!text) throw new Error("The cloud model returned an empty answer.");
+  return text;
+}
+
+export async function cloudChat(input: LocalChatInput, model = CLOUD_COPILOT_MODEL): Promise<LocalReply> {
+  if (!Number.isInteger(input.maxTokens) || input.maxTokens < 1 || input.maxTokens > 4096 || !input.messages.length) {
+    throw new Error("Give the cloud model messages and 1–4096 output tokens.");
+  }
+  const key = anthropicKey();
+  return billedCall({ model, usd: cloudWorstUsd(input, model), note: "provider=anthropic; Copilot" }, async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 60_000);
+    try {
+      const response = await fetch(API, {
+        method: "POST", redirect: "error", signal: controller.signal,
+        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify(cloudBody(input, model)),
+      });
+      const data = await response.json().catch(() => ({})) as Reply & { error?: { message?: string } };
+      // A 4xx is refused and not billed; billedCall reads `status`. Never echo headers (the key).
+      if (!response.ok) throw Object.assign(new Error(`The cloud model refused the call (${response.status}): ${data.error?.message ?? "no reason given"}`), { status: response.status });
+      return { content: cloudContent(data, !!input.schema), model: data.model ?? model, usage: { prompt_tokens: data.usage?.input_tokens, completion_tokens: data.usage?.output_tokens } };
+    } catch (error) {
+      if ((error as Error).name === "AbortError") throw new Error("The cloud model took too long (60 seconds).");
+      throw error;
+    } finally { clearTimeout(timer); }
+  }, (r) => ({ usd: tokenUsd(model, { input: r.usage?.prompt_tokens, output: r.usage?.completion_tokens }), note: `provider=anthropic; Copilot; ${r.usage?.prompt_tokens ?? "?"} in, ${r.usage?.completion_tokens ?? "?"} out` }));
+}

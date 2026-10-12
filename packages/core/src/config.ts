@@ -25,6 +25,12 @@ export const budget = {
   confirmAboveUsd: Number(process.env.STUDIO_CONFIRM_USD ?? 0.5),
 };
 
+export function anthropicKey(): string {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error("ANTHROPIC_API_KEY is not set (put it in .env next to GEMINI_API_KEY).");
+  return key;
+}
+
 export function geminiKey(): string {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set (put it in .env or set STUDIO_ENV).");
