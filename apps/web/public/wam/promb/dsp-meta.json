@@ -19,7 +19,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 2084,
+    "size": 2396,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -390,7 +390,7 @@
                     "varname": "fHslider40",
                     "shortname": "b2_drive",
                     "address": "/Pro_Multiband/b2_drive",
-                    "index": 1044,
+                    "index": 1132,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -410,7 +410,7 @@
                     "varname": "fHslider39",
                     "shortname": "b2_drive_mix",
                     "address": "/Pro_Multiband/b2_drive_mix",
-                    "index": 1040,
+                    "index": 1128,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -427,7 +427,7 @@
                     "varname": "fHslider43",
                     "shortname": "b2_drive_type",
                     "address": "/Pro_Multiband/b2_drive_type",
-                    "index": 1080,
+                    "index": 1168,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -444,7 +444,7 @@
                     "varname": "fHslider42",
                     "shortname": "b2_gain",
                     "address": "/Pro_Multiband/b2_gain",
-                    "index": 1068,
+                    "index": 1156,
                     "meta": [
                         {
                             "plate": "Mid"
@@ -618,7 +618,7 @@
                     "varname": "fHslider45",
                     "shortname": "b3_drive",
                     "address": "/Pro_Multiband/b3_drive",
-                    "index": 1304,
+                    "index": 1480,
                     "meta": [
                         {
                             "plate": "High"
@@ -638,7 +638,7 @@
                     "varname": "fHslider44",
                     "shortname": "b3_drive_mix",
                     "address": "/Pro_Multiband/b3_drive_mix",
-                    "index": 1300,
+                    "index": 1476,
                     "meta": [
                         {
                             "plate": "High"
@@ -655,7 +655,7 @@
                     "varname": "fHslider46",
                     "shortname": "b3_drive_type",
                     "address": "/Pro_Multiband/b3_drive_type",
-                    "index": 1316,
+                    "index": 1492,
                     "meta": [
                         {
                             "plate": "High"
@@ -672,7 +672,7 @@
                     "varname": "fHslider47",
                     "shortname": "b3_gain",
                     "address": "/Pro_Multiband/b3_gain",
-                    "index": 1344,
+                    "index": 1544,
                     "meta": [
                         {
                             "plate": "High"
@@ -840,7 +840,7 @@
                     "varname": "fHslider41",
                     "shortname": "drive_mids",
                     "address": "/Pro_Multiband/drive_mids",
-                    "index": 1048,
+                    "index": 1136,
                     "meta": [
                         {
                             "plate": "Macros"
@@ -1008,7 +1008,7 @@
                     "varname": "fHslider48",
                     "shortname": "out_gain",
                     "address": "/Pro_Multiband/out_gain",
-                    "index": 1556,
+                    "index": 1820,
                     "meta": [
                         {
                             "plate": "Output"
@@ -1028,7 +1028,7 @@
                     "varname": "fHbargraph5",
                     "shortname": "output_level",
                     "address": "/Pro_Multiband/output_level",
-                    "index": 2080,
+                    "index": 2392,
                     "meta": [
                         {
                             "hidden": "1"

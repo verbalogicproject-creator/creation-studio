@@ -127,12 +127,12 @@ band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel
   // mids macro sets bands 2 and 3 (oDr dB at full). At drive 0 the shaper is gated off and the band passes untouched.
   dRaw = dDb * (1 - m) + m * (dDb * keep + oDr * driveMids);
   active = dRaw > 0;
-  gD = dRaw : ba.db2linear : dyn_glide;
+  gD = (dRaw : ba.db2linear : dyn_glide) : control(gate > 0);
   amt = (active * dMix * (1 - byp)) : dyn_glide;
-  w0 = (dType == 0) : dyn_glide; w1 = (dType == 1) : dyn_glide; w2 = (dType == 2) : dyn_glide;
-  w3 = (dType == 3) : dyn_glide; w4 = (dType == 4) : dyn_glide;
+  w0 = ((dType == 0) : dyn_glide) : control(gate > 0); w1 = ((dType == 1) : dyn_glide) : control(gate > 0); w2 = ((dType == 2) : dyn_glide) : control(gate > 0);
+  w3 = ((dType == 3) : dyn_glide) : control(gate > 0); w4 = ((dType == 4) : dyn_glide) : control(gate > 0);
   gate = active + (amt > 0.0000001);
-  comp = 1 / sqrt(gD);
+  comp = 1 / sqrt(max(1, gD));
   overdrive(x) = x + amt * (wet - x) with {
     z = min(64, max(-64, x * gD));
     soft = drv_aa(drv_soft, drv_softF, z) : control((gate > 0) * (((dType == 0) + (dType == 2) + ((w0 + w2) > 0.0000001)) > 0));
@@ -140,7 +140,7 @@ band(thr, ratio, upThr, upRatio, att, rel, gain, byp, act, oThr, oUp, oAtt, oRel
     hard = drv_aa(drv_clip, drv_hardF, z) : control((gate > 0) * (((dType == 3) + (w3 > 0.0000001)) > 0));
     fold = drv_aa(drv_fold, drv_foldF, z) : control((gate > 0) * (((dType == 4) + (w4 > 0.0000001)) > 0));
     tapeLoss = ((soft : drv_lp(mb_gTape)) - soft) * w2;
-    wet = drv_normal(soft * (w0 + w2) + tapeLoss + tube * w1 + hard * w3 + fold * w4) * comp;
+    wet = (drv_normal(soft * (w0 + w2) + tapeLoss + tube * w1 + hard * w3 + fold * w4) * comp) : control(gate > 0);
   };
   outL = overdrive(l * act * (bp + (1 - bp) * gl * mk));
   outR = overdrive(r * act * (bp + (1 - bp) * gr * mk));
