@@ -2,8 +2,8 @@
   "counts": {
     "windows": 28,
     "commands": 46,
-    "modules": 31,
-    "parameters": 634
+    "modules": 32,
+    "parameters": 653
   },
   "windows": [
     {
@@ -8614,6 +8614,521 @@
             {
               "id": "lfo",
               "name": "LFO"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "procomp",
+      "name": "Pro Compressor",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "attack",
+          "label": "Attack",
+          "words": [
+            "Pro Compressor",
+            "attack",
+            "Attack",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#attack",
+          "range": [
+            0.1,
+            100
+          ],
+          "default": 10,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "auto_gain",
+          "label": "Auto gain",
+          "words": [
+            "Pro Compressor",
+            "auto gain",
+            "Auto gain",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#auto_gain",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "auto_release",
+          "label": "Auto release",
+          "words": [
+            "Pro Compressor",
+            "auto release",
+            "Auto release",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#auto_release",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "detector",
+          "label": "Peak to RMS",
+          "words": [
+            "Pro Compressor",
+            "detector",
+            "Peak to RMS",
+            "Detector"
+          ],
+          "idPattern": "p:{addressKey}#detector",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "detector",
+              "name": "Detector"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "input_level",
+          "label": "input_level",
+          "words": [
+            "Pro Compressor",
+            "input level",
+            "input_level"
+          ],
+          "idPattern": "p:{addressKey}#input_level",
+          "range": [
+            0,
+            16
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "key_on",
+          "label": "key_on",
+          "words": [
+            "Pro Compressor",
+            "key on",
+            "key_on"
+          ],
+          "idPattern": "p:{addressKey}#key_on",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "knee",
+          "label": "Knee",
+          "words": [
+            "Pro Compressor",
+            "knee",
+            "Knee",
+            "Dynamics"
+          ],
+          "idPattern": "p:{addressKey}#knee",
+          "range": [
+            0,
+            24
+          ],
+          "default": 6,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "dynamics",
+              "name": "Dynamics"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "limit",
+          "label": "Limit",
+          "words": [
+            "Pro Compressor",
+            "limit",
+            "Limit",
+            "Dynamics"
+          ],
+          "idPattern": "p:{addressKey}#limit",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "dynamics",
+              "name": "Dynamics"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "listen",
+          "label": "Key listen",
+          "words": [
+            "Pro Compressor",
+            "listen",
+            "Key listen",
+            "Detector"
+          ],
+          "idPattern": "p:{addressKey}#listen",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "detector",
+              "name": "Detector"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lookahead",
+          "label": "Lookahead",
+          "words": [
+            "Pro Compressor",
+            "lookahead",
+            "Lookahead",
+            "Detector"
+          ],
+          "idPattern": "p:{addressKey}#lookahead",
+          "range": [
+            0,
+            5
+          ],
+          "default": 0,
+          "step": 0.01,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "detector",
+              "name": "Detector"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "makeup",
+          "label": "Makeup",
+          "words": [
+            "Pro Compressor",
+            "makeup",
+            "Makeup",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#makeup",
+          "range": [
+            -12,
+            24
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mix",
+          "label": "Mix",
+          "words": [
+            "Pro Compressor",
+            "mix",
+            "Mix",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "output_level",
+          "label": "output_level",
+          "words": [
+            "Pro Compressor",
+            "output level",
+            "output_level"
+          ],
+          "idPattern": "p:{addressKey}#output_level",
+          "range": [
+            0,
+            64
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "ratio",
+          "label": "Ratio",
+          "words": [
+            "Pro Compressor",
+            "ratio",
+            "Ratio",
+            "Dynamics"
+          ],
+          "idPattern": "p:{addressKey}#ratio",
+          "range": [
+            1,
+            20
+          ],
+          "default": 3,
+          "step": 0.1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "dynamics",
+              "name": "Dynamics"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "reduction",
+          "label": "reduction",
+          "words": [
+            "Pro Compressor",
+            "reduction",
+            "reduction"
+          ],
+          "idPattern": "p:{addressKey}#reduction",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "release",
+          "label": "Release",
+          "words": [
+            "Pro Compressor",
+            "release",
+            "Release",
+            "Timing"
+          ],
+          "idPattern": "p:{addressKey}#release",
+          "range": [
+            10,
+            2000
+          ],
+          "default": 120,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "timing",
+              "name": "Timing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sc_hp",
+          "label": "Key high-pass",
+          "words": [
+            "Pro Compressor",
+            "sc hp",
+            "Key high-pass",
+            "Detector"
+          ],
+          "idPattern": "p:{addressKey}#sc_hp",
+          "range": [
+            0,
+            500
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "detector",
+              "name": "Detector"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "stereo_link",
+          "label": "Stereo link",
+          "words": [
+            "Pro Compressor",
+            "stereo link",
+            "Stereo link",
+            "Detector"
+          ],
+          "idPattern": "p:{addressKey}#stereo_link",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "detector",
+              "name": "Detector"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "threshold",
+          "label": "Threshold",
+          "words": [
+            "Pro Compressor",
+            "threshold",
+            "Threshold",
+            "Dynamics"
+          ],
+          "idPattern": "p:{addressKey}#threshold",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -18,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "dynamics",
+              "name": "Dynamics"
             }
           ],
           "placement": "declared"

@@ -36,7 +36,9 @@
     "./instruments/wavetable": "./src/instruments/wavetable/index.ts",
     "./instruments/wavetable.css": "./src/instruments/wavetable/wavetable-face.css",
     "./instruments/psyfx": "./src/instruments/psyfx/index.ts",
-    "./instruments/psyfx.css": "./src/instruments/psyfx/psyfx-face.css"
+    "./instruments/psyfx.css": "./src/instruments/psyfx/psyfx-face.css",
+    "./procomp": "./src/procomp/index.ts",
+    "./procomp.css": "./src/procomp/procomp-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "vocal-style-leveler",
+  "name": "Vocal-style leveler",
+  "module": {
+    "id": "procomp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -24,
+    "ratio": 3,
+    "knee": 12,
+    "attack": 8,
+    "release": 250,
+    "auto_release": 1,
+    "detector": 1,
+    "sc_hp": 100,
+    "stereo_link": 1,
+    "auto_gain": 1,
+    "mix": 1
+  },
+  "tags": [
+    "vocal",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "RMS detection and a broad knee smooth changing phrase levels; auto gain predicts loss at a -12 dBFS reference.",
+  "created": "2026-10-12"
+}

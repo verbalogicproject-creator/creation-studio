@@ -333,13 +333,13 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     if (nodeAt(s.song, address)?.state.data !== nodeAt(prev.song, address)?.state.data) tableView?.changed();
     const now = nodeAt(s.song, address)?.state.params;
     if (now === last && s.song.connections === prev.song.connections) return;
-    for (const p of spec.params) if (cablesOn(s.song, address, p.name) === 0 && nativeCablesOn(p.name) === 0) applied.delete(p.name);
+    for (const p of spec.params) if (!p.caps.readOnly && !(spec.id === "procomp" && p.name === "key_on") && cablesOn(s.song, address, p.name) === 0 && nativeCablesOn(p.name) === 0) applied.delete(p.name);
     const before = last ?? {};
     last = now;
     emit(spec.params.map((p) => p.name).filter((p) => s.song.connections !== prev.song.connections || (now?.[p] ?? undefined) !== (before[p] ?? undefined)));
   });
 
-  // Read-back of cabled parameters, only while subscribed and the audio runs.
+  // Read-back of cabled parameters and DSP meters, only while a face is subscribed.
   let timer: ReturnType<typeof setTimeout> | undefined;
   let polling = false;
   const playback = new Map<string, boolean>();
@@ -352,13 +352,17 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       if (active !== (playback.get(p.name) ?? false)) { playback.set(p.name, active); changed.push(p.name); }
     }
     if (engine.ready()) {
-      await Promise.all(spec.params.filter((p) => cablesOn(song, address, p.name) > 0 || nativeCablesOn(p.name) > 0).map(async (p) => {
+      await Promise.all(spec.params.filter((p) => p.caps.readOnly || (spec.id === "procomp" && p.name === "key_on") || cablesOn(song, address, p.name) > 0 || nativeCablesOn(p.name) > 0).map(async (p) => {
         const t = engineTargetOf(song, address, p.name);
         const v = t ? await engine.applied(t.key, p.name) : undefined;
         const had = applied.get(p.name);
         if (v === undefined || !Number.isFinite(v)) { if (had !== undefined) { applied.delete(p.name); changed.push(p.name); } return; }
         if (had !== v) { applied.set(p.name, v); changed.push(p.name); }
       }));
+    } else {
+      for (const p of spec.params.filter((p) => p.caps.readOnly || (spec.id === "procomp" && p.name === "key_on"))) {
+        if (applied.delete(p.name)) changed.push(p.name);
+      }
     }
     emit(changed);
     if (polling) timer = setTimeout(() => void poll(), deps.pollMs ?? 100);
@@ -567,7 +571,15 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         const preset = modulePresets().find((p) => p.id === id && p.module.id === spec.id);
         if (!preset || !node()) return false;
         if (Number(preset.module.version.split(".")[0]) > Number(spec.version.split(".")[0])) return false;
-        return store.getState().edit(`${spec.name} preset ${preset.name}`, [{ op: "apply_preset", address, preset }]);
+        const commands: Command[] = [{ op: "apply_preset", address, preset }];
+        // A factory compressor recipe can request a real Kick channel. Routing remains
+        // song data, applied with its settings in one envelope; key_on is never saved.
+        if (spec.id === "procomp" && preset.origin === "factory" && preset.data?.keyInstrument === "kick") {
+          const song = store.getState().song;
+          const kick = song.channels.find((c) => c.kind === "instrument" && headNode(c)?.module.id === "kick" && !(address.owner.kind === "channel" && address.owner.id === c.id));
+          if (kick) commands.push({ op: "set_key", address, from: { kind: "channel", id: kick.id }, tap: "pre" });
+        }
+        return store.getState().edit(`${spec.name} preset ${preset.name}`, commands);
       },
       ...(deps.fetch || deps.reloadPresets ? {
         async save(name: string, tags: string[]) {

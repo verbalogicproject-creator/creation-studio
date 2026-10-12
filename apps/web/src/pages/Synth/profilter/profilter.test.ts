@@ -14,7 +14,7 @@ setModuleFacts(parseDescriptor("profilter", JSON.parse(raw)));
 
 describe("Pro Filter model", () => {
   it("is the second high-quality FX", () => {
-    expect(HQ_FX).toEqual(["proeq", "profilter"]);
+    expect(HQ_FX).toEqual(["proeq", "profilter", "procomp"]);
     expect(hqFxLabel("profilter")).toBe("Pro Filter");
   });
   it("reads params with the descriptor defaults and keeps Notch and Peak Clean only", () => {

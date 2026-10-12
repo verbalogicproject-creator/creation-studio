@@ -33,7 +33,7 @@ export const MASTER: Owner = { kind: "master", id: "master" };
 export const ownerKey = (o: Owner) => (o.kind === "master" ? "master" : o.id);
 
 /** A compressor that listens to another signal: it has a key source (the patch bay) or its `key_on` switch is on. Only then is its reduction a duck. */
-export const isKeyedComp = (n: Pick<PatchNode, "module" | "key" | "state">): boolean => n.module.id === "comp" && (n.key !== undefined || (n.state.params.key_on ?? 0) >= 0.5);
+export const isKeyedComp = (n: Pick<PatchNode, "module" | "key" | "state">): boolean => ["comp", "procomp"].includes(n.module.id) && (n.key !== undefined || (n.state.params.key_on ?? 0) >= 0.5);
 
 const node = (id: string, module: string, params: Record<string, number> = {}, bypass = false) => ({ id, module: { id: module, version: "0.1.0" }, state: { params, data: {} }, bypass });
 

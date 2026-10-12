@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-sidechain-duck",
+  "name": "Bass sidechain duck",
+  "module": {
+    "id": "procomp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -24,
+    "ratio": 8,
+    "knee": 3,
+    "attack": 0.5,
+    "release": 90,
+    "detector": 0,
+    "lookahead": 3,
+    "stereo_link": 1,
+    "mix": 1
+  },
+  "tags": [
+    "bass",
+    "kick",
+    "rhythmic"
+  ],
+  "origin": "factory",
+  "description": "Keys from a separate Kick track when available. Otherwise choose the kick source with Sidechain key in High-quality FX.",
+  "created": "2026-10-12",
+  "data": {
+    "keyInstrument": "kick"
+  }
+}

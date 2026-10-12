@@ -29,7 +29,7 @@ function withInsert(module: string, owner: NodeAddress["owner"] = { kind: "chann
 }
 
 describe("studioBridge", () => {
-  for (const module of ["proeq", "profilter", "comp", "blend"]) {
+  for (const module of ["proeq", "profilter", "procomp", "comp", "blend"]) {
     it(`passes the contract on a channel insert (${module})`, async () => {
       const fails = await bridgeContract(() => {
         const { store, s, address, baseline } = withInsert(module);
@@ -109,6 +109,39 @@ describe("studioBridge", () => {
     expect(bridge.get(p.name).applied).toBe(123);
     expect(bridge.get(p.name).modulation).toMatchObject({ cables: 1, range: expect.any(Array) });
     off(); dispose();
+  });
+
+  it("reads uncabled compressor meters, refuses meter writes and stops polling on dispose", async () => {
+    const { store, s, address } = withInsert("procomp");
+    const rec = recorder();
+    const owner = address.owner.kind === "channel" ? address.owner.id : "master";
+    for (const [p, v] of Object.entries({ reduction: 0.5, input_level: 0.8, output_level: 0.4, key_on: 1 })) rec.applied.set(`${owner}/fx1#${p}`, v);
+    const read = vi.spyOn(rec.engine, "applied");
+    const b = studioBridge(address, s, { store, engine: rec.engine, pollMs: 5 });
+    const off = b.bridge.subscribe(() => undefined);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(b.bridge.get("reduction").applied).toBe(0.5);
+    expect(b.bridge.get("input_level").applied).toBe(0.8);
+    expect(b.bridge.get("key_on").applied).toBe(1);
+    expect(await b.bridge.set("reduction", 0.9)).toBe(true);
+    expect(rec.live).toHaveLength(0);
+    expect(store.getState().song.channels[0]!.inserts.nodes.find((n) => n.id === "fx1")!.state.params.reduction).toBeUndefined();
+    off(); b.dispose();
+    const calls = read.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(read.mock.calls.length).toBe(calls);
+  });
+
+  it("applies the factory bass duck and its Kick key as one undo step", () => {
+    const { store, s, address, baseline } = withInsert("procomp", { kind: "channel", id: "bass" });
+    const preset = JSON.parse(readFileSync(new URL("../../../public/presets/procomp/bass-sidechain-duck.json", import.meta.url), "utf8")) as ModulePreset;
+    const b = studioBridge(address, s, { store, engine: recorder().engine, presets: () => [preset] });
+    expect(b.bridge.presets.apply(preset.id)).toBe(true);
+    expect(store.getState().undoStack.length).toBe(baseline + 1);
+    expect(store.getState().song.channels.find((c) => c.id === "bass")!.inserts.nodes.find((n) => n.id === "fx1")!.key).toEqual({ from: { kind: "channel", id: "kick" }, tap: "pre" });
+    store.getState().undo();
+    expect(store.getState().song.channels.find((c) => c.id === "bass")!.inserts.nodes.find((n) => n.id === "fx1")!.key).toBeUndefined();
+    b.dispose();
   });
 
   it("applies a preset as one undo step and refuses a newer major version", () => {

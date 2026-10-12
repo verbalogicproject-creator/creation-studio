@@ -1,0 +1,21 @@
+/* Pro Compressor, pewter bezel. All display geometry scales with the 960 x 600 family face. */
+.pf-procomp .pf-pc-displays { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 8px; }
+.pf-procomp .pf-pc-transfer-bezel { position: relative; padding-left: 24px; padding-bottom: 20px; }
+.pf-procomp .pf-pc-y-scale { position: absolute; left: 0; top: 6px; height: 270px; width: 20px; }
+.pf-procomp .pf-pc-x-scale { position: absolute; bottom: 2px; left: 30px; right: 6px; height: 12px; }
+.pf-procomp .pf-pc-y-scale span { position: absolute; right: 0; transform: translateY(-50%); color: var(--pf-engrave); font-size: 10px; }
+.pf-procomp .pf-pc-x-scale span { position: absolute; transform: translateX(-50%); color: var(--pf-engrave); font-size: 10px; }
+.pf-procomp .pf-pc-transfer, .pf-procomp .pf-pc-history { display: block; width: 100%; height: 270px; }
+.pf-procomp .pf-pc-grid { fill: none; stroke: var(--pf-legend-dim); stroke-width: .5; opacity: .17; }
+.pf-procomp .pf-pc-unity { fill: none; stroke: var(--pf-legend-dim); stroke-width: 1; stroke-dasharray: 3 5; opacity: .35; }
+.pf-procomp .pf-pc-knee { fill: var(--pf-trace); opacity: .055; }
+.pf-procomp .pf-pc-curve { fill: none; stroke: var(--pf-trace); stroke-width: 2; }
+.pf-procomp .pf-pc-curve.is-set { stroke: var(--pf-legend-dim); stroke-dasharray: 4 5; }
+.pf-procomp .pf-pc-live { fill: var(--pf-patina); stroke: var(--pf-glass); stroke-width: 2; }
+.pf-procomp .pf-pc-readout { position: absolute; right: 12px; top: 10px; display: grid; gap: 3px; text-align: right; pointer-events: none; }
+.pf-procomp .pf-pc-status { display: flex; justify-content: space-between; color: var(--pf-legend-dim); padding: 2px 4px 8px; }
+.pf-procomp .pf-deck { display: grid; grid-template-columns: 1.05fr .85fr 1.4fr .8fr; }
+.pf-procomp .pf-plate { gap: 8px; padding: 10px 8px; }
+.pf-procomp .pf-pc-meters { display: flex; justify-content: flex-end; gap: 12px; height: 62px; padding: 6px 10px; }
+.pf-procomp .pf-pc-meters .pf-meter { flex-direction: row; align-items: center; }
+.pf-procomp .pf-pc-meters .pf-meter-track { height: 40px; }

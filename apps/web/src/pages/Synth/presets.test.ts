@@ -11,7 +11,7 @@ describe("factory module presets", () => {
     const preset = ModulePreset.parse(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")));
     expect(file).toBe(`${preset.module.id}/${preset.id}.json`);
     expect(preset.origin).toBe("factory");
-    expect(preset.created).toBe("2026-10-11");
+    expect(preset.created).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(preset.description).toBeTruthy();
     const descriptor = JSON.parse(fs.readFileSync(path.join(publicDir, "wam", preset.module.id, "descriptor.json"), "utf8"));
     expect(preset.module.version).toBe(descriptor.version);

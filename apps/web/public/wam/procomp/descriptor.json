@@ -1,0 +1,429 @@
+{
+  "identifier": "studio.synth.procomp",
+  "name": "Pro Compressor",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": false,
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module-shared.wasm",
+  "faustMeta": {
+    "poly": false,
+    "voices": 0
+  },
+  "sourceHash": "90fd984218b1f8aa",
+  "imports": [
+    "_expf",
+    "_powf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: glide, attack/release/RMS/meter and detector high-pass poles, once per block or init",
+    "_powf": "control rate: threshold and manual makeup dB conversion, once per block; audio gain uses roots and polynomials"
+  },
+  "latency": 240,
+  "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "ports": [
+    {
+      "name": "in",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "main"
+    },
+    {
+      "name": "key",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "key"
+    },
+    {
+      "name": "out",
+      "kind": "audio",
+      "direction": "out",
+      "channels": 2,
+      "role": "main"
+    }
+  ],
+  "parameters": [
+    {
+      "address": "/Pro_Compressor/attack",
+      "name": "attack",
+      "type": "hslider",
+      "min": 0.1,
+      "max": 100,
+      "default": 10,
+      "step": 0.1,
+      "unit": "ms",
+      "curve": "log",
+      "index": 6340,
+      "plate": "Timing",
+      "taper": "log"
+    },
+    {
+      "address": "/Pro_Compressor/auto_gain",
+      "name": "auto_gain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 6512,
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/auto_release",
+      "name": "auto_release",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 6360,
+      "plate": "Timing",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/detector",
+      "name": "detector",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 2108,
+      "plate": "Detector",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/input_level",
+      "name": "input_level",
+      "type": "hbargraph",
+      "min": 0,
+      "max": 16,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 6464,
+      "hidden": true
+    },
+    {
+      "address": "/Pro_Compressor/key_on",
+      "name": "key_on",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 2120,
+      "hidden": true
+    },
+    {
+      "address": "/Pro_Compressor/knee",
+      "name": "knee",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 6,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 2096,
+      "plate": "Dynamics",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Compressor/limit",
+      "name": "limit",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 2052,
+      "plate": "Dynamics",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/listen",
+      "name": "listen",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 6480,
+      "plate": "Detector",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/lookahead",
+      "name": "lookahead",
+      "type": "hslider",
+      "min": 0,
+      "max": 5,
+      "default": 0,
+      "step": 0.01,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 4212,
+      "plate": "Detector",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/makeup",
+      "name": "makeup",
+      "type": "hslider",
+      "min": -12,
+      "max": 24,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 6492,
+      "plate": "Output",
+      "taper": "db"
+    },
+    {
+      "address": "/Pro_Compressor/mix",
+      "name": "mix",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 6468,
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/output_level",
+      "name": "output_level",
+      "type": "hbargraph",
+      "min": 0,
+      "max": 64,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 6532,
+      "hidden": true
+    },
+    {
+      "address": "/Pro_Compressor/ratio",
+      "name": "ratio",
+      "type": "hslider",
+      "min": 1,
+      "max": 20,
+      "default": 3,
+      "step": 0.1,
+      "curve": "lin",
+      "index": 2084,
+      "plate": "Dynamics",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/reduction",
+      "name": "reduction",
+      "type": "hbargraph",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0,
+      "curve": "lin",
+      "index": 6448,
+      "hidden": true
+    },
+    {
+      "address": "/Pro_Compressor/release",
+      "name": "release",
+      "type": "hslider",
+      "min": 10,
+      "max": 2000,
+      "default": 120,
+      "step": 1,
+      "unit": "ms",
+      "curve": "log",
+      "index": 6324,
+      "plate": "Timing",
+      "taper": "log"
+    },
+    {
+      "address": "/Pro_Compressor/sc_hp",
+      "name": "sc_hp",
+      "type": "hslider",
+      "min": 0,
+      "max": 500,
+      "default": 0,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 2132,
+      "plate": "Detector",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/stereo_link",
+      "name": "stereo_link",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 4236,
+      "plate": "Detector",
+      "taper": "lin"
+    },
+    {
+      "address": "/Pro_Compressor/threshold",
+      "name": "threshold",
+      "type": "hslider",
+      "min": -60,
+      "max": 0,
+      "default": -18,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 6312,
+      "plate": "Dynamics",
+      "taper": "db"
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "de.fdelay",
+        "file": "delays.lib",
+        "line": 116,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "delays::delay",
+        "file": "delays.lib",
+        "line": 89,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "delays.lib:19-49 (file header)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "delays.lib:19-49 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 39: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 1.94,
+    "per": "instance",
+    "runs": [
+      1.889,
+      1.94,
+      1.954,
+      2.026,
+      1.928
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "phone-core estimate (Pro EQ calibration), x64, Node 22",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; PC cost x 4.335 / same-session Pro EQ PC 2.15%, phone-core estimate, not a phone measurement"
+  }
+}

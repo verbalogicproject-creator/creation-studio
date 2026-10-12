@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "limiter-safety",
+  "name": "Limiter safety",
+  "module": {
+    "id": "procomp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -3,
+    "ratio": 20,
+    "limit": 1,
+    "knee": 0,
+    "attack": 0.1,
+    "release": 60,
+    "detector": 0,
+    "lookahead": 5,
+    "stereo_link": 1,
+    "mix": 1
+  },
+  "tags": [
+    "master",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Infinite-ratio peak control with lookahead. This is not a brickwall or true-peak limiter; keep the master safety limiter last.",
+  "created": "2026-10-12"
+}
