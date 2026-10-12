@@ -22,7 +22,12 @@ export const Sound = z.object({
   sends: z.array(z.object({ bus: Id, levelDb: z.number().min(-96).max(12), pre: z.boolean().default(false), on: z.boolean().default(true) })).optional(),
   duckFrom: z.object({ channel: Id, depthDb: z.number().min(0).max(24), attackMs: z.number().min(0), releaseMs: z.number().min(1), on: z.boolean().default(true) }).optional(),
   macros: z.array(Macro).optional(),
-  /** Cables inside the track (macro sources to the track's own targets), added with fresh ids on load. */
+  /**
+   * The track's own modulators (LFO, Random, Envelope follower), in the instrument patch beside the instrument. When present
+   * they replace the track's modulators; absent, the track keeps its own. Their ids are the cable sources' `ref`.
+   */
+  modulators: z.array(z.object({ id: Id, module: z.object({ id: z.enum(["lfo", "random", "envfollow"]), version: z.string() }), params: z.record(z.number()).default({}), data: z.record(z.unknown()).optional() })).optional(),
+  /** Cables inside the track (macro, note and the Sound's own modulator sources to the track's own targets), added with fresh ids on load. */
   connections: z.array(Connection).optional(),
   tags: z.array(z.string()).default([]),
   /** The licence of the sample inside, when there is one, and where it came from. */

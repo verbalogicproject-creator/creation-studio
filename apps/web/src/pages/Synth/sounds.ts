@@ -208,6 +208,8 @@ export function loadSoundCommands(song: Song, channelId: string, sound: Sound): 
   const drop = new Set<string>();
   for (const c of song.connections) {
     const s = c.source, t = c.target;
+    // A Sound that brings modulators replaces the track's, so cables from the old ones go too.
+    if (sound.modulators !== undefined && s.kind === "modulator" && s.channel === channelId) drop.add(c.id);
     const inOld = (s.kind === "macro" || s.kind === "note") && s.channel === channelId && ((t.kind === "instrument" && t.channel === channelId) || (t.kind === "macro" && t.channel === channelId) || (t.kind === "insert" && t.owner === channelId));
     if (speaks && inOld) drop.add(c.id);
     if (t.kind === "insert" && t.owner === channelId && !insertIds.has(t.node)) drop.add(c.id);
@@ -240,12 +242,15 @@ export function loadSoundCommands(song: Song, channelId: string, sound: Sound): 
  */
 export function cablesOfSound(sound: Sound, channelId: string): Connection[] {
   const here = (c: Connection): Connection => {
-    const source = c.source.kind === "macro" || c.source.kind === "note" ? { ...c.source, channel: channelId } : c.source;
+    const source = c.source.kind === "macro" || c.source.kind === "note" || c.source.kind === "modulator" ? { ...c.source, channel: channelId } : c.source;
     const t = c.target;
     const target: ConnectionTarget = t.kind === "instrument" ? { ...t, channel: channelId } : t.kind === "macro" ? { ...t, channel: channelId } : t.kind === "insert" ? { ...t, owner: channelId } : t;
     return { ...c, source, target };
   };
-  if (sound.connections !== undefined) return sound.connections.filter((c) => c.source.kind === "macro" || c.source.kind === "note").map(here);
+  // A Sound's cables come from its macros, the notes, or its own modulators (only those it carries: a cable from a modulator
+  // the Sound does not bring would name nothing on the new track).
+  const own = new Set((sound.modulators ?? []).map((m) => m.id));
+  if (sound.connections !== undefined) return sound.connections.filter((c) => c.source.kind === "macro" || c.source.kind === "note" || (c.source.kind === "modulator" && own.has(c.source.ref))).map(here);
   const out: Connection[] = [];
   for (const m of sound.macros ?? []) {
     for (const t of m.targets) {

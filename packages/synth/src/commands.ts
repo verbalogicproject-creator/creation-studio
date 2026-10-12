@@ -214,7 +214,10 @@ export function expand(song: Song, c: Command): Primitive[] {
       // The head is the first node that is not a modulator (an LFO listed first must not become the instrument).
       const MODULATORS = new Set(["lfo", "envfollow", "random"]);
       const headId = ch.instrument?.nodes.find((n) => !MODULATORS.has(n.module.id))?.id ?? "inst";
-      const keep = (ch.instrument?.nodes ?? []).filter((n) => MODULATORS.has(n.module.id)).map((n) => structuredClone(n));
+      // The Sound's own modulators replace the track's; a Sound without any keeps the track's (they may be cabled elsewhere).
+      const keep = s.modulators
+        ? s.modulators.filter((m) => m.id !== headId).map((m) => ({ id: m.id, module: { ...m.module }, state: { params: { ...m.params }, data: structuredClone(m.data ?? {}) }, bypass: false }))
+        : (ch.instrument?.nodes ?? []).filter((n) => MODULATORS.has(n.module.id)).map((n) => structuredClone(n));
       // Format 2: the instrument plays straight to the patch's output; the Sound's inserts (stored v1-shaped) become a chain,
       // and a Sound never carries keys to another song's tracks.
       const instrument = {
