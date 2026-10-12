@@ -29,8 +29,7 @@
   },
   "tags": [
     "bus",
-    "subtle",
-    "glue"
+    "subtle"
   ],
   "origin": "factory",
   "description": "Down-only, low ratio, slow recovery: three bands that settle a mix together.",
