@@ -10,24 +10,15 @@
   - update `~/pw/synth-mixer.mjs` and `studio-loop.mjs`.
 - **The design bake-off is done.** The user chose the Sol × patch-bay hybrid. **Phase 2 builds `docs/design/workspace-spec.md`.**
 - **The plugin family (PF track, added 2026-10-11, late evening).** The plugins get their own design for when they become real VSTs: one family with a tint per plugin, and one web editor everywhere (studio window now, CLAP/VST3 webview later). Stitch's set is the inspiration only (`docs/design/plugins/reference/`). **PF1 and PF2 are done:** the user chose Claude's "glass and bezel" with Sol's band strip, number entry, set/applied readout and state matrix, with the tint on the bezel only. The spec is `docs/design/plugin-spec.md`. Coverage of every surface: `docs/design/coverage.md`.
-- **Next, before any building: the "how it all works" replan** (agreed with the user 2026-10-11; the user compacts first, then the plan is written in plan mode with AskUserQuestion, then reviewed by Astra, read-only, before approval). It supersedes `docs/synth/plans/how-it-all-fits-2026-10-02.md` and goes in `docs/reviews/how-it-works-<date>.md`, with six parts:
-  1. **One track, start to finish:** a 145 BPM psytrance tune in the new UI. Open or create a `.csp`; kick, rolling bass, Acid, Wob growl; arrange in the playlist; shape in plugin windows, with cables and macros; mix; export stems and MIDI to FL; reopen. Each step names the surface, the command envelope it sends and what the engine does.
-  2. **The data flow:**
-     - the song is the bus;
-     - windows and plugin faces are views (command envelopes, `ParamBridge`);
-     - the session owns the engine;
-     - cables and host automation share one parameter list (E19);
-     - undo, the journal (P1.1) and render jobs (P1.2) hang off the same commands;
-     - one analysis feed (T22).
-  3. **The boundaries:**
-     - the studio versus FL Studio;
-     - what becomes a VST and what stays studio-only;
-     - Lyria and Create, and how generated takes enter a song;
-     - the phone light version (later).
-  4. **One merged order of work:** Phases 1–6, the PF track and the Wob track, with their dependencies, worker clones and the parents deadline (2026-10-23). Phase 2 still follows the workspace spec's build order, and PF3/PF4 slot into its step 4.
-  5. **Proof that it works:** an ear gate at each milestone (a render in `~/Downloads/` the user approves), and the Phase 6 yardstick (one full project, exported, opened in FL).
-  6. **The risks:** CPU with many plugin windows open, latency, the webview inside a VST, the wrapper licence stack.
-- **After that replan is approved:** Phase 1 (P1.1 journal, P1.2 render jobs, P1.3 versions, **P1.4 `.csp`/`.cspz`**), and Phase 2 from the spec's build order, with PF3/PF4, in parallel where files allow. Workers use one local clone each (`docs/workers/clones.md`).
+- **The "how it all works" replan is done (2026-10-11): `docs/reviews/how-it-works-2026-10-11.md`.** It supersedes `docs/synth/plans/how-it-all-fits-2026-10-02.md`.
+  - **The user's decisions:**
+    - a full modular routing graph;
+    - an auto face plus custom glass for every module;
+    - the desk replaces the desktop Synth page, while the phone keeps the old one;
+    - Sol 6.1 at `high` builds the big UI lanes;
+    - Q4 is answered: full graph for live monitoring.
+  - **The build is the DK track** (DK0–DK5, in that doc's §4). It runs Phase 1, Phase 2, PF3–PF4 and the routing graph together.
+  - **Next:** DK0 (Astra reviews the doc), then DK1 (the coordinator's contracts), then the DK2 lanes.
 
 ---
 
@@ -39,7 +30,7 @@
 
 **Commands.** `npm run typecheck` (0.5 s), `npm test` (~70 s, 130 files), `npm run build`, `npm start` (http://127.0.0.1:5174; stop with `pkill -f "[t]sx src/index.ts"`), `npx tsx packages/cli/src/index.ts licence-audit --profile sellable`. Desktop screenshots: `node ~/pw/pc-desktop-shots.mjs <dir>` (1920×1080, every tab and Synth view, cleans up its test song).
 
-**Workers available**: how-to guides for each headless CLI are in `docs/workers/` (`prompting-headless-codex.md`, `prompting-headless-grok.md`, `prompting-headless-antigravity.md`; shared `rules.txt`, `schemas/`, `briefs/`) (the coordinator plans, reviews, tests, merges; workers implement in their own worktree `../cs-<name>` with its own `npm ci`, own server port `STUDIO_PORT=519x`, and a copy of the data folder as `STUDIO_DATA`):
+**Workers available**: how-to guides for each headless CLI are in `docs/workers/` (`prompting-headless-codex.md`, `prompting-headless-grok.md`, `prompting-headless-antigravity.md`; shared `rules.txt`, `schemas/`, `briefs/`) (the coordinator plans, reviews, tests, merges; workers implement in their own local clone `../cs-<name>` (`docs/workers/clones.md`; Codex cannot commit there, so the coordinator commits after reading the diff) with its own `npm ci`, own server port `STUDIO_PORT=519x`, and a copy of the data folder as `STUDIO_DATA`):
 
 | Worker | How to run | Use for | Notes |
 |---|---|---|---|
@@ -81,7 +72,7 @@
 | Q1 (A §8) | Replace FL Studio, or work beside it? | **ANSWERED 2026-10-11: beside FL Studio.** (Was: beside it first (a psytrance sound/pattern/modulation studio that hands clean stems and MIDI to FL), keeping the door open | Scope of recording, comping, plugin hosting |
 | Q2 (INV-133) | Is the phone still a target? | **ANSWERED 2026-10-11: yes, later, as a light version.** Design the desktop first; keep the Lite profile concept and the "On PC" chips as the future light version's boundary (do not delete them); phone work waits until after Phase 6 | Freeze, layouts, INV-011/012/038/064/065/091, direction C |
 | Q3 (INV-134) | Optional directions A–E | **ANSWERED 2026-10-11: A now (done, LABS §64), E after Phase 3.** Was: **A now** (a small measurement), **E after Phase 3** (Pro EQ as CLAP/VST3 for FL, needs Windows), **B later**, **C1 (installed PWA over LAN) only if Q2 says yes**, **D no** | INV-110/111/112/106/021 |
-| Q4 (A §8) | Live monitoring: reduced graph OK while playing, or full sends/buses/master? | Full graph for monitoring if latency allows; measure in direction A first | Phase 4 recording |
+| Q4 (A §8) | Live monitoring: reduced graph OK while playing, or full sends/buses/master? | **ANSWERED 2026-10-11 (replan): the full graph** (`how-it-works-2026-10-11.md` §2.2); re-measure LABS §64 with it on | Phase 4 recording |
 | Q5 (A §8) | Pattern copies: which edits apply to all copies, which to one placement (fades, gain, transpose, warp)? | Placement-owned: fades, clip gain, source offset/slip; pattern-owned: notes, audio source, warp | Phase 5 clip editing schema |
 | Q6 | Name the recording hardware: sound card, MIDI keyboard, buffer | User to list | Phase 4 |
 | Q7 (INV-139) | Pro Filter Stage B (Comb/Formant/Phaser) timing | Phase 3 (unblocked; cheap with a worker) | INV-042 |
@@ -123,7 +114,7 @@ Principle (Astra §7, inventory "critical path"): **finish one full piece in the
 | Item | Sources |
 |---|---|
 | P2.1 One persistent song session: the audio engine and transport belong to the session, not the mounted view; leaving Synth for Library/Create no longer stops playback | A#6 (A §3 "central change") |
-| P2.2 Docked, resizable workspace (browser left ~240 px, arrangement centre, inspector right ~280 px, detail dock bottom, mixer dock, status bar); remove the 980 px cap for the studio; saved layouts; workspace state in its own store, never duplicating song data | A §3 layout, INV-064 |
+| P2.2 **Floating windows** with snap, Tile and Layouts, as `docs/design/workspace-spec.md` §2 decides (it replaces Astra's docked layout: browser left 240–264 px, status bar); remove the 980 px cap for the studio; saved layouts; workspace state in its own store, never duplicating song data | A §3 layout, INV-064 |
 | P2.3 Desktop input contract and command registry: click/Ctrl/Shift selection, box select, double-click opens (never deletes), right-click menus, Esc, wheel/Shift-wheel/Ctrl-wheel; the keyboard map in A §3 (Space, Ctrl+Z/Y, Ctrl+D, Delete, Ctrl+E split, B/V/C, Alt+1–6 focus, Ctrl+Shift+P palette), editable bindings, optional FL preset | A#7 |
 | P2.4 Full mixer: all strips at once, pinned master, sends/groups/sidechain visible, one device chain in signal order (merge "Lite" and "High-quality" FX into one chain view), stereo meters | A#8, INV-057, INV-066 |
 | P2.5 Routing correctness before groups go live: bus-path latency compensation (verify INV-015 first) | A#8 |
@@ -132,7 +123,7 @@ Principle (Astra §7, inventory "critical path"): **finish one full piece in the
 - Step 4's effect windows host a `PluginFrame`: the workspace window chrome around a plugin face. The face has a fixed base size, and resizing the window snaps to 100, 125, 150 or 200 %.
 - Today's editors sit in the frame until PF4 lands; then the Pro EQ and Pro Filter windows show the new faces.
 - The cable layer (spec §3) reads port anchors (`data-port`) from plugin faces as well as from rack panels.
-- Only the plugin line (effects, and later the instruments) gets plugin faces. Generic module panels, macros and modulators stay in the workspace rack style unless `docs/design/coverage.md` says otherwise.
+- **Changed by the replan (2026-10-11):** every module gets a plugin-family face (an AutoFace from its layout map, or custom glass); macros and modulators are workspace panels with the kit's `Knob`. See `how-it-works-2026-10-11.md` §2.
 
 ### Phase 3: finish what exists (S–M each; parallel workers, can overlap Phase 2)
 
@@ -211,7 +202,7 @@ One representative psytrance project: full arrangement (Kick, tempo-locked Psy B
 
 The Wob plan approved on 2026-10-02 (`docs/future/wob-synth-draft.md`) stands. Steps 1–2 are done (Vowel, syllable generator). The research adds what the chain needs beyond a wavetable oscillator: distortion, OTT, a note envelope, resampling, and licence-safe content.
 
-| When | Item | Worker (own worktree) | Depends on |
+| When | Item | Worker (own clone) | Depends on |
 |---|---|---|---|
 | Now to 10-23 | Decisions only: INV-136 (wavetable importer only, or an editor too) and INV-137 (bass or tenor table, start letter, glide); hear the research's word paths on the existing Vowel | User + coordinator | — |
 | Phase 3 (with P3.4/P3.4c) | W-a: LFO `sync` gains 1/32 and 1/1; check that `sync` can take a cable | Sonnet or Sol `high` (`../cs-mod`) | Coordinator if the schema changes |
@@ -268,8 +259,6 @@ The Wob plan approved on 2026-10-02 (`docs/future/wob-synth-draft.md`) stands. S
 - **appfactory**: fix the web-shell `BridgeServer` debug gate (the one failing slow test); `.gitignore` lacks `.venv` (the venv lives in `~/.local/share/appfactory-venv`); deps: JDK 17/21, Android SDK 36 in `~/Android/Sdk`, pytest/pyyaml/cryptography.
 - **Backups**: the studio-data and SAG-synth backup pass never finished (`~/projects/parents/scripts/backup-private.sh` on the phone; adapt paths for the PC).
 
-## 8. First moves after approval
+## 8. First moves (updated 2026-10-11)
 
-1. Answer Q1–Q3 (and Q10 if quick).
-2. Launch Phase 0 as two parallel workers: **W1** P0.1–P0.5 (server + Library/Create/Export pages), **W2** P0.7 docs + P0.8 housekeeping; the coordinator does P0.6 (latency measurement) and reviews.
-3. Coordinator drafts the P1.1 journal design and the Phase 2 workspace design note (layout, session owner, workspace store) for the user to approve before Phase 2 starts.
+Follow the DK track in `docs/reviews/how-it-works-2026-10-11.md` §4: DK0 (Astra reviews the doc) → DK1 (the coordinator's contracts) → the DK2 lanes (Sol A: Phase 1; Sol B: the desk shell; Claude C: the session and `graph()`).

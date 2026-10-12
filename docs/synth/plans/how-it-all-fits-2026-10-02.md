@@ -1,5 +1,7 @@
 # How it all fits: sound path, patch bay, modulation blocks, playlist, recorder, Patch view (2026-10-02)
 
+> **Superseded 2026-10-11** by `docs/reviews/how-it-works-2026-10-11.md`. Kept for history: phases 1–5 were built; 6–9 moved to P4.4, P4.1–P4.3, the DK Routing view and Phase 6.
+
 ## Context
 
 The user's reading of where the studio stands: the instruments and the two rolls work, but only as a loop. To write music, the piano roll and a **modulation recorder** need the **playlist**, and the playlist needs the **patch bay** underneath it ("a place for modulation recorded blocks… the middle ground between Lyria and the rest of the DAW… the macros should actually be part of the patch bay"). They also asked to **clean up the connections for optimal sound**, to **plan big**, and to keep building while they test by hand when they can. Planned with the user's planner prompt (`/storage/emulated/0/prompts/planner.md`): evidence first, questions only for decisions that are theirs.

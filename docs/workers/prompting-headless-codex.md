@@ -28,7 +28,7 @@ Every model also offers the `priority` service tier ("Fast": 2× speed, more usa
 | `-m <model>` | Model slug from the table |
 | `-c key=value` | Any config override (TOML value): `model_reasoning_effort`, `web_search` (`"disabled" \| "cached" \| "indexed" \| "live"`), `model_verbosity` (`"low" \| "medium" \| "high"`) |
 | `-s read-only \| workspace-write \| danger-full-access` | Sandbox. **Default is read-only.** Never use `danger-full-access` here |
-| `-C <dir>` | Working root. Point it at a worktree (`../cs-<name>`) for writes |
+| `-C <dir>` | Working root. Point it at a local clone (`../cs-<name>`) for writes |
 | `--add-dir <dir>` | Extra writable directory |
 | `-i <png>…` | Attach images (screenshots). Put `-i` **last**: it takes several values |
 | `-o <file>` | Write the final message to a file (written by the CLI, so it works in read-only) |

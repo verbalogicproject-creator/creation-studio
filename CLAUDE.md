@@ -15,24 +15,25 @@ Guidance for Claude Code in this repository.
 | `README.md` | Setup, commands, CLI/MCP usage, presets |
 | `architecture.mmd` (+ `.svg`/`.png`) | How packages, server, web, cloud APIs, the data folder and the parents repo connect |
 | `LABS.md` | Findings: the APIs (§1–§17: model ids, safety filter, adherence, judge, RealTime, memory) and the Synth engine (§18–§61: the shared-memory engine, click-free parameters, module costs and licences, the bridge, the tempo-locked bass, the Drum Kit, the patch bay, Sounds and their levels, Acid, Pro EQ, engine-owned cables, the FM synth). Check before "fixing" surprising behaviour |
-| `docs/reviews/implementation-plan-2026-10-11.md` | **The current plan** (Phases 0–6, open decisions), joining Astra's review and the verified docs inventory |
+| `docs/reviews/how-it-works-2026-10-11.md` | **How it all works and the build order** (the DK track: the desk, full modular routing, a face for every module, worker lanes) |
+| `docs/reviews/implementation-plan-2026-10-11.md` | **The phase plan** (Phases 0–6, PF and Wob tracks, open decisions), joining Astra's review and the verified docs inventory |
 | `docs/workers/` | How to task headless workers (see "Headless workers" below): `prompting-headless-codex.md`, `prompting-headless-grok.md`, `prompting-headless-antigravity.md`; `clones.md` (one local clone per task); shared `rules.txt`; vendor prompting guides in `docs/prompting/` (OpenAI Codex, Google Gemini), `schemas/findings.json`, `briefs/` |
 | `docs/synth/PLAN.md` (+ `docs/synth/research/`, `docs/synth/design/`) | **Current work:** the unified plan for the Synth tab, a Lyria + DAW hybrid (Faust modules in a shared-memory engine with render-ahead Workers, playlist, mixer, export, later FL Studio plugins). It has the user decisions, roles and file ownership, phases P1–P5 with tasks, the licence switch and the roadmap |
 
 ## Environment (PC: Ubuntu 26.04 x86_64, Ryzen 7 5800XT, 15 GB RAM, RTX 3060; Windows 11 for FL Studio planned)
 
-- Repos live in `~/Desktop/codex/my_project/` (`creation-studio`, `parents`, `appfactory`, `SAG-synth`); `~/creation-studio-data` and `~/pw` are symlinks to folders there. Worker clones (or Sonnet worktrees) sit beside the main checkout (`../cs-<name>`), each with its own `npm ci`.
+- Repos live in `~/Desktop/codex/my_project/` (`creation-studio`, `parents`, `appfactory`, `SAG-synth`); `~/creation-studio-data` and `~/pw` are symlinks to folders there. Worker clones sit beside the main checkout (`../cs-<name>`), each with its own `npm ci`.
 - Node 22 (no built-in TypeScript: everything runs through `tsx`), npm 10+, installed in `~/.local/opt/node` and linked in `~/.local/bin`; uv, pytest and ruff in `~/.local/bin`. sudo needs the user's password: system packages go in a script the user runs (`../setup-sudo.sh`).
 - ffmpeg 8 (apt) with rubberband, agate, acrusher, acompressor, asendcmd, ebur128. Python helpers via uv: PyMusicLooper (`STUDIO_PYMUSICLOOPER`), Basic Pitch in a venv with onnxruntime (`STUDIO_BASIC_PITCH_VENV`); both are optional and fail with a clear message.
 - Google Chrome (apt) for the user; headless checks in `~/pw` (`studio-*.mjs`, `synth-*.mjs`) use Playwright's Chromium (`~/.cache/ms-playwright`). Mermaid renders with `node ~/pw/mermaid-render.mjs architecture.mmd`. Scripts that generate (`lyria-*`, `synth-generate-once`, …) spend money: run them only with the user's word.
 - NVIDIA driver 595 (open). Android SDK in `~/Android/Sdk` (platform-tools, android-36, build-tools 36.0.0, emulator; KVM works), JDK 17 and 21.
-- Workers' browser checks run their worktree's own server on another port (`STUDIO_PORT=519x`) with a copy of the data folder as `STUDIO_DATA`; 5174 is the coordinator's.
+- Workers' browser checks run their clone's own server on another port (`STUDIO_PORT=519x`) with a copy of the data folder as `STUDIO_DATA`; 5174 is the coordinator's.
 - Audible results go to `~/Downloads/`; the user opens them.
 - To stop the server: `pkill -f "[t]sx src/index.ts"` (the bracket stops pkill killing its own shell).
 
 ## Headless workers (codex, grok, agy)
 
-Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work headless. **Before tasking one, read its guide** in `docs/workers/`: models and efforts, the flags, copy-paste recipes (A read-only review, B worktree implementation, C structured triage, D follow-up), the prompt template, gotchas and a run log.
+Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work headless. **Before tasking one, read its guide** in `docs/workers/`: models and efforts, the flags, copy-paste recipes (A read-only review, B clone implementation, C structured triage, D follow-up), the prompt template, gotchas and a run log.
 
 | Tool | Guide | Models (2026-10-11) | Default picks |
 |---|---|---|---|
@@ -71,7 +72,7 @@ Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work
 - The edit list (`packages/edit/src/schema.ts`) is the single source of truth for arrangements; add an effect there and in `effectFilter`, with a render test.
 - Preset YAML: quote any title or brief containing `": "`. Run `studio lint` on new cues; no artist names.
 - **The song is the bus; the connections table is the patch bay.** Views, instruments and effects never talk to each other: each reads the song and edits it through command envelopes; the engine plays what the song says. Every parameter with a spec is a port; a cable is a row of `song.connections` (source → target through a converter derived from the target's spec, `packages/synth/src/engine/convert.ts`, the one shared converter for the page and the engine). No structural targets (never tempo, loop, sample, module, routing), no self-target, no cycles (`validate.ts` enforces it). A preset is a `Sound`, applied by one command (`apply_sound`).
-- **Synth work is coordinated:** the main session plans, reviews, tests and merges; two Sonnet workers implement in their own git worktrees, inside the file ownership in `docs/synth/PLAN.md`. Only the coordinator changes `packages/synth/src/schema/**`, `commands.ts` and `validate.ts`. Workers commit after every finished step (a crashed session's agents cannot be resumed: commit their worktree and relaunch with the full brief).
+- **Synth work is coordinated:** the main session plans, reviews, tests and merges; workers (Sol via `codex exec` at `high`, Sonnet via `Agent`) implement in their own local clones, inside the "Files you own" of their brief (the lanes are in `docs/reviews/how-it-works-2026-10-11.md` §4). Only the coordinator changes `packages/synth/src/schema/**`, `commands.ts` and `validate.ts`. Sonnet commits after every finished step; Codex cannot commit in its sandbox, so the coordinator commits its work after reading the diff.
 - **Tests never pin measured numbers** (a module's `cpu`, a golden's exact level): they change with every DSP build. Use fixtures for arithmetic and structural checks against real descriptors. Update a golden only on purpose (`UPDATE_GOLDENS=1`) and say why.
 - **Module CPU (`descriptor.cpu`) is in phone-core units** (measured on the Termux phone). On the PC, measure a new module and `proeq` with `measure.ts`, write `new_pc × 4.335 / proeq_pc` (Pro EQ was 4.335 % on the phone), restore other descriptors, and log the PC numbers in LABS.md. Never leave PC numbers in descriptors beside phone ones.
 - **No route that spends may answer a GET** (an `<img>` tag on any site can fire one); every `/api/*` route sits behind the Origin/Host guard. The agent bridge is off unless `STUDIO_DEV_BRIDGE=1`, and has no spend verb.

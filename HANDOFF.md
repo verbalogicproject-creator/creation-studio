@@ -1,6 +1,6 @@
 # Handoff: the current state of the Synth tab (read this second, after CLAUDE.md / AGENTS.md)
 
-> **2026-10-11: start with `docs/reviews/implementation-plan-2026-10-11.md`.** It joins Astra's review and the verified docs inventory into one ordered plan (Phases 0–6), lists the user's open decisions and the stale docs below. Status lines further down are partly out of date until P0.7.
+> **2026-10-11: start with `docs/reviews/how-it-works-2026-10-11.md`** (how the new desk is built: the DK track, full modular routing, a face for every module, who builds what), then `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6, open decisions). The phase table below is historical.
 
 *Updated 2026-10-11 (PC migration, export route, Pro Filter Stage A merged; master pushed at `60450f0`). Active plan: `docs/reviews/implementation-plan-2026-10-11.md`. Update this file whenever a phase lands; it is the one place that says where things stand.*
 
@@ -20,7 +20,7 @@ The long-range plan is `docs/reviews/implementation-plan-2026-10-11.md` (superse
 | 8 | Patch view (nodes, cables, orbs) | Not started (`wire.ts` has the reusable tap logic) |
 | 9 | Export | Engine, CLI and web route done (`node/export.ts`, `POST /api/songs/:id/export`, ExportSheet.tsx); **first full-song export yardstick remains** |
 
-**Next, in order:** Follow `docs/reviews/implementation-plan-2026-10-11.md` §4 and §8: (1) Phase 0 safety and hygiene (P0.1–P0.5 data safety fixes, P0.6 latency measurement in direction A, P0.7 stale docs refresh, P0.8 housekeeping); (2) Phase 1 data safety (durable IndexedDB edit journal, worker export jobs); (3) Phase 2 desktop workspace (FL-style floating windows beside FL Studio); (4) Phase 3 finishing what exists (Pro Filter Stage B, playlist lane mute/reorder, FM ghost curves); (5) Phase 4 recording (keys strip, note recording, finger drumming, tap tempo, Web MIDI, modulation recorder).
+**Next, in order:** the DK track in `docs/reviews/how-it-works-2026-10-11.md` §4: DK0 (Astra reviews the doc) → DK1 (the coordinator's contracts: `.csp` schema, routing graph schema and commands, `ParamBridge`, window registry, the no-loose-ends tests) → DK2 (Sol A: Phase 1; Sol B: the desk shell; Claude C: the session and `graph()`) → DK3–DK5. After DK: Phase 3, Phase 4, Phase 5, the Wob track (after 2026-10-23), PF-E, Phase 6.
 
 **The handover rule (phase 3):** `transport.setEngineControls(true)` makes the engine apply control and macro cables. In the same change the page must push only each knob's own base value through slots (never the cabled result from `paramValue`) and send controls and macros with `transport.setControl` / `setMacro`; otherwise a cable applies twice. Offline render and export already have it on.
 
@@ -32,13 +32,14 @@ See `docs/reviews/implementation-plan-2026-10-11.md` §4 and §8 for the full pl
    - **Phase 0:** D1–D5 merged; latency is in LABS §64.
    - **Bake-off:** four designs (Sol, Grok, Gemini, Claude). The user chose the **Sol × patch-bay hybrid**, so Phase 2 builds `docs/design/workspace-spec.md`; the reference mockup is `docs/design/bakeoff/hybrid/index.html`.
    - **Next:** Phase 1 including `.csp`/`.cspz` (P1.4), then Phase 2 per the spec's build order.
-   - **Plugin family (PF track, 2026-10-11):** the plugins get their own design for future VSTs, with one web editor in the studio and in a CLAP/VST3 webview. Bake-off done: the spec is `docs/design/plugin-spec.md` (Claude base, Sol's band strip, number entry and state matrix, bezel-only tint). **Next:** the "how it all works" replan, then Phase 1 and Phase 2 with PF3. Every surface's design home is in `docs/design/coverage.md`.
+   - **Plugin family (PF track, 2026-10-11):** the plugins get their own design for future VSTs, with one web editor in the studio and in a CLAP/VST3 webview. Bake-off done: the spec is `docs/design/plugin-spec.md` (Claude base, Sol's band strip, number entry and state matrix, bezel-only tint). **The replan is done:** `docs/reviews/how-it-works-2026-10-11.md`. Every surface's design home is in `docs/design/coverage.md`.
    - **Workers:** one local clone each (`docs/workers/clones.md`). Codex cannot commit, so the coordinator commits for it.
 3. **Decisions answered by the user:**
    - Q1: Beside FL Studio.
    - Q2: Phone later, as a light version.
    - Q3: Direction A now (measured in P0.6), Direction E after Phase 3.
    - Desktop workspace layout: FL-style floating windows (decided by design bake-off).
+   - Q4 and the replan (2026-10-11): full graph for live monitoring; full modular routing; an auto face plus custom glass for every module; the desk replaces the desktop Synth page (the phone keeps it); Sol 6.1 at `high` builds the big UI lanes.
 4. **Re-renders for user's ear (Q10):** Re-render `b21-xy-sweep.wav` and `proeq-daw-sweep.wav` to `~/Downloads/`.
 5. **Outside the studio:** `~/projects/parents` (birthday celebration 2026-10-23) takes priority whenever the user calls it.
 
@@ -81,4 +82,4 @@ B21's listed page/engine cases are verified on its branch. Still unverified: a m
 
 ## Environment note
 
-The studio moved to the PC on 2026-10-11: Ubuntu 26.04 x86_64, Ryzen 7 5800XT, 15 GB RAM, RTX 3060 (details in `CLAUDE.md` Environment and `docs/reviews/implementation-plan-2026-10-11.md` §1). The phone heavy lock is retired. Workers use their own worktrees (`../cs-<name>`) and port (`STUDIO_PORT=519x`).
+The studio moved to the PC on 2026-10-11: Ubuntu 26.04 x86_64, Ryzen 7 5800XT, 15 GB RAM, RTX 3060 (details in `CLAUDE.md` Environment and `docs/reviews/implementation-plan-2026-10-11.md` §1). The phone heavy lock is retired. Workers use their own local clones (`../cs-<name>`, `docs/workers/clones.md`) and port (`STUDIO_PORT=519x`).
