@@ -3,6 +3,7 @@
 // and a Load key. Load is ONE undoable envelope (sounds.ts loadSoundCommands). "Save as Sound…" keeps the track's instrument (and, if chosen, its
 // effects, sends, duck and macro cables) as the user's own Sound. Presets first: the first time a panel opens in a session on a track that is not
 // any Sound yet, the sheet is shown before the knobs (a setting in the Dev panel, on by default).
+import { InlineTool } from "../../../desk/tools/InlineTool.tsx";
 import type { Sound } from "@creation-studio/synth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auditionSound } from "../audio.ts";
@@ -48,16 +49,17 @@ export function SoundChip({ channelId, moduleId }: { channelId: string; moduleId
   );
 }
 
-export function SoundSheet({ open, onClose, channelId, moduleId }: { open: boolean; onClose: () => void; channelId: string; moduleId: string }) {
+export function SoundSheet({ open, onClose, desktop = false, channelId, moduleId }: { desktop?: boolean; open: boolean; onClose: () => void; channelId: string; moduleId: string }) {
+  const Frame = desktop ? InlineTool : Sheet;
   return (
-    <Sheet open={open} onClose={onClose} label="Sounds" ctl="sound.sheet" tall title={<><Tape size="m">Sounds</Tape><span className="cs-entry__sub">{moduleLabel(moduleId)}</span></>}>
-      <SoundContent channelId={channelId} moduleId={moduleId} onDone={onClose} />
-    </Sheet>
+    <Frame open={open} onClose={onClose} label="Sounds" ctl="sound.sheet" tall title={<><Tape size="m">Sounds</Tape><span className="cs-entry__sub">{moduleLabel(moduleId)}</span></>}>
+      <SoundContent desktop={desktop} channelId={channelId} moduleId={moduleId} onDone={onClose} />
+    </Frame>
   );
 }
 
 /** The sheet's content. `given` shows a song and a list instead of the live ones (tests); `view` starts on the save form. */
-export function SoundContent({ channelId, moduleId, onDone, given, view: startView = "list" }: { channelId: string; moduleId: string; onDone?: () => void; given?: { song: import("@creation-studio/synth").Song; list: Sound[] }; view?: "list" | "save" }) {
+export function SoundContent({ channelId, moduleId, onDone, given, desktop = false, view: startView = "list" }: { desktop?: boolean; channelId: string; moduleId: string; onDone?: () => void; given?: { song: import("@creation-studio/synth").Song; list: Sound[] }; view?: "list" | "save" }) {
   const liveSong = useSynth((s) => s.song);
   const liveList = useSounds((s) => s.list);
   const status = useSounds((s) => s.status);
@@ -138,7 +140,7 @@ export function SoundContent({ channelId, moduleId, onDone, given, view: startVi
                   )}
                 </div>
                 {s.description !== undefined && <p className="cs-conn__note">{s.description}</p>}
-                {s.tags.length > 0 && <p className="cs-conn__note" data-ctl={`sound.row.${s.id}.tags`}>{s.tags.join(" · ")}</p>}
+                {s.tags.length > 0 && <p className="cs-conn__note" data-ctl={`sound.row.${s.id}.tags`}>{s.tags.join(desktop ? ", " : " · ")}</p>}
                 <div className="cs-conn__mode">
                   <Key ctl={`sound.row.${s.id}.play`} variant="ghost" label="Play a note" ariaLabel={`Hear ${s.name}: plays one note of this Sound; ${channel?.name ?? "the track"} is not changed`} onClick={() => hear(s)} />
                   <Key ctl={`sound.row.${s.id}.load`} label="Load" ariaLabel={`Load ${s.name}`} onClick={() => load(s)} />

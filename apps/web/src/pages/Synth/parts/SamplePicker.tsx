@@ -11,6 +11,7 @@
 //
 // PickerView is the sheet's content as a plain function of its props, so it renders in a test; SamplePicker
 // holds the state and the calls.
+import { InlineTool } from "../../../desk/tools/InlineTool.tsx";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { fillKitCommand, fillPlan, hitRows, kitBodyFor, loadKitCommand, padSampleOfHit, retitle, setPadsCommand, type HitRow, type HitType, type KitFile } from "../chopkit.ts";
 import { kitPad, setPadCommand, STARTER_PARAMS } from "../drumkit.ts";
@@ -44,6 +45,7 @@ export function MiniWave({ peaks, ctl }: { peaks: number[] | undefined; ctl?: st
 }
 
 export type PickerViewProps = {
+  desktop?: boolean;
   pad: number;
   tab: Tab;
   onTab: (t: Tab) => void;
@@ -97,14 +99,14 @@ export type KitsProps = {
   busy: boolean;
 };
 
-function RowItem({ row, n, selected, playing, peaks, onSelect, onPlay, onSlice, slicing, slice, onForge, onChop, chopping }: { row: Row; onForge?: () => void; onChop?: () => void; chopping: boolean; n: number; selected: boolean; playing: boolean; peaks: number[] | undefined; onSelect: () => void; onPlay: () => void; onSlice: () => void; slicing: boolean; slice: boolean }) {
+function RowItem({ desktop = false, row, n, selected, playing, peaks, onSelect, onPlay, onSlice, slicing, slice, onForge, onChop, chopping }: { desktop?: boolean; row: Row; onForge?: () => void; onChop?: () => void; chopping: boolean; n: number; selected: boolean; playing: boolean; peaks: number[] | undefined; onSelect: () => void; onPlay: () => void; onSlice: () => void; slicing: boolean; slice: boolean }) {
   return (
     <li className={`cs-srow${selected ? " is-selected" : ""}`} data-ctl={`picker.row.${n}`}>
       <Key ctl={`picker.play.${n}`} square variant="ghost" icon={playing ? <IconPause /> : <IconPlay />} ariaLabel={`${playing ? "Stop" : "Play"} ${row.name}`} onClick={onPlay} />
       <button type="button" className="cs-srow__pick" data-ctl={`picker.pick.${n}`} aria-pressed={selected} onClick={onSelect}>
         <span className="cs-srow__name">{row.name}</span>
         <span className="cs-srow__meta">
-          {lengthText(row.seconds)} · {row.meta}
+          {lengthText(row.seconds)}{desktop ? ", " : " · "}{desktop ? row.meta.replaceAll(" · ", ", ") : row.meta}
         </span>
         <MiniWave peaks={peaks} />
       </button>
@@ -169,7 +171,7 @@ export function PickerView(p: PickerViewProps) {
           </button>
         ))}
         <button type="button" role="tab" className="cs-mx__key" data-ctl="picker.tab.freesound" aria-selected={false} disabled title="Freesound comes later">
-          Freesound · later
+          Freesound{p.desktop ? ", " : " · "}later
         </button>
       </div>
 
@@ -224,7 +226,7 @@ export function PickerView(p: PickerViewProps) {
       {p.tab !== "packs" && p.state === "ready" && (
         <ul className="cs-srows" aria-label="Sounds">
           {p.rows.map((r, i) => (
-            <RowItem key={r.key} row={r} n={i + 1} selected={p.selected === r.key} playing={p.playing === r.key} peaks={p.peaks[r.id]} onSelect={() => p.onSelect(r.key)} onPlay={() => p.onPlay(r)} onSlice={() => p.onSlice(r)} slicing={p.slicing === r.key} slice={p.tab === "library" && r.sliceable} onForge={p.onForge === undefined ? undefined : () => p.onForge!(r)} onChop={p.onChop === undefined || p.tab === "kit" ? undefined : () => p.onChop!(r)} chopping={p.chopping === r.key} />
+            <RowItem desktop={p.desktop} key={r.key} row={r} n={i + 1} selected={p.selected === r.key} playing={p.playing === r.key} peaks={p.peaks[r.id]} onSelect={() => p.onSelect(r.key)} onPlay={() => p.onPlay(r)} onSlice={() => p.onSlice(r)} slicing={p.slicing === r.key} slice={p.tab === "library" && r.sliceable} onForge={p.onForge === undefined ? undefined : () => p.onForge!(r)} onChop={p.onChop === undefined || p.tab === "kit" ? undefined : () => p.onChop!(r)} chopping={p.chopping === r.key} />
           ))}
         </ul>
       )}
@@ -242,7 +244,7 @@ export function PickerView(p: PickerViewProps) {
   );
 }
 
-export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean; onClose: () => void; channelId: string; pad: number }) {
+export function SamplePicker({ open, onClose, desktop = false, channelId, pad }: { desktop?: boolean; open: boolean; onClose: () => void; channelId: string; pad: number }) {
   const [tab, setTab] = useState<Tab>("kit");
   const [query, setQuery] = useState("");
   const [kit, setKit] = useState<Row[]>(() => kitRows({ id: KIT_ID, name: "Psy Starter", pads: PSY_STARTER.map((p) => ({ name: p.name, file: `${p.file}.wav` })) }));
@@ -566,8 +568,10 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
     }
   };
 
+  const Frame = desktop ? InlineTool : Sheet;
   return (
-    <Sheet open={open} onClose={onClose} label={`Choose a sound for pad ${pad}`} ctl="picker.sheet" tall title={<><Tape size="m">Pad {pad}</Tape><span className="cs-entry__sub">Choose a sound</span></>}>
+    <Frame open={open} onClose={onClose} label={`Choose a sound for pad ${pad}`} ctl="picker.sheet" tall title={<><Tape size="m">Pad {pad}</Tape><span className="cs-entry__sub">Choose a sound</span></>}>
+      {desktop && <p className="cs-fx__none">Chop and Forge editing are pending their desk controls. Library, upload, kits and packs are available here.</p>}
       <audio ref={audio} onEnded={() => setPlaying(undefined)} preload="none" />
       {hits !== undefined ? (
         <HitsPanel
@@ -595,6 +599,7 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
         />
       ) : (
       <PickerView
+        desktop={desktop}
         pad={pad}
         tab={tab}
         onTab={(t) => {
@@ -623,9 +628,9 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
         onUse={() => void use()}
         onCancel={onClose}
         using={using}
-        onForge={(r) => setForging({ id: r.id, name: r.name, seconds: r.seconds })}
-        packs={<PackTab open={open && tab === "packs"} channelId={channelId} pad={pad} onClose={onClose} play={play} playing={playing} onForge={(a) => setForging({ id: a.id, name: a.title, seconds: a.duration ?? undefined })} />}
-        onChop={(r) => void chop(r)}
+        onForge={desktop ? undefined : (r) => setForging({ id: r.id, name: r.name, seconds: r.seconds })}
+        packs={<PackTab desktop={desktop} open={open && tab === "packs"} channelId={channelId} pad={pad} onClose={onClose} play={play} playing={playing} onForge={(a) => setForging({ id: a.id, name: a.title, seconds: a.duration ?? undefined })} />}
+        onChop={desktop ? undefined : (r) => void chop(r)}
         chopping={chopping}
         kits={{
           kits: kitList,
@@ -653,6 +658,6 @@ export function SamplePicker({ open, onClose, channelId, pad }: { open: boolean;
       />
       )}
       {forging !== undefined && <ForgeSheet open onClose={() => setForging(undefined)} source={{ id: forging.id, title: forging.name, duration: forging.seconds }} />}
-    </Sheet>
+    </Frame>
   );
 }

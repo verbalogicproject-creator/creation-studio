@@ -1,5 +1,6 @@
 // The Export sheet waits for the page's edits to be acknowledged before rendering that revision (it spends nothing).
 // while it works the key says so, and on finish each file is a download link with its size. A failed render shows the server's error.
+import { InlineTool } from "../../../desk/tools/InlineTool.tsx";
 import { useRef, useState } from "react";
 import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
@@ -96,7 +97,7 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
   );
 }
 
-export function ExportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ExportSheet({ open, onClose, desktop = false }: { desktop?: boolean; open: boolean; onClose: () => void }) {
   const songId = useSynth((s) => s.song.id);
   const unsaved = useSynth((s) => saveBadge(s).kind !== "saved");
   const [options, setOptions] = useState<ExportOptions>({ wav: true, mp3: false, stems: false, midi: false, tailSeconds: 2 });
@@ -119,9 +120,10 @@ export function ExportSheet({ open, onClose }: { open: boolean; onClose: () => v
       busy.current = false;
     }
   };
+  const Frame = desktop ? InlineTool : Sheet;
   return (
-    <Sheet open={open} onClose={onClose} label="Export" ctl="export.sheet" title={<Tape size="m">Export</Tape>}>
+    <Frame open={open} onClose={onClose} label="Export" ctl="export.sheet" title={<Tape size="m">Export</Tape>}>
       <ExportView options={options} status={status} unsaved={unsaved} onChange={setOptions} onExport={go} onCancel={() => { if (status.kind === "working" && status.jobId) void cancelExportJob(status.jobId).catch((e: unknown) => setStatus({ kind: "failed", message: e instanceof Error ? e.message : String(e) })); }} />
-    </Sheet>
+    </Frame>
   );
 }
