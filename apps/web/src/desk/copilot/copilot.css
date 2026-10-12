@@ -5,3 +5,6 @@
 .desk-copilot li { margin-bottom: 8px; }
 .desk-copilot [role="alert"] { color: #ffba98; }
 .desk .desk-dev-lamp[data-tone="busy"] .desk-dev-dot { background: #e9b64c; }
+.desk-copilot-provider { display: inline-flex; gap: 2px; padding: 2px; margin: 4px 0 8px; background: var(--well); border-radius: var(--radius-control); }
+.desk-copilot-provider button { border: 0; background: none; color: var(--etched); padding: 4px 10px; border-radius: 2px; cursor: pointer; font: inherit; }
+.desk-copilot-provider button[aria-checked="true"] { background: var(--face); color: var(--paper); box-shadow: var(--depth-rest); }

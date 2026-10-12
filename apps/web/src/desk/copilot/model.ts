@@ -8,7 +8,15 @@ import { localApi, withLocalBusy } from "./localModel.ts";
 
 export type Preview = { commands: Command[]; explanation: string; baseRevision: number };
 export type Entry = { request: string; songId: string; status: "proposing" | "preview" | "applied" | "discarded" | "problem"; detail?: string };
-export const useCopilot = create<{ request: string; preview?: Preview & { songId: string; request: string }; history: Entry[]; busy: boolean; problem?: string }>(() => ({ request: "", history: [], busy: false }));
+export type Provider = "local" | "cloud";
+const PROVIDER_KEY = "creation-studio.copilot.provider";
+const savedProvider = (): Provider => { try { return localStorage.getItem(PROVIDER_KEY) === "cloud" ? "cloud" : "local"; } catch { return "local"; } };
+export const useCopilot = create<{ request: string; provider: Provider; preview?: Preview & { songId: string; request: string }; history: Entry[]; busy: boolean; problem?: string }>(() => ({ request: "", provider: savedProvider(), history: [], busy: false }));
+/** Local Qwen (free, nothing leaves the PC) or Claude Haiku 5.5 (paid per ask). Remembered per browser. */
+export function setProvider(provider: Provider) {
+  useCopilot.setState({ provider });
+  try { localStorage.setItem(PROVIDER_KEY, provider); } catch { /* the choice still holds for this session */ }
+}
 const ownerName = (song: Song, owner: OwnerRef) => owner.kind === "master" ? "Master" : (owner.kind === "channel" ? song.channels : song.buses).find((o) => o.id === owner.id)?.name ?? owner.id;
 const moduleName = (module: string) => moduleFacts(module)?.name ?? ({ profilter: "Pro Filter", proeq: "Pro EQ", phaser: "Phaser", comp: "Compressor", delay: "Delay", reverb: "Reverb", eq3: "EQ3" } as Record<string, string>)[module] ?? module;
 const nodeName = (song: Song, a: NodeAddress) => { const n = nodeAt(song, a); return n ? moduleName(n.module.id) : a.node; };
@@ -61,7 +69,9 @@ export async function proposeCurrent() {
   if (useCopilot.getState().preview) historyStatus("discarded");
   useCopilot.setState((s) => ({ busy: true, problem: undefined, preview: undefined, history: [...s.history, { request, songId, status: "proposing" }] }));
   try {
-    const result = await withLocalBusy(() => localApi<Preview | { problem: string }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision }));
+    const provider = useCopilot.getState().provider;
+    const ask = () => localApi<Preview | { problem: string }>(`/songs/${encodeURIComponent(songId)}/copilot`, { request, baseRevision, provider });
+    const result = provider === "cloud" ? await ask() : await withLocalBusy(ask);
     if ("problem" in result) { useCopilot.setState({ problem: result.problem }); historyStatus("problem", result.problem); }
     else if (synthStore.getState().song.id !== songId || synthStore.getState().song.revision !== baseRevision || result.baseRevision !== baseRevision) {
       const problem = "The song changed while the model was thinking. Propose again.";

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const local = vi.hoisted(() => ({ health: vi.fn(), chat: vi.fn() }));
-vi.mock("@creation-studio/core", async (actual) => ({ ...await actual<typeof import("@creation-studio/core")>(), localHealth: local.health, localChat: local.chat }));
+const local = vi.hoisted(() => ({ health: vi.fn(), chat: vi.fn(), cloud: vi.fn() }));
+vi.mock("@creation-studio/core", async (actual) => ({ ...await actual<typeof import("@creation-studio/core")>(), localHealth: local.health, localChat: local.chat, cloudChat: local.cloud }));
 const { app } = await import("../src/app.ts");
 const { createSong, getSong, applyToSong } = await import("@creation-studio/synth/node");
 const DEVICE = { incoming: { socket: { remoteAddress: "127.0.0.1" } } };
@@ -10,6 +10,15 @@ beforeEach(() => {
   local.chat.mockResolvedValue({ content: JSON.stringify({ commands: [{ op: "add_bus", bus: { id: "space-new", name: "Space", kind: "return" } }], explanation: "Add Space." }) });
 });
 describe("local and Copilot routes behind the real app guards", () => {
+  it("routes provider cloud to Claude, keeps local the default, and refuses an unknown provider", async () => {
+    const song = createSong("Provider", { template: "psy" });
+    local.cloud.mockResolvedValue({ content: JSON.stringify({ commands: [{ op: "add_bus", bus: { id: "space-new", name: "Space", kind: "return" } }], explanation: "Add Space." }) });
+    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision, provider: "cloud" })).status).toBe(200);
+    expect(local.cloud).toHaveBeenCalledTimes(1); expect(local.chat).not.toHaveBeenCalled();
+    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add a Space return", baseRevision: song.revision })).status).toBe(200);
+    expect(local.chat).toHaveBeenCalledTimes(1); expect(local.cloud).toHaveBeenCalledTimes(1);
+    expect((await call(`/api/songs/${song.id}/copilot`, { request: "Add", baseRevision: song.revision, provider: "gpt" })).status).toBe(422);
+  });
   it("health is free and down remains a readable JSON response", async () => {
     const res = await call("/api/local/health"); expect(res.status).toBe(200); expect(await res.json()).toMatchObject({ state: "off", start: "serve-qwen.sh iq4" }); expect(local.chat).not.toHaveBeenCalled();
   });

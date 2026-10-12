@@ -1,7 +1,7 @@
 // Mounted under /api after the shared Origin and device/token guards.
 import { Hono } from "hono";
 import { z } from "zod";
-import { localChat, localHealth } from "@creation-studio/core";
+import { cloudChat, localChat, localHealth } from "@creation-studio/core";
 import { getSong, propose } from "@creation-studio/synth/node";
 
 export const localRoutes = new Hono();
@@ -9,7 +9,8 @@ const ChatBody = z.object({
   messages: z.array(z.object({ role: z.enum(["system", "user", "assistant"]), content: z.string().max(24000) }).strict()).min(1).max(16),
   schema: z.record(z.unknown()).optional(), maxTokens: z.number().int().min(1).max(4096), temperature: z.number().min(0).max(2),
 }).strict();
-const CopilotBody = z.object({ request: z.string().trim().min(1).max(1200), baseRevision: z.number().int().min(0) }).strict();
+// `provider: "cloud"` is Claude Haiku 5.5 and spends (about $0.001 an ask); POST only, from the user's Propose click.
+const CopilotBody = z.object({ request: z.string().trim().min(1).max(1200), baseRevision: z.number().int().min(0), provider: z.enum(["local", "cloud"]).optional() }).strict();
 localRoutes.get("/local/health", async (c) => c.json(await localHealth()));
 localRoutes.post("/local/chat", async (c) => {
   const body = ChatBody.safeParse(await c.req.json().catch(() => undefined));
@@ -30,7 +31,7 @@ localRoutes.post("/songs/:id/copilot", async (c) => {
     throw error;
   }
   if (song.revision !== body.data.baseRevision) return c.json({ error: "The song changed. Wait for it to save, then propose again.", current: song.revision }, 409);
-  const result = await propose(song, body.data.request, localChat);
+  const result = await propose(song, body.data.request, body.data.provider === "cloud" ? cloudChat : localChat);
   // A slow model can finish after an edit from another client; the preview still carries its original revision.
   return c.json({ ...result, baseRevision: song.revision });
 });

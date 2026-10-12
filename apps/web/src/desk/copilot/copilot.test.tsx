@@ -11,7 +11,7 @@ import { applyPreview, describeCommand, discardPreview, proposeCurrent, useCopil
 const initial = synthStore.getState();
 const commands = [{ op: "add_bus" as const, bus: { id: "space-new", name: "Space", kind: "return" as const } }];
 beforeEach(() => {
-  useCopilot.setState({ request: "Add Space", preview: undefined, history: [], busy: false, problem: undefined }, true);
+  useCopilot.setState({ request: "Add Space", provider: "local", preview: undefined, history: [], busy: false, problem: undefined }, true);
   useLocalModel.setState({ calls: 0, health: { state: "off", reason: "Model is down", start: START_LOCAL } }, true);
 });
 afterEach(() => { synthStore.setState(initial, true); vi.unstubAllGlobals(); });
@@ -54,7 +54,7 @@ describe("desk Copilot", () => {
     const song = psyTemplate(); synthStore.getState().loadSong(song, { sync: "server" });
     const fetch = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/health") ? { state: "on", start: START_LOCAL } : { commands, explanation: "Add Space", baseRevision: song.revision }))); vi.stubGlobal("fetch", fetch);
     await proposeCurrent();
-    expect(fetch).toHaveBeenCalledWith(`/api/songs/${song.id}/copilot`, expect.objectContaining({ body: JSON.stringify({ request: "Add Space", baseRevision: song.revision }) }));
+    expect(fetch).toHaveBeenCalledWith(`/api/songs/${song.id}/copilot`, expect.objectContaining({ body: JSON.stringify({ request: "Add Space", baseRevision: song.revision, provider: "local" }) }));
     expect(useCopilot.getState().history[0]).toMatchObject({ status: "preview" }); expect(useCopilot.getState().preview?.songId).toBe(song.id);
   });
 });
