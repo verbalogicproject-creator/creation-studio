@@ -9,4 +9,4 @@ export const STATE_MATRIX_NOT_YET: readonly string[] = [];
 export const MIN_PRESETS = 4;
 
 /** Modules with fewer than MIN_PRESETS factory presets today (lane P fills them, DK3). */
-export const PRESETS_NOT_YET: readonly string[] = ["psyfx"];
+export const PRESETS_NOT_YET: readonly string[] = [];

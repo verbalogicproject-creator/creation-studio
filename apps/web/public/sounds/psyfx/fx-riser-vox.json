@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-riser-vox",
+  "name": "Vowel lift",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.3,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0.8,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": -7,
+    "pitch_end": 19,
+    "amp_start": 0.18,
+    "amp_end": 1,
+    "cutoff_start": 180,
+    "cutoff_end": 14000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": 1,
+    "seq_on": 0,
+    "mode": 0,
+    "length": 8,
+    "tone_shape": 2,
+    "tail_mode": 1,
+    "comb_vox": 0.95,
+    "vox_mouth": 0.8,
+    "vox_bite": 0.65,
+    "mod1_source": 0,
+    "mod1_dest": 0,
+    "mod1_amount": 0.03,
+    "lfo1_rate": 3
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "riser"
+  ],
+  "description": "An eight-bar vocal-coloured rise with a trembling pitched core.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

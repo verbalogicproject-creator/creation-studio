@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-down-exhale",
+  "name": "Cosmic exhale",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 1,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 1,
+    "amp_end": 0.35,
+    "cutoff_start": 4500,
+    "cutoff_end": 600,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 1.2,
+    "level": 6,
+    "seq_on": 0,
+    "mode": 1,
+    "length": 8,
+    "drive": 24,
+    "phaser": 0.4,
+    "chorus": 0.8,
+    "shifter": 0.4,
+    "shift_hz": -83
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "downlifter"
+  ],
+  "description": "An eight-bar wide exhale with slowly sinking noise and a soft fading tail.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 5.3
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

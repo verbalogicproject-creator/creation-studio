@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-down-flanger",
+  "name": "Closing flange",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0.8,
+    "crackle": 0,
+    "tone": 0.25,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 1,
+    "amp_end": 0.06,
+    "cutoff_start": 6500,
+    "cutoff_end": 90,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.2,
+    "level": 0.5,
+    "seq_on": 0,
+    "mode": 1,
+    "length": 4,
+    "tone_shape": 2,
+    "flanger": 1,
+    "feedback": -0.72,
+    "fx_rate": 0.47
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "downlifter"
+  ],
+  "description": "A four-bar filter close with hollow flanger movement for the end of a phrase.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

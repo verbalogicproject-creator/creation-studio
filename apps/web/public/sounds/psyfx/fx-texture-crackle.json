@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-crackle",
+  "name": "Crackle field",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 1,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.85,
+    "amp_end": 1,
+    "cutoff_start": 350,
+    "cutoff_end": 1200,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.15,
+    "level": 6,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 2,
+    "noise_density": 2000,
+    "drive": 24,
+    "filter_mode": 1,
+    "lfo1_shape": 4,
+    "lfo1_rate": 2.7,
+    "mod1_source": 0,
+    "mod1_dest": 7,
+    "mod1_amount": 0.7,
+    "pan_start": -0.3,
+    "pan_end": 0.6
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A crackling field whose density flickers around the stereo edges.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 0.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

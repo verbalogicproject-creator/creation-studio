@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-riser-white",
+  "name": "White sweep",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 1,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.18,
+    "amp_end": 1,
+    "cutoff_start": 180,
+    "cutoff_end": 14000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -4.3,
+    "seq_on": 0,
+    "mode": 0,
+    "length": 4,
+    "cutoff_bend": -0.45
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "riser"
+  ],
+  "description": "A four-bar white-noise sweep opening into the drop.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

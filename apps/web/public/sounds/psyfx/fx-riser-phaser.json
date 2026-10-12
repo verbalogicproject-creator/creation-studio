@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-riser-phaser",
+  "name": "Phased lift",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.25,
+    "pink": 1,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.18,
+    "amp_end": 1,
+    "cutoff_start": 180,
+    "cutoff_end": 8000,
+    "fx_depth_start": 0.25,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -11,
+    "seq_on": 0,
+    "mode": 0,
+    "length": 8,
+    "phaser": 0.95,
+    "feedback": 0.72,
+    "fx_sync": 9
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "riser"
+  ],
+  "description": "An eight-bar pink-noise lift with deep moving phaser notches.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

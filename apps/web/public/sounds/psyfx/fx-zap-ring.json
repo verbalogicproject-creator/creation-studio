@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-zap-ring",
+  "name": "Ring zap",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 1,
+    "sub": 0,
+    "pitch_start": 12,
+    "pitch_end": -19,
+    "amp_start": 1,
+    "amp_end": 0.04,
+    "cutoff_start": 12000,
+    "cutoff_end": 12000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -2.2,
+    "seq_on": 0,
+    "mode": 2,
+    "zap_ms": 210,
+    "tone_shape": 0,
+    "ring_ratio": 5.27,
+    "comb_vox": 0.35,
+    "comb_hz": 740,
+    "feedback": 0.55,
+    "length": 0.126875
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "laser"
+  ],
+  "description": "An inharmonic ring zap with a small metallic after-ring between beats.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

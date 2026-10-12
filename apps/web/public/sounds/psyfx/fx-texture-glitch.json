@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-glitch",
+  "name": "Chance stutter",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.45,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0.65,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.85,
+    "amp_end": 1,
+    "cutoff_start": 1100,
+    "cutoff_end": 4800,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": 6,
+    "seq_on": 1,
+    "mode": 4,
+    "length": 2,
+    "drive": 24,
+    "tone_shape": 2,
+    "filter_mode": 2,
+    "reso": 0.5,
+    "shifter": 0.5,
+    "shift_hz": -340,
+    "mod1_source": 5,
+    "mod1_dest": 0,
+    "mod1_amount": 1,
+    "seq_steps": 16,
+    "seq_rate": 2,
+    "seq_swing": 0.08
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture",
+    "sequenced"
+  ],
+  "description": "A held noisy tone cut into thirty-second stutters with seeded chance and pitch jumps.",
+  "created": "2026-10-12",
+  "data": {
+    "seq": {
+      "steps": 16,
+      "rate": "1/32",
+      "swing": 0.08,
+      "lanes": {
+        "pitch": [
+          0,
+          12,
+          0,
+          -7,
+          0,
+          19,
+          3,
+          0,
+          -12,
+          0,
+          7,
+          0,
+          1,
+          24,
+          0,
+          5
+        ],
+        "filter": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gate": [
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1
+        ],
+        "fx": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "prob": [
+          1,
+          0.8,
+          1,
+          0.9,
+          1,
+          0.75,
+          0.9,
+          1,
+          1,
+          1,
+          0.8,
+          1,
+          0.9,
+          0.7,
+          1,
+          0.95
+        ]
+      }
+    }
+  },
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 1.4
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

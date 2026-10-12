@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-down-noise",
+  "name": "Noise fall",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 1,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 1,
+    "amp_end": 0.06,
+    "cutoff_start": 15000,
+    "cutoff_end": 180,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.2,
+    "level": -3.9,
+    "seq_on": 0,
+    "mode": 1,
+    "length": 4,
+    "cutoff_bend": 0.5
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "downlifter"
+  ],
+  "description": "A four-bar white-noise fall clearing space after a transition.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

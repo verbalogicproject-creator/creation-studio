@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-impact-reverse",
+  "name": "Swell and strike",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.6,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0.4,
+    "sub": 0.6,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.03,
+    "amp_end": 1,
+    "cutoff_start": 200,
+    "cutoff_end": 12000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.035,
+    "level": 4.3,
+    "seq_on": 0,
+    "mode": 3,
+    "zap_ms": 550,
+    "amp_bend": -0.25,
+    "drive": 24,
+    "ring_ratio": 2.71,
+    "sub_decay": 1.2,
+    "cutoff_bend": -0.8,
+    "length": 0.33229166666666665
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "impact"
+  ],
+  "description": "A noise pickup swelling into a ring-and-sub strike on each bar.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "decay": 1.2,
+            "wet": 0.12,
+            "low_cut": 180
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

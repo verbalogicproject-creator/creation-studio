@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-zap-short",
+  "name": "Short zap",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 36,
+    "pitch_end": -6,
+    "amp_start": 1,
+    "amp_end": 0.04,
+    "cutoff_start": 12000,
+    "cutoff_end": 12000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -1.4,
+    "seq_on": 0,
+    "mode": 2,
+    "zap_ms": 90,
+    "tone_shape": 0,
+    "length": 0.0625
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "laser"
+  ],
+  "description": "A ninety-millisecond sine zap for sharp punctuation on the beat.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

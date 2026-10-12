@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-texture-chatter",
+  "name": "Alien conversation",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.85,
+    "amp_end": 1,
+    "cutoff_start": 12000,
+    "cutoff_end": 12000,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.4,
+    "level": -1.1,
+    "seq_on": 0,
+    "mode": 4,
+    "length": 2,
+    "tone_shape": 2,
+    "tail_mode": 1,
+    "comb_vox": 1,
+    "vox_bite": 0.8,
+    "lfo1_shape": 4,
+    "lfo1_rate": 11,
+    "mod1_source": 0,
+    "mod1_dest": 0,
+    "mod1_amount": 0.28,
+    "mod2_source": 1,
+    "mod2_dest": 5,
+    "mod2_amount": 0.6,
+    "lfo2_shape": 3,
+    "lfo2_rate": 7.2
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "texture"
+  ],
+  "description": "A held alien voice with random vowel size and pitch jumps for restless chatter.",
+  "created": "2026-10-12",
+  "modulators": [
+    {
+      "id": "chatter",
+      "module": {
+        "id": "random",
+        "version": "0.1.0"
+      },
+      "params": {
+        "rate_hz": 8.3,
+        "smooth_ms": 12,
+        "retrig": 0
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "mouth",
+      "source": {
+        "kind": "modulator",
+        "channel": "fx",
+        "ref": "chatter"
+      },
+      "target": {
+        "kind": "instrument",
+        "channel": "fx",
+        "param": "vox_mouth"
+      },
+      "min": 0.5,
+      "max": 1.9,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 12,
+      "on": true
+    }
+  ],
+  "origin": "factory"
+}

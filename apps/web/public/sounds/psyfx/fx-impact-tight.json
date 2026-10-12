@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-impact-tight",
+  "name": "Tight strike",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.5,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0.2,
+    "pitch_start": 12,
+    "pitch_end": -5,
+    "amp_start": 1,
+    "amp_end": 1,
+    "cutoff_start": 5000,
+    "cutoff_end": 2500,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.12,
+    "level": 1.4,
+    "seq_on": 0,
+    "mode": 3,
+    "zap_ms": 190,
+    "amp_bend": -0.6,
+    "tone_shape": 0,
+    "sub_decay": 0.14,
+    "sub_drop": 12,
+    "drive": 18,
+    "length": 0.11479166666666667
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "impact"
+  ],
+  "description": "A tight pitched strike and short sub pulse for precise bar accents.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-down-reverse",
+  "name": "Backward fall",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.7,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0.5,
+    "sub": 0,
+    "pitch_start": 18,
+    "pitch_end": -18,
+    "amp_start": 0.02,
+    "amp_end": 1,
+    "cutoff_start": 15000,
+    "cutoff_end": 1200,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.015,
+    "level": 1,
+    "seq_on": 0,
+    "mode": 1,
+    "length": 4,
+    "ring_ratio": 1.414,
+    "amp_bend": -0.75
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "downlifter"
+  ],
+  "description": "A four-bar descending sweep that swells toward a sudden cut for a reverse feel.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

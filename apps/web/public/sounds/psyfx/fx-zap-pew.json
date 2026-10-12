@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-zap-pew",
+  "name": "Pew shot",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0.15,
+    "pink": 0,
+    "crackle": 0,
+    "tone": 1,
+    "ring": 0,
+    "sub": 0,
+    "pitch_start": 19,
+    "pitch_end": -17,
+    "amp_start": 1,
+    "amp_end": 0.2,
+    "cutoff_start": 3600,
+    "cutoff_end": 1800,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -4.8,
+    "seq_on": 0,
+    "mode": 2,
+    "zap_ms": 200,
+    "tone_shape": 2,
+    "filter_mode": 0,
+    "reso": 0.5,
+    "drive": 4,
+    "amp_bend": -0.4,
+    "length": 0.12083333333333333
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "laser"
+  ],
+  "description": "A short nasal pew with a noisy edge for call-and-response fills.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

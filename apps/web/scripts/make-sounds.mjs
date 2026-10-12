@@ -493,6 +493,148 @@ wt("wt-psy-riser", "Envelope riser", ["harmonic", "metallic-2"],
   ["psychedelic", "riser", "build", "envelope"], "A riser made by the mod envelope alone: a low-pass filter, the table position and the noise all open over about three seconds. Hold one note into the drop.",
   { inserts: chainOf(["zita", { rt60_mid: 3, wet: 0.2 }]) });
 sounds.push(...wtSounds);
+// ----- FX4 Psy FX: standalone block so the Wavetable lane can land independently. -----
+// Matrix: sources 0/1 LFOs, 3 note progress, 5 Seq Pitch, 6 Seq Filter, 7 Seq FX;
+// destinations 0 pitch, 1 cutoff, 2 resonance, 3 FX depth, 4 pan, 5 amp, 6 ring Hz, 7 density.
+function makePsyFxSounds() {
+  const module = { id: "psyfx", version: "0.2.0" };
+  const base = { white: 0, pink: 0, crackle: 0, tone: 0, ring: 0, sub: 0, pitch_start: 0, pitch_end: 0,
+    amp_start: 1, amp_end: 1, cutoff_start: 12000, cutoff_end: 12000, fx_depth_start: 1, fx_depth_end: 1,
+    release: 0.08, level: -12, seq_on: 0 };
+  const matrix = (slot, source, dest, amount) => ({ [`mod${slot}_source`]: source, [`mod${slot}_dest`]: dest, [`mod${slot}_amount`]: amount });
+  const seq = (lanes, steps = 16, rate = "1/16", swing = 0) => ({ steps, rate, swing, lanes: {
+    pitch: Array(steps).fill(0), filter: Array(steps).fill(0), gate: Array(steps).fill(1),
+    fx: Array(steps).fill(0), prob: Array(steps).fill(1), ...lanes,
+  } });
+  const rise = { mode: 0, length: 4, amp_start: 0.18, amp_end: 1, cutoff_start: 180, cutoff_end: 14000, release: 0.04 };
+  const fall = { mode: 1, length: 4, amp_start: 1, amp_end: 0.06, cutoff_start: 15000, cutoff_end: 180, release: 0.2 };
+  const zap = { mode: 2, zap_ms: 180, tone: 1, tone_shape: 0, pitch_start: 24, pitch_end: -12, amp_end: 0.04, release: 0.04 };
+  const impact = { mode: 3, zap_ms: 650, amp_start: 1, amp_end: 0.12, amp_bend: -0.6, cutoff_start: 10000, cutoff_end: 400, release: 0.12 };
+  const texture = { mode: 4, length: 2, amp_start: 0.85, amp_end: 1, release: 0.4 };
+  // Delay is a wet-only send module. In a Sound's inserts, preserve the direct hit
+  // with an explicit parallel dry edge; following effects receive dry + echo.
+  const dryDelay = (patch) => {
+    if (!patch?.nodes.some((node) => node.module.id === "delay")) return patch;
+    const edges = [];
+    let inputs = ["in"];
+    for (const node of patch.nodes) {
+      for (const from of inputs) edges.push({ id: `fx-${from}-${node.id}`, kind: "audio", from: { node: from, port: "out" }, to: { node: node.id, port: "in" } });
+      inputs = node.module.id === "delay" ? [...inputs, node.id] : [node.id];
+    }
+    for (const from of inputs) edges.push({ id: `fx-${from}-out`, kind: "audio", from: { node: from, port: "out" }, to: { node: "out", port: "in" } });
+    return { ...patch, edges };
+  };
+  const list = [];
+  const add = (id, name, group, params, description, extra = {}) => {
+    const pattern = extra.data?.seq;
+    list.push({ id: `fx-${id}`, name, module, params: { ...base, ...params,
+      // Match both duration controls at the 145 BPM reference: the supplied
+      // one-shot binary's sweep also responds to length (see the FX4 report).
+      ...([2, 3].includes(params.mode) ? { length: Math.max(0.0625, params.zap_ms * 145 / 240000) } : {}),
+      ...(pattern ? { seq_on: 1, seq_steps: pattern.steps, seq_rate: ["1/16", "1/8", "1/32", "1/8T", "1/16T"].indexOf(pattern.rate), seq_swing: pattern.swing } : {}),
+    }, tags: ["psy", "fx", group, ...(pattern ? ["sequenced"] : [])], description, created: "2026-10-12", ...extra,
+      ...(extra.inserts ? { inserts: dryDelay(extra.inserts) } : {}),
+    });
+  };
+
+  add("riser-white", "White sweep", "riser", { ...rise, white: 1, length: 4, cutoff_bend: -0.45 }, "A four-bar white-noise sweep opening into the drop.");
+  add("riser-tone", "Tone climb", "riser", { ...rise, tone: 1, tone_shape: 2, length: 8, pitch_start: -24, pitch_end: 36, pitch_bend: -0.4, reso: 0.4, chorus: 0.35 }, "An eight-bar saw climb that gains brightness and width before the drop.");
+  add("riser-ring", "Ring tension", "riser", { ...rise, ring: 1, tone_shape: 1, ring_ratio: 3.713, length: 16, pitch_start: -12, pitch_end: 30, shifter: 0.35, shift_hz: 173 }, "A sixteen-bar inharmonic ring rise for a long tension build.");
+  add("riser-phaser", "Phased lift", "riser", { ...rise, pink: 1, white: 0.25, length: 8, phaser: 0.95, feedback: 0.72, fx_depth_start: 0.25, fx_sync: 9, cutoff_end: 8000 }, "An eight-bar pink-noise lift with deep moving phaser notches.");
+  add("riser-sequence", "Staircase lift", "riser", { ...rise, white: 0.7, tone: 0.25, tone_shape: 2, length: 4, cutoff_start: 220, cutoff_end: 1800, ...matrix(1, 6, 1, 0.65) }, "A four-bar riser whose filter climbs a sixty-four-step staircase into the drop.", { data: { seq: seq({ filter: Array.from({ length: 64 }, (_, i) => i / 63) }, 64) } });
+  add("riser-vox", "Vowel lift", "riser", { ...rise, tone: 0.8, white: 0.3, tone_shape: 2, length: 8, pitch_start: -7, pitch_end: 19, tail_mode: 1, comb_vox: 0.95, vox_mouth: 0.8, vox_bite: 0.65, ...matrix(1, 0, 0, 0.03), lfo1_rate: 3 }, "An eight-bar vocal-coloured rise with a trembling pitched core.");
+  add("riser-sub", "Underpressure", "riser", { ...rise, pink: 0.9, ring: 0.3, ring_ratio: 0.5, length: 16, sub: 0.8, sub_drop: 0, sub_decay: 2, amp_start: 0.55, cutoff_end: 4500, reso: 0.65, drive: 5 }, "A sixteen-bar dark pressure rise with an initial low sub pulse under the noise.");
+  add("riser-snare", "Snare rush", "riser", { ...rise, white: 1, tone: 0.15, length: 1, filter_mode: 2, cutoff_start: 900, cutoff_end: 5000, reso: 0.45, amp_start: 0.45, lfo1_shape: 3, lfo1_sync: 5, ...matrix(1, 0, 5, 0.5) }, "A one-bar snare-like noise rush pulsing in sixteenths before the drop.");
+
+  add("down-noise", "Noise fall", "downlifter", { ...fall, white: 1, length: 4, cutoff_bend: 0.5 }, "A four-bar white-noise fall clearing space after a transition.");
+  add("down-pitch", "Pitch dive", "downlifter", { ...fall, tone: 1, tone_shape: 1.7, length: 4, pitch_start: 36, pitch_end: -36, pitch_bend: 0.5, cutoff_start: 12000, cutoff_end: 900 }, "A four-bar pitched dive falling six octaves into the low register.");
+  add("down-flanger", "Closing flange", "downlifter", { ...fall, pink: 0.8, tone: 0.25, tone_shape: 2, length: 4, flanger: 1, feedback: -0.72, fx_rate: 0.47, cutoff_start: 6500, cutoff_end: 90 }, "A four-bar filter close with hollow flanger movement for the end of a phrase.");
+  add("down-sequence", "Staircase fall", "downlifter", { ...fall, ring: 0.8, white: 0.35, ring_ratio: 2.43, length: 4, cutoff_start: 850, cutoff_end: 220, ...matrix(1, 6, 1, 0.8) }, "A four-bar ring-and-noise fall whose sixty-four filter steps descend into darkness.", { data: { seq: seq({ filter: Array.from({ length: 64 }, (_, i) => 1 - i / 63) }, 64) } });
+  add("down-exhale", "Cosmic exhale", "downlifter", { ...fall, pink: 1, length: 8, drive: 24, phaser: 0.4, chorus: 0.8, shifter: 0.4, shift_hz: -83, amp_end: 0.35, cutoff_start: 4500, cutoff_end: 600, release: 1.2 }, "An eight-bar wide exhale with slowly sinking noise and a soft fading tail.");
+  add("down-reverse", "Backward fall", "downlifter", { ...fall, white: 0.7, ring: 0.5, ring_ratio: 1.414, length: 4, pitch_start: 18, pitch_end: -18, amp_start: 0.02, amp_end: 1, amp_bend: -0.75, cutoff_end: 1200, release: 0.015 }, "A four-bar descending sweep that swells toward a sudden cut for a reverse feel.");
+
+  add("zap-short", "Short zap", "laser", { ...zap, zap_ms: 90, pitch_start: 36, pitch_end: -6 }, "A ninety-millisecond sine zap for sharp punctuation on the beat.");
+  add("zap-fall", "Laser fall", "laser", { ...zap, zap_ms: 340, tone_shape: 2, pitch_start: 30, pitch_end: -30, cutoff_start: 9500, cutoff_end: 1600, pitch_bend: 0.5 }, "A bright saw laser dropping five octaves between beats.");
+  add("zap-rise", "Laser rise", "laser", { ...zap, zap_ms: 280, tone_shape: 1, pitch_start: -24, pitch_end: 30, amp_end: 0.35, cutoff_start: 800, cutoff_end: 11000 }, "A rounded laser rising out of the low register as a beat pickup.");
+  add("zap-pew", "Pew shot", "laser", { ...zap, zap_ms: 200, tone_shape: 2, pitch_start: 19, pitch_end: -17, white: 0.15, filter_mode: 0, cutoff_start: 3600, cutoff_end: 1800, reso: 0.5, drive: 4, amp_end: 0.2, amp_bend: -0.4 }, "A short nasal pew with a noisy edge for call-and-response fills.");
+  add("zap-burst", "Laser burst", "laser", { ...zap, zap_ms: 390, tone_shape: 1.4, pitch_start: 24, pitch_end: -12, amp_end: 0.4 }, "A beat-long laser chopped into three shots by a thirty-second gate pattern.", { data: { seq: seq({ gate: [1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0] }, 16, "1/32") } });
+  add("zap-ring", "Ring zap", "laser", { ...zap, tone: 0, ring: 1, ring_ratio: 5.27, tone_shape: 0, zap_ms: 210, pitch_start: 12, pitch_end: -19, comb_vox: 0.35, comb_hz: 740, feedback: 0.55 }, "An inharmonic ring zap with a small metallic after-ring between beats.");
+  add("zap-bubble", "Bubble pop", "laser", { ...zap, zap_ms: 170, pitch_start: -17, pitch_end: 7, pitch_bend: 0.8, cutoff_start: 1500, cutoff_end: 4500 }, "A soft sine bubble bending upward for watery fills.");
+  add("zap-pingpong", "Stereo ricochet", "laser", { ...zap, zap_ms: 320, pitch_start: 7, pitch_end: -12, tone_shape: 1, pan_start: -0.8, pan_end: 0.8, chorus: 0.3 }, "A zap sweeping left to right with alternating echoes for stereo beat accents.", { inserts: chainOf(["delay", { sync: 3, feedback: 0.45, pingpong: 1, level: -8, fb_lowpass: 4800 }]) });
+
+  add("impact-sub", "Sub drop", "impact", { ...impact, zap_ms: 800, pink: 0.2, sub: 1, sub_drop: 36, sub_decay: 0.9, amp_end: 0.4, pitch_start: 0, pitch_end: -12 }, "A low sub drop with a short noise strike for the first kick of a drop.");
+  add("impact-crash", "Noise crash", "impact", { ...impact, zap_ms: 1100, white: 1, pink: 0.35, drive: 24, filter_mode: 1, cutoff_start: 900, cutoff_end: 4800, amp_bend: 0.5, chorus: 0.55 }, "A wide high-pass noise crash that leaves room below for the kick.");
+  add("impact-metal", "Metal collision", "impact", { ...impact, zap_ms: 750, ring: 1, ring_ratio: 7.13, drive: 24, amp_end: 0.4, tone_shape: 1.5, pitch_start: 12, pitch_end: -5, comb_vox: 0.9, comb_hz: 327, feedback: 0.79, cutoff_end: 2500 }, "A ring-modulated metal hit feeding a resonant comb for a clang at the transition.");
+  add("impact-boom", "Cinema boom", "impact", { ...impact, zap_ms: 1500, pink: 0.8, white: 0.1, tone: 0.35, tone_shape: 0, pitch_start: 0, pitch_end: -24, sub: 0.8, sub_drop: 19, sub_decay: 0.8, cutoff_start: 2300, cutoff_end: 100, amp_bend: 0.35, release: 0.4 }, "A long low boom with a heavy sub and a dark rumbling decay.");
+  add("impact-tight", "Tight strike", "impact", { ...impact, zap_ms: 190, white: 0.5, tone: 1, tone_shape: 0, pitch_start: 12, pitch_end: -5, sub: 0.2, sub_decay: 0.14, sub_drop: 12, drive: 18, cutoff_start: 5000, cutoff_end: 2500, amp_end: 1, release: 0.12 }, "A tight pitched strike and short sub pulse for precise bar accents.");
+  add("impact-reverse", "Swell and strike", "impact", { ...impact, zap_ms: 550, white: 0.6, drive: 24, ring: 0.4, ring_ratio: 2.71, sub: 0.6, sub_decay: 1.2, amp_start: 0.03, amp_end: 1, amp_bend: -0.25, cutoff_start: 200, cutoff_end: 12000, cutoff_bend: -0.8, release: 0.035 }, "A noise pickup swelling into a ring-and-sub strike on each bar.", { inserts: chainOf(["room", { decay: 1.2, wet: 0.12, low_cut: 180 }]) });
+
+  add("texture-gurgle", "Liquid gurgle", "texture", { ...texture, tone: 0.8, tone_shape: 2, filter_mode: 5, cutoff_start: 700, cutoff_end: 1700, reso: 0.72, lfo1_rate: 5.8, lfo1_shape: 1, ...matrix(1, 0, 1, 0.25), ...matrix(2, 1, 0, 0.1), lfo2_rate: 2.3, comb_vox: 0.4, tail_mode: 1 }, "A low liquid gurgle rolling under a held note in the breakdown.");
+  const randomCable = (id, param, min, max) => ({ id, source: { kind: "modulator", channel: "fx", ref: "chatter" }, target: { kind: "instrument", channel: "fx", param }, min, max, curve: "linear", mode: "set", depth: 1, invert: false, smoothMs: 12, on: true });
+  add("texture-chatter", "Alien conversation", "texture", { ...texture, tone: 1, tone_shape: 2, tail_mode: 1, comb_vox: 1, vox_bite: 0.8, pitch_start: 0, pitch_end: 0, lfo1_shape: 4, lfo1_rate: 11, ...matrix(1, 0, 0, 0.28), ...matrix(2, 1, 5, 0.6), lfo2_shape: 3, lfo2_rate: 7.2 }, "A held alien voice with random vowel size and pitch jumps for restless chatter.", { modulators: [{ id: "chatter", module: { id: "random", version: "0.1.0" }, params: { rate_hz: 8.3, smooth_ms: 12, retrig: 0 } }], connections: [randomCable("mouth", "vox_mouth", 0.5, 1.9)] });
+  add("texture-water", "Water drops", "texture", { ...texture, tone: 1, tone_shape: 0, pitch_start: 12, pitch_end: 24, cutoff_start: 5000, cutoff_end: 5000, lfo1_shape: 2, lfo1_sync: 10, ...matrix(1, 0, 0, -0.2), lfo2_shape: 3, lfo2_sync: 10, ...matrix(2, 1, 5, 0.5), amp_start: 0.45, amp_end: 0.45 }, "A held high sine making triplet water drops with small echoes in a wet room.", { inserts: chainOf(["delay", { sync: 4, feedback: 0.4, pingpong: 1, level: -10 }], ["room", { decay: 1.6, wet: 0.15, low_cut: 400 }]) });
+  add("texture-cosmic", "Cosmic drift", "texture", { ...texture, ring: 0.65, pink: 0.3, tone_shape: 1, ring_ratio: 1.618, length: 4, pitch_start: -12, pitch_end: 12, cutoff_start: 700, cutoff_end: 9500, phaser: 0.6, shifter: 0.7, shift_hz: 61, fx_rate: 0.08, pan_start: -0.55, pan_end: 0.55 }, "A slow ring-and-noise orbit drifting across the stereo field during a breakdown.");
+  add("texture-steps", "Pitch mosaic", "texture", { ...texture, tone: 1, tone_shape: 1, cutoff_start: 7000, cutoff_end: 2500, ...matrix(1, 5, 0, 1), ...matrix(2, 7, 3, 0.6), fx_depth_start: 0.2, fx_depth_end: 0.2, comb_vox: 0.65, comb_hz: 430 }, "A held tone stepping through a sixteen-note psychedelic pitch mosaic.", { data: { seq: seq({ pitch: [0, 7, 12, -5, 3, 19, 1, -12, 0, 10, 5, 24, -7, 12, 3, 17], fx: [0, 0.4, 1, 0.2, 0.8, 0, 0.5, 1, 0.3, 0, 0.9, 0.5, 1, 0.2, 0.7, 0.1] }, 16, "1/16", 0.12) } });
+  add("texture-flanger", "Flanger vortex", "texture", { ...texture, pink: 0.7, tone: 0.4, tone_shape: 2, cutoff_start: 1800, cutoff_end: 6500, flanger: 1, chorus: 0.55, feedback: 0.83, fx_rate: 0.19, lfo1_rate: 0.11, ...matrix(1, 0, 4, 0.65) }, "A wide swirling noise-and-saw bed with deep flanger feedback under long notes.");
+  add("texture-crackle", "Crackle field", "texture", { ...texture, crackle: 1, noise_density: 2000, drive: 24, filter_mode: 1, cutoff_start: 350, cutoff_end: 1200, lfo1_shape: 4, lfo1_rate: 2.7, ...matrix(1, 0, 7, 0.7), pan_start: -0.3, pan_end: 0.6, release: 0.15 }, "A crackling field whose density flickers around the stereo edges.");
+  add("texture-comb", "Talking comb", "texture", { ...texture, white: 0.5, tone: 0.6, tone_shape: 2, comb_vox: 1, comb_hz: 155, feedback: 0.85, cutoff_start: 1000, cutoff_end: 3500, lfo1_rate: 1.3, ...matrix(1, 0, 1, 0.4), lfo2_rate: 3.7, ...matrix(2, 1, 6, 0.5), ring: 0.25, ring_ratio: 1.37 }, "A resonant comb voice with moving filter and ring sidebands for a talking texture.");
+  add("texture-rain", "Laser rain", "texture", { ...texture, tone: 0.7, ring: 0.5, tone_shape: 0, ring_ratio: 2.27, pitch_start: 12, pitch_end: 0, lfo1_shape: 2, lfo1_rate: 17.3, ...matrix(1, 0, 0, -0.6), lfo2_shape: 3, lfo2_rate: 13.1, ...matrix(2, 1, 5, 0.6), amp_start: 0.4, amp_end: 0.4, shifter: 0.3, shift_hz: 220, pan_start: 0.7, pan_end: -0.7 }, "A shower of fast falling sine lasers drifting across a held texture note.");
+  add("texture-breath", "Breathing noise", "texture", { ...texture, pink: 1, length: 1, amp_start: 0.08, amp_end: 1, amp_bend: -0.4, cutoff_start: 350, cutoff_end: 6500, chorus: 0.8, release: 0.6 }, "A soft pink-noise pad breathing once per bar beneath a breakdown.");
+  add("texture-glitch", "Chance stutter", "texture", { ...texture, tone: 0.65, white: 0.45, drive: 24, tone_shape: 2, filter_mode: 2, cutoff_start: 1100, cutoff_end: 4800, reso: 0.5, shifter: 0.5, shift_hz: -340, ...matrix(1, 5, 0, 1) }, "A held noisy tone cut into thirty-second stutters with seeded chance and pitch jumps.", { data: { seq: seq({ gate: [1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1], prob: [1, 0.8, 1, 0.9, 1, 0.75, 0.9, 1, 1, 1, 0.8, 1, 0.9, 0.7, 1, 0.95], pitch: [0, 12, 0, -7, 0, 19, 3, 0, -12, 0, 7, 0, 1, 24, 0, 5] }, 16, "1/32", 0.08) } });
+  add("texture-wind", "Desert wind", "texture", { ...texture, white: 0.65, pink: 0.6, filter_mode: 2, reso: 0.6, length: 4, cutoff_start: 350, cutoff_end: 2200, lfo1_rate: 0.31, ...matrix(1, 0, 1, 0.2), lfo2_rate: 0.09, ...matrix(2, 1, 4, 0.8), phaser: 0.25, amp_start: 0.55, amp_end: 1 }, "A band-pass wind with drifting gusts and slow stereo movement behind the track.");
+  // Measured at the page's -3 dB track fader, 145 BPM: peak -20..-12 dBFS,
+  // whole-file stereo RMS at least -30 dBFS, including release and silence.
+  // Values above the instrument's +6 dB cap use a final Utility gain stage.
+  const measuredLevels = {
+    "fx-riser-white": -4.3,
+    "fx-riser-tone": -3.7,
+    "fx-riser-ring": -1.1,
+    "fx-riser-phaser": -11,
+    "fx-riser-sequence": -2.4,
+    "fx-riser-vox": 1,
+    "fx-riser-sub": -6.7,
+    "fx-riser-snare": -2.1,
+    "fx-down-noise": -3.9,
+    "fx-down-pitch": -3.1,
+    "fx-down-flanger": 0.5,
+    "fx-down-sequence": -2.2,
+    "fx-down-exhale": 11.3,
+    "fx-down-reverse": 1,
+    "fx-zap-short": -1.4,
+    "fx-zap-fall": -4.4,
+    "fx-zap-rise": -2.5,
+    "fx-zap-pew": -4.8,
+    "fx-zap-burst": -1.6,
+    "fx-zap-ring": -2.2,
+    "fx-zap-bubble": -2.5,
+    "fx-zap-pingpong": -0.4,
+    "fx-impact-sub": -5.3,
+    "fx-impact-crash": 11.3,
+    "fx-impact-metal": 2.9,
+    "fx-impact-boom": -5.6,
+    "fx-impact-tight": 1.4,
+    "fx-impact-reverse": 4.3,
+    "fx-texture-gurgle": 3.8,
+    "fx-texture-chatter": -1.1,
+    "fx-texture-water": -3.3,
+    "fx-texture-cosmic": -4.2,
+    "fx-texture-steps": -5.3,
+    "fx-texture-flanger": -2.8,
+    "fx-texture-crackle": 6.5,
+    "fx-texture-comb": -8.1,
+    "fx-texture-rain": -2.6,
+    "fx-texture-breath": 3.4,
+    "fx-texture-glitch": 7.4,
+    "fx-texture-wind": -2.6,
+  };
+  for (const sound of list) {
+    const trim = measuredLevels[sound.id];
+    sound.params.level = Math.min(6, trim);
+    if (trim > 6) sound.inserts = chainOf(["utility", { gain: Math.round((trim - 6) * 10) / 10 }]);
+  }
+  return list;
+}
+sounds.push(...makePsyFxSounds());
 
 fs.rmSync(out, { recursive: true, force: true });
 const index = [];

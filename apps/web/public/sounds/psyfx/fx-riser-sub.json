@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "fx-riser-sub",
+  "name": "Underpressure",
+  "module": {
+    "id": "psyfx",
+    "version": "0.2.0"
+  },
+  "params": {
+    "white": 0,
+    "pink": 0.9,
+    "crackle": 0,
+    "tone": 0,
+    "ring": 0.3,
+    "sub": 0.8,
+    "pitch_start": 0,
+    "pitch_end": 0,
+    "amp_start": 0.55,
+    "amp_end": 1,
+    "cutoff_start": 180,
+    "cutoff_end": 4500,
+    "fx_depth_start": 1,
+    "fx_depth_end": 1,
+    "release": 0.04,
+    "level": -6.7,
+    "seq_on": 0,
+    "mode": 0,
+    "length": 16,
+    "ring_ratio": 0.5,
+    "sub_drop": 0,
+    "sub_decay": 2,
+    "reso": 0.65,
+    "drive": 5
+  },
+  "tags": [
+    "psy",
+    "fx",
+    "riser"
+  ],
+  "description": "A sixteen-bar dark pressure rise with an initial low sub pulse under the noise.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}
