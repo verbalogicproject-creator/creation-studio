@@ -622,7 +622,7 @@ export const PSYFX_LAYOUT: LayoutMap = {
     { id: "seq", title: "Sequencer", hint: "Gate/probability silence rests. Route pitch, filter and FX lanes through the modulation slots.", items: [
       { param: "seq_on", label: "On", control: "switch" },
       { param: "seq_steps", label: "Steps", control: "stepper" },
-      { param: "seq_rate", label: "Rate", control: "steps", choices: ["1/16", "1/8", "1/32", "1/8T", "1/16T"] },
+      { param: "seq_rate", label: "Step length", control: "steps", choices: ["1/16", "1/8", "1/32", "1/8T", "1/16T"] },
       { param: "seq_swing", label: "Swing", percent: true },
     ] },
     { id: "sources", title: "Sources", items: [
@@ -654,7 +654,7 @@ export const PSYFX_LAYOUT: LayoutMap = {
       { param: `lfo${n}_rate`, label: "Rate" }, { param: `lfo${n}_sync`, label: "Sync", control: "stepper", choices: LITE_LFO_SYNC },
     ] })),
     ...[1, 2, 3, 4].map((n): PlateDef => ({ id: `mod${n}`, title: `Modulation ${n}`, items: [
-      { param: `mod${n}_source`, label: "Source", control: "stepper", choices: ["LFO 1", "LFO 2", "Velocity", "Progress", "Random per note", "Seq Pitch", "Seq Filter", "Seq FX"] },
+      { param: `mod${n}_source`, label: "Source", control: "stepper", choices: ["LFO 1", "LFO 2", "Velocity", "Progress", "Random per note", "Step sequencer pitch", "Step sequencer filter", "Step sequencer FX depth"] },
       { param: `mod${n}_dest`, label: "Destination", control: "stepper", choices: ["Pitch", "Cutoff", "Resonance", "FX depth", "Pan", "Level", "Ring frequency", "Noise density"] },
       { param: `mod${n}_amount`, label: "Amount", taper: "lin" },
     ] })),

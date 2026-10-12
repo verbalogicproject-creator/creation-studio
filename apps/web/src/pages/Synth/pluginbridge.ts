@@ -1,4 +1,4 @@
-import { PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES } from "@creation-studio/synth";
+import { bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES } from "@creation-studio/synth";
 import { director } from "../../debug/director.ts";
 import { cableJourney, noteInput } from "../../debug/reporters.ts";
 // The studio's ParamBridge adapter (DK3 step 0, `docs/reviews/how-it-works-2026-10-11.md` §7.7): the one path from a plugin
@@ -371,6 +371,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     : undefined;
   const context: PatternContext | undefined = channelId === undefined ? undefined : {
     pattern: patternView,
+    tempo: () => bpmAt(store.getState().song.tempo, engine.beat?.() ?? 0),
     ...(spec.id === "psyfx" ? { seq: () => {
       const current = node();
       const pattern = seqWithParams(parsePsyfxSeq(current?.state.data?.seq), current?.state.params ?? {});

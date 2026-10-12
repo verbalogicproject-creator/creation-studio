@@ -339,3 +339,15 @@ it("WT3 polls native matrix targets, refreshes their range during edits and remo
     expect(changed).toContain("osc1_pos");
   } finally { off(); b.dispose(); }
 });
+
+
+it("FX3 reads the host tempo at the audible beat without an edit", () => {
+  const song = psyTemplate(); song.tempo = [{ beat: 0, bpm: 130 }, { beat: 4, bpm: 150 }];
+  const channel = song.channels.find((c) => headNode(c)?.module.id === "psybass")!;
+  const store = createSynthStore(song), engine = recorder().engine; let beat = 0; engine.beat = () => beat;
+  const b = studioBridge({ owner: { kind: "channel", id: channel.id }, patch: "instrument", node: headNode(channel)!.id }, spec("psybass"), { store, engine });
+  try {
+    expect(b.bridge.context!.tempo!()).toBe(130); beat = 4; expect(b.bridge.context!.tempo!()).toBe(150);
+    expect(store.getState().undoStack).toHaveLength(0);
+  } finally { b.dispose(); }
+});
