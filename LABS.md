@@ -1095,3 +1095,11 @@ parameter contracts currently have no graph nodes; those edits fail closed.
 Saved presets also fail closed when their identities are not packed. This lane
 cannot change the packer. These are coverage limits, not verified model-quality
 claims. Validation uses injected chat only; no live model, browser or audio run.
+
+## 82. Glassbox: inspection can describe evidence that retrieval refuses (2026-10-12, worker branch)
+
+The Glassbox desk window reads local GET routes for search, a node and integrity. Search uses the same strict graph loader and retrieval as the Copilot, including exact/text/one-hop/context signals and rank. Song overlays include track nodes as well as installed module and parameter nodes; the UI can open those ephemeral identities through the song-aware node route without saving graph facts into the song.
+
+The strict loader rejects stale source hashes before it returns a graph. An inspector needs to describe that failure, so the node and integrity routes may read the committed artifact for inspection after a strict-load failure. LABS excerpts are verified afresh; findings verify their quote range and enclosing source. Failed verification returns `stale: true` without an excerpt. This inspection fallback never enters search or the Copilot's evidence path.
+
+Status is encoded with the approved five shapes, alongside words. Candidate edges remain hidden by default and show a dashed mark with their recorded confidence when requested; inspection does not invent a confidence score. The SVG uses fixed elliptical arcs grouped by edge type. No audio, DSP, engine controls, song schemas or command contracts changed. Focused gates and coordinator checks are recorded in `docs/reviews/sgui-a-report.md`.

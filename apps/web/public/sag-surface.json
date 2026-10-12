@@ -1,11 +1,20 @@
 {
   "counts": {
-    "windows": 26,
-    "commands": 44,
+    "windows": 27,
+    "commands": 45,
     "modules": 31,
     "parameters": 626
   },
   "windows": [
+    {
+      "id": "w:glassbox",
+      "idPattern": "w:glassbox",
+      "type": "glassbox",
+      "name": "Glassbox",
+      "multi": false,
+      "status": "built",
+      "command": "c:window.glassbox"
+    },
     {
       "id": "w:journeys",
       "idPattern": "w:journeys",
@@ -242,6 +251,16 @@
     }
   ],
   "commands": [
+    {
+      "id": "c:window.glassbox",
+      "name": "Glassbox",
+      "words": [
+        "Glassbox",
+        "window glassbox"
+      ],
+      "menu": "Windows",
+      "keys": null
+    },
     {
       "id": "c:window.journeys",
       "name": "Journeys",
@@ -19235,6 +19254,17 @@
     }
   ],
   "auxiliary": {
+    "glassbox": {
+      "controls": [
+        "c:glassbox.query",
+        "c:glassbox.admitted",
+        "c:glassbox.candidates",
+        "c:glassbox.node",
+        "c:glassbox.integrity"
+      ],
+      "openPattern": "c:glassbox.open:{nodeId}",
+      "reference": "Declared graph node type and a 1 to 240 character node id"
+    },
     "face": {
       "idPattern": "c:face.{action}:{addressKey}#{ref}",
       "actions": [

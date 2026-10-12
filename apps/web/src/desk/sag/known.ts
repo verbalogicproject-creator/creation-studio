@@ -1,8 +1,10 @@
 import type { SagSurface } from "./surface.ts";
 import { sagIds } from "./ids.ts";
+import { isGlassboxIdentity } from "../glassbox/ids.ts";
 
 /** Patterns are constrained by their semantic families, never a blanket prefix pass. */
 export function knownIdentity(surface: SagSurface, id: string, instances: readonly { address: string; module: string }[]): boolean {
+  if (surface.windows.some((w) => w.type === "glassbox") && isGlassboxIdentity(id)) return true;
   if (surface.auxiliary.window.actions.some((action) => surface.windows.some((w) => id === sagIds.windowAction(action, w.type) || w.multi && id.startsWith(`${sagIds.windowAction(action, w.type)}:`)))) return true;
   if (instances.some((n) => surface.auxiliary.face.actions.some((action) => {
     const base = sagIds.face(action, n.address);
