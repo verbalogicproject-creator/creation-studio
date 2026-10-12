@@ -14,7 +14,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "3e36897ae0aea789",
+  "sourceHash": "9a00c6245a4fe851",
   "imports": [
     "_expf",
     "_powf",
@@ -37,7 +37,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 3644,
+      "index": 4596,
       "label": "Auto gain",
       "plate": "Output",
       "taper": "lin"
@@ -51,7 +51,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 476,
+      "index": 928,
       "label": "Bias",
       "plate": "Character",
       "taper": "lin"
@@ -65,7 +65,7 @@
       "default": 8,
       "step": 1,
       "curve": "lin",
-      "index": 3196,
+      "index": 3712,
       "label": "Bit depth",
       "plate": "Bit",
       "taper": "lin"
@@ -80,7 +80,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 464,
+      "index": 912,
       "label": "Drive",
       "plate": "Character",
       "taper": "db"
@@ -95,7 +95,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 392,
+      "index": 780,
       "label": "High cut",
       "plate": "Band",
       "taper": "log"
@@ -110,7 +110,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 436,
+      "index": 844,
       "label": "Low cut",
       "plate": "Band",
       "taper": "log"
@@ -138,7 +138,7 @@
       "default": 0,
       "step": 1,
       "curve": "lin",
-      "index": 416,
+      "index": 808,
       "label": "Mode",
       "plate": "Character",
       "taper": "lin"
@@ -153,10 +153,24 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 3632,
+      "index": 4580,
       "label": "Output",
       "plate": "Output",
       "taper": "db"
+    },
+    {
+      "address": "/Drive/quality",
+      "name": "quality",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 1,
+      "curve": "lin",
+      "index": 64,
+      "label": "Quality",
+      "plate": "Output",
+      "taper": "lin"
     },
     {
       "address": "/Drive/rate",
@@ -168,7 +182,7 @@
       "step": 1,
       "unit": "Hz",
       "curve": "log",
-      "index": 3168,
+      "index": 3668,
       "label": "Sample rate",
       "plate": "Bit",
       "taper": "log"
@@ -183,7 +197,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 3276,
+      "index": 3824,
       "label": "Tilt",
       "plate": "Tone",
       "taper": "db"
@@ -290,20 +304,13 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 6.351,
+    "percentOfCore": 7.159,
     "per": "instance",
-    "runs": [
-      6.335,
-      6.371,
-      6.351,
-      6.337,
-      6.363
-    ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "phone-core estimate, calibrated on x64 Node 22 against Pro EQ 4.335%",
+    "device": "phone-core estimate from x64, Node 22 against Pro EQ measured in the same session",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; PC × 4.335 / same-session Pro EQ PC, conservative maximum of six modes; details docs/reviews/inv-044-drive-report.md"
+    "method": "HQ (the default, 4x oversampled), worst mode Fold: 7.159 % (Soft 6.781, Tube 6.894, Tape 6.769, Hard 6.145, Bit 4.041). Eco (1x ADAA): 2.17 to 2.25 % in every mode, within the 2.5 % budget. measureCpu, 2 runs of 10 s per mode and quality, drive 24 dB, phone = PC × 4.335 / Pro EQ PC (scripts/drive-quality-cpu.ts)"
   }
 }

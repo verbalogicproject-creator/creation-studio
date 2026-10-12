@@ -19,6 +19,10 @@ output = drv_glide(hslider("output[unit:dB][plate:Output][label:Output]", 0, -24
 autoGain = drv_glide(hslider("auto[plate:Output][label:Auto_gain]", 0, 0, 1, 1));
 bits = hslider("bits[plate:Bit][label:Bit_depth]", 8, 2, 16, 1);
 rate = drv_glide(hslider("rate[unit:Hz][scale:log][plate:Bit][label:Sample_rate]", 12000, 1000, 48000, 1));
+// Quality: HQ (1, default) is the 4x oversampled path; Eco (0) is the first-order ADAA path at 1x (about a sixth of the
+// CPU, more aliasing on bright material). Only the selected path runs, plus its 10 ms fade; both report the same latency.
+quality = hslider("quality[plate:Output][label:Quality]", 1, 0, 1, 1);
+wq = drv_glide(quality);
 warp(f) = drv_glide(tan(ma.PI * min(0.45 * ma.SR, f) / ma.SR));
 gl = warp(hslider("low_cut[unit:Hz][scale:log][plate:Band][label:Low_cut]", 20, 20, 2000, 1));
 gh = warp(hslider("high_cut[unit:Hz][scale:log][plate:Band][label:High_cut]", 20000, 2000, 20000, 1));
@@ -34,8 +38,12 @@ w3 = drv_glide(mode == 3); w4 = drv_glide(mode == 4); w5 = drv_glide(mode == 5);
 channel(x) = select2(mix == 0, drv_normal(dry + mix * (wet - dry)), dry)
 with {
   dry = x@7;
+  hqOn = (quality == 1) + (wq > 0.0000001);
+  ecoOn = (quality == 0) + (wq < 0.9999999);
+  wet = (hqWet : control(hqOn)) * wq + (ecoWet : control(ecoOn)) * (1 - wq);
   band = drv_band(gl, gh, x);
   z = min(64, max(-64, band * gain + bias));
+  // HQ: the 4x oversampled shapers.
   soft = (drv_os4(drv_soft, drv_softF, drv_softG, z)@1) : control((mode == 0) + (mode == 2) + (w0 + w2 > 0.0000001));
   tube = (drv_os4(drv_tube, drv_tubeF, drv_tubeG, z)@1) : control((mode == 1) + (w1 > 0.0000001));
   hard = (drv_os4(drv_clip, drv_hardF, drv_hardG, z)@1) : control((mode == 3) + (w3 > 0.0000001));
@@ -51,6 +59,18 @@ with {
   // preserves bass/air outside that band. Its clean reference has the exact
   // resampling and ADAA phase/response, so no unaligned subtraction aliases.
   correction = drv_band(gl, gh, tilted - drv_ref4(band)@1);
-  wet = (drv_ref4(x)@1 + correction) * output * (1 - autoGain + autoGain / sqrt(gain));
+  hqWet = (drv_ref4(x)@1 + correction) * output * (1 - autoGain + autoGain / sqrt(gain));
+  // Eco: the first pass's shared first-order ADAA at 1x, delayed seven frames to keep the reported latency.
+  eShape(v) = (w0 + w2) * drv_soft(v) + w1 * drv_tube(v) + w3 * drv_clip(v) + w4 * drv_fold(v);
+  ePrim(v) = (w0 + w2) * drv_softF(v) + w1 * drv_tubeF(v) + w3 * drv_hardF(v) + w4 * drv_foldF(v);
+  eSoft = drv_aa(drv_soft, drv_softF, z);
+  eCombined = drv_aa(eShape, ePrim, z);
+  eTapeLoss = ((eSoft : drv_lp(gTape)) - eSoft) * w2;
+  eShaped = eCombined + eTapeLoss + bit * w5;
+  eCentered = drv_hp(gd, eShaped);
+  eLow = eCentered : drv_lp(gt);
+  eTilted = eLow * toneLo + (eCentered - eLow) * toneHi;
+  eCorrection = drv_band(gl, gh, eTilted - 0.5 * (band + band'));
+  ecoWet = ((0.5 * (x + x') + eCorrection) * output * (1 - autoGain + autoGain / sqrt(gain)))@7;
 };
 process = channel, channel;

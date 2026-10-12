@@ -17,7 +17,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 7044,
+    "size": 9412,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -78,10 +78,10 @@
                 {
                     "type": "hslider",
                     "label": "auto",
-                    "varname": "fHslider10",
+                    "varname": "fHslider11",
                     "shortname": "auto",
                     "address": "/Drive/auto",
-                    "index": 3644,
+                    "index": 4596,
                     "meta": [
                         {
                             "label": "Auto_gain"
@@ -98,10 +98,10 @@
                 {
                     "type": "hslider",
                     "label": "bias",
-                    "varname": "fHslider5",
+                    "varname": "fHslider6",
                     "shortname": "bias",
                     "address": "/Drive/bias",
-                    "index": 476,
+                    "index": 928,
                     "meta": [
                         {
                             "label": "Bias"
@@ -118,10 +118,10 @@
                 {
                     "type": "hslider",
                     "label": "bits",
-                    "varname": "fHslider7",
+                    "varname": "fHslider8",
                     "shortname": "bits",
                     "address": "/Drive/bits",
-                    "index": 3196,
+                    "index": 3712,
                     "meta": [
                         {
                             "label": "Bit_depth"
@@ -138,10 +138,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider4",
+                    "varname": "fHslider5",
                     "shortname": "drive",
                     "address": "/Drive/drive",
-                    "index": 464,
+                    "index": 912,
                     "meta": [
                         {
                             "label": "Drive"
@@ -161,10 +161,10 @@
                 {
                     "type": "hslider",
                     "label": "high_cut",
-                    "varname": "fHslider1",
+                    "varname": "fHslider2",
                     "shortname": "high_cut",
                     "address": "/Drive/high_cut",
-                    "index": 392,
+                    "index": 780,
                     "meta": [
                         {
                             "label": "High_cut"
@@ -187,10 +187,10 @@
                 {
                     "type": "hslider",
                     "label": "low_cut",
-                    "varname": "fHslider3",
+                    "varname": "fHslider4",
                     "shortname": "low_cut",
                     "address": "/Drive/low_cut",
-                    "index": 436,
+                    "index": 844,
                     "meta": [
                         {
                             "label": "Low_cut"
@@ -233,10 +233,10 @@
                 {
                     "type": "hslider",
                     "label": "mode",
-                    "varname": "fHslider2",
+                    "varname": "fHslider3",
                     "shortname": "mode",
                     "address": "/Drive/mode",
-                    "index": 416,
+                    "index": 808,
                     "meta": [
                         {
                             "label": "Mode"
@@ -253,10 +253,10 @@
                 {
                     "type": "hslider",
                     "label": "output",
-                    "varname": "fHslider9",
+                    "varname": "fHslider10",
                     "shortname": "output",
                     "address": "/Drive/output",
-                    "index": 3632,
+                    "index": 4580,
                     "meta": [
                         {
                             "label": "Output"
@@ -275,11 +275,31 @@
                 },
                 {
                     "type": "hslider",
+                    "label": "quality",
+                    "varname": "fHslider1",
+                    "shortname": "quality",
+                    "address": "/Drive/quality",
+                    "index": 64,
+                    "meta": [
+                        {
+                            "label": "Quality"
+                        },
+                        {
+                            "plate": "Output"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
                     "label": "rate",
-                    "varname": "fHslider6",
+                    "varname": "fHslider7",
                     "shortname": "rate",
                     "address": "/Drive/rate",
-                    "index": 3168,
+                    "index": 3668,
                     "meta": [
                         {
                             "label": "Sample_rate"
@@ -302,10 +322,10 @@
                 {
                     "type": "hslider",
                     "label": "tone",
-                    "varname": "fHslider8",
+                    "varname": "fHslider9",
                     "shortname": "tone",
                     "address": "/Drive/tone",
-                    "index": 3276,
+                    "index": 3824,
                     "meta": [
                         {
                             "label": "Tilt"

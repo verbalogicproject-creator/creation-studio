@@ -114,7 +114,7 @@ export const DRIVE_LAYOUT: LayoutMap = {
     { id: "tone", title: "Tone", items: [{ param: "tone", label: "Tilt" }] },
     { id: "band", title: "Drive band", items: [{ param: "low_cut", label: "Low cut", taper: "log" }, { param: "high_cut", label: "High cut", taper: "log" }] },
     { id: "bit", title: "Bit", hint: "Aliasing is intentional in Bit mode", items: [{ param: "bits", label: "Bit depth", control: "stepper" }, { param: "rate", label: "Sample rate", taper: "log" }] },
-    { id: "output", title: "Output", items: [{ param: "auto", label: "Auto gain", control: "switch" }, { param: "mix", label: "Mix", percent: true }, { param: "output", label: "Output" }] },
+    { id: "output", title: "Output", hint: "HQ oversamples 4x (clean, about three times the CPU); Eco runs at 1x", items: [{ param: "quality", label: "Quality", control: "steps", choices: ["Eco", "HQ"] }, { param: "auto", label: "Auto gain", control: "switch" }, { param: "mix", label: "Mix", percent: true }, { param: "output", label: "Output" }] },
   ],
 };
 

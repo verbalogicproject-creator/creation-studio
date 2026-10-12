@@ -24,6 +24,26 @@ describe("Drive compiled-WASM contracts", () => {
       expect(r.finalPeak).toBeLessThan(1e-5);
     }
   }, 30000);
+  it.each(DRIVE_MODES.map((_, i) => i))("Eco mode %s is exact dry at mix zero, finite, and differs from HQ when driven", (mode) => {
+    const input = (ch: number, at: number) => Math.fround(0.6 * Math.sin(at * (ch ? 0.177 : 0.237)));
+    const dry = renderDrive(openDrive({ mode, mix: 0, drive: 24, quality: 0 }), 4096, input);
+    for (let ch = 0; ch < 2; ch++) expect(dry[ch]).toEqual(Float32Array.from({ length: 4096 }, (_, i) => i < latency ? 0 : input(ch, i - latency)));
+    const eco = renderDrive(openDrive({ mode, mix: 1, drive: 24, quality: 0 }), 4096, input)[0]!;
+    const hq = renderDrive(openDrive({ mode, mix: 1, drive: 24, quality: 1 }), 4096, input)[0]!;
+    expect(eco.every(Number.isFinite)).toBe(true);
+    if (mode !== 5) expect(eco.some((v, i) => Math.abs(v - hq[i]!) > 1e-4)).toBe(true);
+  });
+  it("crossfades between Eco and HQ instead of jumping", () => {
+    for (const mode of [0, 4]) for (const [from, to] of [[1, 0], [0, 1]] as const) {
+      const m = openDrive({ mode, drive: 24, mix: 1, quality: from });
+      const previous = renderDrive(m, SR, () => 0.2)[0]!;
+      m.setName("quality", to);
+      const changed = renderDrive(m, BLOCK, () => 0.2)[0]!;
+      let jump = Math.abs(changed[0]! - previous.at(-1)!);
+      for (let i = 1; i < BLOCK; i++) jump = Math.max(jump, Math.abs(changed[i]! - changed[i - 1]!));
+      expect(jump, `mode ${mode} quality ${from} -> ${to}`).toBeLessThan(0.01);
+    }
+  });
   it("crossfades every pair of modes on a constant signal instead of a selector discontinuity", () => {
     for (let from = 0; from < 6; from++) for (let to = 0; to < 6; to++) if (from !== to) {
       const m = openDrive({ mode: from, drive: 24, mix: 1 });
