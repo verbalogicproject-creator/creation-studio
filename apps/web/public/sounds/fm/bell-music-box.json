@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "bell-music-box",
+  "name": "Music box",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 2,
+    "m1_ratio": 6,
+    "m1_fine": 20,
+    "m2_ratio": 11,
+    "m2_fine": -22,
+    "m1_index": 1.5,
+    "m2_to_c": 0.35,
+    "m1_a": 0.001,
+    "m1_d": 0.22,
+    "m1_s": 0,
+    "m1_r": 0.2,
+    "m2_a": 0.001,
+    "m2_d": 0.05,
+    "m2_s": 0,
+    "m2_r": 0.05,
+    "attack": 0.001,
+    "decay": 0.7,
+    "sustain": 0,
+    "release": 0.5,
+    "keyscale": 0.6,
+    "tone": 11000,
+    "level": 1.6
+  },
+  "tags": [
+    "bell",
+    "music box",
+    "toy",
+    "short"
+  ],
+  "description": "A tiny music-box tine: a bright pluck that is gone in under a second. Sparse notes over a dark pad.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 3,
+            "feedback": 0.35,
+            "pingpong": 1,
+            "level": -9,
+            "fb_lowpass": 7000
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

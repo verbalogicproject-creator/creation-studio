@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "pluck-psy",
+  "name": "Psy pluck (low layer)",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 1,
+    "osc_mix": 0.5,
+    "pulse_width": 0.3,
+    "osc2_octave": -1,
+    "osc2_detune": 5,
+    "sub": 0.25,
+    "filter_type": 0,
+    "cutoff": 800,
+    "reso": 0.25,
+    "key_track": 0.5,
+    "env_amount": 3500,
+    "env_link": 1,
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.01,
+    "sync_decay": 0.35,
+    "sync_release": 0.1,
+    "sustain": 0,
+    "pan_spread": 0.3,
+    "level": -0.8
+  },
+  "tags": [
+    "pluck",
+    "psy",
+    "tempo-locked",
+    "short"
+  ],
+  "description": "A short saw pluck with a pulse wave an octave down and a sub, shut inside one 1/16: a fat, woody arp voice for running lines.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "decay": 1.2,
+            "wet": 0.12
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

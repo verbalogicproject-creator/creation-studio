@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-phase-sweep",
+  "name": "Phase sweep",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 0,
+    "osc_mix": 0.5,
+    "osc2_detune": 24,
+    "filter_type": 0,
+    "cutoff": 1800,
+    "reso": 0.5,
+    "key_track": 0.3,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 0.02,
+    "decay": 0.3,
+    "sustain": 0.9,
+    "release": 0.3,
+    "lfo_shape": 1,
+    "lfo_sync": 9,
+    "lfo_target": 0,
+    "lfo_amount": 0.8,
+    "lfo_retrig": 0,
+    "pan_spread": 1,
+    "level": -6.9
+  },
+  "tags": [
+    "psychedelic",
+    "sweep",
+    "phaser",
+    "filter"
+  ],
+  "description": "A wide detuned saw swept up and down every half note, through a notch filter whose centre follows how hard each note is played: a phaser that rides the melody.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "profilter1",
+        "module": {
+          "id": "profilter",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "type": 3,
+            "cutoff": 1500,
+            "reso": 0.75,
+            "spread": 0.7,
+            "mix": 0.9,
+            "drive": 3
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "connections": [
+    {
+      "id": "ph1",
+      "source": {
+        "kind": "note",
+        "channel": "inst",
+        "ref": "velocity"
+      },
+      "target": {
+        "kind": "insert",
+        "owner": "inst",
+        "node": "profilter1",
+        "param": "cutoff"
+      },
+      "min": 350,
+      "max": 7000,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    }
+  ],
+  "origin": "factory"
+}

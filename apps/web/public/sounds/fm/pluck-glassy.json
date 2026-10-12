@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "pluck-glassy",
+  "name": "Glassy pluck",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_wave": 2,
+    "c_ratio": 2,
+    "m1_ratio": 5,
+    "m1_fine": 5,
+    "m1_index": 2.4,
+    "m1_a": 0.001,
+    "m1_d": 0.1,
+    "m1_s": 0.1,
+    "m1_r": 0.1,
+    "attack": 0.001,
+    "decay": 0.3,
+    "sustain": 0,
+    "release": 0.15,
+    "keyscale": 0.4,
+    "tone": 16000,
+    "level": 6
+  },
+  "tags": [
+    "pluck",
+    "glass",
+    "bright",
+    "tick"
+  ],
+  "description": "A very bright, hard pluck with an abs-sine carrier an octave up: a glassy tick that sits above the rolling bass.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 5,
+            "feedback": 0.25,
+            "level": -12,
+            "pingpong": 0
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

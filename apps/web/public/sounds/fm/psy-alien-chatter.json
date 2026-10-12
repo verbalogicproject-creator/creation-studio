@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-alien-chatter",
+  "name": "Alien chatter",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 5,
+    "m1_fine": 22,
+    "m2_ratio": 13,
+    "m2_fine": -18,
+    "m1_index": 2.8,
+    "m2_to_c": 3,
+    "feedback": 0.3,
+    "m1_a": 0.001,
+    "m1_d": 0.05,
+    "m1_s": 0,
+    "m1_r": 0.03,
+    "m2_a": 0.001,
+    "m2_d": 0.03,
+    "m2_s": 0,
+    "m2_r": 0.02,
+    "attack": 0.001,
+    "decay": 0.09,
+    "sustain": 0,
+    "release": 0.03,
+    "p_amount": 12,
+    "p_decay": 0.025,
+    "vel_index": 0.9,
+    "tone": 10000,
+    "level": 1
+  },
+  "tags": [
+    "psychedelic",
+    "alien",
+    "chatter",
+    "random"
+  ],
+  "description": "Little clicks and chirps, each note a different squeak through a vowel that jumps with each note's velocity and accent: an alien language over a running line.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "vowel1",
+        "module": {
+          "id": "vowel",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "f1": 500,
+            "f2": 1500,
+            "bite": 0.8,
+            "mix": 0.7,
+            "level": 2
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "connections": [
+    {
+      "id": "ch1",
+      "source": {
+        "kind": "note",
+        "channel": "inst",
+        "ref": "velocity"
+      },
+      "target": {
+        "kind": "insert",
+        "owner": "inst",
+        "node": "vowel1",
+        "param": "f2"
+      },
+      "min": 800,
+      "max": 2400,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "ch2",
+      "source": {
+        "kind": "note",
+        "channel": "inst",
+        "ref": "accent"
+      },
+      "target": {
+        "kind": "insert",
+        "owner": "inst",
+        "node": "vowel1",
+        "param": "f1"
+      },
+      "min": 300,
+      "max": 900,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    }
+  ],
+  "origin": "factory"
+}

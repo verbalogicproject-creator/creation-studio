@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-ring-drone",
+  "name": "Ring drone",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 7,
+    "m1_fine": -6,
+    "m2_ratio": 5,
+    "m2_fine": 17,
+    "m1_index": 3.8,
+    "m2_to_c": 2.5,
+    "m1_a": 0.4,
+    "m1_d": 2,
+    "m1_s": 0.8,
+    "m1_r": 1.5,
+    "m2_a": 0.6,
+    "m2_d": 2,
+    "m2_s": 0.7,
+    "m2_r": 1.5,
+    "attack": 0.3,
+    "decay": 1,
+    "sustain": 1,
+    "release": 1.5,
+    "unison": 1,
+    "detune": 38,
+    "width": 1,
+    "lfo_shape": 1,
+    "lfo_target": 1,
+    "lfo_rate": 0.35,
+    "lfo_amount": 0.7,
+    "tone": 7000,
+    "level": -10
+  },
+  "tags": [
+    "psychedelic",
+    "drone",
+    "ring",
+    "inharmonic"
+  ],
+  "description": "A bell-like drone that never settles: odd ratios and wide detune make a ring-modulated shimmer, with the brightness rocking slowly.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "space1",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.5,
+            "decay": 5,
+            "wet": 0.2,
+            "mod_depth": 0.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

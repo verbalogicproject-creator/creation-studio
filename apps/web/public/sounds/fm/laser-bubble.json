@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "laser-bubble",
+  "name": "Bubble",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m1_index": 0.5,
+    "m1_a": 0.001,
+    "m1_d": 0.08,
+    "m1_s": 0,
+    "m1_r": 0.05,
+    "attack": 0.001,
+    "decay": 0.16,
+    "sustain": 0,
+    "release": 0.05,
+    "p_amount": -9,
+    "p_decay": 0.045,
+    "tone": 7000,
+    "level": 6
+  },
+  "tags": [
+    "laser",
+    "bubble",
+    "blip",
+    "water"
+  ],
+  "description": "A round bubble: a sine blip whose pitch jumps up a sixth in 45 ms.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 3,
+            "feedback": 0.3,
+            "level": -9
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

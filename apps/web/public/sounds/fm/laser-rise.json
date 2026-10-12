@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "laser-rise",
+  "name": "Rising laser",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 2,
+    "m1_index": 3,
+    "m1_a": 0.2,
+    "m1_d": 0.6,
+    "m1_s": 0.2,
+    "m1_r": 0.2,
+    "attack": 0.02,
+    "decay": 0.7,
+    "sustain": 0.2,
+    "release": 0.15,
+    "p_amount": -36,
+    "p_decay": 0.45,
+    "tone": 14000,
+    "level": -8.3
+  },
+  "tags": [
+    "laser",
+    "rising",
+    "fx",
+    "riser"
+  ],
+  "description": "A laser that climbs: the pitch starts three octaves under the note and rises onto it. Good as a pickup before a downbeat.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

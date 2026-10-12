@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "pad-shimmer",
+  "name": "Shimmer pad",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 2,
+    "m1_ratio": 3,
+    "m1_fine": 7,
+    "m2_ratio": 4,
+    "m2_fine": -6,
+    "m1_index": 0.8,
+    "m2_to_c": 0.3,
+    "m1_a": 0.8,
+    "m1_d": 2,
+    "m1_s": 0.5,
+    "m1_r": 2.5,
+    "m2_a": 0.8,
+    "m2_d": 2,
+    "m2_s": 0.4,
+    "m2_r": 2.5,
+    "attack": 0.8,
+    "decay": 1.5,
+    "sustain": 0.9,
+    "release": 2.5,
+    "unison": 1,
+    "detune": 20,
+    "width": 1,
+    "keyscale": 0.4,
+    "tone": 15000,
+    "level": -13.8
+  },
+  "tags": [
+    "pad",
+    "shimmer",
+    "bright",
+    "reverb"
+  ],
+  "description": "A bright, airy pad an octave up, drowned in a long reverb that has no low end: it hangs over the track like a haze.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "zita1",
+        "module": {
+          "id": "zita",
+          "version": "0.2.0"
+        },
+        "state": {
+          "params": {
+            "rt60_mid": 9,
+            "rt60_low": 4,
+            "hf_damping": 14000,
+            "low_cut": 250,
+            "wet": 0.55,
+            "predelay": 30
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

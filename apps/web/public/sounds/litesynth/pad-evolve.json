@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "pad-evolve",
+  "name": "Evolving texture",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 2,
+    "osc_mix": 0.5,
+    "osc2_detune": 11,
+    "osc2_octave": -1,
+    "sub": 0.3,
+    "filter_type": 0,
+    "cutoff": 500,
+    "reso": 0.45,
+    "key_track": 0.5,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 1.5,
+    "decay": 1.5,
+    "sustain": 0.9,
+    "release": 2,
+    "lfo_shape": 4,
+    "lfo_sync": 1,
+    "lfo_target": 0,
+    "lfo_amount": 0.9,
+    "lfo_retrig": 0,
+    "pan_spread": 0.8,
+    "level": -3.5
+  },
+  "tags": [
+    "pad",
+    "evolving",
+    "random",
+    "texture"
+  ],
+  "description": "A texture whose filter jumps to a new random point every dotted quarter note, so no two moments are alike. Steady underneath, restless on top.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "zita1",
+        "module": {
+          "id": "zita",
+          "version": "0.2.0"
+        },
+        "state": {
+          "params": {
+            "rt60_mid": 5,
+            "rt60_low": 3,
+            "wet": 0.35,
+            "low_cut": 150
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

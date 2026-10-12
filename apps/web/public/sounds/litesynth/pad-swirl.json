@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "pad-swirl",
+  "name": "Swirl pad",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 1,
+    "osc2_wave": 1,
+    "osc_mix": 0.5,
+    "osc2_detune": 18,
+    "pulse_width": 0.2,
+    "osc2_octave": 1,
+    "filter_type": 2,
+    "cutoff": 2600,
+    "reso": 0.72,
+    "key_track": 0.6,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 0.9,
+    "decay": 1.5,
+    "sustain": 0.9,
+    "release": 1.8,
+    "lfo_shape": 1,
+    "lfo_target": 0,
+    "lfo_rate": 0.6,
+    "lfo_amount": 1,
+    "lfo_retrig": 0,
+    "pan_spread": 1,
+    "level": 5.1
+  },
+  "tags": [
+    "pad",
+    "swirl",
+    "phaser",
+    "wide"
+  ],
+  "description": "A band-pass pad swept by a triangle LFO, with a stereo-split filter and a moving reverb behind it: the sound swirls around the head.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "profilter1",
+        "module": {
+          "id": "profilter",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "type": 2,
+            "cutoff": 1800,
+            "reso": 0.5,
+            "spread": 0.85,
+            "mix": 0.6
+          },
+          "data": {}
+        },
+        "bypass": false
+      },
+      {
+        "id": "space2",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.5,
+            "decay": 5,
+            "wet": 0.3,
+            "mod_depth": 0.75
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

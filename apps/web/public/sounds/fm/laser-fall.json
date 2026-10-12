@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "laser-fall",
+  "name": "Falling laser",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m1_index": 2.4,
+    "m1_a": 0.001,
+    "m1_d": 0.35,
+    "m1_s": 0,
+    "m1_r": 0.2,
+    "attack": 0.001,
+    "decay": 0.5,
+    "sustain": 0,
+    "release": 0.2,
+    "p_amount": 36,
+    "p_decay": 0.3,
+    "tone": 12000,
+    "level": -7.3
+  },
+  "tags": [
+    "laser",
+    "falling",
+    "fx",
+    "pitch envelope"
+  ],
+  "description": "The classic laser: the pitch starts three octaves above the note and falls onto it in about a third of a second.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

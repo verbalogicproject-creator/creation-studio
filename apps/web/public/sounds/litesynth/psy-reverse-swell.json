@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-reverse-swell",
+  "name": "Reverse swell",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 0,
+    "osc_mix": 0.5,
+    "osc2_detune": 15,
+    "filter_type": 0,
+    "cutoff": 350,
+    "reso": 0.3,
+    "key_track": 0.3,
+    "env_amount": 6000,
+    "env_link": 0,
+    "fenv_attack": 0.9,
+    "fenv_decay": 0.1,
+    "fenv_sustain": 1,
+    "fenv_release": 0.1,
+    "sync": 0,
+    "attack": 0.9,
+    "decay": 0.1,
+    "sustain": 1,
+    "release": 0.06,
+    "pan_spread": 0.8,
+    "level": 3.9
+  },
+  "tags": [
+    "psychedelic",
+    "swell",
+    "reverse",
+    "riser"
+  ],
+  "description": "A reversed-feel swell: both the volume and the filter take nearly a second to open, then the note cuts. Play long notes into the beat.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "zita1",
+        "module": {
+          "id": "zita",
+          "version": "0.2.0"
+        },
+        "state": {
+          "params": {
+            "rt60_mid": 4,
+            "wet": 0.25
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "pluck-muted",
+  "name": "Muted pluck",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 1,
+    "cutoff": 420,
+    "reso": 0.15,
+    "env_mod": 0.3,
+    "decay_sync": 1,
+    "accent": 0.2,
+    "fenv_sustain": 0,
+    "amp_release": 0.03,
+    "dist_type": 0,
+    "level": 3
+  },
+  "tags": [
+    "pluck",
+    "muted",
+    "dull",
+    "short"
+  ],
+  "description": "A palm-muted square pluck: dull, short, with no ring. Fills the gaps between bass notes.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

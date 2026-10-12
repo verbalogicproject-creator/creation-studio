@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "laser-zap",
+  "name": "Acid zap",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 1800,
+    "reso": 0.85,
+    "env_mod": 0.9,
+    "decay": 0.2,
+    "accent": 0.8,
+    "slide_time": 0.1,
+    "dist_type": 2,
+    "drive": 0.45,
+    "dist_tone": 0.7,
+    "level": -1.5
+  },
+  "tags": [
+    "laser",
+    "zap",
+    "acid",
+    "slide"
+  ],
+  "description": "A zap made from Acid's slide: each note glides in from the one before across the full 100 ms, through a screaming filter.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

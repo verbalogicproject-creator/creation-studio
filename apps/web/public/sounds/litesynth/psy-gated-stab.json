@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-gated-stab",
+  "name": "1/16 gated stab",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 1,
+    "osc_mix": 0.5,
+    "osc2_detune": 9,
+    "pulse_width": 0.35,
+    "osc2_octave": 1,
+    "filter_type": 0,
+    "cutoff": 3500,
+    "reso": 0.35,
+    "key_track": 0.5,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 0.002,
+    "decay": 0.2,
+    "sustain": 1,
+    "release": 0.02,
+    "lfo_shape": 3,
+    "lfo_sync": 5,
+    "lfo_target": 2,
+    "lfo_amount": 1,
+    "lfo_retrig": 0,
+    "level": 3.7
+  },
+  "tags": [
+    "psychedelic",
+    "gated",
+    "stab",
+    "tempo-locked"
+  ],
+  "description": "A held chord chopped into 1/16 pulses by a square LFO locked to the tempo: long notes become a rolling gate.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 3,
+            "feedback": 0.3,
+            "level": -9
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

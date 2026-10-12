@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "bell-tubular",
+  "name": "Tubular bell",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 2,
+    "m1_fine": 6,
+    "m2_ratio": 3,
+    "m2_fine": -9,
+    "m1_index": 2.8,
+    "m2_to_c": 0.9,
+    "feedback": 0.15,
+    "m1_a": 0.001,
+    "m1_d": 2.5,
+    "m1_s": 0,
+    "m1_r": 1.5,
+    "m2_a": 0.001,
+    "m2_d": 0.9,
+    "m2_s": 0,
+    "m2_r": 0.6,
+    "attack": 0.001,
+    "decay": 4,
+    "sustain": 0,
+    "release": 2.2,
+    "keyscale": 0.3,
+    "tone": 7000,
+    "level": -7.5
+  },
+  "tags": [
+    "bell",
+    "tubular",
+    "church",
+    "long"
+  ],
+  "description": "A big tubular bell with a hard strike and a long, slowly closing ring: a hollow, near-harmonic bell for the low-mid register.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.2,
+            "decay": 3,
+            "wet": 0.22,
+            "damping": 0.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

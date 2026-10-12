@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "pad-breathe",
+  "name": "Breathing pad",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 0,
+    "osc_mix": 0.5,
+    "osc2_detune": 14,
+    "filter_type": 0,
+    "cutoff": 700,
+    "reso": 0.25,
+    "key_track": 0.4,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 1.4,
+    "decay": 1.5,
+    "sustain": 0.9,
+    "release": 2.2,
+    "lfo_shape": 0,
+    "lfo_target": 0,
+    "lfo_rate": 0.14,
+    "lfo_amount": 0.75,
+    "lfo_retrig": 0,
+    "pan_spread": 0.9,
+    "level": -5.5
+  },
+  "tags": [
+    "pad",
+    "breathing",
+    "slow",
+    "warm"
+  ],
+  "description": "A warm saw pad whose filter opens and closes about every seven seconds, like breathing. Two long chords under a track.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.4,
+            "decay": 4,
+            "wet": 0.25
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}
