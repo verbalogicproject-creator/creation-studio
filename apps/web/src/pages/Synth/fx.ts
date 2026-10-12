@@ -11,7 +11,7 @@
 //  - an insert has `bypass: true` in the schema (the compiler leaves the node out, so switching it
 //    rebuilds the engine graph at the audible position instead of moving a value);
 //  - the duck has no flag: "off" is depthDb 0, and the depth it had is remembered in this page (useFxMemory).
-import { appendInsert, chainOf, Song, type Command, type Patch } from "@creation-studio/synth";
+import { appendInsert, chainOf, Song, type Command, type Patch, type PatchNode } from "@creation-studio/synth";
 import { create } from "zustand";
 import { drumsChannel, psyDrumNotes } from "./drumkit.ts";
 import { REVERB_DECAY, REVERB_PARAMS, isReverbModule, type ReverbModule } from "./fxlayouts.ts";
@@ -31,6 +31,9 @@ export const NEW_SEND_DB = -12;
 export type Owner = { kind: "channel" | "bus" | "master"; id: string };
 export const MASTER: Owner = { kind: "master", id: "master" };
 export const ownerKey = (o: Owner) => (o.kind === "master" ? "master" : o.id);
+
+/** A compressor that listens to another signal: it has a key source (the patch bay) or its `key_on` switch is on. Only then is its reduction a duck. */
+export const isKeyedComp = (n: Pick<PatchNode, "module" | "key" | "state">): boolean => n.module.id === "comp" && (n.key !== undefined || (n.state.params.key_on ?? 0) >= 0.5);
 
 const node = (id: string, module: string, params: Record<string, number> = {}, bypass = false) => ({ id, module: { id: module, version: "0.1.0" }, state: { params, data: {} }, bypass });
 

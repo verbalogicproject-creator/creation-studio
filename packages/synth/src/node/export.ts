@@ -41,11 +41,61 @@ export type ExportOptions = {
   toBar?: number;
   /** Seconds of tail after the end (default 2). */
   tailSeconds?: number;
+  /** 44100 or 48000 (the engine renders at 48000; another rate is converted with ffmpeg's soxr). */
   sampleRate?: number;
+  /** The WAV's sample format: "s16" (16 bit, dithered), "s24" (default) or "f32" (32 bit float). */
+  format?: "s16" | "s24" | "f32";
   resolveSample?: SampleResolver;
+  /** Measures the finished mix (the server passes `releaseReport` from the analysis package, which this package does not depend on). */
+  releaseReport?: ReleaseReportFn;
 };
 
-export type ExportedFile = { kind: "wav" | "mp3" | "stem" | "midi" | "readme" | "sidecar"; file: string; detail?: string };
+export type ExportedFile = { kind: "wav" | "mp3" | "stem" | "midi" | "readme" | "sidecar" | "report"; file: string; detail?: string };
+
+/** The rate the engine renders at; any other export rate is a conversion of the render. */
+export const ENGINE_RATE = 48000;
+
+/** The plain targets of the release report: what streaming services normalise to. */
+export const STREAMING_TARGETS = { lufs: -14, truePeakDb: -1 } as const;
+
+/** The fields of the analysis package's `releaseReport` that the export uses. */
+export type ReleaseMeasure = { integratedLufs: number; loudnessRange: number; truePeakDb: number; samplePeakDb: number; shortTermMaxLufs?: number; durationSeconds?: number };
+export type ReleaseReportFn = (file: string) => Promise<ReleaseMeasure>;
+
+/** The release report as saved and sent: finite numbers or null (silence), with the streaming targets and how far the mix is from them. */
+export type ReleaseSummary = {
+  integratedLufs: number | null; truePeakDb: number | null; loudnessRange: number | null;
+  targets: typeof STREAMING_TARGETS;
+  /** Integrated loudness minus the target: positive is louder than streaming wants. */
+  lufsOverTarget: number | null;
+  /** True peak is at or under the target. */
+  truePeakOk: boolean | null;
+};
+
+const finite = (n: number) => (Number.isFinite(n) ? n : null);
+export function releaseSummary(m: ReleaseMeasure): ReleaseSummary {
+  const lufs = finite(m.integratedLufs), peak = finite(m.truePeakDb);
+  return {
+    integratedLufs: lufs, truePeakDb: peak, loudnessRange: finite(m.loudnessRange), targets: STREAMING_TARGETS,
+    lufsOverTarget: lufs === null ? null : Math.round((lufs - STREAMING_TARGETS.lufs) * 10) / 10,
+    truePeakOk: peak === null ? null : peak <= STREAMING_TARGETS.truePeakDb,
+  };
+}
+
+const FORMAT_LABEL = { s16: "16 bit", s24: "24 bit", f32: "32 bit float" } as const;
+const CODEC = { s16: "pcm_s16le", s24: "pcm_s24le", f32: "pcm_f32le" } as const;
+
+/** The ffmpeg arguments that convert `input` to `rate` Hz and `format` with soxr (16 bit gets triangular dither). */
+export function convertArgs(input: string, output: string, rate: number, format: "s16" | "s24" | "f32"): string[] {
+  return ["-v", "error", "-y", "-i", input, "-af", `aresample=resampler=soxr:precision=28${format === "s16" ? ":dither_method=triangular" : ""}`, "-ar", String(rate), "-c:a", CODEC[format], "-f", "wav", output];
+}
+
+/** Convert a WAV in place (through a temporary file next to it). */
+async function convertInPlace(file: string, rate: number, format: "s16" | "s24" | "f32") {
+  const tmp = `${file}.convert.wav`;
+  await run("ffmpeg", convertArgs(file, tmp, rate, format));
+  fs.renameSync(tmp, file);
+}
 
 export type ExportResult = {
   dir: string;
@@ -59,6 +109,8 @@ export type ExportResult = {
   truePeakDb: number | null;
   /** The decoded true peak of the MP3. */
   mp3TruePeakDb: number | null;
+  /** The release report of the mix (loudness, true peak, range, streaming targets); absent when no WAV, MP3 or stems were made or no measurer was given. */
+  report?: ReleaseSummary;
   warnings: string[];
   identity: string;
   stems: StemFile[];
@@ -104,25 +156,38 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
   const dir = o.outDir ?? defaultExportDir(song), name = o.name ?? slug(song.title);
   fs.mkdirSync(dir, { recursive: true });
   const files: ExportedFile[] = [], warnings: string[] = [];
-  const settings = { from, to, sampleRate: o.sampleRate ?? 48000, tailSeconds: o.tailSeconds ?? 2 };
-  const base = { from, to, sampleRate: settings.sampleRate, tailSeconds: settings.tailSeconds, ...(o.resolveSample ? { resolveSample: o.resolveSample } : {}) };
-  const identity = renderIdentity(song, { ...base, format: "s24" });
+  const fmt = o.format ?? "s24", rate = o.sampleRate ?? ENGINE_RATE, convert = rate !== ENGINE_RATE;
+  if (rate !== 44100 && rate !== 48000) throw new Error("The sample rate must be 44100 or 48000.");
+  const settings = { from, to, sampleRate: rate, tailSeconds: o.tailSeconds ?? 2 };
+  // The engine renders at its own rate; a converted export renders in 32 bit float and converts once at the end (stems too, so all files line up).
+  const base = { from, to, sampleRate: ENGINE_RATE, tailSeconds: settings.tailSeconds, ...(o.resolveSample ? { resolveSample: o.resolveSample } : {}) };
+  const identity = renderIdentity(song, { ...base, format: fmt });
+  let report: ReleaseSummary | undefined;
   let peakDb: number | null = null, truePeakDb: number | null = null, mp3TruePeakDb: number | null = null, seconds = 0, stemFiles: StemFile[] = [];
 
   progress(0.05);
   if (wav || mp3 || stems) {
     const wavFile = path.join(dir, `${name}.wav`);
-    const r = renderSongToFile(song, wavFile, { ...base, format: "s24", ...(stems ? { stems: { dir: path.join(dir, "stems") } } : {}) });
+    const r = renderSongToFile(song, wavFile, { ...base, format: convert ? "f32" : fmt, ...(stems ? { stems: { dir: path.join(dir, "stems") } } : {}) });
     progress(0.55);
     seconds = r.seconds; peakDb = r.peakDb; stemFiles = r.stems;
+    if (convert) {
+      await convertInPlace(wavFile, rate, fmt);
+      for (const x of stemFiles) await convertInPlace(x.file, rate, fmt);
+    }
+    if (o.releaseReport) {
+      const measured = await o.releaseReport(wavFile);
+      report = releaseSummary(measured);
+      if (convert) peakDb = measured.samplePeakDb;
+    }
     truePeakDb = (await measureFile(wavFile)).truePeakDb;
     if (peakDb >= 0) warnings.push(`The mix clips: its peak is ${peakDb.toFixed(2)} dBFS. Nothing was normalised or limited; lower the master or a channel, or add a limiter, and export again.`);
     else if (truePeakDb > -0.1) warnings.push(`The mix's true peak is ${truePeakDb.toFixed(2)} dBTP, above -0.1: converting it (to MP3, say) can clip.`);
-    if (wav) files.push({ kind: "wav", file: wavFile, detail: `24 bit, ${settings.sampleRate} Hz, peak ${peakDb.toFixed(2)} dBFS, true peak ${truePeakDb.toFixed(2)} dBTP` });
+    if (wav) files.push({ kind: "wav", file: wavFile, detail: `${FORMAT_LABEL[fmt]}, ${rate} Hz, peak ${peakDb.toFixed(2)} dBFS, true peak ${truePeakDb.toFixed(2)} dBTP` });
     progress(0.65);
     if (mp3) {
       const mp3File = path.join(dir, `${name}.mp3`);
-      const t = await transcode(wavFile, mp3File, { format: "mp3", sampleRate: 48000, bitrateKbps: 320 });
+      const t = await transcode(wavFile, mp3File, { format: "mp3", sampleRate: rate, bitrateKbps: 320 });
       mp3TruePeakDb = t.measured.truePeakAfter;
       if (mp3TruePeakDb > 0) warnings.push(`The MP3 decodes to a true peak of ${mp3TruePeakDb.toFixed(2)} dBTP: the encoder overshot the WAV. Lower the master by a dB for the MP3.`);
       files.push({ kind: "mp3", file: mp3File, detail: `320 kbps CBR, decoded true peak ${mp3TruePeakDb.toFixed(2)} dBTP` });
@@ -132,10 +197,15 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
     if (stems) {
       for (const s of stemFiles) files.push({ kind: "stem", file: s.file, detail: `${s.kind} ${s.name}, peak ${s.peakDb.toFixed(2)} dBFS` });
       const readme = path.join(dir, "stems", "README.txt");
-      fs.writeFileSync(readme, stemsReadme(song, stemFiles, settings));
+      fs.writeFileSync(readme, stemsReadme(song, stemFiles, { ...settings, format: fmt }));
       files.push({ kind: "readme", file: readme });
       if (!wav) { /* the master stem is the mix itself */ }
     }
+  }
+  if (report) {
+    const reportFile = path.join(dir, `${name}.release-report.json`);
+    fs.writeFileSync(reportFile, JSON.stringify(report, null, 2) + "\n");
+    files.push({ kind: "report", file: reportFile, detail: reportLine(report) });
   }
   progress(0.85);
   let midiInfo: ExportResult["midi"];
@@ -149,11 +219,11 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
   }
   progress(0.95);
   const sidecar = path.join(dir, `${name}.export.json`);
-  const result: ExportResult = { dir, files, from, to, seconds, peakDb, truePeakDb, mp3TruePeakDb, warnings, identity, stems: stemFiles, ...(midiInfo ? { midi: midiInfo } : {}) };
+  const result: ExportResult = { dir, files, from, to, seconds, peakDb, truePeakDb, mp3TruePeakDb, ...(report ? { report } : {}), warnings, identity, stems: stemFiles, ...(midiInfo ? { midi: midiInfo } : {}) };
   fs.writeFileSync(sidecar, JSON.stringify({
     song: { id: song.id, title: song.title, revision: song.revision, tempo: song.tempo[0]!.bpm },
-    engineVersion: ENGINE_VERSION, identity, settings: { ...settings, format: "s24", mp3: mp3 ? "320 kbps CBR" : undefined },
-    seconds, peakDb, truePeakDb, mp3TruePeakDb, warnings,
+    engineVersion: ENGINE_VERSION, identity, settings: { ...settings, format: fmt, mp3: mp3 ? "320 kbps CBR" : undefined },
+    seconds, peakDb, truePeakDb, mp3TruePeakDb, ...(report ? { report } : {}), warnings,
     files: files.map((f) => ({ kind: f.kind, file: path.relative(dir, f.file), ...(f.detail ? { detail: f.detail } : {}) })),
   }, null, 2) + "\n");
   files.push({ kind: "sidecar", file: sidecar });
@@ -161,12 +231,17 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
   return result;
 }
 
-function stemsReadme(song: Song, stems: StemFile[], s: { from: number; to: number; sampleRate: number }): string {
+function reportLine(r: ReleaseSummary) {
+  const f = (n: number | null, unit: string) => (n === null ? "silent" : `${n.toFixed(1)} ${unit}`);
+  return `${f(r.integratedLufs, "LUFS")}, true peak ${f(r.truePeakDb, "dBTP")}, range ${f(r.loudnessRange, "LU")}`;
+}
+
+function stemsReadme(song: Song, stems: StemFile[], s: { from: number; to: number; sampleRate: number; format: "s16" | "s24" | "f32" }): string {
   const sec = (beats: number) => secondsAt(song.tempo, beats).toFixed(3);
   return [
     `Stems of "${song.title}" (song ${song.id}, revision ${song.revision})`,
     "",
-    `All files are ${s.sampleRate} Hz, 24 bit stereo WAV, the same length, and start on the same sample: the arrangement's beat ${s.from} (second ${sec(s.from)} of the song). Drop them all at bar 1 of a DAW project at the song's tempo and they line up.`,
+    `All files are ${s.sampleRate} Hz, ${FORMAT_LABEL[s.format]} stereo WAV, the same length, and start on the same sample: the arrangement's beat ${s.from} (second ${sec(s.from)} of the song). Drop them all at bar 1 of a DAW project at the song's tempo and they line up.`,
     "",
     "What each one is:",
     "  channel   one instrument or audio channel after its own inserts and its fader, pan and mute (and the duck, if it has one). The channel's SENDS are not in it.",

@@ -3,11 +3,12 @@
 import { applyEnvelope, validateSong, type Command, type Song } from "@creation-studio/synth";
 import { describe, expect, it } from "vitest";
 import {
-  addLaneCommands, barOf, beatOfBar, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, loopRegionCommand, makeUniqueBlock, modMini, moveBlocks,
+  addLaneCommands, barOf, beatOfBar, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, loopRegionCommand, makeUniqueBlock, modMini, moveBlocks, moveLaneCommands, muteLaneCommand,
   muteBlocks, notesMini, openTarget, paintBlocks, panPView, peaksMini, pinchPView, placeShapeCommands, placedOf, positionText, renameLaneCommand, resizeBlocks, seams, snapStep, snapTo, songLength, stripPatterns, zoomPView, xOfBeat, beatAtX,
 } from "./playlist.ts";
 import { addShapeTile, newShape } from "./shapes.ts";
 import { psyTemplate } from "./template.ts";
+import { createSynthStore } from "./store.ts";
 
 let n = 0;
 const apply = (song: Song, ...commands: Command[]) => applyEnvelope(song, { baseRevision: song.revision, idempotencyKey: `plm-key-${++n}-${Math.random().toString(36).slice(2, 10)}`, commands });
@@ -156,6 +157,44 @@ describe("lanes and the loop", () => {
     expect(laneName(t, "L1")).toBe("Lane 1");
     expect(apply(t, deleteLaneCommand(t, "L1")!).song.lanes).toEqual([]);
     expect(renameLaneCommand(t, "nope", "x")).toBeUndefined();
+  });
+  describe("mute and reorder (P3.1)", () => {
+    const block = (id: string) => ({ id, pattern: "roll", start: 0, length: 4, offset: 0, muted: false });
+    const three = () => apply(t, ...["L2", "L3"].map((id): Command => ({ op: "add", coll: "lanes", item: { id, name: id, blocks: [block(`b${id}`)] } }))).song;
+    it("mute is one update of the lane's own flag and toggles back", () => {
+      const cmd = muteLaneCommand(t, "L1")!;
+      expect(cmd).toEqual({ op: "update", coll: "lanes", id: "L1", patch: { muted: true } });
+      const muted = apply(t, cmd).song;
+      expect(muted.lanes[0]!.muted).toBe(true);
+      expect(muted.lanes[0]!.blocks[0]!.muted).toBe(false);
+      expect((muteLaneCommand(muted, "L1")! as unknown as { patch: { muted: boolean } }).patch.muted).toBe(false);
+      expect(muteLaneCommand(t, "nope")).toBeUndefined();
+    });
+    it("a move keeps every lane's blocks and flags, clamps, and says nothing for no move", () => {
+      const s = three();
+      const muted = apply(s, muteLaneCommand(s, "L2")!).song;
+      const moved = apply(muted, ...moveLaneCommands(muted, "L2", 0)!).song;
+      expect(moved.lanes.map((l) => l.id)).toEqual(["L2", "L1", "L3"]);
+      expect(moved.lanes[0]!.muted).toBe(true);
+      expect(moved.lanes[0]!.blocks.map((b) => b.id)).toEqual(["bL2"]);
+      expect(apply(s, ...moveLaneCommands(s, "L1", 99)!).song.lanes.map((l) => l.id)).toEqual(["L2", "L3", "L1"]);
+      expect(errors(moved)).toEqual([]);
+      expect(moveLaneCommands(s, "L2", 1)).toBeUndefined();
+      expect(moveLaneCommands(s, "nope", 0)).toBeUndefined();
+    });
+    it("each action is one undo step in the store", () => {
+      const store = createSynthStore(three());
+      const ids = () => store.getState().song.lanes.map((l) => l.id);
+      store.getState().edit("Move lane", moveLaneCommands(store.getState().song, "L3", 0)!);
+      expect(ids()).toEqual(["L3", "L1", "L2"]);
+      store.getState().edit("Mute lane", [muteLaneCommand(store.getState().song, "L1")!]);
+      expect(store.getState().song.lanes[1]!.muted).toBe(true);
+      store.getState().undo();
+      expect(store.getState().song.lanes[1]!.muted).toBe(false);
+      expect(ids()).toEqual(["L3", "L1", "L2"]);
+      store.getState().undo();
+      expect(ids()).toEqual(["L1", "L2", "L3"]);
+    });
   });
   it("the loop region is one command, snapped, with its end after its start", () => {
     const s = apply(t, loopRegionCommand(t, 4.2, 20.1, 4)).song;

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { CancelledExportError, cancelExportJob, exportProblem, formatBytes, runExport, StaleExportError, type ExportOptions, type ExportReply } from "../exportApi.ts";
+import { CancelledExportError, cancelExportJob, exportProblem, formatBytes, reportLines, runExport, StaleExportError, type ExportOptions, type ExportReply } from "../exportApi.ts";
 import { saveBadge, synthStore, useSynth, type SynthStore } from "../store.ts";
 import { refreshSync } from "../sync.ts";
 
@@ -38,11 +38,14 @@ export function waitForExportSave(songId: string, store: SynthStore = synthStore
 }
 
 const FORMATS: { key: "wav" | "mp3" | "stems" | "midi"; label: string }[] = [
-  { key: "wav", label: "WAV 24 bit" },
+  { key: "wav", label: "WAV" },
   { key: "mp3", label: "MP3 320" },
   { key: "stems", label: "Stems" },
   { key: "midi", label: "MIDI" },
 ];
+
+const BIT_DEPTHS: { key: NonNullable<ExportOptions["format"]>; label: string }[] = [{ key: "s16", label: "16 bit" }, { key: "s24", label: "24 bit" }, { key: "f32", label: "32 bit float" }];
+const RATES: { key: NonNullable<ExportOptions["sampleRate"]>; label: string }[] = [{ key: 44100, label: "44.1 kHz" }, { key: 48000, label: "48 kHz" }];
 
 /** The sheet's markup, with no store and no network: the options and the status are given. */
 export function ExportView({ options, status, unsaved = false, onChange, onExport, onCancel }: { options: ExportOptions; status: ExportStatus; unsaved?: boolean; onChange: (o: ExportOptions) => void; onExport: () => void; onCancel?: () => void }) {
@@ -63,6 +66,10 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
           <Key key={f.key} ctl={`export.${f.key}`} toggle on={options[f.key]} label={f.label} disabled={working} onClick={() => onChange({ ...options, [f.key]: !options[f.key] })} />
         ))}
       </div>
+      {options.wav && <div className="cs-export__formats" role="group" aria-label="WAV format" data-ctl="export.wavformat">
+        {BIT_DEPTHS.map((f) => <Key key={f.key} ctl={`export.bits.${f.key}`} toggle on={(options.format ?? "s24") === f.key} label={f.label} disabled={working} onClick={() => onChange({ ...options, format: f.key })} />)}
+        {RATES.map((f) => <Key key={f.key} ctl={`export.rate.${f.key}`} toggle on={(options.sampleRate ?? 48000) === f.key} label={f.label} disabled={working} onClick={() => onChange({ ...options, sampleRate: f.key })} />)}
+      </div>}
       <div className="cs-export__range">
         {bar("fromBar", "From bar")}
         {bar("toBar", "To bar")}
@@ -84,6 +91,14 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
         <div data-ctl="export.done" role="status">
           <p className="cs-entry__sub">Done: {status.reply.seconds > 0 ? `${status.reply.seconds.toFixed(1)} s of audio` : "files written"}.</p>
           {status.reply.warnings.map((w) => <p key={w} className="cs-banner" data-ctl="export.warning">{w}</p>)}
+          {status.reply.report && <div className="cs-export__report" data-ctl="export.report" role="group" aria-label="Release report">
+            <p className="cs-lbl">Release report</p>
+            {reportLines(status.reply.report).map((line) => (
+              <p key={line.label} className="cs-entry__sub" data-ctl={`export.report.${line.label.toLowerCase().replace(/ /g, "-")}`} data-ok={line.ok === null ? undefined : String(line.ok)}>
+                {line.label}: <strong>{line.value}</strong>{line.note ? ` (${line.note})` : ""}
+              </p>
+            ))}
+          </div>}
           <ul className="cs-export__files">
             {status.reply.files.map((f) => (
               <li key={f.name}>

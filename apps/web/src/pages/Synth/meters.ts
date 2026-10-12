@@ -41,6 +41,22 @@ export function reductionDb(x: number): number {
   return Math.max(-60, 20 * Math.log10(Math.max(1e-6, 1 - x)));
 }
 
+/** Below this estimated input level (dBFS) a compressor has no signal to act on: its meter's reading is then not a reduction (LABS section 67: it reads 0.99 on silence). */
+export const SIGNAL_FLOOR_DB = -70;
+
+export type ReductionReadout = { kind: "waiting" } | { kind: "nosignal" } | { kind: "reduction"; db: number; fill: number };
+
+/**
+ * What a keyed compressor's reduction place shows. `reduction` is its meter; `level` is the peak of the strip it sits on (after the insert), so the input is
+ * estimated as that level plus the reduction. With no estimated input above SIGNAL_FLOOR_DB the reading is "no signal", never a full reduction. Pure.
+ */
+export function reductionReadout(reduction: MeterReading, level: MeterReading): ReductionReadout {
+  if (reduction === undefined || reduction.kind !== "reduction" || level === undefined || level.kind !== "level") return { kind: "waiting" };
+  const input = level.db - reduction.db;
+  if (!(input > SIGNAL_FLOOR_DB)) return { kind: "nosignal" };
+  return { kind: "reduction", db: reduction.db, fill: reduction.fill };
+}
+
 /** How far up a level meter fills (0..1): -60 dBFS at the bottom, 0 dBFS at the top. */
 export const levelFill = (db: number): number => clamp01((db - METER_FLOOR_DB) / -METER_FLOOR_DB);
 /** How far a reduction meter fills (0..1): 0 dB none, 24 dB or more full. */

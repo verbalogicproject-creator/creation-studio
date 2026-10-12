@@ -1,7 +1,7 @@
 // The Export sheet: its request body, its working / done / failed states, and the client's use of the server's own error words.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { exportBody, exportProblem, formatBytes, runExport, StaleExportError, type ExportFetch, type ExportOptions, type ExportReply } from "./exportApi.ts";
+import { exportBody, exportProblem, formatBytes, reportLines, runExport, StaleExportError, type ExportFetch, type ExportOptions, type ExportReply } from "./exportApi.ts";
 import { ExportView, waitForExportSave } from "./parts/ExportSheet.tsx";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
@@ -28,6 +28,32 @@ describe("export options", () => {
     expect(exportProblem({ ...base, fromBar: 5, toBar: 2 })).toMatch(/before/);
     expect(exportProblem(base)).toBeUndefined();
     expect(formatBytes(2_500_000)).toBe("2.4 MB");
+  });
+});
+
+describe("export format and report", () => {
+  it("sends the bit depth and rate only when they differ from 24 bit / 48 kHz", () => {
+    expect(exportBody({ ...base, format: "s24", sampleRate: 48000 })).toEqual({ wav: true, tailSeconds: 2 });
+    expect(exportBody({ ...base, format: "f32", sampleRate: 44100 })).toEqual({ wav: true, tailSeconds: 2, format: "f32", sampleRate: 44100 });
+  });
+  it("reads the release report file beside the export into the reply", async () => {
+    const report = { integratedLufs: -12, truePeakDb: -0.5, loudnessRange: 6, targets: { lufs: -14, truePeakDb: -1 }, lufsOverTarget: 2, truePeakOk: false };
+    const job = { ...doneJob, files: [{ name: "s.wav", bytes: 5 }, { name: "s.release-report.json", bytes: 9 }] };
+    const fetchImpl = vi.fn<ExportFetch>(async (url) => ({ ok: true, status: 200, json: async () => (url.includes("release-report") ? report : job) }));
+    expect((await runExport("song-1", base, fetchImpl)).report).toEqual(report);
+  });
+  it("shows the report beside the files with the targets, and silence as silent", () => {
+    const report = { integratedLufs: -12, truePeakDb: -0.5, loudnessRange: 6, targets: { lufs: -14, truePeakDb: -1 }, lufsOverTarget: 2, truePeakOk: false };
+    const m = view({ kind: "done", reply: { ...reply, report } });
+    expect(m).toContain("-12.0 LUFS");
+    expect(m).toContain("streaming target -14 LUFS, 2.0 LU louder");
+    expect(m).toContain("ceiling -1 dBTP");
+    expect(reportLines({ ...report, integratedLufs: null, truePeakDb: null, lufsOverTarget: null, truePeakOk: null }).map((l) => l.value)).toEqual(["silent", "silent", "6.0 LU"]);
+    expect(view({ kind: "done", reply })).not.toContain("Release report");
+  });
+  it("offers the bit depths and rates only while WAV is on", () => {
+    expect(view({ kind: "idle" })).toContain("export.bits.f32");
+    expect(view({ kind: "idle" }, { ...base, wav: false, mp3: true })).not.toContain("export.bits.f32");
   });
 });
 

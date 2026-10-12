@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import compRaw from "../../../public/wam/comp/descriptor.json?raw";
 import eqRaw from "../../../public/wam/eq3/descriptor.json?raw";
+import { isKeyedComp } from "./fx.ts";
 import { parseDescriptor } from "./modules.ts";
 import { AddLiteEffects, TrackFxContent } from "./parts/TrackFxSheet.tsx";
 
@@ -15,6 +16,17 @@ function tagOf(markup: string, ctl: string): string {
   return markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
 }
 const ctls = (m: string) => [...m.matchAll(/data-ctl="([^"]+)"/g)].map((x) => x[1]!);
+
+describe("the duck's reduction place follows a keyed compressor (P3.7)", () => {
+  it("is the plain waiting place without a keyed comp, and the compressor's reduction place with one", () => {
+    expect(html(<TrackFxContent channelId="bass" facts={facts} />)).toMatch(/data-ctl="fx.duck.reduction"[^>]*data-waiting="meter"/);
+    const keyed = { id: "comp", module: { id: "comp", version: "0.1.0" }, state: { params: { key_on: 1 }, data: {} }, bypass: false };
+    expect(isKeyedComp(keyed as never)).toBe(true);
+    expect(isKeyedComp({ ...keyed, state: { params: {}, data: {} } } as never)).toBe(false);
+    expect(isKeyedComp({ ...keyed, state: { params: {}, data: {} }, key: { from: { kind: "channel", id: "kick" }, tap: "pre" } } as never)).toBe(true);
+    expect(isKeyedComp({ ...keyed, module: { id: "eq3", version: "0.1.0" } } as never)).toBe(false);
+  });
+});
 
 describe("the Track FX sheet for the bass", () => {
   const m = html(<TrackFxContent channelId="bass" facts={facts} />);

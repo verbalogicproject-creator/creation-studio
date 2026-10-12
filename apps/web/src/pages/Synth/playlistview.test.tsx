@@ -50,6 +50,11 @@ describe("the view", () => {
     expect(m).toContain("cs-pl__seam");
     expect(m).toContain('data-ctl="playlist.strip.pattern.roll"');
   });
+  it("gives each lane a mute latch and a draggable row", () => {
+    expect(tagOf(m, "playlist.lane.1.mute")).toContain('aria-pressed="false"');
+    expect(tagOf(m, "playlist.lane.1.row")).toContain('draggable="true"');
+    expect(tagOf(m, "playlist.lane.1")).toContain("Alt plus Up or Down arrow to move");
+  });
   it("has unique ids", () => {
     const ids = [...m.matchAll(/data-ctl="([^"]+)"/g)].map((x) => x[1]!);
     expect(new Set(ids).size).toBe(ids.length);

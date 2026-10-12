@@ -18,7 +18,7 @@ import { Tape } from "../controls/Tape.tsx";
 import { TextEntry } from "../controls/TextEntry.tsx";
 import {
   HEAD_W, KINDS, LANE_H, addLaneCommands, barOf, beatAtX, blockEnd, clampPView, deleteBlocks, deleteLaneCommand, diffBlocks, dominantChannel, duplicateBlocks, initialPView, kindOf, laneName, loopRegionCommand, makeUniqueBlock,
-  modMini, muteBlocks, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
+  modMini, moveLaneCommands, muteBlocks, muteLaneCommand, notesMini, openTarget, panPView, patternName, patternOf, peaksMini, pinchPView, placedOf, positionText, renameLaneCommand, seams, snapStep, snapTo, songLength, stripPatterns, xOfBeat, zoomPView,
   SNAPS, type OpenTarget, type Placed, type PView,
 } from "../playlist.ts";
 import { createGesture, type GestureContext, type Tool } from "../playlistgesture.ts";
@@ -108,6 +108,8 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   const [laneMenu, setLaneMenu] = useState<string | undefined>(undefined);
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [deletingLane, setDeletingLane] = useState<string | undefined>(undefined);
+  const [dragLane, setDragLane] = useState<string | undefined>(undefined);
+  const [dropAt, setDropAt] = useState<number | undefined>(undefined);
   const [shapeFor, setShapeFor] = useState<string | undefined>(undefined);
   const [takeFor, setTakeFor] = useState<{ lane: string; block: string } | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
@@ -341,9 +343,21 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
       { id: "delete", label: many ? `Delete ${mine.length} blocks` : "Delete", danger: true, hint: "Undo brings it back", onSelect: () => remove(m.ids) },
     ];
   };
+  const moveLane = (laneId: string, to: number) => {
+    const commands = moveLaneCommands(song, laneId, to);
+    if (commands !== undefined) edit("Move lane", commands);
+  };
+  const toggleLaneMute = (laneId: string) => {
+    const cmd = muteLaneCommand(song, laneId);
+    if (cmd !== undefined) edit(song.lanes.find((l) => l.id === laneId)?.muted ? "Unmute lane" : "Mute lane", [cmd]);
+  };
   const laneMenuItems = (laneId: string): CtxItem[] => {
     const i = lanes.findIndex((l) => l.id === laneId);
+    const muted = !!lanes[i]?.muted;
     return [
+      { id: "mute", label: muted ? "Unmute lane" : "Mute lane", hint: "Its blocks stay, silent", pressed: muted, onSelect: () => toggleLaneMute(laneId) },
+      ...(i > 0 ? [{ id: "up", label: "Move up", hint: "Alt+Up on the lane name", onSelect: () => moveLane(laneId, i - 1) } as CtxItem] : []),
+      ...(i < lanes.length - 1 ? [{ id: "down", label: "Move down", hint: "Alt+Down on the lane name", onSelect: () => moveLane(laneId, i + 1) } as CtxItem] : []),
       { id: "rename", label: "Rename", hint: laneName(song, laneId), onSelect: () => setRenaming(laneId) },
       { id: "above", label: "Add a lane above", onSelect: () => edit("Add lane", addLaneCommands(song, i).commands) },
       { id: "below", label: "Add a lane below", onSelect: () => edit("Add lane", addLaneCommands(song, i + 1).commands) },
@@ -442,27 +456,43 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
         <div className="cs-pl__body">
           <div className="cs-pl__heads" style={{ width: HEAD_W }}>
             {lanes.map((l, i) => (
-              <button
+              <div
                 key={l.id}
-                type="button"
-                className="cs-pl__head"
-                data-ctl={`playlist.lane.${i + 1}`}
+                className={`cs-pl__headrow${l.muted ? " is-muted" : ""}${dragLane === l.id ? " is-dragging" : ""}${dragLane !== undefined && dropAt === i && dragLane !== l.id ? " is-drop" : ""}`}
                 style={{ height: LANE_H }}
-                aria-label={`${laneName(song, l.id)}: tap to rename, hold for the lane menu`}
-                onClick={() => setRenaming(l.id)}
-                onPointerDown={(e) => laneLong(l.id).down(e.clientX, e.clientY)}
-                onPointerMove={(e) => laneLong(l.id).move(e.clientX, e.clientY)}
-                onPointerUp={() => laneLong(l.id).cancel()}
-                onPointerCancel={() => laneLong(l.id).cancel()}
-                onPointerLeave={() => laneLong(l.id).cancel()}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setLaneMenu(l.id);
-                }}
+                draggable
+                data-ctl={`playlist.lane.${i + 1}.row`}
+                onDragStart={(e) => { setDragLane(l.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-cs-lane", l.id); }}
+                onDragOver={(e) => { if (dragLane === undefined) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDropAt(i); }}
+                onDrop={(e) => { if (dragLane === undefined) return; e.preventDefault(); moveLane(dragLane, i); setDragLane(undefined); setDropAt(undefined); }}
+                onDragEnd={() => { setDragLane(undefined); setDropAt(undefined); }}
               >
-                <span className="cs-pl__laneno">{i + 1}</span>
-                <span className="cs-pl__lanename">{l.name || `Lane ${i + 1}`}</span>
-              </button>
+                <button
+                  type="button"
+                  className="cs-pl__head"
+                  data-ctl={`playlist.lane.${i + 1}`}
+                  aria-label={`${laneName(song, l.id)}${l.muted ? ", muted" : ""}: tap to rename, hold for the lane menu, Alt plus Up or Down arrow to move`}
+                  onClick={() => setRenaming(l.id)}
+                  onKeyDown={(e) => {
+                    if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+                    e.preventDefault();
+                    moveLane(l.id, i + (e.key === "ArrowUp" ? -1 : 1));
+                  }}
+                  onPointerDown={(e) => laneLong(l.id).down(e.clientX, e.clientY)}
+                  onPointerMove={(e) => laneLong(l.id).move(e.clientX, e.clientY)}
+                  onPointerUp={() => laneLong(l.id).cancel()}
+                  onPointerCancel={() => laneLong(l.id).cancel()}
+                  onPointerLeave={() => laneLong(l.id).cancel()}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setLaneMenu(l.id);
+                  }}
+                >
+                  <span className="cs-pl__laneno">{i + 1}</span>
+                  <span className="cs-pl__lanename">{l.name || `Lane ${i + 1}`}</span>
+                </button>
+                <button type="button" className="cs-pl__lanemute" data-ctl={`playlist.lane.${i + 1}.mute`} aria-pressed={!!l.muted} aria-label={`Mute ${laneName(song, l.id)}`} onClick={() => toggleLaneMute(l.id)}>M</button>
+              </div>
             ))}
             <Key ctl="playlist.lane.add" label="+ Lane" ariaLabel="Add a lane at the bottom" onClick={() => edit("Add lane", addLaneCommands(song, lanes.length).commands)} />
           </div>
@@ -492,7 +522,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
               return (
                 <div
                   key={p.block.id}
-                  className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted ? " is-muted" : ""}`}
+                  className={`cs-pl__blk cs-pl__blk--${k}${selection.includes(p.block.id) ? " is-sel" : ""}${p.block.muted || lanes[idx]?.muted ? " is-muted" : ""}`}
                   data-ctl={`playlist.block.${p.block.id}`}
                   onDoubleClick={desktop ? (e) => { e.preventDefault(); e.stopPropagation(); open(p.lane, p.block.id); } : undefined}
                   onContextMenu={desktop ? (e) => { e.preventDefault(); e.stopPropagation(); setMenu({ id: p.block.id, lane: p.lane, ids: selection.includes(p.block.id) ? selection : [p.block.id] }); } : undefined}

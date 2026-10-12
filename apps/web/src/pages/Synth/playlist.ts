@@ -230,6 +230,19 @@ export function addLaneCommands(song: Song, index: number, name = ""): { command
 export const renameLaneCommand = (song: Song, laneId: string, name: string): Command | undefined => (song.lanes.some((l) => l.id === laneId) ? { op: "update", coll: "lanes", id: laneId, patch: { name: name.trim().slice(0, 40) } } : undefined);
 /** Delete a lane with its blocks (patterns stay). */
 export const deleteLaneCommand = (song: Song, laneId: string): Command | undefined => (song.lanes.some((l) => l.id === laneId) ? { op: "remove", coll: "lanes", id: laneId } : undefined);
+/** Mute or unmute a lane (`muted` on the lane: it plays none of its blocks, and its blocks keep their own mute). */
+export const muteLaneCommand = (song: Song, laneId: string, muted = !song.lanes.find((l) => l.id === laneId)?.muted): Command | undefined =>
+  (song.lanes.some((l) => l.id === laneId) ? { op: "update", coll: "lanes", id: laneId, patch: { muted } } : undefined);
+/**
+ * Move a lane to place `to` (0 = top) in the list: the lane is removed and added back at that index with all its blocks, in ONE envelope (the generic `remove` and `add`
+ * with an index; there is no move command). Undefined when the lane is unknown or already there. `to` is clamped to the list.
+ */
+export function moveLaneCommands(song: Song, laneId: string, to: number): Command[] | undefined {
+  const from = song.lanes.findIndex((l) => l.id === laneId);
+  const at = Math.max(0, Math.min(song.lanes.length - 1, Math.round(to)));
+  if (from < 0 || from === at) return undefined;
+  return [{ op: "remove", coll: "lanes", id: laneId }, { op: "add", coll: "lanes", item: structuredClone(song.lanes[from]!), index: at }];
+}
 /** A lane's name, or "Lane 3" by its place. */
 export const laneName = (song: Song, laneId: string): string => {
   const i = song.lanes.findIndex((l) => l.id === laneId);

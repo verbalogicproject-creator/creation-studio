@@ -19,6 +19,13 @@
 .cs-pl__handle--end::after { left: 8px; }
 .cs-pl__body { display: flex; }
 .cs-pl__heads { flex: 0 0 auto; display: flex; flex-direction: column; border-right: 1px solid var(--cs-seam); touch-action: pan-y; }
+.cs-pl__headrow { display: flex; align-items: stretch; box-sizing: border-box; }
+.cs-pl__headrow .cs-pl__head { flex: 1 1 auto; min-width: 0; height: 100%; }
+.cs-pl__headrow.is-muted .cs-pl__lanename { opacity: 0.5; text-decoration: line-through; }
+.cs-pl__headrow.is-dragging { opacity: 0.5; }
+.cs-pl__headrow.is-drop { box-shadow: inset 0 2px 0 var(--cs-accent, currentColor); }
+.cs-pl__lanemute { flex: 0 0 auto; width: 22px; border: 0; border-bottom: 1px solid var(--cs-seam); background: transparent; color: var(--cs-text-dim, var(--cs-text)); font: inherit; font-size: 11px; cursor: pointer; }
+.cs-pl__lanemute[aria-pressed="true"] { background: var(--cs-accent, currentColor); color: var(--cs-bg, #000); }
 .cs-pl__head { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 4px 6px; border: 0; border-bottom: 1px solid var(--cs-seam); background: transparent; color: var(--cs-text); font: inherit; text-align: left; cursor: pointer; }
 .cs-pl__laneno { font-size: 11px; font-weight: 800; color: var(--cs-text-dim); }
 .cs-pl__lanename { font-size: 12px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
