@@ -137,7 +137,7 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
               {DB_MARKS.map((g) => <line key={g} className={`pf-eq-grid${g === 0 ? " is-zero" : ""}`} x1={0} x2={W} y1={yOfDb(g, H)} y2={yOfDb(g, H)} />)}
               {setCurve && <path className="pf-eq-curve is-set" d={setCurve} />}
               {curves.map((d, i) => <path key={i} className={`pf-eq-curve${i === 1 ? " is-side" : ""}`} d={d} />)}
-              <g className="pf-eq-handle is-selected" style={{ color: "#e8b967" }} role="img" aria-label={`Cutoff ${fmtHz(applied.cutoff)}, resonance ${pct(applied.reso)}`}>
+              <g className="pf-eq-handle is-selected" style={{ color: "var(--pf-trace)" }} role="img" aria-label={`Cutoff ${fmtHz(applied.cutoff)}, resonance ${pct(applied.reso)}`}>
                 <circle className="pf-eq-hit" cx={dotX} cy={dotY} r={22} />
                 <circle className="pf-eq-dot" cx={dotX} cy={dotY} r={11} />
               </g>

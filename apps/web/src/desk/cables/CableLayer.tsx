@@ -160,7 +160,7 @@ export function CableLayer({ bench }: { bench: RefObject<HTMLDivElement | null> 
   const cable = song.connections.find((c) => c.id === open?.id);
   return <div className="desk-cables" style={{ zIndex: Math.max(0, ...windows.map((w) => w.z)) + 2 }}>
     <CableDrawing song={song} snapshot={snapshot} mode={mode} focused={focused} hovered={hovered} onHover={setHovered} onOpen={(c, p) => setOpen({ id: c.id, x: Math.max(0, Math.min(p.x, snapshot.width - 300)), y: Math.max(0, Math.min(p.y, snapshot.height - 370)) })} />
-    {drag && mode !== "off" && <svg className="desk-cable-svg" width={snapshot.width} height={snapshot.height}><path className="desk-cable-path" style={{ color: "#84b9aa" }} d={cablePath(drag.from, drag.to)} /></svg>}
+    {drag && mode !== "off" && <svg className="desk-cable-svg" width={snapshot.width} height={snapshot.height}><path className="desk-cable-path" style={{ color: "var(--cable-modulator)" }} d={cablePath(drag.from, drag.to)} /></svg>}
     {open && cable && mode !== "off" && <CablePopover song={song} cable={cable} x={open.x} y={open.y} close={close} />}
   </div>;
 }

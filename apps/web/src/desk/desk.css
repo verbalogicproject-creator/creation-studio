@@ -20,6 +20,13 @@
   --drums: var(--etched);
   --texture: color-mix(in srgb, var(--pitch) 58%, var(--pulse));
   --shape: color-mix(in srgb, var(--pitch) 58%, var(--paper));
+  /* Cable colours by source kind (the cable layer, DK4 C). */
+  --cable-macro: #d7af65;
+  --cable-modulator: #84b9aa;
+  --cable-note: #a8a4e0;
+  --cable-shape: #de939f;
+  --cable-song: #97b9dc;
+  --cable-meter: #aabc78;
   --depth-rest: -1px -1px 0 rgb(232 236 235 / 9%), 3px 5px 10px rgb(0 0 0 / 34%);
   --depth-focus: -1px -1px 0 rgb(232 236 235 / 15%), 6px 12px 24px rgb(0 0 0 / 48%);
   --depth-drag: -1px -1px 0 rgb(232 236 235 / 15%), 8px 16px 32px rgb(0 0 0 / 54%);
