@@ -15,7 +15,7 @@ export function CopilotContent({ health, state, song, saved }: { health: Health;
   const stale = state.preview && (state.preview.songId !== song.id || state.preview.baseRevision !== song.revision);
   return <section className="desk-copilot" aria-label="Copilot">
     <p>Describe a routing or cable edit. Review the proposal, then Apply to make one undoable change.</p>
-    <p role="status">Local model: {health.state}{health.reason ? ` — ${health.reason}` : ""}</p>
+    <p role="status">Local model: {health.state}{health.reason ? `. ${health.reason}` : ""}</p>
     <details open={health.state === "off"}><summary>How to start the local model</summary><p>Open a terminal and run:</p><code>{health.start}</code><p>Leave that terminal open. The studio checks again automatically.</p></details>
     {health.state !== "off" && <form onSubmit={(e) => { e.preventDefault(); void proposeCurrent(); }}>
       <label htmlFor="copilot-request">Song edit</label>
@@ -28,7 +28,7 @@ export function CopilotContent({ health, state, song, saved }: { health: Health;
       {stale && <p role="alert">The song changed. Discard this proposal and propose again.</p>}
       <button type="button" disabled={Boolean(stale)} onClick={() => applyPreview()}>Apply</button> <button type="button" onClick={discardPreview}>Discard</button>
     </div>}
-    {state.history.length > 0 && <div aria-label="Session requests"><h3>This session</h3><ol>{state.history.map((entry, i) => <li key={i}><strong>{entry.request}</strong> — {entry.status}{entry.detail && <p>{entry.detail}</p>}</li>)}</ol></div>}
+    {state.history.length > 0 && <div aria-label="Session requests"><h3>This session</h3><ol>{state.history.map((entry, i) => <li key={i}><strong>{entry.request}</strong>: {entry.status}{entry.detail && <p>{entry.detail}</p>}</li>)}</ol></div>}
   </section>;
 }
 registerBody("copilot", CopilotWindow);
