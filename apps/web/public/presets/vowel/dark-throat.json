@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "dark-throat",
+  "name": "Dark throat",
+  "module": {
+    "id": "vowel",
+    "version": "0.1.0"
+  },
+  "params": {
+    "f1": 300,
+    "f2": 700,
+    "mouth": 1.5,
+    "bite": 0.25,
+    "mix": 0.5
+  },
+  "tags": [
+    "dark",
+    "fx"
+  ],
+  "origin": "factory",
+  "description": "Blend a low throaty colour into a texture.",
+  "created": "2026-10-11"
+}

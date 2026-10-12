@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-squelch-rise",
+  "name": "Squelch rise",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 420,
+    "reso": 0.9,
+    "env_mod": 0.95,
+    "decay": 1.6,
+    "accent": 0.8,
+    "fenv_attack": 0.35,
+    "fenv_sustain": 0.7,
+    "amp_attack": 0.02,
+    "amp_sustain": 0.8,
+    "amp_release": 0.1,
+    "dist_type": 2,
+    "drive": 0.5,
+    "dist_tone": 0.6,
+    "level": -4
+  },
+  "tags": [
+    "psychedelic",
+    "acid",
+    "rise",
+    "squelch"
+  ],
+  "description": "An Acid note that opens slowly: the filter attack takes a third of a second and stays open, so long notes squeal upward.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

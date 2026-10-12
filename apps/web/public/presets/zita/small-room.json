@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "small-room",
+  "name": "Small room",
+  "module": {
+    "id": "zita",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wet": 1,
+    "rt60_mid": 0.6,
+    "rt60_low": 0.5,
+    "predelay": 5,
+    "hf_damping": 4000,
+    "low_cut": 220
+  },
+  "tags": [
+    "drums",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Add a short damped ambience to percussion.",
+  "created": "2026-10-11"
+}

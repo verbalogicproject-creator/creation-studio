@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "bus-breath",
+  "name": "Bus breath",
+  "module": {
+    "id": "envfollow",
+    "version": "0.1.0"
+  },
+  "params": {
+    "attack_ms": 80,
+    "release_ms": 500,
+    "floor_db": -60
+  },
+  "tags": [
+    "bus",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Smooth a bus envelope into breathing control movement.",
+  "created": "2026-10-11"
+}

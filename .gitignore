@@ -6,3 +6,4 @@ dist/
 *.tsbuildinfo
 apps/web/scripts/out/
 packages/synth-dsp/.expanded/
+auditions/

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "low-anchor",
+  "name": "Low anchor",
+  "module": {
+    "id": "mix",
+    "version": "0.1.0"
+  },
+  "params": {
+    "level1": 0,
+    "level2": -6,
+    "level3": -9,
+    "level4": -12
+  },
+  "tags": [
+    "bass",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Keep the first low branch dominant in a multiband patch.",
+  "created": "2026-10-11"
+}

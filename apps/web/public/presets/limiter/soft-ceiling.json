@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "soft-ceiling",
+  "name": "Soft ceiling",
+  "module": {
+    "id": "limiter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "ceiling": -6,
+    "release": 500
+  },
+  "tags": [
+    "subtle",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Keep a sustained layer quiet with slow recovery.",
+  "created": "2026-10-11"
+}

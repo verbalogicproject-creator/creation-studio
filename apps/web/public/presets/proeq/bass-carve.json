@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-carve",
+  "name": "Bass carve",
+  "module": {
+    "id": "proeq",
+    "version": "0.1.0"
+  },
+  "params": {
+    "b1_on": 1,
+    "b1_type": 4,
+    "b1_freq": 30,
+    "b2_on": 1,
+    "b2_freq": 65,
+    "b2_gain": -3,
+    "b2_q": 1.2,
+    "b4_on": 1,
+    "b4_freq": 450,
+    "b4_gain": -3,
+    "b4_q": 1.5
+  },
+  "tags": [
+    "bass",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Carve kick space and low mid mud from a rolling bass.",
+  "created": "2026-10-11"
+}

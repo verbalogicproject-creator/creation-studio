@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "linear-balance",
+  "name": "Linear balance",
+  "module": {
+    "id": "blend",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mix": 0.5,
+    "law": 0
+  },
+  "tags": [
+    "utility",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Blend correlated branches without the equal power lift.",
+  "created": "2026-10-11"
+}

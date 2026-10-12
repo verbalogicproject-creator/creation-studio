@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "master-safety",
+  "name": "Master safety",
+  "module": {
+    "id": "limiter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "ceiling": -1,
+    "release": 100
+  },
+  "tags": [
+    "master",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Catch accidental peaks on the master.",
+  "created": "2026-10-11"
+}

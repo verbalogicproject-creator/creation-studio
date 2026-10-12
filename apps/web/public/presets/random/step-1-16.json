@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "step-1-16",
+  "name": "Step 1/16",
+  "module": {
+    "id": "random",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 5,
+    "smooth_ms": 0
+  },
+  "tags": [
+    "rhythmic",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Change cutoff to a new held random level every sixteenth.",
+  "created": "2026-10-11"
+}

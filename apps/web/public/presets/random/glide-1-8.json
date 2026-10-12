@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "glide-1-8",
+  "name": "Glide 1/8",
+  "module": {
+    "id": "random",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 3,
+    "smooth_ms": 80
+  },
+  "tags": [
+    "rhythmic",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Glide between random levels on eighth notes.",
+  "created": "2026-10-11"
+}

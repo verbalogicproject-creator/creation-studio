@@ -561,6 +561,554 @@
       ],
       "description": "The kit's rim played across the keyboard, tempo-locked.",
       "file": "samplesynth/keys-rim.json"
+    },
+    {
+      "id": "kick-short-click",
+      "name": "Short click",
+      "module": "kick",
+      "tags": [
+        "kick",
+        "tight",
+        "bright"
+      ],
+      "description": "A short bright kick that leaves space for fast bass notes.",
+      "file": "kick/kick-short-click.json"
+    },
+    {
+      "id": "kick-round-body",
+      "name": "Round body",
+      "module": "kick",
+      "tags": [
+        "kick",
+        "warm"
+      ],
+      "description": "A lower round kick with a gentle pitch drop.",
+      "file": "kick/kick-round-body.json"
+    },
+    {
+      "id": "keys-reverse-zap",
+      "name": "Reverse zap",
+      "module": "samplesynth",
+      "tags": [
+        "fx",
+        "sweep"
+      ],
+      "description": "A reversed filtered zap for transition pickups.",
+      "file": "samplesynth/keys-reverse-zap.json"
+    },
+    {
+      "id": "keys-ride-cloud",
+      "name": "Ride cloud",
+      "module": "samplesynth",
+      "tags": [
+        "pad",
+        "dark"
+      ],
+      "description": "A pitched down ride for soft metallic texture notes.",
+      "file": "samplesynth/keys-ride-cloud.json"
+    },
+    {
+      "id": "drums-tight-roll",
+      "name": "Tight roll",
+      "module": "drumkit",
+      "tags": [
+        "drums",
+        "tight"
+      ],
+      "description": "Short snare and hats for a busy rolling groove.",
+      "file": "drumkit/drums-tight-roll.json"
+    },
+    {
+      "id": "drums-wide-metal",
+      "name": "Wide metal",
+      "module": "drumkit",
+      "tags": [
+        "drums",
+        "wide",
+        "bright"
+      ],
+      "description": "Spread hats and ride around the central snare and clap.",
+      "file": "drumkit/drums-wide-metal.json"
+    },
+    {
+      "id": "drums-dark-break",
+      "name": "Dark break",
+      "module": "drumkit",
+      "tags": [
+        "drums",
+        "dark",
+        "fx"
+      ],
+      "description": "Filtered percussion and a reverse zap for breakdowns.",
+      "file": "drumkit/drums-dark-break.json"
+    },
+    {
+      "id": "bell-glass",
+      "name": "Glass bell",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "glass",
+        "bright",
+        "sparse"
+      ],
+      "description": "A thin, glassy bell that rings out for a couple of seconds: a few sparse notes high above the track, with a small room behind it.",
+      "file": "fm/bell-glass.json"
+    },
+    {
+      "id": "bell-tubular",
+      "name": "Tubular bell",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "tubular",
+        "church",
+        "long"
+      ],
+      "description": "A big tubular bell with a hard strike and a long, slowly closing ring: a hollow, near-harmonic bell for the low-mid register.",
+      "file": "fm/bell-tubular.json"
+    },
+    {
+      "id": "bell-music-box",
+      "name": "Music box",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "music box",
+        "toy",
+        "short"
+      ],
+      "description": "A tiny music-box tine: a bright pluck that is gone in under a second. Sparse notes over a dark pad.",
+      "file": "fm/bell-music-box.json"
+    },
+    {
+      "id": "bell-ritual",
+      "name": "Ritual bell",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "ritual",
+        "dark",
+        "beating"
+      ],
+      "description": "A ritual bell: two detuned copies beat against each other while the tone rings for three seconds. Slow, dark and wide, for breakdowns.",
+      "file": "fm/bell-ritual.json"
+    },
+    {
+      "id": "bell-psy",
+      "name": "Psy bell",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "psy",
+        "detuned",
+        "delay"
+      ],
+      "description": "A wobbling, detuned bell with a dotted-eighth ping-pong delay: each note comes back twice, off the beat.",
+      "file": "fm/bell-psy.json"
+    },
+    {
+      "id": "bell-gong",
+      "name": "Dark gong",
+      "module": "fm",
+      "tags": [
+        "bell",
+        "gong",
+        "dark",
+        "low"
+      ],
+      "description": "A dark gong: it swells for a moment after the hit, then rings for five seconds. Use it once a phrase, low, for a drop or a breakdown.",
+      "file": "fm/bell-gong.json"
+    },
+    {
+      "id": "pad-breathe",
+      "name": "Breathing pad",
+      "module": "litesynth",
+      "tags": [
+        "pad",
+        "breathing",
+        "slow",
+        "warm"
+      ],
+      "description": "A warm saw pad whose filter opens and closes about every seven seconds, like breathing. Two long chords under a track.",
+      "file": "litesynth/pad-breathe.json"
+    },
+    {
+      "id": "pad-swirl",
+      "name": "Swirl pad",
+      "module": "litesynth",
+      "tags": [
+        "pad",
+        "swirl",
+        "phaser",
+        "wide"
+      ],
+      "description": "A band-pass pad swept by a triangle LFO, with a stereo-split filter and a moving reverb behind it: the sound swirls around the head.",
+      "file": "litesynth/pad-swirl.json"
+    },
+    {
+      "id": "pad-choir",
+      "name": "Choir pad",
+      "module": "fm",
+      "tags": [
+        "pad",
+        "choir",
+        "vowel",
+        "voice"
+      ],
+      "description": "A choir-like pad: FM voices through an open 'ah' vowel filter, with a slow attack and a little vibrato.",
+      "file": "fm/pad-choir.json"
+    },
+    {
+      "id": "pad-drone",
+      "name": "Dark drone",
+      "module": "fm",
+      "tags": [
+        "pad",
+        "drone",
+        "dark",
+        "low"
+      ],
+      "description": "A dark, low drone that fades in over three seconds, with feedback that gives it a rough edge and a very slow tone sweep. For the dark half of a breakdown.",
+      "file": "fm/pad-drone.json"
+    },
+    {
+      "id": "pad-shimmer",
+      "name": "Shimmer pad",
+      "module": "fm",
+      "tags": [
+        "pad",
+        "shimmer",
+        "bright",
+        "reverb"
+      ],
+      "description": "A bright, airy pad an octave up, drowned in a long reverb that has no low end: it hangs over the track like a haze.",
+      "file": "fm/pad-shimmer.json"
+    },
+    {
+      "id": "pad-evolve",
+      "name": "Evolving texture",
+      "module": "litesynth",
+      "tags": [
+        "pad",
+        "evolving",
+        "random",
+        "texture"
+      ],
+      "description": "A texture whose filter jumps to a new random point every dotted quarter note, so no two moments are alike. Steady underneath, restless on top.",
+      "file": "litesynth/pad-evolve.json"
+    },
+    {
+      "id": "pluck-psy",
+      "name": "Psy pluck (low layer)",
+      "module": "litesynth",
+      "tags": [
+        "pluck",
+        "psy",
+        "tempo-locked",
+        "short"
+      ],
+      "description": "A short saw pluck with a pulse wave an octave down and a sub, shut inside one 1/16: a fat, woody arp voice for running lines.",
+      "file": "litesynth/pluck-psy.json"
+    },
+    {
+      "id": "pluck-reso-delay",
+      "name": "Resonant pluck + delay",
+      "module": "litesynth",
+      "tags": [
+        "pluck",
+        "resonant",
+        "delay",
+        "squelchy"
+      ],
+      "description": "A pluck with a sharp, whistling resonance, with a plain eighth-note echo trailing it.",
+      "file": "litesynth/pluck-reso-delay.json"
+    },
+    {
+      "id": "pluck-kalimba",
+      "name": "Kalimba pluck",
+      "module": "fm",
+      "tags": [
+        "pluck",
+        "kalimba",
+        "wooden",
+        "FM"
+      ],
+      "description": "A kalimba: a soft body with a quick wooden tick on each note, harder notes sounding brighter.",
+      "file": "fm/pluck-kalimba.json"
+    },
+    {
+      "id": "pluck-glassy",
+      "name": "Glassy pluck",
+      "module": "fm",
+      "tags": [
+        "pluck",
+        "glass",
+        "bright",
+        "tick"
+      ],
+      "description": "A very bright, hard pluck with an abs-sine carrier an octave up: a glassy tick that sits above the rolling bass.",
+      "file": "fm/pluck-glassy.json"
+    },
+    {
+      "id": "pluck-muted",
+      "name": "Muted pluck",
+      "module": "acid",
+      "tags": [
+        "pluck",
+        "muted",
+        "dull",
+        "short"
+      ],
+      "description": "A palm-muted square pluck: dull, short, with no ring. Fills the gaps between bass notes.",
+      "file": "acid/pluck-muted.json"
+    },
+    {
+      "id": "pluck-dotted",
+      "name": "Dotted pluck",
+      "module": "acid",
+      "tags": [
+        "pluck",
+        "dotted",
+        "delay",
+        "polyrhythm"
+      ],
+      "description": "A hollow square pluck into a ping-pong delay on a dotted eighth: against 1/16 notes it makes a second, offset rhythm.",
+      "file": "acid/pluck-dotted.json"
+    },
+    {
+      "id": "laser-fall",
+      "name": "Falling laser",
+      "module": "fm",
+      "tags": [
+        "laser",
+        "falling",
+        "fx",
+        "pitch envelope"
+      ],
+      "description": "The classic laser: the pitch starts three octaves above the note and falls onto it in about a third of a second.",
+      "file": "fm/laser-fall.json"
+    },
+    {
+      "id": "laser-rise",
+      "name": "Rising laser",
+      "module": "fm",
+      "tags": [
+        "laser",
+        "rising",
+        "fx",
+        "riser"
+      ],
+      "description": "A laser that climbs: the pitch starts three octaves under the note and rises onto it. Good as a pickup before a downbeat.",
+      "file": "fm/laser-rise.json"
+    },
+    {
+      "id": "laser-zap",
+      "name": "Acid zap",
+      "module": "acid",
+      "tags": [
+        "laser",
+        "zap",
+        "acid",
+        "slide"
+      ],
+      "description": "A zap made from Acid's slide: each note glides in from the one before across the full 100 ms, through a screaming filter.",
+      "file": "acid/laser-zap.json"
+    },
+    {
+      "id": "laser-pew",
+      "name": "Pew",
+      "module": "fm",
+      "tags": [
+        "laser",
+        "pew",
+        "short",
+        "shot"
+      ],
+      "description": "A short shot: a bright, noisy chirp that falls two octaves in 60 ms. Great on every beat.",
+      "file": "fm/laser-pew.json"
+    },
+    {
+      "id": "laser-dive",
+      "name": "Dive bomb",
+      "module": "fm",
+      "tags": [
+        "laser",
+        "dive",
+        "long",
+        "fx"
+      ],
+      "description": "A long dive bomb: the pitch drops four octaves over almost two seconds with the tone growing darker. One per bar at most.",
+      "file": "fm/laser-dive.json"
+    },
+    {
+      "id": "laser-bubble",
+      "name": "Bubble",
+      "module": "fm",
+      "tags": [
+        "laser",
+        "bubble",
+        "blip",
+        "water"
+      ],
+      "description": "A round bubble: a sine blip whose pitch jumps up a sixth in 45 ms.",
+      "file": "fm/laser-bubble.json"
+    },
+    {
+      "id": "psy-talking-lead",
+      "name": "Talking lead",
+      "module": "litesynth",
+      "tags": [
+        "psychedelic",
+        "lead",
+        "vowel",
+        "talking"
+      ],
+      "description": "A lead that talks: a vowel filter is dragged from 'oo' to 'ee' by how hard each note is played, and opens to 'ah' on accented notes.",
+      "file": "litesynth/psy-talking-lead.json"
+    },
+    {
+      "id": "psy-gurgle",
+      "name": "Gurgle",
+      "module": "acid",
+      "tags": [
+        "psychedelic",
+        "acid",
+        "vowel",
+        "gurgle"
+      ],
+      "description": "A gargle: a squelching Acid line through a vowel filter whose formants jump with every note's velocity and accent, so it never says the same thing twice.",
+      "file": "acid/psy-gurgle.json"
+    },
+    {
+      "id": "psy-metal-warble",
+      "name": "Metal warble",
+      "module": "fm",
+      "tags": [
+        "psychedelic",
+        "metallic",
+        "warble",
+        "feedback"
+      ],
+      "description": "A metallic voice with feedback and a very wide, slow vibrato: it warbles like a siren made of tin.",
+      "file": "fm/psy-metal-warble.json"
+    },
+    {
+      "id": "psy-ring-drone",
+      "name": "Ring drone",
+      "module": "fm",
+      "tags": [
+        "psychedelic",
+        "drone",
+        "ring",
+        "inharmonic"
+      ],
+      "description": "A bell-like drone that never settles: odd ratios and wide detune make a ring-modulated shimmer, with the brightness rocking slowly.",
+      "file": "fm/psy-ring-drone.json"
+    },
+    {
+      "id": "psy-squelch-rise",
+      "name": "Squelch rise",
+      "module": "acid",
+      "tags": [
+        "psychedelic",
+        "acid",
+        "rise",
+        "squelch"
+      ],
+      "description": "An Acid note that opens slowly: the filter attack takes a third of a second and stays open, so long notes squeal upward.",
+      "file": "acid/psy-squelch-rise.json"
+    },
+    {
+      "id": "psy-phase-sweep",
+      "name": "Phase sweep",
+      "module": "litesynth",
+      "tags": [
+        "psychedelic",
+        "sweep",
+        "phaser",
+        "filter"
+      ],
+      "description": "A wide detuned saw swept up and down every half note, through a notch filter whose centre follows how hard each note is played: a phaser that rides the melody.",
+      "file": "litesynth/psy-phase-sweep.json"
+    },
+    {
+      "id": "psy-water-drops",
+      "name": "Water drops",
+      "module": "fm",
+      "tags": [
+        "psychedelic",
+        "water",
+        "drops",
+        "ambient"
+      ],
+      "description": "Short, round drops that bend upward as they land, with an echo and a wet room: rain in a cave. Best a few octaves up.",
+      "file": "fm/psy-water-drops.json"
+    },
+    {
+      "id": "psy-alien-chatter",
+      "name": "Alien chatter",
+      "module": "fm",
+      "tags": [
+        "psychedelic",
+        "alien",
+        "chatter",
+        "random"
+      ],
+      "description": "Little clicks and chirps, each note a different squeak through a vowel that jumps with each note's velocity and accent: an alien language over a running line.",
+      "file": "fm/psy-alien-chatter.json"
+    },
+    {
+      "id": "psy-reverse-swell",
+      "name": "Reverse swell",
+      "module": "litesynth",
+      "tags": [
+        "psychedelic",
+        "swell",
+        "reverse",
+        "riser"
+      ],
+      "description": "A reversed-feel swell: both the volume and the filter take nearly a second to open, then the note cuts. Play long notes into the beat.",
+      "file": "litesynth/psy-reverse-swell.json"
+    },
+    {
+      "id": "psy-gated-stab",
+      "name": "1/16 gated stab",
+      "module": "litesynth",
+      "tags": [
+        "psychedelic",
+        "gated",
+        "stab",
+        "tempo-locked"
+      ],
+      "description": "A held chord chopped into 1/16 pulses by a square LFO locked to the tempo: long notes become a rolling gate.",
+      "file": "litesynth/psy-gated-stab.json"
+    },
+    {
+      "id": "psy-wobble-lead",
+      "name": "Wobble lead",
+      "module": "litesynth",
+      "tags": [
+        "psychedelic",
+        "wobble",
+        "lead",
+        "tempo-locked"
+      ],
+      "description": "A resonant lead whose filter wobbles on 1/8 triplets, locked to the tempo: the squelch moves in time with the track.",
+      "file": "litesynth/psy-wobble-lead.json"
+    },
+    {
+      "id": "psy-cosmic-sweep",
+      "name": "Cosmic sweep",
+      "module": "fm",
+      "tags": [
+        "psychedelic",
+        "cosmic",
+        "sweep",
+        "space"
+      ],
+      "description": "A wide FM tone whose brightness sweeps up and down about every six seconds, with a very long space reverb: a slow ride through the stars.",
+      "file": "fm/psy-cosmic-sweep.json"
     }
   ]
 }

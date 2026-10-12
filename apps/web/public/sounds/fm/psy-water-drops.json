@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-water-drops",
+  "name": "Water drops",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m1_index": 0.35,
+    "m1_a": 0.001,
+    "m1_d": 0.05,
+    "m1_s": 0,
+    "m1_r": 0.04,
+    "attack": 0.001,
+    "decay": 0.12,
+    "sustain": 0,
+    "release": 0.06,
+    "p_amount": -7,
+    "p_decay": 0.035,
+    "keyscale": 0.5,
+    "tone": 9000,
+    "level": 0.9
+  },
+  "tags": [
+    "psychedelic",
+    "water",
+    "drops",
+    "ambient"
+  ],
+  "description": "Short, round drops that bend upward as they land, with an echo and a wet room: rain in a cave. Best a few octaves up.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.55,
+            "pingpong": 1,
+            "level": -4,
+            "fb_lowpass": 4000
+          },
+          "data": {}
+        },
+        "bypass": false
+      },
+      {
+        "id": "room2",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.5,
+            "decay": 3,
+            "wet": 0.35,
+            "damping": 0.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

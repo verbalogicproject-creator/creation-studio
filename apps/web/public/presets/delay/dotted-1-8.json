@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "dotted-1-8",
+  "name": "Dotted 1/8",
+  "module": {
+    "id": "delay",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 4,
+    "feedback": 0.4,
+    "pingpong": 0,
+    "fb_lowpass": 4500
+  },
+  "tags": [
+    "lead",
+    "rhythmic"
+  ],
+  "origin": "factory",
+  "description": "Fill melodic gaps with dotted eighth echoes.",
+  "created": "2026-10-11"
+}

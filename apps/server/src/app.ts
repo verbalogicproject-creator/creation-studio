@@ -307,6 +307,7 @@ app.route("/api/kits", kitRoutes);
 app.route("/api/packs", packRoutes);
 // Sounds (presets): the factory ones that ship with the app and the user's own, which live in the data folder.
 app.route("/api/sounds", soundRoutes);
+app.route("/api/module-presets", (await import("./module-presets.ts")).modulePresetRoutes);
 // The agent bridge exists only when STUDIO_DEV_BRIDGE=1 (see bridge.ts for its three locks).
 registerBridge(app, upgradeWebSocket, { tokenSet: Boolean(TOKEN) });
 

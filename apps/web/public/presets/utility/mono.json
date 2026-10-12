@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "mono",
+  "name": "Mono",
+  "module": {
+    "id": "utility",
+    "version": "0.1.0"
+  },
+  "params": {
+    "width": 0
+  },
+  "tags": [
+    "bass",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Collapse stereo to mono for a low frequency branch.",
+  "created": "2026-10-11"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "open-mouth",
+  "name": "Open mouth",
+  "module": {
+    "id": "vowel",
+    "version": "0.1.0"
+  },
+  "params": {
+    "f1": 800,
+    "f2": 1200,
+    "bite": 0.4,
+    "mix": 0.7
+  },
+  "tags": [
+    "vocal",
+    "lead"
+  ],
+  "origin": "factory",
+  "description": "Add an open vowel colour to a melodic line.",
+  "created": "2026-10-11"
+}

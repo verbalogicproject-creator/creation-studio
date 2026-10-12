@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "equal-branches",
+  "name": "Equal branches",
+  "module": {
+    "id": "blend",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mix": 0.5,
+    "law": 1
+  },
+  "tags": [
+    "utility",
+    "bus"
+  ],
+  "origin": "factory",
+  "description": "Balance two uncorrelated parallel branches.",
+  "created": "2026-10-11"
+}

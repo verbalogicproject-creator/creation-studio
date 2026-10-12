@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "texture-lift",
+  "name": "Texture lift",
+  "module": {
+    "id": "mix",
+    "version": "0.1.0"
+  },
+  "params": {
+    "level1": -6,
+    "level2": -9,
+    "level3": -3,
+    "level4": -12
+  },
+  "tags": [
+    "fx",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Bring the third texture branch forward in a parallel patch.",
+  "created": "2026-10-11"
+}

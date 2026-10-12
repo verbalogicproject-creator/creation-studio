@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "drums-dark-break",
+  "name": "Dark break",
+  "module": {
+    "id": "drumkit",
+    "version": "0.1.0"
+  },
+  "params": {
+    "pad1/tune": -3,
+    "pad2/cutoff": 4500,
+    "pad3/cutoff": 6000,
+    "pad4/cutoff": 5000,
+    "pad8/reverse": 1,
+    "pad8/level": -6,
+    "pad3/choke": 1,
+    "pad4/choke": 1
+  },
+  "data": {
+    "pads": [
+      {
+        "asset": {
+          "id": "kit:psy-starter/snare",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Snare"
+      },
+      {
+        "asset": {
+          "id": "kit:psy-starter/clap",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Clap"
+      },
+      {
+        "asset": {
+          "id": "kit:psy-starter/hat-closed",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Closed hat"
+      },
+      {
+        "asset": {
+          "id": "kit:psy-starter/hat-open",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Open hat"
+      },
+      {
+        "asset": {
+          "id": "kit:psy-starter/crash",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Crash"
+      },
+      {
+        "asset": {
+          "id": "kit:psy-starter/ride",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Ride"
+      },
+      {
+        "asset": {
+          "id": "kit:psy-starter/rim",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Rim"
+      },
+      {
+        "asset": {
+          "id": "kit:psy-starter/zap",
+          "provider": "kit",
+          "licence": "LicenseRef-Creation-Studio-Original"
+        },
+        "name": "Zap"
+      }
+    ]
+  },
+  "tags": [
+    "drums",
+    "dark",
+    "fx"
+  ],
+  "licence": "LicenseRef-Creation-Studio-Original",
+  "description": "Filtered percussion and a reverse zap for breakdowns.",
+  "created": "2026-10-11",
+  "origin": "factory"
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-space",
+  "name": "Psy space",
+  "module": {
+    "id": "space",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 9,
+    "size": 3,
+    "predelay": 100,
+    "diffusion": 0.9,
+    "mod_depth": 0.7,
+    "hf_decay": 0.35,
+    "low_cut": 400,
+    "level": -3
+  },
+  "tags": [
+    "fx",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Turn sparse transition hits into a moving diffuse cloud.",
+  "created": "2026-10-11"
+}

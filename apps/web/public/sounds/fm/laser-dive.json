@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "laser-dive",
+  "name": "Dive bomb",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 1,
+    "m1_index": 3.5,
+    "m2_ratio": 2,
+    "m2_to_m1": 1.5,
+    "feedback": 0.3,
+    "m1_a": 0.01,
+    "m1_d": 1.8,
+    "m1_s": 0,
+    "m1_r": 0.6,
+    "m2_a": 0.01,
+    "m2_d": 1.2,
+    "m2_s": 0,
+    "m2_r": 0.4,
+    "attack": 0.01,
+    "decay": 2,
+    "sustain": 0,
+    "release": 0.9,
+    "p_amount": 48,
+    "p_decay": 1.9,
+    "tone": 9000,
+    "level": -10.1
+  },
+  "tags": [
+    "laser",
+    "dive",
+    "long",
+    "fx"
+  ],
+  "description": "A long dive bomb: the pitch drops four octaves over almost two seconds with the tone growing darker. One per bar at most.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "space1",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 1.2,
+            "decay": 2.5,
+            "wet": 0.18
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

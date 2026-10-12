@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "dry-focus",
+  "name": "Dry focus",
+  "module": {
+    "id": "blend",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mix": 0.2,
+    "law": 1
+  },
+  "tags": [
+    "utility",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Keep the first branch dominant in a parallel patch.",
+  "created": "2026-10-11"
+}

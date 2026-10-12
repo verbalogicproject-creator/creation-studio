@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ping-pong-1-4",
+  "name": "Ping-pong 1/4",
+  "module": {
+    "id": "delay",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 1,
+    "feedback": 0.45,
+    "pingpong": 1,
+    "fb_highpass": 300
+  },
+  "tags": [
+    "wide",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Alternate quarter note echoes across stereo.",
+  "created": "2026-10-11"
+}

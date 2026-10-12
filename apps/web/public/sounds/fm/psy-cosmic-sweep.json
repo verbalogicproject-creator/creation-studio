@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-cosmic-sweep",
+  "name": "Cosmic sweep",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 2,
+    "m1_fine": 8,
+    "m2_ratio": 3,
+    "m2_fine": -12,
+    "m1_index": 2.2,
+    "m2_to_m1": 1.5,
+    "feedback": 0.25,
+    "m1_a": 0.6,
+    "m1_d": 2,
+    "m1_s": 0.7,
+    "m1_r": 2,
+    "m2_a": 0.8,
+    "m2_d": 2,
+    "m2_s": 0.6,
+    "m2_r": 2,
+    "attack": 0.5,
+    "decay": 1,
+    "sustain": 0.9,
+    "release": 2.5,
+    "unison": 1,
+    "detune": 24,
+    "width": 1,
+    "lfo_shape": 0,
+    "lfo_target": 2,
+    "lfo_rate": 0.17,
+    "lfo_amount": 0.95,
+    "tone": 4000,
+    "level": -3
+  },
+  "tags": [
+    "psychedelic",
+    "cosmic",
+    "sweep",
+    "space"
+  ],
+  "description": "A wide FM tone whose brightness sweeps up and down about every six seconds, with a very long space reverb: a slow ride through the stars.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "space1",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 2.8,
+            "decay": 16,
+            "wet": 0.5,
+            "mod_depth": 0.6,
+            "predelay": 40
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

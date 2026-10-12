@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "glue",
+  "name": "Glue",
+  "module": {
+    "id": "comp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -18,
+    "ratio": 2,
+    "attack": 25,
+    "release": 180,
+    "knee": 9
+  },
+  "tags": [
+    "bus",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Gently bring a rhythmic bus together.",
+  "created": "2026-10-11"
+}

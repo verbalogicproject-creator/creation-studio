@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "small-room",
+  "name": "Small room",
+  "module": {
+    "id": "space",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 0.6,
+    "size": 0.6,
+    "predelay": 5,
+    "damping": 0.6,
+    "diffusion": 0.5,
+    "mod_depth": 0,
+    "low_cut": 220
+  },
+  "tags": [
+    "drums",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Add compact ambience without pitch movement.",
+  "created": "2026-10-11"
+}

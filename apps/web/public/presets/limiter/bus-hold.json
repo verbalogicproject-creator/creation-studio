@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "bus-hold",
+  "name": "Bus hold",
+  "module": {
+    "id": "limiter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "ceiling": -4,
+    "release": 250
+  },
+  "tags": [
+    "bus",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "Hold a hot rhythmic bus under a lower ceiling.",
+  "created": "2026-10-11"
+}

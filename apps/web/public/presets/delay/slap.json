@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "slap",
+  "name": "Slap",
+  "module": {
+    "id": "delay",
+    "version": "0.1.0"
+  },
+  "params": {
+    "sync": 0,
+    "time_ms": 85,
+    "feedback": 0.12,
+    "pingpong": 0,
+    "fb_lowpass": 8000,
+    "level": -6
+  },
+  "tags": [
+    "tight",
+    "lead"
+  ],
+  "origin": "factory",
+  "description": "Add a short slap behind a dry lead.",
+  "created": "2026-10-11"
+}

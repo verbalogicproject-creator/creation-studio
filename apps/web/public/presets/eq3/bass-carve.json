@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-carve",
+  "name": "Bass carve",
+  "module": {
+    "id": "eq3",
+    "version": "0.1.1"
+  },
+  "params": {
+    "low_freq": 100,
+    "low_gain": -2,
+    "mid_freq": 450,
+    "mid_gain": -4
+  },
+  "tags": [
+    "bass",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Make room for the kick in a rolling bass.",
+  "created": "2026-10-11"
+}

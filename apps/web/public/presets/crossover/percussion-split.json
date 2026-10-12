@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "percussion-split",
+  "name": "Percussion split",
+  "module": {
+    "id": "crossover",
+    "version": "0.1.0"
+  },
+  "params": {
+    "low_freq": 350,
+    "high_freq": 6500
+  },
+  "tags": [
+    "drums",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Separate percussion body from its bright hat band.",
+  "created": "2026-10-11"
+}

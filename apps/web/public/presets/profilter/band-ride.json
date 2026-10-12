@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "band-ride",
+  "name": "Band ride",
+  "module": {
+    "id": "profilter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "type": 2,
+    "cutoff": 2500,
+    "reso": 0.4,
+    "slope": 0,
+    "mix": 0.65
+  },
+  "tags": [
+    "bright",
+    "rhythmic"
+  ],
+  "origin": "factory",
+  "description": "Focus a rhythmic line into a bright band.",
+  "created": "2026-10-11"
+}

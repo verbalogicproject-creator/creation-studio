@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-gurgle",
+  "name": "Gurgle",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 0,
+    "cutoff": 600,
+    "reso": 0.88,
+    "env_mod": 0.7,
+    "decay_sync": 3,
+    "accent": 0.7,
+    "slide_time": 0.06,
+    "dist_type": 1,
+    "drive": 0.4,
+    "level": -1
+  },
+  "tags": [
+    "psychedelic",
+    "acid",
+    "vowel",
+    "gurgle"
+  ],
+  "description": "A gargle: a squelching Acid line through a vowel filter whose formants jump with every note's velocity and accent, so it never says the same thing twice.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "vowel1",
+        "module": {
+          "id": "vowel",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "f1": 450,
+            "f2": 1100,
+            "bite": 0.75,
+            "mix": 0.85,
+            "level": 3
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "connections": [
+    {
+      "id": "gur1",
+      "source": {
+        "kind": "note",
+        "channel": "inst",
+        "ref": "velocity"
+      },
+      "target": {
+        "kind": "insert",
+        "owner": "inst",
+        "node": "vowel1",
+        "param": "f2"
+      },
+      "min": 600,
+      "max": 2400,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "gur2",
+      "source": {
+        "kind": "note",
+        "channel": "inst",
+        "ref": "accent"
+      },
+      "target": {
+        "kind": "insert",
+        "owner": "inst",
+        "node": "vowel1",
+        "param": "f1"
+      },
+      "min": 280,
+      "max": 850,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    }
+  ],
+  "origin": "factory"
+}

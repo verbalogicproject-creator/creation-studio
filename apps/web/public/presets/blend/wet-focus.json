@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "wet-focus",
+  "name": "Wet focus",
+  "module": {
+    "id": "blend",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mix": 0.8,
+    "law": 1
+  },
+  "tags": [
+    "fx",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "Bring the second branch forward in a parallel patch.",
+  "created": "2026-10-11"
+}

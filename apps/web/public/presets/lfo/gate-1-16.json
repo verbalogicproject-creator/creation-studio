@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "gate-1-16",
+  "name": "Gate 1/16",
+  "module": {
+    "id": "lfo",
+    "version": "0.1.0"
+  },
+  "params": {
+    "shape": 4,
+    "sync": 5,
+    "smooth_ms": 3
+  },
+  "tags": [
+    "rhythmic",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Alternate a parameter between two levels every sixteenth cycle.",
+  "created": "2026-10-11"
+}

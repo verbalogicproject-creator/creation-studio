@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-wobble-lead",
+  "name": "Wobble lead",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 1,
+    "osc_mix": 0.5,
+    "osc2_detune": 10,
+    "pulse_width": 0.45,
+    "filter_type": 0,
+    "cutoff": 650,
+    "reso": 0.72,
+    "key_track": 0.4,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 0.004,
+    "decay": 0.2,
+    "sustain": 0.9,
+    "release": 0.12,
+    "lfo_shape": 1,
+    "lfo_sync": 7,
+    "lfo_target": 0,
+    "lfo_amount": 0.95,
+    "lfo_retrig": 0,
+    "glide": 0.05,
+    "level": -2.7
+  },
+  "tags": [
+    "psychedelic",
+    "wobble",
+    "lead",
+    "tempo-locked"
+  ],
+  "description": "A resonant lead whose filter wobbles on 1/8 triplets, locked to the tempo: the squelch moves in time with the track.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

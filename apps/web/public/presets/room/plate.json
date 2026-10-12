@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "plate",
+  "name": "Plate",
+  "module": {
+    "id": "room",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 1.8,
+    "size": 0.8,
+    "predelay": 25,
+    "damping": 0.3,
+    "low_cut": 300
+  },
+  "tags": [
+    "lead",
+    "bright"
+  ],
+  "origin": "factory",
+  "description": "Add a compact bright tail behind melodic hits.",
+  "created": "2026-10-11"
+}

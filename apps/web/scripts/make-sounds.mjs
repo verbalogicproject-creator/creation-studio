@@ -130,10 +130,194 @@ const keys = (file) => ({ sample: KIT(file), root: 60, loop: "off" });
 sounds.push({ id: "keys-zap", name: "Zap keys", module: SS, params: { sync: 1, sustain: 0.3 }, data: keys("zap"), tags: ["psy", "keys", "zap"], licence: LICENCE, description: "The kit's zap played across the keyboard, tempo-locked." });
 sounds.push({ id: "keys-rim", name: "Rim keys", module: SS, params: { sync: 1, sustain: 0.3 }, data: keys("rim"), tags: ["psy", "keys", "rim"], licence: LICENCE, description: "The kit's rim played across the keyboard, tempo-locked." });
 
+// DK3: four Sounds per instrument; kits use only the shipped starter pads.
+sounds.push({ id: "kick-short-click", name: "Short click", module: KICK, params: { decay: 0.08, click: 0.65, click_tone: 5500, pitch_decay: 0.025 }, tags: ["kick", "tight", "bright"], description: "A short bright kick that leaves space for fast bass notes.", created: "2026-10-11" });
+sounds.push({ id: "kick-round-body", name: "Round body", module: KICK, params: { tune: 48, decay: 0.18, click: 0.15, pitch_amount: 28, drive: 1.5 }, tags: ["kick", "warm"], description: "A lower round kick with a gentle pitch drop.", created: "2026-10-11" });
+sounds.push({ id: "keys-reverse-zap", name: "Reverse zap", module: SS, params: { reverse: 1, attack: 0.04, release: 0.3, cutoff: 5000, level: -6 }, data: keys("zap"), tags: ["fx", "sweep"], licence: LICENCE, description: "A reversed filtered zap for transition pickups.", created: "2026-10-11" });
+sounds.push({ id: "keys-ride-cloud", name: "Ride cloud", module: SS, params: { tune: -12, attack: 0.08, release: 0.8, cutoff: 3200, level: -9 }, data: keys("ride"), tags: ["pad", "dark"], licence: LICENCE, description: "A pitched down ride for soft metallic texture notes.", created: "2026-10-11" });
+for (const [id, name, params, tags, description] of [
+  ["drums-tight-roll", "Tight roll", { "pad1/decay": 0.15, "pad3/decay": 0.05, "pad4/decay": 0.14, "pad3/choke": 1, "pad4/choke": 1, "pad5/level": -8 }, ["drums", "tight"], "Short snare and hats for a busy rolling groove."],
+  ["drums-wide-metal", "Wide metal", { "pad3/pan": -0.3, "pad4/pan": 0.3, "pad6/pan": 0.5, "pad6/level": -4, "pad3/choke": 1, "pad4/choke": 1 }, ["drums", "wide", "bright"], "Spread hats and ride around the central snare and clap."],
+  ["drums-dark-break", "Dark break", { "pad1/tune": -3, "pad2/cutoff": 4500, "pad3/cutoff": 6000, "pad4/cutoff": 5000, "pad8/reverse": 1, "pad8/level": -6, "pad3/choke": 1, "pad4/choke": 1 }, ["drums", "dark", "fx"], "Filtered percussion and a reverse zap for breakdowns."],
+]) sounds.push({ id, name, module: { id: "drumkit", version: "0.1.0" }, params, data: { pads }, tags, licence: LICENCE, description, created: "2026-10-11" });
+
+
+// ---------- The psychedelic pack: bells, pads, plucks, lasers and psychedelic sounds (36) ----------
+// Built from the engines as they are: FM, Lite Synth, Acid. No new DSP. Movement comes from the instrument's own LFO (the Lite Synth's runs
+// free or on a note value, shape 4 is sample-and-hold), from the pitch envelope, from the Sound's own effects, and from NOTE cables: a note's velocity or
+// accent moves an effect parameter (a vowel's formants, a filter) as it is played, so a running line talks. (Pitch is a weak source here: a cable reads
+// pitch as note/127, so an octave covers under 10% of the reach.) A modulator node cannot travel in a Sound
+// (apply_sound carries the head node only), so there are no LFO or random cables here. The channel in a cable is a placeholder that loading replaces.
+// Levels are set so each Sound's audition (apps/web/scripts/audition-sounds.ts) lands between -20 and -12 LUFS.
+const FXV = { delay: "0.1.0", room: "0.1.0", zita: "0.2.0", space: "0.1.0", vowel: "0.1.0", profilter: "0.1.0", proeq: "0.1.0", comp: "0.1.0", eq3: "0.1.1", utility: "0.1.0" };
+/** A chain of effects as a Sound's inserts: [[module, params], ...] in order; node ids are module + position. */
+const chainOf = (...fx) => ({ nodes: fx.map(([m, params], i) => ({ id: `${m}${i + 1}`, module: { id: m, version: FXV[m] }, state: { params, data: {} }, bypass: false })), edges: [], macros: [] });
+/** A note cable: the velocity or accent of the notes played moves a parameter of an effect (`insert` = its node id) or of the instrument. */
+const noteCable = (id, ref, where, param, min, max, extra = {}) => ({
+  id, source: { kind: "note", channel: "inst", ref },
+  target: where === "inst" ? { kind: "instrument", channel: "inst", param } : { kind: "insert", owner: "inst", node: where, param },
+  min, max, curve: "linear", mode: "set", depth: 1, invert: false, smoothMs: 0, on: true, ...extra,
+});
+const FMM = { id: "fm", version: "0.1.0" };
+const LITEM = { id: "litesynth", version: "0.1.0" };
+const ACIDM = { id: "acid", version: "0.2.0" };
+const psy = [];
+const add = (id, name, module, params, tags, description, more = {}) => psy.push({ id, name, module, params, tags, description, created: "2026-10-12", ...more });
+
+// ----- Bells (FM, inharmonic: whole-number ratios plus a few cents of fine tune) -----
+add("bell-glass", "Glass bell", FMM,
+  { c_ratio: 1, m1_ratio: 5, m1_fine: 9, m2_ratio: 8, m2_fine: -17, m1_index: 1.6, m2_to_c: 0.5, m1_a: 0.001, m1_d: 1.4, m1_s: 0, m1_r: 1, m2_a: 0.001, m2_d: 0.6, m2_s: 0, m2_r: 0.5, attack: 0.001, decay: 2.4, sustain: 0, release: 1.5, keyscale: 0.5, tone: 16000, level: -7.8 },
+  ["bell", "glass", "bright", "sparse"], "A thin, glassy bell that rings out for a couple of seconds: a few sparse notes high above the track, with a small room behind it.",
+  { inserts: chainOf(["room", { size: 0.8, decay: 1.8, wet: 0.2, predelay: 12, low_cut: 200 }]) });
+add("bell-tubular", "Tubular bell", FMM,
+  { c_ratio: 1, m1_ratio: 2, m1_fine: 6, m2_ratio: 3, m2_fine: -9, m1_index: 2.8, m2_to_c: 0.9, feedback: 0.15, m1_a: 0.001, m1_d: 2.5, m1_s: 0, m1_r: 1.5, m2_a: 0.001, m2_d: 0.9, m2_s: 0, m2_r: 0.6, attack: 0.001, decay: 4, sustain: 0, release: 2.2, keyscale: 0.3, tone: 7000, level: -7.5 },
+  ["bell", "tubular", "church", "long"], "A big tubular bell with a hard strike and a long, slowly closing ring: a hollow, near-harmonic bell for the low-mid register.",
+  { inserts: chainOf(["room", { size: 1.2, decay: 3, wet: 0.22, damping: 0.5 }]) });
+add("bell-music-box", "Music box", FMM,
+  { c_ratio: 2, m1_ratio: 6, m1_fine: 20, m2_ratio: 11, m2_fine: -22, m1_index: 1.5, m2_to_c: 0.35, m1_a: 0.001, m1_d: 0.22, m1_s: 0, m1_r: 0.2, m2_a: 0.001, m2_d: 0.05, m2_s: 0, m2_r: 0.05, attack: 0.001, decay: 0.7, sustain: 0, release: 0.5, keyscale: 0.6, tone: 11000, level: 1.6 },
+  ["bell", "music box", "toy", "short"], "A tiny music-box tine: a bright pluck that is gone in under a second. Sparse notes over a dark pad.",
+  { inserts: chainOf(["delay", { sync: 3, feedback: 0.35, pingpong: 1, level: -9, fb_lowpass: 7000 }]) });
+add("bell-ritual", "Ritual bell", FMM,
+  { c_ratio: 1, m1_ratio: 4, m1_fine: -23, m2_ratio: 7, m2_fine: 31, m1_index: 3.2, m2_to_m1: 2.2, feedback: 0.2, m1_a: 0.002, m1_d: 2.2, m1_s: 0.1, m1_r: 1.5, m2_a: 0.002, m2_d: 0.8, m2_s: 0, m2_r: 0.8, attack: 0.002, decay: 3.2, sustain: 0, release: 2, unison: 1, detune: 22, width: 0.9, tone: 6000, level: -6.1 },
+  ["bell", "ritual", "dark", "beating"], "A ritual bell: two detuned copies beat against each other while the tone rings for three seconds. Slow, dark and wide, for breakdowns.",
+  { inserts: chainOf(["space", { size: 1.8, decay: 6, wet: 0.3, mod_depth: 0.3 }]) });
+add("bell-psy", "Psy bell", FMM,
+  { c_ratio: 1, m1_ratio: 3, m1_fine: 40, m2_ratio: 5, m2_fine: -28, m1_index: 2.4, m2_to_c: 0.6, m1_a: 0.001, m1_d: 0.9, m1_s: 0, m1_r: 0.6, m2_a: 0.001, m2_d: 0.3, m2_s: 0, m2_r: 0.3, attack: 0.001, decay: 1.3, sustain: 0, release: 0.8, unison: 1, detune: 30, width: 1, lfo_shape: 0, lfo_target: 0, lfo_rate: 5.5, lfo_amount: 0.1, tone: 12000, level: 0.4 },
+  ["bell", "psy", "detuned", "delay"], "A wobbling, detuned bell with a dotted-eighth ping-pong delay: each note comes back twice, off the beat.",
+  { inserts: chainOf(["delay", { sync: 4, feedback: 0.55, pingpong: 1, level: -4, fb_lowpass: 5500 }], ["room", { decay: 1.6, wet: 0.15 }]) });
+add("bell-gong", "Dark gong", FMM,
+  { c_ratio: 1, c_wave: 1, m1_ratio: 1, m1_fine: -35, m2_ratio: 2, m2_fine: 28, m1_index: 4, m2_to_m1: 3, feedback: 0.45, m1_a: 0.18, m1_d: 3.5, m1_s: 0.2, m1_r: 2, m2_a: 0.3, m2_d: 3, m2_s: 0.1, m2_r: 2, attack: 0.02, decay: 4, sustain: 0.05, release: 4.5, tone: 3000, level: -3.0 },
+  ["bell", "gong", "dark", "low"], "A dark gong: it swells for a moment after the hit, then rings for five seconds. Use it once a phrase, low, for a drop or a breakdown.",
+  { inserts: chainOf(["space", { size: 2, decay: 8, wet: 0.28, damping: 0.5 }]) });
+
+// ----- Pads -----
+add("pad-breathe", "Breathing pad", LITEM,
+  { osc1_wave: 0, osc2_wave: 0, osc_mix: 0.5, osc2_detune: 14, filter_type: 0, cutoff: 700, reso: 0.25, key_track: 0.4, env_amount: 0, env_link: 0, sync: 0, attack: 1.4, decay: 1.5, sustain: 0.9, release: 2.2, lfo_shape: 0, lfo_target: 0, lfo_rate: 0.14, lfo_amount: 0.75, lfo_retrig: 0, pan_spread: 0.9, level: -5.5 },
+  ["pad", "breathing", "slow", "warm"], "A warm saw pad whose filter opens and closes about every seven seconds, like breathing. Two long chords under a track.",
+  { inserts: chainOf(["room", { size: 1.4, decay: 4, wet: 0.25 }]) });
+add("pad-swirl", "Swirl pad", LITEM,
+  { osc1_wave: 1, osc2_wave: 1, osc_mix: 0.5, osc2_detune: 18, pulse_width: 0.2, osc2_octave: 1, filter_type: 2, cutoff: 2600, reso: 0.72, key_track: 0.6, env_amount: 0, env_link: 0, sync: 0, attack: 0.9, decay: 1.5, sustain: 0.9, release: 1.8, lfo_shape: 1, lfo_target: 0, lfo_rate: 0.6, lfo_amount: 1, lfo_retrig: 0, pan_spread: 1, level: 5.1 },
+  ["pad", "swirl", "phaser", "wide"], "A band-pass pad swept by a triangle LFO, with a stereo-split filter and a moving reverb behind it: the sound swirls around the head.",
+  { inserts: chainOf(["profilter", { type: 2, cutoff: 1800, reso: 0.5, spread: 0.85, mix: 0.6 }], ["space", { size: 1.5, decay: 5, wet: 0.3, mod_depth: 0.75 }]) });
+add("pad-choir", "Choir pad", FMM,
+  { c_ratio: 1, m1_ratio: 1, m2_ratio: 2, m2_fine: 6, m1_index: 0.9, m2_to_c: 0.35, m1_a: 1.2, m1_d: 2, m1_s: 0.6, m1_r: 2, m2_a: 1.2, m2_d: 2, m2_s: 0.5, m2_r: 2, attack: 1, decay: 1.5, sustain: 0.9, release: 2, unison: 1, detune: 16, width: 0.9, lfo_shape: 0, lfo_target: 0, lfo_rate: 4.8, lfo_amount: 0.08, tone: 9000, level: -5.2 },
+  ["pad", "choir", "vowel", "voice"], "A choir-like pad: FM voices through an open 'ah' vowel filter, with a slow attack and a little vibrato.",
+  { inserts: chainOf(["vowel", { f1: 700, f2: 1100, bite: 0.55, mix: 0.85, level: 2 }], ["room", { size: 1.3, decay: 3.5, wet: 0.25 }]) });
+add("pad-drone", "Dark drone", FMM,
+  { c_ratio: 0, c_wave: 1, m1_ratio: 1, m1_index: 2.2, m2_ratio: 2, m2_fine: -11, m2_to_m1: 1.5, feedback: 0.6, m1_a: 3, m1_d: 3, m1_s: 0.7, m1_r: 3, m2_a: 3, m2_d: 3, m2_s: 0.6, m2_r: 3, attack: 3, decay: 2, sustain: 1, release: 3.5, unison: 1, detune: 28, width: 1, lfo_shape: 0, lfo_target: 2, lfo_rate: 0.09, lfo_amount: 0.4, tone: 1100, level: -8.1 },
+  ["pad", "drone", "dark", "low"], "A dark, low drone that fades in over three seconds, with feedback that gives it a rough edge and a very slow tone sweep. For the dark half of a breakdown.",
+  { inserts: chainOf(["space", { size: 2, decay: 7, wet: 0.2 }]) });
+add("pad-shimmer", "Shimmer pad", FMM,
+  { c_ratio: 2, m1_ratio: 3, m1_fine: 7, m2_ratio: 4, m2_fine: -6, m1_index: 0.8, m2_to_c: 0.3, m1_a: 0.8, m1_d: 2, m1_s: 0.5, m1_r: 2.5, m2_a: 0.8, m2_d: 2, m2_s: 0.4, m2_r: 2.5, attack: 0.8, decay: 1.5, sustain: 0.9, release: 2.5, unison: 1, detune: 20, width: 1, keyscale: 0.4, tone: 15000, level: -13.8 },
+  ["pad", "shimmer", "bright", "reverb"], "A bright, airy pad an octave up, drowned in a long reverb that has no low end: it hangs over the track like a haze.",
+  { inserts: chainOf(["zita", { rt60_mid: 9, rt60_low: 4, hf_damping: 14000, low_cut: 250, wet: 0.55, predelay: 30 }]) });
+add("pad-evolve", "Evolving texture", LITEM,
+  { osc1_wave: 0, osc2_wave: 2, osc_mix: 0.5, osc2_detune: 11, osc2_octave: -1, sub: 0.3, filter_type: 0, cutoff: 500, reso: 0.45, key_track: 0.5, env_amount: 0, env_link: 0, sync: 0, attack: 1.5, decay: 1.5, sustain: 0.9, release: 2, lfo_shape: 4, lfo_sync: 1, lfo_target: 0, lfo_amount: 0.9, lfo_retrig: 0, pan_spread: 0.8, level: -3.5 },
+  ["pad", "evolving", "random", "texture"], "A texture whose filter jumps to a new random point every dotted quarter note, so no two moments are alike. Steady underneath, restless on top.",
+  { inserts: chainOf(["zita", { rt60_mid: 5, rt60_low: 3, wet: 0.35, low_cut: 150 }]) });
+
+// ----- Plucks -----
+add("pluck-psy", "Psy pluck (low layer)", LITEM,
+  { osc1_wave: 0, osc2_wave: 1, osc_mix: 0.5, pulse_width: 0.3, osc2_octave: -1, osc2_detune: 5, sub: 0.25, filter_type: 0, cutoff: 800, reso: 0.25, key_track: 0.5, env_amount: 3500, env_link: 1, sync: 1, attack: 0.001, hold: 0.01, sync_decay: 0.35, sync_release: 0.1, sustain: 0, pan_spread: 0.3, level: -0.8 },
+  ["pluck", "psy", "tempo-locked", "short"], "A short saw pluck with a pulse wave an octave down and a sub, shut inside one 1/16: a fat, woody arp voice for running lines.",
+  { inserts: chainOf(["room", { decay: 1.2, wet: 0.12 }]) });
+add("pluck-reso-delay", "Resonant pluck + delay", LITEM,
+  { osc1_wave: 0, osc2_wave: 1, osc_mix: 0.3, pulse_width: 0.4, osc2_detune: 4, filter_type: 0, cutoff: 500, reso: 0.74, key_track: 0.8, env_amount: 7000, env_link: 1, sync: 1, attack: 0.001, hold: 0.02, sync_decay: 0.6, sync_release: 0.15, sustain: 0, level: 4.4 },
+  ["pluck", "resonant", "delay", "squelchy"], "A pluck with a sharp, whistling resonance, with a plain eighth-note echo trailing it.",
+  { inserts: chainOf(["delay", { sync: 3, feedback: 0.4, pingpong: 0, level: -5, fb_lowpass: 9000 }]) });
+add("pluck-kalimba", "Kalimba pluck", FMM,
+  { c_ratio: 1, m1_ratio: 4, m1_index: 1.1, m2_ratio: 10, m2_fine: -8, m2_to_c: 0.7, m1_a: 0.001, m1_d: 0.08, m1_s: 0, m1_r: 0.1, m2_a: 0.001, m2_d: 0.02, m2_s: 0, m2_r: 0.03, attack: 0.001, decay: 0.45, sustain: 0, release: 0.3, keyscale: 0.5, vel_index: 0.7, tone: 9000, level: -12.3 },
+  ["pluck", "kalimba", "wooden", "FM"], "A kalimba: a soft body with a quick wooden tick on each note, harder notes sounding brighter.");
+add("pluck-glassy", "Glassy pluck", FMM,
+  { c_wave: 2, c_ratio: 2, m1_ratio: 5, m1_fine: 5, m1_index: 2.4, m1_a: 0.001, m1_d: 0.1, m1_s: 0.1, m1_r: 0.1, attack: 0.001, decay: 0.3, sustain: 0, release: 0.15, keyscale: 0.4, tone: 16000, level: 6 },
+  ["pluck", "glass", "bright", "tick"], "A very bright, hard pluck with an abs-sine carrier an octave up: a glassy tick that sits above the rolling bass.",
+  { inserts: chainOf(["delay", { sync: 5, feedback: 0.25, level: -12, pingpong: 0 }]) });
+add("pluck-muted", "Muted pluck", ACIDM,
+  { wave: 1, cutoff: 420, reso: 0.15, env_mod: 0.3, decay_sync: 1, accent: 0.2, fenv_sustain: 0, amp_release: 0.03, dist_type: 0, level: 3.0 },
+  ["pluck", "muted", "dull", "short"], "A palm-muted square pluck: dull, short, with no ring. Fills the gaps between bass notes.");
+add("pluck-dotted", "Dotted pluck", ACIDM,
+  { wave: 1, cutoff: 1500, reso: 0.3, env_mod: 0.45, decay_sync: 3, accent: 0.5, fenv_sustain: 0, amp_release: 0.05, level: -4.1 },
+  ["pluck", "dotted", "delay", "polyrhythm"], "A hollow square pluck into a ping-pong delay on a dotted eighth: against 1/16 notes it makes a second, offset rhythm.",
+  { inserts: chainOf(["delay", { sync: 4, feedback: 0.6, pingpong: 1, level: -3, fb_lowpass: 5000 }], ["room", { decay: 1.8, wet: 0.15 }]) });
+
+// ----- Lasers and zaps -----
+add("laser-fall", "Falling laser", FMM,
+  { c_ratio: 1, m1_ratio: 1, m1_index: 2.4, m1_a: 0.001, m1_d: 0.35, m1_s: 0, m1_r: 0.2, attack: 0.001, decay: 0.5, sustain: 0, release: 0.2, p_amount: 36, p_decay: 0.3, tone: 12000, level: -7.3 },
+  ["laser", "falling", "fx", "pitch envelope"], "The classic laser: the pitch starts three octaves above the note and falls onto it in about a third of a second.");
+add("laser-rise", "Rising laser", FMM,
+  { c_ratio: 1, m1_ratio: 2, m1_index: 3, m1_a: 0.2, m1_d: 0.6, m1_s: 0.2, m1_r: 0.2, attack: 0.02, decay: 0.7, sustain: 0.2, release: 0.15, p_amount: -36, p_decay: 0.45, tone: 14000, level: -8.3 },
+  ["laser", "rising", "fx", "riser"], "A laser that climbs: the pitch starts three octaves under the note and rises onto it. Good as a pickup before a downbeat.");
+add("laser-zap", "Acid zap", ACIDM,
+  { wave: 0, cutoff: 1800, reso: 0.85, env_mod: 0.9, decay: 0.2, accent: 0.8, slide_time: 0.1, dist_type: 2, drive: 0.45, dist_tone: 0.7, level: -1.5 },
+  ["laser", "zap", "acid", "slide"], "A zap made from Acid's slide: each note glides in from the one before across the full 100 ms, through a screaming filter.");
+add("laser-pew", "Pew", FMM,
+  { c_wave: 3, c_ratio: 1, m1_ratio: 3, m1_index: 4, m2_ratio: 1, m2_to_c: 1.2, feedback: 0.35, m1_a: 0.001, m1_d: 0.06, m1_s: 0, m1_r: 0.05, m2_a: 0.001, m2_d: 0.05, m2_s: 0, m2_r: 0.05, attack: 0.001, decay: 0.14, sustain: 0, release: 0.05, p_amount: 24, p_decay: 0.06, tone: 15000, level: -1.1 },
+  ["laser", "pew", "short", "shot"], "A short shot: a bright, noisy chirp that falls two octaves in 60 ms. Great on every beat.");
+add("laser-dive", "Dive bomb", FMM,
+  { c_ratio: 1, m1_ratio: 1, m1_index: 3.5, m2_ratio: 2, m2_to_m1: 1.5, feedback: 0.3, m1_a: 0.01, m1_d: 1.8, m1_s: 0, m1_r: 0.6, m2_a: 0.01, m2_d: 1.2, m2_s: 0, m2_r: 0.4, attack: 0.01, decay: 2, sustain: 0, release: 0.9, p_amount: 48, p_decay: 1.9, tone: 9000, level: -10.1 },
+  ["laser", "dive", "long", "fx"], "A long dive bomb: the pitch drops four octaves over almost two seconds with the tone growing darker. One per bar at most.",
+  { inserts: chainOf(["space", { size: 1.2, decay: 2.5, wet: 0.18 }]) });
+add("laser-bubble", "Bubble", FMM,
+  { c_ratio: 1, m1_ratio: 1, m1_index: 0.5, m1_a: 0.001, m1_d: 0.08, m1_s: 0, m1_r: 0.05, attack: 0.001, decay: 0.16, sustain: 0, release: 0.05, p_amount: -9, p_decay: 0.045, tone: 7000, level: 6 },
+  ["laser", "bubble", "blip", "water"], "A round bubble: a sine blip whose pitch jumps up a sixth in 45 ms.",
+  { inserts: chainOf(["delay", { sync: 3, feedback: 0.3, level: -9 }]) });
+
+// ----- Psychedelic: moving, alien, trippy -----
+add("psy-talking-lead", "Talking lead", LITEM,
+  { osc1_wave: 0, osc2_wave: 1, osc_mix: 0.4, osc2_detune: 8, pulse_width: 0.4, filter_type: 0, cutoff: 5000, reso: 0.15, key_track: 0.2, env_amount: 0, env_link: 0, sync: 0, attack: 0.005, decay: 0.2, sustain: 0.9, release: 0.18, glide: 0.07, lfo_shape: 0, lfo_target: 1, lfo_rate: 5.2, lfo_amount: 0.06, lfo_retrig: 1, level: 2.7 },
+  ["psychedelic", "lead", "vowel", "talking"], "A lead that talks: a vowel filter is dragged from 'oo' to 'ee' by how hard each note is played, and opens to 'ah' on accented notes.",
+  { inserts: chainOf(["vowel", { f1: 400, f2: 1000, bite: 0.6, mix: 0.9, level: 2 }], ["delay", { sync: 4, feedback: 0.4, level: -8, pingpong: 1 }]),
+    connections: [noteCable("talk1", "velocity", "vowel1", "f2", 700, 2400), noteCable("talk2", "accent", "vowel1", "f1", 330, 800)] });
+add("psy-gurgle", "Gurgle", ACIDM,
+  { wave: 0, cutoff: 600, reso: 0.88, env_mod: 0.7, decay_sync: 3, accent: 0.7, slide_time: 0.06, dist_type: 1, drive: 0.4, level: -1.0 },
+  ["psychedelic", "acid", "vowel", "gurgle"], "A gargle: a squelching Acid line through a vowel filter whose formants jump with every note's velocity and accent, so it never says the same thing twice.",
+  { inserts: chainOf(["vowel", { f1: 450, f2: 1100, bite: 0.75, mix: 0.85, level: 3 }]),
+    connections: [noteCable("gur1", "velocity", "vowel1", "f2", 600, 2400), noteCable("gur2", "accent", "vowel1", "f1", 280, 850)] });
+add("psy-metal-warble", "Metal warble", FMM,
+  { c_ratio: 1, m1_ratio: 3, m1_fine: 14, m2_ratio: 5, m1_index: 3, m2_to_m1: 3, feedback: 0.6, m1_a: 0.01, m1_d: 0.8, m1_s: 0.7, m2_a: 0.01, m2_d: 0.8, m2_s: 0.6, attack: 0.01, decay: 0.4, sustain: 0.85, release: 0.3, lfo_shape: 1, lfo_target: 0, lfo_rate: 4.2, lfo_amount: 0.9, tone: 3800, level: -9 },
+  ["psychedelic", "metallic", "warble", "feedback"], "A metallic voice with feedback and a very wide, slow vibrato: it warbles like a siren made of tin.");
+add("psy-ring-drone", "Ring drone", FMM,
+  { c_ratio: 1, m1_ratio: 7, m1_fine: -6, m2_ratio: 5, m2_fine: 17, m1_index: 3.8, m2_to_c: 2.5, m1_a: 0.4, m1_d: 2, m1_s: 0.8, m1_r: 1.5, m2_a: 0.6, m2_d: 2, m2_s: 0.7, m2_r: 1.5, attack: 0.3, decay: 1, sustain: 1, release: 1.5, unison: 1, detune: 38, width: 1, lfo_shape: 1, lfo_target: 1, lfo_rate: 0.35, lfo_amount: 0.7, tone: 7000, level: -10 },
+  ["psychedelic", "drone", "ring", "inharmonic"], "A bell-like drone that never settles: odd ratios and wide detune make a ring-modulated shimmer, with the brightness rocking slowly.",
+  { inserts: chainOf(["space", { size: 1.5, decay: 5, wet: 0.2, mod_depth: 0.5 }]) });
+add("psy-squelch-rise", "Squelch rise", ACIDM,
+  { wave: 0, cutoff: 420, reso: 0.9, env_mod: 0.95, decay: 1.6, accent: 0.8, fenv_attack: 0.35, fenv_sustain: 0.7, amp_attack: 0.02, amp_sustain: 0.8, amp_release: 0.1, dist_type: 2, drive: 0.5, dist_tone: 0.6, level: -4.0 },
+  ["psychedelic", "acid", "rise", "squelch"], "An Acid note that opens slowly: the filter attack takes a third of a second and stays open, so long notes squeal upward.");
+add("psy-phase-sweep", "Phase sweep", LITEM,
+  { osc1_wave: 0, osc2_wave: 0, osc_mix: 0.5, osc2_detune: 24, filter_type: 0, cutoff: 1800, reso: 0.5, key_track: 0.3, env_amount: 0, env_link: 0, sync: 0, attack: 0.02, decay: 0.3, sustain: 0.9, release: 0.3, lfo_shape: 1, lfo_sync: 9, lfo_target: 0, lfo_amount: 0.8, lfo_retrig: 0, pan_spread: 1, level: -6.9 },
+  ["psychedelic", "sweep", "phaser", "filter"], "A wide detuned saw swept up and down every half note, through a notch filter whose centre follows how hard each note is played: a phaser that rides the melody.",
+  { inserts: chainOf(["profilter", { type: 3, cutoff: 1500, reso: 0.75, spread: 0.7, mix: 0.9, drive: 3 }]),
+    connections: [noteCable("ph1", "velocity", "profilter1", "cutoff", 350, 7000)] });
+add("psy-water-drops", "Water drops", FMM,
+  { c_ratio: 1, m1_ratio: 1, m1_index: 0.35, m1_a: 0.001, m1_d: 0.05, m1_s: 0, m1_r: 0.04, attack: 0.001, decay: 0.12, sustain: 0, release: 0.06, p_amount: -7, p_decay: 0.035, keyscale: 0.5, tone: 9000, level: 0.9 },
+  ["psychedelic", "water", "drops", "ambient"], "Short, round drops that bend upward as they land, with an echo and a wet room: rain in a cave. Best a few octaves up.",
+  { inserts: chainOf(["delay", { sync: 4, feedback: 0.55, pingpong: 1, level: -4, fb_lowpass: 4000 }], ["room", { size: 1.5, decay: 3, wet: 0.35, damping: 0.5 }]) });
+add("psy-alien-chatter", "Alien chatter", FMM,
+  { c_ratio: 1, m1_ratio: 5, m1_fine: 22, m2_ratio: 13, m2_fine: -18, m1_index: 2.8, m2_to_c: 3, feedback: 0.3, m1_a: 0.001, m1_d: 0.05, m1_s: 0, m1_r: 0.03, m2_a: 0.001, m2_d: 0.03, m2_s: 0, m2_r: 0.02, attack: 0.001, decay: 0.09, sustain: 0, release: 0.03, p_amount: 12, p_decay: 0.025, vel_index: 0.9, tone: 10000, level: 1.0 },
+  ["psychedelic", "alien", "chatter", "random"], "Little clicks and chirps, each note a different squeak through a vowel that jumps with each note's velocity and accent: an alien language over a running line.",
+  { inserts: chainOf(["vowel", { f1: 500, f2: 1500, bite: 0.8, mix: 0.7, level: 2 }]),
+    connections: [noteCable("ch1", "velocity", "vowel1", "f2", 800, 2400), noteCable("ch2", "accent", "vowel1", "f1", 300, 900)] });
+add("psy-reverse-swell", "Reverse swell", LITEM,
+  { osc1_wave: 0, osc2_wave: 0, osc_mix: 0.5, osc2_detune: 15, filter_type: 0, cutoff: 350, reso: 0.3, key_track: 0.3, env_amount: 6000, env_link: 0, fenv_attack: 0.9, fenv_decay: 0.1, fenv_sustain: 1, fenv_release: 0.1, sync: 0, attack: 0.9, decay: 0.1, sustain: 1, release: 0.06, pan_spread: 0.8, level: 3.9 },
+  ["psychedelic", "swell", "reverse", "riser"], "A reversed-feel swell: both the volume and the filter take nearly a second to open, then the note cuts. Play long notes into the beat.",
+  { inserts: chainOf(["zita", { rt60_mid: 4, wet: 0.25 }]) });
+add("psy-gated-stab", "1/16 gated stab", LITEM,
+  { osc1_wave: 0, osc2_wave: 1, osc_mix: 0.5, osc2_detune: 9, pulse_width: 0.35, osc2_octave: 1, filter_type: 0, cutoff: 3500, reso: 0.35, key_track: 0.5, env_amount: 0, env_link: 0, sync: 0, attack: 0.002, decay: 0.2, sustain: 1, release: 0.02, lfo_shape: 3, lfo_sync: 5, lfo_target: 2, lfo_amount: 1, lfo_retrig: 0, level: 3.7 },
+  ["psychedelic", "gated", "stab", "tempo-locked"], "A held chord chopped into 1/16 pulses by a square LFO locked to the tempo: long notes become a rolling gate.",
+  { inserts: chainOf(["delay", { sync: 3, feedback: 0.3, level: -9 }]) });
+add("psy-wobble-lead", "Wobble lead", LITEM,
+  { osc1_wave: 0, osc2_wave: 1, osc_mix: 0.5, osc2_detune: 10, pulse_width: 0.45, filter_type: 0, cutoff: 650, reso: 0.72, key_track: 0.4, env_amount: 0, env_link: 0, sync: 0, attack: 0.004, decay: 0.2, sustain: 0.9, release: 0.12, lfo_shape: 1, lfo_sync: 7, lfo_target: 0, lfo_amount: 0.95, lfo_retrig: 0, glide: 0.05, level: -2.7 },
+  ["psychedelic", "wobble", "lead", "tempo-locked"], "A resonant lead whose filter wobbles on 1/8 triplets, locked to the tempo: the squelch moves in time with the track.");
+add("psy-cosmic-sweep", "Cosmic sweep", FMM,
+  { c_ratio: 1, m1_ratio: 2, m1_fine: 8, m2_ratio: 3, m2_fine: -12, m1_index: 2.2, m2_to_m1: 1.5, feedback: 0.25, m1_a: 0.6, m1_d: 2, m1_s: 0.7, m1_r: 2, m2_a: 0.8, m2_d: 2, m2_s: 0.6, m2_r: 2, attack: 0.5, decay: 1, sustain: 0.9, release: 2.5, unison: 1, detune: 24, width: 1, lfo_shape: 0, lfo_target: 2, lfo_rate: 0.17, lfo_amount: 0.95, tone: 4000, level: -3.0 },
+  ["psychedelic", "cosmic", "sweep", "space"], "A wide FM tone whose brightness sweeps up and down about every six seconds, with a very long space reverb: a slow ride through the stars.",
+  { inserts: chainOf(["space", { size: 2.8, decay: 16, wet: 0.5, mod_depth: 0.6, predelay: 40 }]) });
+sounds.push(...psy);
+
 fs.rmSync(out, { recursive: true, force: true });
 const index = [];
 for (const s of sounds) {
-  const sound = { schemaVersion: 1, ...s, origin: "factory", created: CREATED };
+  const sound = { schemaVersion: 1, ...s, origin: "factory", created: s.created ?? CREATED };
   const file = `${s.module.id}/${s.id}.json`;
   fs.mkdirSync(path.join(out, s.module.id), { recursive: true });
   fs.writeFileSync(path.join(out, file), `${JSON.stringify(sound, null, 2)}\n`);

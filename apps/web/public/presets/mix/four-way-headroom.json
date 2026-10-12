@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "four-way-headroom",
+  "name": "Four way headroom",
+  "module": {
+    "id": "mix",
+    "version": "0.1.0"
+  },
+  "params": {
+    "level1": -12,
+    "level2": -12,
+    "level3": -12,
+    "level4": -12
+  },
+  "tags": [
+    "bus",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Leave headroom when summing four parallel branches.",
+  "created": "2026-10-11"
+}

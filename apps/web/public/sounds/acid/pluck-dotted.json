@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "pluck-dotted",
+  "name": "Dotted pluck",
+  "module": {
+    "id": "acid",
+    "version": "0.2.0"
+  },
+  "params": {
+    "wave": 1,
+    "cutoff": 1500,
+    "reso": 0.3,
+    "env_mod": 0.45,
+    "decay_sync": 3,
+    "accent": 0.5,
+    "fenv_sustain": 0,
+    "amp_release": 0.05,
+    "level": -4.1
+  },
+  "tags": [
+    "pluck",
+    "dotted",
+    "delay",
+    "polyrhythm"
+  ],
+  "description": "A hollow square pluck into a ping-pong delay on a dotted eighth: against 1/16 notes it makes a second, offset rhythm.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "delay1",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.6,
+            "pingpong": 1,
+            "level": -3,
+            "fb_lowpass": 5000
+          },
+          "data": {}
+        },
+        "bypass": false
+      },
+      {
+        "id": "room2",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "decay": 1.8,
+            "wet": 0.15
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

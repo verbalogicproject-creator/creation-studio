@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "pluck-kalimba",
+  "name": "Kalimba pluck",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 4,
+    "m1_index": 1.1,
+    "m2_ratio": 10,
+    "m2_fine": -8,
+    "m2_to_c": 0.7,
+    "m1_a": 0.001,
+    "m1_d": 0.08,
+    "m1_s": 0,
+    "m1_r": 0.1,
+    "m2_a": 0.001,
+    "m2_d": 0.02,
+    "m2_s": 0,
+    "m2_r": 0.03,
+    "attack": 0.001,
+    "decay": 0.45,
+    "sustain": 0,
+    "release": 0.3,
+    "keyscale": 0.5,
+    "vel_index": 0.7,
+    "tone": 9000,
+    "level": -12.3
+  },
+  "tags": [
+    "pluck",
+    "kalimba",
+    "wooden",
+    "FM"
+  ],
+  "description": "A kalimba: a soft body with a quick wooden tick on each note, harder notes sounding brighter.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "hall",
+  "name": "Hall",
+  "module": {
+    "id": "space",
+    "version": "0.1.0"
+  },
+  "params": {
+    "wet": 1,
+    "decay": 4.5,
+    "size": 2,
+    "predelay": 45,
+    "damping": 0.4,
+    "mod_depth": 0.25,
+    "low_cut": 200
+  },
+  "tags": [
+    "pad",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "Surround sustained pads with a gently moving hall.",
+  "created": "2026-10-11"
+}

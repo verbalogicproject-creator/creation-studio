@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "gain-trim-6-db",
+  "name": "Gain trim -6 dB",
+  "module": {
+    "id": "utility",
+    "version": "0.1.0"
+  },
+  "params": {
+    "gain": -6
+  },
+  "tags": [
+    "utility",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "Leave six decibels of headroom before processing.",
+  "created": "2026-10-11"
+}

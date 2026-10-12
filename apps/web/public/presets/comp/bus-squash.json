@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "bus-squash",
+  "name": "Bus squash",
+  "module": {
+    "id": "comp",
+    "version": "0.1.0"
+  },
+  "params": {
+    "threshold": -28,
+    "ratio": 8,
+    "attack": 2,
+    "release": 100,
+    "knee": 2,
+    "mix": 0.5,
+    "makeup": 3
+  },
+  "tags": [
+    "bus",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "Blend firm compression into a percussion bus.",
+  "created": "2026-10-11"
+}

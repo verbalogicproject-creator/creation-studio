@@ -9,7 +9,4 @@ export const STATE_MATRIX_NOT_YET: readonly string[] = ["acid", "drumkit", "fm",
 export const MIN_PRESETS = 4;
 
 /** Modules with fewer than MIN_PRESETS factory presets today (lane P fills them, DK3). */
-export const PRESETS_NOT_YET: readonly string[] = [
-  "blend", "comp", "crossover", "delay", "drumkit", "envfollow", "eq3", "kick", "lfo", "limiter", "mix", "proeq", "profilter",
-  "random", "room", "samplesynth", "space", "utility", "vowel", "zita",
-];
+export const PRESETS_NOT_YET: readonly string[] = [];

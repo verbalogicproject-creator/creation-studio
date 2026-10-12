@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "kick-round-body",
+  "name": "Round body",
+  "module": {
+    "id": "kick",
+    "version": "0.2.0"
+  },
+  "params": {
+    "tune": 48,
+    "decay": 0.18,
+    "click": 0.15,
+    "pitch_amount": 28,
+    "drive": 1.5
+  },
+  "tags": [
+    "kick",
+    "warm"
+  ],
+  "description": "A lower round kick with a gentle pitch drop.",
+  "created": "2026-10-11",
+  "origin": "factory"
+}

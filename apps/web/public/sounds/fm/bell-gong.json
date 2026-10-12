@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "bell-gong",
+  "name": "Dark gong",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "c_wave": 1,
+    "m1_ratio": 1,
+    "m1_fine": -35,
+    "m2_ratio": 2,
+    "m2_fine": 28,
+    "m1_index": 4,
+    "m2_to_m1": 3,
+    "feedback": 0.45,
+    "m1_a": 0.18,
+    "m1_d": 3.5,
+    "m1_s": 0.2,
+    "m1_r": 2,
+    "m2_a": 0.3,
+    "m2_d": 3,
+    "m2_s": 0.1,
+    "m2_r": 2,
+    "attack": 0.02,
+    "decay": 4,
+    "sustain": 0.05,
+    "release": 4.5,
+    "tone": 3000,
+    "level": -3
+  },
+  "tags": [
+    "bell",
+    "gong",
+    "dark",
+    "low"
+  ],
+  "description": "A dark gong: it swells for a moment after the hit, then rings for five seconds. Use it once a phrase, low, for a drop or a breakdown.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "space1",
+        "module": {
+          "id": "space",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 2,
+            "decay": 8,
+            "wet": 0.28,
+            "damping": 0.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}

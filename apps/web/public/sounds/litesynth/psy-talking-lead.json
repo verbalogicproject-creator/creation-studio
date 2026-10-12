@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-talking-lead",
+  "name": "Talking lead",
+  "module": {
+    "id": "litesynth",
+    "version": "0.1.0"
+  },
+  "params": {
+    "osc1_wave": 0,
+    "osc2_wave": 1,
+    "osc_mix": 0.4,
+    "osc2_detune": 8,
+    "pulse_width": 0.4,
+    "filter_type": 0,
+    "cutoff": 5000,
+    "reso": 0.15,
+    "key_track": 0.2,
+    "env_amount": 0,
+    "env_link": 0,
+    "sync": 0,
+    "attack": 0.005,
+    "decay": 0.2,
+    "sustain": 0.9,
+    "release": 0.18,
+    "glide": 0.07,
+    "lfo_shape": 0,
+    "lfo_target": 1,
+    "lfo_rate": 5.2,
+    "lfo_amount": 0.06,
+    "lfo_retrig": 1,
+    "level": 2.7
+  },
+  "tags": [
+    "psychedelic",
+    "lead",
+    "vowel",
+    "talking"
+  ],
+  "description": "A lead that talks: a vowel filter is dragged from 'oo' to 'ee' by how hard each note is played, and opens to 'ah' on accented notes.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "vowel1",
+        "module": {
+          "id": "vowel",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "f1": 400,
+            "f2": 1000,
+            "bite": 0.6,
+            "mix": 0.9,
+            "level": 2
+          },
+          "data": {}
+        },
+        "bypass": false
+      },
+      {
+        "id": "delay2",
+        "module": {
+          "id": "delay",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "sync": 4,
+            "feedback": 0.4,
+            "level": -8,
+            "pingpong": 1
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "connections": [
+    {
+      "id": "talk1",
+      "source": {
+        "kind": "note",
+        "channel": "inst",
+        "ref": "velocity"
+      },
+      "target": {
+        "kind": "insert",
+        "owner": "inst",
+        "node": "vowel1",
+        "param": "f2"
+      },
+      "min": 700,
+      "max": 2400,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    },
+    {
+      "id": "talk2",
+      "source": {
+        "kind": "note",
+        "channel": "inst",
+        "ref": "accent"
+      },
+      "target": {
+        "kind": "insert",
+        "owner": "inst",
+        "node": "vowel1",
+        "param": "f1"
+      },
+      "min": 330,
+      "max": 800,
+      "curve": "linear",
+      "mode": "set",
+      "depth": 1,
+      "invert": false,
+      "smoothMs": 0,
+      "on": true
+    }
+  ],
+  "origin": "factory"
+}

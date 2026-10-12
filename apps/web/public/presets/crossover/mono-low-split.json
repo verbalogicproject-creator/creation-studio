@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "mono-low-split",
+  "name": "Mono low split",
+  "module": {
+    "id": "crossover",
+    "version": "0.1.0"
+  },
+  "params": {
+    "low_freq": 120,
+    "high_freq": 4000
+  },
+  "tags": [
+    "bus",
+    "utility"
+  ],
+  "origin": "factory",
+  "description": "Isolate the lows for a mono utility on the low branch.",
+  "created": "2026-10-11"
+}

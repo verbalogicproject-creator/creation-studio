@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "mid-cut",
+  "name": "Mid cut",
+  "module": {
+    "id": "eq3",
+    "version": "0.1.1"
+  },
+  "params": {
+    "mid_freq": 1800,
+    "mid_gain": -5,
+    "high_gain": -1
+  },
+  "tags": [
+    "subtle",
+    "bus"
+  ],
+  "origin": "factory",
+  "description": "Soften a crowded upper midrange.",
+  "created": "2026-10-11"
+}

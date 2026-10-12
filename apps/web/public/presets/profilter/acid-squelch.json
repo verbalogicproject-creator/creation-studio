@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-squelch",
+  "name": "Acid squelch",
+  "module": {
+    "id": "profilter",
+    "version": "0.1.0"
+  },
+  "params": {
+    "cutoff": 700,
+    "reso": 0.8,
+    "drive": 6,
+    "character": 1,
+    "mix": 0.7
+  },
+  "tags": [
+    "acid",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Add a driven resonant low pass to an acid melody.",
+  "created": "2026-10-11"
+}

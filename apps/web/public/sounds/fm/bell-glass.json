@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "bell-glass",
+  "name": "Glass bell",
+  "module": {
+    "id": "fm",
+    "version": "0.1.0"
+  },
+  "params": {
+    "c_ratio": 1,
+    "m1_ratio": 5,
+    "m1_fine": 9,
+    "m2_ratio": 8,
+    "m2_fine": -17,
+    "m1_index": 1.6,
+    "m2_to_c": 0.5,
+    "m1_a": 0.001,
+    "m1_d": 1.4,
+    "m1_s": 0,
+    "m1_r": 1,
+    "m2_a": 0.001,
+    "m2_d": 0.6,
+    "m2_s": 0,
+    "m2_r": 0.5,
+    "attack": 0.001,
+    "decay": 2.4,
+    "sustain": 0,
+    "release": 1.5,
+    "keyscale": 0.5,
+    "tone": 16000,
+    "level": -7.8
+  },
+  "tags": [
+    "bell",
+    "glass",
+    "bright",
+    "sparse"
+  ],
+  "description": "A thin, glassy bell that rings out for a couple of seconds: a few sparse notes high above the track, with a small room behind it.",
+  "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "room1",
+        "module": {
+          "id": "room",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "size": 0.8,
+            "decay": 1.8,
+            "wet": 0.2,
+            "predelay": 12,
+            "low_cut": 200
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
+  "origin": "factory"
+}
