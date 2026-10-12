@@ -1,0 +1,32 @@
+/* The Acid face (IF): the filter ride over the step lane, the deck under it. Scoped under .pf. */
+.pf.pf-acid { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.pf-acid .pf-bezel { display: block; }
+.pf-acid .pf-face-head { margin-bottom: 0; }
+.pf-acid .pf-head-end { margin-left: auto; display: flex; align-items: flex-end; gap: 12px; }
+.pf-acid .pf-play { height: 30px; padding: 0 14px; }
+.pf-acid .pf-play[aria-pressed="true"] { color: var(--pf-trace); }
+.pf-acid .pf-play[disabled] { opacity: .48; cursor: default; }
+.pf-acid .pf-glass { min-height: 0; }
+.pf-acid .pf-ride { position: relative; height: 170px; padding: 0 10px; }
+.pf-acid .pf-ride > svg { display: block; width: 100%; height: 100%; }
+.pf-acid .pf-ride-grid { stroke: #ffffff0f; stroke-width: 1; }
+.pf-acid .pf-ride-grid.is-strong { stroke: #ffffff26; }
+.pf-acid .pf-ride-fill { fill: color-mix(in srgb, var(--pf-trace) 13%, transparent); }
+.pf-acid .pf-ride-cut { stroke: #ffffff30; stroke-dasharray: 4 4; }
+.pf-acid .pf-ride-line { fill: none; stroke: var(--pf-trace); stroke-width: 2; stroke-linejoin: round; }
+.pf-acid .pf-ride-peak { fill: var(--pf-trace); }
+.pf-acid .pf-ride-now { stroke: var(--pf-legend); stroke-width: 1; opacity: .5; }
+.pf-acid .pf-ride-readout { position: absolute; right: 24px; top: 10px; text-align: right; pointer-events: none; }
+.pf-acid .pf-ride-what { font: 600 13px/1.2 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend-dim); }
+.pf-acid .pf-lane-wrap { padding: 8px 10px 10px; background: var(--pf-glass); border-top: 1px solid #ffffff0a; }
+.pf-acid .pf-lane-help { display: flex; justify-content: space-between; color: var(--pf-legend-dim); font-size: 11px; margin-top: 6px; }
+.pf-acid .pf-instrument-deck { border-radius: 4px; overflow: hidden; }
+.pf-acid .pf-plate { flex: 1 1 auto; align-items: flex-start; }
+.pf-acid .pf-big-four { gap: 10px 18px; }
+.pf-acid .pf-sync { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pf-acid .pf-sync-note { min-height: 14px; }
+.pf-acid .pf-fold summary { cursor: pointer; color: var(--pf-legend-dim); font-size: 12px; list-style: none; padding: 4px 2px; }
+.pf-acid .pf-fold summary::before { content: "+ "; color: var(--pf-trace); }
+.pf-acid .pf-fold[open] summary::before { content: "− "; }
+.pf-acid .pf-fold .pf-instrument-deck { margin-top: 6px; }
+.pf-acid .pf-keys { margin-top: 0; }

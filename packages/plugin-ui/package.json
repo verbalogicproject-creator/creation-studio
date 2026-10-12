@@ -23,7 +23,9 @@
     "./profilter.css": "./src/profilter/profilter-face.css",
     "./instruments": "./src/instruments/index.ts",
     "./instruments/psybass": "./src/instruments/psybass/index.ts",
-    "./instruments/psybass.css": "./src/instruments/psybass/psybass-face.css"
+    "./instruments/psybass.css": "./src/instruments/psybass/psybass-face.css",
+    "./instruments/acid": "./src/instruments/acid/index.ts",
+    "./instruments/acid.css": "./src/instruments/acid/acid-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",

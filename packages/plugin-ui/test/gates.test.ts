@@ -74,7 +74,7 @@ describe("the package boundary", () => {
       const src = fs.readFileSync(f, "utf8");
       for (const m of src.matchAll(/from\s+"([^"]+)"/g)) {
         const spec = m[1]!;
-        expect(spec.includes("apps/web") || spec.startsWith("zustand") || spec.includes("/browser") || /^\.\.\/\.\.\//.test(spec), `${path.relative(root, f)} imports ${spec}`).toBe(false);
+        expect(spec.includes("apps/web") || spec.startsWith("zustand") || spec.includes("/browser") || (spec.startsWith(".") && !path.resolve(path.dirname(f), spec).startsWith(path.join(root, "packages/plugin-ui/src") + path.sep)), `${path.relative(root, f)} imports ${spec}`).toBe(false);
       }
     }
   });

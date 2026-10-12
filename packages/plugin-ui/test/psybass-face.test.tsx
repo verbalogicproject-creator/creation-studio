@@ -6,7 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moduleSpec } from "@creation-studio/synth";
 import { mockBridge } from "../src/index.ts";
-import { PsyBassFace, handleParams, handlePlaces, levelAt, moveHandle, sixteenth, stages, cutoffAt, filterNorm, envelopeWords, type Amp, type Filter } from "../src/instruments/psybass/index.ts";
+import { PsyBassFace } from "../src/instruments/psybass/index.ts";
+import { handleParams, handlePlaces, levelAt, moveHandle, sixteenth, stages, cutoffAt, filterNorm, envelopeWords, type Amp, type Filter } from "../src/instruments/psybass/model.ts";
 
 const spec = moduleSpec("psybass", JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../apps/web/public/wam/psybass/descriptor.json"), "utf8")));
 const limits = (p: string) => { const s = spec.params.find((x) => x.name === p)!; return [s.min, s.max] as const; };
