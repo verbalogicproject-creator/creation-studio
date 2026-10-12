@@ -81,6 +81,10 @@ studio sfx search wind in trees
 studio cost
 studio listen <take-or-song-id> --bars --text   # measured report per bar (loudness, spectrum, bands, onsets and swing, chords, key, repeats, events); --columns t,chord,swing picks columns; --png out.png for a spectrogram; free
 studio listen diff <a> <b>                      # two takes, files or songs diffed bar by bar, the ten biggest changes ranked; free
+studio fingerprint --all                       # resumable backfill of audio assets and renders; new audio is indexed on ingest; free
+studio fingerprint /path/reference.mp3 --reference --licence unknown  # index a local reference in place
+studio identify <file-or-asset-id>              # exact duplicates and re-encodes, with tool/licence provenance; free
+studio identify excerpt.wav --excerpt          # excerpt's source, offset in seconds, aligned landmark confidence; free
 studio song listen <song-id> --from-bar 5 --to-bar 12   # render those bars locally: measured beside what was written (inspect_region); free
 studio song list ; studio song new "Idea" --bpm 145   # Synth songs (default: psy kick + rolling bass)
 studio song copilot <id> "put Pro Filter on the bass" [--apply]   # the local model proposes routing edits; free
@@ -117,7 +121,7 @@ The `studio-mcp` server is registered in Claude Code as `creation-studio`:
 claude mcp add --scope user creation-studio -- npx tsx ~/projects/creation-studio/packages/mcp/src/index.ts
 ```
 
-Tools: `list_module_presets` and `list_sounds` (factory and user presets/Sounds; free, for `apply_preset` / `apply_sound`), `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `listen_take`, `listen_diff`, `listen_region` and `spectrogram` (measured numbers, the A/B diff by bar, a song region measured beside what was written, and a spectrogram PNG; free), `cost_status`.
+Tools: `list_module_presets` and `list_sounds` (factory and user presets/Sounds; free, for `apply_preset` / `apply_sound`), `list_models`, `list_presets`, `craft_prompt`, `generate_music` (needs `confirm`), `search_library`, `get_asset`, `make_loop`, `export_asset`, `judge_takes`, `describe_take`, `find_by_sound`, `score_video`, `render_realtime`, `smart_loop`, `to_midi`, `edit_arrangement`, `render_arrangement`, `search_sfx`, `listen_take`, `listen_diff`, `listen_region` and `spectrogram` (measured numbers, the A/B diff by bar, a song region measured beside what was written, and a spectrogram PNG; free), `identify_audio` (local exact/excerpt matches and copy flags, with offset, confidence and provenance; free), `cost_status`.
 
 Desk (SAG; only with `STUDIO_DEV_BRIDGE=1` and Allow agent control; free, no spend verb): `desk_surface` (declared controls joined to live identities, values and geometry), `desk_find` (words to controls), `desk_open` (open the window that hosts a control), `desk_act` (click, set a value in parameter units, press a key or note, a parameter menu item; returns a director journey) and `desk_report`.
 

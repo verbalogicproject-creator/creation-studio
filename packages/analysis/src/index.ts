@@ -176,3 +176,4 @@ export * from "./listen.ts";
 export * from "./listen/musical.ts";
 export * from "./listen/diff.ts";
 export * from "./listen/region.ts";
+export * from "./fingerprint/index.ts";

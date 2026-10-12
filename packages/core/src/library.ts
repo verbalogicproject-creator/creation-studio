@@ -116,7 +116,7 @@ export async function addAsset(n: NewAsset): Promise<Asset> {
   });
   const inheritedLicence = parentLicences.length === 0 ? undefined : new Set(parentLicences.map((p) => p.licence)).size === 1 ? parentLicences[0]!.licence : "per source";
   const licence = n.licence ?? n.meta?.licence ?? n.meta?.license ?? inheritedLicence;
-  const meta: Record<string, unknown> = { ...n.meta, ...(licence === undefined ? {} : { licence }), ...(n.parentIds === undefined ? {} : { parentAssets: n.parentIds }) };
+  const meta: Record<string, unknown> = { ...n.meta, contentHash: crypto.createHash("sha256").update(n.audio).digest("hex"), ...(licence === undefined ? {} : { licence }), ...(n.parentIds === undefined ? {} : { parentAssets: n.parentIds }) };
   const id = `${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${crypto.randomBytes(4).toString("hex")}`;
   const dir = path.join(assetsDir, id);
   fs.mkdirSync(dir, { recursive: true });
@@ -144,6 +144,16 @@ export async function addAsset(n: NewAsset): Promise<Asset> {
   if (source === "lyria" || source === "realtime") provenance.watermark = "SynthID (Google)";
   if (typeof n.meta?.source === "string") provenance.source_url = n.meta.source;
   fs.writeFileSync(path.join(dir, "provenance.json"), JSON.stringify(provenance, null, 2));
+  if (isAudio) {
+    // Lazy loading keeps core's non-audio callers independent of analysis. Failures must
+    // never turn a saved, paid generation into an API retry; --all retries the local job.
+    try {
+      const { fingerprintAsset } = await import("../../analysis/src/fingerprint/index.ts");
+      await fingerprintAsset(id);
+    } catch (e) {
+      updateAsset(id, { meta: { fingerprint: { schema: "fingerprint.index/v1", status: "failed", error: String(e) } } });
+    }
+  }
   return getAsset(id)!;
 }
 
