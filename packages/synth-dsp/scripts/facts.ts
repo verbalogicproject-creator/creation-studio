@@ -30,6 +30,11 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: the glide and slide coefficients exp(-1/(tau*SR)), the pitch-envelope and ADSR timing, once per block. The per-sample exponentials (pitch envelope, LFO depth, tone filter) use fmexp in fm.lib, a series, not expf",
     _powf: "control rate only: 10^(dB/20) for the level, 2^(cents/1200) for the operators' fine tuning and the unison detune, once per block. The squares use sq(x), which does not call powf",
   },
+  psyfx: {
+    _expf: "init: 10 ms glide poles; sweep and pitch exponentials use pfx_exp in WASM. count-imports.ts finds no post-init exp calls",
+    _powf: "control rate: output/drive dB gains and Vowel Q. count-imports.ts measures 3 calls per 128-frame block; all audio-rate squares stay in WASM",
+    _tanf: "control rate: Vowel's three fixed formant warps, once per block",
+  },
   litesynth: {
     _expf: "control rate: the glide and slide coefficients exp(-1/(tau*SR)), the S&H smoother, and the key-tracking factor exp(key_track * ln(note/C4)), recomputed once per block",
     _logf: "control rate: ln(note / C4) for key tracking and ln(note / A4) for the pan spread, from the note's frequency slider, once per block",
@@ -296,6 +301,7 @@ export function measureLatency(wasm: Uint8Array | WebAssembly.Module, meta: Faus
 type PortDecl = { name: string; kind: "audio"; direction: "in" | "out"; channels: number; role: "main" | "key" };
 const stereo = (name: string, direction: "in" | "out"): PortDecl => ({ name, kind: "audio", direction, channels: 2, role: "main" });
 export const PORTS: Record<string, PortDecl[]> = {
+  psyfx: [stereo("out", "out")],
   /** Two summed-and-crossfaded mains, A and B: neither is a key. */
   blend: [stereo("in", "in"), stereo("b", "in"), stereo("out", "out")],
   /** Four mains, each with its level. */

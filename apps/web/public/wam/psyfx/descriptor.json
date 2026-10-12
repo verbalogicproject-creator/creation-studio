@@ -1,0 +1,1107 @@
+{
+  "identifier": "studio.synth.psyfx",
+  "name": "Psy FX",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": true,
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module.wasm",
+  "faustMeta": {
+    "poly": true,
+    "voices": 4
+  },
+  "sourceHash": "229e863ca96387cf",
+  "imports": [
+    "_expf",
+    "_powf",
+    "_tanf"
+  ],
+  "importsAllowed": {
+    "_expf": "init: 10 ms glide poles; sweep and pitch exponentials use pfx_exp in WASM. count-imports.ts finds no post-init exp calls",
+    "_powf": "control rate: output/drive dB gains and Vowel Q. count-imports.ts measures 3 calls per 128-frame block; all audio-rate squares stay in WASM",
+    "_tanf": "control rate: Vowel's three fixed formant warps, once per block"
+  },
+  "latency": 0,
+  "latencyMethod": "instrument: no audio input, so 0; onsetFrames is the first frame above -140 dBFS after a note-on at frame 0 (parameters at their defaults)",
+  "onsetFrames": 2,
+  "ports": [
+    {
+      "name": "out",
+      "kind": "audio",
+      "direction": "out",
+      "channels": 2,
+      "role": "main"
+    }
+  ],
+  "parameters": [
+    {
+      "address": "/Psy_FX/amp_bend",
+      "name": "amp_bend",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206852
+    },
+    {
+      "address": "/Psy_FX/amp_end",
+      "name": "amp_end",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206848
+    },
+    {
+      "address": "/Psy_FX/amp_start",
+      "name": "amp_start",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.35,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206844
+    },
+    {
+      "address": "/Psy_FX/bpm",
+      "name": "bpm",
+      "type": "hslider",
+      "min": 20,
+      "max": 400,
+      "default": 145,
+      "step": 0.01,
+      "unit": "BPM",
+      "curve": "lin",
+      "index": 40,
+      "hidden": true
+    },
+    {
+      "address": "/Psy_FX/chorus",
+      "name": "chorus",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 87388
+    },
+    {
+      "address": "/Psy_FX/comb_hz",
+      "name": "comb_hz",
+      "type": "hslider",
+      "min": 20,
+      "max": 8000,
+      "default": 180,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 87512
+    },
+    {
+      "address": "/Psy_FX/comb_vox",
+      "name": "comb_vox",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 304
+    },
+    {
+      "address": "/Psy_FX/crackle",
+      "name": "crackle",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 564
+    },
+    {
+      "address": "/Psy_FX/cutoff_bend",
+      "name": "cutoff_bend",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 348
+    },
+    {
+      "address": "/Psy_FX/cutoff_end",
+      "name": "cutoff_end",
+      "type": "hslider",
+      "min": 20,
+      "max": 20000,
+      "default": 12000,
+      "step": 0.1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 344
+    },
+    {
+      "address": "/Psy_FX/cutoff_start",
+      "name": "cutoff_start",
+      "type": "hslider",
+      "min": 20,
+      "max": 20000,
+      "default": 200,
+      "step": 0.1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 340
+    },
+    {
+      "address": "/Psy_FX/drive",
+      "name": "drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 24,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 604
+    },
+    {
+      "address": "/Psy_FX/feedback",
+      "name": "feedback",
+      "type": "hslider",
+      "min": -0.95,
+      "max": 0.95,
+      "default": 0.35,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 748
+    },
+    {
+      "address": "/Psy_FX/filter_mode",
+      "name": "filter_mode",
+      "type": "hslider",
+      "min": 0,
+      "max": 8,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 316
+    },
+    {
+      "address": "/Psy_FX/flanger",
+      "name": "flanger",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 38192
+    },
+    {
+      "address": "/Psy_FX/freq",
+      "name": "freq",
+      "type": "hslider",
+      "min": 20,
+      "max": 20000,
+      "default": 261.626,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 212,
+      "hidden": true
+    },
+    {
+      "address": "/Psy_FX/fx_depth_bend",
+      "name": "fx_depth_bend",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 80
+    },
+    {
+      "address": "/Psy_FX/fx_depth_end",
+      "name": "fx_depth_end",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 8
+    },
+    {
+      "address": "/Psy_FX/fx_depth_start",
+      "name": "fx_depth_start",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 4
+    },
+    {
+      "address": "/Psy_FX/fx_rate",
+      "name": "fx_rate",
+      "type": "hslider",
+      "min": 0.03,
+      "max": 20,
+      "default": 0.22,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 33884
+    },
+    {
+      "address": "/Psy_FX/fx_sync",
+      "name": "fx_sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 10,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 33880
+    },
+    {
+      "address": "/Psy_FX/gain",
+      "name": "gain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 104,
+      "hidden": true
+    },
+    {
+      "address": "/Psy_FX/gate",
+      "name": "gate",
+      "type": "button",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 12,
+      "hidden": true
+    },
+    {
+      "address": "/Psy_FX/keytrack",
+      "name": "keytrack",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 336
+    },
+    {
+      "address": "/Psy_FX/length",
+      "name": "length",
+      "type": "hslider",
+      "min": 0.0625,
+      "max": 16,
+      "default": 4,
+      "step": 0.0625,
+      "unit": "bars",
+      "curve": "lin",
+      "index": 44
+    },
+    {
+      "address": "/Psy_FX/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": -12,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 206880
+    },
+    {
+      "address": "/Psy_FX/lfo1_rate",
+      "name": "lfo1_rate",
+      "type": "hslider",
+      "min": 0.03,
+      "max": 30,
+      "default": 0.25,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 124
+    },
+    {
+      "address": "/Psy_FX/lfo1_shape",
+      "name": "lfo1_shape",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 112
+    },
+    {
+      "address": "/Psy_FX/lfo1_sync",
+      "name": "lfo1_sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 10,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 120
+    },
+    {
+      "address": "/Psy_FX/lfo2_rate",
+      "name": "lfo2_rate",
+      "type": "hslider",
+      "min": 0.03,
+      "max": 30,
+      "default": 0.13,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 176
+    },
+    {
+      "address": "/Psy_FX/lfo2_shape",
+      "name": "lfo2_shape",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 168
+    },
+    {
+      "address": "/Psy_FX/lfo2_sync",
+      "name": "lfo2_sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 10,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 172
+    },
+    {
+      "address": "/Psy_FX/mod1_amount",
+      "name": "mod1_amount",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 224
+    },
+    {
+      "address": "/Psy_FX/mod1_dest",
+      "name": "mod1_dest",
+      "type": "hslider",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 100
+    },
+    {
+      "address": "/Psy_FX/mod1_source",
+      "name": "mod1_source",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 108
+    },
+    {
+      "address": "/Psy_FX/mod2_amount",
+      "name": "mod2_amount",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 244
+    },
+    {
+      "address": "/Psy_FX/mod2_dest",
+      "name": "mod2_dest",
+      "type": "hslider",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 236
+    },
+    {
+      "address": "/Psy_FX/mod2_source",
+      "name": "mod2_source",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 240
+    },
+    {
+      "address": "/Psy_FX/mod3_amount",
+      "name": "mod3_amount",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 264
+    },
+    {
+      "address": "/Psy_FX/mod3_dest",
+      "name": "mod3_dest",
+      "type": "hslider",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 256
+    },
+    {
+      "address": "/Psy_FX/mod3_source",
+      "name": "mod3_source",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 260
+    },
+    {
+      "address": "/Psy_FX/mod4_amount",
+      "name": "mod4_amount",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 284
+    },
+    {
+      "address": "/Psy_FX/mod4_dest",
+      "name": "mod4_dest",
+      "type": "hslider",
+      "min": 0,
+      "max": 7,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 276
+    },
+    {
+      "address": "/Psy_FX/mod4_source",
+      "name": "mod4_source",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 280
+    },
+    {
+      "address": "/Psy_FX/mode",
+      "name": "mode",
+      "type": "hslider",
+      "min": 0,
+      "max": 4,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 0
+    },
+    {
+      "address": "/Psy_FX/noise_density",
+      "name": "noise_density",
+      "type": "hslider",
+      "min": 1,
+      "max": 2000,
+      "default": 80,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 576
+    },
+    {
+      "address": "/Psy_FX/pan_bend",
+      "name": "pan_bend",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206716
+    },
+    {
+      "address": "/Psy_FX/pan_end",
+      "name": "pan_end",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206712
+    },
+    {
+      "address": "/Psy_FX/pan_start",
+      "name": "pan_start",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206708
+    },
+    {
+      "address": "/Psy_FX/phaser",
+      "name": "phaser",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 33868
+    },
+    {
+      "address": "/Psy_FX/pink",
+      "name": "pink",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 536
+    },
+    {
+      "address": "/Psy_FX/pitch_bend",
+      "name": "pitch_bend",
+      "type": "hslider",
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 420
+    },
+    {
+      "address": "/Psy_FX/pitch_end",
+      "name": "pitch_end",
+      "type": "hslider",
+      "min": -48,
+      "max": 48,
+      "default": 24,
+      "step": 0.1,
+      "unit": "st",
+      "curve": "lin",
+      "index": 416
+    },
+    {
+      "address": "/Psy_FX/pitch_start",
+      "name": "pitch_start",
+      "type": "hslider",
+      "min": -48,
+      "max": 48,
+      "default": 0,
+      "step": 0.1,
+      "unit": "st",
+      "curve": "lin",
+      "index": 412
+    },
+    {
+      "address": "/Psy_FX/release",
+      "name": "release",
+      "type": "hslider",
+      "min": 0.004,
+      "max": 4,
+      "default": 0.15,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 206812
+    },
+    {
+      "address": "/Psy_FX/reso",
+      "name": "reso",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 624
+    },
+    {
+      "address": "/Psy_FX/ring",
+      "name": "ring",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 480
+    },
+    {
+      "address": "/Psy_FX/ring_hz",
+      "name": "ring_hz",
+      "type": "hslider",
+      "min": 1,
+      "max": 8000,
+      "default": 440,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 508
+    },
+    {
+      "address": "/Psy_FX/ring_mode",
+      "name": "ring_mode",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 492
+    },
+    {
+      "address": "/Psy_FX/ring_ratio",
+      "name": "ring_ratio",
+      "type": "hslider",
+      "min": 0.125,
+      "max": 16,
+      "default": 2,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 496
+    },
+    {
+      "address": "/Psy_FX/shift_hz",
+      "name": "shift_hz",
+      "type": "hslider",
+      "min": -2500,
+      "max": 2500,
+      "default": 140,
+      "step": 0.1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 87420
+    },
+    {
+      "address": "/Psy_FX/shifter",
+      "name": "shifter",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 87408
+    },
+    {
+      "address": "/Psy_FX/sub",
+      "name": "sub",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206764
+    },
+    {
+      "address": "/Psy_FX/sub_decay",
+      "name": "sub_decay",
+      "type": "hslider",
+      "min": 0.02,
+      "max": 2,
+      "default": 0.3,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 206776
+    },
+    {
+      "address": "/Psy_FX/sub_drop",
+      "name": "sub_drop",
+      "type": "hslider",
+      "min": 0,
+      "max": 48,
+      "default": 24,
+      "step": 0.1,
+      "unit": "st",
+      "curve": "lin",
+      "index": 206744
+    },
+    {
+      "address": "/Psy_FX/tail_mode",
+      "name": "tail_mode",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 120292
+    },
+    {
+      "address": "/Psy_FX/tone",
+      "name": "tone",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 468
+    },
+    {
+      "address": "/Psy_FX/tone_shape",
+      "name": "tone_shape",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 456
+    },
+    {
+      "address": "/Psy_FX/vox_bite",
+      "name": "vox_bite",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.3,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 33552
+    },
+    {
+      "address": "/Psy_FX/vox_mouth",
+      "name": "vox_mouth",
+      "type": "hslider",
+      "min": 0.5,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 33536
+    },
+    {
+      "address": "/Psy_FX/white",
+      "name": "white",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.6,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 384
+    },
+    {
+      "address": "/Psy_FX/width",
+      "name": "width",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 1,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 206696
+    },
+    {
+      "address": "/Psy_FX/zap_ms",
+      "name": "zap_ms",
+      "type": "hslider",
+      "min": 5,
+      "max": 2000,
+      "default": 180,
+      "step": 1,
+      "unit": "ms",
+      "curve": "lin",
+      "index": 60
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.sAndH",
+        "file": "basics.lib",
+        "line": 2495,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.selector",
+        "file": "basics.lib",
+        "line": 2181,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "basics::pick",
+        "file": "basics.lib",
+        "line": 1097,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "basics::pickN",
+        "file": "basics.lib",
+        "line": 1137,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "fi.iir",
+        "file": "filters.lib",
+        "line": 789,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:788"
+      },
+      {
+        "fn": "filters::fir",
+        "file": "filters.lib",
+        "line": 841,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "filters.lib:837"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.sub",
+        "file": "maths.lib",
+        "line": 440,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "no.noise",
+        "file": "noises.lib",
+        "line": 113,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "no.pink_noise_m",
+        "file": "noises.lib",
+        "line": 427,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "noises.lib:334-345 (jos)"
+      },
+      {
+        "fn": "noises::_noise_env",
+        "file": "noises.lib",
+        "line": 66,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::dnoise",
+        "file": "noises.lib",
+        "line": 212,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::multinoise",
+        "file": "noises.lib",
+        "line": 156,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::multirandom",
+        "file": "noises.lib",
+        "line": 134,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::noises",
+        "file": "noises.lib",
+        "line": 179,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "noises.lib:32-64 (GRAME)"
+      },
+      {
+        "fn": "noises::pink_filter",
+        "file": "noises.lib",
+        "line": 422,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "noises.lib:334-345 (jos)"
+      },
+      {
+        "fn": "noises::pink_noise",
+        "file": "noises.lib",
+        "line": 425,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "noises.lib:334-345 (jos)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "filters.lib:788",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare iir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "filters.lib:837",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare fir license \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "noises.lib:32-64 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 54: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "noises.lib:334-345 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 337-339: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if, ba.sAndH, ba.selector, basics::pick, basics::pickN. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 4.287,
+    "per": "voice",
+    "runs": [
+      4.297,
+      4.287,
+      4.285,
+      4.286,
+      4.403
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "x64, Node 22",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, 4 held notes minus the same program asleep, divided by 4; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}
