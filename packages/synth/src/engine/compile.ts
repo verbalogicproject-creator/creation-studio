@@ -6,13 +6,14 @@
 import { PATCH_IN, PATCH_OUT, type Patch, type PatchNode } from "../schema/patch.ts";
 import { upgradeSong } from "../schema/upgrade.ts";
 import { instrumentRoot } from "../schema/address.ts";
-import { busNode, songRouteOrder } from "./deps.ts";
-import { moduleSpec, type ModuleSpec } from "../schema/spec.ts";
+import { busNode, chNode, MASTER, routeEdges, songRouteOrder } from "./deps.ts";
+import { planGraph, type GraphNode, type PlannedInput } from "./graph.ts";
+import { moduleSpec, type ModuleSpec, type PortSpec } from "../schema/spec.ts";
 import type { Channel, Song } from "../schema/song.ts";
 import { nodeTargetId, specOfTarget, type BayPlan, type BayRowPlan, type BaySource, type BayTargetPlan, type ShapePlan } from "./bay.ts";
 import type { Converter, ParamFacts } from "./convert.ts";
 import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, sourceKey, targetKey } from "./nodes.ts";
-import type { Program, Unit } from "./core.ts";
+import { BLOCK, type Program, type Unit } from "./core.ts";
 import { isModType, seedOf, type ModPlan } from "./modulators.ts";
 import { synthData } from "./samplesynth.ts";
 
@@ -239,6 +240,28 @@ export function canonicalModules(song: Song): Song {
 
 type Chain = { units: Unit[]; latency: number; out: number };
 
+/** A node that passes audio through (a modulator on the audio path): one main input, one main output. */
+const PASS_PORTS: readonly PortSpec[] = [
+  { name: "in", kind: "audio", direction: "in", channels: 2, role: "main", optional: false },
+  { name: "out", kind: "audio", direction: "out", channels: 2, role: "main", optional: false },
+];
+
+/** A module's audio ports: its spec's (schema/spec.ts), or the same rule applied to its channel counts. */
+function audioPortsOf(m: ModuleInfo): PortSpec[] {
+  if (m.spec) return m.spec.ports.filter((p) => p.kind === "audio");
+  const side = (direction: "in" | "out", count: number): PortSpec[] => {
+    const out: PortSpec[] = [];
+    for (let i = 0; i < count; i += 2) {
+      const channels = Math.min(2, count - i);
+      out.push(i === 0
+        ? { name: direction, kind: "audio", direction, channels, role: "main", optional: false }
+        : direction === "in" ? { name: i === 2 ? "key" : `key${i / 2}`, kind: "audio", direction, channels, role: "key", optional: true } : { name: `out${i / 2 + 1}`, kind: "audio", direction, channels, role: "main", optional: false });
+    }
+    return out;
+  };
+  return [...side("in", m.inputs), ...side("out", m.outputs)];
+}
+
 export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts: { quality?: "eco" | "hq" } = {}): Compiled {
   void opts;
   // A v1 song object that never went through Song.parse (a template, a test literal) is upgraded here too.
@@ -254,92 +277,170 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     return m;
   };
 
-  /**
-   * The nodes a patch runs, in order: the path along its audio edges from `start` (the patch's `in`, or an instrument's root)
-   * to `out`. Song format 2 makes edges explicit; until the graph engine (DK2 C) this compiler runs straight chains only, and
-   * refuses a split, a merge, a key cable, an edge gain or delay with a plain message. `undefined` means no path reaches `out`:
-   * the patch is disconnected and silent. A patch with no audio edges and nothing to connect (no effect nodes) passes through.
-   */
-  const pathOf = (owner: string, patch: Patch, start: string, effects: PatchNode[]): string[] | undefined => {
-    const audio = patch.edges.filter((e) => e.kind === "audio" && !("param" in e.to));
-    if (audio.length === 0 && effects.length === 0) return [];
-    for (const e of audio) {
-      if ((e.gain ?? 1) !== 1 || e.delaySamples > 0) throw new CompileError(`${owner}: an edge with its own level or delay needs the graph engine, which isn't here yet.`);
-      if (!("port" in e.to) || e.to.port !== "in" || e.from.port !== "out") throw new CompileError(`${owner}: only main inputs and outputs can be cabled until the graph engine arrives.`);
-    }
-    const fromCount = new Map<string, number>(), toCount = new Map<string, number>();
-    for (const e of audio) { fromCount.set(e.from.node, (fromCount.get(e.from.node) ?? 0) + 1); toCount.set(e.to.node, (toCount.get(e.to.node) ?? 0) + 1); }
-    if ([...fromCount.values(), ...toCount.values()].some((n) => n > 1)) throw new CompileError(`${owner}: parallel routing (a split or a merge) needs the graph engine, which isn't here yet.`);
-    const path: string[] = [];
-    for (let at = start, guard = 0; ; guard++) {
-      const e = audio.find((x) => x.from.node === at);
-      if (!e) return undefined;
-      if (e.to.node === PATCH_OUT) return path;
-      if (guard > patch.nodes.length) throw new CompileError(`${owner}: the patch loops.`);
-      path.push(e.to.node);
-      at = e.to.node;
-    }
-  };
+  const gainDb = (g: number) => (g <= 0 ? -96 : 20 * Math.log10(g));
 
-  /** The units of a straight insert chain from `input`; returns its units and output buffer. `keyOf` gives a node's sidechain key buffer. */
-  const chain = (owner: string, patch: Patch | undefined, input: number, keyOf: (n: PatchNode) => number | undefined = () => undefined, start = PATCH_IN): Chain => {
+  /**
+   * A patch graph's units (DK2 C, `engine/graph.ts` plans it): from `input` (the patch's `in`; for an instrument patch, the
+   * root's output) along its audio edges to `out`. Each input PORT sums its edges (strips keyed `<owner>/edge/<edge id>`,
+   * so an edge's level is a value, not a rebuild); merging branches are lined up by delaying the earlier ones; a feedback
+   * edge goes through a ring (`ringread` before the node it feeds, `ringwrite` after the node it leaves). A single plain
+   * edge passes its buffer on with no unit at all, so a straight chain compiles exactly as before. Nodes that are not on a
+   * path from `in` to `out` don't run; a patch where no path reaches `out` is silent; a patch with no audio edges and no
+   * effect nodes passes through. `keyOf` gives a node's external sidechain key buffer (`PatchNode.key`).
+   */
+  const graph = (owner: string, patch: Patch | undefined, input: number, keyOf: (n: PatchNode) => number | undefined = () => undefined, root?: string): Chain => {
     const units: Unit[] = [];
-    let at = input, latency = 0;
-    if (!patch) return { units, latency, out: at };
+    if (!patch) return { units, latency: 0, out: input };
     const byId = new Map(patch.nodes.map((n) => [n.id, n]));
-    const effects = patch.nodes.filter((n) => !isModulator(modules, n.module.id) && n.id !== start);
-    const ids = pathOf(owner, patch, start, effects);
-    if (ids === undefined) {
+    const effects = patch.nodes.filter((n) => !isModulator(modules, n.module.id) && n.id !== root);
+    const audio = patch.edges.filter((e) => e.kind === "audio" && !("param" in e.to)).map((e) => {
+      if (e.from.node !== root) return e as typeof e & { to: { node: string; port: string } };
+      if (e.from.port !== "out") throw new CompileError(`${owner}: the instrument's output "${e.from.port}" needs pad outputs, which aren't here yet.`);
+      return { ...e, from: { node: PATCH_IN, port: "out" } } as typeof e & { to: { node: string; port: string } };
+    });
+    if (audio.length === 0 && effects.length === 0) return { units, latency: 0, out: input };
+    for (const e of audio) for (const id of [e.from.node, e.to.node]) if (id !== PATCH_IN && id !== PATCH_OUT && !byId.has(id)) throw new CompileError(`${owner}: an edge names ${id}, which isn't in the patch.`);
+
+    // Only nodes on a path from `in` to `out` run (over every edge, feedback included).
+    const walk = (from: string, fwd: boolean) => {
+      const seen = new Set([from]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const e of audio) {
+          const [a, b] = fwd ? [e.from.node, e.to.node] : [e.to.node, e.from.node];
+          if (seen.has(a) && !seen.has(b)) { seen.add(b); grew = true; }
+        }
+      }
+      return seen;
+    };
+    const ahead = walk(PATCH_IN, true);
+    if (!ahead.has(PATCH_OUT)) {
       const silent = buf();
       units.push({ kind: "clear", buf: silent });
-      return { units, latency, out: silent };
+      return { units, latency: 0, out: silent };
     }
-    for (const id of ids) {
-      const node = byId.get(id);
-      if (!node) throw new CompileError(`${owner}: the chain names ${id}, which isn't in the patch.`);
-      if (isModulator(modules, node.module.id)) continue;
-      const m = info(node.module.id);
-      if (m.instrument) throw new CompileError(`${owner}: ${node.module.id} is an instrument, not an effect.`);
-      if (node.bypass) continue;
-      const key = `${owner}/${node.id}`;
-      const out = buf();
-      const side = node.key ? keyOf(node) : undefined;
-      units.push({ kind: "effect", key, type: m.type, in: m.inputs > 2 && side !== undefined ? [at, side] : [at], out });
-      params[key] = { ...node.state.params };
-      latency += m.latencySamples;
-      at = out;
+    const behind = walk(PATCH_OUT, false);
+    const useful = (id: string) => ahead.has(id) && behind.has(id);
+    const edges = audio.filter((e) => useful(e.from.node) && useful(e.to.node));
+    // A modulator on the audio path passes its input through, as the old chain did.
+    const passes = (n: PatchNode) => n.bypass || isModulator(modules, n.module.id);
+    const nodes: GraphNode[] = [];
+    for (const n of patch.nodes) {
+      if (n.id === root || !useful(n.id)) continue;
+      if (isModulator(modules, n.module.id)) { nodes.push({ id: n.id, ports: [...PASS_PORTS], latency: 0 }); continue; }
+      const m = info(n.module.id);
+      if (m.instrument) throw new CompileError(`${owner}: ${n.module.id} is an instrument, not an effect.`);
+      nodes.push({ id: n.id, ports: audioPortsOf(m), latency: n.bypass ? 0 : m.latencySamples });
     }
-    return { units, latency, out: at };
+    const plan = planGraph(nodes, edges.map((e) => ({ id: e.id, from: e.from, to: e.to, delaySamples: e.delaySamples, ...(e.gain === undefined ? {} : { gain: e.gain }) })), { minFeedback: BLOCK });
+    if (plan.problems.length) throw new CompileError(`${owner}: ${plan.problems[0]}`);
+
+    const outs = new Map<string, number>([[`${PATCH_IN}.out`, input]]);
+    const outOf = (from: { node: string; port: string }) => {
+      const b = outs.get(`${from.node}.${from.port}`);
+      if (b === undefined) throw new CompileError(`${owner}: ${from.node} has no output "${from.port}" to read.`);
+      return b;
+    };
+    const ring = (edge: string) => `${owner}/ring/${edge}`;
+    /** The buffer an input port reads: one plain edge passes its buffer on; anything else is summed into a new buffer. `extra` is an external key. */
+    const inputOf = (inputs: PlannedInput[] | undefined, extra?: number): number | undefined => {
+      const list = inputs ?? [];
+      if (list.length === 0) return extra;
+      const one = list[0]!;
+      if (list.length === 1 && extra === undefined && !one.feedback && one.gain === 1 && one.align + one.delay === 0 && one.convert !== "stereo-to-mono") return outOf(one.from);
+      const sum = buf();
+      units.push({ kind: "clear", buf: sum });
+      for (const p of list) {
+        const key = `${owner}/edge/${p.edge}`, mono = p.convert === "stereo-to-mono" ? { mono: true } : {};
+        if (p.feedback) {
+          const t = buf();
+          units.push({ kind: "ringread", key: `${key}/ring`, ring: ring(p.edge), buf: t, samples: p.delay, gain: p.gain }, { kind: "strip", key, in: t, out: sum, gainDb: 0, ...mono });
+        } else if (p.align + p.delay > 0) {
+          const t = buf();
+          units.push({ kind: "clear", buf: t }, { kind: "strip", key, in: outOf(p.from), out: t, gainDb: gainDb(p.gain), ...mono },
+            { kind: "delay", key: `${key}/delay`, buf: t, samples: p.align + p.delay }, { kind: "strip", key: `${key}/sum`, in: t, out: sum, gainDb: 0 });
+        } else units.push({ kind: "strip", key, in: outOf(p.from), out: sum, gainDb: gainDb(p.gain), ...mono });
+      }
+      if (extra !== undefined) units.push({ kind: "strip", key: `${owner}/key`, in: extra, out: sum, gainDb: 0 });
+      return sum;
+    };
+    const feedbackFrom = new Map<string, { edge: string; port: string }[]>();
+    for (const [node, ports] of Object.entries(plan.inputs)) {
+      void node;
+      for (const list of Object.values(ports)) for (const p of list) if (p.feedback) feedbackFrom.set(p.from.node, [...(feedbackFrom.get(p.from.node) ?? []), { edge: p.edge, port: p.from.port }]);
+    }
+
+    for (const id of plan.order) {
+      const node = byId.get(id)!, ins = plan.inputs[id] ?? {};
+      const external = node.key ? keyOf(node) : undefined;
+      let main = inputOf(ins.in);
+      if (main === undefined) { main = buf(); units.push({ kind: "clear", buf: main }); }
+      if (passes(node)) {
+        // Bypassed (or a modulator): every output is the main input. A bypassed node reads its main input only.
+        for (const p of (isModulator(modules, node.module.id) ? PASS_PORTS : audioPortsOf(info(node.module.id))).filter((x) => x.direction === "out")) outs.set(`${id}.${p.name}`, main);
+      } else {
+        const m = info(node.module.id), ports = audioPortsOf(m);
+        const hasKey = ports.some((x) => x.direction === "in" && x.name === "key");
+        const side = hasKey ? inputOf(ins.key, external) : undefined;
+        const key = `${owner}/${id}`, out = buf();
+        const more = ports.filter((x) => x.direction === "out" && x.name !== "out").map((x) => { const b = buf(); outs.set(`${id}.${x.name}`, b); return b; });
+        units.push({ kind: "effect", key, type: m.type, in: side !== undefined ? [main, side] : [main], out, ...(more.length ? { outs: more } : {}) });
+        params[key] = { ...node.state.params };
+        outs.set(`${id}.out`, out);
+      }
+      for (const f of feedbackFrom.get(id) ?? []) units.push({ kind: "ringwrite", key: `${owner}/edge/${f.edge}/ring-in`, ring: ring(f.edge), buf: outOf({ node: id, port: f.port }) });
+    }
+    const out = inputOf(plan.inputs[PATCH_OUT]?.in);
+    if (out === undefined) {
+      const silent = buf();
+      units.push({ kind: "clear", buf: silent });
+      return { units, latency: 0, out: silent };
+    }
+    return { units, latency: plan.latency, out };
   };
 
-  /** The channels a channel's keys read (pre-fader); other taps wait for the graph engine. */
-  const keySources = (c: Channel): string[] => c.inserts.nodes.flatMap((n) => {
-    if (!n.key) return [];
-    if (n.key.from.kind !== "channel" || n.key.tap !== "pre") throw new CompileError(`Channel ${c.id}: a key from a bus or after a fader needs the graph engine, which isn't here yet.`);
-    return [n.key.from.id];
-  });
+  // ---------- owners: channels, buses, the master ----------
 
-  // Order channels so a channel that is a sidechain or duck source runs before its listeners.
-  const order: Channel[] = [];
-  const visiting = new Set<string>();
   const byId = new Map(song.channels.map((c) => [c.id, c]));
-  const visit = (c: Channel) => {
-    if (order.includes(c)) return;
-    if (visiting.has(c.id)) throw new CompileError(`Sidechain loop through channel ${c.id}.`);
-    visiting.add(c.id);
-    for (const dep of [...keySources(c), c.duckFrom?.channel]) if (dep && byId.has(dep)) visit(byId.get(dep)!);
-    visiting.delete(c.id);
-    order.push(c);
+  const busById = new Map(song.buses.map((b) => [b.id, b]));
+  const ownerOf = (k: { kind: "channel" | "bus"; id: string }) => (k.kind === "channel" ? chNode(k.id) : busNode(k.id));
+
+  // Run order: every owner after what it reads (outputs, sends, keys: engine/deps.ts) and after its duck source; depth first
+  // over the channels then the buses, in song order, so a song with no keys runs exactly as before.
+  const route = songRouteOrder(song);
+  if (route.problems.length) throw new CompileError(route.problems[0]!);
+  const deps = new Map<string, string[]>();
+  for (const e of routeEdges(song)) deps.set(e.to, [...(deps.get(e.to) ?? []), e.from]);
+  for (const c of song.channels) if (c.duckFrom && byId.has(c.duckFrom.channel)) deps.set(chNode(c.id), [...(deps.get(chNode(c.id)) ?? []), chNode(c.duckFrom.channel)]);
+  const runOrder: string[] = [];
+  const visiting = new Set<string>();
+  const visit = (n: string) => {
+    if (runOrder.includes(n) || n === MASTER) return;
+    if (visiting.has(n)) throw new CompileError(`Sidechain loop through ${n.replace(/^ch:/, "channel ").replace(/^bus:/, "bus ")}.`);
+    visiting.add(n);
+    for (const d of deps.get(n) ?? []) visit(d);
+    visiting.delete(n);
+    runOrder.push(n);
   };
-  song.channels.forEach(visit);
+  for (const c of song.channels) visit(chNode(c.id));
+  for (const b of song.buses) visit(busNode(b.id));
 
   const soloed = song.channels.some((c) => c.solo);
   const busBuf = new Map(song.buses.map((b) => [b.id, buf()]));
   const masterIn = buf();
   const output = buf();
 
-  // Build each channel's source and insert chain first, to know every path's latency.
-  const built = order.map((c) => {
+  // Key taps: a buffer per (owner, tap) some node keys from, filled when that owner runs (always before its readers).
+  const taps = new Map<string, number>();
+  const tapOf = (k: NonNullable<PatchNode["key"]>) => {
+    const id = `${ownerOf(k.from)}/${k.tap}`;
+    if (!taps.has(id)) taps.set(id, buf());
+    return taps.get(id)!;
+  };
+  const keyOf = (n: PatchNode) => (n.key ? tapOf(n.key) : undefined);
+
+  // Build each channel's source and insert graph first, to know every path's latency.
+  const built = runOrder.filter((n) => n.startsWith("ch:")).map((n) => byId.get(n.slice(3))!).map((c) => {
     const src = buf();
     const units: Unit[] = [];
     let instrumentKey: string | undefined;
@@ -355,7 +456,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       else if (m.native === "samplesynth") { const d = synthData(head.state); units.push({ kind: "samplesynth", key: instrumentKey, type: m.type, out: src, sample: d.sample, root: d.root, loop: d.loop }); }
       else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src });
       params[instrumentKey] = { ...head.state.params };
-      const rest = chain(c.id, c.instrument, src, undefined, head.id);
+      const rest = graph(c.id, c.instrument, src, undefined, head.id);
       units.push(...rest.units);
       latency += rest.latency;
       at = rest.out;
@@ -367,63 +468,93 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       // An empty instrument channel starts silent.
       units.push({ kind: "clear", buf: src });
     }
-    return { c, units, instrumentKey, audioKey, latency, at, preFader: at };
+    return { c, units, instrumentKey, audioKey, latency, at };
   });
-
-  // Sidechain inserts need their source's pre-fader output, so resolve inserts in order.
-  const preFader = new Map<string, number>();
   for (const b of built) {
-    const ins = chain(b.c.id, b.c.inserts, b.at, (n) => (n.key?.from.kind === "channel" ? preFader.get(n.key.from.id) : undefined));
+    const ins = graph(b.c.id, b.c.inserts, b.at, keyOf);
     b.units.push(...ins.units);
     b.latency += ins.latency;
     b.at = ins.out;
-    preFader.set(b.c.id, b.at);
+  }
+  const maxLatency = Math.max(0, ...built.map((b) => b.latency));
+  const builtCh = new Map(built.map((b) => [b.c.id, b]));
+
+  // Buses' insert graphs, then the latency every owner's output carries (P2.5): channels are lined up with the slowest;
+  // a bus's inputs are lined up at its latest input, and its inserts add theirs.
+  const builtBus = new Map(runOrder.filter((n) => n.startsWith("bus:")).map((n) => busById.get(n.slice(4))!).map((bus) => [bus.id, graph(bus.id, bus.inserts, busBuf.get(bus.id)!, keyOf)]));
+  const latOut = new Map<string, number>();
+  const latIn = new Map<string, number>([[MASTER, maxLatency]]);
+  const feeds = (n: string): string[] => {
+    if (n.startsWith("ch:")) { const c = byId.get(n.slice(3))!; return [c.output === undefined ? MASTER : busNode(c.output), ...c.sends.map((x) => busNode(x.bus))]; }
+    const b = busById.get(n.slice(4))!;
+    return [b.output === undefined ? MASTER : busNode(b.output), ...b.sends.map((x) => busNode(x.bus))];
+  };
+  for (const n of runOrder) {
+    const out = n.startsWith("ch:") ? maxLatency : (latIn.get(n) ?? maxLatency) + builtBus.get(n.slice(4))!.latency;
+    latOut.set(n, out);
+    for (const t of feeds(n)) latIn.set(t, Math.max(latIn.get(t) ?? 0, out));
   }
 
-  const maxLatency = Math.max(0, ...built.map((b) => b.latency));
   const units: Unit[] = [...[...busBuf.values(), masterIn].map((b): Unit => ({ kind: "clear", buf: b }))];
+  /** A strip (or send) from an owner into `to`, delayed by `wait` samples when that path arrives early. */
+  const feed = (strip: Extract<Unit, { kind: "strip" }>, wait: number) => {
+    if (wait <= 0) return units.push(strip);
+    const t = buf();
+    units.push({ kind: "clear", buf: t }, { ...strip, out: t }, { kind: "delay", key: `${strip.key}/pdc`, buf: t, samples: wait }, { kind: "strip", key: `${strip.key}/pdc-sum`, in: t, out: strip.out, gainDb: 0 });
+  };
+  const targetLat = (target: string) => latIn.get(target) ?? 0;
+  /** Fill the owner's key taps: pre-fader from `at`, post-fader through a copy of its strip. */
+  const fillTaps = (n: string, at: number, strip: { gainDb: number; pan?: number; mute?: boolean }) => {
+    for (const tap of ["pre", "post"] as const) {
+      const b = taps.get(`${n}/${tap}`);
+      if (b === undefined) continue;
+      units.push({ kind: "clear", buf: b }, tap === "pre" ? { kind: "strip", key: `${n}/tap/pre`, in: at, out: b, gainDb: 0 } : { kind: "strip", key: `${n}/tap/post`, in: at, out: b, ...strip });
+    }
+  };
+
   const channels: Compiled["channels"] = {};
   const ducks: Compiled["ducks"] = [];
-  for (const b of built) {
-    const { c } = b;
-    units.push(...b.units);
-    // Line every channel up with the slowest one.
-    if (maxLatency > b.latency) units.push({ kind: "delay", key: `${c.id}/latency`, buf: b.at, samples: maxLatency - b.latency });
-    const strip = `${c.id}/strip`;
-    const target = c.output ? busBuf.get(c.output) : masterIn;
-    if (target === undefined) throw new CompileError(`Channel ${c.id} outputs to ${c.output}, which isn't a bus.`);
-    units.push({ kind: "strip", key: strip, in: b.at, out: target, gainDb: c.volDb, pan: c.pan, mute: c.mute || (soloed && !c.solo) });
-    for (const s of c.sends) {
-      const bus = busBuf.get(s.bus);
-      if (bus === undefined) throw new CompileError(`Channel ${c.id} sends to ${s.bus}, which doesn't exist.`);
-      // Post-fader sends follow the fader's level as set in the song; pre-fader sends ignore it.
-      // A send switched off (`on: false`) keeps its level in the song
-      // and compiles to silence (-96 dB is a gain of 0), so switching it on again restores the level.
-      const off = s.on === false;
-      units.push({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: off ? -96 : s.levelDb + (s.pre ? 0 : c.volDb), mute: c.mute || (soloed && !c.solo) });
-    }
-    if (c.duckFrom && c.duckFrom.on !== false) ducks.push({ strip, from: c.duckFrom.channel, depthDb: c.duckFrom.depthDb, attackMs: c.duckFrom.attackMs, releaseMs: c.duckFrom.releaseMs });
-    channels[c.id] = { ...(b.instrumentKey ? { instrument: b.instrumentKey } : {}), ...(b.audioKey ? { audio: b.audioKey } : {}), strip, latency: b.latency };
-  }
-
-  // Buses in routing order (engine/deps.ts): everything that feeds a bus (children, sends from other buses) runs before it.
   const buses: Compiled["buses"] = {};
-  const route = songRouteOrder(song);
-  if (route.problems.length) throw new CompileError(route.problems[0]!);
-  for (const bus of route.order.map((n) => song.buses.find((x) => busNode(x.id) === n)).filter((x) => x !== undefined)) {
-    const ins = chain(bus.id, bus.inserts, busBuf.get(bus.id)!);
-    units.push(...ins.units);
-    const strip = `${bus.id}/strip`;
-    units.push({ kind: "strip", key: strip, in: ins.out, out: bus.output ? busBuf.get(bus.output)! : masterIn, gainDb: bus.volDb, pan: bus.pan, mute: bus.mute });
-    for (const s of bus.sends) {
-      const to = busBuf.get(s.bus);
-      if (to === undefined) throw new CompileError(`Bus ${bus.id} sends to ${s.bus}, which doesn't exist.`);
-      units.push({ kind: "strip", key: `${bus.id}/send/${s.bus}`, in: ins.out, out: to, gainDb: s.on === false ? -96 : s.levelDb + (s.pre ? 0 : bus.volDb), mute: bus.mute });
+  for (const n of runOrder) {
+    if (n.startsWith("ch:")) {
+      const b = builtCh.get(n.slice(3))!, { c } = b;
+      units.push(...b.units);
+      // Line every channel up with the slowest one.
+      if (maxLatency > b.latency) units.push({ kind: "delay", key: `${c.id}/latency`, buf: b.at, samples: maxLatency - b.latency });
+      const strip = `${c.id}/strip`;
+      const target = c.output ? busBuf.get(c.output) : masterIn;
+      if (target === undefined) throw new CompileError(`Channel ${c.id} outputs to ${c.output}, which isn't a bus.`);
+      const mute = c.mute || (soloed && !c.solo);
+      feed({ kind: "strip", key: strip, in: b.at, out: target, gainDb: c.volDb, pan: c.pan, mute }, targetLat(c.output ? busNode(c.output) : MASTER) - maxLatency);
+      for (const s of c.sends) {
+        const bus = busBuf.get(s.bus);
+        if (bus === undefined) throw new CompileError(`Channel ${c.id} sends to ${s.bus}, which doesn't exist.`);
+        // Post-fader sends follow the fader's level as set in the song; pre-fader sends ignore it.
+        // A send switched off (`on: false`) keeps its level in the song
+        // and compiles to silence (-96 dB is a gain of 0), so switching it on again restores the level.
+        const off = s.on === false;
+        feed({ kind: "strip", key: `${c.id}/send/${s.bus}`, in: b.at, out: bus, gainDb: off ? -96 : s.levelDb + (s.pre ? 0 : c.volDb), mute }, targetLat(busNode(s.bus)) - maxLatency);
+      }
+      fillTaps(n, b.at, { gainDb: c.volDb, pan: c.pan, mute });
+      if (c.duckFrom && c.duckFrom.on !== false) ducks.push({ strip, from: c.duckFrom.channel, depthDb: c.duckFrom.depthDb, attackMs: c.duckFrom.attackMs, releaseMs: c.duckFrom.releaseMs });
+      channels[c.id] = { ...(b.instrumentKey ? { instrument: b.instrumentKey } : {}), ...(b.audioKey ? { audio: b.audioKey } : {}), strip, latency: b.latency };
+    } else {
+      const bus = busById.get(n.slice(4))!, ins = builtBus.get(bus.id)!, lat = latOut.get(n)!;
+      // Inputs that arrived early were delayed on their way in (`feed`), so the bus's input sits at latIn.
+      units.push(...ins.units);
+      const strip = `${bus.id}/strip`;
+      feed({ kind: "strip", key: strip, in: ins.out, out: bus.output ? busBuf.get(bus.output)! : masterIn, gainDb: bus.volDb, pan: bus.pan, mute: bus.mute }, targetLat(bus.output ? busNode(bus.output) : MASTER) - lat);
+      for (const s of bus.sends) {
+        const to = busBuf.get(s.bus);
+        if (to === undefined) throw new CompileError(`Bus ${bus.id} sends to ${s.bus}, which doesn't exist.`);
+        feed({ kind: "strip", key: `${bus.id}/send/${s.bus}`, in: ins.out, out: to, gainDb: s.on === false ? -96 : s.levelDb + (s.pre ? 0 : bus.volDb), mute: bus.mute }, targetLat(busNode(s.bus)) - lat);
+      }
+      fillTaps(n, ins.out, { gainDb: bus.volDb, pan: bus.pan, mute: bus.mute });
+      buses[bus.id] = { strip };
     }
-    buses[bus.id] = { strip };
   }
 
-  const master = chain("master", song.master.inserts, masterIn);
+  const master = graph("master", song.master.inserts, masterIn, keyOf);
   units.push(...master.units, { kind: "clear", buf: output }, { kind: "strip", key: "master/strip", in: master.out, out: output, gainDb: song.master.volDb, ...(song.master.pan ? { pan: song.master.pan } : {}), ...(song.master.mute ? { mute: true } : {}) });
 
   const bay = bayPlan(song, units, params, channels, modules);
@@ -432,7 +563,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     types: [...types],
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
     // export can start the file at the beat.
-    channels, buses, master: "master/strip", ducks, latency: maxLatency + master.latency, masterLatency: master.latency,
+    channels, buses, master: "master/strip", ducks, latency: (latIn.get(MASTER) ?? maxLatency) + master.latency, masterLatency: master.latency,
   };
 }
 

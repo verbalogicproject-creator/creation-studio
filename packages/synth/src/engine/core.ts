@@ -15,6 +15,7 @@ import { BayRuntime, HOLD_KEY, NODE_KEY, type BayOut, type BayPlan, type BaySink
 import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { SampleSynth } from "./samplesynth.ts";
+import { guard, RingDelay } from "./ringdelay.ts";
 
 export const BLOCK = 128;
 const CH = 2;
@@ -36,12 +37,22 @@ export type Unit =
   | { kind: "samplesynth"; key: string; type: string; out: number; sample: string | null; root: number; loop: boolean }
   /** The audio player of an audio channel (audioplayer.ts): plays the `audio` events of its key from `Program.samples`. `stretch: "rate"`: a pattern conformed to the song tempo plays faster or slower, pitch and all (time-stretch that keeps the pitch is later). */
   | { kind: "audio"; key: string; out: number; stretch: "rate" }
-  /** A Faust effect: reads the listed buffers (stereo each: main, then sidechain key), writes `out`. */
-  | { kind: "effect"; key: string; type: string; in: number[]; out: number }
-  /** A mixer strip or send: out += in × gain × duck × balance(pan), unless muted. */
-  | { kind: "strip"; key: string; in: number; out: number; gainDb?: number; pan?: number; mute?: boolean }
+  /** A Faust effect: reads the listed buffers (stereo each: main, then sidechain key), writes `out` (and its further outputs, a stereo pair each, to `outs`). */
+  | { kind: "effect"; key: string; type: string; in: number[]; out: number; outs?: number[] }
+  /**
+   * A mixer strip or send, and every summing point of a patch graph (an edge with its level): out += in × gain × duck ×
+   * balance(pan), unless muted. `mono`: the input's two sides are averaged first (a stereo edge into a mono port).
+   */
+  | { kind: "strip"; key: string; in: number; out: number; gainDb?: number; pan?: number; mute?: boolean; mono?: boolean }
   /** Latency compensation: delays a buffer in place by a fixed number of samples. */
-  | { kind: "delay"; key: string; buf: number; samples: number };
+  | { kind: "delay"; key: string; buf: number; samples: number }
+  /**
+   * A feedback edge (graph.ts, ringdelay.ts): `ringread` overwrites `buf` with what `ringwrite` of the same `ring` stored
+   * `samples` ago (at least a block), at `gain` capped below 1 and soft-clipped, so a loop stays bounded. The read runs
+   * before the node that feeds it back, in the same block.
+   */
+  | { kind: "ringread"; key: string; ring: string; buf: number; samples: number; gain: number }
+  | { kind: "ringwrite"; key: string; ring: string; buf: number };
 
 export type Program = {
   modules: Record<string, ModuleCode>;
@@ -89,6 +100,7 @@ type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler
 type SynthState = { unit: Extract<Unit, { kind: "samplesynth" }>; synth: SampleSynth };
 type AudioState = { unit: Extract<Unit, { kind: "audio" }>; player: AudioPlayer };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
+type RingStep = { rd: Extract<Unit, { kind: "ringread" }> | undefined; wr: Extract<Unit, { kind: "ringwrite" }> | undefined; delay: RingDelay };
 
 const f = Math;
 /** The math functions a Faust wasm module imports from JavaScript (`env._powf` and so on). */
@@ -136,7 +148,7 @@ export class EngineCore {
   private audios = new Map<string, AudioState>();
   /** The engine frame of the first frame of the block being rendered (audio regions are positioned by absolute frame). */
   private blockStart = 0;
-  private order: (FaustUnit | StripState | DelayState | SamplerState | SynthState | AudioState | { clear: number })[] = [];
+  private order: (FaustUnit | StripState | DelayState | SamplerState | SynthState | AudioState | RingStep | { clear: number })[] = [];
   private bufBase: number;
   private tBase: number; // voice scratch buffer
   private zBase: number; // silence
@@ -188,6 +200,7 @@ export class EngineCore {
       this.faust.set(u.key, fu);
       this.stats.dspInstances += dsps.length;
     }
+    const rings = new Map<string, RingDelay>();
     for (const u of program.units) {
       if (u.kind === "strip") {
         const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1), peakL: 0, peakR: 0, blk: 0 };
@@ -209,6 +222,15 @@ export class EngineCore {
         const st: AudioState = { unit: u, player: new AudioPlayer(program.samples, sampleRate) };
         this.audios.set(u.key, st);
         this.order.push(st);
+      } else if (u.kind === "ringread" || u.kind === "ringwrite") {
+        let delay = rings.get(u.ring);
+        if (!delay) {
+          const rd = program.units.find((x): x is Extract<Unit, { kind: "ringread" }> => x.kind === "ringread" && x.ring === u.ring);
+          if (!rd) throw new Error(`Feedback ring ${u.ring} is written but never read.`);
+          delay = new RingDelay(rd.samples, CH);
+          rings.set(u.ring, delay);
+        }
+        this.order.push(u.kind === "ringread" ? { rd: u, wr: undefined, delay } : { rd: undefined, wr: u, delay });
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
       else this.order.push(this.faust.get(u.key)!);
     }
@@ -578,6 +600,11 @@ export class EngineCore {
       } else if ("voices" in step) {
         if (step.kind === "instrument") this.runInstrument(step, pos, next, blockEnd);
         else this.runEffect(step, pos, n);
+      } else if ("rd" in step) {
+        const u = step.rd ?? step.wr!;
+        const io = [0, 1].map((c) => f32.subarray(this.bufIndex(u.buf, c) + pos, this.bufIndex(u.buf, c) + next));
+        if (step.rd) { step.delay.read(io, n); for (const x of io) guard(x, n, step.rd.gain); }
+        else step.delay.write(io, n);
       } else if ("ring" in step) {
         for (let c = 0; c < CH; c++) {
           const ring = step.ring[c]!, base = this.bufIndex(step.unit.buf, c);
@@ -599,7 +626,12 @@ export class EngineCore {
     let k = 0;
     for (const b of bufs) for (let c = 0; c < CH && k < u.meta.inputs; c++) i32[(u.ins >> 2) + k++] = (this.bufIndex(b, c) + pos) * 4;
     while (k < u.meta.inputs) i32[(u.ins >> 2) + k++] = this.zBase + pos * 4;
-    for (let c = 0; c < u.meta.outputs; c++) i32[(u.outs >> 2) + c] = outBuf < 0 ? this.tBase + (c * BLOCK + pos) * 4 : (this.bufIndex(outBuf, Math.min(c, CH - 1)) + pos) * 4;
+    const more = (u.unit as { outs?: number[] }).outs;
+    for (let c = 0; c < u.meta.outputs; c++) {
+      // Outputs beyond the main pair go to the further output buffers, a pair each; without one they land on the main pair's right side (as before).
+      const extra = c >= CH && more ? more[Math.floor(c / CH) - 1] : undefined;
+      i32[(u.outs >> 2) + c] = outBuf < 0 ? this.tBase + (c * BLOCK + pos) * 4 : extra !== undefined ? (this.bufIndex(extra, c % CH) + pos) * 4 : (this.bufIndex(outBuf, Math.min(c, CH - 1)) + pos) * 4;
+    }
   }
 
   private runInstrument(u: FaustUnit, pos: number, next: number, blockEnd: boolean) {
@@ -639,12 +671,14 @@ export class EngineCore {
     const oL = this.bufIndex(s.unit.out, 0), oR = this.bufIndex(s.unit.out, 1);
     const tick = (r: Ramp) => { if (r.left > 0) { r.value += r.step; if (--r.left === 0) r.value = r.target; } return r.value; };
     let pl = s.peakL, pr = s.peakR, pb = s.blk;
+    const mono = s.unit.mono === true;
     for (let k = pos; k < next; k++) {
       const g = tick(s.gain) * tick(s.duck) * tick(s.mute);
       const p = tick(s.pan);
       // Balance: centre is unity on both sides; panning turns the other side down.
       const l = p <= 0 ? 1 : 1 - p, r = p >= 0 ? 1 : 1 + p;
-      const a = f32[iL + k]! * g * l, b = f32[iR + k]! * g * r;
+      const xl = f32[iL + k]!, xr = f32[iR + k]!, m = mono ? (xl + xr) * 0.5 : 0;
+      const a = (mono ? m : xl) * g * l, b = (mono ? m : xr) * g * r;
       f32[oL + k] += a;
       f32[oR + k] += b;
       if (s.tap) { s.tap.l[k] = a; s.tap.r[k] = b; }

@@ -53,13 +53,16 @@ describe("song format 2", () => {
 });
 
 describe("the compiler on format 2", () => {
-  it("runs chains, and refuses a split until the graph engine is here", () => {
+  it("runs chains, and splits now that the graph engine is here (dk2c-graph.test.ts covers it)", () => {
     const s = Song.parse(v1());
     expect(() => compileSong(s, mods)).not.toThrow();
     const split = structuredClone(s);
     split.channels[1]!.inserts.edges.push({ id: "x", kind: "audio", from: { node: "in", port: "out" }, to: { node: "comp", port: "in" }, delaySamples: 0 });
-    expect(() => compileSong(split, mods)).toThrow(CompileError);
-    expect(() => compileSong(split, mods)).toThrow(/graph engine/);
+    const units = compileSong(split, mods).program.units;
+    expect(units.filter((u) => u.kind === "strip" && u.key.startsWith("bass/edge/")).length).toBe(2);
+    const bad = structuredClone(s);
+    bad.channels[1]!.inserts.edges.push({ id: "y", kind: "audio", from: { node: "in", port: "out" }, to: { node: "nope", port: "in" }, delaySamples: 0 });
+    expect(() => compileSong(bad, mods)).toThrow(CompileError);
   });
 
   it("compiles bus sends (a return feeding a return) and the master's mute", () => {
