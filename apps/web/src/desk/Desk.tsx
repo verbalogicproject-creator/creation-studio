@@ -11,6 +11,7 @@ import { useSynth } from "../pages/Synth/store.ts";
 import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
 import { closeAllDetached, openDetached, popupOf, syncDetached } from "./detach.ts";
 import { Window } from "./Window.tsx";
+import { CableLayer } from "./cables/CableLayer.tsx";
 import { Browser } from "./Browser.tsx";
 import { StatusBar } from "./StatusBar.tsx";
 import { ContextMenu } from "./ContextMenu.tsx";
@@ -128,6 +129,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
       if (e.target !== e.currentTarget) return;
       e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setContext({ x: Math.max(0, Math.min(e.clientX - r.left, size.w - 260)), y: Math.max(0, Math.min(e.clientY - r.top, size.h - 260)) });
     }}>
+      <CableLayer bench={bench} />
       {windows.map((w) => <Window key={w.id} window={w} title={windowTitle(w, song)} bench={size} onGuides={setGuides} onBenchFocus={focusBench} onDetach={detach}>{bodyOf(w)}</Window>)}
       {windows.length === 0 && <p className="desk-bench-empty">Open a window from Windows, or choose a layout.</p>}
       {guides.map((g) => <div key={g.axis} className={`desk-guide desk-guide-${g.axis}`} style={g.axis === "x" ? { left: g.at } : { top: g.at }} />)}

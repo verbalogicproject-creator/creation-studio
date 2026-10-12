@@ -1,0 +1,17 @@
+.desk-cables { position: absolute; inset: 0; pointer-events: none; }
+.desk-cable-svg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.desk-cable-path { fill: none; stroke: currentColor; stroke-width: 2.5; pointer-events: none; }
+.desk-cable-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
+.desk-cable-hit:focus-visible { stroke: #f6dfaa; stroke-width: 5; outline: none; }
+.desk-cable-ports { fill: #252b29; stroke: currentColor; stroke-width: 1.5; pointer-events: none; }
+.desk-cable-stub { fill: #f0e8d6; font: 11px sans-serif; paint-order: stroke; stroke: #252b29; stroke-width: 3; pointer-events: none; }
+.desk-cable-popover { position: absolute; width: 280px; max-height: 360px; overflow: auto; padding: 10px; background: #252b29; color: #f0e8d6; border: 1px solid #91b6a8; border-radius: 5px; box-shadow: 0 5px 24px #0008; pointer-events: auto; }
+.desk-cable-popover header { display: flex; gap: 8px; align-items: start; margin-bottom: 8px; }
+.desk-cable-popover header strong { flex: 1; }
+.desk-cable-popover label { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; align-items: center; }
+.desk-cable-popover input[type=number] { width: 90px; }
+.desk-cable-popover input, .desk-cable-popover select, .desk-cable-popover button { color: #f0e8d6; background: #343c37; border: 1px solid #81958b; border-radius: 3px; padding: 4px; }
+.desk-cable-popover :focus-visible { outline: 2px solid #e7bf77; outline-offset: 2px; }
+.desk-source-ports { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+.desk-source-port { display: inline-flex; align-items: center; gap: 5px; color: #e9eadf; }
+.desk-source-port [data-port] { display: inline-block; width: 12px; height: 12px; min-width: 12px; padding: 0; background: #84b9aa; border: 1px solid #d4e5d9; border-radius: 3px; cursor: crosshair; touch-action: none; }

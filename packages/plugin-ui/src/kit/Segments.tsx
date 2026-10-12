@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { ParamBridge } from "../bridge.ts";
 import { choiceIndex, commitChoice } from "./controls.ts";
+import { ParamMenu } from "./ParamMenu.tsx";
 import { Port } from "./Port.tsx";
 import { WaveGlyph, type WaveKind } from "./Instrument.tsx";
 import { isModulated, specOfParam, stateProps, useParam, type ForcedState } from "./state.ts";
@@ -29,9 +30,9 @@ function BoundSegments({ bridge, param, label, options, state, disabled, glyphs,
   const v = useParam(bridge, param);
   const index = choiceIndex(spec.min, spec.step, v.gesture ?? v.base);
   return (
-    <SegmentsView label={label} options={options} index={index} disabled={disabled || !spec.caps.editable} modulated={isModulated(v)} state={state} glyphs={glyphs} compact={compact}
+    <ParamMenu bridge={bridge} param={param}><SegmentsView label={label} options={options} index={index} disabled={disabled || !spec.caps.editable} modulated={isModulated(v)} state={state} glyphs={glyphs} compact={compact}
       onSelect={(i) => { void commitChoice(bridge, param, i); }}
-      port={<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />} />
+      port={<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />} /></ParamMenu>
   );
 }
 

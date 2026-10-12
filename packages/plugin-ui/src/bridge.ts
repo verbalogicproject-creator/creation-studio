@@ -75,7 +75,11 @@ export interface PatternContext {
   subscribe(fn: () => void): () => void;
 }
 
+/** Flat menu entries, grouped by action. Host adapters may omit the menu entirely. */
+export type MenuItem = { id: string; label: string; group?: string; disabled?: boolean; hint?: string };
+
 export interface ParamBridge {
+  menu?: { items(param: string): MenuItem[]; run(param: string, id: string): Promise<boolean> };
   /** The bound node: `addressKey` in the studio, a host id in a plugin. */
   readonly address: string;
   readonly spec: ModuleSpec;
@@ -155,6 +159,10 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
     },
     set(p, v) { const g = bridge.begin([p]); g.set(p, v); return g.commit(); },
     action: () => false,
+    menu: {
+      items: () => [{ id: "lfo", label: "New LFO", group: "Modulate with…" }, { id: "macro1", label: "Macro 1", group: "Connect to macro" }, { id: "automate", label: "Automate" }],
+      async run(p, id) { known(p); if (!["lfo", "macro1", "automate"].includes(id) || !writable(p)) return false; undo.push({}); emit([p]); return true; },
+    },
     subscribe: (f) => { listeners.add(f); return () => listeners.delete(f); },
     presets: {
       list: () => presets.map(({ id, name, origin, tags }) => ({ id, name, origin, tags: [...tags] })),

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { type ConnectionTarget } from "@creation-studio/synth";
 import { registerBody, type WindowBodyProps } from "../bodies.ts";
+import { SourcePorts } from "../cables/SourcePorts.tsx";
 import { Choice } from "../editors/Choice.tsx";
 import { cableSourceChoices, cableTargetAddress, macroColumns, shapeWindowRef } from "../panels/model.ts";
 import { workspaceStore, openPlugin, useWorkspace } from "../workspace.ts";
@@ -56,20 +57,25 @@ export function ModulatorsWindow(props: WindowBodyProps) {
   const mods = modulatorsOf(song);
   const current = mods.find((mod) => mod.channel === selected?.channel && mod.node === selected.node) ?? mods[0];
   return <PanelFrame {...props} className="desk-panel-modulators">{() => <>
+    <SourcePorts song={song} sources={mods.map((mod) => mod.source)} />
     <ModulatorStrip Select={Choice} onOpenCableTarget={openCableTarget} onOpen={(channel, node) => setSelected({ channel, node })} />
     {current === undefined ? <p className="cs-panel__msg">No modulators are in this song. Add one from Macros.</p> : <ModulatorContent channel={current.channel} node={current.node} Select={Choice} onOpenCableTarget={openCableTarget} />}
   </>}</PanelFrame>;
 }
 
 export function MacrosWindow(props: WindowBodyProps) {
-  return <PanelFrame {...props} className="desk-panel-macros">{(size) => <MacrosView cols={macroColumns(size.width)} Select={Choice} onOpenCableTarget={openCableTarget} onOpenShape={(id) => workspaceStore.getState().open("shape", shapeWindowRef(id))} />}</PanelFrame>;
+  const song = useSynth((state) => state.song);
+  const sources = [...cableSourceChoices(song).filter((c) => c.source.kind === "macro" || c.source.kind === "control").map((c) => c.source), ...song.surface.controls.filter((c) => c.type === "xy").map((c) => ({ kind: "control" as const, ref: c.id, axis: "y" as const }))];
+  return <PanelFrame {...props} className="desk-panel-macros">{(size) => <><SourcePorts song={song} sources={sources} /><MacrosView cols={macroColumns(size.width)} Select={Choice} onOpenCableTarget={openCableTarget} onOpenShape={(id) => workspaceStore.getState().open("shape", shapeWindowRef(id))} /></>}</PanelFrame>;
 }
 
 export function ShapeWindow(props: WindowBodyProps) {
+  const song = useSynth((state) => state.song);
+  const sources = cableSourceChoices(song).filter((c) => c.source.kind === "shape" && props.window.ref.kind === "shape" && c.source.ref === props.window.ref.id).map((c) => c.source);
   const ref = props.window.ref;
   return <PanelFrame {...props} className="desk-panel-shape">{() => ref.kind !== "shape"
     ? <p className="cs-panel__msg">Choose a shape tile in Macros to open its editor.</p>
-    : <ShapeContent shapeId={ref.id} onClose={() => workspaceStore.getState().close(props.window.id)} Select={Choice} onOpenCableTarget={openCableTarget} />}</PanelFrame>;
+    : <><SourcePorts song={song} sources={sources} /><ShapeContent shapeId={ref.id} onClose={() => workspaceStore.getState().close(props.window.id)} Select={Choice} onOpenCableTarget={openCableTarget} /></>}</PanelFrame>;
 }
 
 export function CablesWindow(props: WindowBodyProps) {
@@ -80,6 +86,7 @@ export function CablesWindow(props: WindowBodyProps) {
   return <PanelFrame {...props} className="desk-panel-cables">{() => source === undefined
     ? <p className="cs-panel__msg">No cable sources are available in this song yet.</p>
     : <>
+      <SourcePorts song={song} sources={choices.filter((c) => ["song", "note", "meter"].includes(c.source.kind)).map((c) => c.source)} />
       <WireHost />
       <div className="desk-panel-cables-toolbar">
         <label className="desk-panel-source">
