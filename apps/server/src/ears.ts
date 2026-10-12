@@ -2,12 +2,13 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { identifyLiveLandmarks } from "../../../packages/analysis/src/fingerprint/index.ts";
 import type { IdentifyLandmarks } from "../../../packages/analysis/src/live/identify.ts";
 
 export const IdentifyRequest = z.object({ landmarks: z.array(z.object({ hash: z.number().int().min(0).max(0xffffffff), timeSeconds: z.number().finite().min(0).max(8) }).strict()).max(20000) }).strict();
-const unavailable: IdentifyLandmarks = async () => { throw new Error("Live identify is waiting for the local landmark index."); };
-/** AL2 binds its identify adapter here on merge; the HTTP contract contains no audio or file writes. */
-export function createEarsRoutes(identify: IdentifyLandmarks = unavailable) {
+/** Bound to AL2's landmark index in the library at start: the HTTP contract contains no audio or file writes. */
+const libraryIndex: IdentifyLandmarks = async (landmarks) => identifyLiveLandmarks(landmarks);
+export function createEarsRoutes(identify: IdentifyLandmarks = libraryIndex) {
   const routes = new Hono();
   routes.post("/identify", bodyLimit({ maxSize: 2_000_000, onError: (c) => c.json({ error: "Too many landmarks" }, 413) }), async (c) => {
     const body = await c.req.text();
