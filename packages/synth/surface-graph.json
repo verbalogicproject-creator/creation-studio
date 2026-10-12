@@ -21295,11 +21295,11 @@
       "id": "labs::93",
       "lines": [
         1238,
-        1245
+        1247
       ],
       "name": "LABS §93: P3.6: measured render load and the descriptor budget use different clocks (2026-10-12, worker clone)",
       "qualname": "93",
-      "source_hash": "sha256:e908eed22a92a5ab69a03b7a7c05ea3f017b5aa614563a2cd9c6ea646b6ac0ee",
+      "source_hash": "sha256:bfd99327c909eee21eb48ccc8767a2c0a49ff050133ce5c9f3f23eb4abbea228",
       "summary": "P3.6: measured render load and the descriptor budget use different clocks (2026-10-12, worker clone)",
       "tags": [
         "labs"

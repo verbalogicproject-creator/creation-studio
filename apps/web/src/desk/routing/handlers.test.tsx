@@ -23,7 +23,7 @@ describe("Routing handlers without DOM", () => {
     expect(synthStore.getState().undoStack).toHaveLength(1);
     synthStore.getState().undo(); expect(synthStore.getState().song.channels[1]!.inserts.nodes).toHaveLength(2);
     wireHit(page()).props.onDrop({ ...drop, dataTransfer: { ...drop.dataTransfer, getData: () => JSON.stringify({ kind: "module", module: "acid" }) } });
-    expect(textOf(page())).toContain("effect or utility"); expect(synthStore.getState().undoStack).toHaveLength(0);
+    expect(textOf(page())).toContain("effect, utility or modulator"); expect(synthStore.getState().undoStack).toHaveLength(0);
   });
   it("opens the node's Plugin window through openPlugin", () => {
     const tree = page(), node = elements(tree).find((e) => e.props["aria-label"] === "Open Comp")!;

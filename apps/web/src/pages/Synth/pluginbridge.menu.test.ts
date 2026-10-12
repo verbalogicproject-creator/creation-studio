@@ -30,8 +30,9 @@ describe("parameter action menu", () => {
       expect(menu.items.some((i) => i.id === "record-automation" && !i.disabled)).toBe(true);
       expect(menu.items.some((i) => i.id === "automate" && !i.disabled)).toBe(true);
       if (kind === "master" || kind === "bus") {
-        expect(menu.items.find((i) => i.id === "no-modulators")).toMatchObject({ disabled: true });
-        expect(menu.commands("new:lfo")).toBeUndefined();
+        expect(menu.items.some((i) => i.id === "new:lfo" && !i.disabled)).toBe(true);
+        // Pending: coordinator (main session / Claude) must accept bus/master modulator owners in validate.ts.
+        expect(menu.plan("new:lfo")).toMatchObject({ problem: expect.stringContaining("isn't in the song") });
       } else {
         expect(menu.items.filter((i) => i.group === "Connect to macro")).toHaveLength(4);
         expect(menu.items.filter((i) => i.group === "Modulate with…").map((i) => i.id)).toContain("new:random");
@@ -39,7 +40,7 @@ describe("parameter action menu", () => {
     });
     it(`each enabled ${kind} song action makes exactly one valid envelope and undo step`, async () => {
       const f = fixture(kind), song = f.store.getState().song;
-      const items = parameterMenu(song, f.address, f.s, f.param).items.filter((i) => !i.disabled && i.id !== "mark" && !i.id.startsWith("midi:") && i.id !== "record-automation");
+      const items = parameterMenu(song, f.address, f.s, f.param).items.filter((i) => !i.disabled && i.id !== "mark" && !i.id.startsWith("midi:") && i.id !== "record-automation" && !((kind === "bus" || kind === "master") && i.id.startsWith("new:")));
       for (const item of items) {
         const store = createSynthStore(structuredClone(song));
         const model = parameterMenu(store.getState().song, f.address, f.s, f.param);

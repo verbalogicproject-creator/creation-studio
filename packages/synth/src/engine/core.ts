@@ -282,6 +282,8 @@ export class EngineCore {
    */
   appliedValue(key: string, param: string): number | undefined {
     if (key === NODE_KEY) return this.bay?.nodeValue(param);
+    const mod = this.bay?.modulatorRead(key, param);
+    if (mod !== undefined) return mod;
     const strip = this.strips.get(key);
     if (strip) {
       const set = this.stripApplied.get(`${key}\0${param}`);
@@ -322,7 +324,7 @@ export class EngineCore {
     const u = this.faust.get(key);
     // A modulator (LFO, envelope follower, random) of the patch bay has one meter, `value` (0..1), as of the last block edge; so has a
     // painted shape's layer axis, under the key `shape:<shape id>/<layer id>/<axis>` (undefined on a note clock before its first note).
-    if (!u) return name === "value" ? this.bay?.modulatorValue(key) : undefined;
+    if (!u) return name === "value" ? this.bay?.modulatorValue(key) : this.bay?.modulatorRead(key, name);
     const i = u.idx[name], dsp = u.dsps[voice];
     return i === undefined || dsp === undefined ? undefined : this.fx[u.type]!.getParamValue(dsp, i);
   }
@@ -425,7 +427,7 @@ export class EngineCore {
     if (ev.key === NODE_KEY && ev.param !== undefined && ev.value !== undefined) { this.bay?.setNode(ev.param, ev.value); return; }
     if (ev.key === HOLD_KEY && ev.param !== undefined && ev.value !== undefined) { this.bay?.holdNode(ev.param, ev.value > 0); return; }
     // A parameter of a modulator node belongs to the bay's runtime.
-    if (this.bay && ev.param !== undefined && ev.value !== undefined && this.bay.modulatorParam(ev.key, ev.param, ev.value)) return;
+    if (this.bay && ev.param !== undefined && ev.value !== undefined && this.bay.modulatorParam(ev.key, ev.param, ev.value, ev.bay)) return;
     // A parameter the bay cables is a new BASE: what is applied is the modulated value.
     if (this.bay && ev.param !== undefined && ev.value !== undefined && !ev.bay) {
       const m = this.bay.base(ev.key, ev.param, ev.value);

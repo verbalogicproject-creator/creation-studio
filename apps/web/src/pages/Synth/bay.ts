@@ -11,7 +11,7 @@
 //                 refused with the validator's own sentence; the crossfade recipe; deleting a control takes its cables along
 //
 // UNIT SPACE, add and set, invert, depth and summing are as in convert.ts.
-import { MACRO_SPEC, applyCommands, instrumentRoot, evaluateNodes, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
+import { MACRO_SPEC, cableNode, modulationOrder, modulatorNodes, modulationOwner, cycleProblem, applyCommands, instrumentRoot, evaluateNodes, fromUnit, resolve, sortConnections, specOf, toUnit, type ConnSpec, type Converter, type Command, type Connection, type ConnectionSource, type ConnectionTarget, type Song, type SurfaceControl } from "@creation-studio/synth";
 import { clamp01 } from "./controls/logic.ts";
 import { COMP_MAIN_ITEMS, DELAY_ITEMS, EQ_GAIN_ITEMS, LIMITER_ITEMS, REVERB_ITEMS, REVERB_LAYOUTS } from "./fxlayouts.ts";
 import { HOST_WRITTEN, LAYOUTS, NOTE_DRIVEN, VOWEL_LAYOUT, humanize, type Item } from "./layouts.ts";
@@ -90,7 +90,7 @@ export function sourceName(song: Song, s: ConnectionSource): string {
     case "meter":
       return `${nameOfOwner(song, s.channel)} ${s.ref === "level" ? "level" : "gain reduction"}`;
     case "modulator": {
-      const mine = (song.channels.find((c) => c.id === s.channel)?.instrument?.nodes ?? []).filter((n) => MOD_NAMES[n.module.id] !== undefined);
+      const mine = modulatorNodes(song).filter((m) => modulationOwner(m.address) === s.channel).map((m) => m.node);
       const node = mine.find((n) => n.id === s.ref);
       if (node === undefined) return `${nameOfOwner(song, s.channel)} modulator ${s.ref}`;
       const same = mine.filter((n) => n.module.id === node.module.id);
@@ -123,7 +123,7 @@ export function targetParam(song: Song, t: ConnectionTarget): ModuleParam | unde
       return head === undefined ? undefined : moduleFacts(head.module.id)?.parameters.find((p) => p.name === t.param);
     }
     case "insert": {
-      const node = insertNodesOf(song, t.owner).find((n) => n.id === t.node);
+      const node = cableNode(song, t.owner, t.node);
       return node === undefined ? undefined : moduleFacts(node.module.id)?.parameters.find((p) => p.name === t.param);
     }
     case "strip":
@@ -148,7 +148,7 @@ export function targetBase(song: Song, t: ConnectionTarget): number | undefined 
       return head === undefined ? undefined : (head.state.params[t.param] ?? paramDefault(head.module.id, t.param) ?? 0);
     }
     case "insert": {
-      const node = insertNodesOf(song, t.owner).find((n) => n.id === t.node);
+      const node = cableNode(song, t.owner, t.node);
       return node === undefined ? undefined : (node.state.params[t.param] ?? paramDefault(node.module.id, t.param) ?? 0);
     }
     case "strip": {
@@ -434,7 +434,7 @@ export function targetCatalog(song: Song, home?: string): TargetEntry[] {
   const out: TargetEntry[] = [];
   const push = (e: Omit<TargetEntry, "id">) => out.push({ ...e, id: targetKey(e.target) });
   const inserts = (owner: string, scope: Scope, group: string, capped: boolean) => {
-    for (const n of insertNodesOf(song, owner)) {
+    for (const n of [...insertNodesOf(song, owner), ...(song.channels.find((c) => c.id === owner)?.instrument?.nodes.filter((n) => MOD_NAMES[n.module.id] !== undefined) ?? [])]) {
       const facts = moduleFacts(n.module.id);
       if (facts === undefined) continue;
       const main = FX_MAIN[n.module.id] ?? [];
@@ -551,6 +551,8 @@ export type CableResult = { commands: Command[]; problem?: undefined } | { comma
 /** A new cable from a source to a target: its reach from the target's range, capped where it must be. The macros it names are written first. */
 export function addCable(song: Song, source: ConnectionSource, entry: Pick<TargetEntry, "target" | "param">, draft: Draft = {}, taken: Set<string> = new Set()): CableResult {
   if (connectionsFrom(song, source).some((c) => sameTarget(c.target, entry.target))) return { problem: `${sourceName(song, source)} already drives that.` };
+  const cycle = modulationOrder({ ...song, connections: [...song.connections, { source, target: entry.target } as Connection] }).cycle;
+  if (cycle?.some((key) => key.startsWith("modulator:"))) return { problem: humanMessage(song, cycleProblem(cycle)) };
   const reach = defaultReach(entry);
   const row = capRow(song, { id: nextId(song, taken, "cable"), source, target: entry.target, min: reach.min, max: reach.max, curve: "linear" as const, mode: "add" as const, depth: 1, invert: false, smoothMs: 0, on: true, ...draft });
   const commands: Command[] = [...prerequisites(song, [source, entry.target]), { op: "add", coll: "connections", item: row }];
@@ -563,6 +565,8 @@ export function setCable(song: Song, id: string, patch: Partial<Pick<Connection,
   const row = song.connections.find((c) => c.id === id);
   if (row === undefined) return { problem: "That cable is not in the song." };
   const next = capRow(song, { ...row, ...patch, ...(patch.depth === undefined ? {} : { depth: clamp01(patch.depth) }) });
+  const cycle = modulationOrder({ ...song, connections: song.connections.map((c) => c.id === id ? next : c) }).cycle;
+  if (cycle?.some((key) => key.startsWith("modulator:"))) return { problem: humanMessage(song, cycleProblem(cycle)) };
   const commands: Command[] = [...prerequisites(song, [next.target]), { op: "update", coll: "connections", id, patch: { target: next.target, min: next.min, max: next.max, curve: next.curve, mode: next.mode, depth: next.depth, invert: next.invert, smoothMs: next.smoothMs, on: next.on, ...(next.name === undefined ? {} : { name: next.name }) } }];
   const problem = patch.target === undefined ? undefined : commandsProblem(song, commands);
   return problem === undefined ? { commands } : { problem };

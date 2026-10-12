@@ -14,3 +14,5 @@ export * from "./wt.ts";
 export * from "./wavetable.ts";
 export * from "./wtimport.ts";
 export * from "./psyfxseq.ts";
+
+export * from "./modulation.ts";

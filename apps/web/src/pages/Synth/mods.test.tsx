@@ -75,7 +75,7 @@ describe("the modulators of a song", () => {
     s = apply(s, ...r.commands!).song;
     expect(s.connections[0]!.source).toEqual({ kind: "modulator", channel: "bass", ref: "lfo1" });
     const cmds = removeModulatorCommands(s, "bass", "lfo1")!;
-    expect(cmds.map((c) => c.op)).toEqual(["remove", "update"]);
+    expect(cmds.map((c) => c.op)).toEqual(["remove", "remove_insert"]);
     const done = apply(s, ...cmds);
     expect(done.song.connections).toEqual([]);
     expect(modulatorsOf(done.song)).toEqual([]);
@@ -124,9 +124,9 @@ describe("the strip and the panel as markup", () => {
     s = withMod("envfollow", "kick", s);
     const m = html(<MacrosView cols={4} given={s} />);
     expect(m).toContain('data-ctl="mod.strip"');
-    expect(tag(m, "mod.tile.bass.lfo1")).toContain('aria-label="Bass LFO on Bass, 1 cable. Tap to open."');
+    expect(tag(m, "mod.tile.bass.lfo1")).toContain('aria-label="Bass LFO on Bass · instrument, 1 cable. Tap to open."');
     expect(tag(m, "mod.tile.kick.envfollow1")).toContain("0 cables");
-    expect(m).toContain("Bass · 1 cable · stopped");
+    expect(m).toContain("Bass · instrument · 1 cable · stopped");
     expect(m).toContain("cs-modtile__trace"); // the trace box is there (the line draws while playing)
     expect(m.indexOf("mod.strip")).toBeLessThan(m.indexOf("macros.grid"));
     const ids = [...m.matchAll(/data-ctl="([^"]+)"/g)].map((x) => x[1]!);
@@ -158,7 +158,7 @@ describe("the strip and the panel as markup", () => {
   it("a follower's panel has its source track, Attack, Release and Floor; a random source's has Sync, Rate, Retrigger and Glide", () => {
     const f = html(<ModulatorContent channel="bass" node="envfollow1" given={withMod("envfollow")} />);
     expect(tag(f, "mod.source")).toContain("<select");
-    expect(f).toContain("Follows the track");
+    expect(f).toContain("Follows the strip");
     for (const p of ["attack_ms", "release_ms", "floor_db"]) expect(tag(f, `mod.envfollow1.${p}`)).toContain('role="slider"');
     expect(f).not.toContain("mod.envfollow1.shape");
     const r = html(<ModulatorContent channel="bass" node="random1" given={withMod("random")} />);

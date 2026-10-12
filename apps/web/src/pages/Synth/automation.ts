@@ -1,5 +1,5 @@
 // Shared command builder for Automate and a recorded knob ride. All edits remain one envelope on the song bus.
-import { instrumentRoot, recordedRide, toUnit, fromUnit, specOf, resolve, curveAt, nodeAt, type Song, type NodeAddress, type ModuleSpec, type Command, type ConnectionTarget, type RideSample, type ShapePoint } from "@creation-studio/synth";
+import { instrumentRoot, modulationNode, recordedRide, toUnit, fromUnit, specOf, resolve, curveAt, nodeAt, type Song, type NodeAddress, type ModuleSpec, type Command, type ConnectionTarget, type RideSample, type ShapePoint } from "@creation-studio/synth";
 import { addCable, sameTarget, targetCatalog, reachCap, capRow, conv } from "./bay.ts";
 import { newShape, addShapeCommand } from "./shapes.ts";
 import { placeShapeCommands, placedOf } from "./playlist.ts";
@@ -9,6 +9,7 @@ export function parameterTarget(song: Song, address: NodeAddress, spec: ModuleSp
   if (!nodeAt(song, address) || !spec.params.find((p) => p.name === param)?.caps.cablable) return undefined;
   if (address.patch === "inserts") return { kind: "insert", owner: address.owner.kind === "master" ? "master" : address.owner.id, node: address.node, param };
   const ownerId = address.owner.kind === "channel" ? address.owner.id : undefined;
+  if (ownerId !== undefined && modulationNode(song, ownerId, address.node)) return { kind: "insert", owner: ownerId, node: address.node, param };
   if (ownerId === undefined || instrumentRoot(song.channels.find((c) => c.id === ownerId)?.instrument)?.id !== address.node) return undefined;
   return { kind: "instrument", channel: ownerId, param };
 }

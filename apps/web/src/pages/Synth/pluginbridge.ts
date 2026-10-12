@@ -91,7 +91,9 @@ export function engineTargetOf(song: Song, a: NodeAddress, param: string): { tar
     const owner = a.owner;
     if (owner.kind !== "channel") return undefined;
     const channel = song.channels.find((c) => c.id === owner.id);
-    // The engine binds the head instrument node only (engineKeyOf); deeper instrument nodes are song-only for now.
+    const mod = modulatorsOf(song).find((m) => m.channel === owner.id && m.node === a.node);
+    if (mod) return { target: { kind: "insert", owner: owner.id, node: a.node, param }, key: `${owner.id}/${a.node}` };
+    // Other instrument-patch effects remain song-only here.
     if (channel === undefined || headNode(channel)?.id !== a.node) return undefined;
     return { target: { kind: "instrument", channel: channel.id, param }, key: `${channel.id}/${a.node}` };
   }
@@ -105,7 +107,7 @@ function cablesOn(song: Song, a: NodeAddress, param: string): number {
     const t = c.target;
     if ((t.kind !== "instrument" && t.kind !== "insert") || t.param !== param) return false;
     if (t.kind === "instrument") return a.patch === "instrument" && a.owner.kind === "channel" && a.owner.id === t.channel && song.channels.some((x) => x.id === t.channel && headNode(x)?.id === a.node);
-    if (t.kind === "insert") return a.patch === "inserts" && t.node === a.node && t.owner === (a.owner.kind === "master" ? "master" : a.owner.id);
+    if (t.kind === "insert") return (a.patch === "inserts" || modulatorsOf(song).some((m) => m.address.patch === a.patch && m.node === a.node && m.channel === (a.owner.kind === "master" ? "master" : a.owner.id))) && t.node === a.node && t.owner === (a.owner.kind === "master" ? "master" : a.owner.id);
     return false;
   }).length;
 }
@@ -129,21 +131,20 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
   const entry = targetCatalog(song, home).find((e) => sameTarget(e.target, target)) ?? { target, param: { name: param, address: param, type: "slider" as const, min: p.min, max: p.max, default: p.default, step: p.step, unit: p.unit, curve: p.curve === "log" ? "log" as const : "lin" as const } };
   const add = (item: MenuItem, plan: () => Plan) => { items.push(item); plans.set(item.id, plan); };
   items.push({ id: "mark", label: isMarked(song, target) ? "Unmark" : "Mark for connection" });
-  if (home) {
+  const modOwner = address.owner.kind === "master" ? "master" : address.owner.id;
+  {
     for (const kind of ["lfo", "random"] as const) add({ id: `new:${kind}`, label: `New ${kind === "lfo" ? "LFO" : "Random"}`, group: "Modulate with…" }, () => {
-      const commands = addModulatorCommands(song, home, kind);
+      const commands = addModulatorCommands(song, modOwner, kind, address.patch);
       if (!commands) return undefined;
       const next = applyCommands(song, commands).song;
       const before = new Set(modulatorsOf(song).map((m) => `${m.channel}/${m.node}`));
-      const mod = modulatorsOf(next).find((m) => m.channel === home && !before.has(`${m.channel}/${m.node}`));
+      const mod = modulatorsOf(next).find((m) => m.channel === modOwner && !before.has(`${m.channel}/${m.node}`));
       const cable = mod && addCable(next, mod.source, entry);
       return cable?.commands ? [...commands, ...cable.commands] : cable?.problem ? { problem: cable.problem } : undefined;
     });
-    for (const mod of modulatorsOf(song).filter((m) => m.channel === home)) add({ id: `mod:${mod.node}`, label: mod.name, group: "Modulate with…" }, () => { const cable = addCable(song, mod.source, entry); return cable.commands ?? { problem: cable.problem! }; });
-    for (const [i, macro] of macrosOf(song, home).entries()) add({ id: `macro:${macro.id}`, label: `${i + 1}: ${macro.name}`, group: "Connect to macro" }, () => { const cable = addCable(song, macroSource(home, macro.id), entry); return cable.commands ?? { problem: cable.problem! }; });
-  } else {
-    items.push({ id: "no-modulators", group: "Modulate with…", label: "Modulators on bus or master inserts aren't supported", disabled: true, hint: "Drag a channel modulator here instead." });
-    items.push({ id: "no-macros", group: "Connect to macro", label: "No instrument macros on this owner", disabled: true, hint: "Drag a channel macro here instead." });
+    for (const mod of modulatorsOf(song).filter((m) => m.channel === modOwner)) add({ id: `mod:${mod.node}`, label: mod.name, group: "Modulate with…" }, () => { const cable = addCable(song, mod.source, entry); return cable.commands ?? { problem: cable.problem! }; });
+    if (home) for (const [i, macro] of macrosOf(song, home).entries()) add({ id: `macro:${macro.id}`, label: `${i + 1}: ${macro.name}`, group: "Connect to macro" }, () => { const cable = addCable(song, macroSource(home, macro.id), entry); return cable.commands ?? { problem: cable.problem! }; });
+    if (!home) items.push({ id: "no-macros", group: "Connect to macro", label: "No instrument macros on this owner", disabled: true, hint: "Drag a channel macro here instead." });
   }
   items.push({ id: "record-automation", label: "Record automation" });
   add({ id: "automate", label: "Automate" }, () => {

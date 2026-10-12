@@ -47,7 +47,7 @@ export function mixerStrips(song: Song): Strip[] {
 /** The complete shipped inventory, grouped for the + menu. */
 export function insertList(search = "") {
   const query = search.trim().toLocaleLowerCase();
-  return (["effect", "utility"] as const).map((category) => ({ category, label: category === "effect" ? "Effects" : "Utilities", modules: MODULE_CATALOG.filter((m) => m.category === category && `${m.name} ${m.id}`.toLocaleLowerCase().includes(query)) })).filter((g) => g.modules.length > 0);
+  return (["effect", "utility", "modulator"] as const).map((category) => ({ category, label: category === "effect" ? "Effects" : category === "utility" ? "Utilities" : "Modulators", modules: MODULE_CATALOG.filter((m) => m.category === category && `${m.name} ${m.id}`.toLocaleLowerCase().includes(query)) })).filter((g) => g.modules.length > 0);
 }
 
 export type MixerAction =
@@ -79,10 +79,10 @@ const sendingOwner = (owner: Owner) => {
 
 function newNode(song: Song, owner: Owner, module: string) {
   const spec = specOf(module);
-  if (!spec || (spec.category !== "effect" && spec.category !== "utility")) throw new Error("Choose an effect or utility for an insert.");
+  if (!spec || (spec.category !== "effect" && spec.category !== "utility" && spec.category !== "modulator")) throw new Error("Choose an effect, utility or modulator for an insert.");
   const patch = hqPatch(song, owner);
   if (!patch) throw new Error("That strip is no longer in the song.");
-  return { id: freeId(module, patch.nodes.map((n) => n.id)), module: { id: module, version: spec.version }, params: {} };
+  return { id: freeId(module, [...patch.nodes, ...(owner.kind === "channel" ? song.channels.find((c) => c.id === owner.id)?.instrument?.nodes ?? [] : [])].map((n) => n.id)), module: { id: module, version: spec.version }, params: {} };
 }
 
 export function actionCommands(song: Song, action: MixerAction): Command[] {
@@ -190,10 +190,10 @@ export function removeBusNotice(song: Song, id: string): string {
 
 /** A module drop inserts on the named wire. Ctrl/Alt copies a node; otherwise it moves. */
 export function planDrop(song: Song, owner: Owner, edge: string | undefined, payload: DragPayload | undefined, copy = false): CommandPlan {
-  if (!payload) return { commands: [], problem: "Drop an effect, utility or insert slot here." };
+  if (!payload) return { commands: [], problem: "Drop an effect, utility, modulator or insert slot here." };
   if (payload.kind === "preset") return { commands: [], problem: "Preset drops are not available yet. The preset loader is coming in lane P." };
   if (payload.kind === "module") return planAction(song, { type: "insert", owner, module: payload.module, edge });
-  if (payload.kind !== "node") return { commands: [], problem: "Only effects and utilities can be dropped into inserts." };
+  if (payload.kind !== "node") return { commands: [], problem: "Drop effects, utilities or modulators into inserts." };
   const parsed = NodeAddress.safeParse(payload.address);
   if (!parsed.success) return { commands: [], problem: "That dragged slot has no valid node address." };
   const address = parsed.data;
