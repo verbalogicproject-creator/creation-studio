@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 811
+    "parameters": 823
   },
   "windows": [
     {
@@ -16152,6 +16152,90 @@
           "placement": "declared"
         },
         {
+          "name": "super_detune",
+          "label": "Detune",
+          "words": [
+            "PsyBass",
+            "super detune",
+            "Detune",
+            "Osc"
+          ],
+          "idPattern": "p:{addressKey}#super_detune",
+          "range": [
+            0,
+            50
+          ],
+          "default": 18,
+          "step": 0.1,
+          "unit": "cent",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "osc",
+              "name": "Osc"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "super_voices",
+          "label": "Voices",
+          "words": [
+            "PsyBass",
+            "super voices",
+            "Voices",
+            "Osc"
+          ],
+          "idPattern": "p:{addressKey}#super_voices",
+          "range": [
+            3,
+            7
+          ],
+          "default": 5,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "osc",
+              "name": "Osc"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "supersaw",
+          "label": "Super-saw",
+          "words": [
+            "PsyBass",
+            "supersaw",
+            "Super-saw",
+            "Osc"
+          ],
+          "idPattern": "p:{addressKey}#supersaw",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "osc",
+              "name": "Osc"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "sustain",
           "label": "Sustain",
           "words": [
@@ -16259,6 +16343,262 @@
             {
               "id": "amp",
               "name": "Amp envelope"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_cutoff",
+          "label": "Cutoff",
+          "words": [
+            "PsyBass",
+            "v2 cutoff",
+            "Cutoff",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_cutoff",
+          "range": [
+            40,
+            8000
+          ],
+          "default": 1200,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_drive",
+          "label": "Drive",
+          "words": [
+            "PsyBass",
+            "v2 drive",
+            "Drive",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_drive",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_env_amount",
+          "label": "Env amount",
+          "words": [
+            "PsyBass",
+            "v2 env amount",
+            "Env amount",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_env_amount",
+          "range": [
+            0,
+            8000
+          ],
+          "default": 1800,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_fine",
+          "label": "Fine",
+          "words": [
+            "PsyBass",
+            "v2 fine",
+            "Fine",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_fine",
+          "range": [
+            -100,
+            100
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": "cent",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_level",
+          "label": "Level",
+          "words": [
+            "PsyBass",
+            "v2 level",
+            "Level",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_level",
+          "range": [
+            -40,
+            6
+          ],
+          "default": -6,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_on",
+          "label": "On",
+          "words": [
+            "PsyBass",
+            "v2 on",
+            "On",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_on",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_reso",
+          "label": "Resonance",
+          "words": [
+            "PsyBass",
+            "v2 reso",
+            "Resonance",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_reso",
+          "range": [
+            0,
+            0.95
+          ],
+          "default": 0.35,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_semi",
+          "label": "Semitones",
+          "words": [
+            "PsyBass",
+            "v2 semi",
+            "Semitones",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_semi",
+          "range": [
+            -24,
+            24
+          ],
+          "default": 12,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "v2_wave",
+          "label": "Wave",
+          "words": [
+            "PsyBass",
+            "v2 wave",
+            "Wave",
+            "Voice 2"
+          ],
+          "idPattern": "p:{addressKey}#v2_wave",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Saw",
+            "Square",
+            "Super"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "voice2",
+              "name": "Voice 2"
             }
           ],
           "placement": "declared"
