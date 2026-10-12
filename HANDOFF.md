@@ -26,7 +26,7 @@
 
 ## Next, in order
 
-1. The user's ear: `~/Downloads/{wt4-wavetable-sounds,fx4-psyfx-sounds,fx2-sequencer-audition}/` and the RV1 renders (unlocks RV2 to RV4).
+1. ~~The user's ear~~ **Approved by the user (2026-10-12, night): the sounds and designs** (WT4, FX4, FX2, RV1, Pro Filter B+ and procomp presets; the Glassbox, Findings, Copilot, Wavetable, Psy FX and Ears looks). RV2 to RV4 are unlocked.
 2. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
 3. Perc's CPU (4.5 % for four voices), Psy FX's (7.3 % per voice) and Drive HQ's (7.2 %): optimisation lanes.
 4. Chrome checks of today's UI: the faces check and keys gate on a bridge-on throwaway server; the Copilot's priced Ask; the end handle; the modulation recorder; freeze from the menu; time-stretch from the take sheet.
@@ -34,10 +34,9 @@
 
 ## Open for the user
 
-- **Ear:** the WT4, FX4 and FX2 renders above; RV1; the Pro Filter B+ and procomp presets (the lane renders are in `~/Desktop/codex/my_project/clone-archive-2026-10-12/<clone>/`).
-- **Look:** the Glassbox, Findings and grounded Copilot windows; the Wavetable and Psy FX faces; the Ears window.
+- **Ear and look:** approved 2026-10-12 (see Next, 1).
 - **Queries:** 20 Copilot test requests in your own words.
-- **Machine:** a zram or swap setup in `../setup-sudo.sh` (needs your sudo).
+- **Machine:** run `sudo bash ~/Desktop/codex/my_project/setup-swap.sh` (zram plus an 8 GB swapfile; today only 512 MB of swap, full).
 
 ## Unverified right now
 
