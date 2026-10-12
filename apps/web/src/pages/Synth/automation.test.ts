@@ -7,6 +7,7 @@ import { parseDescriptor, setModuleFacts } from "./modules.ts";
 import { studioBridge, parameterMenu } from "./pluginbridge.ts";
 import { rideCommands, replaceSpan } from "./automation.ts";
 import { useAudio } from "./audio.ts";
+import { rangeOf, startDrag, stepParam } from "@creation-studio/plugin-ui";
 
 function fixture() {
   const raw = JSON.parse(readFileSync(new URL("../../../public/wam/psybass/descriptor.json", import.meta.url), "utf8"));
@@ -21,6 +22,30 @@ function fixture() {
 }
 afterEach(() => { vi.useRealTimers(); });
 describe("knob automation recorder", () => {
+  it("takes over at touch-down and starts a drag from the playing value", async () => {
+    const f = fixture();
+    expect(f.store.getState().edit("Automate", parameterMenu(f.store.getState().song, f.address, f.spec, "cutoff").commands("automate")!)).toBe(true);
+    f.moveApplied("cutoff", 900);
+    const knob = f.spec.params.find((p) => p.name === "cutoff")!;
+    const drag = startDrag(f.bridge, "cutoff", rangeOf(knob));
+    expect(f.hold).toHaveBeenCalledWith(`${f.address.owner.kind === "channel" ? f.address.owner.id : ""}/${f.address.node}`, "cutoff", true);
+    drag.move(1);
+    expect(f.bridge.get("cutoff").gesture).toBeGreaterThan(900);
+    drag.cancel();
+    expect(f.hold.mock.calls.at(-1)![2]).toBe(false);
+    expect(f.store.getState().undoStack).toHaveLength(1);
+    f.dispose();
+  });
+  it("steps wheel and arrow automation from the playing value", async () => {
+    const f = fixture();
+    expect(f.store.getState().edit("Automate", parameterMenu(f.store.getState().song, f.address, f.spec, "cutoff").commands("automate")!)).toBe(true);
+    f.moveApplied("cutoff", 900);
+    const knob = f.spec.params.find((p) => p.name === "cutoff")!;
+    expect(await stepParam(f.bridge, "cutoff", rangeOf(knob), 1)).toBe(true);
+    expect(f.live.mock.calls.some((call) => call[1] > 900)).toBe(true);
+    expect(f.store.getState().undoStack).toHaveLength(2);
+    f.dispose();
+  });
   it("arms without editing, samples at 10 ms, and creates one undoable take", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
     const f = fixture();

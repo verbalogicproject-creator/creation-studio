@@ -22,8 +22,10 @@ export type Drag = {
 
 export function startDrag(bridge: ParamBridge, param: string, r: Range): Drag {
   const v0 = bridge.get(param);
-  let norm = toNorm(r, v0.gesture ?? v0.base);
-  let gesture: Gesture | undefined;
+  // A playing automation cable yields as soon as the finger lands. Begin at its
+  // audible value so the first drag movement does not jump back to the saved base.
+  let norm = toNorm(r, v0.gesture ?? (v0.automation?.playing ? v0.applied : undefined) ?? v0.base);
+  let gesture: Gesture | undefined = v0.automation?.playing ? bridge.begin([param]) : undefined;
   let moved = false;
   let open = true;
   return {
@@ -67,7 +69,8 @@ export function stepValue(r: Range, current: number, dir: 1 | -1, fine = false):
 
 /** A wheel notch or an arrow key: one undo step, or none when already at the end. */
 export async function stepParam(bridge: ParamBridge, param: string, r: Range, dir: 1 | -1, fine = false): Promise<boolean> {
-  const cur = bridge.get(param).base;
+  const value = bridge.get(param);
+  const cur = (value.automation?.playing ? value.applied : undefined) ?? value.base;
   const next = stepValue(r, cur, dir, fine);
   if (next === cur) return false;
   return (await bridge.set(param, next)) === true;
