@@ -16,6 +16,7 @@ export * from "./ride.ts";
 export * from "./validate.ts";
 export * from "./refs.ts";
 export * from "./routing.ts";
+export * from "./project.ts";
 export * from "./migrate.ts";
 export * from "./commands.ts";
 export * from "./unroll.ts";
