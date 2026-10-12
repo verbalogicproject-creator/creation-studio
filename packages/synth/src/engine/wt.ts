@@ -437,13 +437,104 @@ export function formantTable(frames = 64, fundamental = 100, voice: VowelTable =
   });
 }
 
-export const WT_FACTORY_IDS = ["analog", "harmonic", "formant-tenor", "formant-bass", "fm-1", "fm-2", "fm-3", "digital", "pwm", "metallic-1", "metallic-2", "growl-1", "growl-2", "growl-3", "growl-4", "sine"] as const;
-/** Procedural seeds are our own. WT2 can extend the catalogue without changing oscillator code. */
+/** A generated table: its id, a short name and one plain line for the face. All are original procedural seeds (no imported data). */
+export type WtTableInfo = { id: string; name: string; description: string; group: "analog" | "harmonic" | "voice" | "fm" | "digital" | "metallic" | "growl" };
+export const WT_TABLE_INFO: readonly WtTableInfo[] = [
+  { id: "analog", name: "Analog", group: "analog", description: "Saw, square, triangle and sine, one after the other." },
+  { id: "sine", name: "Sine", group: "analog", description: "One plain sine, for sub weight and FM carriers." },
+  { id: "harmonic", name: "Harmonic sweep", group: "harmonic", description: "A saw that opens up one harmonic at a time." },
+  { id: "formant-tenor", name: "Formant tenor", group: "voice", description: "Tenor vowels a, e, i, o, u in a row." },
+  { id: "formant-bass", name: "Formant bass", group: "voice", description: "Deep bass vowels a, e, i, o, u in a row." },
+  { id: "fm-1", name: "FM 1", group: "fm", description: "A sine bent by a sine of twice its pitch, bending more and more." },
+  { id: "fm-2", name: "FM 2", group: "fm", description: "A sine bent by a sine of three times its pitch." },
+  { id: "fm-3", name: "FM 3", group: "fm", description: "A sine bent by a sine of four times its pitch." },
+  { id: "digital", name: "Digital", group: "digital", description: "Steely, edgy waves with more and more upper harmonics." },
+  { id: "pwm", name: "Pulse width", group: "analog", description: "A pulse wave whose width slides from thin to wide." },
+  { id: "metallic-1", name: "Metallic 1", group: "metallic", description: "Clangy harmonics that brighten from dull to glassy." },
+  { id: "metallic-2", name: "Metallic 2", group: "metallic", description: "A second clang with a different spread of harmonics." },
+  { id: "growl-1", name: "Growl 1", group: "growl", description: "A psy growl seed: a resonant hump sweeps up the harmonics." },
+  { id: "growl-2", name: "Growl 2", group: "growl", description: "A wider, faster growl hump." },
+  { id: "growl-3", name: "Growl 3", group: "growl", description: "A growl with a higher, thinner hump." },
+  { id: "growl-4", name: "Growl 4", group: "growl", description: "The widest growl, buzzing high." },
+  { id: "saw-square", name: "Saw to square", group: "analog", description: "A saw that loses its even harmonics and becomes a square." },
+  { id: "tri-saw", name: "Triangle to saw", group: "analog", description: "A soft triangle that sharpens into a saw." },
+  { id: "sine-saw", name: "Sine to saw", group: "analog", description: "A pure sine that grows saw harmonics." },
+  { id: "square-tri", name: "Square to triangle", group: "analog", description: "A hollow square that rounds into a triangle." },
+  { id: "odd-sweep", name: "Odd harmonics", group: "harmonic", description: "Hollow, clarinet-like: odd harmonics only, opening up." },
+  { id: "even-sweep", name: "Even harmonics", group: "harmonic", description: "Octave-stacked and reedy: the fundamental plus even harmonics." },
+  { id: "bell-partials", name: "Bell partials", group: "harmonic", description: "A few bright partials (1, 2, 3, 5, 8, 13...) that slide upward." },
+  { id: "comb-sweep", name: "Comb", group: "harmonic", description: "Every nth harmonic only, from every one to every eighth." },
+  { id: "formant-tenor-low", name: "Tenor vowels, low", group: "voice", description: "Tenor vowels tuned for low notes, with a thick body." },
+  { id: "formant-bass-low", name: "Bass vowels, low", group: "voice", description: "Bass vowels tuned for very low notes." },
+  { id: "vowel-a-o", name: "Vowel a to o", group: "voice", description: "A tenor 'ah' that closes into 'oh'." },
+  { id: "vowel-i-u", name: "Vowel i to u", group: "voice", description: "A bass 'ee' that darkens into 'oo'." },
+  { id: "fm-r1", name: "FM 1:1", group: "fm", description: "FM with a 1:1 ratio and a rising index: saw-like growth." },
+  { id: "fm-r2", name: "FM 1:2", group: "fm", description: "FM with a 1:2 ratio and a rising index: hollow and bright." },
+  { id: "fm-r3", name: "FM 1:3", group: "fm", description: "FM with a 1:3 ratio and a rising index." },
+  { id: "fm-r4", name: "FM 1:4", group: "fm", description: "FM with a 1:4 ratio and a rising index." },
+  { id: "fm-r5", name: "FM 1:5", group: "fm", description: "FM with a 1:5 ratio and a rising index: glassy." },
+  { id: "fm-r6", name: "FM 1:6", group: "fm", description: "FM with a 1:6 ratio and a rising index." },
+  { id: "fm-r7", name: "FM 1:7", group: "fm", description: "FM with a 1:7 ratio and a rising index: bell-like and sharp." },
+  { id: "bit-crush", name: "Bit crush", group: "digital", description: "A saw with fewer and fewer amplitude steps, from smooth to coarse." },
+  { id: "step-ladder", name: "Step ladder", group: "digital", description: "A staircase that gets finer, from two steps to thirty-two." },
+  { id: "metallic-3", name: "Metallic 3", group: "metallic", description: "Prime-numbered harmonics: a cold, bell-like ring." },
+  { id: "metallic-4", name: "Metallic 4", group: "metallic", description: "Scrambled harmonics with no clear pitch edge: a harsh clang." },
+  { id: "growl-5", name: "Growl 5", group: "growl", description: "Two humps sweeping the harmonics at different speeds." },
+  { id: "growl-6", name: "Growl 6", group: "growl", description: "A rippling, comb-like growl that churns as it moves." },
+];
+export const WT_FACTORY_IDS: readonly string[] = WT_TABLE_INFO.map((t) => t.id);
+
+const FRAMES = 32;
+const saw = () => tableFromHarmonics((h) => 1 / h);
+const square = () => tableFromHarmonics((h) => (h % 2 ? 1 / h : 0));
+const triangle = () => tableFromHarmonics((h) => (h % 2 ? (h % 4 === 1 ? 1 : -1) / (h * h) : 0));
+/** `FRAMES` frames, t from 0 to 1. */
+const sweep = (fn: (t: number) => Float32Array): Float32Array[] => Array.from({ length: FRAMES }, (_, f) => fn(f / (FRAMES - 1)));
+const fmFrames = (ratio: number): Float32Array[] => sweep((t) => Float32Array.from({ length: WT_SIZE }, (_, i) => {
+  const p = i * 2 * Math.PI / WT_SIZE;
+  return Math.sin(p + (0.2 + t * 7.8) * Math.sin(p * ratio));
+}));
+const isPrime = (n: number) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const FIBONACCI = new Set([1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233]);
+const hump = (h: number, centre: number, width: number) => { const d = (h - centre) / width; return 1 / (1 + d * d); };
+
+const GENERATED: Record<string, () => Float32Array[]> = {
+  "saw-square": () => morphTable(saw(), square(), FRAMES),
+  "tri-saw": () => morphTable(triangle(), saw(), FRAMES),
+  "sine-saw": () => sweep((t) => tableFromHarmonics((h) => (h === 1 ? 1 : t / h))),
+  "square-tri": () => morphTable(square(), triangle(), FRAMES),
+  "odd-sweep": () => sweep((t) => tableFromHarmonics((h) => (h % 2 && h <= 1 + t * 70 ? 1 / h : 0))),
+  "even-sweep": () => sweep((t) => tableFromHarmonics((h) => (h === 1 || (h % 2 === 0 && h <= 2 + t * 70) ? 1 / h : 0))),
+  "bell-partials": () => sweep((t) => tableFromHarmonics((h) => (FIBONACCI.has(h) ? (0.15 + Math.exp(-((Math.log(h) - t * 5) ** 2))) / Math.sqrt(h) : 0))),
+  "comb-sweep": () => sweep((t) => { const k = 1 + Math.round(t * 7); return tableFromHarmonics((h) => (h === 1 || h % k === 0 ? 1 / Math.sqrt(h) : 0)); }),
+  "formant-tenor-low": () => formantTable(FRAMES, 60, "tenor"),
+  "formant-bass-low": () => formantTable(FRAMES, 60, "bass"),
+  "vowel-a-o": () => { const a = formantTable(5, 100, "tenor"); return morphTable(a[0], a[3], FRAMES); },
+  "vowel-i-u": () => { const a = formantTable(5, 100, "bass"); return morphTable(a[2], a[4], FRAMES); },
+  "fm-r1": () => fmFrames(1), "fm-r2": () => fmFrames(2), "fm-r3": () => fmFrames(3), "fm-r4": () => fmFrames(4),
+  "fm-r5": () => fmFrames(5), "fm-r6": () => fmFrames(6), "fm-r7": () => fmFrames(7),
+  "bit-crush": () => sweep((t) => {
+    const levels = Math.max(2, Math.round(2 ** (8 - t * 7))), s = saw();
+    return Float32Array.from(s, (x) => Math.round(x * levels) / levels);
+  }),
+  "step-ladder": () => sweep((t) => {
+    const steps = Math.max(2, Math.round(2 + t * 30));
+    return Float32Array.from({ length: WT_SIZE }, (_, i) => Math.floor(i / WT_SIZE * steps) / (steps - 1) * 2 - 1);
+  }),
+  "metallic-3": () => sweep((t) => tableFromHarmonics((h) => (isPrime(h) ? Math.exp(-h / (6 + t * 70)) / Math.sqrt(h) : 0))),
+  "metallic-4": () => sweep((t) => tableFromHarmonics((h) => ({ amplitude: h % 3 ? Math.exp(-h / (10 + t * 100)) * (0.4 + 0.6 * Math.abs(Math.sin(h * h * 0.37))) / Math.sqrt(h) : 0, phase: h * h * 0.9 }))),
+  "growl-5": () => sweep((t) => tableFromHarmonics((h) => (h === 1 ? 0.2 : 0) + (hump(h, 4 + t * 20, 2.5) + 0.7 * hump(h, 30 - t * 18, 3)) / Math.sqrt(h))),
+  "growl-6": () => sweep((t) => tableFromHarmonics((h) => (0.15 + 0.85 * (0.5 + 0.5 * Math.sin(h * (0.3 + t * 1.2)))) / Math.sqrt(h) * Math.exp(-h / 70))),
+};
+
+/** Procedural seeds are our own; the catalogue grows here without changing the oscillator. */
 export function factoryFrames(id: string): Float32Array[] {
   if (id === "analog") return analogTable(32);
   if (id === "sine") return [tableFromHarmonics((h) => h === 1 ? 1 : 0)];
   if (id === "formant-tenor" || id === "formant-bass") return formantTable(32, 100, id === "formant-bass" ? "bass" : "tenor");
-  if (!(WT_FACTORY_IDS as readonly string[]).includes(id)) throw new Error(`Unknown factory wavetable: ${id}`);
+  const generated = GENERATED[id];
+  if (generated) return generated();
+  if (!WT_FACTORY_IDS.includes(id)) throw new Error(`Unknown factory wavetable: ${id}`);
   return Array.from({ length: 32 }, (_, f) => {
     const t = f / 31, seed = Number(id.split("-")[1] ?? 1);
     if (id.startsWith("fm")) return Float32Array.from({ length: WT_SIZE }, (_, i) => {

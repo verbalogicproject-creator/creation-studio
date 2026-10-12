@@ -1,10 +1,10 @@
 // Native WT1 instrument. Original project DSP; no imported synthesis code.
 // Tables and mips belong to the Worker cache, never the song. Parameter IDs are
 // automation IDs: append targets/sources, never reorder or rename them.
-import { buildMips, factoryFrames, WT_FACTORY_IDS, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
+import { buildMips, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
 import type { SampleData } from "./sampler.ts";
 
-export { factoryFrames, WT_FACTORY_IDS } from "./wt.ts";
+export { factoryFrames, WT_FACTORY_IDS, WT_TABLE_INFO, type WtTableInfo } from "./wt.ts";
 
 export type WavetableParam = { label: string; unit: string; min: number; max: number; def: number; curve: "lin" | "log"; plate: string; step?: number; hidden?: boolean; choices?: readonly string[] };
 const specs: Record<string, WavetableParam> = {};

@@ -68,3 +68,22 @@ describe("WT2 built-in table ids", () => {
     expect((moved.channels[0]!.instrument!.nodes[0]!.state.data as { osc2Table: { id: string } }).osc2Table.id).toBe("tbl-new");
   });
 });
+
+describe("WT2 generated tables", () => {
+  it("about forty tables, each described, unique, finite, audible and moving", async () => {
+    const { WT_TABLE_INFO, WT_FACTORY_IDS, factoryFrames } = await import("../src/engine/wavetable.ts");
+    const { buildMips } = await import("../src/engine/wt.ts");
+    expect(WT_FACTORY_IDS.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(WT_FACTORY_IDS).size).toBe(WT_FACTORY_IDS.length);
+    for (const info of WT_TABLE_INFO) {
+      expect(info.description.length).toBeGreaterThan(10);
+      expect(info.description).not.toMatch(/·/);
+      const frames = factoryFrames(info.id);
+      expect(frames.length).toBeGreaterThanOrEqual(1);
+      for (const f of frames) { expect(f).toHaveLength(WT_SIZE); expect(f.every(Number.isFinite)).toBe(true); }
+      expect(Math.max(...frames.map((f) => Math.max(...f.map(Math.abs))))).toBeGreaterThan(0.1);
+      if (frames.length > 1) { let d = 0; for (let i = 0; i < WT_SIZE; i++) d += Math.abs(frames[0]![i]! - frames[frames.length - 1]![i]!); expect(d).toBeGreaterThan(1); }
+      expect(buildMips(frames, SR).frameCount).toBe(frames.length);
+    }
+  });
+});
