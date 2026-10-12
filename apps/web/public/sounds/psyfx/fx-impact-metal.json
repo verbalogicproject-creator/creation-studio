@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.12,
-    "level": 2.9,
+    "level": 6,
     "seq_on": 0,
     "mode": 3,
     "zap_ms": 750,
@@ -42,5 +42,25 @@
   ],
   "description": "A ring-modulated metal hit feeding a resonant comb for a clang at the transition.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 5.9
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }

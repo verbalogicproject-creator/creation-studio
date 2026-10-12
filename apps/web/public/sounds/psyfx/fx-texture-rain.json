@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.4,
-    "level": -2.6,
+    "level": 6,
     "seq_on": 0,
     "mode": 4,
     "length": 2,
@@ -50,5 +50,25 @@
   ],
   "description": "A shower of fast falling sine lasers drifting across a held texture note.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 2.9
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }

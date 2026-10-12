@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.4,
-    "level": -1.1,
+    "level": 6,
     "seq_on": 0,
     "mode": 4,
     "length": 2,
@@ -85,5 +85,25 @@
       "on": true
     }
   ],
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 3.7
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }

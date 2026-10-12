@@ -582,55 +582,69 @@ function makePsyFxSounds() {
   add("texture-breath", "Breathing noise", "texture", { ...texture, pink: 1, length: 1, amp_start: 0.08, amp_end: 1, amp_bend: -0.4, cutoff_start: 350, cutoff_end: 6500, chorus: 0.8, release: 0.6 }, "A soft pink-noise pad breathing once per bar beneath a breakdown.");
   add("texture-glitch", "Chance stutter", "texture", { ...texture, tone: 0.65, white: 0.45, drive: 24, tone_shape: 2, filter_mode: 2, cutoff_start: 1100, cutoff_end: 4800, reso: 0.5, shifter: 0.5, shift_hz: -340, ...matrix(1, 5, 0, 1) }, "A held noisy tone cut into thirty-second stutters with seeded chance and pitch jumps.", { data: { seq: seq({ gate: [1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1], prob: [1, 0.8, 1, 0.9, 1, 0.75, 0.9, 1, 1, 1, 0.8, 1, 0.9, 0.7, 1, 0.95], pitch: [0, 12, 0, -7, 0, 19, 3, 0, -12, 0, 7, 0, 1, 24, 0, 5] }, 16, "1/32", 0.08) } });
   add("texture-wind", "Desert wind", "texture", { ...texture, white: 0.65, pink: 0.6, filter_mode: 2, reso: 0.6, length: 4, cutoff_start: 350, cutoff_end: 2200, lfo1_rate: 0.31, ...matrix(1, 0, 1, 0.2), lfo2_rate: 0.09, ...matrix(2, 1, 4, 0.8), phaser: 0.25, amp_start: 0.55, amp_end: 1 }, "A band-pass wind with drifting gusts and slow stereo movement behind the track.");
-  // Measured at the page's -3 dB track fader, 145 BPM: peak -20..-12 dBFS,
-  // whole-file stereo RMS at least -30 dBFS, including release and silence.
+  // Measured at the page's -3 dB track fader, 145 BPM, soloed (level pass 2026-10-12): one-shots peak -4.5 dBFS (risers, downlifters, zaps,
+  // impacts), textures sit at whole-file stereo RMS -17 dBFS, limited to a peak of -2.2 dBFS (the master limiter is near -1).
   // Values above the instrument's +6 dB cap use a final Utility gain stage.
+  // The trim beyond the instrument's +6 dB: a Utility gain as the last stage of the Sound's own chain (after any delay or room), or the whole chain.
+  const withGain = (patch, gain) => {
+    const util = chainOf(["utility", { gain }]).nodes[0];
+    if (!patch) return chainOf(["utility", { gain }]);
+    const last = patch.nodes[patch.nodes.length - 1];
+    const node = { ...util, id: `utility${patch.nodes.length + 1}` };
+    const edges = patch.edges.length === 0 ? [] : [
+      ...patch.edges.filter((e) => e.to.node !== "out"),
+      ...patch.edges.filter((e) => e.to.node === "out").map((e) => ({ ...e, id: `fx-${e.from.node}-${node.id}`, to: { node: node.id, port: "in" } })),
+      { id: `fx-${node.id}-out`, kind: "audio", from: { node: node.id, port: "out" }, to: { node: "out", port: "in" } },
+    ];
+    void last;
+    return { ...patch, nodes: [...patch.nodes, node], edges };
+  };
   const measuredLevels = {
-    "fx-riser-white": -4.3,
-    "fx-riser-tone": -3.7,
-    "fx-riser-ring": -1.1,
-    "fx-riser-phaser": -11,
-    "fx-riser-sequence": -2.4,
-    "fx-riser-vox": 1,
-    "fx-riser-sub": -6.7,
-    "fx-riser-snare": -2.1,
-    "fx-down-noise": -3.9,
-    "fx-down-pitch": -3.1,
-    "fx-down-flanger": 0.5,
-    "fx-down-sequence": -2.2,
-    "fx-down-exhale": 11.3,
-    "fx-down-reverse": 1,
-    "fx-zap-short": -1.4,
-    "fx-zap-fall": -4.4,
-    "fx-zap-rise": -2.5,
-    "fx-zap-pew": -4.8,
-    "fx-zap-burst": -1.6,
-    "fx-zap-ring": -2.2,
-    "fx-zap-bubble": -2.5,
-    "fx-zap-pingpong": -0.4,
-    "fx-impact-sub": -5.3,
-    "fx-impact-crash": 11.3,
-    "fx-impact-metal": 2.9,
-    "fx-impact-boom": -5.6,
-    "fx-impact-tight": 1.4,
-    "fx-impact-reverse": 4.3,
-    "fx-texture-gurgle": 3.8,
-    "fx-texture-chatter": -1.1,
-    "fx-texture-water": -3.3,
-    "fx-texture-cosmic": -4.2,
-    "fx-texture-steps": -5.3,
-    "fx-texture-flanger": -2.8,
-    "fx-texture-crackle": 6.5,
-    "fx-texture-comb": -8.1,
-    "fx-texture-rain": -2.6,
-    "fx-texture-breath": 3.4,
-    "fx-texture-glitch": 7.4,
-    "fx-texture-wind": -2.6,
+    "fx-riser-white": 5.5,
+    "fx-riser-tone": 7.8,
+    "fx-riser-ring": 10.4,
+    "fx-riser-phaser": -0.3,
+    "fx-riser-sequence": 6.3,
+    "fx-riser-vox": 12.5,
+    "fx-riser-sub": 4.8,
+    "fx-riser-snare": 5.8,
+    "fx-down-noise": 5.3,
+    "fx-down-pitch": 8.4,
+    "fx-down-flanger": 9.3,
+    "fx-down-sequence": 7.1,
+    "fx-down-exhale": 19.2,
+    "fx-down-reverse": 10.9,
+    "fx-zap-short": 8.9,
+    "fx-zap-fall": 7.1,
+    "fx-zap-rise": 9.0,
+    "fx-zap-pew": 4.0,
+    "fx-zap-burst": 8.7,
+    "fx-zap-ring": 7.2,
+    "fx-zap-bubble": 8.9,
+    "fx-zap-pingpong": 10.1,
+    "fx-impact-sub": 3.5,
+    "fx-impact-crash": 19.2,
+    "fx-impact-metal": 11.9,
+    "fx-impact-boom": 2.9,
+    "fx-impact-tight": 10.9,
+    "fx-impact-reverse": 12.2,
+    "fx-texture-gurgle": 14.3,
+    "fx-texture-chatter": 9.7,
+    "fx-texture-water": 5.8,
+    "fx-texture-cosmic": 8.5,
+    "fx-texture-steps": 1.9,
+    "fx-texture-flanger": 8.4,
+    "fx-texture-crackle": 17.8,
+    "fx-texture-comb": 4.1,
+    "fx-texture-rain": 8.9,
+    "fx-texture-breath": 13.6,
+    "fx-texture-glitch": 17.9,
+    "fx-texture-wind": 7.6,
   };
   for (const sound of list) {
     const trim = measuredLevels[sound.id];
     sound.params.level = Math.min(6, trim);
-    if (trim > 6) sound.inserts = chainOf(["utility", { gain: Math.round((trim - 6) * 10) / 10 }]);
+    if (trim > 6) sound.inserts = withGain(sound.inserts, Math.round((trim - 6) * 10) / 10);
   }
   return list;
 }

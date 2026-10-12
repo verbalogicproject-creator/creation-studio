@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.4,
-    "level": -4.2,
+    "level": 6,
     "seq_on": 0,
     "mode": 4,
     "length": 4,
@@ -42,5 +42,25 @@
   ],
   "description": "A slow ring-and-noise orbit drifting across the stereo field during a breakdown.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 2.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }

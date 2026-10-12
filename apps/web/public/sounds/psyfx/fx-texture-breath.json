@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.6,
-    "level": 3.4,
+    "level": 6,
     "seq_on": 0,
     "mode": 4,
     "length": 1,
@@ -36,5 +36,25 @@
   ],
   "description": "A soft pink-noise pad breathing once per bar beneath a breakdown.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 7.6
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }

@@ -22,7 +22,7 @@
     "fx_depth_start": 1,
     "fx_depth_end": 1,
     "release": 0.04,
-    "level": 1,
+    "level": 6,
     "seq_on": 0,
     "mode": 0,
     "length": 8,
@@ -43,5 +43,25 @@
   ],
   "description": "An eight-bar vocal-coloured rise with a trembling pitched core.",
   "created": "2026-10-12",
+  "inserts": {
+    "nodes": [
+      {
+        "id": "utility1",
+        "module": {
+          "id": "utility",
+          "version": "0.1.0"
+        },
+        "state": {
+          "params": {
+            "gain": 6.5
+          },
+          "data": {}
+        },
+        "bypass": false
+      }
+    ],
+    "edges": [],
+    "macros": []
+  },
   "origin": "factory"
 }
