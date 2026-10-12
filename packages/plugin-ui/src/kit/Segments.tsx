@@ -1,0 +1,59 @@
+import { useRef } from "react";
+import type { ParamBridge } from "../bridge.ts";
+import { choiceIndex, commitChoice } from "./controls.ts";
+import { Port } from "./Port.tsx";
+import { isModulated, specOfParam, stateProps, useParam, type ForcedState } from "./state.ts";
+
+/** More than this many options wrap into two rows. */
+export const WRAP_AFTER = 5;
+
+type Common = { label: string; options: readonly string[]; state?: ForcedState; disabled?: boolean };
+
+/**
+ * A recessed track; the active segment is a raised plate with an amber legend. It replaces every native select. Driven by
+ * a stepped parameter (option i is the value min + i * step), or by `index` and `onSelect`. Radio semantics: one tab stop,
+ * arrow keys move and choose.
+ */
+export function Segments(props: Common & ({ bridge: ParamBridge; param: string } | { index: number; onSelect: (i: number) => void })) {
+  if ("bridge" in props) return <BoundSegments {...props} />;
+  return <SegmentsView label={props.label} options={props.options} index={props.index} disabled={props.disabled ?? false} modulated={false} state={props.state} onSelect={props.onSelect} />;
+}
+
+function BoundSegments({ bridge, param, label, options, state, disabled }: Common & { bridge: ParamBridge; param: string }) {
+  const spec = specOfParam(bridge, param);
+  const v = useParam(bridge, param);
+  const index = choiceIndex(spec.min, spec.step, v.gesture ?? v.base);
+  return (
+    <SegmentsView label={label} options={options} index={index} disabled={disabled || !spec.caps.editable} modulated={isModulated(v)} state={state}
+      onSelect={(i) => { void commitChoice(bridge, param, i); }}
+      port={<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />} />
+  );
+}
+
+function SegmentsView({ label, options, index, disabled, modulated, state, onSelect, port }: { label: string; options: readonly string[]; index: number; disabled: boolean; modulated: boolean; state?: ForcedState; onSelect: (i: number) => void; port?: React.ReactNode }) {
+  const sp = stateProps("pf-segments", state, disabled, modulated);
+  const ref = useRef<HTMLDivElement>(null);
+  const rows = options.length > WRAP_AFTER ? 2 : 1;
+  const active = Math.min(options.length - 1, Math.max(0, index));
+  const move = (to: number) => {
+    const i = (to + options.length) % options.length;
+    onSelect(i);
+    ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[i]?.focus();
+  };
+  return (
+    <div className="pf-seg-field">
+      <span className="pf-legend">{label}{port}</span>
+      <div {...sp} ref={ref} role="radiogroup" aria-label={label} data-rows={rows}
+        onKeyDown={disabled ? undefined : (e) => {
+          const k = e.key;
+          if (k === "ArrowRight" || k === "ArrowDown") { e.preventDefault(); move(active + 1); }
+          else if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); move(active - 1); }
+        }}>
+        {options.map((name, i) => (
+          <button key={i} type="button" role="radio" aria-checked={i === active} tabIndex={i === active ? 0 : -1} className={`pf-seg${i === active ? " is-on" : ""}`}
+            onClick={disabled ? undefined : () => onSelect(i)}>{name}</button>
+        ))}
+      </div>
+    </div>
+  );
+}

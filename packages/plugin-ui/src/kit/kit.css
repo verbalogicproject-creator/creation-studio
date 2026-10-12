@@ -1,0 +1,147 @@
+/* The plugin family's kit (plugin-spec §1 and §3). Everything is scoped under .pf: no token leaks into or out of the
+   workspace. Sentence case, tabular figures, no all-caps, no middle dots. The forced classes (.is-hover, .is-focus,
+   .is-active) draw the same as the real states; they exist for the state matrix in tests and the mockups. */
+.pf {
+  --pf-chassis: #26282B;
+  --pf-plate: #313438;
+  --pf-glass: #191D1D;
+  --pf-legend: #E6D9BF;
+  --pf-legend-dim: #B4AA96;
+  --pf-trace: #EBBE6A;
+  --pf-patina: #8FC2AE;
+  --pf-fault: #F1A091;
+  --pf-tint: #45484C;
+  --pf-engrave: #F3E9D2;
+  --pf-r-control: 2px;
+  --pf-r-plate: 4px;
+  --pf-r-bezel: 6px;
+  --pf-r-chassis: 8px;
+  box-sizing: border-box;
+  position: relative;
+  width: 960px;
+  min-height: 600px;
+  padding: 12px;
+  background: var(--pf-chassis);
+  border-radius: var(--pf-r-chassis);
+  color: var(--pf-legend);
+  font: 400 12px/1.25 "Barlow Semi Condensed", Barlow, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pf *, .pf *::before, .pf *::after { box-sizing: border-box; }
+.pf button, .pf input { font: inherit; color: inherit; letter-spacing: 0; text-transform: none; }
+.pf button { cursor: pointer; border: 0; background: none; }
+.pf .pf-legend { font-size: 11px; color: var(--pf-legend-dim); display: inline-flex; align-items: center; gap: 5px; }
+.pf .pf-value { font-size: 12px; color: var(--pf-legend); }
+
+/* Focus: a 2 px amber outline, offset 2 px, on every control. */
+.pf :is(button, input, [tabindex]):focus-visible,
+.pf .is-focus :is(.pf-dial, .pf-entry, button), .pf :is(.pf-latch, .pf-key, .pf-seg, .pf-dial, .pf-entry).is-focus {
+  outline: 2px solid var(--pf-trace);
+  outline-offset: 2px;
+}
+
+/* Disabled: legends stay readable; only the control dims, to 45 to 50 %. */
+.pf .is-disabled :is(.pf-dial, .pf-seg, .pf-entry, .pf-latch-bar, .pf-meter-track), .pf .pf-latch.is-disabled .pf-latch-bar,
+.pf .pf-segments.is-disabled, .pf .pf-knob.is-disabled .pf-dial, .pf .pf-knob.is-disabled .pf-entry { opacity: .48; }
+.pf [aria-disabled="true"] { cursor: default; }
+
+/* Name strip and the preset parts */
+.pf .pf-presets { display: flex; align-items: center; gap: 6px; padding: 6px; background: var(--pf-plate); border-radius: var(--pf-r-plate); }
+.pf .pf-key { height: 26px; min-width: 28px; padding: 0 9px; border-radius: var(--pf-r-control); background: var(--pf-chassis); color: var(--pf-legend); box-shadow: inset 1px 1px 0 #ffffff0d, 1px 1px 2px #0005; }
+.pf .pf-key:hover, .pf .pf-key.is-hover { color: var(--pf-engrave); background: #2d3033; }
+.pf .pf-key:active, .pf .pf-key.is-active, .pf .pf-key[aria-pressed="true"] { box-shadow: inset 2px 2px 3px #0008; color: var(--pf-trace); }
+.pf .pf-well { flex: 1; min-width: 120px; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; background: var(--pf-glass); border-radius: var(--pf-r-control); box-shadow: inset 2px 2px 4px #000a; color: var(--pf-legend); font-size: 14px; }
+.pf .pf-ab, .pf .pf-history { display: inline-flex; gap: 4px; }
+.pf .pf-error { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 6px 10px; color: var(--pf-fault); border-left: 3px solid var(--pf-fault); background: var(--pf-chassis); }
+
+/* Knob */
+.pf .pf-knob { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 64px; }
+.pf .pf-dial { border-radius: 50%; cursor: ns-resize; touch-action: none; user-select: none; }
+.pf .pf-dial svg { display: block; overflow: visible; }
+.pf .pf-tick { stroke: var(--pf-legend-dim); stroke-width: 1; stroke-opacity: .5; }
+.pf .pf-track { fill: none; stroke: #0a0c0c; stroke-width: 2.5; }
+.pf .pf-value-arc { fill: none; stroke: var(--pf-trace); stroke-width: 2.5; stroke-linecap: round; }
+.pf .pf-mod-arc { fill: none; stroke: var(--pf-patina); stroke-width: 2; stroke-linecap: round; }
+.pf .pf-cap { fill: #3b3f43; stroke: #1b1d1f; stroke-width: 1; filter: drop-shadow(1px 2px 1.5px #000a); }
+.pf .pf-index { stroke: var(--pf-trace); stroke-width: 2.2; stroke-linecap: round; }
+.pf .pf-live-dot { fill: var(--pf-patina); }
+.pf .pf-knob:hover .pf-cap, .pf .pf-knob.is-hover .pf-cap { stroke: var(--pf-legend-dim); }
+.pf .pf-knob.is-active .pf-cap { fill: #34383b; }
+.pf .pf-entry { width: 72px; height: 22px; text-align: center; font-size: 12px; background: var(--pf-glass); border: 1px solid transparent; border-radius: var(--pf-r-control); box-shadow: inset 1px 1px 3px #000a; }
+.pf .pf-entry[aria-invalid="true"] { color: var(--pf-fault); border-color: var(--pf-fault); }
+.pf .pf-knob.is-L .pf-entry { width: 88px; font-size: 14px; }
+.pf .pf-live { min-height: 14px; font-size: 11px; color: var(--pf-patina); }
+.pf .pf-live:empty { display: none; }
+
+/* Segments */
+.pf .pf-seg-field { display: inline-flex; flex-direction: column; gap: 3px; }
+.pf .pf-segments { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--pf-glass); border-radius: var(--pf-r-control); box-shadow: inset 1px 1px 3px #000a; }
+.pf .pf-segments[data-rows="2"] { max-width: 240px; }
+.pf .pf-seg { height: 24px; min-width: 28px; padding: 0 8px; border-radius: var(--pf-r-control); color: var(--pf-legend-dim); }
+.pf .pf-seg:hover, .pf .pf-seg.is-hover { color: var(--pf-legend); }
+.pf .pf-seg.is-on { background: var(--pf-plate); color: var(--pf-trace); box-shadow: inset 1px 1px 0 #ffffff12, 1px 1px 2px #0006; }
+.pf .pf-segments.is-modulated { box-shadow: inset 1px 1px 3px #000a, 0 0 0 1px var(--pf-patina); }
+
+/* Latch: a square key that sinks when on, with an amber bar. */
+.pf .pf-latch-wrap { display: inline-flex; align-items: center; gap: 5px; }
+.pf .pf-latch { width: 44px; height: 44px; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 4px; border-radius: var(--pf-r-control); background: var(--pf-plate); box-shadow: inset 1px 1px 0 #ffffff12, 1px 2px 2px #0006; }
+.pf .pf-latch-bar { width: 18px; height: 3px; background: #0a0c0c; border-radius: 1px; }
+.pf .pf-latch[aria-checked="true"] { box-shadow: inset 2px 2px 4px #0008; }
+.pf .pf-latch[aria-checked="true"] .pf-latch-bar { background: var(--pf-trace); }
+.pf .pf-latch:hover, .pf .pf-latch.is-hover { background: #383c40; }
+.pf .pf-latch:active, .pf .pf-latch.is-active { box-shadow: inset 2px 2px 4px #000a; }
+.pf .pf-latch.is-modulated { box-shadow: inset 1px 1px 0 #ffffff12, 0 0 0 1px var(--pf-patina); }
+
+/* Band key */
+.pf .pf-bandkey { position: relative; display: inline-block; width: 110px; background: var(--pf-chassis); border-radius: var(--pf-r-control); }
+.pf .pf-bandkey-main { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 6px 28px 6px 8px; border-top: 2px solid transparent; text-align: left; }
+.pf .pf-bandkey-main[aria-pressed="true"] { border-top-color: var(--pf-trace); background: var(--pf-plate); }
+.pf .pf-bandkey-top { display: flex; align-items: center; gap: 8px; }
+.pf .pf-bandkey-icon { width: 24px; height: 12px; border-bottom: 1.5px solid var(--pf-legend-dim); border-radius: 0 0 50% 50%; }
+.pf .pf-bandkey-lamp { position: absolute; right: 7px; top: 8px; width: 14px; height: 14px; border: 1px solid var(--pf-legend-dim); border-radius: 50%; padding: 0; }
+.pf .pf-bandkey-lamp.is-on { background: var(--pf-trace); border-color: var(--pf-trace); box-shadow: inset 0 0 0 3px var(--pf-chassis); }
+.pf .pf-bandkey:hover, .pf .pf-bandkey.is-hover { background: #2d3033; }
+.pf .pf-bandkey.is-modulated { box-shadow: 0 0 0 1px var(--pf-patina); }
+
+/* Glass: the bezel carries the tint; the scales are engraved on its lip; the glass is for the signal only. */
+.pf .pf-bezel { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; padding: 8px; background: var(--pf-tint); border-radius: var(--pf-r-bezel); box-shadow: inset 1px 1px 0 #ffffff1f, 2px 3px 4px #0007; color: var(--pf-engrave); text-shadow: 0 1px 0 #0009; }
+.pf .pf-lip { display: flex; font-size: 11px; justify-content: space-between; color: var(--pf-engrave); }
+.pf .pf-lip-y { flex-direction: column; grid-row: 1; grid-column: 1; padding-right: 6px; }
+.pf .pf-lip-x { grid-row: 2; grid-column: 2; padding-top: 4px; }
+.pf .pf-glass { position: relative; grid-row: 1; grid-column: 2; min-height: 180px; background: var(--pf-glass); border-radius: var(--pf-r-control); box-shadow: inset 3px 4px 8px #000b; overflow: hidden; text-shadow: none; }
+.pf .pf-layer { position: absolute; inset: 0; }
+.pf .pf-layer-readout { inset: 8px 12px auto auto; text-align: right; }
+.pf .pf-readout { font-size: 14px; color: var(--pf-legend); }
+.pf .pf-readout.is-large { font-size: 28px; }
+.pf .pf-applied { color: var(--pf-patina); }
+.pf .pf-bezel.is-disabled .pf-glass { opacity: .48; }
+
+/* Meter */
+.pf .pf-meter { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+.pf .pf-meter-track { position: relative; width: 8px; height: 90px; background: var(--pf-glass); border-radius: 1px; box-shadow: inset 1px 1px 2px #000a; }
+.pf .pf-meter-level { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pf-legend-dim); }
+.pf .pf-meter-peak { position: absolute; left: 0; right: 0; height: 2px; background: var(--pf-trace); }
+.pf .pf-meter.is-modulated .pf-meter-level { background: var(--pf-patina); }
+
+/* Port: a 7 px ring in patina, filled when cabled. Hidden in a VST host. */
+.pf .pf-port { display: inline-block; width: 7px; height: 7px; border: 1px solid var(--pf-patina); border-radius: 50%; flex: none; }
+.pf .pf-port.is-cabled { background: var(--pf-patina); }
+.pf[data-host="vst"] .pf-port { visibility: hidden; pointer-events: none; }
+
+/* AutoFace */
+.pf .pf-face-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pf .pf-wordmark { padding: 4px 14px; background: var(--pf-tint); border-radius: var(--pf-r-plate); color: var(--pf-engrave); text-shadow: 0 1px 0 #0009; font: 600 20px/1.2 "Barlow Condensed", "Barlow Semi Condensed", Arial, sans-serif; }
+.pf .pf-display { margin-bottom: 10px; }
+.pf .pf-display-name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 28px/1 "Barlow Condensed", Arial, sans-serif; color: var(--pf-legend); opacity: .85; }
+.pf .pf-deck { display: flex; flex-wrap: wrap; gap: 0; }
+.pf .pf-plate { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; padding: 12px 14px; background: var(--pf-plate); }
+.pf .pf-plate + .pf-plate { border-left: 1px solid #0007; box-shadow: -1px 0 0 #ffffff12; }
+.pf .pf-trace { display: block; width: 100%; height: 100%; }
+.pf .pf-trace path { fill: none; stroke: var(--pf-trace); stroke-width: 1.6; }
+
+/* Reduced motion: values keep updating; the live animation stops. */
+@media (prefers-reduced-motion: reduce) {
+  .pf *, .pf *::before, .pf *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
