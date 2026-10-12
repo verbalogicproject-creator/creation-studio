@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 706
+    "parameters": 715
   },
   "windows": [
     {
@@ -1399,7 +1399,7 @@
           ],
           "default": 145,
           "step": 0.01,
-          "unit": null,
+          "unit": "BPM",
           "choices": null,
           "cablable": false,
           "editable": false,
@@ -1435,17 +1435,106 @@
           "placement": "declared"
         },
         {
-          "name": "stub",
-          "label": "stub",
+          "name": "level",
+          "label": "Level",
           "words": [
             "Auto Pan",
-            "stub",
-            "stub"
+            "level",
+            "Level",
+            "Output"
           ],
-          "idPattern": "p:{addressKey}#stub",
+          "idPattern": "p:{addressKey}#level",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mix",
+          "label": "Mix",
+          "words": [
+            "Auto Pan",
+            "mix",
+            "Mix",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#mix",
           "range": [
             0,
-            10000000
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mode",
+          "label": "Mode",
+          "words": [
+            "Auto Pan",
+            "mode",
+            "Mode",
+            "Pan law"
+          ],
+          "idPattern": "p:{addressKey}#mode",
+          "range": [
+            0,
+            3
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Balance",
+            "Constant power",
+            "Stereo rotate",
+            "M/S width"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "mode",
+              "name": "Pan law"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "pan_out",
+          "label": "pan_out",
+          "words": [
+            "Auto Pan",
+            "pan out",
+            "pan_out"
+          ],
+          "idPattern": "p:{addressKey}#pan_out",
+          "range": [
+            -1,
+            1
           ],
           "default": 0,
           "step": 0,
@@ -1455,6 +1544,197 @@
           "editable": false,
           "plates": [],
           "placement": "host"
+        },
+        {
+          "name": "phase",
+          "label": "Phase",
+          "words": [
+            "Auto Pan",
+            "phase",
+            "Phase",
+            "Motion"
+          ],
+          "idPattern": "p:{addressKey}#phase",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "motion",
+              "name": "Motion"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "rate",
+          "label": "Rate",
+          "words": [
+            "Auto Pan",
+            "rate",
+            "Rate",
+            "Motion"
+          ],
+          "idPattern": "p:{addressKey}#rate",
+          "range": [
+            0.02,
+            20
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "motion",
+              "name": "Motion"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "shape",
+          "label": "Shape",
+          "words": [
+            "Auto Pan",
+            "shape",
+            "Shape",
+            "Motion"
+          ],
+          "idPattern": "p:{addressKey}#shape",
+          "range": [
+            0,
+            5
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Sine",
+            "Triangle",
+            "Saw up",
+            "Saw down",
+            "Square",
+            "Random S&H"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "motion",
+              "name": "Motion"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "smooth",
+          "label": "Smooth",
+          "words": [
+            "Auto Pan",
+            "smooth",
+            "Smooth",
+            "Motion"
+          ],
+          "idPattern": "p:{addressKey}#smooth",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "motion",
+              "name": "Motion"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sync",
+          "label": "Sync",
+          "words": [
+            "Auto Pan",
+            "sync",
+            "Sync",
+            "Motion"
+          ],
+          "idPattern": "p:{addressKey}#sync",
+          "range": [
+            0,
+            14
+          ],
+          "default": 5,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Free",
+            "1/4",
+            "1/4 dot",
+            "1/8",
+            "1/8 dot",
+            "1/16",
+            "1/16 dot",
+            "1/8T",
+            "1/4T",
+            "1/2",
+            "1/16T",
+            "1/32",
+            "1/1",
+            "2 bars",
+            "4 bars"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "motion",
+              "name": "Motion"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "width",
+          "label": "Width",
+          "words": [
+            "Auto Pan",
+            "width",
+            "Width",
+            "Motion"
+          ],
+          "idPattern": "p:{addressKey}#width",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "motion",
+              "name": "Motion"
+            }
+          ],
+          "placement": "declared"
         }
       ]
     },

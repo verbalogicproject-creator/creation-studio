@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "random-spray",
+  "name": "Random spray",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "sync": 5, "shape": 5, "depth": 0.8, "width": 1, "smooth": 0.16, "mode": 0, "mix": 1, "level": 0 },
+  "tags": ["character", "drums", "fx"], "origin": "factory",
+  "description": "A smoothed sixteenth-note sample-and-hold scatter.", "created": "2026-10-12"
+}

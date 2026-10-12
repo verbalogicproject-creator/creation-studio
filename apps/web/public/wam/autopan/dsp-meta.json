@@ -5,9 +5,9 @@
     "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
     "library_list": [
         "/usr/share/faust/stdfaust.lib",
-        "/usr/share/faust/basics.lib",
         "/usr/share/faust/maths.lib",
-        "/usr/share/faust/platform.lib"
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/basics.lib"
     ],
     "include_pathnames": [
         "/faust/user/inc0",
@@ -17,7 +17,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 40,
+    "size": 224,
     "inputs": 2,
     "outputs": 2,
     "meta": [
@@ -75,10 +75,10 @@
                 {
                     "type": "hslider",
                     "label": "beat",
-                    "varname": "fHslider1",
+                    "varname": "fHslider7",
                     "shortname": "beat",
                     "address": "/Auto_Pan/beat",
-                    "index": 4,
+                    "index": 92,
                     "meta": [
                         {
                             "hidden": "1"
@@ -92,13 +92,16 @@
                 {
                     "type": "hslider",
                     "label": "bpm",
-                    "varname": "fHslider0",
+                    "varname": "fHslider8",
                     "shortname": "bpm",
                     "address": "/Auto_Pan/bpm",
-                    "index": 0,
+                    "index": 108,
                     "meta": [
                         {
                             "hidden": "1"
+                        },
+                        {
+                            "unit": "BPM"
                         }
                     ],
                     "init": 145,
@@ -109,11 +112,14 @@
                 {
                     "type": "hslider",
                     "label": "depth",
-                    "varname": "fHslider2",
+                    "varname": "fHslider0",
                     "shortname": "depth",
                     "address": "/Auto_Pan/depth",
-                    "index": 8,
+                    "index": 0,
                     "meta": [
+                        {
+                            "label": "Depth"
+                        },
                         {
                             "plate": "Motion"
                         }
@@ -124,19 +130,208 @@
                     "step": 0.001
                 },
                 {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider2",
+                    "shortname": "level",
+                    "address": "/Auto_Pan/level",
+                    "index": 8,
+                    "meta": [
+                        {
+                            "label": "Level"
+                        },
+                        {
+                            "plate": "Output"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -12,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mix",
+                    "varname": "fHslider1",
+                    "shortname": "mix",
+                    "address": "/Auto_Pan/mix",
+                    "index": 4,
+                    "meta": [
+                        {
+                            "label": "Mix"
+                        },
+                        {
+                            "plate": "Output"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "mode",
+                    "varname": "fHslider3",
+                    "shortname": "mode",
+                    "address": "/Auto_Pan/mode",
+                    "index": 44,
+                    "meta": [
+                        {
+                            "label": "Mode"
+                        },
+                        {
+                            "plate": "Mode"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 3,
+                    "step": 1
+                },
+                {
                     "type": "hbargraph",
-                    "label": "stub",
+                    "label": "pan_out",
                     "varname": "fHbargraph0",
-                    "shortname": "stub",
-                    "address": "/Auto_Pan/stub",
-                    "index": 36,
+                    "shortname": "pan_out",
+                    "address": "/Auto_Pan/pan_out",
+                    "index": 220,
                     "meta": [
                         {
                             "hidden": "1"
                         }
                     ],
+                    "min": -1,
+                    "max": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "phase",
+                    "varname": "fHslider9",
+                    "shortname": "phase",
+                    "address": "/Auto_Pan/phase",
+                    "index": 120,
+                    "meta": [
+                        {
+                            "label": "Phase"
+                        },
+                        {
+                            "plate": "Motion"
+                        }
+                    ],
+                    "init": 0,
                     "min": 0,
-                    "max": 10000000
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "rate",
+                    "varname": "fHslider6",
+                    "shortname": "rate",
+                    "address": "/Auto_Pan/rate",
+                    "index": 68,
+                    "meta": [
+                        {
+                            "label": "Rate"
+                        },
+                        {
+                            "plate": "Motion"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0.02,
+                    "max": 20,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "shape",
+                    "varname": "fHslider4",
+                    "shortname": "shape",
+                    "address": "/Auto_Pan/shape",
+                    "index": 56,
+                    "meta": [
+                        {
+                            "label": "Shape"
+                        },
+                        {
+                            "plate": "Motion"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 5,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "smooth",
+                    "varname": "fHslider10",
+                    "shortname": "smooth",
+                    "address": "/Auto_Pan/smooth",
+                    "index": 148,
+                    "meta": [
+                        {
+                            "label": "Smooth"
+                        },
+                        {
+                            "plate": "Motion"
+                        }
+                    ],
+                    "init": 0.1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync",
+                    "varname": "fHslider5",
+                    "shortname": "sync",
+                    "address": "/Auto_Pan/sync",
+                    "index": 60,
+                    "meta": [
+                        {
+                            "label": "Sync"
+                        },
+                        {
+                            "plate": "Motion"
+                        }
+                    ],
+                    "init": 5,
+                    "min": 0,
+                    "max": 14,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "width",
+                    "varname": "fHslider11",
+                    "shortname": "width",
+                    "address": "/Auto_Pan/width",
+                    "index": 176,
+                    "meta": [
+                        {
+                            "label": "Width"
+                        },
+                        {
+                            "plate": "Motion"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
                 }
             ]
         }

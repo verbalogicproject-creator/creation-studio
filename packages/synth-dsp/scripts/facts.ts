@@ -119,7 +119,10 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _cosf: "control rate: xover.lib biquad designs (cos of the crossover frequency), once per block",
     _sinf: "control rate: xover.lib biquad designs (sin of the crossover frequency), once per block",
   },
-  autopan: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
+  autopan: {
+    _expf: "control rate: the fixed 10 ms parameter/mode glide poles, once per block or init",
+    _powf: "control rate: 10^(dB/20) for output level, once per block; the audio-rate sine is polynomial",
+  },
   procomp: {
     _expf: "control rate: glide, attack/release/RMS/meter and detector high-pass poles, once per block or init",
     _powf: "control rate: threshold and manual makeup dB conversion, once per block; audio gain uses roots and polynomials",
@@ -349,4 +352,5 @@ export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wet
   // The exact delayed dry path measures the same integer delay in every mode.
   drive: { params: { mix: 0 } },
   delay: { params: { sync: 0, time_ms: 5 }, wetOnly: true },
+  autopan: { params: { depth: 0 } },
 };

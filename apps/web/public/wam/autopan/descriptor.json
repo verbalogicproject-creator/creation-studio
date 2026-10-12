@@ -14,12 +14,14 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "e96acfea14a07745",
+  "sourceHash": "4be4b091052e2fad",
   "imports": [
-    "_expf"
+    "_expf",
+    "_powf"
   ],
   "importsAllowed": {
-    "_expf": "control rate: dyn_glide parameter poles, once per block or init"
+    "_expf": "control rate: the fixed 10 ms parameter/mode glide poles, once per block or init",
+    "_powf": "control rate: 10^(dB/20) for output level, once per block; the audio-rate sine is polynomial"
   },
   "latency": 0,
   "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
@@ -49,7 +51,7 @@
       "default": 0,
       "step": 0.0001,
       "curve": "lin",
-      "index": 4,
+      "index": 92,
       "hidden": true
     },
     {
@@ -60,8 +62,9 @@
       "max": 400,
       "default": 145,
       "step": 0.01,
+      "unit": "BPM",
       "curve": "lin",
-      "index": 0,
+      "index": 108,
       "hidden": true
     },
     {
@@ -73,21 +76,150 @@
       "default": 0.7,
       "step": 0.001,
       "curve": "lin",
-      "index": 8,
+      "index": 0,
+      "label": "Depth",
       "plate": "Motion",
       "taper": "lin"
     },
     {
-      "address": "/Auto_Pan/stub",
-      "name": "stub",
-      "type": "hbargraph",
+      "address": "/Auto_Pan/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -12,
+      "max": 12,
+      "default": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 8,
+      "label": "Level",
+      "plate": "Output",
+      "taper": "db"
+    },
+    {
+      "address": "/Auto_Pan/mix",
+      "name": "mix",
+      "type": "hslider",
       "min": 0,
-      "max": 10000000,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 4,
+      "label": "Mix",
+      "plate": "Output",
+      "taper": "lin"
+    },
+    {
+      "address": "/Auto_Pan/mode",
+      "name": "mode",
+      "type": "hslider",
+      "min": 0,
+      "max": 3,
+      "default": 1,
+      "step": 1,
+      "curve": "lin",
+      "index": 44,
+      "label": "Mode",
+      "plate": "Mode",
+      "taper": "lin"
+    },
+    {
+      "address": "/Auto_Pan/pan_out",
+      "name": "pan_out",
+      "type": "hbargraph",
+      "min": -1,
+      "max": 1,
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 36,
+      "index": 220,
       "hidden": true
+    },
+    {
+      "address": "/Auto_Pan/phase",
+      "name": "phase",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 120,
+      "label": "Phase",
+      "plate": "Motion",
+      "taper": "lin"
+    },
+    {
+      "address": "/Auto_Pan/rate",
+      "name": "rate",
+      "type": "hslider",
+      "min": 0.02,
+      "max": 20,
+      "default": 1,
+      "step": 0.01,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 68,
+      "label": "Rate",
+      "plate": "Motion",
+      "taper": "log"
+    },
+    {
+      "address": "/Auto_Pan/shape",
+      "name": "shape",
+      "type": "hslider",
+      "min": 0,
+      "max": 5,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 56,
+      "label": "Shape",
+      "plate": "Motion",
+      "taper": "lin"
+    },
+    {
+      "address": "/Auto_Pan/smooth",
+      "name": "smooth",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 148,
+      "label": "Smooth",
+      "plate": "Motion",
+      "taper": "lin"
+    },
+    {
+      "address": "/Auto_Pan/sync",
+      "name": "sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 14,
+      "default": 5,
+      "step": 1,
+      "curve": "lin",
+      "index": 60,
+      "label": "Sync",
+      "plate": "Motion",
+      "taper": "lin"
+    },
+    {
+      "address": "/Auto_Pan/width",
+      "name": "width",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 176,
+      "label": "Width",
+      "plate": "Motion",
+      "taper": "lin"
     }
   ],
   "licence": "LicenseRef-STK-4.3",
@@ -98,6 +230,13 @@
       "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
     },
     "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
       {
         "fn": "ba.if",
         "file": "basics.lib",
@@ -111,6 +250,13 @@
         "line": 249,
         "licence": "LicenseRef-STK-4.3",
         "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ma.frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
       },
       {
         "fn": "ma.PI",
@@ -141,6 +287,11 @@
         "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
       },
       {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
         "at": "basics.lib:514-515 (GRAME, INFERRED)",
         "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
         "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
@@ -158,24 +309,27 @@
     ],
     "derived": [],
     "notes": [
+      "The LFO shapes, phase lock, S&H generator and four pan laws are original Creation Studio code. The parabolic sine approximation is an elementary polynomial expression, not copied library code.",
       "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
-    "percentOfCore": 0.032,
+    "percentOfCore": 0.629,
     "per": "instance",
     "runs": [
-      0.033,
-      0.037,
-      0.027,
-      0.031,
-      0.032
+      0.637,
+      0.622,
+      0.629,
+      0.629,
+      0.622
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "x64, Node 22",
+    "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
     "date": "2026-10-12",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; worst tested set {\"shape\":5,\"mode\":2,\"depth\":1}; PC 0.308% x 4.335 / reference PC 2.124%",
+    "referencePc": 2.124,
+    "pcPercentOfCore": 0.308
   }
 }

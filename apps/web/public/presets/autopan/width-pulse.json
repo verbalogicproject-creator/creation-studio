@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "width-pulse",
+  "name": "Width pulse",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "sync": 3, "shape": 4, "depth": 0.75, "width": 1, "smooth": 0.12, "mode": 3, "mix": 1, "level": 0 },
+  "tags": ["wide", "subtle", "rhythmic"], "origin": "factory",
+  "description": "An eighth-note M/S width pulse that keeps the mono sum.", "created": "2026-10-12"
+}

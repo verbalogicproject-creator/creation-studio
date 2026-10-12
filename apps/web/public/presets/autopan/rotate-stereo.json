@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "rotate-stereo",
+  "name": "Rotate stereo",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "sync": 12, "shape": 0, "depth": 0.8, "width": 1, "smooth": 0.12, "mode": 2, "mix": 1, "level": 0 },
+  "tags": ["wide", "pad", "character"], "origin": "factory",
+  "description": "A one-bar power-preserving stereo rotation.", "created": "2026-10-12"
+}

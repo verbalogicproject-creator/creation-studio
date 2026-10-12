@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "slow-drift",
+  "name": "Slow drift",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "sync": 13, "shape": 0, "depth": 0.55, "width": 0.7, "smooth": 0.2, "mode": 1, "mix": 1, "level": 0 },
+  "tags": ["pad", "subtle", "wide"], "origin": "factory",
+  "description": "A two-bar constant-power drift for long pads.", "created": "2026-10-12"
+}
