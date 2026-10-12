@@ -2,8 +2,8 @@
   "counts": {
     "windows": 28,
     "commands": 46,
-    "modules": 34,
-    "parameters": 690
+    "modules": 38,
+    "parameters": 706
   },
   "windows": [
     {
@@ -1358,6 +1358,107 @@
       ]
     },
     {
+      "id": "autopan",
+      "name": "Auto Pan",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "beat",
+          "label": "beat",
+          "words": [
+            "Auto Pan",
+            "beat",
+            "beat"
+          ],
+          "idPattern": "p:{addressKey}#beat",
+          "range": [
+            0,
+            1000000
+          ],
+          "default": 0,
+          "step": 0.0001,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "bpm",
+          "label": "bpm",
+          "words": [
+            "Auto Pan",
+            "bpm",
+            "bpm"
+          ],
+          "idPattern": "p:{addressKey}#bpm",
+          "range": [
+            20,
+            400
+          ],
+          "default": 145,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "depth",
+          "label": "Depth",
+          "words": [
+            "Auto Pan",
+            "depth",
+            "Depth",
+            "Motion"
+          ],
+          "idPattern": "p:{addressKey}#depth",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.7,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "motion",
+              "name": "Motion"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "stub",
+          "label": "stub",
+          "words": [
+            "Auto Pan",
+            "stub",
+            "stub"
+          ],
+          "idPattern": "p:{addressKey}#stub",
+          "range": [
+            0,
+            10000000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        }
+      ]
+    },
+    {
       "id": "blend",
       "name": "Blend",
       "category": "utility",
@@ -2267,6 +2368,107 @@
             }
           ],
           "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "delay3d",
+      "name": "3D Delay",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "beat",
+          "label": "beat",
+          "words": [
+            "3D Delay",
+            "beat",
+            "beat"
+          ],
+          "idPattern": "p:{addressKey}#beat",
+          "range": [
+            0,
+            1000000
+          ],
+          "default": 0,
+          "step": 0.0001,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "bpm",
+          "label": "bpm",
+          "words": [
+            "3D Delay",
+            "bpm",
+            "bpm"
+          ],
+          "idPattern": "p:{addressKey}#bpm",
+          "range": [
+            20,
+            400
+          ],
+          "default": 145,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "mix",
+          "label": "Mix",
+          "words": [
+            "3D Delay",
+            "mix",
+            "Mix",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.3,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "stub",
+          "label": "stub",
+          "words": [
+            "3D Delay",
+            "stub",
+            "stub"
+          ],
+          "idPattern": "p:{addressKey}#stub",
+          "range": [
+            0,
+            10000000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
         }
       ]
     },
@@ -12224,6 +12426,220 @@
             {
               "id": "formant",
               "name": "Formant"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "progate",
+      "name": "Pro Gate",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "key_on",
+          "label": "key_on",
+          "words": [
+            "Pro Gate",
+            "key on",
+            "key_on"
+          ],
+          "idPattern": "p:{addressKey}#key_on",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "mix",
+          "label": "Mix",
+          "words": [
+            "Pro Gate",
+            "mix",
+            "Mix",
+            "Gate"
+          ],
+          "idPattern": "p:{addressKey}#mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "gate",
+              "name": "Gate"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "reduction",
+          "label": "reduction",
+          "words": [
+            "Pro Gate",
+            "reduction",
+            "reduction"
+          ],
+          "idPattern": "p:{addressKey}#reduction",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "stub",
+          "label": "stub",
+          "words": [
+            "Pro Gate",
+            "stub",
+            "stub"
+          ],
+          "idPattern": "p:{addressKey}#stub",
+          "range": [
+            -100,
+            100
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "threshold",
+          "label": "Threshold",
+          "words": [
+            "Pro Gate",
+            "threshold",
+            "Threshold",
+            "Gate"
+          ],
+          "idPattern": "p:{addressKey}#threshold",
+          "range": [
+            -80,
+            0
+          ],
+          "default": -40,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "gate",
+              "name": "Gate"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "promb",
+      "name": "Pro Multiband",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "reduction",
+          "label": "reduction",
+          "words": [
+            "Pro Multiband",
+            "reduction",
+            "reduction"
+          ],
+          "idPattern": "p:{addressKey}#reduction",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "xover1",
+          "label": "Low split",
+          "words": [
+            "Pro Multiband",
+            "xover1",
+            "Low split",
+            "Bands"
+          ],
+          "idPattern": "p:{addressKey}#xover1",
+          "range": [
+            40,
+            1000
+          ],
+          "default": 120,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "bands",
+              "name": "Bands"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "xover2",
+          "label": "High split",
+          "words": [
+            "Pro Multiband",
+            "xover2",
+            "High split",
+            "Bands"
+          ],
+          "idPattern": "p:{addressKey}#xover2",
+          "range": [
+            1000,
+            12000
+          ],
+          "default": 2500,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "bands",
+              "name": "Bands"
             }
           ],
           "placement": "declared"

@@ -13,3 +13,4 @@ auditions/
 
 # Local renders and measurement evidence are never committed.
 /artifacts/
+.hrir/

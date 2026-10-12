@@ -1,0 +1,48 @@
+// dyn.lib: shared dynamics helpers (prefix dyn_), lifted from procomp.dsp 0.1.0 for the FX wave (Pro Gate, Pro Multiband,
+// 3D Delay's duck). Ours, Apache-2.0. procomp.dsp keeps its own inline copy until after the wave; the de-duplication then
+// must keep procomp's compiled output sample-identical. Import with import("dyn.lib"); (the build inlines it).
+// Rules kept from procomp: audio-rate ln/exp never call JS (roots, squarings and polynomials only); poles are computed at
+// control rate; every recursive state is flushed below 1e-20 so silent tails cannot become subnormal.
+
+dyn_sq(x) = x * min(1e30, max(-1e30, x));
+dyn_first = 1 - 1';
+dyn_zero(x) = select2(abs(x)<1e-20, x, 0);
+/** A 10 ms parameter glide that starts at the value (no ramp from zero on the first sample). */
+dyn_glide(x) = loop ~ _ with { p = ba.tau2pole(0.010)*(1-dyn_first); loop(y) = dyn_zero(x+p*(y-x)); };
+/** A one-pole follower with pole p (from ba.tau2pole at control rate). */
+dyn_follow(p, x) = loop ~ _ with { loop(y) = dyn_zero(x+p*(y-x)); };
+
+/** ln(r) for r in about [1/16, 1e6]: four square roots range-reduce, then an atanh series. Accurate to well under 0.01 dB
+ *  over the range procomp uses (down to -12 dB relative to threshold); clamp r before calling. */
+dyn_ln(r) = 32*z*(1+z2/3+z4/5+z2*z4/7+dyn_sq(z4)/9) with {
+  u = sqrt(sqrt(sqrt(sqrt(r)))); z = (u-1)/(u+1); z2 = dyn_sq(z); z4 = dyn_sq(z2);
+};
+/** exp(y) for y in [-13.8155, 0] (gains from -120 dB to 0 dB): a 5th-order Taylor at y/32, squared five times. */
+dyn_expm(y) = dyn_sq(dyn_sq(dyn_sq(dyn_sq(dyn_sq(e))))) with {
+  x = max(-13.81551056, min(0, y))/32;
+  e = 1+x*(1+x*(0.5+x*(1.0/6+x*(1.0/24+x/120))));
+};
+/** dB of a linear amplitude ratio, through dyn_ln (8.6858896 = 20/ln 10). */
+dyn_db(r) = 8.685889638*dyn_ln(r);
+/** Linear gain of a dB value <= 0, through dyn_expm (0.1151292546 = ln 10 / 20). */
+dyn_gain(db) = dyn_expm(db*0.1151292546);
+
+/** Soft-knee static curve (Giannoulis et al. 2012): reduction in dB for `over` dB above threshold, a quadratic knee of
+ *  width `knee` dB, and `slope` = 1 - 1/ratio. */
+dyn_curve(slope, knee, over) = min(120, slope*(dyn_sq(t)/(2*max(0.001,knee))+max(over-knee/2,0))) with {
+  t = min(knee, max(0, over+knee/2));
+};
+/** dB-domain smoothing of a reduction: attack pole pa when the reduction grows, release pole pr when it falls
+ *  (63.2% time constants of gain reduction in dB, as procomp). */
+dyn_attackRelease(pa, pr, x) = loop ~ _ with { loop(y) = dyn_zero(x+select2(x>y, pr, pa)*(y-x)); };
+/** Detector: peak (blend 0) to RMS with a 5 ms power pole (blend 1). */
+dyn_detect(blend, x) = (1-blend)*abs(x)+blend*sqrt(max(0, dyn_follow(ba.tau2pole(0.005), dyn_sq(x))));
+/** A peak meter with a 150 ms decay (procomp's input/output meters). */
+dyn_peakMeter(x) = loop ~ _ with { loop(y) = dyn_zero(max(abs(x), y*ba.tau2pole(0.150))); };
+
+/** TPT (zero-delay feedback) one-pole low-pass and high-pass at f Hz; tan() runs at control rate when f does. */
+dyn_tpt_lp(f, x) = loop ~ _ : !, _ with {
+  G = g/(1+g) with { g = tan(ma.PI*min(0.49*ma.SR, max(1, f))/ma.SR); };
+  loop(s) = s2, y with { v = (x-s)*G; y = v+s; s2 = dyn_zero(y+v); };
+};
+dyn_tpt_hp(f, x) = x - dyn_tpt_lp(f, x);

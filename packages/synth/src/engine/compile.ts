@@ -101,7 +101,8 @@ export type Compiled = {
   frozen?: Record<string, import("../freeze.ts").FrozenState>;
 };
 
-const COMP_TYPES = new Set(["comp", "limiter"]);
+/** Modules whose hidden `reduction` bargraph is a patch-bay meter source (1 - gain). The Pro Gate and Pro Multiband join with the FX wave. */
+const COMP_TYPES = new Set(["comp", "limiter", "progate", "promb"]);
 
 /**
  * The song's patch-bay rows that the engine owns (sources: note, meter, song), resolved against the compiled graph. A row

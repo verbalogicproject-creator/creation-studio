@@ -5,6 +5,10 @@
 import { WT_MOD_TARGETS } from "@creation-studio/synth";
 import type { LayoutMap, PlateDef } from "./types.ts";
 import { PROCOMP_LAYOUT } from "./procomp.ts";
+import { DELAY3D_LAYOUT } from "./delay3d.ts";
+import { PROGATE_LAYOUT } from "./progate.ts";
+import { PROMB_LAYOUT } from "./promb.ts";
+import { AUTOPAN_LAYOUT } from "./autopan.ts";
 import { CHORUS_LAYOUT, DRIVE_LAYOUT, FLANGER_LAYOUT, PHASER_LAYOUT, SHIFTER_LAYOUT, SPACE3D_LAYOUT } from "./effects.ts";
 
 
@@ -679,6 +683,11 @@ export const PSYFX_LAYOUT: LayoutMap = {
 export const LAYOUTS: Record<string, LayoutMap> = {
   procomp: PROCOMP_LAYOUT,
   drive: DRIVE_LAYOUT,
+  // The FX wave (2026-10-12): one line per lane, each owned by its lane.
+  delay3d: DELAY3D_LAYOUT,
+  progate: PROGATE_LAYOUT,
+  promb: PROMB_LAYOUT,
+  autopan: AUTOPAN_LAYOUT,
   blend: BLEND_LAYOUT,
   utility: UTILITY_LAYOUT,
   crossover: CROSSOVER_LAYOUT,

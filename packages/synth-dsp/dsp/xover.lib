@@ -1,0 +1,32 @@
+// xover.lib: Linkwitz-Riley 4th-order crossovers (prefix xo_), lifted from crossover.dsp 0.1.0 (DK2 C) for the FX wave
+// (Pro Multiband) and later P3.4c "keep lows" and the Wob's Squash (insight E16: one crossover, four users). Ours,
+// Apache-2.0: RBJ-cookbook Butterworth biquads, two in cascade per LR4 slope. crossover.dsp keeps its own copy until
+// after the wave. The lower bands pass the higher splits' all-passes, so every split sums back to the input's magnitude
+// exactly (flat; an all-pass in phase). Coefficients follow f at control rate.
+
+xo_bq(b0, b1, b2, a1, a2) = fi.tf2(b0, b1, b2, a1, a2);
+xo_lp2(f) = xo_bq(b0, 2*b0, b0, a1, a2) with { w = 2*ma.PI*f/ma.SR; c = cos(w); al = sin(w)/(2*0.7071067812); n = 1+al; b0 = (1-c)/2/n; a1 = -2*c/n; a2 = (1-al)/n; };
+xo_hp2(f) = xo_bq(b0, -2*b0, b0, a1, a2) with { w = 2*ma.PI*f/ma.SR; c = cos(w); al = sin(w)/(2*0.7071067812); n = 1+al; b0 = (1+c)/2/n; a1 = -2*c/n; a2 = (1-al)/n; };
+xo_lr4lp(f) = xo_lp2(f) : xo_lp2(f);
+xo_lr4hp(f) = xo_hp2(f) : xo_hp2(f);
+/** The LR4 all-pass at f: what its low and high halves sum to. */
+xo_ap(f) = _ <: xo_lr4lp(f), xo_lr4hp(f) :> _;
+
+/** Three bands (low, mid, high) from one channel; f1 is kept at most an octave under f2. */
+xo_split3(f1, f2, x) = low, mid, high with {
+  fa = min(f1, f2*0.5);
+  low = x : xo_lr4lp(fa) : xo_ap(f2);
+  rest = x : xo_lr4hp(fa);
+  mid = rest : xo_lr4lp(f2);
+  high = rest : xo_lr4hp(f2);
+};
+/** Four bands from one channel (f1 < f2 < f3, each kept an octave apart); the lower bands pass the higher all-passes. */
+xo_split4(f1, f2, f3, x) = b1, b2, b3, b4 with {
+  fc = f3; fb = min(f2, fc*0.5); fa = min(f1, fb*0.5);
+  b1 = x : xo_lr4lp(fa) : xo_ap(fb) : xo_ap(fc);
+  r1 = x : xo_lr4hp(fa);
+  b2 = r1 : xo_lr4lp(fb) : xo_ap(fc);
+  r2 = r1 : xo_lr4hp(fb);
+  b3 = r2 : xo_lr4lp(fc);
+  b4 = r2 : xo_lr4hp(fc);
+};

@@ -111,6 +111,15 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: the glide, attack and release coefficients exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the threshold and the make-up gain, once per block. The gain computer's ln and exp are square roots and polynomials, not calls",
   },
+  // FX wave stubs (2026-10-12): each lane extends its own entry, with a reason per import, as procomp's.
+  delay3d: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
+  progate: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
+  promb: {
+    _expf: "control rate: dyn_glide parameter poles, once per block or init",
+    _cosf: "control rate: xover.lib biquad designs (cos of the crossover frequency), once per block",
+    _sinf: "control rate: xover.lib biquad designs (sin of the crossover frequency), once per block",
+  },
+  autopan: { _expf: "control rate: dyn_glide parameter poles, once per block or init" },
   procomp: {
     _expf: "control rate: glide, attack/release/RMS/meter and detector high-pass poles, once per block or init",
     _powf: "control rate: threshold and manual makeup dB conversion, once per block; audio gain uses roots and polynomials",
@@ -328,6 +337,11 @@ export const PORTS: Record<string, PortDecl[]> = {
   crossover: [stereo("in", "in"), stereo("out", "out"), stereo("out2", "out"), stereo("out3", "out")],
   /** One input, one output. */
   utility: [stereo("in", "in"), stereo("out", "out")],
+  /** FX wave (2026-10-12): the 3D Delay ducks under a key (the kick); the Pro Gate opens from a key. */
+  delay3d: [stereo("in", "in"), { name: "key", kind: "audio", direction: "in", channels: 2, role: "key" }, stereo("out", "out")],
+  progate: [stereo("in", "in"), { name: "key", kind: "audio", direction: "in", channels: 2, role: "key" }, stereo("out", "out")],
+  promb: [stereo("in", "in"), stereo("out", "out")],
+  autopan: [stereo("in", "in"), stereo("out", "out")],
 };
 
 export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wetOnly?: true }> = {

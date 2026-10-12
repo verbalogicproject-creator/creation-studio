@@ -1355,3 +1355,20 @@ One compiler gotcha recurred: `x*sq(x)` in a cube can still be reassociated into
 Methods, the aliasing comparison and qualification status, twelve soloed Psy Bass/Acid-lead preset measurements, licence record and worker delivery details are in `docs/reviews/inv-044-drive-report.md`. Reproducible evidence: `packages/synth-dsp/scripts/verify-drive.ts`, `audition-drive.ts` and ignored `auditions/drive/`.
 
 **Eco and HQ (the coordinator, 2026-10-12, at the user's choice).** HQ, the 4x oversampled path, meets the −60 dBc bar in every shaping mode (Soft −65.2, Tube −61.2, Tape −73.6, Hard −61.9, Fold −63.2; Bit exempt) at 6.1 to 7.2 % of a phone core. Eco, the first pass's first-order ADAA at 1x, delayed seven frames so the reported latency stays 7, runs at 2.17 to 2.25 % in every mode (within the 2.5 % budget; above the first pass's 1.1 % because the band split, Bit and the dry delay are shared). `quality` (Eco 0, HQ 1, default HQ) gates each path so only the selected one runs, with a 10 ms crossfade; tests: Eco is exact dry at mix 0, differs from HQ when driven, and the switch does not jump.
+
+## 103. 3D Delay (delay3d): reserved for lane A (FX wave, 2026-10-12)
+
+To be filled by the lane: the binaural basis (SADIE II KU100, Apache-2.0, Copyright 2018 University of York; Armstrong et al.
+2018, doi:10.3390/app8112029), the virtual-speaker ring, the HRIR truncation and its error, the tap model, CPU per mode.
+
+## 104. Pro Gate (progate): reserved for lane B (FX wave, 2026-10-12)
+
+To be filled by the lane: hysteresis, hold and lookahead measurements, the key filters, CPU.
+
+## 105. Pro Multiband (promb): reserved for lane C (FX wave, 2026-10-12)
+
+To be filled by the lane: band-sum flatness, the upward branch's silence floor, the static curves, CPU (over budget, accepted).
+
+## 106. Auto-Pan (autopan): reserved for lane D (FX wave, 2026-10-12)
+
+To be filled by the lane: the beat lock after a seek, rate accuracy, the pan laws and their mono sums, CPU.

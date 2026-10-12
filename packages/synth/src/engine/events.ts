@@ -15,7 +15,13 @@ import type { Compiled } from "./compile.ts";
 const SWING_MARGIN_BEATS = 0.5;
 
 /** Module types (effects and instruments) that take the song's tempo in a `bpm` parameter: the delay's note values, the Psy Bass envelope's 1/16 step. */
-export const TEMPO_SYNCED = new Set(["perc", "delay", "psybass", "samplesynth", "litesynth", "acid", "phaser", "flanger", "chorus", "shifter", "wavetable", "psyfx", "space3d"]);
+export const TEMPO_SYNCED = new Set(["perc", "delay", "psybass", "samplesynth", "litesynth", "acid", "phaser", "flanger", "chorus", "shifter", "wavetable", "psyfx", "space3d", "delay3d", "autopan"]);
+/**
+ * Module types that also take the song position in a hidden `beat` parameter (beats since the song's start), written beside `bpm` at
+ * each window start and tempo point. The module integrates bpm/60/SR per sample from the last write, so an LFO or an orbit can lock
+ * to the bar and land in the right place after a seek or a loop. New modules only: no shipped module receives it.
+ */
+export const BEAT_SYNCED = new Set(["delay3d", "autopan"]);
 
 /** A slid note glides from the previous one only if that one ended no more than this long before it began (a 16th). */
 export const SLIDE_MAX_GAP_BEATS = 0.25;
@@ -240,7 +246,10 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
   const synced = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type) ? [u] : []));
   if (synced.length > 0) {
     const points = [from, ...song.tempo.map((t) => t.beat).filter((b) => b > from && b < to)];
-    for (const beat of points) for (const u of synced) out.push({ frame: frame(beat), key: u.key, param: "bpm", value: bpmAt(song.tempo, beat), rampFrames: 0 });
+    for (const beat of points) for (const u of synced) {
+      out.push({ frame: frame(beat), key: u.key, param: "bpm", value: bpmAt(song.tempo, beat), rampFrames: 0 });
+      if (BEAT_SYNCED.has(u.type)) out.push({ frame: frame(beat), key: u.key, param: "beat", value: beat, rampFrames: 0 });
+    }
   }
   const scans = new Map<number, ScheduledEvent[]>();
   for (const d of compiled.ducks) {
