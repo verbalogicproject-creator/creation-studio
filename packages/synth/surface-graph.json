@@ -21703,8 +21703,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "module::strip",
       "lines": [
-        22,
-        22
+        24,
+        24
       ],
       "name": "Mixer strip",
       "qualname": "strip",
@@ -45541,8 +45541,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#pan",
       "lines": [
-        22,
-        22
+        24,
+        24
       ],
       "name": "Pan",
       "qualname": "strip#pan",
@@ -45578,8 +45578,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#sendLevel",
       "lines": [
-        22,
-        22
+        24,
+        24
       ],
       "name": "Send level",
       "qualname": "strip#sendLevel",
@@ -45615,8 +45615,8 @@
       "file_path": "apps/web/src/desk/windows/mixer.tsx",
       "id": "param::strip#volDb",
       "lines": [
-        22,
-        22
+        24,
+        24
       ],
       "name": "Volume",
       "qualname": "strip#volDb",
