@@ -870,3 +870,67 @@ The source/filter base alone exceeds the four-voice budget; the stereo phaser is
 - A fresh noise generator's first sample is nearly zero; random-per-note instead uses a deterministic frequency-seeded integer generator, advancing at every strike.
 - The multimode filter wires `mfl_ladder`'s implicit audio input explicitly because its named `x` argument is unused, and shares one SVF's three outputs. The FX0 libraries remain unchanged.
 - `count-imports.ts psyfx` finds three `pow` and three `tan` calls per 128-frame block and no post-init `exp` calls. Audio-rate pitch exponentials use a range-reduced polynomial; squared terms stay in WASM. Compilation uses `-ftz 2` for denormals. Offline tests cover finite/bounded extremes, sweep direction, tempo timing, exact dry/depth-zero bypass, early release, retriggers, deterministic modulation, layout coverage and cablable ports; no measured CPU or levels are pinned.
+
+## 74. RV0: Space 3D reverb baselines, measured but unshipped (2026-10-12)
+
+**Scope and candidate gate.** RV0 adds three isolated Faust *spikes*: `rv-greyhole`, `rv-dattorro` and `rv-fdnrev0`. Their descriptors carry `spike: true`; none appears in a manifest, layout, Sound, starter song or add-track list. `re.greyhole` exists in the bundled Faust 0.18.5 library and declares MIT (the compiled dependency closure is STK-4.3 because it also reaches permissive STK helpers); `re.dattorro_rev` and `re.fdnrev0` both exist and are STK-4.3. All rank below GPL in `licence.ts`; the scanner was corrected to find Greyhole's line-broken public wrapper without indexing its internal `environment` names as public functions. `re.valhallaSupermassive` / `valhallaSupermassive` is **absent from this exact bundled library**, so `rv-supermassive` is blocked: creating a substitute under that name would make the result false. `fdnrev0` is an explicit permissive replacement, so the requested six-module comparison remains complete; `vital_rev` and `kb_rom_rev1` were not called (GPL-3.0).
+
+The three spikes compile with `-ftz`, are stereo in/out, and expose the Space-style send controls where truthful. Greyhole and fdnrev0 have `predelay`, `decay`, `size`, `damp`, `wet`, `level`, `low_cut`; Dattorro omits `size` because its tank lengths are fixed. The focused test drives all spikes at max settings after loud input and asserts a bounded, finite five-second decay; the benchmark separately runs 60 s of silence.
+
+**CPU and tail safety.** `bench-rv0.ts` used the usual EngineCore/measure method at 48 kHz: one held Psy Bass through the effect minus that note alone, five alternating 20 s runs after a 2 s warm-up, with maximum meaningful decay/size. Pro EQ measured **2.288%** of this PC core (runs 2.418, 2.288, 2.229, 2.496, 2.278), so phone-core estimates are `PC × 4.335 / 2.288`, not device measurements. Latency is descriptor pipeline latency, not the musical pre-delay or first reflection.
+
+| Module | Max controls | PC core % | Phone-core estimate % | Latency frames | 60 s silence after loud input | Tail CPU, PC % median / max |
+|---|---|---:|---:|---:|---|---:|
+| Space (`jpverb`) | decay 30 s, size 3 | 1.813 | 3.435 | 0 | finite; 0 subnormals | 1.745 / 2.420 |
+| Zita | low/mid RT60 15 s | 0.405 | 0.767 | 0 | finite; 0 subnormals | 0.427 / 0.843 |
+| Room (our 8-line FDN) | decay 30 s, size 2 | 0.524 | 0.993 | 0 | finite; 0 subnormals | 0.573 / 0.673 |
+| Greyhole (RV0 spike) | decay 30 s, size 3 | 1.489 | 2.821 | 0 | finite; 0 subnormals | 1.475 / 1.676 |
+| Dattorro (RV0 spike) | decay 30 s; fixed tank | 0.151 | 0.286 | 0 | finite; 0 subnormals | 0.189 / 0.331 |
+| fdnrev0 (RV0 spike) | decay 30 s, size 3 | 1.339 | 2.537 | 0 | finite; 0 subnormals | 1.378 / 1.567 |
+| Supermassive | symbol unavailable in bundled Faust 0.18.5 | — | — | — | **blocked, not substituted** | — |
+
+The 60-second figures are full tail-program cost, not isolated-module CPU; their small maxima show no denormal-related CPU spike on this PC. The optional parameters added to `measure.ts` only supply non-default controls for this bench; no existing module descriptor holds a PC CPU number.
+
+**Auditions.** `auditions/rv0-report.md` (git-ignored) lists 26 float 48 kHz WAVs: a four-bar 145 BPM kick + rolling Psy Bass + FM Wide lead loop, plus one lead stab with a dry two-bar reference tail. Every effect is wet=1 on the lead send at exactly −12 dB; a transparent post-return Utility gain matches the isolated wet return to Zita within 0.2 LU. No peak normalisation was applied. Mix LUFS is integrated mono BS.1770; RT60 is the wet tail's −5 to −35 dB regression; correlation is whole-tail L/R Pearson.
+
+| Source / setting | Reverb | File | Mix LUFS | RT60 est. s | Tail L/R corr |
+|---|---|---|---:|---:|---:|
+| Loop bypass | dry | `rv0-loop-bypass.wav` | −13.3 | — | 0.816 |
+| Loop / short | Zita | `rv0-loop-short-zita.wav` | −13.4 | 1.3 | −0.312 |
+| Loop / short | Space | `rv0-loop-short-space.wav` | −13.4 | 2.0 | −0.001 |
+| Loop / short | Room | `rv0-loop-short-room.wav` | −13.4 | 1.2 | 0.027 |
+| Loop / short | Greyhole | `rv0-loop-short-rv-greyhole.wav` | −13.5 | 5.6 | −0.214 |
+| Loop / short | Dattorro | `rv0-loop-short-rv-dattorro.wav` | −13.4 | 1.1 | 0.889 |
+| Loop / short | fdnrev0 | `rv0-loop-short-rv-fdnrev0.wav` | −13.5 | 1.3 | 0.059 |
+| Loop / big | Zita | `rv0-loop-big-zita.wav` | −13.4 | 7.8 | −0.361 |
+| Loop / big | Space | `rv0-loop-big-space.wav` | −13.4 | 13.5 | 0.054 |
+| Loop / big | Room | `rv0-loop-big-room.wav` | −13.4 | 7.1 | −0.027 |
+| Loop / big | Greyhole | `rv0-loop-big-rv-greyhole.wav` | −13.4 | 14.3 | 0.092 |
+| Loop / big | Dattorro | `rv0-loop-big-rv-dattorro.wav` | −13.4 | 8.2 | 0.329 |
+| Loop / big | fdnrev0 | `rv0-loop-big-rv-fdnrev0.wav` | −13.5 | 6.6 | −0.241 |
+| Stab bypass | dry | `rv0-stab-bypass.wav` | −24.1 | — | 0.255 |
+| Stab / short | Zita | `rv0-stab-short-zita.wav` | −23.7 | 1.3 | −0.512 |
+| Stab / short | Space | `rv0-stab-short-space.wav` | −23.9 | 2.1 | −0.091 |
+| Stab / short | Room | `rv0-stab-short-room.wav` | −23.9 | 1.1 | −0.026 |
+| Stab / short | Greyhole | `rv0-stab-short-rv-greyhole.wav` | −23.9 | 1.6 | −0.018 |
+| Stab / short | Dattorro | `rv0-stab-short-rv-dattorro.wav` | −24.0 | 1.2 | 0.957 |
+| Stab / short | fdnrev0 | `rv0-stab-short-rv-fdnrev0.wav` | −24.1 | 1.3 | 0.014 |
+| Stab / big | Zita | `rv0-stab-big-zita.wav` | −28.2 | 7.9 | −0.302 |
+| Stab / big | Space | `rv0-stab-big-space.wav` | −31.0 | 12.4 | 0.021 |
+| Stab / big | Room | `rv0-stab-big-room.wav` | −28.1 | 7.3 | −0.189 |
+| Stab / big | Greyhole | `rv0-stab-big-rv-greyhole.wav` | −28.5 | 11.6 | 0.341 |
+| Stab / big | Dattorro | `rv0-stab-big-rv-dattorro.wav` | −28.1 | 8.1 | 0.589 |
+| Stab / big | fdnrev0 | `rv0-stab-big-rv-fdnrev0.wav` | −27.7 | 6.7 | −0.222 |
+
+**Character from the numbers, not an unclaimed listening test.** Envelope spread over the first 40 dB is the density proxy (lower = more even build-up), max-to-median tail spectral-bin ratio is a metallic-ringing flag, correlation drift is a modulation/chorus proxy only, and a less-negative 30–160 Hz share means more mud.
+
+- **Zita** calibrates the requested 1.2 / 8 s closely, costs 0.767 phone-core estimate, and decorrelates strongly (−0.51 to −0.30 on stabs). Its 88–105 dB spectral-peak flags leave modal risk, so it is a calibration reference rather than RV1's sonic finish.
+- **Space/jpverb** has the lowest ringing flags (72–87 dB), near-zero correlation, and lush tails, but overshoots both decay controls (about 2.0 / 12.4–13.5 s), needs +12 to +19 dB matching trim, and costs 3.435%: it is above RV1's CPU bar.
+- **Room** reaches the decay targets and decorrelates, but has the highest ringing flags (103–115 dB) and the muddiest big stab/loop share (about −52.8 / −52.6 dB). Those are the explicit weaknesses RV1 must remove.
+- **Greyhole** has smooth-looking loop tails (26–27 dB spread) and good decorrelation in short loop mode, but its source-dependent feedback/diffuser behaviour remains poorly calibrated: 5.6 s loop versus 1.6 s stab at the same short setting, 14.3 / 11.6 s big. Its correlation drift (0.21–0.42) says the 0.2 Hz modulation moves stereo character; only the owner's ear can call that chorus good or bad.
+- **Dattorro** is exceptionally cheap (0.286%), hits the nominal times after calibration, and keeps low share low in short mode (−70 to −71 dB), but its 0.59–0.96 stab correlation is a narrow plate, not 3D space. Its 83–102 dB peaks and modest 0.12–0.17 correlation drift are a compact plate reference.
+- **fdnrev0** gives 1.3 s short and 6.6–6.7 s big, with strong stereo decorrelation (−0.24 to +0.06 except the short stab at +0.014), inexpensive 2.537% estimated CPU, and low spectral peaks at big size (72–85 dB). Its tail is less even than Greyhole (30–34 dB spread) and it still lacks ERs and carefully controlled modulation, but it is the closest permissive library-FDN comparator.
+
+**The RV1 bar.** At short and big presets RV1 must reach 1.2 and 8 s within roughly 20%, remain below 3% estimated phone-core cost, stay finite with no subnormals or 60-second tail CPU spike, and keep whole-tail correlation below 0.2 (avoiding Dattorro's centred plate). It must beat Room's 103–115 dB modal flags and about −52.6 dB big-tail mud while retaining only motion the product owner hears as useful, not chorus. Start from `packages/synth-dsp/dsp/room.dsp`'s own 8-line FDN, input diffusion and separated stereo taps—not Greyhole or GPL reference code—then add the planned Householder mixing, per-band decay, better diffusers and slow random delay modulation; Room is our own code and its library helpers are permissive STK-4.3.
+
+**Where the spikes live now (coordinator, at merge):** the three spike sources and the bench and audition scripts are kept in `packages/synth-dsp/spikes/rv0/`, outside the build, so no test reverb reaches an effect list, the Copilot catalogue or the licence audit (nothing filtered the `spike` flag). To measure them again, copy a `.dsp` into `dsp/` in a scratch clone. RV1 builds from `room.dsp`.
