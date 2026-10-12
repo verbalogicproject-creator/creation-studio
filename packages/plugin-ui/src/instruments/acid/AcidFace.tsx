@@ -81,7 +81,7 @@ export function AcidFace({ bridge, host, history }: FaceProps) {
     setPlaying(true);
   };
   useEffect(() => () => { player.current?.stop(); }, []);
-  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches; // a user setting, the same in every window
 
   return (
     <div className="pf pf-acid" data-face="acid" data-host={host} style={{ "--pf-tint": TINTS.instrument } as CSSProperties}>

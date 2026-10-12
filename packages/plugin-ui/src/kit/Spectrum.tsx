@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { levelDbOf, type ParamBridge } from "../bridge.ts";
 import { Meter } from "./Meter.tsx";
+import { prefersStill, viewOf } from "./realm.ts";
 
 /** The dB range the glass draws: the floor and the top of the scale. */
 export const SPECTRUM_DB = { floor: -90, top: 0 } as const;
@@ -20,10 +21,10 @@ export function SpectrumGlass({ bridge }: { bridge: ParamBridge }) {
     const feed = bridge.analysis?.watch();
     setLive(feed !== undefined);
     if (!feed) return;
-    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const view = viewOf(canvas.current), still = prefersStill(canvas.current);
     let raf = 0, peak = -Infinity, peakAt = 0, lastMeter = 0;
     const draw = (t: number) => {
-      raf = requestAnimationFrame(draw);
+      raf = view.requestAnimationFrame(draw);
       const bands = feed.read();
       if (!bands) return;
       const db = levelDbOf(bands);
@@ -31,20 +32,20 @@ export function SpectrumGlass({ bridge }: { bridge: ParamBridge }) {
       if (t - lastMeter > 66) { lastMeter = t; setLevel({ db, peak }); }
       const el = canvas.current, g = el?.getContext("2d");
       if (!el || !g || still) return;
-      const w = el.clientWidth, h = el.clientHeight, dpr = window.devicePixelRatio || 1;
+      const w = el.clientWidth, h = el.clientHeight, dpr = viewOf(el).devicePixelRatio || 1;
       if (el.width !== Math.round(w * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
       const y = (v: number) => h - (Math.min(SPECTRUM_DB.top, Math.max(SPECTRUM_DB.floor, v)) - SPECTRUM_DB.floor) / (SPECTRUM_DB.top - SPECTRUM_DB.floor) * h;
-      const css = getComputedStyle(el);
+      const css = viewOf(el).getComputedStyle(el);
       g.beginPath(); g.moveTo(0, h);
       for (let i = 0; i < bands.length; i++) g.lineTo((i + 0.5) / bands.length * w, y(bands[i]!));
       g.lineTo(w, h); g.closePath();
       g.fillStyle = css.getPropertyValue("--pf-analysis-fill").trim() || "rgba(150, 170, 160, .18)"; g.fill();
       g.strokeStyle = css.getPropertyValue("--pf-analysis-line").trim() || "rgba(170, 190, 180, .55)"; g.lineWidth = 1; g.stroke();
     };
-    raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); feed.stop(); };
+    raf = view.requestAnimationFrame(draw);
+    return () => { view.cancelAnimationFrame(raf); feed.stop(); };
   }, [bridge]);
   const text = level && Number.isFinite(level.db) ? `${level.db.toFixed(1)} dB` : "No signal";
   return <>

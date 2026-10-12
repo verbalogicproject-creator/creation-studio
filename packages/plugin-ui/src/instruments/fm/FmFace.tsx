@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import {
   EnvelopeGraph, type FaceProps, FM_LFO_SHAPES, FM_LFO_TARGETS, FM_WAVES, Glass, KeyStrip, Knob, Latch,
-  portAnchor, PresetStrip, type ParamBridge, RatioDrum, Readout, Segments, useParam, wavePath, formatValue,
+  portAnchor, PresetStrip, type ParamBridge, RatioDrum, Readout, Segments, useParam, useViewKeydown, wavePath, formatValue,
 } from "@creation-studio/plugin-ui";
 import { FM_LINKS, beginLinkDrag, linkAppearance, nudgeLink } from "./link-map.ts";
 
@@ -30,20 +30,17 @@ function LinkMap({ bridge, selected, onSelect }: { bridge: ParamBridge; selected
   const [active, setActive] = useState<(typeof FM_LINKS)[number] | undefined>();
   const drags = useRef(new Map<number, ReturnType<typeof beginLinkDrag>>());
   const latest = useRef(drags.current);
+  const face = useRef<HTMLDivElement>(null);
   const linkValues = [useParam(bridge, "m2_to_m1"), useParam(bridge, "m1_index"), useParam(bridge, "m2_to_c"), useParam(bridge, "feedback")];
   const ratios = [useParam(bridge, "m2_ratio"), useParam(bridge, "m1_ratio"), useParam(bridge, "c_ratio")];
   const waves = [useParam(bridge, "m2_wave"), useParam(bridge, "m1_wave"), useParam(bridge, "c_wave")];
 
   useEffect(() => () => { for (const drag of latest.current.values()) drag.cancel(); }, []);
-  useEffect(() => {
-    const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      for (const drag of latest.current.values()) drag.cancel();
-      latest.current.clear();
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, []);
+  useViewKeydown(face, (event) => {
+    if (event.key !== "Escape") return;
+    for (const drag of latest.current.values()) drag.cancel();
+    latest.current.clear();
+  });
 
   const finish = (pointerId: number, cancel: boolean) => {
     const drag = drags.current.get(pointerId);
@@ -56,7 +53,7 @@ function LinkMap({ bridge, selected, onSelect }: { bridge: ParamBridge; selected
   const setValue = selectedValue.gesture ?? selectedValue.base;
   const applied = selectedValue.applied;
 
-  return <div className="pf-fm-map-wrap">
+  return <div ref={face} className="pf-fm-map-wrap">
     <svg className="pf-fm-map" viewBox="0 0 590 260" role="group" aria-label="Operator map: drag routing links up and down to set their depth">
       <defs><marker id="pf-fm-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="var(--pf-trace)" /></marker></defs>
       <line x1="512" y1="150" x2="560" y2="150" className="pf-fm-output" markerEnd="url(#pf-fm-arrow)" />

@@ -80,7 +80,7 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
   }, []);
 
   // The backdrop: this EQ's output spectrum, and the output meter, from one feed and one frame loop.
-  const { level } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, (hz) => xAt(hz, 1, SR)));
+  const { level } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, (hz) => xAt(hz, 1, SR)), canvas);
 
   const gesture = useMemo(() => createBandGesture(size, {
     preview: (b) => { const g = open.current; if (!g) return; g.set(`b${b.id}_freq`, b.freq); if (b.type < 3) g.set(`b${b.id}_gain`, b.gain); g.set(`b${b.id}_q`, b.q); },

@@ -23,7 +23,7 @@ const logX = (hz: number) => Math.log(Math.max(20, Math.min(20000, hz)) / 20) / 
 /** The output spectrum and meter every instrument glass sits on. */
 function Backdrop({ bridge, children }: { bridge: ParamBridge; children: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { level, live } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, logX));
+  const { level, live } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, logX), canvas);
   return <div className="pf-inst-glass">
     <canvas ref={canvas} className="pf-eq-spectrum" aria-hidden="true" />
     {children}
