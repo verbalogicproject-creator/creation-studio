@@ -262,7 +262,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK0** | Docs | Coordinator | This doc, the contradiction fixes, Astra's review |
 | **DK1a** ✅ | Identities | Coordinator | The state and service registry (§7.9); normalized module facts with ports (§7.3); node addresses and reserved ids (§7.3); the workspace format and its id remapping; the reference walker (§7.5). Preinstall the dependencies (`@fontsource` IBM Plex Sans and Barlow, `fflate` as a direct dependency, licences checked) |
 | **DK1b** ✅ | Engine spikes | Coordinator | Live monitoring (§7.1); buffers per port, feedback and the combined dependency graph (§7.2, §7.4); prototypes and fixtures only. Nothing executable reaches the old runtime |
-| **DK1c** | Graph schema | Coordinator | Song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
+| **DK1c** | Graph schema | Coordinator | The module preset schema and `apply_preset` (§7.11); song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
 | **DK1d** | Persistence | Coordinator | `schema/project.ts` (`.csp`/`.cspz`), journal and revision boundaries, versions, job APIs, migration entry points (§7.2) |
 | **DK1e** | UI contracts | Coordinator | `ParamBridge` v1 (§7.7), the pure layout data moved into `packages/plugin-ui/layouts/` (§7.6), the face manifest, `desk/registry.ts` with placeholder factories, the opener `openPlugin(address)`, drag payload types, port anchors, the four tests |
 | **DK2** | A | Sol | In narrow briefs, one after another: P1.1 journal; P1.2 render jobs; P1.3 versions; P1.4 routes, CLI and MCP; the Project window with Versions, Recover and Missing media |
@@ -271,6 +271,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 | **DK3** | B | Sol | Playlist, Piano roll, Step sequencer and Channel rack moved into windows |
 | | A | Sol | The full mixer (P2.4): every strip including groups, slots, the "+" list, the send matrix, output and key pickers, bus and group create/delete, drop targets |
 | | Kit | Sonnet | The PF3 kit with state-matrix tests, then AutoFace and the face registry |
+| | P (presets) | Sol | Factory presets, at least 4 per module (§7.11), with audition renders for the user's ear; the server routes for user presets |
 | | Faces | Coordinator | Instrument face layout (the user looks first); custom glass for Pro EQ and Pro Filter (PF4, the curve maths moved from `proeq/` and `profilter/`), Acid, FM, Drum Kit; `pluginbridge.ts`; `PluginFrame` |
 | **DK4** | A | Sol | The Routing view |
 | | B | Sol | Modulators, Macros and surface, Shape editor, Cables, Sounds, Samples/packs/kits, Magic, Export dialog, the Dev lamps into the status bar |
@@ -592,6 +593,40 @@ Every command has typed preconditions, an inverse test and an example in its tes
   | The Project window (Versions, Recover, Missing media) | DK2 A |
   | The T22 feed | DK2 C |
   | Runtime bundle regeneration (`packages/synth/scripts/bundle-runtime.ts`) and a freshness test, so tests and the browser run the same engine | DK2 C |
+
+### 7.11 Presets for every module (the user, 2026-10-11)
+
+"I want presets, for synth sounds, for plugins, fx … so each has a few."
+
+**Today:** instruments have factory Sounds (Lite Synth 14, FM 9, Acid 8, PsyBass 8, Kick 2, Sample Synth 2, Drum Kit 1). No effect, plugin or modulator has a preset.
+
+**The format:**
+- **A module preset** (`schema/preset.ts`, DK1c) holds one module's parameters and data: `{ id, name, module {id, version}, params, data?, tags, origin: factory|user, description? }`. It serves every effect, plugin, modulator and utility.
+- **An instrument's presets are its Sounds** (a Sound is track-level: it may also carry inserts, sends and duck).
+- **Applying one:** the face's preset strip (previous, name, next, A/B) lists the module's presets, or its Sounds for an instrument. One command, `apply_preset {address, preset}`, applies it in one undo step:
+  - parameters the preset names are set;
+  - the others go back to their defaults, so a preset always sounds the same.
+
+  A preset from a newer major version is refused with the plugin-spec message ("This preset is from a newer …").
+- **Where they live:**
+  - factory presets in `apps/web/public/presets/<module>/<id>.json`, with an index;
+  - user presets in the data folder `presets/`, behind server routes like the Sounds' (`apps/server/src/sounds.ts`);
+  - "Save as preset…" on every face.
+  - The `.csp` export inlines the user presets a song uses.
+
+**The content (lane P, in DK3, Sol at `high`):**
+- **At least 4 factory presets for every module.**
+  - Effects and plugins get named starting points for psytrance work, for example:
+    - Pro EQ: "Kick tidy", "Bass carve", "Air lift", "Mid cut".
+    - Pro Filter: "Acid squelch", "Slow sweep", "Vowel talk", "Band ride".
+    - Comp: "Glue", "Punch", "Bus squash", "Gentle".
+    - Delay: "Dotted 1/8", "Ping-pong 1/4", "Dub throw", "Slap".
+    - Reverbs: "Small room", "Plate", "Hall", "Psy space".
+  - Modulators: LFO shapes and rates per role (wobble 1/8, slow drift, gate 1/16, random steps).
+  - Top-ups for the thin instruments: Kick, Sample Synth and Drum Kit (kits) to at least 4 each.
+- **Rules:** no artist names; tags from a fixed list. Each set is rendered as a short audition (one per preset) to `~/Downloads/` for the user's ear before it merges.
+
+**The no-loose-ends gate:** test 5, "every module has at least 4 factory presets (Sounds for instruments)", joins the four tests in §2.1, with a "not yet" list that reaches zero by DK5.
 
 ### 7.10 Proof additions (K5)
 
