@@ -1,0 +1,79 @@
+/* Track SG mockups: desk windows for the surface graph. Tokens are the desk's (apps/web/src/desk/desk.css); no new colours. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+:root {
+  color-scheme: dark;
+  --bench: #292D30; --face: #3A3F43; --well: #22272B; --paper: #E8ECEB; --etched: #BCC4C7;
+  --pulse: #E9BD67; --pitch: #8EB9D4; --fault: #F1A091;
+  --edge: color-mix(in srgb, var(--etched) 28%, var(--well));
+  --lip: color-mix(in srgb, var(--etched) 42%, var(--face));
+  --key-face: color-mix(in srgb, var(--face) 82%, var(--paper));
+  --cable-macro: #d7af65; --cable-modulator: #84b9aa; --cable-note: #a8a4e0; --cable-shape: #de939f; --cable-song: #97b9dc; --cable-meter: #aabc78;
+  --depth-rest: -1px -1px 0 rgb(232 236 235 / 9%), 3px 5px 10px rgb(0 0 0 / 34%);
+  --depth-focus: -1px -1px 0 rgb(232 236 235 / 15%), 6px 12px 24px rgb(0 0 0 / 48%);
+  --radius-control: 3px; --radius-window: 6px;
+  --font: "IBM Plex Sans", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bench); color: var(--paper); font: 400 12px/1.45 var(--font); }
+button, input, textarea { font: inherit; color: inherit; }
+:is(button, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--pulse); outline-offset: 2px; }
+
+/* The bench: a mockup-state switch above one window. */
+.bench { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
+.bench-note { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--etched); }
+.bench-note b { color: var(--paper); font-weight: 500; }
+.bench-note nav { margin-left: auto; display: flex; gap: 10px; }
+.bench-note a { color: var(--etched); }
+.bench-note a[aria-current] { color: var(--pulse); text-decoration: none; }
+
+/* Desk window chrome (matches .desk-window). */
+.win { background: var(--face); border-radius: var(--radius-window); box-shadow: var(--depth-focus); overflow: hidden; }
+.win-bar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 12px; background: color-mix(in srgb, var(--face) 70%, var(--well)); border-bottom: 1px solid var(--well); }
+.win-title { font-weight: 600; font-size: 13px; }
+.win-sub { color: var(--etched); }
+.win-actions { margin-left: auto; display: flex; gap: 2px; }
+.win-actions button { width: 24px; height: 22px; border: 0; background: none; color: var(--etched); border-radius: var(--radius-control); cursor: pointer; }
+.win-actions button:hover { background: var(--well); color: var(--paper); }
+.win-body { padding: 12px; }
+
+/* Keys and wells. */
+.key { height: 26px; padding: 0 11px; border: 0; border-radius: var(--radius-control); background: var(--pulse); color: var(--well); font-weight: 600; cursor: pointer; box-shadow: var(--depth-rest); white-space: nowrap; }
+.key.quiet { background: var(--well); color: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); }
+.key.danger { background: var(--well); color: var(--fault); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fault) 45%, var(--well)); }
+.key:active { transform: translateY(1px); box-shadow: none; }
+.key:disabled { opacity: .45; cursor: default; }
+.well { background: var(--well); border-radius: var(--radius-control); box-shadow: inset 1px 2px 4px rgb(0 0 0 / 45%); }
+.field { display: flex; gap: 8px; }
+.field input, .field textarea { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 0; background: var(--well); border-radius: var(--radius-control); box-shadow: inset 1px 2px 4px rgb(0 0 0 / 45%); }
+.seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--well); border-radius: var(--radius-control); }
+.seg button { border: 0; background: none; padding: 3px 9px; border-radius: 2px; color: var(--etched); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--face); color: var(--paper); box-shadow: var(--depth-rest); }
+.dim { color: var(--etched); }
+.label { font-size: 11px; color: var(--etched); }
+
+/* The fact chip: one graph node, the same object in every window. A left bar says its type. */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 7px; border: 0; border-radius: var(--radius-control);
+  background: var(--well); color: var(--paper); cursor: pointer; white-space: nowrap; box-shadow: inset 3px 0 0 var(--chip, var(--etched)); }
+.chip:hover, .chip.is-lit { background: color-mix(in srgb, var(--chip, var(--etched)) 18%, var(--well)); }
+.chip .t { color: var(--etched); font-size: 11px; }
+.chip.module { --chip: var(--pulse); }
+.chip.param { --chip: var(--cable-macro); }
+.chip.port { --chip: var(--cable-modulator); }
+.chip.op { --chip: var(--cable-song); }
+.chip.finding { --chip: var(--paper); }
+.chip.window { --chip: var(--cable-note); }
+.chip.missing { --chip: var(--fault); color: var(--fault); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--fault) 60%, transparent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Status marks: a shape for each status, so the status reads without colour. */
+.mark { width: 11px; height: 11px; flex: none; display: inline-block; }
+.mark circle, .mark rect, .mark path { vector-effect: non-scaling-stroke; }
+.status { display: inline-flex; align-items: center; gap: 6px; }
+
+.fold > summary { cursor: pointer; color: var(--etched); list-style: none; display: flex; gap: 8px; align-items: center; }
+.fold > summary::before { content: "▸"; transition: transform .12s; }
+.fold[open] > summary::before { transform: rotate(90deg); }
+.fold > summary::-webkit-details-marker { display: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 720px) { .bench-note nav { margin-left: 0; } }

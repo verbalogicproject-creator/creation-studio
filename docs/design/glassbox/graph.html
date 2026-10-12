@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glassbox Graph</title>
+<link rel="stylesheet" href="glassbox.css">
+<style>
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .tools .field { flex: 1 1 280px; }
+  .split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; min-height: 560px; }
+  .results { display: flex; flex-direction: column; gap: 2px; padding: 4px; overflow: auto; max-height: 640px; }
+  .hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 8px; border: 0; border-radius: var(--radius-control); background: none; text-align: left; cursor: pointer; }
+  .hit:hover { background: color-mix(in srgb, var(--face) 60%, var(--well)); }
+  .hit[aria-current="true"] { background: var(--face); box-shadow: inset 3px 0 0 var(--pulse); }
+  .hit .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hit .rank { font-size: 11px; color: var(--etched); font-variant-numeric: tabular-nums; }
+  .hit .sig { grid-column: 1 / 3; display: flex; gap: 10px; font-size: 11px; color: var(--etched); }
+  .hit .sig .on { color: var(--paper); }
+  .hit .id { grid-column: 1 / 3; font-size: 11px; color: color-mix(in srgb, var(--etched) 70%, var(--well)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+  .head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .head .src { font-size: 11px; color: var(--etched); }
+  .summary { margin: 0; max-width: 72ch; color: var(--etched); }
+  .hood { position: relative; height: 330px; }
+  .hood svg { width: 100%; height: 100%; display: block; }
+  .hood .ring { fill: none; stroke: color-mix(in srgb, var(--etched) 10%, transparent); }
+  .hood .e { stroke-width: 1.4; fill: none; }
+  .hood .e.cand { stroke-dasharray: 4 4; }
+  .hood .n circle { stroke: var(--well); stroke-width: 2; cursor: pointer; }
+  .hood .n text { fill: var(--paper); font-size: 11px; pointer-events: none; }
+  .hood .n.center circle { stroke: var(--paper); }
+  .hood .n:hover circle, .hood .n:focus-visible circle { stroke: var(--paper); }
+  .hood .legend { position: absolute; left: 10px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--etched); }
+  .hood .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; margin-right: 5px; vertical-align: 3px; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .group { padding: 8px 10px; }
+  .group h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; display: flex; gap: 8px; }
+  .group h3 .dim { font-weight: 400; }
+  .group .chip.cand { box-shadow: inset 3px 0 0 var(--chip), inset 0 0 0 1px color-mix(in srgb, var(--etched) 30%, transparent); opacity: .85; }
+  .integ { display: none; flex-direction: column; gap: 6px; }
+  .integ.on { display: flex; }
+  .integ .row { display: grid; grid-template-columns: 90px 160px minmax(0, 1fr); gap: 10px; padding: 8px 10px; align-items: baseline; }
+  .integ .sev { font-weight: 500; }
+  .integ .sev.warn { color: var(--pulse); }
+  .integ .sev.ok { color: var(--paper); }
+  .empty { padding: 20px 10px; color: var(--etched); }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } .results { max-height: 260px; } .integ .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="bench">
+  <div class="bench-note">
+    <span><b>Glassbox</b>, the desk window for the surface graph (Track SG-UI-a). Search, a node and its neighbours, and the integrity report</span>
+    <nav><a href="copilot.html">Copilot</a><a href="graph.html" aria-current="page">Glassbox</a><a href="findings.html">Findings</a></nav>
+  </div>
+  <section class="win" aria-label="Glassbox window" data-sag-id="w:glassbox">
+    <div class="win-bar"><span class="win-title">Glassbox</span><span class="win-sub" id="counts"></span>
+      <div class="win-actions"><button type="button" aria-label="Minimise Glassbox">–</button><button type="button" aria-label="Close Glassbox">×</button></div></div>
+    <div class="win-body">
+      <div class="tools">
+        <form class="field" id="search" role="search"><input id="q" aria-label="Search the surface graph" value="comp key" autocomplete="off"></form>
+        <div class="seg" role="group" aria-label="Edges shown"><button type="button" id="adm" aria-pressed="true">Admitted</button><button type="button" id="all" aria-pressed="false">With candidates</button></div>
+        <div class="seg" role="group" aria-label="View"><button type="button" id="v-node" aria-pressed="true">Node</button><button type="button" id="v-int" aria-pressed="false">Integrity <span id="int-count"></span></button></div>
+      </div>
+      <div class="split" id="split">
+        <div class="results well" id="results" aria-label="Results"></div>
+        <div class="page" id="page"></div>
+      </div>
+      <div class="integ" id="integ"></div>
+    </div>
+  </section>
+</main>
+<script src="glassbox.js"></script>
+<script>
+"use strict";
+// A slice of the surface graph around Comp: real module, parameter, port, op and finding ids (sg-plan.md, SG1's drafts).
+const N = {};
+const node = (id, name, summary, src, extra = {}) => (N[id] = { id, name, summary, src, ...extra });
+node("module::comp", "Comp", "A stereo compressor insert with an optional key input. Category effect, Faust, no latency.", "apps/web/public/wam/comp/descriptor.json", { hash: "9f3c1a…" });
+for (const [p, r, u] of [["attack", "0.1 to 100", "ms"], ["release", "10 to 1000", "ms"], ["threshold", "−60 to 0", "dB"], ["ratio", "1 to 20", ""], ["knee", "0 to 24", "dB"], ["makeup", "0 to 24", "dB"], ["mix", "0 to 1", ""]])
+  node(`param::comp#${p}`, `Comp ${p}`, `Range ${r}${u ? " " + u : ""}. Editable, automatable, cablable.`, "apps/web/public/wam/comp/descriptor.json");
+node("param::comp#key_on", "Comp key_on", "Host-owned: the compiler sets it when a key cable arrives. Not editable, not cablable.", "apps/web/public/wam/comp/descriptor.json");
+node("param::comp#reduction", "Comp reduction", "Read-only meter: gain reduction, 0 to 1.", "apps/web/public/wam/comp/descriptor.json");
+node("port::comp/in", "Comp in", "Audio in, stereo, main.", "packages/synth-dsp/scripts/facts.ts");
+node("port::comp/key", "Comp key", "Audio in, stereo, role key, optional.", "packages/synth-dsp/scripts/facts.ts");
+node("port::comp/out", "Comp out", "Audio out, stereo, main.", "packages/synth-dsp/scripts/facts.ts");
+node("category::effect", "Effects", "Modules that sit in a chain.", "packages/synth/src/node/agent.ts");
+node("op::add_insert", "add_insert", "Adds an effect module to a chain. A Copilot op.", "packages/synth/src/commands.ts", { hash: "41d0e2…" });
+node("op::set_key", "set_key", "Feeds a key input from another channel's tap. A Copilot op.", "packages/synth/src/commands.ts", { hash: "41d0e2…" });
+node("module::kick", "Kick", "The kick instrument.", "apps/web/public/wam/kick/descriptor.json");
+node("labs::71", "LABS §71", "Local models: Qwen2.5-Omni-7B against Qwen3.5-9B.", "LABS.md lines 792 to 830", { hash: "c8a7b2…" });
+node("labs::67", "LABS §67", "The graph engine and the utility modules.", "LABS.md lines 640 to 706", { hash: "5e19d0…" });
+const F = (id, name, status, labs) => node(`finding::${id}`, name, "", `packages/synth/src/node/surface/findings.json`, { status, labs });
+F("sidechain-backwards-passes-validator", "A backwards sidechain passes the validator", "ESTABLISHED", "labs::71");
+F("graph-keys-read-taps", "Keys read taps", "DIRECTIONAL", "labs::67");
+F("comp-key-on-compiler-set", "key_on is set by the compiler", "DIRECTIONAL", "labs::67");
+F("comp-reduction-meter-silence", "The reduction meter reads 0 in silence", "DIRECTIONAL", "labs::67");
+F("copilot-sidechain-recipe", "The Copilot's sidechain recipe", "CONVENTION", null);
+N["finding::sidechain-backwards-passes-validator"].summary = "A structurally valid but backwards sidechain (a new Comp on the Kick, keyed from the Bass) passed the structural validator, so direction needs a meaning check.";
+N["finding::graph-keys-read-taps"].summary = "A key reads the source channel's tap, not its output, so a key survives the source's own effects.";
+N["finding::comp-key-on-compiler-set"].summary = "key_on is never written by a page: the compiler turns it on when the key port is fed.";
+N["finding::comp-reduction-meter-silence"].summary = "The reduction meter falls to 0 when the input is silent; a still meter is not a broken one.";
+N["finding::copilot-sidechain-recipe"].summary = "To sidechain, add a Comp to the ducked track, then set_key from the trigger track.";
+
+const E = [];
+const edge = (type, src, tgt, adm = true) => E.push({ type, src, tgt, adm });
+for (const p of Object.keys(N).filter((k) => k.startsWith("param::comp#"))) edge("has_param", "module::comp", p);
+for (const p of ["in", "key", "out"]) edge("has_port", "module::comp", `port::comp/${p}`);
+edge("in_category", "module::comp", "category::effect");
+edge("accepts", "op::add_insert", "category::effect");
+edge("accepts", "op::set_key", "port::comp/key");
+for (const [f, about] of [["sidechain-backwards-passes-validator", ["op::set_key", "module::comp", "port::comp/key"]], ["graph-keys-read-taps", ["op::set_key", "module::comp", "port::comp/key"]], ["comp-key-on-compiler-set", ["module::comp", "param::comp#key_on", "port::comp/key"]], ["comp-reduction-meter-silence", ["module::comp", "param::comp#reduction"]], ["copilot-sidechain-recipe", ["op::set_key", "op::add_insert", "module::comp"]]])
+  for (const a of about) edge("about", `finding::${f}`, a);
+for (const f of Object.values(N).filter((n) => n.labs)) edge("sourced_from", f.id, f.labs);
+edge("about", "finding::sidechain-backwards-passes-validator", "module::kick", false);
+edge("about", "finding::graph-keys-read-taps", "module::kick", false);
+
+const EDGE_COLOUR = { has_param: "var(--cable-macro)", has_port: "var(--cable-modulator)", in_category: "var(--etched)", accepts: "var(--cable-song)", about: "var(--paper)", sourced_from: "var(--cable-note)" };
+const NODE_COLOUR = { module: "var(--pulse)", param: "var(--cable-macro)", port: "var(--cable-modulator)", op: "var(--cable-song)", finding: "var(--paper)", labs: "var(--cable-note)", category: "var(--etched)" };
+let current = "port::comp/key", withCandidates = false;
+const $ = (id) => document.getElementById(id);
+const edgesOf = (id) => E.filter((e) => (withCandidates || e.adm) && (e.src === id || e.tgt === id));
+const label = (n) => n.status ? `${GB.mark(n.status)}` : "";
+
+function search() {
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const scored = Object.values(N).map((n) => {
+    const hay = `${n.id} ${n.name} ${n.summary}`.toLowerCase();
+    const exact = words.length > 0 && words.every((w) => n.id.toLowerCase().includes(w) || n.name.toLowerCase().includes(w));
+    const text = words.filter((w) => hay.includes(w)).length / Math.max(1, words.length);
+    return { n, exact, text, graph: false };
+  });
+  const seeds = new Set(scored.filter((s) => s.exact).map((s) => s.n.id));
+  for (const s of scored) s.graph = !seeds.has(s.n.id) && E.some((e) => e.adm && ((seeds.has(e.src) && e.tgt === s.n.id) || (seeds.has(e.tgt) && e.src === s.n.id)));
+  const rank = (s) => (s.exact ? 1 / 61 : 0) + (s.text >= 0.5 ? s.text / 62 : 0) + (s.graph ? 1 / 64 : 0);
+  const hits = scored.map((s) => ({ ...s, r: rank(s) })).filter((s) => s.r > 0).sort((a, b) => b.r - a.r || a.n.id.localeCompare(b.n.id)).slice(0, 12);
+  const sig = (on, w) => `<span class="${on ? "on" : ""}">${on ? "✓" : "–"} ${w}</span>`;
+  $("results").innerHTML = hits.length ? hits.map((h) => `<button type="button" class="hit" data-node="${h.n.id}" aria-current="${h.n.id === current}">
+      <span class="name">${label(h.n)} ${h.n.name}</span><span class="rank">${h.r.toFixed(3)}</span>
+      <span class="sig">${sig(h.exact, "exact")}${sig(h.text >= 0.5, "text")}${sig(h.graph, "one hop")}</span><span class="id">${h.n.id}</span></button>`).join("")
+    : `<div class="empty">Nothing in the graph matches “${$("q").value}”. Absence is not a result: try a module or parameter name.</div>`;
+}
+
+const short = (s) => s.length > 24 ? s.slice(0, 23) + "…" : s;
+function hood(id) {
+  const W = 760, H = 330, cx = W / 2, cy = H / 2 - 8;
+  const es = edgesOf(id), others = es.map((e) => ({ e, other: e.src === id ? e.tgt : e.src }));
+  const types = [...new Set(others.map((o) => o.e.type))];
+  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Neighbours of ${N[id].name}"><ellipse class="ring" cx="${cx}" cy="${cy}" rx="250" ry="120"/>`;
+  const placed = others.map((o, i) => {
+    // Neighbours sit in arcs by edge type, so the drawing reads as groups rather than a tangle.
+    const t = types.indexOf(o.e.type), inType = others.filter((x) => x.e.type === o.e.type), k = inType.indexOf(o);
+    const span = (2 * Math.PI) / Math.max(types.length, 1), a = -Math.PI / 2 + t * span + (span * (k + 0.5)) / inType.length;
+    return { ...o, x: cx + 250 * Math.cos(a), y: cy + 120 * Math.sin(a) };
+  });
+  for (const p of placed) out += `<path class="e${p.e.adm ? "" : " cand"}" stroke="${EDGE_COLOUR[p.e.type]}" d="M${cx} ${cy} Q ${(cx + p.x) / 2} ${(cy + p.y) / 2 - 18} ${p.x} ${p.y}"/>`;
+  const dot = (n, x, y, r, cls = "") => `<g class="n ${cls}" tabindex="0" role="button" data-node="${n.id}" aria-label="${n.name}"><title>${n.name}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${NODE_COLOUR[GB.typeOf(n.id)]}"/><text x="${x + (x < cx - 40 ? -r - 6 : x > cx + 40 ? r + 6 : 0)}" y="${Math.abs(x - cx) > 40 ? y + 4 : y + r + 13}" text-anchor="${x < cx - 40 ? "end" : x > cx + 40 ? "start" : "middle"}">${short(n.name.replace(/^Comp /, ""))}</text></g>`;
+  for (const p of placed) out += dot(N[p.other], p.x, p.y, 6);
+  out += dot(N[id], cx, cy, 11, "center") + "</svg>";
+  const key = types.map((t) => `<span><i style="border-color:${EDGE_COLOUR[t]}"></i>${t}</span>`).join("") + (withCandidates ? `<span><i style="border-top-style:dashed;border-color:var(--etched)"></i>candidate</span>` : "");
+  return `<div class="hood well">${out}<div class="legend">${key}</div></div>`;
+}
+
+function page(id) {
+  const n = N[id];
+  const groups = {};
+  for (const e of edgesOf(id)) (groups[e.type + (e.src === id ? "" : " (in)")] ??= []).push(e);
+  const g = Object.entries(groups).sort().map(([t, es]) => `<div class="group well"><h3>${t}<span class="dim">${es.length}</span></h3><div class="chips">${es.map((e) => { const o = N[e.src === id ? e.tgt : e.src]; return GB.chip(o.id, o.name, { status: o.status, hideType: true }).replace('class="chip', `class="chip${e.adm ? "" : " cand"}`).replace("</button>", `${e.adm ? "" : '<span class="t">0.6</span>'}</button>`); }).join("")}</div></div>`).join("");
+  $("page").innerHTML = `<div class="head"><h2>${n.status ? GB.mark(n.status) + " " : ""}${n.name}</h2>${n.status ? `<span class="status">${GB.STATUS[n.status].words}</span>` : ""}<span class="src">${n.id}</span><span class="src">${n.src}${n.hash ? `, hash ${n.hash}` : ""}</span></div>
+    <p class="summary">${n.summary}</p>${hood(id)}<div class="groups">${g}</div>`;
+}
+
+const INTEGRITY = [
+  ["ok", "Errors", "None: no dangling edge, no undeclared type, no wrong endpoint, no cycle in supersedes."],
+  ["warn", "stale_evidence", "finding::bay-meter-duck-follows-tail: LABS §31 changed since this finding was drafted. Check the quote, then admit again."],
+  ["warn", "candidate edges", "2 edges from findings to module::kick were found by name only (confidence 0.6). They stay out of the Copilot until admitted."],
+  ["ok", "copilot_op_coverage", "Every Copilot op has an accepts edge that agrees with validateProposal."],
+];
+function integrity() {
+  $("integ").innerHTML = INTEGRITY.map(([s, what, detail]) => `<div class="row well"><span class="sev ${s}">${s === "ok" ? "Passes" : "Warning"}</span><span>${what}</span><span class="dim">${detail}</span></div>`).join("");
+  $("int-count").textContent = INTEGRITY.filter((r) => r[0] === "warn").length;
+}
+
+function go(id) { if (!N[id]) return; current = id; page(id); search(); history.replaceState(null, "", `#${encodeURIComponent(id)}`); }
+function counts() { const adm = E.filter((e) => e.adm).length; $("counts").textContent = `sample: ${Object.keys(N).length} nodes, ${adm} admitted edges, ${E.length - adm} candidates`; }
+document.addEventListener("click", (e) => { const t = e.target.closest("[data-node]"); if (t) go(t.dataset.node); });
+document.addEventListener("keydown", (e) => { const t = e.target.closest?.(".n[data-node]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(t.dataset.node); } });
+$("search").onsubmit = (e) => { e.preventDefault(); search(); };
+$("q").oninput = search;
+const setEdges = (on) => { withCandidates = on; $("adm").setAttribute("aria-pressed", String(!on)); $("all").setAttribute("aria-pressed", String(on)); page(current); };
+$("adm").onclick = () => setEdges(false); $("all").onclick = () => setEdges(true);
+const setView = (int) => { $("v-node").setAttribute("aria-pressed", String(!int)); $("v-int").setAttribute("aria-pressed", String(int)); $("split").style.display = int ? "none" : ""; $("integ").classList.toggle("on", int); };
+$("v-node").onclick = () => setView(false); $("v-int").onclick = () => setView(true);
+integrity(); counts();
+const start = decodeURIComponent(location.hash.slice(1));
+go(N[start] ? start : current);
+</script>
+</body>
+</html>
