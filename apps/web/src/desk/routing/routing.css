@@ -1,0 +1,47 @@
+.desk .desk-routing { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 240px; overflow: hidden; background: var(--well); color: var(--paper); font: var(--type-body)/1.3 var(--font); font-variant-numeric: tabular-nums; }
+.desk .desk-routing-toolbar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; flex: none; border-bottom: 1px solid var(--lip); background: var(--face); font-size: 12px; }
+.desk .desk-routing-toolbar > span:first-child { font-weight: 600; }
+.desk .desk-routing-toolbar > span:nth-child(2) { color: var(--etched); margin-right: auto; }
+.desk .desk-routing-zoom { width: 42px; text-align: right; }
+.desk .desk-routing-canvas { flex: 1; width: 100%; min-height: 160px; touch-action: none; user-select: none; background-image: radial-gradient(var(--lip) 1px, transparent 1px); background-size: 20px 20px; }
+.desk .desk-routing-column-name { fill: var(--paper); font-size: 15px; font-weight: 600; }
+.desk .desk-routing-column-kind { fill: var(--etched); font-size: 10px; }
+.desk .desk-routing-column [role="button"] { cursor: pointer; }
+.desk .desk-routing-column [role="button"] rect { fill: var(--face); stroke: var(--lip); }
+.desk .desk-routing-column [role="button"] text { fill: var(--etched); font-size: 10px; }
+.desk .desk-routing-box { fill: var(--face); stroke: var(--lip); stroke-width: 1.5; }
+.desk .desk-routing-node.is-module { cursor: grab; }
+.desk .desk-routing-node-name { fill: var(--paper); font-size: 12px; font-weight: 600; pointer-events: none; }
+.desk .desk-routing-node.is-end .desk-routing-box { fill: var(--well); stroke-dasharray: 3 3; }
+.desk .desk-routing-node.is-end .desk-routing-node-name { fill: var(--etched); font-weight: 400; }
+.desk .desk-routing-node.is-bypassed .desk-routing-box { stroke-dasharray: 5 4; }
+.desk .desk-routing-node.is-bypassed .desk-routing-node-name { opacity: .5; }
+.desk .desk-routing-node [role="button"]:focus-visible .desk-routing-box, .desk .desk-routing-node [role="button"]:hover .desk-routing-box { stroke: #c7b891; }
+.desk .desk-routing-port { cursor: crosshair; }
+.desk .desk-routing-port.is-key { cursor: pointer; }
+.desk .desk-routing-port text { fill: var(--etched); font-size: 10px; pointer-events: none; }
+.desk .desk-routing-port-hit { fill: transparent; stroke: transparent; }
+.desk .desk-routing-port-mark { fill: #90aaa2; stroke: var(--well); stroke-width: 2; pointer-events: none; }
+.desk .desk-routing-port.is-key .desk-routing-port-mark { fill: #c7b891; }
+.desk .desk-routing-port.is-event .desk-routing-port-mark { fill: #bba0ba; }
+.desk .desk-routing-port.is-mod .desk-routing-port-mark { fill: #9aaec1; }
+.desk .desk-routing-port:hover .desk-routing-port-mark, .desk .desk-routing-port:focus-visible .desk-routing-port-mark { stroke: var(--paper); }
+.desk .desk-routing-wire-line { fill: none; stroke: #718c84; stroke-width: 2; pointer-events: none; }
+.desk .desk-routing-wire.is-output .desk-routing-wire-line { stroke: #b4a27b; stroke-width: 2.5; }
+.desk .desk-routing-wire.is-send .desk-routing-wire-line { stroke: #849eb4; stroke-dasharray: 7 4; }
+.desk .desk-routing-wire.is-key .desk-routing-wire-line { stroke: #c7b891; stroke-dasharray: 2 5; }
+.desk .desk-routing-wire.is-source .desk-routing-wire-line { stroke: #52655f; }
+.desk .desk-routing-wire.is-off { opacity: .35; }
+.desk .desk-routing-wire.is-delayed .desk-routing-wire-line { stroke-dasharray: 5 3; }
+.desk .desk-routing-wire-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: context-menu; pointer-events: stroke; }
+.desk .desk-routing-wire:hover .desk-routing-wire-line, .desk .desk-routing-wire:focus-within .desk-routing-wire-line { stroke: #d4cab2; stroke-width: 3; }
+.desk .desk-routing-preview { fill: none; stroke: #d4cab2; stroke-width: 2; stroke-dasharray: 4 3; pointer-events: none; }
+.desk .desk-routing-status { padding: 7px 12px; border-top: 1px solid var(--lip); color: var(--etched); font-size: 11px; flex: none; }
+.desk .desk-routing-status.is-problem { color: #deb29a; }
+.desk .desk-routing-picker { position: absolute; z-index: 200; width: 290px; max-height: calc(100% - 70px); overflow: auto; padding: 10px; border: 1px solid var(--lip); border-radius: 8px; background: var(--face); box-shadow: var(--depth-focus); font-size: 12px; }
+.desk .desk-routing-picker header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; font-weight: 600; }
+.desk .desk-routing-picker input { box-sizing: border-box; width: 100%; padding: 6px 8px; margin: 4px 0 8px; background: var(--well); color: var(--paper); border: 1px solid var(--lip); border-radius: 4px; font: inherit; }
+.desk .desk-routing-picker > div button, .desk .desk-routing-picker > button { display: block; width: 100%; text-align: left; margin: 3px 0; }
+.desk .desk-routing-picker p { color: var(--etched); margin: 10px 0 4px; }
+.desk .desk-routing-picker small { display: block; color: var(--etched); font-size: 11px; line-height: 1.4; margin: 2px 0 8px; }
+.desk .desk-routing-picker label { display: block; }
