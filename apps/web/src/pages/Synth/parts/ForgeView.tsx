@@ -349,3 +349,17 @@ export function ForgeSheet({ open, onClose, source, channelId }: { open: boolean
   );
 }
 
+
+/** The Forge as a desk window body (DK4): the same flow as the sheet, without the sheet. */
+export function ForgeBody({ channelId }: { channelId?: string }) {
+  const store = useMemo(() => createForge(realDeps()), []);
+  const [chosen, setChosen] = useState<{ id: string; title: string; duration?: number | null; bpm?: number | null; key?: string | null } | undefined>(undefined);
+  useEffect(() => {
+    if (chosen !== undefined) { store.open(chosen); if (store.getState().decoded === undefined) void store.preview(); }
+    return () => stopLoop();
+  }, [chosen?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return chosen === undefined ? <ForgePicker onPick={setChosen} /> : <>
+    <Key ctl="forge.other" variant="ghost" label="Another take" onClick={() => { stopLoop(); setChosen(undefined); }} />
+    <ForgeContent store={store} channelId={channelId} />
+  </>;
+}
