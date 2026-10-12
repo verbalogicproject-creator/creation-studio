@@ -36,3 +36,18 @@
 .desk .desk-dev-lamp[data-tone="on"] .desk-dev-dot { background: #74bc87; }
 .desk .desk-dev-lamp[data-tone="warning"] .desk-dev-dot { background: #dcad59; }
 .desk .desk-dev-lamp[data-tone="error"] .desk-dev-dot { background: #e37373; }
+.desk .desk-wt { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--etched); }
+.desk .desk-wt h3 { margin: 0 0 8px; font-size: 1em; }
+.desk .desk-wt p[data-tone="error"] { color: var(--paper); border-left: 2px solid currentColor; padding-left: 6px; }
+.desk .desk-wt-group > summary { cursor: pointer; padding: 4px 0; }
+.desk .desk-wt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.desk .desk-wt-row { display: grid; grid-template-columns: 96px minmax(80px, 1fr) auto; grid-template-areas: "trace name meta" "trace note note"; gap: 0 8px; align-items: center; width: 100%; text-align: left; padding: 3px 6px; background: transparent; color: var(--paper); border: 1px solid transparent; border-radius: 3px; cursor: pointer; }
+.desk .desk-wt-row:hover, .desk .desk-wt-row:focus-visible { border-color: var(--etched); }
+.desk .desk-wt-row[aria-pressed="true"] { border-color: currentColor; }
+.desk .desk-wt-trace { grid-area: trace; width: 96px; height: 38px; }
+.desk .desk-wt-name { grid-area: name; }
+.desk .desk-wt-meta { grid-area: meta; opacity: 0.7; }
+.desk .desk-wt-note { grid-area: note; opacity: 0.7; font-size: 0.9em; overflow-wrap: anywhere; }
+.desk .desk-wt label.cs-key { position: relative; cursor: pointer; }
+.desk .desk-wt input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.desk .desk-wt label.cs-key:focus-within { outline: 2px solid currentColor; outline-offset: 1px; }
