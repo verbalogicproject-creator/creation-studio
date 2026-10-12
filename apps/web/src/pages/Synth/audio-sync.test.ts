@@ -5,7 +5,7 @@ const fake = vi.hoisted(() => ({
   keys: { channels: { bass: { instrument: "bass/inst", strip: "bass/strip" } }, buses: {}, master: "master/strip" },
   bind: vi.fn(() => 1), setParam: vi.fn(), setControl: vi.fn(), setMacro: vi.fn(),
   holdControl: vi.fn(), holdMacro: vi.fn(), setSong: vi.fn(), setMaster: vi.fn(),
-  touch: vi.fn(), stop: vi.fn(), destroy: vi.fn(), armed: null,
+  touch: vi.fn(), stop: vi.fn(), destroy: vi.fn(), armed: null, setMono: vi.fn(), output: {},
 }));
 vi.mock("@creation-studio/synth/browser", () => ({ createTransport: vi.fn(async () => fake) }));
 vi.mock("./support.ts", () => ({ checkSupport: () => [], explainAudioError: (e: unknown) => ({ title: String(e), fix: "" }) }));
