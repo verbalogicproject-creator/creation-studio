@@ -831,3 +831,14 @@
 .cs-export__files { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .cs-export__files a { color: var(--cs-amber); word-break: break-all; }
 .cs-export p { margin: 0; }
+
+/* ---------- the kick and bass fit lamp (INV-036) ---------- */
+.cs-fit { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 6px; background: var(--cs-well); border: 1px solid var(--cs-seam); border-radius: var(--cs-radius-key); font-size: 11px; font-weight: 800; font-stretch: 85%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cs-text); cursor: help; }
+.cs-fit:focus-visible { outline: var(--cs-focus); outline-offset: 1px; }
+.cs-fit__lamp { flex: none; display: block; width: 9px; height: 9px; border: 2px solid var(--cs-alu-dim); border-radius: 50%; }
+.cs-fit--clean .cs-fit__lamp { background: var(--cs-cap-green); border-color: var(--cs-cap-green); }
+.cs-fit--tight .cs-fit__lamp { background: var(--cs-amber); border-color: var(--cs-amber); border-radius: 2px; }
+.cs-fit--muddy .cs-fit__lamp { background: var(--cs-tally); border-color: var(--cs-tally); border-radius: 0; transform: rotate(45deg); }
+.cs-fit--unknown .cs-fit__lamp { border-style: dashed; }
+.cs-fit__tip { display: none; position: absolute; z-index: 20; left: 0; top: calc(100% + 4px); width: 240px; padding: 6px 8px; background: var(--cs-slate-deep); border: 1px solid var(--cs-alu-shade); border-radius: var(--cs-radius-key); font-size: 12px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; text-transform: none; line-height: 1.3; color: var(--cs-text); box-shadow: var(--cs-depth-lifted); }
+.cs-fit:hover .cs-fit__tip, .cs-fit:focus .cs-fit__tip, .cs-fit:focus-within .cs-fit__tip { display: block; }

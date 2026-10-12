@@ -129,4 +129,15 @@ describe("song routes", () => {
     expect((await songRoutes.request(`/${song.id}/inspect?from=8&to=4`)).status).toBe(422);
     expect((await songRoutes.request(`/${song.id}/inspect?from=x&to=4`)).status).toBe(422);
   });
+
+  it("measures the kick and bass fit of a saved song and refuses a song without the pair (INV-036)", async () => {
+    const song = await newSong("Fit route");
+    const res = await post(`/${song.id}/fit`, {});
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { kick: string; bass: string; fit: { verdict: string; tailMs: number } };
+    expect(["clean", "tight", "muddy", "unknown"]).toContain(body.fit.verdict);
+    expect(body.kick).not.toBe(body.bass);
+    expect((await post(`/${song.id}/fit`, { kick: "nope" })).status).toBe(422);
+    expect((await post(`/song-doesnotexist/fit`, {})).status).toBe(404);
+  });
 });

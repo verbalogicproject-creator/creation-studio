@@ -28,6 +28,7 @@ import { VOLUME_DB, effectiveMute, instrumentLabel, paramValue } from "../params
 import { channelCap } from "../tracks.ts";
 import { synthStore, useSynth } from "../store.ts";
 import { Disclosure, FxKnob, MeterPlace } from "./FxControls.tsx";
+import { FitLamp } from "./FitLamp.tsx";
 import { AddLiteEffects, TrackFxSheet } from "./TrackFxSheet.tsx";
 
 const PAN_SPEC: ParamSpec = { min: -100, max: 100, unit: "%", default: 0, step: 1, pageStep: 10 };
@@ -52,6 +53,7 @@ function ChannelStrip({ channelId, index, onFx }: { channelId: string; index: nu
       <div className="cs-strip__head">
         <Tape size="m" ctl="mixer.strip.name">{channel.name}</Tape>
         <span className="cs-row__inst">{instrumentLabel(channel)}</span>
+        <FitLamp channelId={channelId} />
       </div>
       <div className="cs-strip__body">
         <Wire target={volTarget}>

@@ -19,6 +19,7 @@ import { ReductionPlace } from "../../pages/Synth/parts/FxControls.tsx";
 import { isKeyedComp } from "../../pages/Synth/fx.ts";
 import { useMixerMeters } from "../mixer/meters.ts";
 import { mixerStrips, insertList, outputChoices, sendChoices, keyChoices, planAction, planDrop, stripTarget, sendTarget, mixLiveWrites, liveSendValue, removeBusNotice, type MixerAction, type Strip, type CommandPlan } from "../mixer/model.ts";
+import { FitLamp } from "../../pages/Synth/parts/FitLamp.tsx";
 import "../mixer/mixer.css";
 
 const PAN: ParamSpec = { min: -1, max: 1, default: 0, step: 0.01, fineStep: 0.001, pageStep: 0.1 };
@@ -79,6 +80,7 @@ function MixerStrip({ song, strip, selected, reading, run, show, drop, pick }: {
   return <article className={`desk-mixer-strip${selected ? " is-selected" : ""}${strip.kind === "master" ? " is-master" : ""}`} aria-label={`${strip.name} strip`} data-strip={strip.key} data-colour={strip.colour} onPointerDown={pick} onFocusCapture={pick}>
     <button type="button" className="desk-mixer-name" aria-pressed={selected} onClick={pick}>{strip.name}</button>
     <span className="desk-mixer-kind">{strip.source ? `Pad ${strip.source.pad}` : strip.kind === "channel" ? "Channel" : strip.kind === "master" ? "Main output" : `${strip.kind === "return" ? "Return" : "Group"} bus`}</span>
+    {strip.kind === "channel" && !strip.source && <FitLamp channelId={strip.id} ctl={`desk.mixer.${strip.key}.fit`} />}
     <div className={`desk-mixer-level${silenced ? " is-muted" : ""}`}>
       <div data-port={stripAnchor(strip.owner, "volDb")}><Fader sagId={sagIds.strip(ownerKey(strip.owner), "volDb")} journeyTarget={{ kind: "strip", owner: strip.id, param: "volDb" }} ctl={`desk.mixer.${strip.key}.volume`} label={`${strip.name} volume`} cap={strip.colour} height={124} value={strip.volDb} spec={VOLUME_DB} onTouch={setTouched} onChange={(v) => { for (const write of mixLiveWrites(synthStore.getState().song, strip.owner, "gainDb", v)) liveParam(write.target, write.value); }} onCommit={(v) => run({ type: "mix", owner: strip.owner, patch: { volDb: v } }, `${strip.name} volume`)} /></div>
       <div className="desk-mixer-level-side">
