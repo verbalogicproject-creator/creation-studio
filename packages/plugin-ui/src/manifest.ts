@@ -53,7 +53,7 @@ export const FACES: readonly FaceEntry[] = [
   auto("delay3d", "map", TINTS.delay3d),
   auto("progate", "map", TINTS.progate),
   auto("promb", "map", TINTS.squash),
-  auto("autopan", "map", TINTS.autopan),
+  custom("autopan", "the live pan strip over its DSP motion curve", TINTS.autopan, "map"),
   auto("eq3", "fx-items"),
   auto("comp", "fx-items"),
   auto("limiter", "fx-items"),

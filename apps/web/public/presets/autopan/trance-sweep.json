@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "trance-sweep",
+  "name": "Trance sweep",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "sync": 1, "shape": 1, "depth": 1, "width": 1, "phase": 0, "smooth": 0.08, "mode": 1, "mix": 1, "level": 0 },
+  "tags": ["lead", "sweep", "rhythmic"], "origin": "factory",
+  "description": "A full quarter-note triangle sweep locked to the bar.", "created": "2026-10-12"
+}

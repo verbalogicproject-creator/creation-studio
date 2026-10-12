@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "tape-swirl",
+  "name": "Tape swirl",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "rate": 0.4, "sync": 0, "shape": 0, "depth": 0.5, "width": 0.8, "smooth": 0.3, "mode": 0, "mix": 1, "level": 0 },
+  "tags": ["warm", "subtle", "character"], "origin": "factory",
+  "description": "A free-running gentle balance motion.", "created": "2026-10-12"
+}

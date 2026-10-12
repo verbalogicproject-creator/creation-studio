@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "hard-1-8",
+  "name": "Hard 1/8",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "sync": 3, "shape": 4, "depth": 1, "width": 1, "smooth": 0.05, "mode": 0, "mix": 1, "level": 0 },
+  "tags": ["punchy", "rhythmic", "fx"], "origin": "factory",
+  "description": "A softened eighth-note balance chop.", "created": "2026-10-12"
+}

@@ -239,6 +239,10 @@ export function moduleLicence(dsp: string, libs: Map<string, string>, derived: D
  * carries that function's licence), and remarks that belong next to the licence.
  */
 export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[] }> = {
+  autopan: {
+    derived: [],
+    notes: ["The LFO shapes, phase lock, S&H generator and four pan laws are original Creation Studio code. The parabolic sine approximation is an elementary polynomial expression, not copied library code."],
+  },
   drive: {
     derived: [],
     notes: [

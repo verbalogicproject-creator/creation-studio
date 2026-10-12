@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "ping-pong-gate",
+  "name": "Ping-pong gate",
+  "module": { "id": "autopan", "version": "0.1.0" },
+  "params": { "sync": 3, "shape": 4, "depth": 1, "width": 1, "smooth": 0.02, "mode": 0, "mix": 1, "level": 0 },
+  "tags": ["punchy", "rhythmic", "fx"], "origin": "factory",
+  "description": "A fast softened ping-pong balance gate for a lead or percussion bus.", "created": "2026-10-12"
+}

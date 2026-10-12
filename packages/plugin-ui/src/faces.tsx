@@ -16,6 +16,7 @@ import { SpectrumGlass } from "./kit/Spectrum.tsx";
 import { PresetStrip } from "./kit/PresetStrip.tsx";
 import { Segments } from "./kit/Segments.tsx";
 import { useParam } from "./kit/state.ts";
+import { AutoPanFace } from "./autopan/AutoPanFace.tsx";
 
 /** The host's undo history, for the preset strip's Undo and Redo (the bridge has no undo of its own). */
 export type FaceHistory = { onUndo(): void; onRedo(): void; canUndo: boolean; canRedo: boolean };
@@ -31,6 +32,8 @@ export function registerFace(module: string, face: FaceComponent): () => void {
   registry.set(module, face);
   return () => { if (registry.get(module) === face) registry.delete(module); };
 }
+
+registerFace("autopan", AutoPanFace);
 
 export const hasCustomFace = (module: string) => registry.has(module);
 
