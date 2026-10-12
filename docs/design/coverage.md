@@ -16,9 +16,9 @@ The user asked (2026-10-11) that the new frontend keep synths, macros and everyt
 | Channel rack | `RackView.tsx` | Workspace | Window |
 | Mixer, track inserts, sends | `MixerView.tsx`, `TrackFxSheet.tsx`, `HqFxView.tsx` | Workspace | P2.4; insert slots open plugin windows |
 | **Pro EQ, Pro Filter** | `ProEqEditor.tsx`, `ProFilterEditor.tsx` | **Plugin family** | PF4 |
-| Lite effects (EQ3, Comp, Limiter, Delay, Room, Space, Zita, Vowel) | `FxControls.tsx`, `VowelSection.tsx` | Workspace rack panel | Candidates for later plugin faces; Vowel may fold into the Pro Filter's Formant mode |
+| Lite effects (EQ3, Comp, Limiter, Delay, Room, Space, Zita, Vowel) | `FxControls.tsx`, `VowelSection.tsx` | **Plugin family, AutoFace** (replan 2026-10-11) | Built from the face manifest (`how-it-works-2026-10-11.md` §7.6); Vowel may fold into the Pro Filter's Formant mode |
 | Grind, Squash (planned) | — | Plugin family | PF5 with W6a and W6b |
-| **Instruments:** Acid, PsyBass, Kick, FM, LiteSynth, Sample Synth, Drum Kit | `InstrumentPanel.tsx`, `FmFlow.tsx`, `DrumKitPanel.tsx`, `HitsPanel.tsx`, `SampleBlock.tsx` | **Plugin family, instrument face** (smoked tint `#4E4A5E`) | VSTi candidates. The face layout is designed when the first instrument moves (`plugin-spec.md` §5); until then, the rack panel in the workspace style |
+| **Instruments:** Acid, PsyBass, Kick, FM, LiteSynth, Sample Synth, Drum Kit | `InstrumentPanel.tsx`, `FmFlow.tsx`, `DrumKitPanel.tsx`, `HitsPanel.tsx`, `SampleBlock.tsx` | **Plugin family, instrument face** (smoked tint `#4E4A5E`) | AutoFace for all, custom glass for Acid, FM and the Drum Kit (DK3, replan 2026-10-11) |
 | Wob (planned) | — | Plugin family, instrument face | W3; PF5 |
 | **Macros** | `MacroRow.tsx`, `MacrosView.tsx` | Workspace panel with the plugin kit's `Knob` | Decided in PF2 (`plugin-spec.md` §5): the same knob everywhere, and a patina cable count |
 | **Modulators:** LFO, Envelope follower, Random; note ADSR (planned) | `ModulatorPanel.tsx`, `EnvelopeEditor.tsx` | Workspace panel with the plugin kit | Decided in PF2: a small glass for the shape, synced rates, and a cable count |
@@ -29,7 +29,8 @@ The user asked (2026-10-11) that the new frontend keep synths, macros and everyt
 | Forge, Lyria designer | `ForgeView.tsx`, `PromptDesigner.tsx` | **Gap** | A window in the workspace style; its own layout pass in Phase 2 |
 | Sing, the mouth pad (planned) | `SingSheet.tsx` | **Gap** | With W5 |
 | Dev panel, live lamp, notices | `DevPanel.tsx`, `LiveLamp.tsx`, `SyncNotice.tsx`, `Unsupported.tsx` | Workspace status bar | — |
-| 3D history | — | Workspace (spec §4) | Mixer History tab |
+| 3D history | — | Workspace (spec §4) | Mixer History tab, detachable as a window |
+| Routing view (new) | — | Workspace window | DK4; replaces the phone's Patch placeholder on the desk |
 
 ## Other pages
 

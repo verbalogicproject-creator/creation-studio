@@ -191,8 +191,8 @@ One representative psytrance project: full arrangement (Kick, tempo-locked Psy B
 2. Pitch-preserving warp (signalsmith-stretch, MIT) (INV-008, A#15).
 3. Audio recording, punch, take lanes and comping (A#16–17).
 4. Freeze/consolidate with dependency-aware invalidation (INV-011, A#18).
-5. Patch view (INV-050): only executable graphs editable (A §8); decide xyflow vs custom.
-6. Analysis views, then optional 3D (A §5): layered patch view, spectrum history, stereo-field history, modulation trajectory, performance surface. three.js / @react-three/fiber / drei (MIT), postprocessing (zlib); lazy-loaded, < 2 ms main thread per frame, flat fallback.
+5. ~~Patch view~~ **Moved into DK4 (replan 2026-10-11):** the Routing view, custom SVG (`how-it-works-2026-10-11.md`).
+6. Analysis views, then optional 3D (A §5). **The spectrum history (spec §4) moved into DK5; the rest stays here:** layered patch view, spectrum history, stereo-field history, modulation trajectory, performance surface. three.js / @react-three/fiber / drei (MIT), postprocessing (zlib); lazy-loaded, < 2 ms main thread per frame, flat fallback.
 7. Direction B Electron shell (INV-111); direction C1 installed PWA over LAN if Q2 = yes (INV-112).
 8. Wob steps 3–6: now the **Wob track** below; Sing page (INV-056); harmony lane and pattern players (INV-072); PC analysis service with the RTX 3060 (INV-073); multi-provider music (INV-083, after Q11).
 
@@ -238,7 +238,7 @@ The Wob plan approved on 2026-10-02 (`docs/future/wob-synth-draft.md`) stands. S
 | PF3 | **Editor architecture.** New `packages/plugin-ui/`: `bridge.ts` (`ParamBridge`: `spec`, `get`/`set`, `begin`/`end` around a gesture (one undo in the studio, a host automation gesture in a VST), `subscribe` with set and live values, `analysis` (T22), presets and A/B, `scale`); `kit/` (knob, segments, latch, number entry, meter, preset strip, glass); scoped CSS under a `.pf` root. The curve maths moves from `apps/web/src/pages/Synth/proeq/` and `profilter/` (`model.ts`, `response.ts`, `geometry.ts`) into the package; the old editors import it. Studio adapter `apps/web/src/pages/Synth/pluginbridge.ts` over `insertParamsCommand` (`fx.ts`), `liveParam`/`setTouched` (`audio.ts`), `useAppliedValues` (`applied.ts`) and `useModules` facts. A VST adapter as an interface and a mock only. A shared contract test for both adapters; a boundary test (nothing in `packages/plugin-ui` imports `apps/web` or a store) | Coordinator writes the bridge and its tests; a worker builds the kit | PF2 |
 | PF4 | Pro EQ and Pro Filter faces in the package, mounted in Phase 2 step 4's `PluginFrame`. Stage B+/C controls appear as their DSP lands (P3.4, P3.4c) | Worker in a clone (Sol `high` or Sonnet) | PF3, Phase 2 step 4 |
 | PF5 | Grind and Squash faces; the Wob instrument face | With W6a, W6b and W3 | PF4 |
-| PF-E | Direction E spike (Later #1) | Coordinator + worker | PF4 |
+| PF-E | Direction E spike (Later #1) | Coordinator + worker | PF4 (in DK3); scheduled after DK5, per `how-it-works-2026-10-11.md` §4 |
 
 **Rule (new):** a module parameter name is also its plugin parameter ID, which hosts use for automation. Once a plugin ships it is never renamed; changes go through descriptor versioning (E19).
 

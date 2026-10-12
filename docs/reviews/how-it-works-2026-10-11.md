@@ -37,14 +37,14 @@ A 145 BPM psytrance tune made in the desk. Each step names the surface, what it 
 | 5 | Ducks the bass from the kick | Mixer strip, Duck | `update channels/<bass> {duckFrom}` | Note-timed gain ramp (`events.ts`) |
 | 6 | Puts Pro Filter on the Acid | Drags "Pro Filter" onto the Acid's chain strip | **`add_insert {owner: acid, module: profilter, after: <last>}`** | `graph()` adds the node between the chain's last node and `out` |
 | 7 | Rides the cutoff with an LFO | Right-click Cutoff → "Modulate with…" → LFO 1 | `add` modulator node plus a `connections` row | Bay evaluates every 128 frames; the knob shows a patina arc |
-| 8 | Adds a parallel distortion branch to the bass | Routing view: right-click the bass's wire → "Add a parallel branch" → Grind (a utility until W6a) | **`add_insert` plus `connect_audio` ×3** (split, auto-Blend) | The split reuses one buffer; the branches are latency-aligned at the Blend |
+| 8 | Parallel compression on the drums | Routing view: right-click the drum group's wire → "Add a parallel branch" → Comp | **`add_branch {edge, module: comp}`**: one command adds the split, the Comp and a Blend | The split reuses one read-only buffer; the branches are latency-aligned at the Blend |
 | 9 | Sidechains the pad from the kick | Pad's Comp face, key port → picker "Kick, pre-fader" | **`set_key {owner: pad, node: comp, from: {owner: kick, tap: "pre"}}`** | The 4-input comp reads the kick's pre-fader buffer |
 | 10 | Sends Acid to delay, delay into reverb | Mixer send matrix; delay return's sends | **`add_send`** on the channel and on the bus (`Bus.sends`, new) | The bus sends after its inserts; buses run in dependency order |
 | 11 | Groups the drums | Mixer → New group, output pickers | **`add_bus {kind: group}`, `set_output`** | Children summed into the group's chain |
 | 12 | Macro "Tension" on filter, reverb size and pad level | Macros window, "Connect to macro" | `connections` rows | Bay; one knob moves three ports |
 | 13 | A filter sweep over the breakdown | Draws a shape and places it as a block | `shapes` + lanes/blocks | The shape clock drives a cable |
 | 14 | Arranges intro → build → drop | Playlist window | Block commands | Event source |
-| 15 | Plays an extra line live | Arms the Acid, plays keys (P4 MIDI later; the on-screen keys now) | Live arm | **The live path runs the full chain, sends and master** (new, §2) |
+| 15 | Plays an extra line live | Arms the Acid and plays the piano roll's keys or the drum pads (today's `pressNote`; the keys strip is P4.2 and MIDI is P4.1) | Live arm | Live notes are heard through the chain, sends and master: the architecture is decided by the DK1b spike (§7.1) |
 | 16 | Saves | Ctrl+S | Song save; journal entry (P1.1); `.csp` with `workspace` | — |
 | 17 | Exports WAV, stems and MIDI for FL | Export dialog | `POST /api/songs/:id/export` with the revision (P0.4) | Render job (P1.2) off the main page; the files go to `~/Downloads/` |
 | 18 | Reopens tomorrow | Open `.csp` | Import with ids remapped | The same sound (golden check), the same windows (workspace) |
@@ -87,9 +87,9 @@ gesture ─▶ window or face ─▶ ParamBridge / command registry ─▶ envel
   | Samples, packs and kits | `SamplePicker`, `PackPanel`, `HitsPanel` | |
   | Magic | `MagicSheet` | |
   | Forge | `ForgeView` | Coverage gap; design pass in DK4 |
-  | Lyria designer | `PromptDesigner` | Coverage gap; design pass in DK4; the only paid button, with its price |
+  | Lyria designer | `PromptDesigner` | Coverage gap; design pass in DK4. Its Generate key is a paid click that shows its price, like the paid actions on Create, Voice and Library |
   | Export | `ExportSheet` | A dialog |
-  | History | new | The 3D/ridges/flat spectrum history (spec §4) |
+  | History | new | The Mixer's History tab (spec §4), which can also be detached as its own window over the same view |
   | Dev | `DevPanel`, `Bench` | Its lamps move to the status bar (`LiveLamp`, `SyncNotice`) |
   | Sing | `SingSheet` | Hidden until W5 |
 
@@ -111,7 +111,7 @@ gesture ─▶ window or face ─▶ ParamBridge / command registry ─▶ envel
 - **Faces** (`packages/plugin-ui/faces.ts`): `faceFor(descriptor)` returns a custom face or **AutoFace**.
   - AutoFace lays out the module's plates from `layouts.ts`, `fxlayouts.ts` or `MOD_ITEMS`, with the kit (`Knob`, `Segments`, `Latch`, `Meter`, `Port`). It uses the module's tint and a generic glass: an output meter for effects, the shape trace for modulators.
   - Custom glass: Pro EQ, Pro Filter, Acid, FM, Drum Kit.
-  - Every parameter shows a `Port` (`data-port`), so anything can be cabled.
+  - Every parameter declares capability flags: editable, automatable, cablable, host-owned, read-only. Only cablable parameters show a `Port` (`data-port="<node address>#<param>"`). Host-owned (tempo, note-driven), read-only (reduction meters) and structural fields (samples, pads, follower source) are never cable targets.
 - **One parameter list, three consumers (E19).** A descriptor parameter is:
   - a cable port;
   - a `ParamBridge` parameter;
@@ -129,21 +129,28 @@ gesture ─▶ window or face ─▶ ParamBridge / command registry ─▶ envel
 
 ### 2.1 No loose ends: the four tests
 
-These tests are CI gates from DK1. Each one starts with a "not yet" list that must shrink to zero by DK5.
+These tests are CI gates from DK1e. Each item sits in exactly one of three lists:
+- **DK obligations:** must reach zero by DK5.
+- **Approved deferrals** (`desk/deferred.ts`): each has a reason and a plan id, and stays until that plan step.
+- **Phone-only** (`desk/phone.ts`): kept for the phone page and not used by the desk.
 
-1. **Every module has a face.** Every descriptor in `apps/web/public/wam/*/` resolves through `faceFor`, and every parameter is placed or marked hidden. This extends today's layout tests.
-2. **Every part has a home.** Every file in `pages/Synth/parts/` is used by a registered window, pinned part or face, or is listed in `desk/retired.ts` with a reason and a plan id:
+1. **Every module has a face.** The face manifest (`packages/plugin-ui/manifest.ts`, §7.6) lists every descriptor in `apps/web/public/wam/*/` with its layout or custom renderer and its hidden, read-only, host-owned and structural parameters. Every cablable parameter is placed. A generic "More" plate does not count as placed.
+2. **Every part has a home.** Every file in `pages/Synth/parts/` and `pages/Synth/controls/` is used by a registered window, pinned part or face, or sits in `deferred.ts` or `phone.ts`.
+   - **Approved deferrals:**
 
-   | Retired item | Plan id |
-   |---|---|
-   | Sing | W5 |
-   | Record | P4.6 |
-   | MIDI input | P4.1 |
-   | "Pattern from a pack" | P3.2 |
-   | Automation clips | P4.4 |
-   | Freesound tab | P5.1 |
+     | Item | Plan id |
+     |---|---|
+     | Sing | W5 (a hidden registry entry, not listed twice) |
+     | Record key | P4.6 |
+     | MIDI input | P4.1 |
+     | Keys strip | P4.2 |
+     | "Pattern from a pack" | P3.2 |
+     | Modulation recorder and the "Create automation clip" menu item | P4.4 |
+     | Freesound tab | P5.1 |
 
-3. **Every window is reachable.** Each registry window has a command and a menu entry.
+     Existing shape blocks keep working: placing, playing and editing them is a DK obligation.
+   - **Phone-only:** `ViewNav`, `ParamControl` (its desktop behaviour moves into the kit and the bridge), `EmptyView` (the phone's Patch placeholder) and the phone's `controls/*`. Any DOM-free helpers are shared with the kit.
+3. **Every window is reachable.** Each registry window has a command and a menu entry. A Chrome script (`~/pw/desk-reach.mjs`) also opens each one, its nested dialogs and its error states, so the check tests behaviour, not imports.
 4. **Every face passes the state matrix:** rest, hover, focus, active, modulated and disabled (plugin-spec §3).
 
 ### 2.2 Routing: the full modular graph
@@ -253,10 +260,14 @@ These tests are CI gates from DK1. Each one starts with a "not yet" list that mu
 | Stage | Lane | Owner | Work |
 |---|---|---|---|
 | **DK0** | Docs | Coordinator | This doc, the contradiction fixes, Astra's review |
-| **DK1** | Contracts | Coordinator | `schema/project.ts` (the P1.4 format); the routing schema, migration, domain commands and validation (§2.2); `plugin-ui/bridge.ts` and its contract test; `desk/registry.ts` and `retired.ts` types; the four no-loose-ends tests |
-| **DK2** | A | Sol | P1.1 journal, P1.3 versions, P1.4 routes, CLI and MCP (`.csp`/`.cspz`, with `fflate` licence-checked) |
+| **DK1a** | Identities | Coordinator | The state and service registry (§7.9); normalized module facts with ports (§7.3); node addresses and reserved ids (§7.3); the workspace format and its id remapping; the reference walker (§7.5). Preinstall the dependencies (`@fontsource` IBM Plex Sans and Barlow, `fflate` as a direct dependency, licences checked) |
+| **DK1b** | Engine spikes | Coordinator | Live monitoring (§7.1); buffers per port, feedback and the combined dependency graph (§7.2, §7.4); prototypes and fixtures only. Nothing executable reaches the old runtime |
+| **DK1c** | Graph schema | Coordinator | Song format v2, the migration and compatibility policy (§7.2); domain commands (§7.5); `validate.ts`; `apply_sound` v2; the phone's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) moved onto the domain commands |
+| **DK1d** | Persistence | Coordinator | `schema/project.ts` (`.csp`/`.cspz`), journal and revision boundaries, versions, job APIs, migration entry points (§7.2) |
+| **DK1e** | UI contracts | Coordinator | `ParamBridge` v1 (§7.7), the pure layout data moved into `packages/plugin-ui/layouts/` (§7.6), the face manifest, `desk/registry.ts` with placeholder factories, the opener `openPlugin(address)`, drag payload types, port anchors, the four tests |
+| **DK2** | A | Sol | In narrow briefs, one after another: P1.1 journal; P1.2 render jobs; P1.3 versions; P1.4 routes, CLI and MCP; the Project window with Versions, Recover and Missing media |
 | | B | Sol | Tokens and IBM Plex; the window manager (workspace store, snap, Tile, layouts, browser, status bar); the P2.3 command registry; the desk shell behind `?desk=1`; shared grid and gesture helpers deduplicated (roll, playlist, droll) |
-| | C | Claude | P2.1 the session owns the engine; `graph()`, keys, P2.5, per-pad outputs, live parity; the utility modules and the 4-input comp; golden renders and CPU |
+| | C | Claude | P2.1: the session owns the engine (the session API lands first, so A and B build on it), plus the coexistence rules (§7.9); `graph()`, keys, latency (P2.5), pad outputs, live monitoring from the DK1b decision; the utility modules and comp 2.0; the T22 feed with per-instance taps; runtime bundle regeneration and its freshness test; golden renders and the whole-song benchmark |
 | **DK3** | B | Sol | Playlist, Piano roll, Step sequencer and Channel rack moved into windows |
 | | A | Sol | The full mixer (P2.4): every strip including groups, slots, the "+" list, the send matrix, output and key pickers, bus and group create/delete, drop targets |
 | | Kit | Sonnet | The PF3 kit with state-matrix tests, then AutoFace and the face registry |
@@ -282,6 +293,7 @@ These tests are CI gates from DK1. Each one starts with a "not yet" list that mu
 **Ordering rules:**
 - DK1 lands before any lane starts, because every lane builds on its contracts.
 - Lane B merges before lane A whenever both touch `apps/web/src/desk/`.
+- The v2 migration stays switched off until lane C's `graph()` merges: no v2 song may reach the old compiler.
 - Lane C's `graph()` must merge before the mixer and Routing view use the new commands at runtime. Their unit tests run on the DK1 commands alone.
 
 ---
@@ -328,3 +340,248 @@ These tests are CI gates from DK1. Each one starts with a "not yet" list that mu
 | Sol quality slips (the bake-off had native selects and middle dots) | Each brief lists the spec's bans; the state-matrix tests; one fix pass |
 | The webview inside a VST (PF-E) | The face never imports `apps/web`, and it talks only to `ParamBridge` (boundary test); the spike comes after PF4 |
 | The wrapper licence stack (clap-wrapper, choc, VST3 SDK, iPlug2) | Unverified; check before PF-E. Never JUCE |
+
+---
+
+## 7. Contracts settled after Astra's review (DK0)
+
+**The review:** Astra (`gpt-6-astra`, `xhigh`, read-only) reviewed this doc, and its review is in `docs/reviews/dk0-astra-review.md`. Its verdict: the direction is right, but several contracts were not settled.
+
+**Checked by the coordinator:**
+- Shipped descriptors are WAM-style (`parameters`, `hasAudioInput`) with no `ports` field (R1).
+- The live engine renders apart from playback and is added to the mix afterwards (`host/live.ts`, R11).
+- None of the 36 real songs in the data folder has patch edges, uses `sidechainFrom` or sends a channel to a bus. Their 48 bus insert chains are the reverb and delay returns.
+
+Each item below names the review's finding ids, and DK1a–e build these contracts.
+
+### 7.1 Live monitoring (R11): a DK1b spike decides, with numbers
+
+Adding the chain to the separate live engine is not real parity: `limiter(playback) + limiter(live)` is not `limiter(playback + live)`. Two candidates:
+
+| Option | How it works | Cost |
+|---|---|---|
+| **A. Shared graph** | While a track is armed, its live notes enter the main engine, and the session shortens render-ahead to the live buffer for as long as anything is armed | Exact sound, but higher CPU and underrun risk |
+| **B. Approximate monitor** | The live engine runs the armed track's chain plus a copy of its sends and the master chain | The status bar says "Monitor: approximate" |
+
+- **Pass criteria:**
+  - with the §1 song playing, end-to-end monitoring latency stays within LABS §64 + 5 ms;
+  - zero underruns over 5 minutes;
+  - CPU measured;
+  - playback plus live through a non-linear master (the limiter) is compared with the offline render.
+- **Decision:** the coordinator recommends from the spike's numbers; the user hears both, then decides. A per-track light monitor stays an explicit user choice, never a silent fallback.
+
+### 7.2 Versions, migration and compatibility (R2, R7, R8, K4)
+
+- **Song format v2** adds `routing: 2`.
+- **What the v1 migration does:**
+  - It follows **the old executable meaning**: modulators stay out of the audio graph, and the non-modulator nodes are chained in `executionOrder`.
+  - Legacy audio edges are ignored for routing, as today's compiler ignores them; none exist in the real songs.
+  - Bypass is kept.
+  - An empty patch becomes an explicit `in → out` edge. After migration, a node with no path is silent and shown as disconnected, never re-chained.
+  - Edge ids are deterministic (`e-<from>-<to>`), and the migration is idempotent.
+- **Entry points:**
+  - server load;
+  - version restore;
+  - `.csp`/`.cspz` import;
+  - Sounds;
+  - queued envelopes: a v1 envelope against a v2 song is refused, and the page reloads; old whole-patch updates are never replayed.
+  - Originals and failed imports are kept.
+- **Representation vs correction:** the migration must render every real song bit-identically (golden test over a read-only copy of the songs). Deliberate audible corrections are separate and ear-gated:
+  - bus latency (P2.5);
+  - the working sidechain key.
+- **The real data:** no song uses `sidechainFrom`, and the returns have no latency. So no current song should change. If the golden test shows one that does, the user hears it before it merges.
+
+### 7.3 Module facts, ports and addresses (R1, R3)
+
+- **One normalized `ModuleFacts`** is generated from each descriptor:
+  - for Faust, a `ports` block written by the DSP build;
+  - for natives, a table.
+  
+  It holds:
+  - category: instrument, effect, modulator or utility;
+  - named ports: direction, kind, channels, `role: main|key`, optional;
+  - the runtime channel mapping;
+  - parameter capability flags.
+  
+  The browser loader, the Node loader, `validate.ts`, the browser catalog and the faces all read it.
+- **`NodeAddress`:** `{owner: {kind: channel|bus|master, id}, patch: instrument|inserts, node}`. The engine key is `kind:id/patch/node`, so ids never collide.
+- **Reserved ids:** `in`, `out` and `master`. The migration renames any collision.
+- **One instrument per channel stays the rule:** the instrument is the patch root with no audio input.
+
+### 7.4 Buffers, feedback and scheduling (R4, R5, R6, R7)
+
+**Buffers:**
+- They are per port.
+- Only edges into the **same input port** are summed, in edge-id order. A key port is never summed into the main input.
+- A disconnected input is silence.
+- Mono feeds both sides of a stereo input; stereo into mono is averaged.
+- Output buffers are read-only for readers. A compensation delay writes a new buffer.
+- Outputs beyond stereo (Crossover) map per port in Faust and native units alike.
+
+**Feedback:**
+- The minimum feedback delay is one block: `delaySamples ≥ 128` on any edge that closes a loop; validation refuses less.
+- The delay is exact: a ring read before it is written, at most 2 s, cleared on seek and stop.
+- Feedback edges carry `gain ≤ 0.98` and a soft-clip guard.
+- Tests: the exact delay, chunk invariance, and a defined stable fixture.
+
+**Scheduling:**
+- **One dependency graph** for the whole song: outputs, sends (on or off, both structural), keys and pad-output sources. Mixed cycles are refused, for example:
+  - bus A sends to B while B outputs to A;
+  - a track keyed from its own group.
+- This graph is validated in `validate.ts` and drives the compile order.
+
+**Latency:**
+- It is propagated to every merge, key input, group, send and the master.
+- Intentional delay and feedback time is excluded.
+- Stems and export preroll use the same totals.
+- A bypassed node keeps its latency as a delay, so toggling bypass never shifts timing.
+
+### 7.5 Domain commands and the reference walker (D1, D2, D3, R8, R9, R10, K3)
+
+**The commands:**
+
+| Command | Payload and rule |
+|---|---|
+| `add_insert` | `{owner, patch, module, onEdge}`: the edge is split atomically |
+| `add_branch` | `{edge, module}`: split, the module, a Blend at 50 %; one undo step |
+| `remove_insert` | `{address}`: heals a single-in/single-out node; a multi-port node asks first |
+| `move_insert` | `{address, onEdge}`: within one owner |
+| `connect_audio` / `disconnect_audio` | Port to port |
+| `set_edge` | `{edge, delaySamples?, gain?}` |
+| `set_params` | `{address, params}`: grouped, for EQ handles and envelope points |
+| `set_bypass` | `{address, on}` |
+| `set_key` | `{address, from: {owner, tap: pre|post} | null}` |
+| `add_bus` / `remove_bus` | — |
+| `set_output` | — |
+| `set_send` | `{owner, bus, levelDb?, on?, pre?}`: channels and buses alike |
+| `add_send` / `remove_send` | — |
+| `add_modulation` | Modulator, cable and optional block in one envelope |
+| `route_pad` | `{channel, pad, to: new|channelId|null}` |
+| `remove_track` | — |
+| `apply_sound` v2 | §7.5 below |
+
+Every command has typed preconditions, an inverse test and an example in its test file.
+
+**The details:**
+- **Taps:**
+  - a `pre` tap is after the inserts, before the fader, pan and mute;
+  - a `post` tap is after the fader and pan, before the sends.
+  
+  Comp 2.0.0 has an optional key port. With no key it uses its own detector, as today.
+- **Pad outputs:**
+  - The kit renders once.
+  - A pad's tap is after its gain and pan.
+  - Routing a pad removes it from the kit's main sum.
+  - The child channel has `source: {channel, port}`; the parent's mute and solo carry to it.
+  - Each channel is its own stem.
+  - Deleting the parent deletes its children, after a confirmation.
+- **Modulation has one home:** `song.connections`. Bay targets extend to any `NodeAddress`: effects inside an instrument patch, bus and master inserts, and utilities. `PatchEdge kind: "mod"` stays unused until per-sample modulation. Note ports are drawn but cannot be connected in DK.
+- **The reference walker** (`packages/synth/src/refs.ts`) is one typed walker. `remove_track`, `remove_bus`, duplicate, import remapping and `apply_sound` all use it. It covers the review's D2 matrix:
+  - cables;
+  - shapes with note clocks, and their tiles;
+  - keys, `source_channel`, `duckFrom`;
+  - outputs, sends, pad children;
+  - patterns and blocks (a deleted track's audio patterns go too, after a confirmation);
+  - macros;
+  - workspace selections, marks and arm.
+  
+  Its test deletes a track or bus with every reference type present, in one envelope, and checks that undo restores it exactly.
+- **`apply_sound` v2:**
+  - A Sound holds the whole instrument graph, optionally the insert graph, sends and duck.
+  - Ids are remapped on apply.
+  - Cables to parameters that no longer exist are removed by the walker in the same command.
+  - A Sound never carries keys to outside owners.
+  - Replacing a Drum Kit removes its pad routes, after a confirmation.
+  - The cleanup that today lives in the page's `loadSoundCommands` moves into the command, so the UI, CLI and MCP behave the same.
+- **The phone (K3):** the phone page's writers (`fx.ts`, `hqfx.ts`, `tracks.ts`, `sounds.ts`) move onto these commands in DK1c, so they edit graphs correctly. Where the phone cannot show a graph (a branch), it plays it and says "Edit on PC".
+
+### 7.6 Faces: the manifest and pure layouts (F1, F4)
+
+- **`packages/plugin-ui/manifest.ts` lists all 20 shipped descriptors.** Each has its layout or custom renderer, its hidden, read-only, host-owned and structural parameters, and its capabilities. Utilities are added as they land.
+- **Gaps to fill:**
+
+  | Module(s) | What to add |
+  |---|---|
+  | `eq3`, `comp`, `limiter` | Full layouts; reduction meters for comp and limiter |
+  | `room`, `zita`, `space` | A wet control, so they work as inserts too |
+  | `delay` | `sync` |
+  | `drumkit` | Pad paging, mute, `accent_gain` |
+  | `lfo`, `envfollow`, `random` | `retrig`, and the follower source (a structural action) |
+
+- **Moved, not copied:** `layouts.ts`, `fxlayouts.ts` and `MOD_ITEMS` move as pure data into `packages/plugin-ui/layouts/`, and `apps/web` re-exports them. When the EQ maths moves, the generator's destination moves with it (`tools/proeq/scripts/generate-daw.mjs`).
+- **Analysis:**
+  - the master analysis is labelled as the master's;
+  - per-instance taps come with the T22 feed (DK2 C);
+  - the analyser is reference-counted, so closing one editor never stops another's.
+
+### 7.7 ParamBridge v1 (F2, F3)
+
+- **Binding:** a bridge is bound to a `NodeAddress`. Parameter ids are canonical, for example `pad3/tune` stays as it is.
+- **Numbers and data:** numeric parameters (`get`, `set`, `begin(ids[])`, `end`) are separate from typed data actions (`action(name, payload)`): sample, pad assignment, root, loop, follower source. Data actions are never cable targets.
+- **Gestures:** a gesture can span several parameters. It has preview, commit and cancel, and it cancels cleanly if its owner is deleted, the project switches, or the commit is refused.
+- **Presets, A/B and undo** are scoped per address, for effects too.
+- **Capabilities:** `audition`, `media` and `analysis`.
+- **Values:** `{base, gesture?, applied?, appliedFrame, available, source, voicePolicy, modulation: {cables, range}}`.
+  - One batched subscription per face, not one poll per control.
+  - Native readback is added for the sampler and Sample Synth, or they report `available: false`.
+  - The B21 base-only handover is kept: an applied value is never written back as the base.
+
+### 7.8 Lanes, files and resources (W1, W2, W3, K1, K2)
+
+- **DK1 is split** into a–e (§4), and each part is committed and reviewed on its own.
+- **Integration files are the coordinator's:** `App.tsx`, `Synth/index.tsx`, `desk/registry.ts` and the package exports. Workers own their own directories.
+- **Interfaces frozen before the lanes start:**
+  - the session API;
+  - placeholder window factories;
+  - `openPlugin(address)`;
+  - drag payload types;
+  - port anchors `data-port="<address>#<param>"`;
+  - window geometry events.
+- **Briefs are narrow**, one substep each, with exact "Files you own". Workers prove pure state and gesture logic with tests. Browser, IndexedDB, audio, visual and multi-window checks are the coordinator's.
+- **Resources:**
+  - at most 3 workers;
+  - full test suites, Faust builds and CPU measurements are serialized across clones (`flock /tmp/claude-1000/cs-heavy.lock`);
+  - workers run focused tests;
+  - the media library is copied only when a task needs a server;
+  - RAM and disk are watched after the first wave.
+- **CPU (K1):** besides `measure.ts` per module, `packages/synth/scripts/bench-song.ts` renders the §1 song: render-time distribution, memory and underruns, with branches, sends, keys, pad outputs and live monitoring. It also sets limits on graph size and delay buffers. CPU numbers never go into correctness tests.
+
+### 7.9 State, services and coexistence (C2, C3, C4)
+
+- **`desk/state.ts`** lists every store and service with its owner, lifetime, persistence, reset on project switch, and future home.
+  - The owner is one of: session, workspace, window instance or global preference.
+  - Selections are keyed per instance (the Drum Kit pad, the FX target, A/B), so two windows never share one by accident.
+  - Wiring mode and marks stay a separate thing from the cable visibility mode.
+  - Forge and the Designer keep their work when minimised and ask before closing with unsaved work; their preview audio stops on close.
+  - Agent-bridge consent stays per page load.
+- **Coexistence:**
+  - one global Stop and Panic stops the desk and every page preview;
+  - the Library player quiets while the desk plays, as today;
+  - desk shortcuts work only when focus is inside the desk;
+  - Edit keeps its own document model, and Studio keeps its RealTime controls.
+- **Assigned:**
+
+  | Item | Lane |
+  |---|---|
+  | P1.2 render jobs | DK2 A |
+  | The Project window (Versions, Recover, Missing media) | DK2 A |
+  | The T22 feed | DK2 C |
+  | Runtime bundle regeneration (`packages/synth/scripts/bundle-runtime.ts`) and a freshness test, so tests and the browser run the same engine | DK2 C |
+
+### 7.10 Proof additions (K5)
+
+- **Chrome:** also at 1280×800.
+- **Plugin scale:** the `PluginFrame` offers only the scales that fit the screen.
+- **More checks:**
+  - several instances of one plugin;
+  - minimised windows;
+  - project switching;
+  - two windows editing one thing.
+- **Audio:**
+  - chunk invariance;
+  - bypass and reorder transitions;
+  - mixed cycles refused;
+  - disconnected graphs;
+  - pad routing;
+  - live plus playback through the master.
+- **Monitoring latency:** measured end to end. A real loopback test needs the hardware (Q6, P4.5).
