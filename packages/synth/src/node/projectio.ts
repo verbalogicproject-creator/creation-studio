@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { addAsset, assetPath, dataDir, getAsset, listAssets } from "@creation-studio/core";
-import { buildProject, importSong, mediaOf, packCspz, ProjectError, readProject, remapAssets, unpackCspz, verifyMedia } from "../project.ts";
+import { buildProject, importSong, isBuiltinMedia, mediaOf, packCspz, ProjectError, readProject, remapAssets, unpackCspz, verifyMedia } from "../project.ts";
 import { MediaEntry, CSPZ_LIMITS } from "../schema/persist.ts";
 import { ModulePreset } from "../schema/preset.ts";
 import { Sound } from "../schema/sound.ts";
@@ -52,7 +52,7 @@ export async function projectForSong(id: string, options: { collect?: boolean; w
   kits.push(...(carried.kits ?? []));
   const workspace = options.workspace ?? (carried.workspace ? Workspace.parse(carried.workspace) : undefined);
   const needed = new Map(mediaOf(song).map((m) => [m.id, m]));
-  for (const mid of carriedMedia([...sounds, ...presets, ...kits])) if (!needed.has(mid)) needed.set(mid, { id: mid, source: mid.startsWith("kit:") ? "builtin" : "library" });
+  for (const mid of carriedMedia([...sounds, ...presets, ...kits])) if (!needed.has(mid)) needed.set(mid, { id: mid, source: isBuiltinMedia(mid) ? "builtin" : "library" });
   const media: MediaEntry[] = [], files = new Map<string, Uint8Array>();
   for (const m of needed.values()) {
     if (m.source === "builtin") { media.push({ id: m.id, source: "builtin", name: m.id }); continue; }

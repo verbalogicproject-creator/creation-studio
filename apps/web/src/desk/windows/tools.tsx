@@ -12,6 +12,7 @@ import { registerBody, type WindowBodyProps } from "../bodies.ts";
 import { workspaceStore } from "../workspace.ts";
 import { Choice } from "../editors/Choice.tsx";
 import { ToolShell } from "../tools/ToolShell.tsx";
+import { Wavetables } from "../tools/Wavetables.tsx";
 import { toolChannel, toolChannels } from "../tools/model.ts";
 import "../tools/tools.css";
 
@@ -39,6 +40,7 @@ function TargetTool(props: WindowBodyProps & { kind: "sounds" | "samples" | "mag
       props.kind === "samples" ? <SamplePicker key={`${song.id}:${channel.id}:${pad}`} desktop open onClose={close} channelId={channel.id} pad={pad} /> :
       !padsOf(song, channel.id)[pad - 1] ? <p>Choose a sample for this pad in Samples and kits before adding Magic.</p> :
       <MagicSheet key={`${song.id}:${channel.id}:${pad}`} desktop open onClose={close} channelId={channel.id} pad={pad} />}
+    {props.kind === "samples" && <Wavetables />}
   </ToolShell>;
 }
 export function SoundsWindow(props: WindowBodyProps) { return <TargetTool {...props} kind="sounds" />; }

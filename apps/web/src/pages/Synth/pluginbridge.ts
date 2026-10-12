@@ -18,6 +18,7 @@ import { placeShapeCommands, placedOf } from "./playlist.ts";
 import { usePlaylist } from "./playlistui.ts";
 import { resolve, specOf, toUnit, fromUnit } from "@creation-studio/synth";
 import { synthStore, type SynthStore } from "./store.ts";
+import { parseTableRef, setTableCommand } from "./wavetable.ts";
 
 /** What the bridge needs from the engine; the default is the page's audio session. */
 export type BridgeEngine = {
@@ -276,6 +277,16 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     return cmd !== undefined && store.getState().edit(`${spec.name} ${name}`, [cmd]);
   };
 
+  /** `table` { osc: 1 | 2, ref: { kind, id } }: choose the table an oscillator plays, one undo step. */
+  const tableAction = (payload: unknown): boolean => {
+    const a = obj(payload);
+    if (a === undefined || channelId === undefined || spec.id !== "wavetable") return false;
+    const ref = parseTableRef(a.ref);
+    if ((a.osc !== 1 && a.osc !== 2) || ref === undefined) return false;
+    const cmd = setTableCommand(store.getState().song, channelId, a.osc, ref);
+    return cmd !== undefined && store.getState().edit(`${spec.name} oscillator ${a.osc} table`, [cmd]);
+  };
+
   // Song changes (this bridge's commits, undo, an agent, a preset) reach subscribers as the parameters whose base moved.
   let last = node()?.state.params;
   const offSong = store.subscribe((s, prev) => {
@@ -382,11 +393,12 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       return handle;
     },
     set(p, v) { const g = bridge.begin([p]); g.set(p, v); return g.commit(); },
-    // Data actions: pattern notes (instruments) and Drum Kit pads, each one undo step. `pad-name` and `pad-recipe` stay refused
+    // Data actions: pattern notes (instruments), Drum Kit pads and a Wavetable's oscillator tables (`table`), each one undo step. `pad-name` and `pad-recipe` stay refused
     // (the Sound recipe flow lives in the phone panel), and so does every unknown name.
     action(name, payload) {
       if (name === "note-toggle" || name === "note-accent" || name === "note-slide" || name === "note-pitch") return noteAction(name, payload);
       if (name === "pad-sample" || name === "pad-copy" || name === "pad-clear") return padAction(name, payload);
+      if (name === "table") return tableAction(payload);
       return false;
     },
     subscribe(f) {

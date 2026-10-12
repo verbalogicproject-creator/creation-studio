@@ -70,3 +70,28 @@ describe("Dev lamps", () => {
     expect(devLamps(engine, { ...bridge, note: "Connection closed" }).agent.label).toContain("Connection closed");
   });
 });
+
+describe("Wavetables section of the Samples window", () => {
+  it("is part of the window, offers the tracks and oscillators without a native select, and says what to do with no Wavetable track", () => {
+    const Body = bodyFor("samples")!;
+    const window = WindowState.parse({ id: "samples", type: "samples", x: 0, y: 0, w: 520, h: 560 });
+    const html = renderToStaticMarkup(<Body window={window} />);
+    expect(html).toContain('data-ctl="wavetables.section"');
+    expect(html).toContain("Add a Wavetable track in the rack");
+    expect(html).toContain('data-ctl="wavetables.import"');
+    expect(html).toContain("Make a table from");
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("·");
+  });
+  it("lists the generated tables, the AKWF set and yours as groups, with a track and oscillator choice once a Wavetable track exists", async () => {
+    const { addTrackCommands } = await import("../../pages/Synth/addtrack.ts");
+    synthStore.getState().edit("add", addTrackCommands(synthStore.getState().song, "wavetable")!);
+    const Body = bodyFor("samples")!;
+    const html = renderToStaticMarkup(<Body window={WindowState.parse({ id: "samples", type: "samples", x: 0, y: 0, w: 520, h: 560 })} />);
+    expect(html).toContain('aria-label="Wavetable track"');
+    expect(html).toContain('aria-label="Oscillator"');
+    expect(html).toContain("Built in (");
+    expect(html).toContain("AKWF, free to use (CC0) (0)");
+    expect(html).toContain("Yours (0)");
+  });
+});

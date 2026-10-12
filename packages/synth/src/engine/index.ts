@@ -12,3 +12,4 @@ export * from "./live.ts";
 export * from "./spectrum.ts";
 export * from "./wt.ts";
 export * from "./wavetable.ts";
+export * from "./wtimport.ts";

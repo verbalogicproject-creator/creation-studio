@@ -218,7 +218,7 @@ export class EngineCore {
         this.samplers.set(u.key, st);
         this.order.push(st);
       } else if (u.kind === "wavetable") {
-        const st: SynthState = { unit: u, synth: new WavetableSynth(sampleRate, u.data, program.params?.[u.key]) };
+        const st: SynthState = { unit: u, synth: new WavetableSynth(sampleRate, u.data, program.params?.[u.key], program.samples) };
         this.synths.set(u.key, st);
         this.order.push(st);
       } else if (u.kind === "samplesynth") {

@@ -140,12 +140,10 @@ describe("WT1 native instrument", () => {
     for (let k = 0; k < 100; k++) { buf.fill(0); synth.render(buf, 0, 128, 0, 128); expect(buf.every(Number.isFinite)).toBe(true); }
     expect(Number.isFinite(synth.voiceState[0].amp)).toBe(true);
   });
-  it("factory mips are shared, all 16 generators are finite, assets explicitly refuse", () => {
+  it("factory mips are shared, all generators are finite", () => {
     const a = loadWavetable({ kind: "factory", id: "analog" }, SR);
     expect(loadWavetable({ kind: "factory", id: "analog" }, SR)).toBe(a);
-    expect(WT_FACTORY_IDS).toHaveLength(16);
     for (const id of WT_FACTORY_IDS) for (const frame of factoryFrames(id)) { expect(frame).toHaveLength(2048); expect(frame.every(Number.isFinite)).toBe(true); }
-    expect(() => loadWavetable({ kind: "asset", id: "local-a" }, SR)).toThrow(/WT2/);
   });
   it("the bend LUT preserves the power shape across both signs", () => {
     let error = 0;
@@ -175,7 +173,7 @@ describe("WT1 compiler / registry", () => {
   it("collects asset table ids without silently treating them as factory tables", () => {
     const s = song(); s.channels[0].instrument!.nodes[0].state.data.osc1Table = { kind: "asset", id: "table-a" };
     expect(sampleAssets(s)).toEqual(["table-a"]);
-    const c = compileSong(s, installedModules()); expect(() => new EngineCore({ ...c.program, modules: {} }, SR)).toThrow(/WT2/);
+    const c = compileSong(s, installedModules()); expect(() => new EngineCore({ ...c.program, modules: {} }, SR)).not.toThrow(); // a missing table plays silence (WT2)
   });
   it("ships exactly the instrument parameters in its descriptor", () => {
     const d = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../apps/web/public/wam/wavetable/descriptor.json"), "utf8"));

@@ -1,9 +1,10 @@
 // Native WT1 instrument. Original project DSP; no imported synthesis code.
 // Tables and mips belong to the Worker cache, never the song. Parameter IDs are
 // automation IDs: append targets/sources, never reorder or rename them.
-import { buildMips, factoryFrames, WT_FACTORY_IDS, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
+import { buildMips, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
+import type { SampleData } from "./sampler.ts";
 
-export { factoryFrames, WT_FACTORY_IDS } from "./wt.ts";
+export { factoryFrames, WT_FACTORY_IDS, WT_TABLE_INFO, type WtTableInfo } from "./wt.ts";
 
 export type WavetableParam = { label: string; unit: string; min: number; max: number; def: number; curve: "lin" | "log"; plate: string; step?: number; hidden?: boolean; choices?: readonly string[] };
 const specs: Record<string, WavetableParam> = {};
@@ -124,8 +125,41 @@ export function wavetableData(state?: { data?: Record<string, unknown> }): Wavet
   return { osc1Table: read("osc1Table"), osc2Table: read("osc2Table") };
 }
 const tableCache = new Map<string, WtMips>();
-export function loadWavetable(ref: WtTableRef, sampleRate: number): WtMips {
-  if (ref.kind === "asset") throw new Error(`Wavetable asset '${ref.id}' cannot be played yet: WT2 must decode/import 2048-sample frames. No fallback table was substituted.`);
+/** The frames an asset table holds: channel 0 cut into 2048-sample frames. Undefined when it is empty, not a whole number of frames, longer than 256 frames or not finite. */
+export function assetFrames(data: SampleData | undefined): Float32Array[] | undefined {
+  const ch = data?.channels[0];
+  if (!ch || ch.length === 0 || ch.length % WT_SIZE !== 0 || ch.length / WT_SIZE > WT_MAX_FRAMES) return undefined;
+  const frames: Float32Array[] = [];
+  for (let at = 0; at < ch.length; at += WT_SIZE) {
+    const frame = ch.slice(at, at + WT_SIZE);
+    for (let i = 0; i < WT_SIZE; i++) if (!Number.isFinite(frame[i])) return undefined;
+    frames.push(frame);
+  }
+  return frames;
+}
+const assetCache = new WeakMap<Float32Array, Map<number, WtMips>>();
+let silent: WtMips | undefined;
+/** One silent frame: what a missing or malformed asset table plays. Never another table. */
+function silentTable(sampleRate: number): WtMips {
+  if (!silent || silent.sampleRate !== sampleRate) silent = buildMips([new Float32Array(WT_SIZE)], sampleRate);
+  return silent;
+}
+/**
+ * The mips of a table reference. A factory table is cached by id and rate; an asset table is built from the decoded sample
+ * in `samples` (cached by the sample's own buffer and rate). A missing or malformed asset plays silence: the engine reports its
+ * id as a missing sample (`assetFrames` is the shared test), and no other table is substituted.
+ */
+export function loadWavetable(ref: WtTableRef, sampleRate: number, samples?: Record<string, SampleData>): WtMips {
+  if (ref.kind === "asset") {
+    const data = samples?.[ref.id], frames = assetFrames(data);
+    if (!frames) return silentTable(sampleRate);
+    const buffer = data!.channels[0]!;
+    let byRate = assetCache.get(buffer);
+    if (!byRate) { byRate = new Map(); assetCache.set(buffer, byRate); }
+    let table = byRate.get(sampleRate);
+    if (!table) { table = buildMips(frames, sampleRate); byRate.set(sampleRate, table); }
+    return table;
+  }
   const key = `${sampleRate}:${ref.id}`;
   let table = tableCache.get(key);
   if (!table) { table = buildMips(factoryFrames(ref.id), sampleRate); tableCache.set(key, table); }
@@ -225,8 +259,8 @@ export class WavetableSynth {
   private globalValues = new Float64Array(2);
   private scratch = [new Float32Array(1), new Float32Array(1), new Float32Array(1), new Float32Array(1)];
   private fm = new Float32Array(1);
-  constructor(readonly sampleRate: number, data: WavetableData = wavetableData(), params: Record<string, number> = {}) {
-    this.tables = [loadWavetable(data.osc1Table, sampleRate), loadWavetable(data.osc2Table, sampleRate)];
+  constructor(readonly sampleRate: number, data: WavetableData = wavetableData(), params: Record<string, number> = {}, samples?: Record<string, SampleData>) {
+    this.tables = [loadWavetable(data.osc1Table, sampleRate, samples), loadWavetable(data.osc2Table, sampleRate, samples)];
     for (const [k, v] of Object.entries(params)) this.setParam(k, v, true);
   }
   get activeVoices(): number { return this.voices.filter((v) => v.active).length; }

@@ -64,13 +64,13 @@ async function loadModule(base: string, type: string): Promise<{ code?: ModuleCo
   return { wasmUrl: new URL(desc.sharedModule, dir), code: { module, meta }, info: moduleInfoOf(type, desc, meta) };
 }
 
-/** Fetch and decode the samples the ids name. Built-in kit sounds come from <site>/kits/; anything else from `resolve`. A sample that cannot be had is left out (its pad stays empty). */
+/** Fetch and decode the samples the ids name. Built-in kit sounds come from <site>/kits/ and shipped wavetables (`wt:`) from <site>/wavetables/; anything else from `resolve`. A sample that cannot be had is left out (its pad stays empty). */
 async function fetchSamples(base: string, ids: Iterable<string>, resolve?: TransportOptions["resolveSample"]): Promise<Record<string, SampleData>> {
   const out: Record<string, SampleData> = {};
   await Promise.all([...new Set(ids)].map(async (id) => {
     try {
-      const m = /^kit:([\w.-]+)\/([\w.-]+)$/.exec(id);
-      const bytes = m ? new Uint8Array(await (await fetch(new URL(`../../kits/${m[1]}/${m[2]}.wav`, base))).arrayBuffer()) : await resolve?.(id);
+      const m = /^(kit|wt):([\w.-]+)\/([\w.-]+)$/.exec(id);
+      const bytes = m ? new Uint8Array(await (await fetch(new URL(`../../${m[1] === "kit" ? "kits" : "wavetables"}/${m[2]}/${m[3]}.wav`, base))).arrayBuffer()) : await resolve?.(id);
       if (bytes) out[id] = decodeWav(bytes);
     } catch { /* missing or unreadable: the pad stays empty */ }
   }));

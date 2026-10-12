@@ -1,0 +1,465 @@
+{
+ "format": 1,
+ "tables": [
+  {
+   "id": "wt:akwf/fm-1",
+   "name": "FM synth 1",
+   "frames": 40,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_fmsynth",
+   "description": "Two-operator FM cycles, band 1 of 3 from dark to bright.",
+   "bytes": 163884
+  },
+  {
+   "id": "wt:akwf/fm-2",
+   "name": "FM synth 2",
+   "frames": 41,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_fmsynth",
+   "description": "Two-operator FM cycles, band 2 of 3 from dark to bright.",
+   "bytes": 167980
+  },
+  {
+   "id": "wt:akwf/fm-3",
+   "name": "FM synth 3",
+   "frames": 41,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_fmsynth",
+   "description": "Two-operator FM cycles, band 3 of 3 from dark to bright.",
+   "bytes": 167980
+  },
+  {
+   "id": "wt:akwf/overtone",
+   "name": "Overtone",
+   "frames": 44,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_overtone",
+   "description": "Stacked overtone series, from a few partials to many.",
+   "bytes": 180268
+  },
+  {
+   "id": "wt:akwf/granular",
+   "name": "Granular",
+   "frames": 44,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_granular",
+   "description": "Grainy, lumpy cycles cut from granular sources.",
+   "bytes": 180268
+  },
+  {
+   "id": "wt:akwf/distorted",
+   "name": "Distorted",
+   "frames": 45,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_distorted",
+   "description": "Hard-clipped and folded cycles: gritty, from mild to harsh.",
+   "bytes": 184364
+  },
+  {
+   "id": "wt:akwf/bitreduced-1",
+   "name": "Bit reduced 1",
+   "frames": 34,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bitreduced",
+   "description": "Low-bit-depth stair-step cycles, half 1 of 2 from dark to bright.",
+   "bytes": 139308
+  },
+  {
+   "id": "wt:akwf/bitreduced-2",
+   "name": "Bit reduced 2",
+   "frames": 34,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bitreduced",
+   "description": "Low-bit-depth stair-step cycles, half 2 of 2 from dark to bright.",
+   "bytes": 139308
+  },
+  {
+   "id": "wt:akwf/hand-drawn",
+   "name": "Hand drawn",
+   "frames": 50,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_hdrawn",
+   "description": "Cycles drawn by hand: wobbly, odd and characterful.",
+   "bytes": 204844
+  },
+  {
+   "id": "wt:akwf/raw",
+   "name": "Raw",
+   "frames": 36,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_raw",
+   "description": "Raw, unfiltered cycles with mixed character.",
+   "bytes": 147500
+  },
+  {
+   "id": "wt:akwf/linear-1",
+   "name": "Linear 1",
+   "frames": 42,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_linear",
+   "description": "Straight-line segment shapes, half 1 of 2 from dark to bright.",
+   "bytes": 172076
+  },
+  {
+   "id": "wt:akwf/linear-2",
+   "name": "Linear 2",
+   "frames": 43,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_linear",
+   "description": "Straight-line segment shapes, half 2 of 2 from dark to bright.",
+   "bytes": 176172
+  },
+  {
+   "id": "wt:akwf/symmetric",
+   "name": "Symmetric",
+   "frames": 17,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_symetric",
+   "description": "Mirror-symmetric cycles: clean, odd-harmonic tones.",
+   "bytes": 69676
+  },
+  {
+   "id": "wt:akwf/snippets",
+   "name": "Snippets",
+   "frames": 47,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_snippets",
+   "description": "Short snippets of recorded sound looped as a cycle.",
+   "bytes": 192556
+  },
+  {
+   "id": "wt:akwf/sine-harmonics",
+   "name": "Sine harmonics",
+   "frames": 16,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_sinharm",
+   "description": "Sines with added harmonics, from pure to rich.",
+   "bytes": 65580
+  },
+  {
+   "id": "wt:akwf/chip-1",
+   "name": "Chip 1",
+   "frames": 52,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_oscchip",
+   "description": "Classic chip-synth oscillator shapes, band 1 of 3 from dark to bright.",
+   "bytes": 213036
+  },
+  {
+   "id": "wt:akwf/chip-2",
+   "name": "Chip 2",
+   "frames": 53,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_oscchip",
+   "description": "Classic chip-synth oscillator shapes, band 2 of 3 from dark to bright.",
+   "bytes": 217132
+  },
+  {
+   "id": "wt:akwf/chip-3",
+   "name": "Chip 3",
+   "frames": 53,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_oscchip",
+   "description": "Classic chip-synth oscillator shapes, band 3 of 3 from dark to bright.",
+   "bytes": 217132
+  },
+  {
+   "id": "wt:akwf/videogame-1",
+   "name": "Video game 1",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_vgame",
+   "description": "Console-era game sound shapes, half 1 of 2 from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/videogame-2",
+   "name": "Video game 2",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_vgame",
+   "description": "Console-era game sound shapes, half 2 of 2 from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/blended-1",
+   "name": "Blended 1",
+   "frames": 36,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_blended",
+   "description": "Blends of basic waves, half 1 of 2 from dark to bright.",
+   "bytes": 147500
+  },
+  {
+   "id": "wt:akwf/blended-2",
+   "name": "Blended 2",
+   "frames": 37,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_blended",
+   "description": "Blends of basic waves, half 2 of 2 from dark to bright.",
+   "bytes": 151596
+  },
+  {
+   "id": "wt:akwf/c604",
+   "name": "C604",
+   "frames": 32,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_c604",
+   "description": "Digital-synth style cycles with a hollow, stringy edge.",
+   "bytes": 131116
+  },
+  {
+   "id": "wt:akwf/digital-bass-1",
+   "name": "Digital bass 1",
+   "frames": 34,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_dbass",
+   "description": "Bass-friendly digital cycles, half 1 of 2 from dark to bright.",
+   "bytes": 139308
+  },
+  {
+   "id": "wt:akwf/digital-bass-2",
+   "name": "Digital bass 2",
+   "frames": 35,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_dbass",
+   "description": "Bass-friendly digital cycles, half 2 of 2 from dark to bright.",
+   "bytes": 143404
+  },
+  {
+   "id": "wt:akwf/human-voice-1",
+   "name": "Human voice 1",
+   "frames": 52,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_hvoice",
+   "description": "Vowel-like cycles from a voice, half 1 of 2 from dark to bright.",
+   "bytes": 213036
+  },
+  {
+   "id": "wt:akwf/human-voice-2",
+   "name": "Human voice 2",
+   "frames": 52,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_hvoice",
+   "description": "Vowel-like cycles from a voice, half 2 of 2 from dark to bright.",
+   "bytes": 213036
+  },
+  {
+   "id": "wt:akwf/electric-organ-1",
+   "name": "Electric organ 1",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_eorgan",
+   "description": "Drawbar-organ style cycles, half 1 of 2 from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/electric-organ-2",
+   "name": "Electric organ 2",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_eorgan",
+   "description": "Drawbar-organ style cycles, half 2 of 2 from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/basic-saw",
+   "name": "Basic saw",
+   "frames": 50,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_saw",
+   "description": "Saw-like cycles with changing edge and tilt.",
+   "bytes": 204844
+  },
+  {
+   "id": "wt:akwf/saw-gap",
+   "name": "Saw with a gap",
+   "frames": 42,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_sawgap",
+   "description": "Saws with a missing slice: nasal and reedy.",
+   "bytes": 172076
+  },
+  {
+   "id": "wt:akwf/saw-rounded",
+   "name": "Rounded saw",
+   "frames": 52,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_sawrounded",
+   "description": "Saws with softened corners, from smooth to sharp.",
+   "bytes": 213036
+  },
+  {
+   "id": "wt:akwf/basic-square-1",
+   "name": "Basic square 1",
+   "frames": 50,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_squ",
+   "description": "Pulse and square cycles, half 1 of 2 from dark to bright.",
+   "bytes": 204844
+  },
+  {
+   "id": "wt:akwf/basic-square-2",
+   "name": "Basic square 2",
+   "frames": 50,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_squ",
+   "description": "Pulse and square cycles, half 2 of 2 from dark to bright.",
+   "bytes": 204844
+  },
+  {
+   "id": "wt:akwf/square-rounded",
+   "name": "Rounded square",
+   "frames": 52,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_squrounded",
+   "description": "Squares with softened corners, from smooth to sharp.",
+   "bytes": 213036
+  },
+  {
+   "id": "wt:akwf/basic-triangle",
+   "name": "Basic triangle",
+   "frames": 25,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_bw_tri",
+   "description": "Triangle-like cycles with a growing bite.",
+   "bytes": 102444
+  },
+  {
+   "id": "wt:akwf/classic-1",
+   "name": "Classic 1",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0001",
+   "description": "Numbered classic set 1: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-2",
+   "name": "Classic 2",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0002",
+   "description": "Numbered classic set 2: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-3",
+   "name": "Classic 3",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0003",
+   "description": "Numbered classic set 3: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-4",
+   "name": "Classic 4",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0004",
+   "description": "Numbered classic set 4: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-5",
+   "name": "Classic 5",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0005",
+   "description": "Numbered classic set 5: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-6",
+   "name": "Classic 6",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0006",
+   "description": "Numbered classic set 6: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-7",
+   "name": "Classic 7",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0007",
+   "description": "Numbered classic set 7: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-8",
+   "name": "Classic 8",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0008",
+   "description": "Numbered classic set 8: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-9",
+   "name": "Classic 9",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0009",
+   "description": "Numbered classic set 9: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  },
+  {
+   "id": "wt:akwf/classic-10",
+   "name": "Classic 10",
+   "frames": 64,
+   "pack": "akwf",
+   "licence": "CC0-1.0",
+   "source": "https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE/tree/main/AKWF/AKWF_0010",
+   "description": "Numbered classic set 10: 64 cycles spread from dark to bright.",
+   "bytes": 262188
+  }
+ ]
+}

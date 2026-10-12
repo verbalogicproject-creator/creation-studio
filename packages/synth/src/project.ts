@@ -17,6 +17,9 @@ export class ProjectError extends Error {}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** Media that ships with the app and is never packed: a kit sound (`kit:<kit>/<sound>`) or a wavetable (`wt:<pack>/<name>`). */
+export const isBuiltinMedia = (id: string): boolean => /^(kit|wt):/.test(id);
+
 /** One asset reference inside a song, and how to rewrite it. */
 type AssetSlot = { id: string; ref?: AssetRef; set: (id: string) => void };
 
@@ -34,6 +37,12 @@ function assetSlots(song: Song): AssetSlot[] {
         }
       });
     }
+    if (n.module.id === "wavetable") {
+      for (const key of ["osc1Table", "osc2Table"]) {
+        const ref = data[key];
+        if (isRecord(ref) && ref.kind === "asset" && typeof ref.id === "string") out.push({ id: ref.id, set: (id) => { data[key] = { ...ref, id }; } });
+      }
+    }
     if (n.module.id === "samplesynth") {
       if (isRecord(data.sample) && typeof data.sample.id === "string") out.push({ id: data.sample.id, ref: data.sample as AssetRef, set: (id) => { data.sample = { ...(data.sample as object), id }; } });
       const src = data.source;
@@ -47,7 +56,7 @@ function assetSlots(song: Song): AssetSlot[] {
 /** The media a song uses, each once, with the first AssetRef that names it. Built-in kit sounds are marked `builtin`. */
 export function mediaOf(song: Song): { id: string; source: "builtin" | "library"; ref?: AssetRef }[] {
   const seen = new Map<string, { id: string; source: "builtin" | "library"; ref?: AssetRef }>();
-  for (const s of assetSlots(song)) if (!seen.has(s.id)) seen.set(s.id, { id: s.id, source: s.id.startsWith("kit:") ? "builtin" : "library", ...(s.ref ? { ref: s.ref } : {}) });
+  for (const s of assetSlots(song)) if (!seen.has(s.id)) seen.set(s.id, { id: s.id, source: isBuiltinMedia(s.id) ? "builtin" : "library", ...(s.ref ? { ref: s.ref } : {}) });
   return [...seen.values()];
 }
 

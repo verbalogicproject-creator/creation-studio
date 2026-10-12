@@ -52,12 +52,15 @@ export function installedModules(): Map<string, ModuleInfo> {
 /** Where the built-in kits live: <repo>/apps/web/public/kits (STUDIO_KITS_DIR overrides it). */
 export const kitsDir = process.env.STUDIO_KITS_DIR ? path.resolve(process.env.STUDIO_KITS_DIR) : path.resolve(wamDir, "../kits");
 
-/** Bytes of the WAV file an asset id names, or undefined. The built-in kits are `kit:<kit>/<sound>`; other ids come from a library the caller resolves. */
+/** Where the shipped wavetables live: <repo>/apps/web/public/wavetables (STUDIO_WAVETABLES_DIR overrides it). */
+export const wavetablesDir = process.env.STUDIO_WAVETABLES_DIR ? path.resolve(process.env.STUDIO_WAVETABLES_DIR) : path.resolve(wamDir, "../wavetables");
+
+/** Bytes of the WAV file an asset id names, or undefined. The built-in kits are `kit:<kit>/<sound>` and the shipped wavetables `wt:<pack>/<name>`; other ids come from a library the caller resolves. */
 export type SampleResolver = (id: string) => Uint8Array | undefined;
 export const builtinKitSample: SampleResolver = (id) => {
-  const m = /^kit:([\w.-]+)\/([\w.-]+)$/.exec(id);
-  if (!m) return undefined;
-  const file = path.join(kitsDir, m[1]!, `${m[2]}.wav`);
+  const m = /^(kit|wt):([\w.-]+)\/([\w.-]+)$/.exec(id);
+  if (!m || m[2]!.includes("..") || m[3]!.includes("..")) return undefined;
+  const file = path.join(m[1] === "kit" ? kitsDir : wavetablesDir, m[2]!, `${m[3]}.wav`);
   return fs.existsSync(file) ? fs.readFileSync(file) : undefined;
 };
 
