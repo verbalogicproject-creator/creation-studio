@@ -74,8 +74,10 @@ export function createSong(title: string, opts: { bpm?: number; template?: "empt
   return song;
 }
 
-// Receipts contain only the replay answer, never a song per key. The atomic song write
-// also carries receipts: a crash between that rename and the sidecar rename is recoverable.
+// Receipts contain only the replay answer, never a song per key, and live only in the sidecar `<id>.applied.json`
+// (DK2 finding 4). Order: the sidecar is written first, then the song. A receipt whose revision is ahead of the song's
+// belongs to a write that never landed (a crash between the two renames) and is ignored, so a retry applies once.
+// Song files from before DK3 may still carry `_applied`: it is read when there is no sidecar, and dropped on the next write.
 type Receipt = Omit<ApplyResult, "song">;
 const recent = new Map<string, Map<string, Receipt>>();
 const recentStamp = new Map<string, string>();
@@ -86,9 +88,9 @@ function receipts(id: string): Map<string, Receipt> {
   const stat = fs.statSync(file(id)), stamp = `${stat.mtimeMs}:${stat.size}`;
   let seen = recent.get(id);
   if (!seen || recentStamp.get(id) !== stamp) {
-    const raw = JSON.parse(fs.readFileSync(file(id), "utf8"));
-    const rows: [string, Receipt][] = raw._applied ?? (fs.existsSync(appliedFile(id)) ? JSON.parse(fs.readFileSync(appliedFile(id), "utf8")) : []);
-    seen = new Map(rows);
+    const raw = JSON.parse(fs.readFileSync(file(id), "utf8")) as { revision?: number; _applied?: [string, Receipt][] };
+    const rows: [string, Receipt][] = fs.existsSync(appliedFile(id)) ? JSON.parse(fs.readFileSync(appliedFile(id), "utf8")) : (raw._applied ?? []);
+    seen = new Map(rows.filter(([, r]) => r.revision <= (raw.revision ?? 0)));
     recent.set(id, seen);
     recentStamp.set(id, stamp);
   }
@@ -112,9 +114,9 @@ export function applyToSong(id: string, envelope: EnvelopeInput): Promise<ApplyR
     const { song: _song, ...receipt } = result;
     const nextSeen = new Map(seen).set(input.idempotencyKey, receipt);
     if (nextSeen.size > 200) nextSeen.delete(nextSeen.keys().next().value!);
-    writeAtomic(file(id), { ...result.song, _applied: [...nextSeen] });
-    recent.set(id, nextSeen);
     writeAtomic(appliedFile(id), [...nextSeen]);
+    writeAtomic(file(id), result.song);
+    recent.set(id, nextSeen);
     const last = listVersions(id)[0];
     if (!last || Date.now() - Date.parse(last.at) > VERSION_EVERY_MS) saveVersion(result.song, envelope.label ?? "autosave");
     return result;
@@ -144,9 +146,11 @@ export function branchSong(id: string, revision: number, title?: string, require
   return storeNewSong(Song.parse({ ...(old ?? current), id: `song-${crypto.randomBytes(8).toString("hex")}`, title: title ?? (requireVersion ? `${old!.title} (copy)` : `${current.title} (recovered)`), revision: 0, created: now, updated: now }));
 }
 
-/** Keep receipts across non-envelope revisions too. */
+/** A revision that is not an envelope (a restore, an import into the same id). The receipts stay in their sidecar. */
 export function writeSongRevision(song: Song, label: string): Song {
-  writeAtomic(file(song.id), { ...song, _applied: [...receipts(song.id)] });
+  const seen = receipts(song.id);
+  if (!fs.existsSync(appliedFile(song.id)) && seen.size > 0) writeAtomic(appliedFile(song.id), [...seen]);
+  writeAtomic(file(song.id), song);
   saveVersion(song, label);
   return song;
 }

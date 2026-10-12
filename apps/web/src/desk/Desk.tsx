@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TransportBar } from "../pages/Synth/parts/TransportBar.tsx";
 import { session, useSession } from "../pages/Synth/session.ts";
 import { COMMANDS, PINNED, WINDOWS } from "./registry.ts";
-import { reconcileWorkspace, useWorkspace, workspaceSnapshot, workspaceStore } from "./workspace.ts";
-import { ProjectWindow } from "./windows/ProjectWindow.tsx";
+import { reconcileWorkspace, useWorkspace, workspaceStore } from "./workspace.ts";
+import type { WindowState } from "@creation-studio/synth";
+import { bodyFor } from "./bodies.ts";
+import "./windows/index.ts";
 import { commandContext, handleDeskKey, runCommand } from "./commands.ts";
 import { Window } from "./Window.tsx";
 import { Browser } from "./Browser.tsx";
@@ -14,10 +16,10 @@ import type { Guide } from "./layout.ts";
 import "../pages/Synth/synth.css";
 import "./desk.css";
 
-/** The built window bodies by type; the rest show their placeholder (Window.tsx) until their stage builds them. */
-function bodyOf(type: string) {
-  if (type === "project") return <ProjectWindow workspace={workspaceSnapshot()} />;
-  return undefined;
+/** A built window's body (bodies.ts); the rest show their placeholder (Window.tsx) until their stage builds them. */
+function bodyOf(w: WindowState) {
+  const Body = bodyFor(w.type);
+  return Body ? <Body window={w} /> : undefined;
 }
 
 const windowCommands = COMMANDS.filter((c) => WINDOWS.some((w) => w.status !== "hidden" && w.command === c.id));
@@ -101,7 +103,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
       if (e.target !== e.currentTarget) return;
       e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setContext({ x: Math.max(0, Math.min(e.clientX - r.left, size.w - 260)), y: Math.max(0, Math.min(e.clientY - r.top, size.h - 260)) });
     }}>
-      {windows.map((w) => <Window key={w.id} window={w} bench={size} onGuides={setGuides} onBenchFocus={focusBench}>{bodyOf(w.type)}</Window>)}
+      {windows.map((w) => <Window key={w.id} window={w} bench={size} onGuides={setGuides} onBenchFocus={focusBench}>{bodyOf(w)}</Window>)}
       {windows.length === 0 && <p className="desk-bench-empty">Open a window from Windows, or choose a layout.</p>}
       {guides.map((g) => <div key={g.axis} className={`desk-guide desk-guide-${g.axis}`} style={g.axis === "x" ? { left: g.at } : { top: g.at }} />)}
       {context && <ContextMenu label="Bench actions" commands={COMMANDS.filter((c) => c.menu === "View")} onRun={run} onClose={closeContext} x={context.x} y={context.y} />}

@@ -5,9 +5,9 @@ Creation Studio worker rules (non-negotiable; from CLAUDE.md):
 4. Touch only the files your brief allows. Work only in your folder (a local clone). Never push, never force, never delete branches, never amend, never reset --hard, never revert changes you did not make.
 5. Measured numbers (key, BPM, loudness, CPU) come from DSP, never from a model. Tests never pin measured numbers.
 6. Module descriptor `cpu` stays in phone-core units; do not write PC measurements there.
-7. A new module parameter needs a place in apps/web/src/pages/Synth/layouts.ts.
-8. Commit after every finished step with a descriptive subject and your Co-Authored-By trailer.
-9. Gates before you finish: npm run typecheck, npm test, npm run build (and the sellable licence audit for new dependencies or DSP).
+7. A new module parameter needs a place in its layout (packages/plugin-ui/src/layouts/) or is marked hidden.
+8. Commit after every finished step with a descriptive subject and your Co-Authored-By trailer (Codex cannot commit in its sandbox: list the commits you would make; the coordinator commits).
+9. Gates before you finish: npm run typecheck, the focused tests of the files you touched (npx vitest run <paths>), npm run build (and the sellable licence audit for new dependencies or DSP). Never run the whole suite and never use flock: the coordinator runs the full suite on the merge. Leave no test or server process running when you finish.
 10. Report in plain prose: commits, files, gate results with numbers, and what you did not verify.
 11. Do not open a browser (Chrome, Playwright): the sandbox blocks it. Say in the report which checks need a browser; the coordinator runs them.
 12. If a command is denied or you make no progress on the same files, do not retry: try one other approach, then stop and report what blocked you.

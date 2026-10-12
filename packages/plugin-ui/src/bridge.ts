@@ -135,28 +135,31 @@ export async function bridgeContract(make: () => { bridge: ParamBridge; undoStep
   const p = bridge.spec.params.find((x) => x.caps.editable && x.control === "continuous");
   if (!p) return ["The module has no editable parameter to test with."];
   const mid = p.min + (p.max - p.min) / 2;
+  // The end of the range farthest from the default, so the move is a real change (a default may sit at either end).
+  const far = p.default - p.min >= p.max - p.default ? p.min : p.max;
+  const back = far === p.max ? p.min : p.max;
   let heard: string[] = [];
   const off = bridge.subscribe((c) => { heard = [...heard, ...c]; });
 
   const g = bridge.begin([p.name]);
   g.set(p.name, mid);
-  g.set(p.name, p.max);
-  if (bridge.get(p.name).gesture !== p.max) fail.push("A gesture's value is not visible while the gesture is open.");
+  g.set(p.name, far);
+  if (bridge.get(p.name).gesture !== far) fail.push("A gesture's value is not visible while the gesture is open.");
   if (bridge.get(p.name).base !== p.default) fail.push("A gesture changed the base before it was committed.");
   if ((await g.commit()) !== true) fail.push("A gesture's commit was refused.");
   if (undoSteps() !== 1) fail.push(`A gesture of two moves made ${undoSteps()} undo steps, not 1.`);
-  if (bridge.get(p.name).base !== p.max) fail.push("The committed value is not the base afterwards.");
+  if (bridge.get(p.name).base !== far) fail.push("The committed value is not the base afterwards.");
   if (!heard.includes(p.name)) fail.push("Subscribers did not hear the change.");
 
   const c = bridge.begin([p.name]);
-  c.set(p.name, p.min);
+  c.set(p.name, back);
   c.cancel();
-  if (bridge.get(p.name).base !== p.max || bridge.get(p.name).gesture !== undefined) fail.push("A cancelled gesture left a value behind.");
+  if (bridge.get(p.name).base !== far || bridge.get(p.name).gesture !== undefined) fail.push("A cancelled gesture left a value behind.");
   if (undoSteps() !== 1) fail.push("A cancelled gesture made an undo step.");
 
   moveApplied(p.name, mid);
   const v = bridge.get(p.name);
-  if (v.applied !== mid || v.base !== p.max) fail.push("An applied value (a cable) must show beside the base, never replace it.");
+  if (v.applied !== mid || v.base !== far) fail.push("An applied value (a cable) must show beside the base, never replace it.");
   moveApplied(p.name, undefined);
 
   const ro = bridge.spec.params.find((x) => x.caps.readOnly || x.caps.hostOwned);

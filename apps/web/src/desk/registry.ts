@@ -98,7 +98,11 @@ export type DragPayload =
   | { kind: "preset"; preset: string; module: string }
   | { kind: "sample"; asset: string }
   | { kind: "pattern"; pattern: string }
-  | { kind: "node"; address: NodeAddress };
+  | { kind: "node"; address: NodeAddress }
+  /** A song from the library (the browser's Songs): dropped on the bench it opens; on the playlist it is imported later (P5.5). */
+  | { kind: "song"; song: string; title: string }
+  /** A file in an indexed sample pack, not yet in the library: a drop takes it (`/api/packs/:id/use`), then acts as a sample. MIDI files become patterns. */
+  | { kind: "pack-file"; pack: string; path: string; midi: boolean };
 
 /** The MIME type a desk drag carries, so other apps' drops are told apart. */
 export const DRAG_MIME = "application/x-creation-studio";

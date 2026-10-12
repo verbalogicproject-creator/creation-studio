@@ -78,7 +78,7 @@ Besides Sonnet subagents, three CLIs in `~/.local/bin` can take a brief and work
 - **No route that spends may answer a GET** (an `<img>` tag on any site can fire one); every `/api/*` route sits behind the Origin/Host guard. The agent bridge is off unless `STUDIO_DEV_BRIDGE=1`, and has no spend verb.
 - **Faust wasm gotcha:** any repeated multiplication (`x*x`) compiles to a JS `powf` call per sample; use the `sq()` helper. The DSP build fails on JS math imports not on its allow-list.
 - **zustand selectors return primitives or are memoised**: a selector that builds a new object re-renders without end (React error 185).
-- **A new module parameter needs a place in its panel:** when a descriptor gains a parameter, add it to the module's layout map (`apps/web/src/pages/Synth/layouts.ts`) or mark it hidden; otherwise it lands on a "More" plate and the panel tests fail.
+- **A new module parameter needs a place in its panel:** when a descriptor gains a parameter, add it to the module's layout map (`packages/plugin-ui/src/layouts/`, re-exported by `apps/web/src/pages/Synth/layouts.ts`) or mark it hidden; otherwise it lands on a "More" plate and the panel tests fail.
 - **Sample packs are indexed in place, never copied or committed:** a pack sample enters the library only when it is used; pack files never go into git (their licence is the pack's, usually unknown).
 - **Licences:** shipped code stays permissive. GPL code goes only into `packages/*-gpl/` packs or separate helper processes, and every module and asset records its licence.
 - **A module parameter name is also its plugin parameter ID** (the plugin family, PF track): hosts use it for automation. Once a plugin ships, never rename a parameter; change it through descriptor versioning.
