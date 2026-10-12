@@ -1,9 +1,9 @@
 // INV-047: the sections row's commands (each one undo step), the loop handle arithmetic, the adaptive snap grid and the pattern search. Fixtures, no measured numbers.
-import { validateSong, type Song } from "@creation-studio/synth";
+import { songEndBeat, validateSong, type Song } from "@creation-studio/synth";
 import { describe, expect, it } from "vitest";
-import { AUTO_GRID, FREE_STEP, autoGrid, gridOf, snapStep, stripPatterns } from "./playlist.ts";
+import { AUTO_GRID, FREE_STEP, autoGrid, gridOf, snapStep, songLength, stripPatterns } from "./playlist.ts";
 import {
-  addSectionCommands, arrangementEnd, defaultSectionSpan, deleteSectionCommand, dragLoopHandle, nextSectionName, renameSectionCommand, resizeSectionCommand, roleOfName, sectionEnd, sectionsInOrder,
+  addSectionCommands, arrangementEnd, defaultSectionSpan, deleteSectionCommand, dragLoopHandle, nextSectionName, renameSectionCommand, resetSongEndCommand, resizeSectionCommand, roleOfName, setSongEndCommand, sectionEnd, sectionsInOrder,
 } from "./playlistsections.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
@@ -143,5 +143,34 @@ describe("pattern search", () => {
     expect(stripPatterns(songWith(), "notes", "kick").map((p) => p.id)).toEqual(["p1", "p3"]);
     expect(stripPatterns(songWith(), "all", "kick modulation").map((p) => p.id)).toEqual(["m1"]);
     expect(stripPatterns(songWith(), "modulation", "bass")).toEqual([]);
+  });
+});
+
+describe("the song's end handle", () => {
+  it("the shared helper reads lengthBeats when set and the last block when absent", () => {
+    const last = Math.max(...t.lanes.flatMap((l) => l.blocks.map((b) => b.start + b.length)));
+    expect(songEndBeat(t)).toBe(last);
+    expect(songEndBeat({ ...t, lengthBeats: 12 })).toBe(12);
+    expect(arrangementEnd({ ...t, lengthBeats: 12 })).toBe(12);
+    expect(arrangementEnd({ ...t, lanes: [], lengthBeats: 12 } as Song)).toBe(12);
+    expect(songLength({ ...t, lengthBeats: 4 })).toBeGreaterThanOrEqual(last);
+    expect(songLength({ ...t, lengthBeats: last + 64 })).toBe(last + 64);
+  });
+  it("a drag is ONE undo step, snapped to the step and at least a bar; reset returns to absent in one step", () => {
+    const store = fresh();
+    const cmd = setSongEndCommand(store.getState().song, 33.4, 4)!;
+    expect(cmd).toBeDefined();
+    store.getState().edit("Song end", [cmd]);
+    expect(store.getState().song.lengthBeats).toBe(32);
+    expect(setSongEndCommand(store.getState().song, 32, 4)).toBeUndefined();
+    expect(setSongEndCommand(store.getState().song, -10, 4)).toEqual({ op: "set", field: "lengthBeats", value: 4 });
+    store.getState().edit("Song end follows the last block", [resetSongEndCommand(store.getState().song)!]);
+    expect(store.getState().song.lengthBeats).toBeUndefined();
+    expect(resetSongEndCommand(store.getState().song)).toBeUndefined();
+    expect(errors(store.getState().song)).toEqual([]);
+    store.getState().undo();
+    expect(store.getState().song.lengthBeats).toBe(32);
+    store.getState().undo();
+    expect(store.getState().song.lengthBeats).toBeUndefined();
   });
 });
