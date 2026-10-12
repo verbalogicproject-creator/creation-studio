@@ -21,7 +21,11 @@
     "./profilter/gesture": "./src/profilter/gesture.ts",
     "./profilter": "./src/profilter/index.ts",
     "./profilter.css": "./src/profilter/profilter-face.css",
-    "./instruments": "./src/instruments/index.ts"
+    "./instruments": "./src/instruments/index.ts",
+    "./instruments/kick": "./src/instruments/kick/index.ts",
+    "./instruments/kick.css": "./src/instruments/kick/kick-face.css",
+    "./instruments/drumkit": "./src/instruments/drumkit/index.ts",
+    "./instruments/drumkit.css": "./src/instruments/drumkit/drumkit-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",

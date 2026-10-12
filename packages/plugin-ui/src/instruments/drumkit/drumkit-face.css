@@ -1,0 +1,33 @@
+.pf.pf-drumkit { --pf-tint: #4E4A5E; width: 960px; min-height: 650px; }
+.pf.pf-drumkit .pf-drumkit-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; }
+.pf.pf-drumkit .pf-drumkit-pad { min-width: 0; padding: 10px; border: 1px solid color-mix(in srgb, var(--pf-legend) 12%, transparent); border-top: 2px solid transparent; border-radius: var(--pf-r-control); background: color-mix(in srgb, var(--pf-glass) 80%, var(--pf-plate)); box-shadow: inset 1px 1px 3px #0008; text-align: left; }
+.pf.pf-drumkit .pf-drumkit-pad:hover { background: var(--pf-plate); }
+.pf.pf-drumkit .pf-drumkit-pad.is-selected { border-top-color: var(--pf-trace); background: var(--pf-plate); }
+.pf.pf-drumkit .pf-drumkit-pad-head { display: flex; justify-content: space-between; color: var(--pf-legend-dim); }
+.pf.pf-drumkit .pf-drumkit-pad.is-selected .pf-drumkit-pad-head { color: var(--pf-trace); }
+.pf.pf-drumkit .pf-drumkit-wave { display: block; width: 100%; height: 54px; margin: 8px 0; }
+.pf.pf-drumkit .pf-drumkit-wave-path { stroke: var(--pf-trace); stroke-width: 1; fill: none; }
+.pf.pf-drumkit .pf-drumkit-pad.is-muted .pf-drumkit-wave-path { opacity: .45; }
+.pf.pf-drumkit .pf-drumkit-baseline { stroke: color-mix(in srgb, var(--pf-legend) 16%, transparent); }
+.pf.pf-drumkit .pf-drumkit-outside { fill: color-mix(in srgb, var(--pf-glass) 75%, transparent); }
+.pf.pf-drumkit .pf-drumkit-region { stroke: var(--pf-trace); stroke-width: 1; stroke-dasharray: 3 2; }
+.pf.pf-drumkit .pf-drumkit-region.is-applied { stroke: var(--pf-patina); }
+.pf.pf-drumkit .pf-drumkit-sample-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.pf.pf-drumkit .pf-drumkit-pad-status { display: block; margin-top: 4px; color: var(--pf-legend-dim); font-size: 11px; }
+.pf.pf-drumkit .pf-drumkit-toolbar { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.pf.pf-drumkit .pf-drumkit-selected { color: var(--pf-trace); margin-right: 3px; white-space: nowrap; }
+.pf.pf-drumkit .pf-drumkit-toolbar .pf-seg-field { max-width: 260px; }
+.pf.pf-drumkit .pf-drumkit-toolbar .pf-segments { flex-wrap: nowrap; }
+.pf.pf-drumkit .pf-drumkit-toolbar .pf-knob { margin-left: auto; }
+.pf.pf-drumkit .pf-drumkit-toolbar .pf-meter-track { height: 48px; }
+.pf.pf-drumkit .pf-drumkit-toolbar .pf-key:disabled { opacity: .48; cursor: default; }
+.pf.pf-drumkit .pf-drumkit-region-readout { display: flex; gap: 12px; align-items: baseline; padding: 4px 0; }
+.pf.pf-drumkit .pf-drumkit-deck { border-radius: var(--pf-r-plate); overflow: hidden; }
+.pf.pf-drumkit .pf-drumkit-deck .pf-plate { flex: 1; gap: 10px 8px; padding: 14px 12px; }
+.pf.pf-drumkit .pf-drumkit-deck .pf-plate:first-child { flex: 3; flex-wrap: nowrap; }
+.pf.pf-drumkit .pf-drumkit-deck .pf-drumkit-play { flex-direction: column; min-width: 190px; }
+.pf.pf-drumkit .pf-drumkit-latches { display: flex; gap: 12px; }
+.pf.pf-drumkit .pf-drumkit-fault { color: var(--pf-fault); margin: 0 0 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .pf.pf-drumkit *, .pf.pf-drumkit *::before, .pf.pf-drumkit *::after { animation: none !important; transition: none !important; }
+}

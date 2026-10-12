@@ -1,0 +1,32 @@
+.pf.pf-kick { --pf-tint: #4E4A5E; width: 960px; min-height: 600px; }
+.pf.pf-kick .pf-kick-display { background: var(--pf-tint); border-radius: var(--pf-r-bezel); padding-bottom: 8px; }
+.pf.pf-kick .pf-kick-glass { position: relative; height: 300px; }
+.pf.pf-kick .pf-lip-y { position: relative; height: 300px; width: 52px; }
+.pf.pf-kick .pf-lip-y span { position: absolute; right: 6px; transform: translateY(-50%); }
+.pf.pf-kick .pf-lip-y span:nth-child(1) { top: 90px; }
+.pf.pf-kick .pf-lip-y span:nth-child(2) { top: 178px; }
+.pf.pf-kick .pf-lip-y span:nth-child(3) { top: 266px; }
+.pf.pf-kick .pf-kick-svg { display: block; width: 100%; height: 300px; touch-action: none; user-select: none; }
+.pf.pf-kick .pf-kick-key { position: absolute; top: 16px; left: 18px; display: flex; gap: 16px; color: var(--pf-legend-dim); pointer-events: none; }
+.pf.pf-kick .pf-kick-key span::before { content: ""; display: inline-block; width: 22px; border-top: 2px solid var(--pf-trace); margin-right: 6px; vertical-align: middle; }
+.pf.pf-kick .pf-kick-key span + span::before { border-top-style: dashed; }
+.pf.pf-kick .pf-kick-readout { position: absolute; top: 10px; right: 55px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; pointer-events: none; }
+.pf.pf-kick .pf-kick-readout .pf-readout:not(.is-large) { font-size: 12px; }
+.pf.pf-kick .pf-kick-grid { stroke: color-mix(in srgb, var(--pf-legend) 8%, transparent); stroke-width: 1; }
+.pf.pf-kick .pf-kick-fill { fill: color-mix(in srgb, var(--pf-trace) 10%, transparent); }
+.pf.pf-kick .pf-kick-curve { fill: none; stroke: var(--pf-trace); stroke-width: 2; stroke-linejoin: round; }
+.pf.pf-kick .pf-kick-curve.is-pitch { stroke-dasharray: 6 4; }
+.pf.pf-kick .pf-kick-curve.is-applied { stroke: var(--pf-patina); stroke-width: 1.5; }
+.pf.pf-kick .pf-kick-hit { fill: transparent; cursor: grab; }
+.pf.pf-kick .pf-kick-dot { fill: var(--pf-glass); stroke: var(--pf-trace); stroke-width: 2; cursor: grab; }
+.pf.pf-kick .pf-kick-handle:hover .pf-kick-dot,
+.pf.pf-kick .pf-kick-handle.is-selected .pf-kick-dot { fill: var(--pf-trace); }
+.pf.pf-kick .pf-kick-meter { position: absolute; top: 95px; right: 10px; }
+.pf.pf-kick .pf-kick-time { position: relative; height: 21px; margin: -8px 8px 0 60px; font-size: 10px; color: var(--pf-engrave); }
+.pf.pf-kick .pf-kick-time span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
+.pf.pf-kick .pf-kick-deck { margin-top: 10px; border-radius: var(--pf-r-plate); overflow: hidden; }
+.pf.pf-kick .pf-kick-deck .pf-plate { gap: 10px 6px; padding: 14px 10px; }
+.pf.pf-kick .pf-kick-output { flex: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .pf.pf-kick *, .pf.pf-kick *::before, .pf.pf-kick *::after { animation: none !important; transition: none !important; }
+}
