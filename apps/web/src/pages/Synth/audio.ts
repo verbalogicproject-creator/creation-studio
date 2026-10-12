@@ -1,3 +1,6 @@
+import { director } from "../../debug/director.ts";
+import { noteInput, noteTail, rememberNotice, rememberProblem } from "../../debug/reporters.ts";
+import { attachOutputTap, releaseOutputTap, noteOutput } from "../../debug/output.ts";
 // The audio session: one AudioContext and one transport for the Synth tab, started by a tap
 // (Chrome keeps sound off until then), and the glue between the song store and the engine.
 //
@@ -15,12 +18,12 @@
 // counts playback time, which keeps running. The playhead asks the transport for songPosition(),
 // which maps that time back into the loop of the song the engine is playing.
 import { createTransport, type Transport } from "@creation-studio/synth/browser";
-import type { ConnectionSource } from "@creation-studio/synth";
+import type { ConnectionSource, ConnectionTarget } from "@creation-studio/synth";
 import { create } from "zustand";
 import { LIVE_NO_INSTRUMENT, LIVE_NOTICE, armNext, liveFailed, playNote } from "./arming.ts";
 import type { AuditionCall } from "./audition.ts";
 import { measureLevels, type Observation } from "./bridge-handler.ts";
-import { sourceKey } from "./bay.ts";
+import { sameTarget, sourceKey } from "./bay.ts";
 import { macrosOf } from "./macros.ts";
 import { resolveSampleWav } from "./samples.ts";
 import type { MeterSource } from "./meters.ts";
@@ -105,6 +108,8 @@ let sentinel: WakeLockSentinel | undefined;
 const problems: string[] = [];
 
 const note = (message: string) => {
+  rememberProblem(message);
+  director.event("system", "Audio notice", null, message);
   problems.push(`${new Date().toLocaleTimeString()} ${message}`);
   if (problems.length > 20) problems.shift();
 };
@@ -272,6 +277,7 @@ function applyMonitor(m: MonitorState) {
     transport.node.connect(ctx.destination);
     monoNode = undefined;
   }
+  attachOutputTap(monoNode ?? transport.node);
 }
 
 // ---------- status polling ----------
@@ -280,8 +286,8 @@ function statusTick() {
   if (transport === undefined) return;
   const s = transport.stats();
   const cur = useAudio.getState();
-  if (s.underruns !== cur.underruns) set({ underruns: s.underruns });
-  if (s.errors.length !== cur.engineErrors.length) set({ engineErrors: [...s.errors] });
+  if (s.underruns !== cur.underruns) { director.event("engine", "Underrun", false, `${s.underruns} total`); set({ underruns: s.underruns }); }
+  if (s.errors.length !== cur.engineErrors.length) { for (const error of s.errors.slice(cur.engineErrors.length)) { rememberProblem(error); director.event("engine", "Engine error", false, error); } set({ engineErrors: [...s.errors] }); }
   const live = useLive.getState();
   if (s.live.overruns !== live.overruns || s.live.disarms !== live.disarms) setLive({ overruns: s.live.overruns, disarms: s.live.disarms });
 }
@@ -293,10 +299,12 @@ export async function startAudio(): Promise<boolean> {
   const { status } = useAudio.getState();
   if (status === "ready") return true;
   if (status === "starting") return false;
+  director.event("engine", "Starting", null, "User requested sound engine");
   set({ status: "starting", issue: undefined });
   const missing = checkSupport();
   if (missing.length > 0) {
     set({ status: "error", issue: { title: "This browser can't run the sound engine", fix: missing.map((m) => m.fix).join(" ") } });
+    director.event("engine", "Start refused", false, missing.map((m) => m.fix).join(" "));
     return false;
   }
   const mine = ++generation;
@@ -306,7 +314,7 @@ export async function startAudio(): Promise<boolean> {
     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
     void c.resume().catch(() => undefined);
     const song = synthStore.getState().song;
-    const t = await withTimeout(createTransport(c, song, { engineControls: true, runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }) }), START_TIMEOUT_MS, "starting the sound engine");
+    const t = await withTimeout(createTransport(c, song, { engineControls: true, runtimeUrl: new URL("/wam/_runtime/", location.href).href, resolveSample: (id) => resolveSampleWav(id), onLiveDisarm: (reason) => { director.event("engine", "Live disarm", false, reason); setLive({ armed: null, notice: LIVE_NOTICE, lastDisarmReason: reason }); } }), START_TIMEOUT_MS, "starting the sound engine");
     if (mine !== generation) {
       // The tab was closed while the engine loaded.
       t.destroy();
@@ -337,11 +345,13 @@ export async function startAudio(): Promise<boolean> {
     statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
     document.addEventListener("visibilitychange", onVisible);
     set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [] });
+    director.event("engine", "Started", true, `${c.sampleRate} Hz, context ${c.state}`);
     void syncArm(); // a view that wanted a channel armed before the audio started gets it now
     return true;
   } catch (e) {
     void c?.close().catch(() => undefined);
     if (mine !== generation) return false;
+    director.event("engine", "Start failed", false, String(e));
     note(`Start failed: ${e instanceof Error ? e.message : String(e)}`);
     ctx = undefined;
     transport = undefined;
@@ -361,6 +371,8 @@ export function disposeAudio() {
   unsubscribeMonitor?.();
   unsubscribeMonitor = undefined;
   releaseMasterSpectrum();
+  releaseOutputTap();
+  if (transport) director.event("engine", "Stopped", true, "Audio session disposed");
   watched.clear();
   monoNode = undefined;
   releaseWakeLock();
@@ -385,6 +397,7 @@ export function play() {
   if (transport === undefined) return;
   void ctx?.resume().catch(() => undefined);
   transport.play();
+  director.event("engine", "Play", true, "Song playback requested");
   set({ playing: true });
   void acquireWakeLock();
   void syncArm(); // the armed track moves to the shared path (its whole chain)
@@ -395,6 +408,7 @@ export function pause() {
   beforeStop();
   if (transport === undefined) return;
   transport.stop();
+  director.event("engine", "Stop", true, "Playback stopped");
   set({ playing: false });
   releaseWakeLock();
   void syncArm(); // stopped: the armed track moves to the light path so keys still sound
@@ -405,6 +419,7 @@ export function stop() {
   beforeStop();
   if (transport === undefined) return;
   transport.stop();
+  director.event("engine", "Stop", true, "Playback stopped");
   set({ playing: false });
   releaseWakeLock();
   void syncArm(); // stopped: the armed track moves to the light path so keys still sound
@@ -416,6 +431,7 @@ export function panic() {
   beforeStop();
   if (transport === undefined) return;
   transport.panic();
+  director.event("engine", "Panic", true, "All sound stopped");
   set({ playing: false });
   releaseWakeLock();
 }
@@ -692,7 +708,7 @@ export type LiveState = {
   lastDisarmReason: string;
 };
 export const useLive = create<LiveState>()(() => ({ wanted: null, armed: null, notice: undefined, overruns: 0, disarms: 0, lastDisarmReason: "" }));
-const setLive = (patch: Partial<LiveState>) => useLive.setState(patch);
+const setLive = (patch: Partial<LiveState>) => { rememberNotice(patch.notice); if (patch.notice) rememberProblem(patch.notice); useLive.setState(patch); };
 
 /** Make the engine's armed channel the one that is wanted. Errors become sentences in `notice`; the notes still sound by the old path. */
 /**
@@ -706,21 +722,40 @@ const modeNow = (): "shared" | "light" => (useAudio.getState().playing ? "shared
 export async function syncArm(): Promise<boolean> {
   const t = transport;
   const wanted = useLive.getState().wanted;
-  if (t === undefined) return false;
+  if (t === undefined) {
+    if (wanted !== null) {
+      const id = director.begin("arm", `Arm ${wanted}`); director.stage(id, "wanted", null, wanted);
+      director.stage(id, "arm", null, "Waiting for the sound engine to start"); director.end(id);
+    }
+    return false;
+  }
   const mode = modeNow();
   if ((t.armed ?? null) === wanted && (wanted === null || armedMode === mode)) {
     setLive({ armed: wanted });
     return true;
   }
+  const journey = director.begin("arm", `Arm ${wanted ?? "none"} (${mode})`);
+  director.stage(journey, "wanted", null, wanted ?? "none");
   try {
     let ok = await t.arm(wanted, mode);
     // An instrument the light engine cannot run (it reports false) still plays through the shared path while the song plays.
     if (!ok && wanted !== null && mode === "light") { ok = await t.arm(wanted, "shared"); armedMode = ok ? "shared" : undefined; }
     else armedMode = ok && wanted !== null ? mode : undefined;
-    if (t !== transport) return false;
+    if (t !== transport) { director.stage(journey, "arm", false, "Audio session changed while arming"); director.end(journey); return false; }
     setLive({ armed: t.armed ?? null, notice: ok ? undefined : LIVE_NO_INSTRUMENT });
+    director.stage(journey, "arm", ok, `${armedMode ?? mode}: ${ok ? t.armed ?? "disarmed" : LIVE_NO_INSTRUMENT}`);
+    if (ok && wanted !== null && armedMode === "light") {
+      setTimeout(() => {
+        try {
+          const live = t.stats().live;
+          director.stage(journey, "worklet", t === transport && live.armed === wanted && live.workletArmed, `${live.workletArmed ? "armed" : "not armed"}, ${live.quanta} quanta`);
+        } catch (e) { director.stage(journey, "worklet", false, `Live stats unavailable: ${String(e)}`); }
+        director.end(journey);
+      }, 100);
+    } else director.end(journey);
     return ok;
   } catch (e) {
+    director.stage(journey, "arm", false, String(e)); director.end(journey);
     if (t === transport) setLive({ armed: null, notice: liveFailed(e instanceof Error ? e.message : String(e)) });
     return false;
   }
@@ -747,13 +782,28 @@ export function retryLive() {
  * audio block; on any other it takes the old path and is heard about 200 ms later. An accented note goes at full velocity with the accent flag. False when the
  * audio could not start or the channel has no instrument in the running engine.
  */
-export async function auditionNote(channelId: string, note: number, velocity = 100, holdMs?: number, accent = false): Promise<boolean> {
-  if (useAudio.getState().status !== "ready") {
-    if (!(await startAudio())) return false;
-  }
-  void ctx?.resume().catch(() => undefined);
-  if (transport === undefined) return false;
-  return playNote(transport, channelId, note, velocity, { accent, holdMs });
+export async function auditionNote(channelId: string, note: number, velocity = 100, holdMs?: number, accent = false, journey?: string, autoArmed = false): Promise<boolean> {
+  const id = journey ?? noteInput(`Key strip / pad: note ${note}, velocity ${velocity}`);
+  try {
+    const channel = synthStore.getState().song.channels.find((c) => c.id === channelId);
+    const valid = channel?.instrument !== undefined;
+    director.stage(id, "track", valid, `${channel?.name ?? channelId}, ${armedMode ?? modeNow()}, armed ${useLive.getState().armed ?? "none"}, ${journey ? `auto-armed ${autoArmed}` : "view arm"}`);
+    if (!valid) { director.end(id); return false; }
+    if (useAudio.getState().status !== "ready" && !(await startAudio())) {
+      director.stage(id, "engine", false, useAudio.getState().issue?.title ?? "Sound engine is off"); director.end(id); return false;
+    }
+    void ctx?.resume().catch(() => undefined);
+    const t = transport;
+    director.stage(id, "engine", t !== undefined && ctx?.state === "running", `Engine ${useAudio.getState().status}, context ${ctx?.state ?? "off"}`);
+    if (!t) { director.end(id); return false; }
+    const before = (() => { try { return t.stats().live; } catch { return undefined; } })();
+    const ok = playNote(t, channelId, note, velocity, { accent, holdMs });
+    director.stage(id, "transport", ok, ok ? "noteOn accepted" : "noteOn refused");
+    if (ok && before) void noteTail(id, before, () => t === transport ? t.stats().live : {}, noteOutput);
+    else if (ok) { director.stage(id, "worklet", null, "Live stats unavailable"); director.stage(id, "output", null, "Output not observed"); director.end(id); }
+    else director.end(id);
+    return ok;
+  } catch (e) { director.stage(id, "transport", false, String(e)); director.end(id); return false; }
 }
 
 /**
@@ -774,7 +824,7 @@ export async function auditionSound(call: AuditionCall): Promise<boolean> {
 }
 
 /** A note held by a finger (a pad pressed): the note-on now, and `releaseNote` when the finger lifts. */
-export const pressNote = (channelId: string, note: number, velocity = 100, accent = false) => auditionNote(channelId, note, velocity, undefined, accent);
+export const pressNote = (channelId: string, note: number, velocity = 100, accent = false, journey?: string, autoArmed = false) => auditionNote(channelId, note, velocity, undefined, accent, journey, autoArmed);
 export function releaseNote(channelId: string, note: number) {
   void transport?.noteOff(channelId, note);
 }
@@ -821,4 +871,28 @@ export function snapshot(): EngineSnapshot {
     latencyMs: latency,
     contextState: ctx?.state,
   };
+}
+
+// Lazy providers read the current session only when a collaborative report is requested.
+director.registerState("engine", () => { const s = snapshot(); return { ...s, sampleRate: s.sampleRate ?? null, latencyMs: s.latencyMs ?? null, status: useAudio.getState().status, playing: useAudio.getState().playing }; });
+director.registerState("live", () => transport ? { ...transport.stats().live } : { ...useLive.getState(), mode: armedMode, workletArmed: false, quanta: 0, monitoring: false });
+
+/** A panel's cabled value read once at gesture completion, never polled by the console. */
+export async function journeyApplied(target: ConnectionTarget): Promise<string | undefined> {
+  const t = transport, song = synthStore.getState().song;
+  if (!song.connections.some((c) => c.on && sameTarget(c.target, target))) return undefined;
+  if (!t) return "Engine off: applied value unavailable";
+  let key: string | undefined, param: string;
+  if (target.kind === "control" || target.kind === "macro") {
+    key = "@node"; param = sourceKey(target);
+  } else if (target.kind === "instrument") {
+    key = t.keys.channels[target.channel]?.instrument; param = target.param;
+  } else if (target.kind === "insert") {
+    key = `${target.owner}/${target.node}`; param = target.param;
+  } else {
+    key = target.param === "sendLevel" ? `${target.owner}/send/${target.bus}` : target.owner === "master" ? t.keys.master : t.keys.channels[target.owner]?.strip ?? t.keys.buses[target.owner]?.strip;
+    param = target.param === "volDb" || target.param === "sendLevel" ? "gainDb" : target.param;
+  }
+  const value = key ? await t.appliedValue(key, param) : undefined;
+  return `${param}: ${value ?? "unavailable"}`;
 }

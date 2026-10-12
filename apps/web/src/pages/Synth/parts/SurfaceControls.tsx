@@ -57,6 +57,7 @@ export function SliderCell({ control: c, name, menu }: CellProps) {
         <Fader
           ctl={`surface.${c.id}.fader`}
           label={name}
+          journeyTarget={{ kind: "control", ref: c.id }}
           orientation={horizontal ? "horizontal" : "vertical"}
           height={Math.max(56, c.h * CELL + (c.h - 1) * GAP - 92)}
           scale={false}
@@ -81,6 +82,7 @@ export function KnobCell({ control: c, name, menu }: CellProps) {
       <Knob
         ctl={`surface.${c.id}.knob`}
         label={name}
+        journeyTarget={{ kind: "control", ref: c.id }}
         size="sm"
         value={(applied ?? c.value) * 100}
         spec={SPEC}
@@ -101,7 +103,7 @@ export function XYCell({ control: c, name, openMenu, openValues }: CellProps) {
     <>
       <span className="cs-sfc__name">{name}</span>
       <div className="cs-sfc__body">
-        <XYPad ctl={`surface.${c.id}.xy`} label={name} x={x} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={touching([sourceOf(c), sourceOf(c, "y")])} onOpenValues={openValues} onLongPress={openMenu} />
+        <XYPad ctl={`surface.${c.id}.xy`} label={name} journeyTarget={{ kind: "control", ref: c.id }} x={x} y={y} onChange={(v) => live(both(v))} onCommit={(v) => commit(c, name, v.x, v.y)} onTouch={touching([sourceOf(c), sourceOf(c, "y")])} onOpenValues={openValues} onLongPress={openMenu} />
       </div>
     </>
   );

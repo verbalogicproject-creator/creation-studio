@@ -1,3 +1,4 @@
+import type { ConnectionTarget } from "@creation-studio/synth";
 // The knob. Drag up or down (full range over 200 px); a second finger held anywhere, or Shift,
 // makes it fine; double tap resets; tapping the value tape (or Enter) opens number entry.
 // role="slider" with the tape's text as aria-valuetext; arrows step, PageUp/PageDown move ten
@@ -12,6 +13,7 @@ import { Tape } from "./Tape.tsx";
 import { useValueControl } from "./useValueControl.ts";
 
 export type KnobProps = {
+  journeyTarget?: ConnectionTarget;
   /** data-ctl, e.g. "channel.bass.cutoff". The value tape is `<ctl>.value`. */
   ctl: string;
   /** Shown above the dial and read out by screen readers. */
@@ -59,10 +61,10 @@ function arc(p0: number, p1: number, r: number): string {
   return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
-export function Knob({ ctl, label, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets, onLongPress, menu }: KnobProps) {
+export function Knob({ ctl, label, journeyTarget, value, spec, size = "md", taper: given, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, entryPresets, onLongPress, menu }: KnobProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const taper = useMemo(() => given ?? linearTaper(spec), [given, spec]);
-  const c = useValueControl({ spec, taper, value, disabled, axis: "y", travel: () => DRAG_TRAVEL, onChange, onCommit, onTouch, onLongPress: menu === undefined && onLongPress === undefined ? undefined : () => {
+  const c = useValueControl({ report: { title: label, identity: ctl, target: journeyTarget }, spec, taper, value, disabled, axis: "y", travel: () => DRAG_TRAVEL, onChange, onCommit, onTouch, onLongPress: menu === undefined && onLongPress === undefined ? undefined : () => {
     onLongPress?.();
     if (menu !== undefined) setMenuOpen(true);
   } });

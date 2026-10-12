@@ -1,3 +1,5 @@
+import { director } from "../../debug/director.ts";
+import { noteInput, completeTake, rememberProblem } from "../../debug/reporters.ts";
 import { create } from "zustand";
 import { fromUnit, specOf as conversionSpec, nodeAt, parseMidiMessage, REPEAT_TICKS, tapTempo, type NodeAddress, type RepeatRate } from "@creation-studio/synth";
 import { audioClock, liveParam, metronomeClick, noteRepeat, onAudioStop, pause, playbackBeat, play, positionBeat, pressNote, releaseNote, silenceMetronome, startAudio, syncArm, useAudio, useLive, wantArm, releaseArm } from "../../pages/Synth/audio.ts";
@@ -37,7 +39,7 @@ const rides = new Map<string, { ride: RestGesture; dispose(): void }>();
 const taps: number[] = [];
 let tapRest: ReturnType<typeof setTimeout> | undefined;
 // A problem shows in the MIDI section and on the desk's notice line, so it is seen with the Project window closed.
-const error = (message: string) => { usePerformance.setState({ problem: message }); synthStore.getState().setNotice(message); };
+const error = (message: string) => { rememberProblem(message); usePerformance.setState({ problem: message }); synthStore.getState().setNotice(message); };
 const armed = () => useLive.getState().armed;
 
 /**
@@ -68,21 +70,29 @@ function ensureArmed(): string | undefined {
   if (pick) wantArm(pick);
   return pick;
 }
+let routedNote: string | undefined;
+let ccDevice = "MIDI";
+let takeReport: { channel: string; arm: string; countIn: string; notes: number; started: number } | undefined;
 function noteOn(source: string, pitch: number, velocity: number) {
+  const journey = routedNote ?? noteInput(`${source.startsWith("key:") ? "computer keys" : source}: note ${pitch}, velocity ${velocity}`);
+  const auto = !armed() && !useLive.getState().wanted;
   noteOff(source);
   const channel = ensureArmed();
-  if (!channel) { error("Add an instrument track to play keys or MIDI."); return; }
+  if (!channel) { director.stage(journey, "track", false, "No instrument track to arm"); director.end(journey); error("Add an instrument track to play keys or MIDI."); return; }
   const note = { channel, pitch, velocity };
   held.set(source, note);
   // Multiple keys/devices holding the same pitch share one gate. Release only after the last source lifts.
   if (![...held.entries()].some(([s, n]) => s !== source && n.channel === channel && n.pitch === pitch)) {
     const track = synthStore.getState().song.channels.find((c) => c.id === channel)?.name ?? channel;
     usePerformance.setState({ last: `Note ${pitch} at velocity ${velocity} plays ${track}` });
-    void pressNote(channel, pitch, velocity).then((ok) => {
+    void pressNote(channel, pitch, velocity, false, journey, auto).then((ok) => {
       if (!ok) { error(`${track} could not sound: the sound engine is off. Press Play (Space) once, then play again.`); return; }
       if (![...held.values()].some((n) => n.channel === channel && n.pitch === pitch)) releaseNote(channel, pitch);
     }).catch((e: unknown) => error(String(e)));
-    if (take?.channel === channel && usePerformance.getState().recording === "recording") take.recorder.noteOn(pitch, velocity / 127, playbackBeat());
+    if (take?.channel === channel && usePerformance.getState().recording === "recording") { take.recorder.noteOn(pitch, velocity / 127, playbackBeat()); if (takeReport) takeReport.notes++; }
+  } else {
+    director.stage(journey, "track", true, `${channel}, auto-armed ${auto}`);
+    director.stage(journey, "transport", null, "Pitch already held by another source; gate shared"); director.end(journey);
   }
 }
 function noteOff(source: string) {
@@ -96,16 +106,28 @@ function noteOff(source: string) {
 function releaseComputerKeys() { for (const source of held.keys()) if (source.startsWith("key:")) noteOff(source); }
 export function releaseAll() { router.clear(); for (const source of held.keys()) noteOff(source); }
 function armedParam(name: "bend" | "mod_wheel", unit: number) {
+  const journey = director.begin("cc", `${ccDevice}: ${name}`);
+  director.stage(journey, "input", true, `${name}, value ${unit}`);
+  director.stage(journey, "learn", null, `Built-in ${name} route`);
   const song = synthStore.getState().song, channel = song.channels.find((c) => c.id === armed());
   const node = channel && headNode(channel);
   const spec = node && specOf(node.module.id), p = spec?.params.find((p) => p.name === name);
-  if (!channel || !node || !p) return;
+  if (!channel || !node || !p) { director.stage(journey, "gesture", null, "Armed instrument has no route for this control"); director.stage(journey, "commit", null, "Live expression: no undo step"); director.end(journey); return; }
   const address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: node.id };
   const target = engineTargetOf(song, address, name);
   if (target) liveParam(target.target, p.min + unit * (p.max - p.min));
+  director.stage(journey, "gesture", !!target, `${name}: ${p.min + unit * (p.max - p.min)}`);
+  director.stage(journey, "commit", null, "Live expression: no undo step"); director.end(journey);
 }
 export function learnedCC(channel: number, controller: number, value: number, now = performance.now()): boolean {
-  if (acceptLearn(channel, controller)) return true;
+  const input = `${ccDevice}, channel ${channel + 1}, CC ${controller}, value ${value}`;
+  const learning = useMidiLearn.getState().learning;
+  if (acceptLearn(channel, controller)) {
+    const id = director.begin("cc", input); director.stage(id, "input", true, input);
+    director.stage(id, "learn", true, learning ? mappingKey(learning.address, learning.param) : "Mapping saved");
+    director.stage(id, "gesture", null, "Learn captured; move the control again to play it");
+    director.stage(id, "commit", null, "MIDI mapping saved, no song undo step"); director.end(id); return true;
+  }
   let used = false;
   for (const m of useMidiLearn.getState().mappings) {
     if (m.channel !== channel || m.controller !== controller) continue;
@@ -113,19 +135,35 @@ export function learnedCC(channel: number, controller: number, value: number, no
     if (!node || !spec || !p || !p.caps.editable || p.caps.readOnly || p.caps.hostOwned || p.caps.noteDriven) continue;
     const key = mappingKey(m.address, m.param);
     let run = rides.get(key);
-    if (!run) { const adapter = studioBridge(m.address, spec); run = { ride: new RestGesture(adapter.bridge, m.param), dispose: adapter.dispose }; rides.set(key, run); }
+    if (!run) { const adapter = studioBridge(m.address, spec); run = { ride: new RestGesture(adapter.bridge, m.param, `${input} → ${key}`), dispose: adapter.dispose }; rides.set(key, run); }
     const mapped = fromUnit(conversionSpec({ ...p, curve: p.curve === "log" ? "log" : "lin" }), value / 127);
     run.ride.move(mapped, now); previewMidi(key, mapped);
     used = true;
+  }
+  if (!used && controller !== 1) {
+    const id = director.begin("cc", input); director.stage(id, "input", true, input);
+    director.stage(id, "learn", null, "not learned");
+    director.stage(id, "gesture", null, controller === 64 ? "Sustain pedal route" : controller === 120 || controller === 123 ? "All notes off route" : "No live parameter sent");
+    director.stage(id, "commit", null, "No song undo step"); director.end(id);
   }
   return used;
 }
 const router = new MidiRouter({ on: noteOn, off: noteOff, param: armedParam, cc: learnedCC });
 export function midiMessage(device: string, bytes: ArrayLike<number>) {
   const settings = usePerformance.getState(), message = parseMidiMessage(bytes);
-  if ((settings.input !== "all" && device !== settings.input) || (settings.channel !== "all" && "channel" in message && message.channel !== Number(settings.channel))) return;
-  router.message(device, message);
+  const deviceName = settings.inputs.find((i) => i.id === device)?.name ?? device;
+  const reason = settings.input !== "all" && device !== settings.input ? "Input filter refused this device" : settings.channel !== "all" && "channel" in message && message.channel !== Number(settings.channel) ? "Channel filter refused this message" : undefined;
+  const journey = message.type === "noteOn" ? noteInput(`${deviceName}, channel ${message.channel + 1}, note ${message.note}, velocity ${message.velocity}`, !reason, reason) : undefined;
+  if (reason) {
+    if (message.type === "cc" || message.type === "pitchbend") {
+      const id = director.begin("cc", deviceName); director.stage(id, "input", false, reason); director.end(id);
+    }
+    return;
+  }
+  routedNote = journey; ccDevice = deviceName;
+  try { router.message(device, message); } finally { routedNote = undefined; ccDevice = "MIDI"; }
 }
+
 function refreshInputs() {
   if (!access) return;
   const inputs = [...access.inputs.values()].filter((i) => i.state === "connected");
@@ -162,12 +200,13 @@ export async function armTrack(channel: string) {
 export async function toggleRecord() {
   if (usePerformance.getState().recording !== "off") { finishRecord(); return; }
   const mine = ++request;
+  takeReport = { channel: "none", arm: "Preparing", countIn: "Not started", notes: 0, started: Date.now() };
   usePerformance.setState({ recording: "starting", problem: "" });
   ensureArmed();
-  if (!await startAudio() || !await syncArm()) { if (mine === request) { usePerformance.setState({ recording: "off" }); error("Recording needs a running sound engine and an armed instrument track."); } return; }
+  if (!await startAudio() || !await syncArm()) { if (mine === request) { usePerformance.setState({ recording: "off" }); completeTake(takeReport, false, "Recording needs a running sound engine and an armed instrument track."); takeReport = undefined; error("Recording needs a running sound engine and an armed instrument track."); } return; }
   if (mine !== request || !active) return;
   const channel = armed();
-  if (!channel) { usePerformance.setState({ recording: "off" }); error("Arm an instrument track before recording."); return; }
+  if (!channel) { usePerformance.setState({ recording: "off" }); completeTake(takeReport, false, "Arm an instrument track before recording."); takeReport = undefined; error("Arm an instrument track before recording."); return; }
   // Count-in is heard alone; keep the position, then begin playback there.
   if (useAudio.getState().playing) { preparing = true; pause(); preparing = false; }
   const s = synthStore.getState().song, settings = usePerformance.getState(), beat = positionBeat();
@@ -175,6 +214,7 @@ export async function toggleRecord() {
   take = prepareTake(s, channel, beat, { grid: settings.grid, strength: settings.strength, bpm });
   take.recorder.setRepeat(settings.repeat === "off" ? 0 : REPEAT_TICKS[settings.repeat]);
   const beats = countInBeats(s, settings.countIn), start = audioClock() + 0.05;
+  if (takeReport) { takeReport.channel = channel; takeReport.arm = `${channel}, ${useAudio.getState().playing ? "shared" : "light"}`; takeReport.countIn = `${beats} beats`; }
   if (beats > 0) { count = { start, end: countInEnd(start, bpm, beats), next: 0, beats, bpm }; usePerformance.setState({ recording: "count-in", countdown: beats }); }
   else beginTake();
 }
@@ -184,17 +224,19 @@ function beginTake() {
   nextClick = Math.ceil(playbackBeat() / clickStep() - 1e-9) * clickStep();
   play(); noteRepeat(usePerformance.getState().repeat);
   const captured = new Set<number>();
-  for (const n of held.values()) if (n.channel === take?.channel && !captured.has(n.pitch)) { captured.add(n.pitch); take.recorder.noteOn(n.pitch, n.velocity / 127, playbackBeat()); }
+  for (const n of held.values()) if (n.channel === take?.channel && !captured.has(n.pitch)) { captured.add(n.pitch); take.recorder.noteOn(n.pitch, n.velocity / 127, playbackBeat()); if (takeReport) takeReport.notes++; }
 }
 export function finishRecord() {
   ++request;
   const writing = usePerformance.getState().recording === "recording", pending = take;
   take = undefined; count = undefined; silenceMetronome();
   usePerformance.setState({ recording: "off", countdown: 0 });
-  if (!pending || !writing) return;
+  const report = takeReport; takeReport = undefined;
+  if (!pending || !writing) { completeTake(report, null, "Take cancelled before recording"); return; }
   const commands = pending.stop(playbackBeat());
-  if (!commands.length) return;
-  if (!synthStore.getState().edit("Record notes", commands)) { error("The take could not be written because its destination changed. Keep the pattern and track open while recording."); return; }
+  if (!commands.length) { completeTake(report, null, "No notes to write"); return; }
+  if (!synthStore.getState().edit("Record notes", commands)) { completeTake(report, false, synthStore.getState().error ?? "Take refused"); error("The take could not be written because its destination changed. Keep the pattern and track open while recording."); return; }
+  completeTake(report, true, `One envelope accepted, revision ${synthStore.getState().song.revision}`);
   const song = synthStore.getState().song, channel = song.channels.find((c) => c.id === pending.channel);
   const kind = channel && headNode(channel)?.module.id === "drumkit" ? "drums" : "roll";
   const id = openEditorTarget({ kind, pattern: pending.pattern, channel: pending.channel, block: pending.block, lane: pending.lane });
@@ -270,3 +312,8 @@ export function mountPerformance() {
     window.removeEventListener("blur", blur); document.removeEventListener("visibilitychange", hidden);
   };
 }
+
+director.registerState("midi", () => {
+  const s = usePerformance.getState();
+  return { inputs: s.inputs, input: s.input, channel: s.channel, keys: s.keys, octave: s.octave, recording: s.recording, countdown: s.countdown, notes: takeReport?.notes ?? 0, problem: s.problem };
+});

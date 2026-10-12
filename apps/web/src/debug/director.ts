@@ -8,7 +8,7 @@
 // is closed after JOURNEY_TIMEOUT_MS so a lost stage shows as a break instead of hanging forever.
 import { create } from "zustand";
 
-export type JourneyKind = "note" | "cc" | "gesture" | "command" | "cable" | "arm" | "engine" | "system";
+export type JourneyKind = "note" | "cc" | "gesture" | "command" | "cable" | "arm" | "engine" | "system" | "record";
 /** One stage of a journey: `ok` true (passed), false (the break), or null (informational, not a pass/fail step). */
 export type Stage = { name: string; ok: boolean | null; detail?: string; at: number };
 export type Journey = {
@@ -51,7 +51,9 @@ export const director = {
       const id = `j${++seq}`;
       const j: Journey = { id, kind, title, started: now(), stages: [], done: false };
       const s = useDirector.getState();
-      useDirector.setState({ journeys: [...s.journeys, j].slice(-MAX_JOURNEYS) });
+      const dropped = s.journeys.length >= MAX_JOURNEYS ? s.journeys[0] : undefined;
+      if (dropped) { clearTimeout(timers.get(dropped.id)); timers.delete(dropped.id); }
+      useDirector.setState({ journeys: [...s.journeys, j].slice(-MAX_JOURNEYS), broken: s.broken - (dropped?.broken !== undefined ? 1 : 0) });
       timers.set(id, setTimeout(() => director.end(id, "timed out: a later stage never reported"), JOURNEY_TIMEOUT_MS));
       return id;
     } catch { return ""; }
@@ -59,7 +61,7 @@ export const director = {
   /** A stage of a journey. A false `ok` marks the journey broken at that stage (the first failure wins). */
   stage(id: string, name: string, ok: boolean | null, detail?: string) {
     try {
-      update(id, (j) => ({ ...j, stages: [...j.stages, { name, ok, ...(detail === undefined ? {} : { detail }), at: now() - j.started }], ...(ok === false && j.broken === undefined ? { broken: name } : {}) }));
+      update(id, (j) => j.done ? j : ({ ...j, stages: [...j.stages, { name, ok, ...(detail === undefined ? {} : { detail }), at: now() - j.started }], ...(ok === false && j.broken === undefined ? { broken: name } : {}) }));
     } catch { /* reporting never throws */ }
   },
   /** Close a journey; a reason marks it broken if it was not already (for example the timeout). */
@@ -118,7 +120,7 @@ export function collaborativeReport(opts: { last?: number; when?: Date; where?: 
     `Session: ${Math.round((Date.now() - s.sessionStart) / 1000)} s, ${s.journeys.length} journeys kept, ${s.broken} broken`,
     "",
     "## State",
-    ...Object.entries(state).map(([name, v]) => `${name}: ${JSON.stringify(v)}`),
+    ...Object.entries(state).map(([name, v]) => `${name}: ${stateText(v)}`),
     "",
     `## Broken journeys (${broken.length})`,
     ...(broken.length ? broken.map(journeyText) : ["none"]),
@@ -127,4 +129,8 @@ export function collaborativeReport(opts: { last?: number; when?: Date; where?: 
     ...recent.map(journeyText),
   ];
   return lines.join("\n");
+}
+
+function stateText(value: unknown): string {
+  try { return JSON.stringify(value); } catch { return "State could not be serialized"; }
 }

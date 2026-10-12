@@ -1,3 +1,4 @@
+import { cableJourney } from "../../debug/reporters.ts";
 import type { Command, NodeAddress, OwnerRef, Song } from "@creation-studio/synth";
 import { applyCommands, nodeAt, patchAt } from "@creation-studio/synth";
 import { create } from "zustand";
@@ -74,7 +75,15 @@ export async function proposeCurrent() {
 export function applyPreview(store: SynthStore = synthStore): boolean {
   const preview = useCopilot.getState().preview, state = store.getState();
   if (!preview) return false;
-  if (state.song.id !== preview.songId || state.song.revision !== preview.baseRevision) { useCopilot.setState({ problem: "The song changed since this proposal. Discard it and propose again." }); return false; }
+  if (state.song.id !== preview.songId || state.song.revision !== preview.baseRevision) {
+    const problem = "The song changed since this proposal. Discard it and propose again.";
+    for (const command of preview.commands) {
+      if (!("coll" in command) || command.coll !== "connections") continue;
+      const row = command.op === "add" ? command.item as unknown as Song["connections"][number] : "id" in command ? state.song.connections.find((c) => c.id === command.id) : undefined;
+      cableJourney(row?.source ?? "Unavailable source", row?.target ?? "Unavailable target", false, problem);
+    }
+    useCopilot.setState({ problem }); return false;
+  }
   const ok = state.edit(`Copilot: ${preview.request}`.slice(0, 120), preview.commands);
   if (ok) { useCopilot.setState({ preview: undefined, problem: undefined }); historyStatus("applied", preview.explanation); }
   else useCopilot.setState({ problem: store.getState().error ?? "The edit was refused." });

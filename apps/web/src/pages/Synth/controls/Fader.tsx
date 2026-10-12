@@ -1,3 +1,4 @@
+import type { ConnectionTarget } from "@creation-studio/synth";
 // The fader: a coloured cap on a slot (the colour is the channel), the same value model, tap
 // alternative and keyboard behaviour as the knob, and an optional stereo meter beside it.
 //   vertical    the mixer strip fader: dB scale, track, meter, value on tape
@@ -13,6 +14,7 @@ import { Tape } from "./Tape.tsx";
 import { useValueControl } from "./useValueControl.ts";
 
 export type FaderProps = {
+  journeyTarget?: ConnectionTarget;
   /** data-ctl, e.g. "channel.bass.volume". The value tape or button is `<ctl>.value`. */
   ctl: string;
   /** "Volume Bass": the spoken name. */
@@ -45,14 +47,14 @@ const CAP_V = 26;
 const CAP_H = 22;
 const DB_MARKS = [6, 0, -6, -12, -24];
 
-export function Fader({ ctl, label, value, spec, cap, orientation = "vertical", height = 220, scale = true, taper: given, meter, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, menu }: FaderProps) {
+export function Fader({ ctl, label, journeyTarget, value, spec, cap, orientation = "vertical", height = 220, scale = true, taper: given, meter, disabled = false, modulation, automated = false, onChange, onCommit, onTouch, menu }: FaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const taper = useMemo(() => given ?? dbTaper(FADER_POINTS), [given]);
   const vertical = orientation === "vertical";
   const surface = useRef<HTMLDivElement>(null);
   const [clipped, setClipped] = useState(false);
   const [clipReset, setClipReset] = useState(0);
-  const c = useValueControl({
+  const c = useValueControl({ report: { title: label, identity: ctl, target: journeyTarget },
     spec,
     taper,
     value,

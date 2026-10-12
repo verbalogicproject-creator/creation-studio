@@ -1,3 +1,5 @@
+import { director } from "../../debug/director.ts";
+import { cableJourney } from "../../debug/reporters.ts";
 // The studio's ParamBridge adapter (DK3 step 0, `docs/reviews/how-it-works-2026-10-11.md` §7.7): the one path from a plugin
 // face to the song and the engine. A gesture moves the engine at once (a live value, no song edit) and its commit is ONE
 // `set_params` envelope, one undo step; a cancel puts the engine back on the base. Applied values (what a cable is doing)
@@ -346,7 +348,10 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
         }
         const plan = parameterMenu(store.getState().song, address, spec, p, usePlaylist.getState().selected).plan(id);
         if (!plan) return false;
-        if (!Array.isArray(plan)) return plan;
+        if (!Array.isArray(plan)) {
+          cableJourney(id, parameterTarget(store.getState().song, address, spec, p) ?? `${key}:${p}`, false, plan.problem);
+          return plan;
+        }
         return store.getState().edit(`${spec.name} ${p} ${id}`, plan);
       },
     },
@@ -377,6 +382,10 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     begin(params) {
       for (const p of params) known(p);
       let open = true;
+      const journey = director.begin("gesture", `${spec.name} ${params.join(", ")}`);
+      director.stage(journey, "begin", true, key);
+      const endpoints = new Map<string, { first: number; last: number }>();
+      const reportSet = () => director.stage(journey, "set", null, [...endpoints].map(([p, v]) => `${p}: ${v.first} → ${v.last}`).join(", ") || "No value moved");
       engine.touch(true);
       const takes = new Map<string, Take>();
       const holds = new Set<string>();
@@ -412,6 +421,8 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           if (!open || !params.includes(p) || !writable(p)) return;
           const s = specs.get(p)!;
           const value = Math.min(s.max, Math.max(s.min, v));
+          const end = endpoints.get(p);
+          if (end) end.last = value; else endpoints.set(p, { first: value, last: value });
           gesture.set(p, value);
           live(p, value);
           emit([p]);
@@ -441,12 +452,22 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           const ok = !refused && (commands.length === 0 || store.getState().edit(`${spec.name} ${params.join(", ")} ride`, commands));
           for (const p of recorded) live(p, baseOf(p));
           if (!ok) for (const p of Object.keys(moved)) live(p, baseOf(p));
+          reportSet();
+          director.stage(journey, "commit", ok, ok ? `revision ${store.getState().song.revision}${commands.length ? "" : ", unchanged"}` : store.getState().error ?? "Automation destination unavailable");
+          const cabled = params.filter((p) => cablesOn(store.getState().song, address, p) > 0);
+          if (ok && cabled.length && engine.ready()) {
+            void Promise.all(cabled.map(async (p) => {
+              const target = engineTargetOf(store.getState().song, address, p);
+              return `${p}: ${target ? await engine.applied(target.key, p) ?? "unavailable" : "unavailable"}`;
+            })).then((values) => { director.stage(journey, "engine", null, values.join(", ")); director.end(journey); }).catch((e: unknown) => { director.stage(journey, "engine", null, String(e)); director.end(journey); });
+          } else director.end(journey);
           emit(params);
           return ok;
         },
         cancel() {
           if (!open) return;
           close();
+          reportSet(); director.stage(journey, "cancel", null, "Base values restored"); director.end(journey);
           for (const p of params) { const moved = gesture.delete(p); if (moved || holds.has(p)) live(p, baseOf(p)); }
           emit(params);
         },

@@ -1,3 +1,4 @@
+import { director } from "../../debug/director.ts";
 import { create } from "zustand";
 import { addressKey, NodeAddress as AddressSchema, type NodeAddress } from "@creation-studio/synth";
 import type { Gesture, ParamBridge } from "@creation-studio/plugin-ui";
@@ -27,10 +28,35 @@ function saveMappings(mappings: Mapping[]) {
 export class RestGesture {
   private gesture?: Gesture;
   private last = 0;
-  constructor(private bridge: ParamBridge, private param: string) {}
-  move(value: number, now: number) { this.gesture ??= this.bridge.begin([this.param]); this.gesture.set(this.param, value); this.last = now; }
-  flush(now: number) { if (this.gesture && now - this.last >= 400) { const g = this.gesture; this.gesture = undefined; void g.commit(); return true; } return false; }
-  cancel() { this.gesture?.cancel(); this.gesture = undefined; }
+  private journey?: string;
+  private first = 0;
+  private value = 0;
+  constructor(private bridge: ParamBridge, private param: string, private input?: string) {}
+  move(value: number, now: number) {
+    if (!this.gesture) {
+      this.gesture = this.bridge.begin([this.param]); this.first = value;
+      if (this.input) {
+        this.journey = director.begin("cc", this.input);
+        director.stage(this.journey, "input", true, this.input);
+        director.stage(this.journey, "learn", true, this.param);
+      }
+    }
+    this.gesture.set(this.param, value); this.value = value; this.last = now;
+  }
+  flush(now: number) {
+    if (!this.gesture || now - this.last < 400) return false;
+    const g = this.gesture, id = this.journey; this.gesture = undefined; this.journey = undefined;
+    if (id) director.stage(id, "gesture", true, `${this.param}: ${this.first} → ${this.value}`);
+    try {
+      const result = g.commit();
+      if (id) void Promise.resolve(result).then((ok) => { director.stage(id, "commit", ok !== false, "One undo step after 400 ms rest"); director.end(id); }).catch((e: unknown) => { director.stage(id, "commit", false, String(e)); director.end(id); });
+    } catch (e) { if (id) { director.stage(id, "commit", false, String(e)); director.end(id); } }
+    return true;
+  }
+  cancel() {
+    this.gesture?.cancel(); this.gesture = undefined;
+    if (this.journey) { director.stage(this.journey, "gesture", null, "Live value cancelled"); director.stage(this.journey, "commit", null, "Cancelled, no undo step"); director.end(this.journey); this.journey = undefined; }
+  }
 }
 export function acceptLearn(channel: number, controller: number): boolean {
   const state = useMidiLearn.getState(), target = state.learning;

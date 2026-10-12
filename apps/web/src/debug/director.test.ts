@@ -32,6 +32,21 @@ describe("the console director", () => {
     expect(useDirector.getState().journeys).toHaveLength(MAX_JOURNEYS);
     expect(useDirector.getState().journeys.at(-1)!.title).toBe(`e${MAX_JOURNEYS + 14}`);
   });
+  it("caps the fault count and ignores late sensors after Clear or a timeout", () => {
+    for (let i = 0; i < MAX_JOURNEYS + 5; i++) director.event("engine", `fault${i}`, false);
+    expect(useDirector.getState().broken).toBe(MAX_JOURNEYS);
+    const id = director.begin("note", "late"); director.end(id, "timed out");
+    const count = useDirector.getState().journeys.at(-1)!.stages.length;
+    director.stage(id, "worklet", true);
+    expect(useDirector.getState().journeys.at(-1)!.stages).toHaveLength(count);
+    director.clear(); director.stage(id, "output", null);
+    expect(useDirector.getState().journeys).toHaveLength(0);
+  });
+  it("contains an unserializable provider instead of throwing from Copy report", () => {
+    const cyclic: Record<string, unknown> = {}; cyclic.self = cyclic;
+    const off = director.registerState("cyclic", () => cyclic);
+    expect(collaborativeReport()).toContain("cyclic: State could not be serialized"); off();
+  });
   it("never throws from a reporter, and ignores stages for unknown ids", () => {
     expect(() => director.stage("nope", "x", false)).not.toThrow();
     expect(() => director.end("nope")).not.toThrow();

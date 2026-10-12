@@ -1,3 +1,4 @@
+import { cableJourney } from "../../debug/reporters.ts";
 // What each target's context sheet offers (contextmenus are made here, the sheet itself is controls/ContextSheet.tsx).
 // Every builder returns plain items whose `onSelect` issues ONE command through the store it is given (the page's
 // store by default), so tests run them against a fresh store and read the song.
@@ -53,7 +54,7 @@ export function bayItems(o: { target: ConnectionTarget; param: ModuleParam; labe
           onSelect: () => {
             const r = addCable(store.getState().song, source, { target: o.target, param: o.param });
             if (r.commands !== undefined) store.getState().edit(`${o.label} from ${name}`, r.commands);
-            else store.setState({ error: r.problem });
+            else { cableJourney(source, o.target, false, r.problem); store.setState({ error: r.problem }); }
           },
         };
       }),

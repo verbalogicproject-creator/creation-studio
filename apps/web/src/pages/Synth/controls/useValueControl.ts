@@ -1,3 +1,4 @@
+import { useGestureReporter, type ControlReport } from "./useGestureReporter.ts";
 // The pointer, key and typed-entry behaviour of a Knob or a Fader. The maths is in logic.ts (and
 // tested there); this hook only turns browser events into those calls.
 //
@@ -10,6 +11,7 @@ import { createLongPress, isContextKey, type LongPress } from "./longpress.ts";
 import { TAP_SLOP, dragEnd, dragMove, dragStart, keyToNudge, nudge, type Drag, type ParamSpec, type Taper, type Tap } from "./logic.ts";
 
 export type ValueControlOptions = {
+  report?: ControlReport;
   spec: ParamSpec;
   taper: Taper;
   value: number;
@@ -37,8 +39,9 @@ const KEY_COMMIT_MS = 500;
 type Session = { id: number; d: Drag; last: number; emitted: number; extras: Set<number>; cleanup: () => void; lp: LongPress | undefined; long: boolean };
 
 export function useValueControl(options: ValueControlOptions) {
-  const latest = useRef(options);
-  latest.current = options;
+  const reported = useGestureReporter<number, ValueControlOptions>(options);
+  const latest = useRef(reported);
+  latest.current = reported;
 
   const [live, setLive] = useState<number | null>(null);
   const [active, setActive] = useState(false);

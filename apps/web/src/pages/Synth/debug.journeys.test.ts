@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { moduleSpec } from "@creation-studio/synth";
+import { studioBridge } from "./pluginbridge.ts";
+import { createSynthStore } from "./store.ts";
+import { psyTemplate } from "./template.ts";
+import { director, useDirector } from "../../debug/director.ts";
+import { connectEnds, portLegality } from "../../desk/cables/wiring.ts";
+import { parseDescriptor, setModuleFacts } from "./modules.ts";
+import { targetCatalog } from "./bay.ts";
+import { targetAnchor } from "../../desk/cables/anchors.ts";
+const raw = JSON.parse(readFileSync(new URL("../../../public/wam/psybass/descriptor.json", import.meta.url), "utf8"));
+const spec = moduleSpec("psybass", raw);
+const last = (kind: string) => useDirector.getState().journeys.filter((j) => j.kind === kind).at(-1)!;
+beforeEach(() => { director.clear(); vi.useFakeTimers(); setModuleFacts(parseDescriptor("psybass", raw)); });
+afterEach(() => { director.clear(); vi.useRealTimers(); });
+describe("edit journey integration", () => {
+  it("keeps one journey and one envelope per gesture with first and last values", () => {
+    const store = createSynthStore(psyTemplate());
+    const adapter = studioBridge({ owner: { kind: "channel", id: "bass" }, patch: "instrument", node: "inst" }, spec, { store, engine: { live: vi.fn(), touch: vi.fn(), applied: async () => undefined, ready: () => false } });
+    const gesture = adapter.bridge.begin(["cutoff"]);
+    for (const value of [500, 600, 700]) gesture.set("cutoff", value);
+    expect(gesture.commit()).toBe(true); adapter.dispose();
+    expect(store.getState().undoStack).toHaveLength(1);
+    expect(useDirector.getState().journeys.filter((j) => j.kind === "gesture")).toHaveLength(1);
+    expect(last("gesture").stages.map((s) => s.name)).toEqual(["begin", "set", "commit"]);
+    expect(last("gesture").stages[1]?.detail).toContain("500 → 700");
+    expect(last("gesture").stages[2]?.detail).toBe("revision 1");
+  });
+  it("reads a cabled face parameter after its command commit", async () => {
+    const store = createSynthStore(psyTemplate());
+    expect(store.getState().edit("Cable", [{ op: "add", coll: "connections", item: { id: "cutoff-cable", source: { kind: "note", channel: "bass", ref: "velocity" }, target: { kind: "instrument", channel: "bass", param: "cutoff" }, min: 100, max: 1000, mode: "set" } }])).toBe(true);
+    director.clear();
+    const applied = vi.fn(async () => 800);
+    const adapter = studioBridge({ owner: { kind: "channel", id: "bass" }, patch: "instrument", node: "inst" }, spec, { store, engine: { live: vi.fn(), touch: vi.fn(), applied, ready: () => true } });
+    const g = adapter.bridge.begin(["cutoff"]); g.set("cutoff", 600); expect(g.commit()).toBe(true);
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(applied).toHaveBeenCalledWith("bass/inst", "cutoff");
+    expect(last("gesture").stages.map((s) => s.name)).toEqual(["begin", "set", "commit", "engine"]);
+    expect(last("gesture").stages.at(-1)?.detail).toContain("cutoff: 800"); adapter.dispose();
+  });
+  it("reports cancellation without a song edit", () => {
+    const store = createSynthStore(psyTemplate());
+    const adapter = studioBridge({ owner: { kind: "channel", id: "bass" }, patch: "instrument", node: "inst" }, spec, { store, engine: { live: vi.fn(), touch: vi.fn(), applied: async () => undefined, ready: () => false } });
+    const g = adapter.bridge.begin(["cutoff"]); g.set("cutoff", 600); g.cancel(); adapter.dispose();
+    expect(last("gesture").stages.map((s) => s.name)).toEqual(["begin", "set", "cancel"]); expect(store.getState().undoStack).toHaveLength(0);
+  });
+  it("correlates two queued edits with their own save acknowledgements and captures refused apply/save reasons", () => {
+    const store = createSynthStore(psyTemplate()); store.getState().loadSong(store.getState().song, { sync: "server" });
+    store.getState().edit("First", [{ op: "set", field: "title", value: "A" }]);
+    store.getState().edit("Second", [{ op: "set", field: "title", value: "B" }]);
+    const [a, b] = store.getState().pending;
+    store.getState().acknowledge(a!.idempotencyKey, 1);
+    expect(useDirector.getState().journeys.find((j) => j.title === "First")!.stages.map((s) => s.name)).toEqual(["apply", "save"]);
+    expect(last("command").done).toBe(false);
+    store.getState().setSaving(false, true, "Connection refused");
+    expect(last("command").broken).toBe("save"); expect(last("command").stages[1]!.detail).toBe("Connection refused");
+    expect(b!.baseRevision).toBe(1);
+    expect(store.getState().edit("Bad", [{ op: "remove", coll: "channels", id: "missing" }])).toBe(false);
+    expect(last("command").broken).toBe("apply"); expect(last("command").stages[0]?.detail).toContain("missing");
+  });
+  it("reports a refused wiring action with endpoints, while legality previews stay silent", () => {
+    const song = psyTemplate(), store = createSynthStore(song);
+    const source = { kind: "macro" as const, channel: "bass", ref: "m1" };
+    const entry = targetCatalog(song).find((e) => e.target.kind === "macro" && e.target.channel === "bass" && e.target.ref === "m1")!;
+    const a = { kind: "source" as const, source }, b = { kind: "target" as const, entry };
+    portLegality(song, targetAnchor(song, entry.target)!, a);
+    expect(useDirector.getState().journeys).toHaveLength(0);
+    expect(connectEnds(store, a, b)).toBe(false);
+    expect(last("cable").stages.map((s) => s.name)).toEqual(["source", "target", "legal", "commit"]);
+    expect(last("cable").broken).toBe("legal"); expect(last("cable").stages[2]!.detail).toMatch(/own source/i);
+  });
+});

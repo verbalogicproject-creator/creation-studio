@@ -1,3 +1,5 @@
+import { director, MAX_JOURNEYS } from "../../debug/director.ts";
+import { cableJourney, noticeSnapshot, rememberNotice, rememberProblem } from "../../debug/reporters.ts";
 // The Synth tab's state: one Song, plus its undo history and the command log. The song is applied
 // here first (the page never waits for the server to hear a note change), and every committed edit
 // is also queued in `pending` as a command envelope; sync.ts sends them to /api/songs in order.
@@ -200,7 +202,7 @@ export type SynthActions = {
   /** The server has this envelope: drop it from the queue and remember the revision. */
   acknowledge: (key: string, revision: number) => void;
   markSaved: (revision: number) => void;
-  setSaving: (saving: boolean, failed?: boolean) => void;
+  setSaving: (saving: boolean, failed?: boolean, reason?: string) => void;
   /** Replace the song with the server's copy (first load, or after a conflict). History and the queue start over. */
   loadSong: (song: Song, opts: { sync: "server" | "memory"; notice?: string }) => void;
   /** Stay on the in-memory song and say why. */
@@ -213,15 +215,50 @@ export type SynthStore = StoreApi<SynthState>;
 export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env> = {}): SynthStore {
   const e: Env = { ...defaultEnv, ...env };
   return createStore<SynthState>()((set, get) => {
+    const savingJourneys = new Map<string, string>();
+    const reportSave = (key: string, ok: boolean, detail: string) => {
+      if (!ok) rememberProblem(detail);
+      const id = savingJourneys.get(key);
+      if (id) { director.stage(id, "save", ok, detail); director.end(id); savingJourneys.delete(key); }
+    };
+    const closePending = (reason: string) => { for (const key of savingJourneys.keys()) reportSave(key, false, reason); };
+    const reportEdit = (before: SynthState, next: EditorState, label: string, commands: readonly EnvelopeInput["commands"][number][]) => {
+      const id = director.begin("command", label);
+      const ok = next.song !== before.song;
+      director.stage(id, "apply", ok, `${label}: ${commands.map((c) => c.op).join(", ")}${ok ? `, revision ${next.song.revision}` : `: ${next.error ?? "No song change"}`}`);
+      // Report the actual submitted envelope, covering menu, wiring, delete, undo and Copilot without probe noise.
+      for (const command of commands) {
+        if (!("coll" in command) || command.coll !== "connections") continue;
+        const row = command.op === "add" ? command.item as unknown as Song["connections"][number] : "id" in command ? before.song.connections.find((c) => c.id === command.id) : undefined;
+        cableJourney(row?.source ?? "unknown source", command.op === "update" && "target" in command.patch ? command.patch.target : row?.target ?? "unknown target", ok, ok ? `${command.op} accepted` : next.error ?? "Refused", next.song.revision);
+      }
+      if (ok) {
+        // High-level edits (a Sound, source removal) can add/remove cables without a primitive connection command.
+        const explicit = new Set(commands.flatMap((c) => "coll" in c && c.coll === "connections" ? [c.op === "add" ? c.item.id : "id" in c ? c.id : ""] : []));
+        const beforeIds = new Set(before.song.connections.map((c) => c.id)), nextIds = new Set(next.song.connections.map((c) => c.id));
+        for (const cable of next.song.connections) if (!beforeIds.has(cable.id) && !explicit.has(cable.id)) cableJourney(cable.source, cable.target, true, "add accepted", next.song.revision);
+        for (const cable of before.song.connections) if (!nextIds.has(cable.id) && !explicit.has(cable.id)) cableJourney(cable.source, cable.target, true, "remove accepted", next.song.revision);
+      }
+      const envelope = ok ? next.log.at(-1) : undefined;
+      if (ok && next.sync === "server" && envelope) {
+        if (savingJourneys.size >= MAX_JOURNEYS) savingJourneys.delete(savingJourneys.keys().next().value!);
+        savingJourneys.set(envelope.key, id);
+      } else {
+        if (ok) director.stage(id, "save", null, "Memory only: not saved to the server");
+        director.end(id);
+      }
+    };
     /** Run a transition; true if the song changed. */
     const run = (transition: (s: EditorState) => EditorState): boolean => {
       const before = get();
       const next = transition(before);
+      const entry = next.log.at(-1);
+      if (entry && entry !== before.log.at(-1)) reportEdit(before, next, entry.label, next.pending.at(-1)?.commands ?? (entry.source === "undo" ? before.undoStack.at(-1)?.commands : entry.source === "redo" ? before.redoStack.at(-1)?.commands : []) ?? []);
       set(next);
       return next.song !== before.song;
     };
     const commit = (label: string, command: Command | undefined, source: EditSource = "ui") =>
-      command === undefined ? refuse(`That can't be changed: ${label}.`) : run((s) => commitEdit(s, { label, commands: [command], source }, e));
+      command === undefined ? refuse(`That can't be changed: ${label}.`) : get().edit(label, [command], source);
     const refuse = (message: string) => {
       set({ error: message });
       return false;
@@ -229,7 +266,11 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
     const named = (id: string) => channelOf(get().song, id)?.name ?? id;
     return {
       ...initialEditor(initial),
-      edit: (label, commands, source) => run((s) => commitEdit(s, { label, commands, source }, e)),
+      edit: (label, commands, source) => {
+        const before = get(), next = commitEdit(before, { label, commands, source }, e);
+        reportEdit(before, next, label, commands);
+        set(next); return next.song !== before.song;
+      },
       setChannelVolume: (id, db) => {
         const channel = channelOf(get().song, id);
         if (channel === undefined) return refuse(`There is no channel ${id}.`);
@@ -271,6 +312,7 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
       migrate: (label, commands, notice) => {
         const before = get();
         const { state: next } = apply(before, commands, label, "ui", e);
+        reportEdit(before, next, label, commands);
         set(next.song === before.song ? next : { ...next, notice });
         return next.song !== before.song;
       },
@@ -280,18 +322,25 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
       commitEnvelope: (envelope, source) => {
         const before = get();
         const next = commitEdit(before, { label: envelope.label ?? "Agent edit", commands: envelope.commands, source, baseRevision: envelope.baseRevision, idempotencyKey: envelope.idempotencyKey }, e);
+        reportEdit(before, next, envelope.label ?? "Agent edit", envelope.commands);
         set(next);
         if (next.song === before.song) return { ok: false, error: next.error ?? "The edit was refused." };
         return { ok: true, revision: next.song.revision, changes: next.log.at(-1)?.changes ?? 0 };
       },
-      acknowledge: (key, revision) =>
+      acknowledge: (key, revision) => {
+        reportSave(key, true, `Server revision ${revision}`);
         set((s) => {
           const pending = s.pending[0]?.idempotencyKey === key ? s.pending.slice(1) : s.pending;
           return { pending, savedRevision: revision, saving: pending.length > 0 && s.saving, saveFailed: false };
-        }),
-      markSaved: (revision) => set({ savedRevision: revision, saving: false, saveFailed: false }),
-      setSaving: (saving, failed = false) => set({ saving, saveFailed: failed }),
-      loadSong: (song, opts) =>
+        });
+      },
+      markSaved: (revision) => {
+        for (const [key] of savingJourneys) if (get().log.some((entry) => entry.key === key && entry.revision <= revision)) reportSave(key, true, `Server revision ${revision}`);
+        set({ savedRevision: revision, saving: false, saveFailed: false });
+      },
+      setSaving: (saving, failed = false, reason) => { if (failed) { const key = get().pending[0]?.idempotencyKey; if (key) reportSave(key, false, reason ?? "Server save failed; retry queued"); } set({ saving, saveFailed: failed }); },
+      loadSong: (song, opts) => {
+        closePending(opts.notice ?? "Song reloaded before save acknowledgement");
         set((s) => ({
           ...initialEditor(song),
           log: s.log,
@@ -299,8 +348,9 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
           sync: opts.sync,
           savedRevision: opts.sync === "server" ? song.revision : null,
           notice: opts.notice,
-        })),
-      goMemory: (notice) => set({ sync: "memory", pending: [], saving: false, saveFailed: false, savedRevision: null, notice }),
+        }));
+      },
+      goMemory: (notice) => { closePending(notice); set({ sync: "memory", pending: [], saving: false, saveFailed: false, savedRevision: null, notice }); },
       setNotice: (notice) => set({ notice }),
     };
   });
@@ -311,3 +361,13 @@ export const synthStore: SynthStore = createSynthStore();
 export function useSynth<T>(selector: (state: SynthState) => T): T {
   return useStore(synthStore, selector);
 }
+
+director.registerState("song", () => {
+  const s = synthStore.getState();
+  return { id: s.song.id, revision: s.song.revision, savedRevision: s.savedRevision, tracks: s.song.channels.map((c) => ({ id: c.id, name: c.name, module: headNode(c)?.module.id ?? null })) };
+});
+synthStore.subscribe((s, previous) => {
+  if (s.error && s.error !== previous.error) rememberProblem(s.error);
+  if (s.notice !== previous.notice) rememberNotice(s.notice);
+});
+director.registerState("notices", noticeSnapshot);
