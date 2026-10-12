@@ -21990,12 +21990,33 @@
       "id": "labs::97",
       "lines": [
         1269,
-        1278
+        1279
       ],
       "name": "LABS §97: INV-043: Pro Compressor uses fixed audio latency and a moving detector (2026-10-12, worker clone)",
       "qualname": "97",
-      "source_hash": "sha256:87808fb16aebfbd07acdfc02457bb7ade3a1669e29457e61f10238a96c26768e",
+      "source_hash": "sha256:d63531badf3bfa9b465ed9238eb60deda503939b5101177d5e93c76a649db418",
       "summary": "INV-043: Pro Compressor uses fixed audio latency and a moving detector (2026-10-12, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 98,
+        "title": "INV-013: execution-time PCM capture, audible-time FFT (2026-10-12, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::98",
+      "lines": [
+        1280,
+        1285
+      ],
+      "name": "LABS §98: INV-013: execution-time PCM capture, audible-time FFT (2026-10-12, worker clone)",
+      "qualname": "98",
+      "source_hash": "sha256:ef48c84883e8ef3d52bfaa2c3190c135a5ff5168eee50d81d92a588966cdc9d0",
+      "summary": "INV-013: execution-time PCM capture, audible-time FFT (2026-10-12, worker clone)",
       "tags": [
         "labs"
       ],

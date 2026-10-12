@@ -29,6 +29,27 @@ function withInsert(module: string, owner: NodeAddress["owner"] = { kind: "chann
 }
 
 describe("studioBridge", () => {
+  it("owns insert taps, maps their address and frees every reader on disposal", () => {
+    const { store, s, address } = withInsert("proeq");
+    const rec = recorder(), stop = vi.fn(), legacyStop = vi.fn();
+    const tap = vi.fn((_key: string, _side: "pre" | "post") => ({ read: () => new Float32Array([1]), stop }));
+    const spectrum = vi.fn(() => ({ read: () => new Float32Array([2]), stop: legacyStop }));
+    const masterSpectrum = vi.fn(() => ({ read: () => new Float32Array([3]), stop: legacyStop }));
+    const b = studioBridge(address, s, { store, engine: { ...rec.engine, tap, spectrum, masterSpectrum } });
+    const pre = b.bridge.analysis!.tap!("pre")!, post = b.bridge.analysis!.tap!("post")!;
+    expect(tap.mock.calls).toEqual([[`${address.owner.kind === "channel" ? address.owner.id : "master"}/fx1`, "pre"], [`${address.owner.kind === "channel" ? address.owner.id : "master"}/fx1`, "post"]]);
+    expect(b.bridge.analysis!.watch()!.read()).toEqual(new Float32Array([2]));
+    expect(b.bridge.analysis!.watch("master")!.read()).toEqual(new Float32Array([3]));
+    pre.stop(); pre.stop();
+    b.dispose(); b.dispose();
+    post.stop();
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(legacyStop).toHaveBeenCalledTimes(2);
+    expect(post.read()).toBeUndefined();
+    expect(b.bridge.analysis!.tap!("pre")).toBeUndefined();
+    expect(b.bridge.analysis!.watch()).toBeUndefined();
+  });
+
   for (const module of ["proeq", "profilter", "procomp", "comp", "blend"]) {
     it(`passes the contract on a channel insert (${module})`, async () => {
       const fails = await bridgeContract(() => {

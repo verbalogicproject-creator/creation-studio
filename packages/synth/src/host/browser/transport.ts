@@ -2,6 +2,7 @@
 // Worker and the player worklet around one shared ring, and gives the UI play/stop/seek,
 // knob slots, the ahead time (short while touching, with an adaptive floor the Worker raises after
 // underruns, ahead.ts), panic and status.
+import { TapPool, type TapSide } from "../audio-tap.ts";
 import type { ModuleInfo } from "../../engine/compile.ts";
 import { canonicalModuleId, compileSong, moduleInfoOf, sampleAssets, sequencerPlans, structureKey, valueChanges, type Compiled } from "../../engine/compile.ts";
 import { freezeStatus, frozenState } from "../../freeze.ts";
@@ -56,7 +57,8 @@ export type Keys = { channels: Record<string, { instrument?: string; audio?: str
   /** Meter columns of the strips by strip key (left peak; the right peak is the next column), see `stripMeter`. */
   meters?: { strips: Record<string, number> };
   /** Sample asset ids the song needs and the engine does not have (not delivered, not decoded, or empty), sorted; updated with every `keys` message (after a song edit and after samples arrive). */
-  missingSamples?: string[] };
+  missingSamples?: string[];
+  audioTapKeys?: string[] };
 
 async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo; cost: DescriptorCost; wasmUrl?: URL }> {
   const dir = new URL(`../${type}/`, base);
@@ -146,6 +148,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const bindings: { slot: number; key: string; param: string }[] = [];
   let armed: string | null = null;
   /** The analysis feed's slots: the unit each watches, or null when free. */
+  let destroyed = false;
   const spectrumSlots: (string | null)[] = Array.from({ length: SPEC_ROWS.SLOTS }, () => null);
   /** How the armed channel is heard: "shared" through the song's own engine (the default, LABS §66), or "light" (the dry engine on the audio thread). */
   let armMode: "shared" | "light" = "shared";
@@ -264,6 +267,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   /** The beat the listener hears now, in playback time (see `position` below). */
   const position = () => beatAt(current.tempo, audibleFrame(v) / sr - (ctx.outputLatency || ctx.baseLatency || 0) - outputDelay);
   const heardRingFrame = () => load(v, RING.READ) - Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr);
+  const taps = new TapPool(v.cap * 2, sr, heardRingFrame, (slot, key, side, ring) => worker.postMessage({ type: "tap", slot, key, side, ring }));
   return {
     node,
     /** The only node feeding destination. Taps are unity branches on this protected output. */
@@ -416,15 +420,23 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * log-spaced; 0 dB is a full-scale sine) as the listener hears them now, or undefined before the first; and `stop` to free the slot.
      * Up to SPEC_ROWS.SLOTS at once. Meant for one requestAnimationFrame loop per page (meters.ts), not for every component.
      */
+    /** Insert main input/output; FFT runs on this page only when read, once per audible T22 hop. */
+    tap(key: string, side: TapSide) {
+      if (destroyed || !keys?.audioTapKeys?.includes(key)) return undefined;
+      return taps.open(key, side);
+    },
     spectrum(key: string) {
+      if (destroyed) throw new Error("Transport is closed.");
       const slot = spectrumSlots.indexOf(null);
       if (slot < 0) throw new Error("Too many spectra watched at once.");
       spectrumSlots[slot] = key;
       worker.postMessage({ type: "spectrum", slot, key });
       const out = new Float32Array(SPEC_ROWS.BANDS);
+      let stopped = false;
       return {
-        read: (): Float32Array | undefined => (readSpectrum(v, slot, heardRingFrame(), out) ? out : undefined),
-        stop: () => { if (spectrumSlots[slot] !== key) return; spectrumSlots[slot] = null; worker.postMessage({ type: "spectrum", slot, key: null }); },
+        get closed() { return stopped || destroyed; },
+        read: (): Float32Array | undefined => (!stopped && !destroyed && readSpectrum(v, slot, heardRingFrame(), out) ? out : undefined),
+        stop: () => { if (stopped) return; stopped = true; spectrumSlots[slot] = null; worker.postMessage({ type: "spectrum", slot, key: null }); },
       };
     },
     stripMeter(stripKey: string) {
@@ -588,6 +600,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       };
     },
     destroy() {
+      destroyed = true;
+      taps.close();
       worker.postMessage({ type: "close" });
       worker.terminate();
       node.disconnect();

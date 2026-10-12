@@ -9,7 +9,7 @@ import { useParameterReveal } from "../kit/reveal.ts";
 // in the band's deck does the same as a latch (`listen.ts`: a gesture that is never committed). Keys on a focused handle: arrows move it, Shift for fine, Delete removes it.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { ParamBridge } from "../bridge.ts";
-import { paintSpectrum, useAnalysisFeed } from "../kit/feed.ts";
+import { paintInsertSpectrum, useAnalysisFeed } from "../kit/feed.ts";
 import type { FaceProps } from "../faces.tsx";
 import { TINTS } from "../manifest.ts";
 import { Glass, Readout } from "../kit/Glass.tsx";
@@ -106,7 +106,7 @@ export function ProEqFace({ bridge, host, history }: FaceProps) {
   }, []);
 
   // The backdrop: this EQ's output spectrum, and the output meter, from one feed and one frame loop.
-  const { level } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, (hz) => xAt(hz, 1, SR)), canvas);
+  const { level } = useAnalysisFeed(bridge, (bands, input) => paintInsertSpectrum(canvas.current, bands, input, (hz) => xAt(hz, 1, SR)), canvas, true);
 
   const gesture = useMemo(() => createBandGesture(size, {
     preview: (b) => { const g = open.current; if (!g) return; g.set(`b${b.id}_freq`, b.freq); if (b.type < 3) g.set(`b${b.id}_gain`, b.gain); g.set(`b${b.id}_q`, b.q); },

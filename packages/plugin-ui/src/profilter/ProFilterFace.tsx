@@ -14,7 +14,7 @@ import { Meter } from "../kit/Meter.tsx";
 import { PresetStrip } from "../kit/PresetStrip.tsx";
 import { Segments } from "../kit/Segments.tsx";
 import { meterNorm } from "../kit/Spectrum.tsx";
-import { paintSpectrum, useAnalysisFeed } from "../kit/feed.ts";
+import { paintInsertSpectrum, useAnalysisFeed } from "../kit/feed.ts";
 import { formatValue } from "../kit/values.ts";
 import { createPointGesture } from "./gesture.ts";
 import { CHARACTERS, SLOPES, TYPES, clamp, curve, freqAt, fromParams, typeAllowed, xAt, yOfDb, yOfReso, type FilterState } from "./model.ts";
@@ -48,7 +48,7 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const open = useRef<ReturnType<ParamBridge["begin"]> | undefined>(undefined);
-  const { level } = useAnalysisFeed(bridge, (bands) => paintSpectrum(canvas.current, bands, (hz) => xAt(hz, 1)), canvas);
+  const { level } = useAnalysisFeed(bridge, (bands, input) => paintInsertSpectrum(canvas.current, bands, input, (hz) => xAt(hz, 1)), canvas, true);
 
   useEffect(() => {
     const el = glass.current;
