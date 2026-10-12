@@ -178,8 +178,9 @@ export async function propose(song: Song, request: string, chat: CopilotChat): P
     catch (error) { return { problem: error instanceof Error ? error.message : "The local model could not answer. Check its terminal." }; }
     try {
       const raw = JSON.parse(content);
+      // A refusal is the model's question for the user, not a broken reply: show it, never "repair" it.
       const refusal = Refusal.safeParse(raw);
-      if (refusal.success) throw new Error(refusal.data.problem);
+      if (refusal.success) return { problem: refusal.data.problem };
       if (Array.isArray(raw?.commands)) raw.commands = raw.commands.map((command: { op?: string }) => {
         const schema = command?.op === "add" ? cableCommand : choices.find((s) => s.shape.op.value === command?.op);
         if (!schema) throw new Error(`The operation ${command?.op ?? "(missing)"} is not available to Copilot.`);

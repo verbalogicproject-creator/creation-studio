@@ -40,7 +40,7 @@ describe("routing Copilot", () => {
     expect("commands" in result && result.commands.length).toBe(2);
   });
   it.each([
-    { ...node, module: { id: "phaser", version: "0.1.0" } },
+    { ...node, module: { id: "no-such-effect", version: "0.1.0" } },
     { ...node, params: { imaginary: 1 } }, { ...node, params: { cutoff: 999999 } }, { ...node, data: { sample: "invented" } },
   ])("refuses unavailable modules, unknown parameters, ranges and structural data (%j)", async (bad) => {
     const result = await propose(fixture(), "Filter bass", async () => reply({ ...valid, commands: [{ op: "add_insert", owner, node: bad }] }));
