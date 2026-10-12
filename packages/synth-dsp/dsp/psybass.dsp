@@ -36,11 +36,25 @@
 // At reso 0 both stages are critically damped (R = 1, the ladder's -12 dB at fc); at 0.95 the peak is
 // +14 dB, as for the ladder. Unlike the ladder, the cascade never self-oscillates (R stays > 0).
 //
+// Version 0.4.0 (task G): a super-saw and an optional second voice, both appended, both asleep at their defaults.
+//   super-saw   `supersaw` (0 to 1) crossfades the saw/pulse blend into a stack of `super_voices` (3 to 7) saws spread by
+//               `super_detune` cents: the centre saw is the main saw itself, the other N-1 sit in symmetric pairs at
+//               +-detune/R, +-2 detune/R ... (R = pairs). Each is the same sawN(2, f) as the main saw, so its aliasing is the
+//               main saw's, no better and no worse. Starts are phase-spread by a golden-ratio offset per saw (deterministic,
+//               no random). The stack is summed and divided by sqrt(N): equal power, the same level as the single saw.
+//               The extra saws run only while supersaw > 0 (Faust control(), the whole branch is skipped).
+//   voice 2     `v2_on` adds a second oscillator `v2_semi` semitones (default +12, an octave up) and `v2_fine` cents from the
+//               note, with its own wave (`v2_wave`: 0 saw, 1 square, 2 super-saw using the same detune/voices), its own
+//               two-stage filter (`v2_cutoff`, `v2_reso`, `v2_env_amount`, driven by the SAME filter envelope as the main
+//               voice, so it rolls with the 1/16 and the link), its own `v2_drive` and `v2_level`. It follows the notes, the
+//               slide and the tempo-locked amplitude envelope, and is summed after the main voice's drive, before `level`.
+//               While v2_on is 0 the whole path is skipped and the output is bit-identical to 0.3.0.
+//
 // Moving a control while a note sounds must not click (LABS 22): the continuous parameters glide
 // (about 10 ms), and the envelopes integrate, so attack, hold, decay, sustain and release can change
 // mid-note without a jump.
 declare name "PsyBass"; // parameter addresses are /PsyBass/cutoff ... (the same as the removed Moog module, so saved songs map across)
-declare version "0.3.0";
+declare version "0.4.0";
 declare options "[midi:on][nvoices:16]";
 import("stdfaust.lib");
 
@@ -80,12 +94,16 @@ delmax = 2047; // the library's DELPWR2 - 1
 fq = max(96000.0 / float(2.0 * delmax), abs(pitch));
 period = float(ma.SR) / fq; // frames per period: the only per-sample division of the oscillator
 // sawN(2, f): a zero-mean saw, squared, differenced once and scaled, with the start blanked.
-saw = (2 * os.lf_sawpos(fq) - 1) : sq : diff1 : /(2) : *(1@1) with { diff1(x) = (x - x') * period / 2; };
-pulse(pw) = diffdel(saw, del) * pnorm
+// sawShape turns a phase in [0, 1) into the sawN(2, f) wave: per = frames per period (the 0.3.0 saw is sawShape(lf_sawpos(fq), period)).
+sawShape(ph, per) = (2 * ph - 1) : sq : diff1 : /(2) : *(1@1) with { diff1(x) = (x - x') * per / 2; };
+saw = sawShape(os.lf_sawpos(fq), period);
+// The pulse from a saw `sw` of period `per` (the 0.3.0 pulse is pulseOf(saw, period, pw) * pnorm).
+pulseOf(sw, per, pw) = diffdel(sw, del)
 with {
   diffdel(x, d) = x - x@int(d) * (1 - ma.frac(d)) - x@(int(d) + 1) * ma.frac(d);
-  del = max(0, min(delmax, pw * period));
+  del = max(0, min(delmax, pw * per));
 };
+pulse(pw) = pulseOf(saw, period, pw) * pnorm;
 
 // Frames since the note began (the trigger, not a slide): the hold of both envelopes counts from it.
 // A slide in sync mode (the engine bumps `retrig`) restarts the count too, without touching the attack.
@@ -120,6 +138,28 @@ with {
   // sync off the shape is v2's); a new note (snap) starts it at 0.
   r = loop ~ _ with { loop(y) = select2(snap, select2(gate, min(1, y + rdelta), max(0, y - rrate)), 0); };
 };
+
+// ---- Super-saw (0.4.0). A saw detuned by `r` (a ratio from the main pitch), phase-offset by `off` (0 to 1).
+// The accumulator is a free-running phasor like os.lf_sawpos; the offset spreads the starts (golden ratio, deterministic).
+fqFloor = 96000.0 / float(2.0 * delmax);
+extraSaw(base, r, off) = sawShape(ma.frac(phasor(f) + off), float(ma.SR) / f)
+with { f = max(fqFloor, abs(base)) * r; phasor(x) = (+(x / ma.SR) : ma.frac) ~ _; };
+superDetuneC = hslider("super_detune[unit:cent]", 18, 0, 50, 0.1);
+superVoicesN = hslider("super_voices", 5, 3, 7, 1);
+superRaw = hslider("supersaw", 0, 0, 1, 0.01);
+superSawAmt = glide(superRaw);
+// Slot j (1 to 6) holds the j-th extra saw: signs alternate, magnitudes rise in pairs up to the full detune.
+slotOn(j) = (superVoicesN > j);
+slotRatio(j) = pow(2.0, sgn * mag * superDetuneC / 1200.0)
+with {
+  pairs = max(1, ceil((superVoicesN - 1) / 2));
+  mag = ceil(j / 2) / pairs;
+  sgn = select2((j % 2) > 0, -1, 1); // odd slots up, even slots down
+};
+goldenOff(j) = ma.frac(0.6180339887 * j);
+// base: the pitch in Hz of the centre saw; ctr: the centre saw itself (shared with the caller). Returns the equal-power stack.
+superStack(base, ctr) = (ctr + extras) / sqrt(max(1, superVoicesN))
+with { extras = par(j, 6, extraSaw(base, slotRatio(j + 1), goldenOff(j + 1)) : control(slotOn(j + 1))) :> _; };
 
 wave = glide(hslider("wave", 0, 0, 1, 0.01));
 pulseRaw = hslider("pulse_width", 0.5, 0.1, 0.5, 0.01);
@@ -185,11 +225,12 @@ damp = glide(sqrt(max(0.0025, 1 - resoRaw))); // the square root at control rate
 // At reso 0 the gain is exactly 1. The envelope's sweep above the cutoff is not included.
 RESO_K = 2.5;
 RESO_NEAR = 4.5;
-resoComp = glide(1 / sqrt(1 + RESO_K * (1 / sqrt(max(0.0025, 1 - resoRaw)) - 1) * (1 + RESO_NEAR / (rho * sqrt(rho))) / rho))
-with { rho = max(1, cutoffRaw / freq); };
+resoCompOf(cut, rs, fr) = glide(1 / sqrt(1 + RESO_K * (1 / sqrt(max(0.0025, 1 - rs)) - 1) * (1 + RESO_NEAR / (rho * sqrt(rho))) / rho))
+with { rho = max(1, cut / fr); };
+resoComp = resoCompOf(cutoffRaw, resoRaw, freq);
 
 // TPT state-variable low-pass: states s1, s2 come back through the implicit one-sample delay of `~`.
-stage = ((core ~ (_, _)) : (!, !, _))
+stageOf(damp, g) = ((core ~ (_, _)) : (!, !, _))
 with {
   h = 1 / (1 + 2 * damp * g + g * g);
   core(s1, s2, x) = s1n, s2n, lp
@@ -210,9 +251,43 @@ with {
 // 0 is x itself, bit for bit.
 CEIL = 0.8;
 driveGain = (1 + 15 * driveAmt) / CEIL;
-drive(x) = x + driveAmt * (CEIL * 1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * driveGain)); };
+driveOf(amt, x) = x + amt * (CEIL * 1.5 * (z - z * sq(z) / 3) - x) with { z = max(-1, min(1, x * ((1 + 15 * amt) / CEIL))); };
+drive = driveOf(driveAmt);
 
-osc = saw * (1 - wave) + pulse(pulseWidth) * wave;
-voice = ((osc : stage : stage : *(resoComp)) + subOsc * subLevel * 0.8) : drive;
+stage = stageOf(damp, g);
+osc0 = saw * (1 - wave) + pulse(pulseWidth) * wave;
+// Super-saw: crossfade the saw/pulse blend into the stack; with supersaw 0 the term is exactly 0 and osc = osc0, bit for bit.
+osc = osc0 + superSawAmt * ((superStack(pitch, saw) : control(superOn)) - osc0);
+superOn = (superRaw > 0);
+
+// ---- Voice 2 (0.4.0): an optional oscillator with its own filter and drive, summed after the main drive.
+v2Raw = hslider("v2_on", 0, 0, 1, 1);
+v2Gain = glide(v2Raw); // a 10 ms fade-in when it is switched on; switching off stops the whole path at once (see v2Active)
+v2Active = (v2Raw > 0.5);
+v2RatioRaw = pow(2.0, hslider("v2_semi", 12, -24, 24, 1) / 12.0 + hslider("v2_fine[unit:cent]", 0, -100, 100, 1) / 1200.0);
+v2Ratio = glide(v2RatioRaw);
+v2Wave = hslider("v2_wave", 0, 0, 2, 1); // 0 saw, 1 square, 2 super-saw
+v2Level = glide(hslider("v2_level[unit:dB]", -6, -40, 6, 0.1) : ba.db2linear);
+v2CutRaw = hslider("v2_cutoff[unit:Hz][scale:log]", 1200, 40, 8000, 1);
+v2Cut = glide(v2CutRaw);
+v2ResoRaw = hslider("v2_reso", 0.35, 0, 0.95, 0.01);
+v2EnvAmt = glide(hslider("v2_env_amount[unit:Hz]", 1800, 0, 8000, 1));
+v2DriveAmt = glide(hslider("v2_drive", 0, 0, 1, 0.01));
+v2Pitch = pitch * v2Ratio;
+v2Fq = max(fqFloor, abs(v2Pitch));
+v2Period = float(ma.SR) / v2Fq;
+v2Saw = sawShape(os.lf_sawpos(v2Fq), v2Period);
+v2Osc = (v2Saw : control(v2Wave < 1.5)) * (v2Wave < 0.5) // saw
+      + (pulseOf(v2Saw, v2Period, 0.5) : control(v2Wave > 0.5)) * (v2Wave > 0.5) * (v2Wave < 1.5) // square, the saw minus itself half a period later
+      + (superStack(v2Pitch, v2Saw) : control(v2Wave > 1.5)); // the same stack, at the second voice's pitch
+v2Fc = min(18000, v2Cut + v2EnvAmt * fenvUsed);
+v2G = ftan(ma.PI * min(0.45 * ma.SR, v2Fc) / ma.SR);
+v2Damp = glide(sqrt(max(0.0025, 1 - v2ResoRaw)));
+v2Stage = stageOf(v2Damp, v2G);
+v2Chain = (v2Osc : v2Stage : v2Stage : *(resoCompOf(v2CutRaw, v2ResoRaw, freq * v2RatioRaw))) : driveOf(v2DriveAmt) : *(v2Level * v2Gain);
+v2Out = v2Chain : control(v2Active);
+
+voice1 = ((osc : stage : stage : *(resoComp)) + subOsc * subLevel * 0.8) : drive;
+voice = voice1 + v2Out;
 
 process = voice : *(amp * vel * level) <: _, _;

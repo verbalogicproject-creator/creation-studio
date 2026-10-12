@@ -1,0 +1,459 @@
+{
+    "name": "PsyBass",
+    "filename": "psybass",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/oscillators.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 16792,
+    "inputs": 0,
+    "outputs": 2,
+    "meta": [
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "filename": "psybass"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "PsyBass"
+        },
+        {
+            "options": "[midi:on][nvoices:16]"
+        },
+        {
+            "oscillators.lib/lf_sawpos:author": "Bart Brouns, revised by Stéphane Letz"
+        },
+        {
+            "oscillators.lib/lf_sawpos:licence": "LicenseRef-STK-4.3"
+        },
+        {
+            "oscillators.lib/name": "Faust Oscillator Library"
+        },
+        {
+            "oscillators.lib/version": "1.8.0"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "version": "0.3.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "PsyBass",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "attack",
+                    "varname": "fHslider4",
+                    "shortname": "attack",
+                    "address": "/PsyBass/attack",
+                    "index": 60,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.001,
+                    "min": 0.0005,
+                    "max": 0.5,
+                    "step": 0.0005
+                },
+                {
+                    "type": "hslider",
+                    "label": "bpm",
+                    "varname": "fHslider2",
+                    "shortname": "bpm",
+                    "address": "/PsyBass/bpm",
+                    "index": 52,
+                    "meta": [
+                        {
+                            "unit": "BPM"
+                        }
+                    ],
+                    "init": 145,
+                    "min": 20,
+                    "max": 400,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "cutoff",
+                    "varname": "fHslider10",
+                    "shortname": "cutoff",
+                    "address": "/PsyBass/cutoff",
+                    "index": 132,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 300,
+                    "min": 40,
+                    "max": 8000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay",
+                    "varname": "fHslider6",
+                    "shortname": "decay",
+                    "address": "/PsyBass/decay",
+                    "index": 76,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.12,
+                    "min": 0.005,
+                    "max": 2,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "drive",
+                    "varname": "fHslider21",
+                    "shortname": "drive",
+                    "address": "/PsyBass/drive",
+                    "index": 16732,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "env_amount",
+                    "varname": "fHslider11",
+                    "shortname": "env_amount",
+                    "address": "/PsyBass/env_amount",
+                    "index": 144,
+                    "meta": [
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 1800,
+                    "min": 0,
+                    "max": 8000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "env_link",
+                    "varname": "fHslider15",
+                    "shortname": "env_link",
+                    "address": "/PsyBass/env_link",
+                    "index": 196,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_attack",
+                    "varname": "fHslider12",
+                    "shortname": "fenv_attack",
+                    "address": "/PsyBass/fenv_attack",
+                    "index": 156,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.0005,
+                    "min": 0.0005,
+                    "max": 0.5,
+                    "step": 0.0005
+                },
+                {
+                    "type": "hslider",
+                    "label": "fenv_hold",
+                    "varname": "fHslider14",
+                    "shortname": "fenv_hold",
+                    "address": "/PsyBass/fenv_hold",
+                    "index": 172,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 0.5,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "filter_decay",
+                    "varname": "fHslider13",
+                    "shortname": "filter_decay",
+                    "address": "/PsyBass/filter_decay",
+                    "index": 168,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.09,
+                    "min": 0.005,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "freq",
+                    "varname": "fHslider16",
+                    "shortname": "freq",
+                    "address": "/PsyBass/freq",
+                    "index": 220,
+                    "init": 55,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "gain",
+                    "varname": "fHslider23",
+                    "shortname": "gain",
+                    "address": "/PsyBass/gain",
+                    "index": 16768,
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "gate",
+                    "varname": "fButton0",
+                    "shortname": "gate",
+                    "address": "/PsyBass/gate",
+                    "index": 0
+                },
+                {
+                    "type": "hslider",
+                    "label": "hold",
+                    "varname": "fHslider5",
+                    "shortname": "hold",
+                    "address": "/PsyBass/hold",
+                    "index": 64,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 0.5,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "level",
+                    "varname": "fHslider24",
+                    "shortname": "level",
+                    "address": "/PsyBass/level",
+                    "index": 16780,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -6,
+                    "min": -40,
+                    "max": 6,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pulse_width",
+                    "varname": "fHslider19",
+                    "shortname": "pulse_width",
+                    "address": "/PsyBass/pulse_width",
+                    "index": 16652,
+                    "init": 0.5,
+                    "min": 0.1,
+                    "max": 0.5,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "release",
+                    "varname": "fHslider9",
+                    "shortname": "release",
+                    "address": "/PsyBass/release",
+                    "index": 108,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.03,
+                    "min": 0.002,
+                    "max": 2,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "reso",
+                    "varname": "fHslider20",
+                    "shortname": "reso",
+                    "address": "/PsyBass/reso",
+                    "index": 16676,
+                    "init": 0.35,
+                    "min": 0,
+                    "max": 0.95,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "retrig",
+                    "varname": "fHslider1",
+                    "shortname": "retrig",
+                    "address": "/PsyBass/retrig",
+                    "index": 24,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1000000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "slide_time",
+                    "varname": "fHslider17",
+                    "shortname": "slide_time",
+                    "address": "/PsyBass/slide_time",
+                    "index": 224,
+                    "meta": [
+                        {
+                            "unit": "s"
+                        }
+                    ],
+                    "init": 0.06,
+                    "min": 0.005,
+                    "max": 0.5,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "sub",
+                    "varname": "fHslider22",
+                    "shortname": "sub",
+                    "address": "/PsyBass/sub",
+                    "index": 16756,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sustain",
+                    "varname": "fHslider8",
+                    "shortname": "sustain",
+                    "address": "/PsyBass/sustain",
+                    "index": 84,
+                    "init": 0.2,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync",
+                    "varname": "fHslider0",
+                    "shortname": "sync",
+                    "address": "/PsyBass/sync",
+                    "index": 20,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync_decay",
+                    "varname": "fHslider7",
+                    "shortname": "sync_decay",
+                    "address": "/PsyBass/sync_decay",
+                    "index": 80,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "sync_release",
+                    "varname": "fHslider3",
+                    "shortname": "sync_release",
+                    "address": "/PsyBass/sync_release",
+                    "index": 56,
+                    "init": 0.2,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "wave",
+                    "varname": "fHslider18",
+                    "shortname": "wave",
+                    "address": "/PsyBass/wave",
+                    "index": 252,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                }
+            ]
+        }
+    ]
+}

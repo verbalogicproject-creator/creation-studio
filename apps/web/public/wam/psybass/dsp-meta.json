@@ -5,10 +5,10 @@
     "compile_options": "-lang wasm-e -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
     "library_list": [
         "/usr/share/faust/stdfaust.lib",
-        "/usr/share/faust/oscillators.lib",
-        "/usr/share/faust/basics.lib",
         "/usr/share/faust/maths.lib",
-        "/usr/share/faust/platform.lib"
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/oscillators.lib"
     ],
     "include_pathnames": [
         "/faust/user/inc0",
@@ -18,7 +18,7 @@
         "/usr/share/faust",
         "."
     ],
-    "size": 16792,
+    "size": 33936,
     "inputs": 0,
     "outputs": 2,
     "meta": [
@@ -74,7 +74,7 @@
             "platform.lib/version": "1.3.0"
         },
         {
-            "version": "0.3.0"
+            "version": "0.4.0"
         }
     ],
     "ui": [
@@ -156,10 +156,10 @@
                 {
                     "type": "hslider",
                     "label": "drive",
-                    "varname": "fHslider21",
+                    "varname": "fHslider24",
                     "shortname": "drive",
                     "address": "/PsyBass/drive",
-                    "index": 16732,
+                    "index": 16972,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -260,10 +260,10 @@
                 {
                     "type": "hslider",
                     "label": "gain",
-                    "varname": "fHslider23",
+                    "varname": "fHslider35",
                     "shortname": "gain",
                     "address": "/PsyBass/gain",
-                    "index": 16768,
+                    "index": 33912,
                     "init": 1,
                     "min": 0,
                     "max": 1,
@@ -297,10 +297,10 @@
                 {
                     "type": "hslider",
                     "label": "level",
-                    "varname": "fHslider24",
+                    "varname": "fHslider36",
                     "shortname": "level",
                     "address": "/PsyBass/level",
-                    "index": 16780,
+                    "index": 33924,
                     "meta": [
                         {
                             "unit": "dB"
@@ -343,10 +343,10 @@
                 {
                     "type": "hslider",
                     "label": "reso",
-                    "varname": "fHslider20",
+                    "varname": "fHslider23",
                     "shortname": "reso",
                     "address": "/PsyBass/reso",
-                    "index": 16676,
+                    "index": 16916,
                     "init": 0.35,
                     "min": 0,
                     "max": 0.95,
@@ -384,10 +384,51 @@
                 {
                     "type": "hslider",
                     "label": "sub",
-                    "varname": "fHslider22",
+                    "varname": "fHslider25",
                     "shortname": "sub",
                     "address": "/PsyBass/sub",
-                    "index": 16756,
+                    "index": 16996,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "super_detune",
+                    "varname": "fHslider22",
+                    "shortname": "super_detune",
+                    "address": "/PsyBass/super_detune",
+                    "index": 16688,
+                    "meta": [
+                        {
+                            "unit": "cent"
+                        }
+                    ],
+                    "init": 18,
+                    "min": 0,
+                    "max": 50,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "super_voices",
+                    "varname": "fHslider21",
+                    "shortname": "super_voices",
+                    "address": "/PsyBass/super_voices",
+                    "index": 16684,
+                    "init": 5,
+                    "min": 3,
+                    "max": 7,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "supersaw",
+                    "varname": "fHslider20",
+                    "shortname": "supersaw",
+                    "address": "/PsyBass/supersaw",
+                    "index": 16672,
                     "init": 0,
                     "min": 0,
                     "max": 1,
@@ -440,6 +481,137 @@
                     "min": 0,
                     "max": 1,
                     "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_cutoff",
+                    "varname": "fHslider27",
+                    "shortname": "v2_cutoff",
+                    "address": "/PsyBass/v2_cutoff",
+                    "index": 17012,
+                    "meta": [
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 1200,
+                    "min": 40,
+                    "max": 8000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_drive",
+                    "varname": "fHslider33",
+                    "shortname": "v2_drive",
+                    "address": "/PsyBass/v2_drive",
+                    "index": 33860,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_env_amount",
+                    "varname": "fHslider28",
+                    "shortname": "v2_env_amount",
+                    "address": "/PsyBass/v2_env_amount",
+                    "index": 17028,
+                    "meta": [
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 1800,
+                    "min": 0,
+                    "max": 8000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_fine",
+                    "varname": "fHslider31",
+                    "shortname": "v2_fine",
+                    "address": "/PsyBass/v2_fine",
+                    "index": 17064,
+                    "meta": [
+                        {
+                            "unit": "cent"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -100,
+                    "max": 100,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_level",
+                    "varname": "fHslider34",
+                    "shortname": "v2_level",
+                    "address": "/PsyBass/v2_level",
+                    "index": 33880,
+                    "meta": [
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -6,
+                    "min": -40,
+                    "max": 6,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_on",
+                    "varname": "fHslider26",
+                    "shortname": "v2_on",
+                    "address": "/PsyBass/v2_on",
+                    "index": 17008,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_reso",
+                    "varname": "fHslider32",
+                    "shortname": "v2_reso",
+                    "address": "/PsyBass/v2_reso",
+                    "index": 33756,
+                    "init": 0.35,
+                    "min": 0,
+                    "max": 0.95,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_semi",
+                    "varname": "fHslider30",
+                    "shortname": "v2_semi",
+                    "address": "/PsyBass/v2_semi",
+                    "index": 17060,
+                    "init": 12,
+                    "min": -24,
+                    "max": 24,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "v2_wave",
+                    "varname": "fHslider29",
+                    "shortname": "v2_wave",
+                    "address": "/PsyBass/v2_wave",
+                    "index": 17056,
+                    "init": 0,
+                    "min": 0,
+                    "max": 2,
+                    "step": 1
                 },
                 {
                     "type": "hslider",
