@@ -296,7 +296,7 @@ These tests are CI gates from DK1e. Each item sits in exactly one of three lists
 |---|---|---|
 | **SAG** | `data-sag-id` on every interactive control, the declared `apps/web/public/sag-surface.json`, `window.__sag` (list, find, open, act), bridge verbs `ui.*`, MCP `desk_*`, `studio desk`, the geometry sweep `apps/web/scripts/sag-geometry.ts` | ✅ (LABS §76); a fix lane made `__sag.open` report a window only once its identity is drawn (LABS §85) |
 | **Journeys** | The director package's eight DAW journeys and the Journeys window | ✅ |
-| **SG0** | `packages/glassbox` (the generic core) and the DAW graph `packages/synth/surface-graph.json` (drift-gated), `studio surface check | show | find` | ✅ (LABS §77) |
+| **SG0** | `packages/glassbox` (the generic core) and the DAW graph `packages/synth/surface-graph.json` (drift-gated), `studio surface check`, `show` and `find` | ✅ (LABS §77) |
 | **SG1** | 39 candidate findings from LABS and the Copilot rules; the coordinator admitted 34, rejected 2 and kept 3 as candidates | ✅ |
 | **SG2** | Findings in the graph, deterministic retrieval, the song overlay, budgeted packing with a receipt, the evidence gate before any model call (clarify with candidates) | ✅ (LABS §79) |
 | **SG3** | Derived cites, the citation gate, the noop envelope, refusals that name findings, `studio surface relocate` | ✅ (LABS §81; `docs/workers/reports/sg3.md`) |
