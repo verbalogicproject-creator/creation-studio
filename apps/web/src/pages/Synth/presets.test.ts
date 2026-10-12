@@ -14,7 +14,7 @@ describe("factory module presets", () => {
     expect(preset.created).toBe("2026-10-11");
     expect(preset.description).toBeTruthy();
     const descriptor = JSON.parse(fs.readFileSync(path.join(publicDir, "wam", preset.module.id, "descriptor.json"), "utf8"));
-    expect(preset.module.version).toBe(descriptor.version);
+    expect([descriptor.version, ...(descriptor.compatibleVersions ?? [])]).toContain(preset.module.version);
     for (const [name, value] of Object.entries(preset.params)) {
       const spec = descriptor.parameters.find((p: { name: string }) => p.name === name);
       expect(spec, name).toBeDefined();

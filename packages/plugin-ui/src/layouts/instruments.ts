@@ -325,18 +325,19 @@ export const PROEQ_LAYOUT: LayoutMap = {
 };
 
 /** The Pro Filter: Filter (character, type, slope, cutoff, reso), Tone (drive, spread), Output. Every port is placed. */
-export const PROFILTER_TYPES = ["Low-pass", "High-pass", "Band-pass", "Notch", "Peak"];
+export const PROFILTER_TYPES = ["Low-pass", "High-pass", "Band-pass", "Notch", "Peak", "Comb", "Formant", "Phaser"];
 export const PROFILTER_LAYOUT: LayoutMap = {
   module: "profilter",
   plates: [
     { id: "filter", title: "Filter", items: [
       { param: "character", label: "Character", control: "steps", choices: ["Clean", "Ladder"] },
       { param: "type", label: "Type", control: "stepper", choices: PROFILTER_TYPES },
-      { param: "slope", label: "Slope", control: "steps", choices: ["12 dB", "24 dB"] },
+      { param: "slope", label: "Slope", control: "steps", choices: ["12 dB", "24 dB", "6 dB"] },
       { param: "cutoff", label: "Cutoff", taper: "log" },
       { param: "reso", label: "Resonance", percent: true },
     ] },
-    { id: "tone", title: "Tone", items: [{ param: "drive", label: "Drive" }, { param: "spread", label: "Spread" }] },
+    { id: "tone", title: "Tone", items: [{ param: "drive", label: "Drive" }, { param: "spread", label: "Spread" }, { param: "stereo_mode", label: "Stereo mode", control: "steps", choices: ["Stereo", "Mid", "Side"] }, { param: "comb_polarity", label: "Comb feedback", control: "steps", choices: ["Positive", "Negative"] }] },
+    { id: "formant", title: "Formant", items: [{ param: "vowel", label: "Vowel", control: "steps", choices: ["A", "E", "I", "O", "U"] }, { param: "vowel_a", label: "Vowel A", control: "stepper", choices: ["A", "E", "I", "O", "U", "Selected"] }, { param: "vowel_b", label: "Vowel B", control: "steps", choices: ["A", "E", "I", "O", "U"] }, { param: "morph", label: "Morph", percent: true }] },
     { id: "output", title: "Output", items: [{ param: "mix", label: "Mix", percent: true }, { param: "level", label: "Level" }] },
   ],
 };

@@ -19,6 +19,12 @@ const sets = {
     ["Mid cut", { b4_on: 1, b4_freq: 1800, b4_gain: -5, b4_q: 1.8 }, ["subtle", "bus"], "Ease a harsh midrange without changing the lows."],
   ],
   profilter: [
+    ["Comb crystal", { type: 5, cutoff: 440, reso: 0.72, comb_polarity: 0, mix: 0.7, level: -2 }, ["lead", "character", "bright"], "Positive tuned comb adds a ringing edge to a melody."],
+    ["Comb hollow", { type: 5, cutoff: 330, reso: 0.8, comb_polarity: 1, mix: 0.65, level: -1 }, ["lead", "character", "dark"], "Negative tuned comb hollows a melody into metallic bands."],
+    ["Formant talk", { type: 6, cutoff: 1000, reso: 0.55, vowel: 0, vowel_a: 5, vowel_b: 2, morph: 0.35, mix: 0.8, level: 9 }, ["vocal", "lead", "character"], "An A toward I vowel; ride Morph for a syllable."],
+    ["Formant side whisper", { type: 6, cutoff: 1300, reso: 0.45, stereo_mode: 2, vowel: 4, vowel_a: 5, vowel_b: 1, morph: 0.6, mix: 0.85, level: 0 }, ["vocal", "wide", "pad"], "Colour the sides with U toward E while the centre passes cleanly."],
+    ["Phaser liquid", { type: 7, cutoff: 850, reso: 0.6, spread: 0.3, mix: 0.8, level: -2 }, ["lead", "character", "wide"], "Six allpass stages make a liquid resonant melody; ride Cutoff."],
+    ["Phaser mid focus", { type: 7, cutoff: 1800, reso: 0.35, stereo_mode: 1, mix: 0.7, level: -1 }, ["pad", "character", "subtle"], "Phase the centre while preserving the side detail."],
     ["Acid squelch", { cutoff: 700, reso: 0.8, drive: 6, character: 1, mix: 0.7 }, ["acid", "character"], "Add a driven resonant low pass to an acid melody."],
     ["Slow sweep", { cutoff: 400, reso: 0.35, slope: 0, mix: 1 }, ["sweep", "dark"], "Start a gentle low pass sweep from a dark position."],
     ["Vowel talk", { type: 2, cutoff: 1100, reso: 0.7, spread: 0.25, drive: 3 }, ["vocal", "character"], "Emphasize a moving resonant band for talking lines."],
@@ -155,7 +161,7 @@ for (const [module, rows] of Object.entries(sets)) {
       if (!spec || value < spec.min || value > spec.max) throw new Error(`${module}: invalid ${key}=${value}`);
     }
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
-    const preset = { schemaVersion: 1, id, name, module: { id: module, version: descriptor.version }, params, tags, origin: "factory", description, created: "2026-10-11" };
+    const preset = { schemaVersion: 1, id, name, module: { id: module, version: module === "profilter" && (params.type ?? 0) < 5 ? "0.1.0" : descriptor.version }, params, tags, origin: "factory", description, created: "2026-10-11" };
     const file = `${module}/${id}.json`;
     fs.mkdirSync(path.join(out, module), { recursive: true });
     fs.writeFileSync(path.join(out, file), `${JSON.stringify(preset, null, 2)}\n`);

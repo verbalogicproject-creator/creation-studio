@@ -89,6 +89,78 @@
       "file": "proeq/mid-cut.json"
     },
     {
+      "id": "comb-crystal",
+      "name": "Comb crystal",
+      "module": "profilter",
+      "tags": [
+        "lead",
+        "character",
+        "bright"
+      ],
+      "description": "Positive tuned comb adds a ringing edge to a melody.",
+      "file": "profilter/comb-crystal.json"
+    },
+    {
+      "id": "comb-hollow",
+      "name": "Comb hollow",
+      "module": "profilter",
+      "tags": [
+        "lead",
+        "character",
+        "dark"
+      ],
+      "description": "Negative tuned comb hollows a melody into metallic bands.",
+      "file": "profilter/comb-hollow.json"
+    },
+    {
+      "id": "formant-talk",
+      "name": "Formant talk",
+      "module": "profilter",
+      "tags": [
+        "vocal",
+        "lead",
+        "character"
+      ],
+      "description": "An A toward I vowel; ride Morph for a syllable.",
+      "file": "profilter/formant-talk.json"
+    },
+    {
+      "id": "formant-side-whisper",
+      "name": "Formant side whisper",
+      "module": "profilter",
+      "tags": [
+        "vocal",
+        "wide",
+        "pad"
+      ],
+      "description": "Colour the sides with U toward E while the centre passes cleanly.",
+      "file": "profilter/formant-side-whisper.json"
+    },
+    {
+      "id": "phaser-liquid",
+      "name": "Phaser liquid",
+      "module": "profilter",
+      "tags": [
+        "lead",
+        "character",
+        "wide"
+      ],
+      "description": "Six allpass stages make a liquid resonant melody; ride Cutoff.",
+      "file": "profilter/phaser-liquid.json"
+    },
+    {
+      "id": "phaser-mid-focus",
+      "name": "Phaser mid focus",
+      "module": "profilter",
+      "tags": [
+        "pad",
+        "character",
+        "subtle"
+      ],
+      "description": "Phase the centre while preserving the side detail.",
+      "file": "profilter/phaser-mid-focus.json"
+    },
+    {
       "id": "acid-squelch",
       "name": "Acid squelch",
       "module": "profilter",

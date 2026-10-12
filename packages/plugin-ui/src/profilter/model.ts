@@ -4,22 +4,28 @@ import { DEFAULTS, response, type FilterState } from "@creation-studio/synth-dsp
 
 export type { FilterState };
 export const CHARACTERS = ["Clean", "Ladder"];
-export const TYPES = ["Low-pass", "High-pass", "Band-pass", "Notch", "Peak"];
-export const SLOPES = ["12 dB", "24 dB"];
-export const FIELDS = ["character", "type", "slope", "cutoff", "reso", "drive", "spread", "mix", "level"] as const;
+export const TYPES = ["Low-pass", "High-pass", "Band-pass", "Notch", "Peak", "Comb", "Formant", "Phaser"];
+export const SLOPES = ["12 dB", "24 dB", "6 dB"];
+export const FIELDS = ["character", "type", "slope", "cutoff", "reso", "drive", "spread", "mix", "level", "stereo_mode", "comb_polarity", "vowel", "vowel_a", "vowel_b", "morph"] as const;
 export const CUTOFF = { min: 20, max: 20000 };
 export const DB = { min: -48, max: 24 };
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 /** Notch and Peak belong to the Clean character only; Ladder offers LP, HP and BP. */
-export const typeAllowed = (character: number, type: number) => character === 0 || type <= 2;
+export const typeAllowed = (character: number, type: number) => character === 0 || type <= 2 || type >= 5;
 
 export function fromParams(params: Record<string, number>, fallback: Record<string, number> = {}): FilterState {
   const state: FilterState = { ...DEFAULTS };
   for (const f of FIELDS) state[f] = params[f] ?? fallback[f] ?? DEFAULTS[f];
   state.character = state.character >= 0.5 ? 1 : 0;
-  state.type = clamp(Math.round(state.type), 0, 4);
-  state.slope = state.slope >= 0.5 ? 1 : 0;
+  state.type = clamp(Math.round(state.type), 0, 7);
+  state.slope = clamp(Math.round(state.slope), 0, 2);
+  state.stereo_mode = clamp(Math.round(state.stereo_mode), 0, 2);
+  state.comb_polarity = clamp(Math.round(state.comb_polarity), 0, 1);
+  state.vowel = clamp(Math.round(state.vowel), 0, 4);
+  state.vowel_a = clamp(Math.round(state.vowel_a), 0, 5);
+  state.vowel_b = clamp(Math.round(state.vowel_b), 0, 4);
+  state.morph = clamp(state.morph, 0, 1);
   return state;
 }
 

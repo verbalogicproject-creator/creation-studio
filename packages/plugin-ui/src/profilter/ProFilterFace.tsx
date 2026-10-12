@@ -1,8 +1,8 @@
 // The Pro Filter face (PF4, `docs/design/plugin-spec.md` §2): the glass with this filter's own output spectrum (T22), the
 // response drawn from the DSP's own equations (left and right when Spread splits them), and one handle: cutoff along,
 // resonance up. When a cable moves the cutoff, the set curve is dashed beside the applied one and the readout says both.
-// The deck: Character, Slope and Shape as segments, Cutoff and Resonance large; Drive, Spread, Mix and Level. Controls the
-// DSP does not have yet (the vowel pair, the note envelope, Keep lows: P3.4) appear when their parameters land, never before.
+// The deck: Character, Slope and Shape as segments, Cutoff and Resonance large; Drive, Spread, Mix and Level.
+// Stage B+ adds M/S, Comb polarity and a vowel-pair morph. Stage C controls wait for their DSP.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { ParamBridge } from "../bridge.ts";
 import type { FaceProps } from "../faces.tsx";
@@ -20,6 +20,8 @@ import { createPointGesture } from "./gesture.ts";
 import { CHARACTERS, SLOPES, TYPES, clamp, curve, freqAt, fromParams, typeAllowed, xAt, yOfDb, yOfReso, type FilterState } from "./model.ts";
 
 const SR = 48000;
+const VOWELS = ["A", "E", "I", "O", "U"];
+const STEREO_MODES = ["Stereo", "Mid", "Side"];
 const FREQ_MARKS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
 const DB_MARKS = [12, 0, -12, -24, -36];
 const fmtHz = (f: number) => formatValue(f, { unit: "Hz" });
@@ -108,8 +110,8 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
 
   const W = size.width, H = size.height;
   const path = (s: FilterState, ch: number) => curve(s, SR, ch, 241).map((p, i) => `${i ? "L" : "M"}${(p.x * W).toFixed(1)},${clamp(yOfDb(p.db, H), -40, H + 40).toFixed(1)}`).join(" ");
-  const curves = useMemo(() => [path(applied, 0), ...(applied.spread !== 0 ? [path(applied, 1)] : [])], [applied, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
-  const setCurve = useMemo(() => (cabled ? path(set, 0) : undefined), [set, cabled, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
+  const curves = useMemo(() => [path(applied, applied.stereo_mode === 2 ? 1 : 0), ...(applied.stereo_mode === 0 && applied.spread !== 0 ? [path(applied, 1)] : [])], [applied, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setCurve = useMemo(() => (cabled ? path(set, set.stereo_mode === 2 ? 1 : 0) : undefined), [set, cabled, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
   const dotX = clamp(xAt(applied.cutoff, W), 12, W - 12), dotY = clamp(yOfReso(applied.reso, H), 12, H - 12);
   const moved = cabled && (Math.abs(applied.cutoff - set.cutoff) > 0.5 || Math.abs(applied.reso - set.reso) > 0.005);
   const range = bridge.get("cutoff").modulation?.range;
@@ -143,7 +145,7 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
               </g>
             </svg>
             <div className="pf-eq-readout">
-              <span className="pf-eq-readout-band">{CHARACTERS[set.character]}, {TYPES[set.type]}, {SLOPES[set.slope]}</span>
+              <span className="pf-eq-readout-band">{set.type < 5 ? `${CHARACTERS[set.character]}, ${TYPES[set.type]}, ${SLOPES[set.slope]}` : TYPES[set.type]}, {STEREO_MODES[set.stereo_mode]}</span>
               <Readout large set={`${fmtHz(set.cutoff)}, ${pct(set.reso)}`} {...(moved ? { applied: `${fmtHz(applied.cutoff)}, ${pct(applied.reso)}` } : {})} />
             </div>
             <div className="pf-eq-meter"><Meter label="Output" level={meterNorm(level?.db ?? -Infinity)} peak={level ? meterNorm(level.peak) : undefined} valueText={level && Number.isFinite(level.db) ? `${level.db.toFixed(1)} dB` : "No signal"} /></div>
@@ -153,8 +155,8 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
       </div>
       <div className="pf-deck">
         <section className="pf-plate" aria-label="Filter">
-          <Segments label="Character" options={CHARACTERS} index={set.character} onSelect={(i) => choose("character", i)} />
-          <Segments label="Slope" options={SLOPES} index={set.slope} onSelect={(i) => choose("slope", i)} />
+          <Segments label="Character" options={CHARACTERS} disabled={set.type >= 5} index={set.character} onSelect={(i) => choose("character", i)} />
+          <Segments label="Slope" options={SLOPES} disabled={set.type >= 5} index={set.slope} onSelect={(i) => choose("slope", i)} />
           <Segments label="Shape" options={TYPES.map((t, i) => (typeAllowed(set.character, i) ? t : `${t} (Clean)`))} index={set.type}
             onSelect={(i) => { if (typeAllowed(set.character, i)) choose("type", i); }} />
         </section>
@@ -163,6 +165,10 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
           <Knob bridge={bridge} param="reso" label="Resonance" size="L" item={{ percent: true }} />
           <Latch label="Fine" on={fine} onToggle={setFine} />
         </section>
+        <section className="pf-plate" aria-label="Routing">
+          <Segments bridge={bridge} param="stereo_mode" label="Stereo mode" options={STEREO_MODES} />
+          {set.type === 5 && <Segments bridge={bridge} param="comb_polarity" label="Comb feedback" options={["Positive", "Negative"]} />}
+        </section>
         <section className="pf-plate" aria-label="Colour and output">
           <Knob bridge={bridge} param="drive" label="Drive" size="S" />
           <Knob bridge={bridge} param="spread" label="Spread" size="S" />
@@ -170,6 +176,12 @@ export function ProFilterFace({ bridge, host, history }: FaceProps) {
           <Knob bridge={bridge} param="level" label="Level" size="S" />
         </section>
       </div>
+      {set.type === 6 && <section className="pf-plate pf-pf-formant" aria-label="Formant morph">
+        <Segments bridge={bridge} param="vowel" label="Vowel" options={VOWELS} />
+        <Segments bridge={bridge} param="vowel_a" label="Vowel A" options={[...VOWELS, "Selected"]} />
+        <Segments bridge={bridge} param="vowel_b" label="Vowel B" options={VOWELS} />
+        <Knob bridge={bridge} param="morph" label="Morph A to B" size="S" item={{ percent: true }} />
+      </section>}
     </div>
   );
 }

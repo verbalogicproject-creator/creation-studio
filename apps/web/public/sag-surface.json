@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 31,
-    "parameters": 634
+    "parameters": 640
   },
   "windows": [
     {
@@ -10408,6 +10408,37 @@
           "placement": "declared"
         },
         {
+          "name": "comb_polarity",
+          "label": "Comb feedback",
+          "words": [
+            "Pro Filter",
+            "comb polarity",
+            "Comb feedback",
+            "Tone"
+          ],
+          "idPattern": "p:{addressKey}#comb_polarity",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Positive",
+            "Negative"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "tone",
+              "name": "Tone"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "cutoff",
           "label": "Cutoff",
           "words": [
@@ -10520,6 +10551,34 @@
           "placement": "declared"
         },
         {
+          "name": "morph",
+          "label": "Morph",
+          "words": [
+            "Pro Filter",
+            "morph",
+            "Morph",
+            "Formant"
+          ],
+          "idPattern": "p:{addressKey}#morph",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "formant",
+              "name": "Formant"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "reso",
           "label": "Resonance",
           "words": [
@@ -10559,14 +10618,15 @@
           "idPattern": "p:{addressKey}#slope",
           "range": [
             0,
-            1
+            2
           ],
           "default": 1,
           "step": 1,
           "unit": null,
           "choices": [
             "12 dB",
-            "24 dB"
+            "24 dB",
+            "6 dB"
           ],
           "cablable": true,
           "editable": true,
@@ -10607,6 +10667,38 @@
           "placement": "declared"
         },
         {
+          "name": "stereo_mode",
+          "label": "Stereo mode",
+          "words": [
+            "Pro Filter",
+            "stereo mode",
+            "Stereo mode",
+            "Tone"
+          ],
+          "idPattern": "p:{addressKey}#stereo_mode",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Stereo",
+            "Mid",
+            "Side"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "tone",
+              "name": "Tone"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
           "name": "type",
           "label": "Type",
           "words": [
@@ -10618,7 +10710,7 @@
           "idPattern": "p:{addressKey}#type",
           "range": [
             0,
-            4
+            7
           ],
           "default": 0,
           "step": 1,
@@ -10628,7 +10720,10 @@
             "High-pass",
             "Band-pass",
             "Notch",
-            "Peak"
+            "Peak",
+            "Comb",
+            "Formant",
+            "Phaser"
           ],
           "cablable": true,
           "editable": true,
@@ -10636,6 +10731,109 @@
             {
               "id": "filter",
               "name": "Filter"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "vowel",
+          "label": "Vowel",
+          "words": [
+            "Pro Filter",
+            "vowel",
+            "Vowel",
+            "Formant"
+          ],
+          "idPattern": "p:{addressKey}#vowel",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "A",
+            "E",
+            "I",
+            "O",
+            "U"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "formant",
+              "name": "Formant"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "vowel_a",
+          "label": "Vowel A",
+          "words": [
+            "Pro Filter",
+            "vowel a",
+            "Vowel A",
+            "Formant"
+          ],
+          "idPattern": "p:{addressKey}#vowel_a",
+          "range": [
+            0,
+            5
+          ],
+          "default": 5,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "A",
+            "E",
+            "I",
+            "O",
+            "U",
+            "Selected"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "formant",
+              "name": "Formant"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "vowel_b",
+          "label": "Vowel B",
+          "words": [
+            "Pro Filter",
+            "vowel b",
+            "Vowel B",
+            "Formant"
+          ],
+          "idPattern": "p:{addressKey}#vowel_b",
+          "range": [
+            0,
+            4
+          ],
+          "default": 2,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "A",
+            "E",
+            "I",
+            "O",
+            "U"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "formant",
+              "name": "Formant"
             }
           ],
           "placement": "declared"

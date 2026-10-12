@@ -5,7 +5,7 @@ import { COPILOT_OPS, CopilotCommand, buildCopilotPrompt, copilotSchema, propose
 import { psyTemplate } from "../../../apps/web/src/pages/Synth/template.ts";
 
 const owner = { kind: "channel", id: "bass" }, address = { owner, patch: "inserts", node: "comp1" };
-const node = { id: "filter-new", module: { id: "profilter", version: "0.1.0" } };
+const node = { id: "filter-new", module: { id: "profilter", version: "0.2.0" } };
 const valid = { commands: [{ op: "add_insert", owner, node }], explanation: "Add Pro Filter to Psy Bass." };
 const reply = (v: unknown) => ({ content: JSON.stringify(v) });
 const fixture = () => Song.parse({ ...psyTemplate(), channels: [...psyTemplate().channels, { id: "pad", name: "Pad", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "fm", version: "0.1.0" } }] } }] });

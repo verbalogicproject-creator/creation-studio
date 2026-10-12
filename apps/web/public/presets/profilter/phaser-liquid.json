@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "phaser-liquid",
+  "name": "Phaser liquid",
+  "module": {
+    "id": "profilter",
+    "version": "0.2.0"
+  },
+  "params": {
+    "type": 7,
+    "cutoff": 850,
+    "reso": 0.6,
+    "spread": 0.3,
+    "mix": 0.8,
+    "level": -2
+  },
+  "tags": [
+    "lead",
+    "character",
+    "wide"
+  ],
+  "origin": "factory",
+  "description": "Six allpass stages make a liquid resonant melody; ride Cutoff.",
+  "created": "2026-10-11"
+}

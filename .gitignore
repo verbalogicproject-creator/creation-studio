@@ -10,3 +10,6 @@ auditions/
 
 # Live SAG measurements
 .sag/
+
+# Local renders and measurement evidence are never committed.
+/artifacts/

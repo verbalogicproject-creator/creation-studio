@@ -53,12 +53,12 @@ describe("layout maps", () => {
     expect(panelParams(panel).sort()).toEqual(visibleParams(facts).map(p => p.name).sort());
     expect(panelParams(panel)).toHaveLength(58);
   });
-  it("places all 9 Pro Filter ports without a More plate", () => {
+  it("places every Pro Filter port without a More plate", () => {
     const facts = parseDescriptor("profilter", JSON.parse(profilterRaw));
     const panel = buildPanel(facts);
     expect(panel.hasMore).toBe(false);
     expect(panelParams(panel).sort()).toEqual(visibleParams(facts).map(p => p.name).sort());
-    expect(panelParams(panel)).toHaveLength(9);
+    expect(panelParams(panel)).toHaveLength(visibleParams(parseDescriptor("profilter", JSON.parse(profilterRaw))).length);
   });
   it("place every visible parameter of Kick and Psy Bass, so More is empty", () => {
     for (const [facts, layout] of [[kick, KICK_LAYOUT], [bass, PSYBASS_LAYOUT]] as const) {

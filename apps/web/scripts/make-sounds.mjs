@@ -149,7 +149,9 @@ for (const [id, name, params, tags, description] of [
 // pitch as note/127, so an octave covers under 10% of the reach.) A modulator node cannot travel in a Sound
 // (apply_sound carries the head node only), so there are no LFO or random cables here. The channel in a cable is a placeholder that loading replaces.
 // Levels are set so each Sound's audition (apps/web/scripts/audition-sounds.ts) lands between -20 and -12 LUFS.
-const FXV = { delay: "0.1.0", room: "0.1.0", zita: "0.2.0", space: "0.1.0", vowel: "0.1.0", profilter: "0.1.0", proeq: "0.1.0", comp: "0.1.0", eq3: "0.1.1", utility: "0.1.0" };
+// Effect versions come from the shipped descriptors, so a module's version bump reaches every Sound that uses it.
+const FXV = Object.fromEntries(["delay", "room", "zita", "space", "vowel", "profilter", "proeq", "comp", "eq3", "utility"].map((id) => [id,
+  JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), `../public/wam/${id}/descriptor.json`), "utf8")).version]));
 /** A chain of effects as a Sound's inserts: [[module, params], ...] in order; node ids are module + position. */
 const chainOf = (...fx) => ({ nodes: fx.map(([m, params], i) => ({ id: `${m}${i + 1}`, module: { id: m, version: FXV[m] }, state: { params, data: {} }, bypass: false })), edges: [], macros: [] });
 /** A note cable: the velocity or accent of the notes played moves a parameter of an effect (`insert` = its node id) or of the instrument. */

@@ -19,7 +19,7 @@ describe("Pro Filter model", () => {
   });
   it("reads params with the descriptor defaults and keeps Notch and Peak Clean only", () => {
     expect(fromParams({}, { cutoff: 1000 }).cutoff).toBe(1000);
-    expect(fromParams({ character: 1, type: 9, slope: 0 })).toMatchObject({ character: 1, type: 4, slope: 0 });
+    expect(fromParams({ character: 1, type: 9, slope: 0 })).toMatchObject({ character: 1, type: 7, slope: 0 });
     expect([0, 1, 2, 3, 4].map((t) => typeAllowed(1, t))).toEqual([true, true, true, false, false]);
     expect([0, 1, 2, 3, 4].every((t) => typeAllowed(0, t))).toBe(true);
   });
