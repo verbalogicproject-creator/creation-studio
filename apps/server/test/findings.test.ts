@@ -61,6 +61,24 @@ describe("POST /api/surface/findings/:id", () => {
     expect(text).toBe(`${JSON.stringify(items, null, 2)}\n`);
     expect(fs.readdirSync(path.dirname(path.join(root, rel))).filter((n) => n.endsWith(".tmp"))).toEqual([]);
   });
+  it("refuses to admit a stale excerpt (422, file untouched) but still lets a stale finding be rejected", async () => {
+    const app = makeFindingsRoutes({ root, env: () => ({ STUDIO_DEV_BRIDGE: "1" }) });
+    const before = fs.readFileSync(path.join(root, rel), "utf8");
+    const res = await post(app, "c-stale", { admission: "admitted" });
+    expect(res.status).toBe(422); expect((await res.json() as { error: string }).error).toContain("no longer matches");
+    expect(fs.readFileSync(path.join(root, rel), "utf8")).toBe(before);
+    expect((await post(app, "c-stale", { admission: "rejected" })).status).toBe(200);
+  });
+  it("takes a lock for the write: a held lock waits or refuses, and a stale lock is cleared; no temp or lock file is left", async () => {
+    const app = makeFindingsRoutes({ root, env: () => ({ STUDIO_DEV_BRIDGE: "1" }) }), lock = `${path.join(root, rel)}.lock`;
+    fs.writeFileSync(lock, ""); fs.utimesSync(lock, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000)); // a crashed writer's lock
+    expect((await post(app, "b-first", { admission: "admitted" })).status).toBe(200);
+    expect(fs.readdirSync(path.dirname(path.join(root, rel))).filter((n) => n.endsWith(".tmp") || n.endsWith(".lock"))).toEqual([]);
+    const both = await Promise.all([post(app, "b-first", { admission: "rejected" }), post(app, "a-second", { admission: "rejected" })]);
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    const items = JSON.parse(fs.readFileSync(path.join(root, rel), "utf8")) as { id: string; admission: string }[];
+    expect(items.filter((f) => f.id !== "c-stale").map((f) => f.admission)).toEqual(["rejected", "rejected"]);
+  });
   it("never edits a claim or a quote, and refuses unknown ids and fields", async () => {
     const app = makeFindingsRoutes({ root, env: () => ({ STUDIO_DEV_BRIDGE: "1" }) });
     const before = fs.readFileSync(path.join(root, rel), "utf8");
