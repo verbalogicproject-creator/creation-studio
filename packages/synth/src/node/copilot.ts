@@ -148,7 +148,7 @@ function surfaceGraph() {
   return loaded.graph;
 }
 /** Saved (user) presets as bare identities; their parameters and data never enter the prompt. */
-const savedPresets = (): PresetRef[] => userPresets().map((p) => ({ id: p.id, name: p.name, module: p.module.id }));
+export const savedPresets = (): PresetRef[] => userPresets().map((p) => ({ id: p.id, name: p.name, module: p.module.id }));
 export function buildCopilotContext(song: Song, request: string, context?: CopilotContext, budget = COPILOT_PROMPT_BUDGET): { text: string; receipt: CopilotReceipt } | Clarify {
   const graph = surfaceGraph();
   const presets = savedPresets(), retrieved = gate(graph, song, request, context, presets);

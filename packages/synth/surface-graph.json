@@ -18139,7 +18139,7 @@
       ],
       "name": "packages/synth/src/node/copilot.ts",
       "qualname": "packages/synth/src/node/copilot.ts",
-      "source_hash": "sha256:33dc6e210b9def445c3e35f339c512204b153ccb9f79bf34159bcb7decd65792",
+      "source_hash": "sha256:2af5cb81a215cbd07950754b3320886819573e885a5171bbcf99d62d15714b4a",
       "summary": "Copilot host contracts.",
       "tags": [],
       "type": "file"

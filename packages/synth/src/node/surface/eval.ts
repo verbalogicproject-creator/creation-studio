@@ -3,7 +3,8 @@ import path from "node:path";
 import { z } from "zod";
 import type { Graph } from "@creation-studio/glassbox";
 import { Song } from "../../schema/song.ts";
-import { COPILOT_PROMPT_BUDGET, COPILOT_SYSTEM, type CopilotResult } from "../copilot.ts";
+import { COPILOT_PROMPT_BUDGET, COPILOT_SYSTEM, savedPresets, type CopilotResult } from "../copilot.ts";
+import type { PresetRef } from "./overlay.ts";
 import { loadSurfaceGraph } from "./extract.ts";
 import { gate } from "./gate.ts";
 import { pack } from "./pack.ts";
@@ -42,12 +43,13 @@ export function evalFixture(name: string): Song {
   return Song.parse(JSON.parse(fs.readFileSync(new URL(`fixtures/${safe}.json`, evalRoot), "utf8")));
 }
 export type RetrievalObservation = { retrieved: string[]; packed: string[]; text: string; clarified: boolean };
-/** Model-free retrieval, evidence gate and packing; rejected evidence is never packed. */
-export function retrievalOnly(query: EvalQuery, song: Song, graph: Graph = loadSurfaceGraph()): RetrievalObservation {
-  const retrieved = retrieve(graph, query.request, { song, context: query.context }).hits.map((h) => h.id);
-  const gated = gate(graph, song, query.request, query.context);
+/** Model-free retrieval, evidence gate and packing; rejected evidence is never packed. It sees the same saved presets
+ * (and the same prompt budget) `propose` uses, so the observation is the list the model saw. */
+export function retrievalOnly(query: EvalQuery, song: Song, graph: Graph = loadSurfaceGraph(), presets: readonly PresetRef[] = savedPresets(), budget = COPILOT_PROMPT_BUDGET): RetrievalObservation {
+  const retrieved = retrieve(graph, query.request, { song, context: query.context, presets }).hits.map((h) => h.id);
+  const gated = gate(graph, song, query.request, query.context, presets);
   if ("kind" in gated) return { retrieved, packed: [], text: "", clarified: true };
-  const packed = pack(gated.hits, { tokens: COPILOT_PROMPT_BUDGET - query.request.length / 3, graph, song, request: query.request, rules: COPILOT_SYSTEM });
+  const packed = pack(gated.hits, { tokens: budget - query.request.length / 3, graph, song, request: query.request, rules: COPILOT_SYSTEM, presets });
   return { retrieved, packed: packed.packedIds, text: packed.text, clarified: false };
 }
 export function retrievalChecks(query: EvalQuery, observation: RetrievalObservation): string[] {

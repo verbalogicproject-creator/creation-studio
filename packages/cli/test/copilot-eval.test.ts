@@ -31,6 +31,12 @@ describe("copilot eval CLI (stubbed chat only)", () => {
     expect(report.results[0].milliseconds).toBeGreaterThanOrEqual(0);
     expect(cli.out.mock.calls[0][0]).toContain("Expected\tActual");
   });
+  it("prints the results before it writes the report, and a failed write reports the error without losing them", async () => {
+    const cli = setup(); vi.mocked(cli.effects.write).mockImplementation(() => { throw new Error("EEXIST: file already exists"); });
+    await expect(cli.run()).rejects.toThrow(/results above are printed.*EEXIST/);
+    expect(cli.out).toHaveBeenCalledTimes(1); expect(cli.out.mock.calls[0]![0]).toContain("Expected\tActual");
+    expect(cli.out.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(cli.effects.write).mock.invocationCallOrder[0]!);
+  });
   it("rejects unknown providers before chat", async () => {
     const cli = setup(); await expect(cli.run(["--provider", "remote"])).rejects.toThrow();
     expect(cli.effects.chat).not.toHaveBeenCalled();
