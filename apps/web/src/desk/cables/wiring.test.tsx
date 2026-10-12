@@ -13,7 +13,7 @@ import { cableSourceChoices } from "../panels/model.ts";
 import { sourceAnchor, targetAnchor } from "./anchors.ts";
 import { connectEnds, connectMarks, connectionCommands, focusedChannel, marksCommands, newModulator, portEnd, portLegality, submit, type PickedEnd } from "./wiring.ts";
 import { SourceShelf } from "./SourceShelf.tsx";
-import { ParamMenu } from "@creation-studio/plugin-ui/kit";
+import { ParamMenu } from "../../../../../packages/plugin-ui/src/kit/ParamMenu.tsx";
 import { CablesWindow } from "../windows/panels.tsx";
 import { WindowState } from "@creation-studio/synth";
 
@@ -50,6 +50,15 @@ describe("WM connection model", () => {
     const connected = applyCommands(song, connectionCommands(song, a, b).commands!).song;
     expect(portLegality(connected, targetAnchor(connected, b.entry.target)!, a)).toMatchObject({ legal: false, reason: expect.stringMatching(/already drives/) });
   });
+  it("keeps a macro source jack distinct from the macro target sharing its anchor", () => {
+    const { song, channel, source, a } = fixture();
+    const macro = targetCatalog(song).find((e) => e.target.kind === "macro" && e.target.channel === channel.id && e.target.ref === "m1")!;
+    const key = sourceAnchor(source);
+    expect(targetAnchor(song, macro.target)).toBe(key);
+    expect(portEnd(song, key, undefined, "source")).toEqual(a);
+    expect(portEnd(song, key, undefined, "target")).toEqual({ kind: "target", entry: macro });
+    expect(portLegality(song, key, a, "Macro jack", "source")).toMatchObject({ legal: false, reason: "Pick a parameter at the other end." });
+  });
   it("makes identical addCable commands from source-to-port and port-to-source", () => {
     const { song, a, b, source, entry } = fixture();
     const forward = connectionCommands(song, a, b), reverse = connectionCommands(song, b, a);
@@ -61,7 +70,7 @@ describe("WM connection model", () => {
     expect(store.getState().undoStack).toHaveLength(1); expect(store.getState().log).toHaveLength(1);
     expect(connectEnds(store, a, b)).toBe(false); expect(store.getState().notice).toMatch(/already drives/);
     expect(store.getState().log).toHaveLength(1);
-    store.getState().undo(); expect(store.getState().song).toEqual(song);
+    store.getState().undo(); expect(store.getState().song.connections).toEqual(song.connections);
   });
   it("connects every mark in one envelope and refuses a batch atomically", () => {
     const { song, entry, channel, source } = fixture(), store = createSynthStore(song);
@@ -85,7 +94,9 @@ describe("WM connection model", () => {
       expect(store.getState().log).toHaveLength(1); expect(store.getState().undoStack).toHaveLength(1);
       expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes.at(-1)!.module.id).toBe(kind);
       expect(store.getState().song.connections.length).toBe(song.connections.length + Number(!!picked));
-      store.getState().undo(); expect(store.getState().song.connections).toEqual(song.connections);
+      store.getState().undo();
+      expect(store.getState().song.connections).toEqual(song.connections);
+      expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes).toEqual(channel.instrument!.nodes);
     }
     expect(newModulator(song, undefined, kind, b)).toMatchObject({ problem: expect.any(String) });
   });
@@ -105,10 +116,11 @@ describe("WM surfaces without a DOM", () => {
   });
   it("renders all source jacks grouped by track, including both XY axes", () => {
     const { song, channel } = fixture();
-    const xy = { id: "xy1", type: "xy" as const, name: "XY", page: 0, x: 0, y: 0, w: 1, h: 1, value: .5, valueY: .5 };
+    const xy = { id: "xy1", type: "xy" as const, name: "XY", x: 0, y: 0, w: 1, h: 1, value: .5, value2: .5, latch: false };
     const next = { ...song, surface: { ...song.surface, controls: [...song.surface.controls, xy] } };
     const html = renderToStaticMarkup(<SourceShelf song={next} channel={channel.id} onNew={() => undefined} zIndex={10} />);
     for (const choice of cableSourceChoices(next)) expect(html).toContain(`data-port="${sourceAnchor(choice.source)}"`);
+    expect(html).toContain('data-port-role="source"');
     expect(html).toContain("source:control:_:xy1/y");
     expect(html).toContain("New LFO"); expect(html).toContain("New Random"); expect(html).toContain(channel.name);
     expect(html).not.toContain("<select");

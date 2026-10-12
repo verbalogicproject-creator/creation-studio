@@ -8,6 +8,7 @@ import { sourceAnchor, targetAnchor } from "./anchors.ts";
 import { useModules } from "../../pages/Synth/modules.ts";
 
 export type PickedEnd = { kind: "source"; source: ConnectionSource } | { kind: "target"; entry: TargetEntry };
+export type PortRole = "source" | "target";
 export const pickedAnchor = (song: Song, end: PickedEnd) => end.kind === "source" ? sourceAnchor(end.source) : targetAnchor(song, end.entry.target);
 const cache = new WeakMap<Song, { facts: unknown; sources: Map<string, ConnectionSource>; targets: Map<string, TargetEntry>; legality: Map<string, { legal: boolean; reason?: string }> }>();
 function catalogue(song: Song) {
@@ -23,8 +24,10 @@ function catalogue(song: Song) {
 }
 
 /** Both directions use the same catalogue and addCable validation, including self-targets and cycles. */
-export function portEnd(song: Song, key: string, picked?: PickedEnd): PickedEnd | undefined {
+export function portEnd(song: Song, key: string, picked?: PickedEnd, role?: PortRole): PickedEnd | undefined {
   const entries = catalogue(song), source = entries.sources.get(key), entry = entries.targets.get(key);
+  if (role === "source") return source ? { kind: "source", source } : undefined;
+  if (role === "target") return entry ? { kind: "target", entry } : undefined;
   if (picked?.kind === "source") return entry ? { kind: "target", entry } : source ? { kind: "source", source } : undefined;
   return source ? { kind: "source", source } : entry ? { kind: "target", entry } : undefined;
 }
@@ -36,11 +39,11 @@ export function connectionCommands(song: Song, a: PickedEnd, b: PickedEnd): Cabl
   if (!entry) return { problem: "That parameter cannot take a cable or is no longer in the song." };
   return addCable(song, source, entry);
 }
-export function portLegality(song: Song, key: string, picked?: PickedEnd, label = "This parameter"): { legal: boolean; reason?: string } {
-  const end = portEnd(song, key, picked);
+export function portLegality(song: Song, key: string, picked?: PickedEnd, label = "This parameter", role?: PortRole): { legal: boolean; reason?: string } {
+  const end = portEnd(song, key, picked, role);
   if (!end) return { legal: false, reason: `${label} can't take a cable.` };
   if (!picked) return { legal: true };
-  const cacheKey = JSON.stringify([picked.kind, pickedAnchor(song, picked), key]), entries = catalogue(song);
+  const cacheKey = JSON.stringify([picked.kind, pickedAnchor(song, picked), key, role]), entries = catalogue(song);
   const hit = entries.legality.get(cacheKey); if (hit) return hit;
   const result = connectionCommands(song, picked, end);
   const legality = result.commands ? { legal: true } : { legal: false, reason: result.problem };

@@ -7,7 +7,7 @@ import { sourceName, targetCatalog } from "../../pages/Synth/bay.ts";
 import { useWorkspace, workspaceStore } from "../workspace.ts";
 import { targetAnchor } from "./anchors.ts";
 import { cableDragged, cablePath, type Point } from "./geometry.ts";
-import { connectEnds, focusedChannel, newModulator, pickedAnchor, portEnd, portLegality, submit, type PickedEnd } from "./wiring.ts";
+import { connectEnds, focusedChannel, newModulator, pickedAnchor, portEnd, portLegality, submit, type PickedEnd, type PortRole } from "./wiring.ts";
 import { SourceShelf } from "./SourceShelf.tsx";
 
 /** The control may own its jack, contain it, or share a ParamMenu wrapper with it. */
@@ -30,10 +30,10 @@ export function WiringMode({ bench }: { bench: RefObject<HTMLDivElement | null> 
   const [drag, setDrag] = useState<{ from: Point; to: Point }>();
   const [menu, setMenu] = useState<{ x: number; y: number; target: ConnectionTarget }>();
   const now = useRef({ song, picked }); now.current = { song, picked };
-  const choose = useCallback((key: string) => {
+  const choose = useCallback((key: string, role?: PortRole) => {
     const song = synthStore.getState().song, previous = now.current.picked;
-    const end = portEnd(song, key, previous);
-    const legal = portLegality(song, key, previous);
+    const end = portEnd(song, key, previous, role);
+    const legal = portLegality(song, key, previous, "This parameter", role);
     if (!end || !legal.legal) { synthStore.getState().setNotice(legal.reason); return; }
     if (!previous) { now.current.picked = end; setPicked(end); }
     else if (connectEnds(synthStore, previous, end)) { now.current.picked = undefined; setPicked(undefined); }
@@ -62,18 +62,18 @@ export function WiringMode({ bench }: { bench: RefObject<HTMLDivElement | null> 
       for (const wrapper of root.querySelectorAll<HTMLElement>(".cs-wire[data-wire]")) {
         const control = wrapper.firstElementChild as HTMLElement | null;
         if (!control || wrapper.querySelector("[data-port]")) continue;
-        try { const key = targetAnchor(song, JSON.parse(wrapper.dataset.wire!) as ConnectionTarget); if (key) attr(control, "data-port", key); } catch { /* Ignore a stale wrapper. */ }
+        try { const key = targetAnchor(song, JSON.parse(wrapper.dataset.wire!) as ConnectionTarget); if (key) { attr(control, "data-port", key); attr(control, "data-port-role", "target"); } } catch { /* Ignore a stale wrapper. */ }
       }
       const entries = targetCatalog(song);
       for (const port of root.querySelectorAll<HTMLElement>("[data-port]")) {
         const key = port.dataset.port!, entry = entries.find((e) => targetAnchor(song, e.target) === key);
         const label = entry ? `${entry.group}, ${entry.label.replace(/\u00b7/g, ",")}` : port.closest<HTMLElement>("[data-param]")?.dataset.param ?? key.split("#").at(-1) ?? "This parameter";
-        const legality = portLegality(song, key, picked, label);
+        const legality = portLegality(song, key, picked, label, port.dataset.portRole as PortRole | undefined);
         attr(port, "data-wire-legal", on ? String(legality.legal) : undefined);
         attr(port, "data-wire-picked", on && picked && pickedAnchor(song, picked) === key ? "true" : undefined);
         attr(port, "data-wire-marked", entry && isMarked(song, entry.target) ? "true" : undefined);
         if (on) {
-          const end = portEnd(song, key);
+          const end = portEnd(song, key, undefined, port.dataset.portRole as PortRole | undefined);
           attr(port, "title", legality.reason?.replace(/\u00b7/g, ",") ?? (end?.kind === "source" ? sourceName(song, end.source).replace(/\u00b7/g, ",") : label));
           attr(port, "data-hint", legality.reason?.replace(/\u00b7/g, ",") ?? "Pick this end for a cable");
           attr(port, "tabindex", legality.legal ? "0" : "-1");
@@ -100,26 +100,26 @@ export function WiringMode({ bench }: { bench: RefObject<HTMLDivElement | null> 
     if (!root) return;
     const doc = root.ownerDocument;
     let pending: { key: string; from: Point; pointer: number; songId: string; end?: PickedEnd; moved: boolean } | undefined;
-    let suppressClick = false;
+    let suppressClick: { key: string; until: number } | undefined;
     const active = () => useWire.getState().on;
     const portAt = (e: Event) => parameterPort(e.target as Element | null);
     const point = (e: PointerEvent) => { const r = root.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    const cancel = () => { pending = undefined; suppressClick = false; setDrag(undefined); };
+    const cancel = () => { pending = undefined; suppressClick = undefined; setDrag(undefined); };
     const down = (e: PointerEvent) => {
-      suppressClick = false;
       if (!active() || e.button !== 0) return;
       const port = portAt(e);
       if (!port) return;
       swallow(e);
       const key = port.dataset.port!, song = synthStore.getState().song;
-      const legal = portLegality(song, key);
+      const role = port.dataset.portRole as PortRole | undefined;
+      const legal = portLegality(song, key, undefined, "This parameter", role);
       if (!legal.legal) { synthStore.getState().setNotice(port.title || legal.reason); return; }
       // A wiring gesture focuses its owning window without starting that window's controls.
       const sections = [...root.children].filter((el) => el.classList.contains("desk-window"));
       const section = port.closest(".desk-window"), index = section ? sections.indexOf(section) : -1;
       const win = workspaceStore.getState().windows[index]; if (win) workspaceStore.getState().focus(win.id);
       port.focus({ preventScroll: true });
-      pending = { key, from: point(e), pointer: e.pointerId, songId: song.id, end: portEnd(song, key), moved: false };
+      pending = { key, from: point(e), pointer: e.pointerId, songId: song.id, end: portEnd(song, key, undefined, role), moved: false };
     };
     const move = (e: PointerEvent) => {
       if (!pending || pending.pointer !== e.pointerId) return;
@@ -137,21 +137,27 @@ export function WiringMode({ bench }: { bench: RefObject<HTMLDivElement | null> 
       const start = pending; pending = undefined; setDrag(undefined);
       if (!active() || synthStore.getState().song.id !== start.songId) return;
       swallow(e);
-      if (!start.moved && !cableDragged(start.from, point(e))) return;
-      suppressClick = true;
+      if (!start.moved && !cableDragged(start.from, point(e))) {
+        suppressClick = { key: start.key, until: Date.now() + 500 };
+        choose(start.key, start.end?.kind);
+        return;
+      }
       const end = parameterPort(doc.elementFromPoint(e.clientX, e.clientY));
+      suppressClick = end?.dataset.port ? { key: end.dataset.port, until: Date.now() + 500 } : undefined;
       if (end?.dataset.port && start.end) {
-        const other = portEnd(synthStore.getState().song, end.dataset.port, start.end);
+        const role = end.dataset.portRole as PortRole | undefined;
+        const other = portEnd(synthStore.getState().song, end.dataset.port, start.end, role);
         if (other && connectEnds(synthStore, start.end, other)) clearPick();
-        else synthStore.getState().setNotice(portLegality(synthStore.getState().song, end.dataset.port, start.end, end.title).reason);
+        else synthStore.getState().setNotice(portLegality(synthStore.getState().song, end.dataset.port, start.end, end.title, role).reason);
       } else synthStore.getState().setNotice("Drop on a source jack or a parameter port.");
     };
     const click = (e: MouseEvent) => {
       if (!active()) return;
       const port = portAt(e); if (!port) return;
       swallow(e);
-      if (suppressClick) { suppressClick = false; return; }
-      choose(port.dataset.port!);
+      if (suppressClick && suppressClick.key === port.dataset.port && Date.now() < suppressClick.until) { suppressClick = undefined; return; }
+      suppressClick = undefined;
+      choose(port.dataset.port!, port.dataset.portRole as PortRole | undefined);
     };
     const block = (e: Event) => { if (active() && portAt(e)) swallow(e); };
     const key = (e: KeyboardEvent) => {
@@ -174,7 +180,7 @@ export function WiringMode({ bench }: { bench: RefObject<HTMLDivElement | null> 
       }
       const port = portAt(e);
       if (!port) return;
-      if (e.key === "Enter") { swallow(e); if (!e.repeat) choose(port.dataset.port!); }
+      if (e.key === "Enter") { swallow(e); if (!e.repeat) choose(port.dataset.port!, port.dataset.portRole as PortRole | undefined); }
       else if (controlKeys.has(e.key)) swallow(e);
     };
     const context = (e: MouseEvent) => {
