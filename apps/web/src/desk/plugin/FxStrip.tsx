@@ -100,13 +100,15 @@ export function FxStrip({ song, channelId, edit = (label, commands) => synthStor
   return <section className="desk-fx-strip" aria-label="Effects chain" onDragOver={dragOver} onDrop={drop}>
     <span className="desk-fx-strip-label">FX</span>
     <div className="desk-fx-strip-scroll" role="list" aria-label="Effects in signal order">
-      {items.map((item) => <div className="desk-fx-chip" role="listitem" key={item.node.id} onDragOver={dragOver} onDrop={(event) => drop(event, item)}>
+      {items.map((item) => <div className={`desk-fx-chip${item.node.bypass ? " is-bypassed" : ""}`} role="listitem" key={item.node.id} onDragOver={dragOver} onDrop={(event) => drop(event, item)}>
         <button type="button" className="desk-fx-chip-name" draggable data-sag-id={sagIds.face("chain.open", sagAddress, item.node.id)} onDragStart={(event) => { event.dataTransfer.setData(DRAG_MIME, JSON.stringify({ kind: "node", address: item.address })); event.dataTransfer.effectAllowed = "move"; }} onClick={() => openPlugin(item.address)} title={`Open ${item.name}. Drag left or right to reorder.`}>{item.name}</button>
-        <button type="button" className="desk-fx-chip-bypass" data-sag-id={sagIds.face("chain.bypass", sagAddress, item.node.id)} aria-label={`Bypass ${item.name}`} aria-pressed={item.node.bypass} onClick={() => edit(`${item.name} bypass`, bypassEffect(item.address, !item.node.bypass))}>Bypass</button>
-        <button type="button" className="desk-fx-chip-remove" data-sag-id={sagIds.face("chain.remove", sagAddress, item.node.id)} aria-label={`Remove ${item.name}`} onClick={() => edit(`Remove ${item.name}`, removeEffect(item.address))}>×</button>
-        <span className="desk-fx-chip-move" aria-label={`Move ${item.name}`}>
+        <button type="button" className="desk-fx-chip-lamp" data-sag-id={sagIds.face("chain.bypass", sagAddress, item.node.id)} aria-label={`Bypass ${item.name}`} aria-pressed={item.node.bypass} title={item.node.bypass ? `${item.name} is bypassed` : `${item.name} is on`} onClick={() => edit(`${item.name} bypass`, bypassEffect(item.address, !item.node.bypass))}><span aria-hidden="true">●</span></button>
+        <span className="desk-fx-chip-secondary">
+          <button type="button" className="desk-fx-chip-remove" data-sag-id={sagIds.face("chain.remove", sagAddress, item.node.id)} aria-label={`Remove ${item.name}`} onClick={() => edit(`Remove ${item.name}`, removeEffect(item.address))}>×</button>
+          <span className="desk-fx-chip-move" aria-label={`Move ${item.name}`}>
           <button type="button" data-sag-id={sagIds.face("chain.move-earlier", sagAddress, item.node.id)} aria-label={`Move ${item.name} earlier`} disabled={!item.before} onClick={() => item.before && edit(`Move ${item.name} earlier`, moveEffect(item.address, item.before))}>←</button>
           <button type="button" data-sag-id={sagIds.face("chain.move-later", sagAddress, item.node.id)} aria-label={`Move ${item.name} later`} disabled={!item.after} onClick={() => item.after && edit(`Move ${item.name} later`, moveEffect(item.address, item.after))}>→</button>
+          </span>
         </span>
       </div>)}
       {items.length === 0 && <span className="desk-fx-empty">No effects</span>}
