@@ -30,6 +30,8 @@
 .pf-wavetable .pf-wt-osc-controls .pf-seg { min-width: 26px; padding: 0 6px; }
 .pf-wavetable .pf-wt-pair { display: flex; }
 .pf-wavetable .pf-wt-pair > .pf-plate { align-items: flex-start; }
+.pf-wavetable .pf-wt-lfos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pf-wavetable .pf-wt-lfos > .pf-plate { align-items: flex-start; }
 .pf-wavetable .pf-wt-tone { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pf-wavetable .pf-wt-filter-response { width: 100%; height: 52px; margin-bottom: 4px; }
 .pf-wavetable .pf-wt-filter-response svg { width: 100%; height: 100%; }

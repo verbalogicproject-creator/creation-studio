@@ -1,11 +1,13 @@
 // The Wavetable track in the page: which table an oscillator plays, and the one command that changes it. No DOM.
 // A table is a reference `{ kind, id }` in the node's data (`osc1Table` / `osc2Table`): a generated table is `factory`,
 // a shipped (`wt:<pack>/<name>`) or imported one is `asset`.
-import { WT_FACTORY_IDS, wavetableData, type Command, type Song } from "@creation-studio/synth";
+import { WT_FACTORY_IDS, wavetableData, type Command, type ShapePoint, type Song } from "@creation-studio/synth";
 import { headNode } from "./params.ts";
 
 export type TableRef = { kind: "factory" | "asset"; id: string };
 export type Osc = 1 | 2;
+export type LfoNumber = 1 | 2 | 3 | 4;
+export type LfoShapeData = { points: ShapePoint[] };
 
 /** The channels whose instrument is a Wavetable. */
 export const wavetableChannels = (song: Song) => song.channels.filter((c) => headNode(c)?.module.id === "wavetable");
@@ -40,5 +42,32 @@ export function setTableCommand(song: Song, channelId: string, osc: Osc, ref: Ta
   const instrument = structuredClone(channel.instrument);
   const node = instrument.nodes[0]!;
   node.state = { ...node.state, data: { ...node.state.data, [osc === 1 ? "osc1Table" : "osc2Table"]: { kind: checked.kind, id: checked.id } } };
+  return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
+}
+
+/** A single saved LFO cycle.  It deliberately uses the same point model as a painted Shape. */
+export function parseLfoShape(value: unknown): LfoShapeData | undefined {
+  if (typeof value !== "object" || value === null || !Array.isArray((value as { points?: unknown }).points)) return undefined;
+  const points = (value as { points: unknown[] }).points;
+  if (points.length > 256) return undefined;
+  const valid = points.every((point) => {
+    if (typeof point !== "object" || point === null) return false;
+    const p = point as Partial<ShapePoint>;
+    return typeof p.beat === "number" && Number.isFinite(p.beat) && p.beat >= 0 && p.beat <= 1
+      && typeof p.value === "number" && Number.isFinite(p.value) && p.value >= 0 && p.value <= 1
+      && (p.curve === undefined || ["linear", "exponential", "logarithmic", "equal-power", "hold"].includes(p.curve))
+      && (p.tension === undefined || typeof p.tension === "number" && Number.isFinite(p.tension) && p.tension >= -1 && p.tension <= 1);
+  });
+  return valid ? { points: points.map((point) => ({ ...(point as ShapePoint), curve: (point as ShapePoint).curve ?? "linear", tension: (point as ShapePoint).tension ?? 0 })) } : undefined;
+}
+
+/** Replace one node-data curve in one `update` command, so a stroke has one undo step. */
+export function setLfoShapeCommand(song: Song, channelId: string, lfo: LfoNumber, shape: LfoShapeData): Command | undefined {
+  const checked = parseLfoShape(shape);
+  const channel = song.channels.find((c) => c.id === channelId);
+  const head = channel?.instrument?.nodes[0];
+  if (!checked || !channel?.instrument || head?.module.id !== "wavetable") return undefined;
+  const instrument = structuredClone(channel.instrument), node = instrument.nodes[0]!;
+  node.state = { ...node.state, data: { ...node.state.data, [`lfo${lfo}Shape`]: checked } };
   return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
 }

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1, "id": "wt-w2-kick-drop", "name": "One-shot kick drop",
+  "module": { "id": "wavetable", "version": "0.3.0" },
+  "params": { "osc1_pos": 0, "osc1_warp": 2, "osc1_warp_amt": 0.08, "osc2_level": 0, "sub_level": 0.46, "filter_cutoff": 3800, "amp_attack": 0.001, "amp_decay": 0.24, "amp_sustain": 0, "amp_release": 0.08, "lfo4_shape": 2, "lfo4_rate": 9, "lfo4_mode": 2, "lfo4_loop": 0, "mod1_source": 14, "mod1_target": 4, "mod1_depth": -0.42, "level": -12 },
+  "data": { "osc1Table": { "kind": "factory", "id": "sine" }, "osc2Table": { "kind": "factory", "id": "sine" } },
+  "tags": ["wavetable", "psy", "pitch", "one-shot", "drop"], "description": "A one-shot envelope-mode LFO drops the opening pitch into a short electronic kick body.", "created": "2026-10-13", "origin": "factory"
+}

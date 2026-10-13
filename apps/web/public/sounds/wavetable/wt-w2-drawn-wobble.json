@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1, "id": "wt-w2-drawn-wobble", "name": "Half-time drawn wobble",
+  "module": { "id": "wavetable", "version": "0.3.0" },
+  "params": { "osc1_pos": 0.42, "osc1_unison": 3, "osc1_detune": 11, "osc2_level": 0.14, "filter_cutoff": 1200, "filter_resonance": 0.34, "amp_attack": 0.01, "amp_release": 0.26, "lfo3_shape": 5, "lfo3_sync": 1, "lfo3_beats": 2, "lfo3_mode": 1, "lfo3_smooth": 18, "mod1_source": 13, "mod1_target": 25, "mod1_depth": 0.55, "level": -11 },
+  "data": { "osc1Table": { "kind": "factory", "id": "growl-2" }, "osc2Table": { "kind": "factory", "id": "analog" }, "lfo3Shape": { "points": [{ "beat": 0, "value": 0.15, "curve": "linear", "tension": 0 }, { "beat": 0.28, "value": 0.95, "curve": "equal-power", "tension": 0.3 }, { "beat": 0.52, "value": 0.25, "curve": "logarithmic", "tension": -0.2 }, { "beat": 1, "value": 0.15, "curve": "linear", "tension": 0 }] } },
+  "tags": ["wavetable", "psy", "wobble", "drawn", "half-time"], "description": "A half-time hand-drawn cutoff wobble with a rounded rise and tight return.", "created": "2026-10-13", "origin": "factory"
+}

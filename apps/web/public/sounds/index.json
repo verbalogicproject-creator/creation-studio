@@ -2292,6 +2292,18 @@
       "tags": ["wavetable", "lead", "serial", "ladder", "filter"],
       "description": "A broad lead through a clean low-pass then the new resonant ladder stage in series.",
       "file": "wavetable/wt-w1-serial-ladder.json"
+    },
+    {
+      "id": "wt-w2-drawn-wobble", "name": "Half-time drawn wobble", "module": "wavetable",
+      "tags": ["wavetable", "psy", "wobble", "drawn", "half-time"], "description": "A half-time hand-drawn cutoff wobble with a rounded rise and tight return.", "file": "wavetable/wt-w2-drawn-wobble.json"
+    },
+    {
+      "id": "wt-w2-kick-drop", "name": "One-shot kick drop", "module": "wavetable",
+      "tags": ["wavetable", "psy", "pitch", "one-shot", "drop"], "description": "A one-shot envelope-mode LFO drops the opening pitch into a short electronic kick body.", "file": "wavetable/wt-w2-kick-drop.json"
+    },
+    {
+      "id": "wt-w2-rise-pad", "name": "Rise-in glass pad", "module": "wavetable",
+      "tags": ["wavetable", "pad", "rise", "lfo", "glass"], "description": "A broad glass pad whose tempo-synced LFO fades into a slow filter opening after a short delay.", "file": "wavetable/wt-w2-rise-pad.json"
     }
   ]
 }
