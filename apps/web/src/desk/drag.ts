@@ -20,3 +20,9 @@ export function readDrag<K extends DragPayload["kind"]>(dt: DataTransferLike | n
   if (accept && !accept.includes(kind as K)) return undefined;
   return value as Extract<DragPayload, { kind: K }>;
 }
+
+/** A browser effect module. Instrument-window chains deliberately reject every other desk drag. */
+export function readEffectDrag(dt: DataTransferLike | null): Extract<DragPayload, { kind: "module" }> | undefined {
+  const payload = readDrag(dt, ["module"]);
+  return payload?.category === "effect" ? payload : undefined;
+}

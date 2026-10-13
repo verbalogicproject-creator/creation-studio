@@ -5,7 +5,7 @@ import { sagIds } from "../sag/ids.ts";
 // the frame's own controls: bypass for an insert, and the face scale. Modules get their kit face (AutoFace, or a custom
 // glass once registered); the five custom-glass modules and the Sample Synth (whose sample actions the bridge does not take
 // yet) show the editor the phone has for them until their face lands.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { addressKey, allNodes, nodeAt, PLUGIN_SCALES, type NodeAddress, type Song, type WindowState } from "@creation-studio/synth";
 import { useSynth, synthStore } from "../../pages/Synth/store.ts";
 import { headNode, moduleLabel } from "../../pages/Synth/params.ts";
@@ -17,6 +17,8 @@ import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
 import type { Owner } from "../../pages/Synth/fx.ts";
 import { faceFor, hasCustomFace, type FaceHistory, type FaceProps, type ParamBridge } from "@creation-studio/plugin-ui";
 import { drumkitMedia } from "./drumkitMedia.ts";
+import { appendEffect, FxStrip } from "./FxStrip.tsx";
+import { isDeskDrag, readEffectDrag } from "../drag.ts";
 import { forgetFacePresets, loadFacePresets, type FacePresets } from "./presets.ts";
 import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
@@ -93,6 +95,7 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
   const spec = module ? specOf(module) : undefined;
   // The module's presets (and an instrument's Sounds), loaded before the bridge so the preset strip lists them at once.
   const [presets, setPresets] = useState<FacePresets | undefined>(undefined);
+  const [chainDropActive, setChainDropActive] = useState(false);
   useEffect(() => {
     if (!module) return;
     let live = true;
@@ -113,9 +116,11 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
     if (!presets || w.minimised || !wantsFaceFit(w.id)) return;
     if (w.maximised || w.detached) { faceFitted(w.id); return; }
     let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => {
-      const box = faceBox.current, content = box?.firstElementChild;
-      if (!box || !content) return;
-      const delta = Math.round(content.getBoundingClientRect().height - box.getBoundingClientRect().height);
+      const box = faceBox.current;
+      if (!box) return;
+      // The body includes the instrument's effect strip, so a fit-to-face window has room
+      // for the complete sound path rather than hiding the strip below the initial frame.
+      const delta = Math.round(box.scrollHeight - box.clientHeight);
       const ws = workspaceStore.getState(), now = ws.windows.find((x) => x.id === w.id);
       if (now && Math.abs(delta) > 2) ws.geometry(w.id, { x: now.x, y: now.y, w: now.w, h: now.h + delta });
       faceFitted(w.id);
@@ -127,6 +132,26 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
   if (w.minimised) return null;
   if (!address || !node || !module) return <p className="desk-plugin-pending">This module is no longer in the song.</p>;
   const bypass = (on: boolean) => synthStore.getState().edit(`${moduleLabel(module)} ${on ? "bypass" : "on"}`, [{ op: "set_bypass", address, on }]);
+  const chainDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!isDeskDrag(event.dataTransfer)) return;
+    event.preventDefault();
+    setChainDropActive(true);
+  };
+  const chainDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setChainDropActive(false);
+  };
+  const chainDrop = (event: DragEvent<HTMLDivElement>) => {
+    setChainDropActive(false);
+    if (!isDeskDrag(event.dataTransfer)) return;
+    event.preventDefault();
+    const effect = readEffectDrag(event.dataTransfer);
+    if (!effect || address.patch !== "instrument" || address.owner.kind !== "channel") return;
+    event.stopPropagation();
+    try {
+      const next = appendEffect(song, address.owner.id, effect.module);
+      synthStore.getState().edit(`Add ${effect.module}`, next.commands);
+    } catch { /* A stale window cannot accept an insert. */ }
+  };
   return <div className="desk-plugin" data-node={key} data-bridge-owner={w.id}>
     <div className="desk-plugin-strip">
       <span className="desk-plugin-name" />
@@ -135,6 +160,9 @@ export function PluginFrame({ window: w }: { window: WindowState }) {
         {PLUGIN_SCALES.map((s) => <button key={s} type="button" role="radio" aria-checked={scale === s} onClick={() => workspaceStore.getState().setScale(w.id, s)}>{Math.round(s * 100)} %</button>)}
       </span>
     </div>
-    <div ref={faceBox} className="desk-plugin-face" style={{ zoom: scale }}>{!presets ? <p className="desk-plugin-pending">Loading…</p> : faceOf(song, address, module, bound?.bridge, history)}</div>
+    <div ref={faceBox} className={`desk-plugin-body${chainDropActive ? " is-fx-drop" : ""}`} onDragEnter={address.patch === "instrument" ? chainDragOver : undefined} onDragOver={address.patch === "instrument" ? chainDragOver : undefined} onDragLeave={address.patch === "instrument" ? chainDragLeave : undefined} onDrop={address.patch === "instrument" ? chainDrop : undefined}>
+      <div className="desk-plugin-face" style={{ zoom: scale }}>{!presets ? <p className="desk-plugin-pending">Loading…</p> : faceOf(song, address, module, bound?.bridge, history)}</div>
+      {address.patch === "instrument" && address.owner.kind === "channel" && <FxStrip song={song} channelId={address.owner.id} />}
+    </div>
   </div>;
 }

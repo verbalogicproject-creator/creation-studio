@@ -25,7 +25,7 @@ export function buildSurface(specs: readonly ModuleSpec[] = MODULE_CATALOG.map((
     auxiliary: {
       ears: { controls: EARS_CONTROLS },
       glassbox: { controls: GLASSBOX_CONTROLS, openPattern: "c:glassbox.open:{nodeId}", reference: "Declared graph node type and a 1 to 240 character node id" },
-      face: { idPattern: "c:face.{action}:{addressKey}#{ref}", actions: ["note", "operator", "pad", "band", "preset.previous", "preset.next", "preset.save", "preset.a", "preset.b", "preset.copy-a-to-b", "preset.list"], references: { note: "MIDI pitch 0..127", operator: ["m1", "m2", "c"], pad: "Pad number 1..8" } },
+      face: { idPattern: "c:face.{action}:{addressKey}#{ref}", actions: ["note", "operator", "pad", "band", "preset.previous", "preset.next", "preset.save", "preset.a", "preset.b", "preset.copy-a-to-b", "preset.list", "chain.add", "chain.choose", "chain.open", "chain.bypass", "chain.remove", "chain.move-earlier", "chain.move-later"], references: { note: "MIDI pitch 0..127", operator: ["m1", "m2", "c"], pad: "Pad number 1..8", "chain.add": "The channel instrument address", "chain.choose": "Effect module id", "chain.open": "Insert node id", "chain.bypass": "Insert node id", "chain.remove": "Insert node id", "chain.move-earlier": "Insert node id", "chain.move-later": "Insert node id" } },
       window: { idPattern: "c:window.{action}:{type}:{ref}", actions: ["detach", "minimise", "maximise", "close"] },
     },
     families: {

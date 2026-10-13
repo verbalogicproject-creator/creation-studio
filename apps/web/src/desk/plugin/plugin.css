@@ -3,6 +3,8 @@
 .desk .desk-plugin-name { font-weight: 500; margin-right: auto; }
 .desk .desk-plugin-scale { display: inline-flex; gap: 2px; font-variant-numeric: tabular-nums; }
 .desk .desk-plugin-strip button[aria-pressed="true"], .desk .desk-plugin-scale button[aria-checked="true"] { color: var(--pulse, #e3a54a); }
-.desk .desk-plugin-face { flex: 1; min-height: 0; overflow: auto; }
+.desk .desk-plugin-body { flex: 1; min-height: 0; overflow: auto; }
+.desk .desk-plugin-body.is-fx-drop { outline: 2px solid var(--pulse, #e3a54a); outline-offset: -2px; }
+.desk .desk-plugin-face { min-height: 0; }
 .desk .desk-plugin-pending, .desk .desk-plugin-chooser { padding: 16px; font-size: 13px; }
 .desk .desk-plugin-chooser ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
