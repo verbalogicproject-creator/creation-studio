@@ -54,6 +54,8 @@ export const FACES: readonly FaceEntry[] = [
   custom("progate", "the input, hysteresis and gain time strip with transfer inset", TINTS.progate, "map"),
   custom("promb", "the band washes, two crossover handles, the live spectrum and a gain column per band", TINTS.squash, "map"),
   custom("autopan", "the live pan strip over its DSP motion curve", TINTS.autopan, "map"),
+  // Polish (2026-10-13): the master module; the DSP lane adds its AutoFace line, this custom line replaces it.
+  custom("polish", "one big Amount knob, four character keys, the output section and a compact band view with an Advanced tab", TINTS.polish, "map"),
   auto("eq3", "fx-items"),
   auto("comp", "fx-items"),
   auto("limiter", "fx-items"),
