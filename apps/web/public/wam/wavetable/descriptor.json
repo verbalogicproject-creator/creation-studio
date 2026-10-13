@@ -2013,21 +2013,21 @@
     "notes": []
   },
   "cpu": {
-    "percentOfCore": 2.8267137044093182,
+    "percentOfCore": 3.2604239347316435,
     "per": "voice",
     "runs": [
-      2.8267137044093182,
-      2.8532663749432623,
-      2.8804123950024882,
-      2.808408444569306,
-      2.7918490541435967
+      3.259099512869997,
+      3.2599006916770614,
+      3.2757080254235036,
+      3.2758482687544666,
+      3.2604239347316435
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
     "device": "AMD Ryzen 7 5800XT 8-Core Processor; estimated phone units via Pro EQ",
-    "date": "2026-10-12",
-    "method": "EngineCore in a Node Worker: 8 held notes, both oscillators enabled, one copy each, LP filter, amp sustain 1, output -10 dB; held minus asleep, divided by 8; 5 runs of 20s after 2s warm-up. PC result calibrated by 4.335 / 2.258. Unison and modulation cost extra.",
+    "date": "2026-10-13",
+    "method": "EngineCore in a Node Worker: 8 held notes, both oscillators enabled, one copy each, LP filter, amp sustain 1, output -10 dB; held minus asleep, divided by 8; 5 runs of 20s after 2s warm-up. PC result calibrated by 4.335 / 2.103 Unison and modulation cost extra.",
     "pcPercentPerVoice": 1.4723689837499978,
     "proeqPc": 2.258,
     "phoneReference": 4.335
