@@ -19,7 +19,7 @@ const SETTABLE = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingS
  * Collections: top level ("patterns"), inside an item ("lanes/L1/blocks"), or a pattern's notes
  * for one channel ("patterns/P1/notes/bass").
  */
-const COLLECTION = /^(sections|patterns|lanes|channels|buses|takes|analyses|macros|connections|shapes|surface\/controls)(\/[A-Za-z0-9._:-]+\/(blocks))?$|^patterns\/[A-Za-z0-9._:-]+\/notes\/[A-Za-z0-9._:-]+$/;
+const COLLECTION = /^(sections|patterns|lanes|channels|buses|takes|analyses|macros|connections|shapes|surface\/controls|midi\/controls|midi\/links)(\/[A-Za-z0-9._:-]+\/(blocks))?$|^patterns\/[A-Za-z0-9._:-]+\/notes\/[A-Za-z0-9._:-]+$/;
 const Coll = z.string().regex(COLLECTION, "unknown collection path");
 const Item = z.record(z.unknown()).and(z.object({ id: Id }));
 
@@ -105,6 +105,8 @@ function collection(song: any, coll: string, create: boolean): any[] {
   const parts = coll.split("/");
   // surface/controls: the Macros tab's controls live inside the `surface` object.
   if (parts[0] === "surface") return (song.surface ??= { controls: [], pages: 1 }).controls ??= [];
+  // midi/controls, midi/links: the MIDI controllers live inside the `midi` object (2026-10-13).
+  if (parts[0] === "midi") return ((song.midi ??= { controls: [], links: [] })[parts[1] as "controls" | "links"] ??= []);
   const top: any[] = song[parts[0]!];
   if (parts.length === 1) return top;
   const owner = top.find((x) => x.id === parts[1]);

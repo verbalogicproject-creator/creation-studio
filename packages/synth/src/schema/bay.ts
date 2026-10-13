@@ -24,6 +24,8 @@ export const ConnectionSource = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("shape"), ref: Id, layer: Id, axis: z.enum(["y", "z"]).default("y") }),
   /** The song's own motion: progress through the current section, the bar within a count, the beat within a bar. */
   z.object({ kind: z.literal("song"), ref: z.enum(["section", "bar", "beat"]), every: z.number().int().min(1).max(64).optional() }),
+  /** A hardware MIDI control of the song (`song.midi.controls`, by id): a "modulate" link, a dial played like a hand-held LFO (2026-10-13). */
+  z.object({ kind: z.literal("midi"), ref: Id }),
 ]);
 export type ConnectionSource = z.infer<typeof ConnectionSource>;
 
@@ -130,3 +132,46 @@ export const Surface = z.object({
   pages: z.number().int().min(1).max(8).default(1),
 });
 export type Surface = z.infer<typeof Surface>;
+
+/**
+ * MIDI controllers (the user, 2026-10-13: FL Studio's "link to controller", several controllers). A control is one hardware
+ * knob, fader or encoder: which device (its name as the browser reports it, or "*" for any device), channel and CC. `value` is
+ * the last value it sent (unit space), saved so an offline render hears what the song last heard. Pitch bend and channel
+ * pressure are controls too (`kind`).
+ */
+export const MidiControl = z.object({
+  id: Id,
+  name: z.string().max(60).default(""),
+  device: z.string().min(1).max(120).default("*"),
+  channel: z.number().int().min(0).max(15),
+  kind: z.enum(["cc", "bend", "pressure"]).default("cc"),
+  cc: z.number().int().min(0).max(127).default(0),
+  /** How the hardware sends: absolute 0..127, or a relative encoder (two's complement, binary offset, sign bit). */
+  encoder: z.enum(["absolute", "relative-twos", "relative-offset", "relative-sign"]).default("absolute"),
+  value: z.number().min(0).max(1).default(0),
+});
+export type MidiControl = z.infer<typeof MidiControl>;
+
+/**
+ * A "move" link: the control sets a parameter's own value, as a hand on the knob would (the knob turns; the move is saved and
+ * can be recorded as automation). `pickup`: the knob doesn't follow until the hardware passes its current value, so it never
+ * jumps. The target is a node parameter by address (inside a Chain Canvas too), or a macro or surface control.
+ */
+export const MidiLink = z.object({
+  id: Id,
+  control: Id,
+  target: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("param"), owner: z.discriminatedUnion("kind", [z.object({ kind: z.literal("channel"), id: Id }), z.object({ kind: z.literal("bus"), id: Id }), z.object({ kind: z.literal("master") })]), patch: z.enum(["instrument", "inserts"]), canvas: Id.optional(), node: Id, param: z.string().min(1) }),
+    z.object({ kind: z.literal("macro"), channel: Id, ref: Id }),
+    z.object({ kind: z.literal("control"), ref: Id }),
+  ]),
+  min: z.number().min(0).max(1).default(0),
+  max: z.number().min(0).max(1).default(1),
+  curve: Curve.default("linear"),
+  invert: z.boolean().default(false),
+  pickup: z.boolean().default(true),
+});
+export type MidiLink = z.infer<typeof MidiLink>;
+
+export const SongMidi = z.object({ controls: z.array(MidiControl).max(256).default([]), links: z.array(MidiLink).max(512).default([]) });
+export type SongMidi = z.infer<typeof SongMidi>;

@@ -3,7 +3,7 @@
 // writing this document directly, so undo, the CLI, MCP and AI features all agree.
 import { z } from "zod";
 import { AssetRef, Beats, Curve, Duration, Id } from "./common.ts";
-import { Connection, Shape, Surface } from "./bay.ts";
+import { Connection, Shape, SongMidi, Surface } from "./bay.ts";
 import { Macro, Patch } from "./patch.ts";
 import { upgradeSong } from "./upgrade.ts";
 
@@ -220,6 +220,8 @@ export const SongObject = z.object({
   shapes: z.array(Shape).default([]),
   /** The Macros tab: the controls you play, cabled through `connections`. */
   surface: Surface.default({}),
+  /** MIDI controllers: hardware controls and their "move" links (2026-10-13). "Modulate" links are ordinary connections with a `midi` source. */
+  midi: SongMidi.default({}),
   /** Retired 2026-10-02 (nothing ever played it): automation is a shape placed by blocks. Accepted and dropped so old songs still open. */
   automation: z.unknown().optional().transform(() => undefined),
   takes: z.array(Take).default([]),

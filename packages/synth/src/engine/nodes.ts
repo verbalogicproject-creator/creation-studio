@@ -29,6 +29,7 @@ export function sourceKey(s: ConnectionSource): string {
     case "macro": return `macro:${s.channel}/${s.ref}`;
     case "song": return `song:${s.ref}`;
     case "shape": return `shape:${s.ref}/${s.layer}/${s.axis}`;
+    case "midi": return `midi:${s.ref}`;
     default: return `${s.kind}:${s.channel}/${s.ref}`;
   }
 }

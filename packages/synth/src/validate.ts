@@ -6,7 +6,7 @@ import { songRouteOrder } from "./engine/deps.ts";
 import { cableNode, modulationNode, modulationOrder, modulationTargetKey } from "./engine/modulation.ts";
 import { isModType, MOD_PARAMS } from "./engine/modulators.ts";
 import { sourceKey as cableSourceKey } from "./engine/nodes.ts";
-import { allNodes } from "./schema/address.ts";
+import { allNodes, nodeAt } from "./schema/address.ts";
 import { Song } from "./schema/song.ts";
 import { CANVAS_FEEDBACK_MAX_GAIN, CANVAS_SEP, CHAIN_CANVAS, ChainCanvasData } from "./schema/chaincanvas.ts";
 
@@ -156,6 +156,20 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
   const sourceKey = (s: Song["connections"][number]["source"]) => (s.kind === "control" ? `control:${s.ref}` : s.kind === "macro" ? macroKey(s.channel, s.ref) : `${s.kind}:${"channel" in s ? s.channel : ""}/${s.ref}`);
   const targetKey = (t: Song["connections"][number]["target"]) => (t.kind === "control" ? `control:${t.ref}` : t.kind === "macro" ? macroKey(t.channel, t.ref) : t.kind === "instrument" ? `instrument:${t.channel}/${t.param}` : t.kind === "insert" ? `insert:${t.owner}/${t.node}/${t.param}` : `strip:${t.owner}/${t.param}${t.bus ? "/" + t.bus : ""}`);
   const edges = new Map<string, string[]>();
+  // MIDI controllers (2026-10-13): unique ids, links that name a control and a target that exist.
+  const midiControlIds = unique(song.midi.controls, "MIDI controls");
+  unique(song.midi.links, "MIDI links");
+  for (const l of song.midi.links) {
+    const at = `midi.links.${l.id}`, t = l.target;
+    if (!midiControlIds.has(l.control)) err(at, `MIDI link ${l.id} uses control ${l.control}, which isn't in the song.`);
+    if (t.kind === "control" && !controlIds.has(t.ref)) err(at, `MIDI link ${l.id} moves control ${t.ref}, which isn't on the surface.`);
+    if (t.kind === "macro" && !macroIds.has(macroKey(t.channel, t.ref))) err(at, `MIDI link ${l.id} moves macro ${t.ref} of ${t.channel}, which doesn't exist.`);
+    if (t.kind === "param") {
+      const node = nodeAt(song, { owner: t.owner, patch: t.patch, ...(t.canvas === undefined ? {} : { canvas: t.canvas }), node: t.node });
+      if (!node) err(at, `MIDI link ${l.id} moves ${t.param} of ${t.node}, which isn't in the song.`);
+    }
+    if (l.min === l.max) warn(at, `MIDI link ${l.id} has no reach (min equals max).`);
+  }
   for (const c of song.connections) {
     const at = `connections.${c.id}`;
     const s = c.source, t = c.target;
@@ -167,6 +181,7 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
       else if (s.axis === "z" && !layer.z) err(at, `Cable ${c.id} reads the second value (z) of layer ${layer.name || layer.id}, which has none painted.`);
     }
     if (s.kind === "macro" && !macroIds.has(macroKey(s.channel, s.ref))) err(at, `Cable ${c.id} starts at macro ${s.ref} of ${s.channel}, which doesn't exist.`);
+    if (s.kind === "midi" && !midiControlIds.has(s.ref)) err(at, `Cable ${c.id} starts at MIDI control ${s.ref}, which isn't in the song.`);
     if ((s.kind === "note" || s.kind === "meter") && !channelIds.has(s.channel)) err(at, `Cable ${c.id} starts at channel ${s.channel}, which isn't in the song.`);
     // INV-016: a modulator lives in any patch of a channel, a bus or the master; `channel` names its owner.
     if (s.kind === "modulator") {
