@@ -9,7 +9,7 @@ import { studioBridge, type BridgeEngine } from "./pluginbridge.ts";
 import { resolveSampleWav, sampleUrl, WT_ASSET } from "./samples.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
-import { parseTableRef, setTableCommand, tableOf, wavetableChannels } from "./wavetable.ts";
+import { parseLfoShape, parseTableRef, setLfoShapeCommand, setTableCommand, tableOf, wavetableChannels } from "./wavetable.ts";
 import { fetchFrames, fetchMyTables, importTable, makeTable } from "./wavetablesApi.ts";
 
 const spec = moduleSpec("wavetable", JSON.parse(readFileSync(new URL("../../../public/wam/wavetable/descriptor.json", import.meta.url), "utf8")));
@@ -65,6 +65,29 @@ describe("choosing a table", () => {
     const bassSpec = moduleSpec("psybass", JSON.parse(readFileSync(new URL("../../../public/wam/psybass/descriptor.json", import.meta.url), "utf8")));
     const { bridge } = studioBridge({ owner: { kind: "channel", id: ch.id }, patch: "instrument", node: headNode(ch)!.id }, bassSpec, { store, engine: { live: () => undefined, touch: () => undefined, applied: async () => undefined, ready: () => true, noteOn() {}, noteOff() {} } });
     expect(await bridge.action("table", { osc: 1, ref: { kind: "factory", id: "analog" } })).toBe(false);
+  });
+});
+
+describe("drawing an LFO", () => {
+  it("stores a phase-axis painted shape in one update and rejects malformed drawings", () => {
+    const { store, channel, undo } = setup(), before = undo();
+    const shape = { points: [{ beat: 0, value: .1, curve: "linear" as const, tension: 0 }, { beat: 1, value: .9, curve: "hold" as const, tension: 0 }] };
+    const command = setLfoShapeCommand(store.getState().song, channel.id, 3, shape)!;
+    expect(store.getState().edit("LFO 3 shape", [command])).toBe(true);
+    expect(undo()).toBe(before + 1);
+    expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes[0]!.state.data.lfo3Shape).toEqual(shape);
+    expect(setLfoShapeCommand(store.getState().song, channel.id, 1, { points: [{ beat: 2, value: 0 }] } as never)).toBeUndefined();
+    expect(parseLfoShape({ points: [{ beat: .5, value: .5, curve: "no" }] })).toBeUndefined();
+  });
+  it("the bridge's lfo-shape action does the same, one undo step, and refuses bad payloads", async () => {
+    const { bridge, store, channel, undo } = setup(), before = undo();
+    const shape = { points: [{ beat: 0, value: 0, curve: "linear" as const, tension: 0 }, { beat: .5, value: 1, curve: "linear" as const, tension: 0 }] };
+    expect(await bridge.action("lfo-shape", { lfo: 2, shape })).toBe(true);
+    expect(undo()).toBe(before + 1);
+    expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes[0]!.state.data.lfo2Shape).toEqual(shape);
+    const after = undo();
+    for (const bad of [{ lfo: 5, shape }, { lfo: 1 }, { lfo: 1, shape: { points: [{ beat: 2, value: 0 }] } }, "x"]) expect(await bridge.action("lfo-shape", bad)).toBe(false);
+    expect(undo()).toBe(after);
   });
 });
 
