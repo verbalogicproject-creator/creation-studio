@@ -18,3 +18,5 @@ export * from "./Instrument.tsx";
 export * from "./realm.ts";
 export * from "./Tabs.tsx";
 export * from "./voice.ts";
+export { ModChip } from "./ModChip.tsx";
+export * from "./modulation.ts";

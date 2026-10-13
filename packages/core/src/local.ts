@@ -1,5 +1,6 @@
 // The separately started llama.cpp helper. No cloud client, key or budget reservation.
 import { record } from "./ledger.ts";
+export { recordLocal, type LocalGeneration } from "./localgen.ts";
 
 export const LOCAL_START = "~/Desktop/codex/my_project/ai-llm/scripts/serve-qwen.sh iq4";
 export type LocalMessage = { role: "system" | "user" | "assistant"; content: string };
@@ -15,6 +16,12 @@ const baseURL = () => {
   return url.href.replace(/\/$/, "");
 };
 let pending = 0;
+let waiting = 0;
+let localGate: (() => Promise<() => void>) | undefined;
+/** The server installs the GPU broker; other consumers keep the original no-op gate. */
+export function setLocalGate(acquire: () => Promise<() => void>): void {
+  localGate = acquire;
+}
 const down = () => `The local model is not running or could not be reached. Start it in a terminal: ${LOCAL_START}`;
 
 // The deadline includes consuming the response body, not only receiving its headers.
@@ -39,7 +46,7 @@ async function request<T>(route: string, init: RequestInit, timeoutMs: number, r
 }
 
 export async function localHealth(): Promise<LocalHealth> {
-  if (pending) return { state: "busy", start: LOCAL_START };
+  if (pending) return { state: "busy", reason: waiting ? "Waiting for the GPU for Qwen. Finish GPU jobs or resume loads with studio gpu resume." : "The local model is answering a request.", start: LOCAL_START };
   try {
     return await request("/health", {}, 2000, async (response) => {
       if (response.ok) return { state: "on", start: LOCAL_START };
@@ -59,7 +66,14 @@ export async function localChat(input: LocalChatInput): Promise<LocalReply> {
   // Check configuration before recording an attempted call; never follow a redirect to a cloud API.
   baseURL();
   pending++;
+  let release: (() => void) | undefined;
+  let attempted = false;
   try {
+    if (localGate) {
+      waiting++;
+      try { release = await localGate(); } finally { waiting--; }
+    }
+    attempted = true;
     return await request("/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -76,6 +90,7 @@ export async function localChat(input: LocalChatInput): Promise<LocalReply> {
     });
   } finally {
     pending--;
-    record("local", 0, undefined, "provider=local; llama.cpp chat; $0 (attempt, including failures)");
+    release?.();
+    if (attempted) record("local", 0, undefined, "provider=local; llama.cpp chat; $0 (attempt, including failures)");
   }
 }

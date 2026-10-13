@@ -5,12 +5,12 @@ import { startDrag } from "../../kit/gestures.ts";
 import { rangeOf } from "../../kit/values.ts";
 
 export const WARPS = ["None", "Bend", "Sync", "PWM", "Mirror", "FM", "Quantise"];
-export const SOURCES = ["Off", "Mod envelope", "LFO 1", "LFO 2", "Velocity", "Key", "Mod wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Envelope 3", "Envelope 4", "LFO 3", "LFO 4"];
+export const SOURCES = ["Off", "Mod envelope", "LFO 1", "LFO 2", "Velocity", "Key", "Mod wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Envelope 3", "Envelope 4", "LFO 3", "LFO 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Random per note", "Aftertouch", "Pitch bend"];
 export const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 export const setValue = (bridge: ParamBridge, param: string) => { const v = bridge.get(param); return v.gesture ?? v.base; };
 export const liveValue = (bridge: ParamBridge, param: string) => { const v = bridge.get(param); return v.applied ?? v.gesture ?? v.base; };
 export function routesOn(bridge: ParamBridge): number {
-  return Array.from({ length: 8 }, (_, i) => i + 1).filter((i) => setValue(bridge, `mod${i}_source`) > 0 && setValue(bridge, `mod${i}_target`) > 0).length;
+  return Array.from({ length: 16 }, (_, i) => i + 1).filter((i) => setValue(bridge, `mod${i}_source`) > 0 && setValue(bridge, `mod${i}_target`) > 0).length;
 }
 export function beginStackDrag(bridge: ParamBridge, osc: 1 | 2) {
   const param = `osc${osc}_pos`;

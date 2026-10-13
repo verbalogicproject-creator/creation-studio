@@ -19,3 +19,4 @@
 .desk .desk-fx-menu { position: absolute; right: 0; bottom: calc(100% + 5px); z-index: 2; display: grid; min-width: 150px; max-height: 220px; overflow: auto; padding: 6px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 5px; background: var(--panel, #20242c); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .desk .desk-fx-menu strong { padding: 3px 5px; color: var(--muted, #8b919c); font-size: 11px; }
 .desk .desk-fx-menu button { padding: 5px; text-align: left; }
+.desk .desk-fx-chip-mark { margin-left: 5px; padding: 0 4px; border: 1px solid var(--line, rgba(255,255,255,.18)); border-radius: 3px; color: var(--muted, #8b919c); font-size: 9px; vertical-align: 1px; }

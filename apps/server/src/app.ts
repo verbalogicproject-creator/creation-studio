@@ -30,6 +30,9 @@ import { localRoutes } from "./local.ts";
 import { findingsRoutes } from "./findings.ts";
 import { surfaceRoutes } from "./surface.ts";
 import { earsRoutes } from "./ears.ts";
+import { gpuRoutes } from "./gpu.ts";
+import { stemsRoutes } from "./stems.ts";
+import { grooveRoutes } from "./groove.ts";
 
 const TOKEN = process.env.STUDIO_TOKEN;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -303,6 +306,9 @@ app.get("/api/realtime", upgradeWebSocket(realtimeSocket));
 
 // ---------- Synth ----------
 app.route("/api", localRoutes);
+app.route("/api/gpu", gpuRoutes);
+app.route("/api/gpu", stemsRoutes);
+app.route("/api", grooveRoutes);
 app.route("/api", surfaceRoutes);
 app.route("/api/ears", earsRoutes);
 app.route("/api/songs", songRoutes);

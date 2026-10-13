@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "id": "dub-delay-throw",
+  "name": "Dub delay throw",
+  "module": {
+    "id": "chaincanvas",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mix": 1,
+    "out_gain": 0
+  },
+  "data": {
+    "graph": {
+      "nodes": [
+        {
+          "id": "dly",
+          "module": {
+            "id": "delay",
+            "version": "0.1.0"
+          },
+          "state": {
+            "params": {
+              "sync": 0,
+              "time_ms": 375,
+              "feedback": 0,
+              "pingpong": 1
+            },
+            "data": {}
+          },
+          "bypass": false
+        },
+        {
+          "id": "flt",
+          "module": {
+            "id": "profilter",
+            "version": "0.2.0"
+          },
+          "state": {
+            "params": {
+              "cutoff": 2400,
+              "reso": 0.25
+            },
+            "data": {}
+          },
+          "bypass": false
+        },
+        {
+          "id": "blend",
+          "module": {
+            "id": "blend",
+            "version": "0.1.0"
+          },
+          "state": {
+            "params": {
+              "mix": 0.1
+            },
+            "data": {}
+          },
+          "bypass": false
+        }
+      ],
+      "edges": [
+        {
+          "id": "ein-dly-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "in",
+            "port": "out"
+          },
+          "to": {
+            "node": "dly",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "ein-blend-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "in",
+            "port": "out"
+          },
+          "to": {
+            "node": "blend",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "edly-flt-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "dly",
+            "port": "out"
+          },
+          "to": {
+            "node": "flt",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "eflt-blend-out-b",
+          "kind": "audio",
+          "from": {
+            "node": "flt",
+            "port": "out"
+          },
+          "to": {
+            "node": "blend",
+            "port": "b"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "eblend-out-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "blend",
+            "port": "out"
+          },
+          "to": {
+            "node": "out",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "eflt-dly-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "flt",
+            "port": "out"
+          },
+          "to": {
+            "node": "dly",
+            "port": "in"
+          },
+          "delaySamples": 1,
+          "gain": 0.6
+        }
+      ]
+    },
+    "macros": [
+      {
+        "slot": 1,
+        "name": "Throw",
+        "targets": [
+          {
+            "node": "blend",
+            "param": "mix",
+            "min": 0.1,
+            "max": 0.65,
+            "curve": "linear",
+            "invert": false
+          }
+        ]
+      },
+      {
+        "slot": 2,
+        "name": "Tone",
+        "targets": [
+          {
+            "node": "flt",
+            "param": "cutoff",
+            "min": 2400,
+            "max": 500,
+            "curve": "logarithmic",
+            "invert": false
+          }
+        ]
+      },
+      {
+        "slot": 3,
+        "name": "Time",
+        "targets": [
+          {
+            "node": "dly",
+            "param": "time_ms",
+            "min": 375,
+            "max": 150,
+            "curve": "linear",
+            "invert": false
+          }
+        ]
+      }
+    ]
+  },
+  "tags": [
+    "fx",
+    "space"
+  ],
+  "origin": "factory",
+  "description": "A delay whose repeats loop back through a filter, so each echo gets darker; Throw brings the echoes in beside the dry sound.",
+  "created": "2026-10-13"
+}

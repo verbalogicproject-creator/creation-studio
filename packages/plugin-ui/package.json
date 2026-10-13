@@ -41,6 +41,8 @@
     "./procomp.css": "./src/procomp/procomp-face.css",
     "./progate": "./src/progate/index.ts",
     "./progate.css": "./src/progate/progate-face.css",
+    "./chaincanvas": "./src/chaincanvas/index.ts",
+    "./chaincanvas.css": "./src/chaincanvas/chaincanvas-face.css",
     "./promb": "./src/promb/index.ts",
     "./promb.css": "./src/promb/promb-face.css",
     "./instruments/perc": "./src/instruments/perc/index.ts",

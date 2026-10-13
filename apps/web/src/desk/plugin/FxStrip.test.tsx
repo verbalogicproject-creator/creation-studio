@@ -121,3 +121,16 @@ describe("instrument effects strip", () => {
     });
   });
 });
+
+describe("the Chain Canvas chip", () => {
+  it("shows a canvas mark on a Chain Canvas insert, and only there", () => {
+    const song = psyTemplate();
+    const bass = song.channels.find((channel) => channel.id === "bass")!;
+    bass.inserts.nodes.push({ id: "cc1", module: { id: "chaincanvas", version: "0.1.0" }, state: { params: {}, data: { graph: { nodes: [], edges: [] } } }, bypass: false });
+    const tree = renderPage(() => FxStrip({ song, channelId: "bass", edit: () => true }));
+    const marks = elements(tree).filter((element) => element.props["data-canvas-mark"] === "true");
+    expect(marks).toHaveLength(1);
+    const names = elements(tree).filter((element) => element.props.className === "desk-fx-chip-name");
+    expect(names.filter((element) => elements(element).some((child) => child.props["data-canvas-mark"] === "true"))).toHaveLength(1);
+  });
+});

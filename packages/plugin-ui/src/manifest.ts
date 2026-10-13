@@ -7,7 +7,7 @@
 export const TINTS = {
   procomp: "#55574F",
   // The FX wave (2026-10-12): the gate pairs with procomp's pewter; the delay and the pan share a cool space tone.
-  progate: "#4A4E46", delay3d: "#3F4A55", autopan: "#46505A",
+  progate: "#4A4E46", chaincanvas: "#3D4B49", delay3d: "#3F4A55", autopan: "#46505A",
   proeq: "#6B5236", profilter: "#6E4231", grind: "#3E4A57", squash: "#55574F", instrument: "#4E4A5E", graphite: "#45484C",
 } as const;
 
@@ -72,8 +72,8 @@ export const FACES: readonly FaceEntry[] = [
   auto("utility", "map"),
   auto("crossover", "map"),
   auto("mix", "map"),
-  // Chain Canvas (2026-10-13): lane CC-F turns this into custom(...) with its canvas face and places every parameter.
-  auto("chaincanvas", "map"),
+  // Chain Canvas (2026-10-13): the inner graph as nodes and cables, the macro strip and the spectrum on a cable.
+  custom("chaincanvas", "the inner graph of effects as nodes and cables, with the macro strip and a spectrum on each cable", TINTS.chaincanvas, "map"),
   // Modulators.
   auto("lfo", "mod-items"),
   auto("envfollow", "mod-items", TINTS.graphite, [], ["source-channel"]),

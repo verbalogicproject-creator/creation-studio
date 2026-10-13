@@ -41,3 +41,13 @@ export function advanceAhdsr(e: Ahdsr, gate: boolean, attack: number, hold: numb
   }
   return e.value;
 }
+
+/** Matrix transfer. Bipolar preserves native polarity; zero curve returns the exact old operand.
+ * Unipolar maps signed sources to 0..1. Nonzero curves shape magnitude symmetrically using the AHDSR lookup.
+ * Aux multiplication belongs to the route, after this transfer.
+ */
+export function matrixValue(value: number, curve: number, bipolar: boolean, signed: boolean): number {
+  const input = !bipolar && signed ? (value + 1) * .5 : value;
+  if (curve === 0) return input;
+  return input < 0 ? -curveAt(-input, curve) : curveAt(input, curve);
+}

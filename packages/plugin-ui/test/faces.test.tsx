@@ -18,6 +18,7 @@ import { PsyBassFace } from "../src/instruments/psybass/index.ts";
 import { KickFace } from "../src/instruments/kick/index.ts";
 import { LiteSynthFace } from "../src/instruments/litesynth/index.ts";
 import { AutoPanFace } from "../src/autopan/index.ts";
+import { ChainCanvasFace } from "../src/chaincanvas/index.ts";
 import { Delay3dFace } from "../src/delay3d/Delay3dFace.tsx";
 import { AutoFace, FACES, faceFor, hasCustomFace, levelDbOf, mockBridge, platesFor, platesItems, portAnchor, registerFace, STATE_MATRIX_NOT_YET } from "../src/index.ts";
 
@@ -50,7 +51,7 @@ describe("the face registry", () => {
     expect([...autos, ...customs].sort()).toEqual(modules);
     expect(customs).toContain("wavetable");
     expect(customs).toContain("psyfx");
-    expect(customs).toEqual(["acid", "autopan", "delay3d", "drumkit", "fm", "perc", "procomp", "proeq", "profilter", "progate", "promb", "psyfx", "wavetable"]);
+    expect(customs).toEqual(["acid", "autopan", "chaincanvas", "delay3d", "drumkit", "fm", "perc", "procomp", "proeq", "profilter", "progate", "promb", "psyfx", "wavetable"]);
   });
 });
 
@@ -143,7 +144,7 @@ describe("gate 4 again: the state-matrix list after K3", () => {
 
 // DK5: every hand-made face passes the same state matrix as AutoFace (rest legends, no select, no middle dots, no all-caps).
 const CUSTOM: Record<string, React.ComponentType<{ bridge: ReturnType<typeof mockBridge>["bridge"] }>> = {
-  autopan: AutoPanFace,
+  autopan: AutoPanFace, chaincanvas: ChainCanvasFace,
   procomp: ProCompFace, promb: ProMbFace,
   proeq: ProEqFace, profilter: ProFilterFace, acid: AcidFace, fm: FmFace, drumkit: DrumKitFace, psybass: PsyBassFace, kick: KickFace, litesynth: LiteSynthFace, wavetable: WavetableFace,
 };

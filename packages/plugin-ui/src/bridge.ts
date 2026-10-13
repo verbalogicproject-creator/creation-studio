@@ -111,12 +111,19 @@ export function tableModulation(spec: ModuleSpec, param: string, read: (p: strin
   const p = spec.params.find((p) => p.name === param);
   if (!p) return undefined;
   let cables = 0, low = 0, high = 0;
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= 16; i++) {
+    if (!spec.params.some((p) => p.name === `mod${i}_source`)) continue;
     const source = Math.round(read(`mod${i}_source`)), target = Math.round(read(`mod${i}_target`)), depth = read(`mod${i}_depth`);
+    if (spec.params.some((p) => p.name === `mod${i}_bypass`) && read(`mod${i}_bypass`) > .5) continue;
     if (source <= 0 || WT_MOD_TARGETS[target] !== param || depth === 0) continue;
     cables++;
-    if (source === 2 || source === 3) { low -= Math.abs(depth); high += Math.abs(depth); }
-    else { low += Math.min(0, depth); high += Math.max(0, depth); }
+    const signed = (s: number) => [2, 3, 13, 14, 21].includes(s);
+    const bipolar = !spec.params.some((p) => p.name === `mod${i}_bipolar`) || read(`mod${i}_bipolar`) > .5;
+    const aux = spec.params.some((p) => p.name === `mod${i}_aux_source`) ? read(`mod${i}_aux_source`) : 0;
+    const auxDepth = aux > 0 ? read(`mod${i}_aux_depth`) : 1;
+    const values = (signed(source) && bipolar ? [-1, 1] : [0, 1]).flatMap((value) =>
+      (aux > 0 ? signed(aux) ? [-1, 1] : [0, 1] : [1]).map((a) => value * depth * a * auxDepth));
+    low += Math.min(...values); high += Math.max(...values);
   }
   if (!cables) return undefined;
   const base = read(param);
@@ -191,7 +198,7 @@ export function mockBridge(spec: ModuleSpec, opts: { address?: string; presets?:
   const undo: Record<string, number>[] = [];
   const slots: { a?: Map<string, number>; b?: Map<string, number> } = {};
   const auditions: { kind: "on" | "off"; note: number; velocity?: number; accent?: boolean }[] = [];
-  const emit = (c: readonly string[]) => { const changed = spec.id === "wavetable" && c.some((n) => /^mod[1-8]_/.test(n)) ? spec.params.map((p) => p.name) : c; for (const f of listeners) f(changed); };
+  const emit = (c: readonly string[]) => { const changed = spec.id === "wavetable" && c.some((n) => /^mod(?:[1-9]|1[0-6])_/.test(n)) ? spec.params.map((p) => p.name) : c; for (const f of listeners) f(changed); };
   const known = (p: string) => { if (!base.has(p)) throw new Error(`${spec.id} has no parameter ${p}.`); };
   const writable = (p: string) => { known(p); const s = spec.params.find((x) => x.name === p)!; return s.caps.editable; };
   const tableListeners = new Set<() => void>();

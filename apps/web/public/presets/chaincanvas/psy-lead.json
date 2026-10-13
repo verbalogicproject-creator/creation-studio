@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-lead",
+  "name": "Psy lead",
+  "module": {
+    "id": "chaincanvas",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mix": 1,
+    "out_gain": 0
+  },
+  "data": {
+    "graph": {
+      "nodes": [
+        {
+          "id": "drv",
+          "module": {
+            "id": "drive",
+            "version": "0.1.0"
+          },
+          "state": {
+            "params": {
+              "drive": 4
+            },
+            "data": {}
+          },
+          "bypass": false
+        },
+        {
+          "id": "flt",
+          "module": {
+            "id": "profilter",
+            "version": "0.2.0"
+          },
+          "state": {
+            "params": {
+              "cutoff": 900,
+              "reso": 0.3
+            },
+            "data": {}
+          },
+          "bypass": false
+        },
+        {
+          "id": "dly",
+          "module": {
+            "id": "delay3d",
+            "version": "0.1.0"
+          },
+          "state": {
+            "params": {
+              "mix": 1,
+              "feedback": 0.45,
+              "level": -3
+            },
+            "data": {}
+          },
+          "bypass": false
+        },
+        {
+          "id": "blend",
+          "module": {
+            "id": "blend",
+            "version": "0.1.0"
+          },
+          "state": {
+            "params": {
+              "mix": 0.15
+            },
+            "data": {}
+          },
+          "bypass": false
+        }
+      ],
+      "edges": [
+        {
+          "id": "ein-drv-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "in",
+            "port": "out"
+          },
+          "to": {
+            "node": "drv",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "edrv-flt-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "drv",
+            "port": "out"
+          },
+          "to": {
+            "node": "flt",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "eflt-blend-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "flt",
+            "port": "out"
+          },
+          "to": {
+            "node": "blend",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "eflt-dly-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "flt",
+            "port": "out"
+          },
+          "to": {
+            "node": "dly",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "edly-blend-out-b",
+          "kind": "audio",
+          "from": {
+            "node": "dly",
+            "port": "out"
+          },
+          "to": {
+            "node": "blend",
+            "port": "b"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "eblend-out-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "blend",
+            "port": "out"
+          },
+          "to": {
+            "node": "out",
+            "port": "in"
+          },
+          "delaySamples": 0
+        }
+      ]
+    },
+    "macros": [
+      {
+        "slot": 1,
+        "name": "Intensity",
+        "targets": [
+          {
+            "node": "drv",
+            "param": "drive",
+            "min": 4,
+            "max": 16,
+            "curve": "linear",
+            "invert": false
+          },
+          {
+            "node": "flt",
+            "param": "cutoff",
+            "min": 900,
+            "max": 5000,
+            "curve": "logarithmic",
+            "invert": false
+          },
+          {
+            "node": "blend",
+            "param": "mix",
+            "min": 0.15,
+            "max": 0.55,
+            "curve": "linear",
+            "invert": false
+          }
+        ]
+      },
+      {
+        "slot": 2,
+        "name": "Filter",
+        "targets": [
+          {
+            "node": "flt",
+            "param": "cutoff",
+            "min": 900,
+            "max": 9000,
+            "curve": "logarithmic",
+            "invert": false
+          },
+          {
+            "node": "flt",
+            "param": "reso",
+            "min": 0.3,
+            "max": 0.7,
+            "curve": "linear",
+            "invert": false
+          }
+        ]
+      },
+      {
+        "slot": 3,
+        "name": "Space",
+        "targets": [
+          {
+            "node": "dly",
+            "param": "feedback",
+            "min": 0.45,
+            "max": 0.75,
+            "curve": "linear",
+            "invert": false
+          },
+          {
+            "node": "blend",
+            "param": "mix",
+            "min": 0.15,
+            "max": 0.6,
+            "curve": "linear",
+            "invert": false
+          }
+        ]
+      }
+    ]
+  },
+  "tags": [
+    "lead",
+    "character"
+  ],
+  "origin": "factory",
+  "description": "Drive into a filter, with a 3D delay riding beside the dry path; Intensity opens the whole lead at once.",
+  "created": "2026-10-13"
+}
