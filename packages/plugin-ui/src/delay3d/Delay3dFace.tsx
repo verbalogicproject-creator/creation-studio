@@ -13,10 +13,11 @@ import { DELAY3D_LAYOUT } from "../layouts/delay3d.ts";
 import type { Item } from "../layouts/types.ts";
 import { LISTENER, polar, position, tapBeats } from "./model.ts";
 import { DELAY3D_CSS } from "./styles.ts";
+import { TimeSync } from "./TimeSync.tsx";
 
 const TAB_IDS = ["time", "loop", "space", "output"];
 const TAPS = [1, 2, 3, 4];
-export const DELAY3D_SIZE = { width: 960, height: 560, panel: 258 };
+export const DELAY3D_SIZE = { width: 960, height: 526, panel: 208 };
 
 export function Delay3dFace({ bridge, host, history }: FaceProps) {
   const read = () => {
@@ -57,9 +58,11 @@ export function Delay3dFace({ bridge, host, history }: FaceProps) {
     params: plate.items!.map((i) => i.param),
     content: <section className={`pf-d3-panel${plate.id === "time" ? " pf-d3-taps" : ""}`} data-plate={plate.id} aria-label={plate.title}>
       {plate.id === "time" ? <>
-        <div className="pf-d3-time"><div className="pf-d3-sync">{controls("sync")}</div>{controls("time_ms", "tap_count")}</div>
-        <div className="pf-d3-strip" role="group" aria-label="Tap strip">{TAPS.map((n) => <div className="pf-d3-row" key={n} role="group" aria-label={`Tap ${n}`} data-tap={n}>
-          <span className="pf-d3-row-title">Tap {n}{n > params.live.tap_count! && <small>Off</small>}</span>
+        <div className="pf-d3-time"><TimeSync bridge={bridge} />{controls("time_ms", "tap_count")}</div>
+        <div className="pf-d3-strip" role="group" aria-label="Tap strip">
+          <div className="pf-d3-columns"><span />{["Time x", "Level", "Azimuth", "Distance"].map((label) => <span key={label}>{label}</span>)}</div>
+          {TAPS.map((n) => <div className="pf-d3-row" key={n} role="group" aria-label={`Tap ${n}${n > params.live.tap_count! ? ", inactive" : ""}`} data-tap={n}>
+          <span className={`pf-d3-row-title${n > params.live.tap_count! ? " pf-d3-off" : ""}`}>{n}</span>
           {controls(`tap${n}_mult`, `tap${n}_level`, `tap${n}_az`, `tap${n}_dist`)}
         </div>)}</div>
       </> : plate.id === "space" ? <>
@@ -84,17 +87,17 @@ export function Delay3dFace({ bridge, host, history }: FaceProps) {
           onPointerMove={(e) => { if (drag.current?.pointer !== e.pointerId) return; const matrix = e.currentTarget.getScreenCTM(); if (!matrix) return; const point = e.currentTarget.createSVGPoint(); point.x = e.clientX; point.y = e.clientY; const local = point.matrixTransform(matrix.inverse()); move(local.x, local.y); }}
           onPointerUp={(e) => { if (drag.current?.pointer === e.pointerId) end(false); }}
           onPointerCancel={(e) => { if (drag.current?.pointer === e.pointerId) end(true); }} onLostPointerCapture={(e) => { if (drag.current?.pointer === e.pointerId) end(true); }}>
-          {[LISTENER.near, 42, LISTENER.far].map((r) => <circle key={r} cx={LISTENER.x} cy={LISTENER.y} r={r} className="pf-d3-grid" />)}
-          <path d="M108 16V156M38 86H178" className="pf-d3-grid" />
-          <text x="108" y="10" textAnchor="middle" fill="currentColor" fontSize="10">Front</text>
-          <text x="108" y="168" textAnchor="middle" fill="currentColor" fontSize="10">Rear</text>
-          <ellipse cx="108" cy="86" rx="9" ry="12" fill="none" stroke="currentColor" />
-          <path d="M105 74L108 69L111 74M97 82V90M119 82V90" fill="none" stroke="currentColor" />
+          {[LISTENER.near, (LISTENER.near + LISTENER.far) / 2, LISTENER.far].map((r) => <circle key={r} cx={LISTENER.x} cy={LISTENER.y} r={r} className="pf-d3-grid" />)}
+          <path d={`M${LISTENER.x} 14V166M${LISTENER.x - 80} ${LISTENER.y}H${LISTENER.x + 80}`} className="pf-d3-grid" />
+          <text x={LISTENER.x} y="10" textAnchor="middle" fill="currentColor" fontSize="10">Front</text>
+          <text x={LISTENER.x} y="178" textAnchor="middle" fill="currentColor" fontSize="10">Rear</text>
+          <ellipse cx={LISTENER.x} cy={LISTENER.y} rx="9" ry="12" fill="none" stroke="currentColor" />
+          <path d={`M${LISTENER.x - 3} ${LISTENER.y - 12}L${LISTENER.x} ${LISTENER.y - 17}L${LISTENER.x + 3} ${LISTENER.y - 12}M${LISTENER.x - 11} ${LISTENER.y - 4}V${LISTENER.y + 4}M${LISTENER.x + 11} ${LISTENER.y - 4}V${LISTENER.y + 4}`} fill="none" stroke="currentColor" />
           {TAPS.map((n) => {
             const az = bridge.get(`orbit_az${n}`).applied ?? params.live[`tap${n}_az`]! * params.live.spread!;
             const set = position(params.set[`tap${n}_az`]!, params.set[`tap${n}_dist`]!), p = position(az, params.live[`tap${n}_dist`]!);
             return <g key={n} opacity={n <= params.live.tap_count! ? 1 : 0.25}>
-              <line x1="108" y1="86" x2={p.x} y2={p.y} stroke="currentColor" opacity="0.25" />
+              <line x1={LISTENER.x} y1={LISTENER.y} x2={p.x} y2={p.y} stroke="currentColor" opacity="0.25" />
               <circle {...parameterAttributes(bridge.address, `tap${n}_az`)} cx={set.x} cy={set.y} r={LISTENER.handle} className="pf-d3-handle" role="button" tabIndex={0}
                 aria-label={`Tap ${n} position; angle ${params.set[`tap${n}_az`]!.toFixed(0)} degrees, distance ${Math.round(params.set[`tap${n}_dist`]! * 100)} percent`}
                 onPointerDown={(e) => { if (e.button !== 0) return; end(true); drag.current = { n, pointer: e.pointerId, gesture: bridge.begin([`tap${n}_az`, `tap${n}_dist`]) }; e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId); e.preventDefault(); }}
@@ -104,20 +107,12 @@ export function Delay3dFace({ bridge, host, history }: FaceProps) {
             </g>;
           })}
         </svg>
-        <div className="pf-d3-overview">
-          <table className="pf-d3-summary" aria-label="Tap positions and grid times"><thead><tr><th>Tap</th><th>On the grid</th><th>Level</th><th>Azimuth</th><th>Distance</th></tr></thead>
-            <tbody>{TAPS.map((n) => <tr key={n} className={n > params.live.tap_count! ? "pf-d3-off" : undefined}>
-              <td>{n}{n > params.live.tap_count! ? " off" : ""}</td><td>{tapBeats(params.live, n).toFixed(2)} beats</td><td>{params.live[`tap${n}_level`]!.toFixed(1)} dB</td>
-              <td>{(bridge.get(`orbit_az${n}`).applied ?? params.live[`tap${n}_az`]! * params.live.spread!).toFixed(0)}°</td><td>{Math.round(params.live[`tap${n}_dist`]! * 100)} %</td>
-            </tr>)}</tbody>
-          </table>
-          <svg viewBox="0 0 660 30" role="img" aria-label="Beat-grid tap time ruler" className="pf-d3-ruler">
+          <svg viewBox="0 0 660 30" preserveAspectRatio="none" role="img" aria-label="Beat-grid tap time ruler" className="pf-d3-ruler">
             {Array.from({ length: Math.floor(maxBeat * 4) + 1 }, (_, i) => <line key={i} x1={12 + 636 * i / (maxBeat * 4)} x2={12 + 636 * i / (maxBeat * 4)} y1={i % 4 ? 14 : 10} y2="19" stroke="currentColor" opacity={i % 4 ? 0.15 : 0.5} />)}
             {TAPS.map((n) => <text key={n} x={12 + 636 * tapBeats(params.live, n) / maxBeat} y={n % 2 ? 9 : 18} textAnchor="middle" fill="currentColor" opacity={n <= params.live.tap_count! ? 1 : 0.25} fontSize="10">{n}</text>)}
             <text x="12" y="29" fill="currentColor" fontSize="10">0 beats</text><text x="648" y="29" textAnchor="end" fill="currentColor" fontSize="10">{maxBeat.toFixed(1)} beats</text>
           </svg>
           <p className="pf-d3-note pf-d3-orbit-note">{live ? "Filled dots show the DSP orbit; rings set tap positions." : "Start audio to see the DSP orbit. Drag rings: angle and distance."}</p>
-        </div>
       </div>
     </Glass>
     <Tabs bridge={bridge} face="delay3d" panels={panels} height={DELAY3D_SIZE.panel} value={tab} onChange={setTab} />

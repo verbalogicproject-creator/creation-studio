@@ -7,6 +7,9 @@ import { mockBridge, faceFor, platesFor, platesItems } from "../src/index.ts";
 import { Delay3dFace, polar, position, tapBeats } from "../src/delay3d/index.ts";
 import { DELAY3D_SIZE } from "../src/delay3d/Delay3dFace.tsx";
 import { LISTENER } from "../src/delay3d/model.ts";
+import { TIME_SYNC_CHOICES, TimeSync } from "../src/delay3d/TimeSync.tsx";
+import { commitChoice } from "../src/kit/controls.ts";
+import { DELAY3D_CSS } from "../src/delay3d/styles.ts";
 const spec = moduleSpec("delay3d", JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../apps/web/public/wam/delay3d/descriptor.json"), "utf8")));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -68,7 +71,7 @@ describe("3D Delay face", () => {
       }
     }
   });
-  it("keeps a fixed compact size across tabs, with four editing rows and a small listener", () => {
+  it("keeps a fixed compact size across tabs, with four editing rows and an uncrowded listener", () => {
     const html = renderToStaticMarkup(<Delay3dFace bridge={mockBridge(spec).bridge} />);
     expect(html).toContain(`width:${DELAY3D_SIZE.width}px;height:${DELAY3D_SIZE.height}px`);
     expect(DELAY3D_SIZE.width).toBeLessThanOrEqual(960);
@@ -76,6 +79,9 @@ describe("3D Delay face", () => {
     expect(html.match(new RegExp(`height:${DELAY3D_SIZE.panel}px`, "g"))).toHaveLength(5);
     expect(html.match(/class="pf-d3-row"/g)).toHaveLength(4);
     expect(html).toContain(`viewBox="0 0 ${LISTENER.width} ${LISTENER.height}"`);
+    // Even zero-distance handles on neighbouring compass points have a gap rather than touching.
+    const front = position(0, 0), right = position(90, 0);
+    expect(Math.hypot(front.x - right.x, front.y - right.y)).toBeGreaterThan(2 * LISTENER.handle + 20);
     // Entire draggable targets stay inside the small SVG at every quadrant and distance.
     for (let az = -180; az <= 180; az += 5) for (const dist of [0, 1]) {
       const p = position(az, dist);
@@ -85,7 +91,7 @@ describe("3D Delay face", () => {
       expect(p.y + LISTENER.handle).toBeLessThanOrEqual(LISTENER.height);
     }
   });
-  it("keeps saved position rings separate from applied values and uses DSP orbit in the tap overview", async () => {
+  it("keeps saved position rings separate from applied values and uses DSP orbit in the listener", async () => {
     const m = mockBridge(spec);
     await m.bridge.set("tap1_az", -90); await m.bridge.set("tap1_dist", 0);
     m.moveApplied("tap1_az", 45); m.moveApplied("tap1_dist", 1); m.moveApplied("orbit_az1", 90);
@@ -94,8 +100,41 @@ describe("3D Delay face", () => {
     expect(html).toContain(`cx="${set.x}" cy="${set.y}" r="${LISTENER.handle}"`);
     expect(html).toContain('angle -90 degrees, distance 0 percent');
     expect(html).toContain(`cx="${applied.x}" cy="${applied.y}" r="3" class="pf-d3-live" data-orbit="1"`);
-    expect(html).toContain('<td>90°</td><td>100 %</td>');
     expect(m.bridge.get("tap1_az").base).toBe(-90);
     expect(m.bridge.get("tap1_dist").base).toBe(0);
+  });
+  it("has one editable tap strip with shared headings, numbered rows, and full accessible names/ports", () => {
+    const html = renderToStaticMarkup(<Delay3dFace bridge={mockBridge(spec).bridge} />);
+    expect(html).not.toContain("<table");
+    expect(html).not.toContain("pf-d3-summary");
+    const headers = html.match(/<div class="pf-d3-columns">(.*?)<\/div>/s)![1];
+    for (const label of ["Time x", "Level", "Azimuth", "Distance"]) expect(headers).toContain(`<span>${label}</span>`);
+    for (let n = 1; n <= 4; n++) {
+      expect(html).toMatch(new RegExp(`class="pf-d3-row-title[^\"]*">${n}</span>`));
+      for (const label of ["time ×", "level", "azimuth", "distance"]) expect(html).toContain(`aria-label="Tap ${n} ${label}"`);
+      for (const suffix of ["mult", "level", "az", "dist"]) expect(html).toContain(`data-port="mock/delay3d#tap${n}_${suffix}"`);
+    }
+    expect(DELAY3D_CSS).toMatch(/\.pf-d3-row \.pf-legend \{[^}]*font-size: 0/);
+    expect(DELAY3D_CSS).not.toMatch(/\.pf-d3-row \.pf-legend \{[^}]*display: none/);
+    expect(html.indexOf('class="pf-d3-ruler"')).toBeGreaterThan(html.indexOf('class="pf-d3-listener"'));
+  });
+  it("shows one compact sync dropdown with all permanent values and one undo step per choice", async () => {
+    const m = mockBridge(spec);
+    expect(TIME_SYNC_CHOICES).toHaveLength(11);
+    for (let value = 0; value <= 10; value++) {
+      const before = m.undoSteps(), old = m.bridge.get("sync").base;
+      await commitChoice(m.bridge, "sync", value);
+      expect(m.bridge.get("sync").base).toBe(value);
+      expect(m.undoSteps()).toBe(before + (old === value ? 0 : 1));
+      const html = renderToStaticMarkup(<TimeSync bridge={m.bridge} />);
+      expect(html).toContain(`aria-label="Time sync: ${TIME_SYNC_CHOICES[value]}"`);
+      expect(html).toContain('<details class="pf-d3-time-choice">');
+      expect(html).toContain('data-sag-id="p:mock/delay3d#sync"');
+      expect(html).toContain('data-port="mock/delay3d#sync"');
+      for (const label of TIME_SYNC_CHOICES) expect(html).toContain(`>${label}</button>`);
+      const face = renderToStaticMarkup(<Delay3dFace bridge={m.bridge} />);
+      const ms = face.match(/<div class="pf-knob[^>]*data-param="time_ms"[^>]*>(.*?)<\/span><\/div>/s)![1];
+      expect(ms.includes('aria-disabled="true"')).toBe(value !== 0);
+    }
   });
 });
