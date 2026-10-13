@@ -362,8 +362,8 @@ describe("the face", () => {
 describe("the factory chains", () => {
   const dir = path.join(publicDir, "presets", "chaincanvas");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
-  it("ships the five chains the brief names", () => {
-    expect(files).toEqual(["dub-delay-throw.json", "feedback-flanger.json", "gated-reverb.json", "multiband-grit.json", "psy-lead.json"]);
+  it("ships the five chains the brief names and the Polish prototype", () => {
+    expect(files).toEqual(["dub-delay-throw.json", "feedback-flanger.json", "gated-reverb.json", "multiband-grit.json", "polish-prototype.json", "psy-lead.json"]);
   });
   for (const file of files) {
     it(`${file}: applies to a canvas, uses real modules, ports and parameters in range, and names its macros`, () => {
