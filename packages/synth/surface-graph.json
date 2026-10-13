@@ -27897,11 +27897,11 @@
       "id": "labs::104",
       "lines": [
         1377,
-        1384
+        1386
       ],
       "name": "LABS §104: Pro Gate (progate) 0.1.0 (FX wave lane B, 2026-10-12)",
       "qualname": "104",
-      "source_hash": "sha256:015ac1314bd3a4b118362acce6aed5b77134bb1223bed7691d192165a7e5dc8e",
+      "source_hash": "sha256:2f79b61cffad9a4adc2232179044992f1de3ad3e7aa23c359c7d9064e1b1baab",
       "summary": "Pro Gate (progate) 0.1.0 (FX wave lane B, 2026-10-12)",
       "tags": [
         "labs"
@@ -27917,8 +27917,8 @@
       "file_path": "LABS.md",
       "id": "labs::105",
       "lines": [
-        1385,
-        1410
+        1387,
+        1412
       ],
       "name": "LABS §105: Pro Multiband (promb) 0.1.0 (FX wave lane C, 2026-10-12)",
       "qualname": "105",
@@ -27938,8 +27938,8 @@
       "file_path": "LABS.md",
       "id": "labs::106",
       "lines": [
-        1411,
-        1420
+        1413,
+        1422
       ],
       "name": "LABS §106: Auto-Pan (autopan) 0.1.0 (FX wave lane D, 2026-10-12)",
       "qualname": "106",
@@ -27959,8 +27959,8 @@
       "file_path": "LABS.md",
       "id": "labs::107",
       "lines": [
-        1421,
-        1442
+        1423,
+        1444
       ],
       "name": "LABS §107: Psy Bass 0.4.0: super-saw and an optional second voice (task G, 2026-10-12, Sonnet clone)",
       "qualname": "107",
@@ -27980,8 +27980,8 @@
       "file_path": "LABS.md",
       "id": "labs::108",
       "lines": [
-        1443,
-        1454
+        1445,
+        1456
       ],
       "name": "LABS §108: Wavetable W1: envelopes 3/4 and the second filter (2026-10-12, worker clone)",
       "qualname": "108",
@@ -28001,8 +28001,8 @@
       "file_path": "LABS.md",
       "id": "labs::109",
       "lines": [
-        1455,
-        1466
+        1457,
+        1468
       ],
       "name": "LABS §109: Wavetable W2: LFO data and compatibility core (2026-10-13, worker clone)",
       "qualname": "109",
