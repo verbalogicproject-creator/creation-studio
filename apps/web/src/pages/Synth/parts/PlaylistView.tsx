@@ -32,6 +32,9 @@ import { synthStore, useSynth } from "../store.ts";
 import { MODE_HINT, MODE_LABEL, modeOf, PITCH_RANGE, pitchOf, pitchText, setStretchCommand } from "../stretchmode.ts";
 import { channelCap } from "../tracks.ts";
 import { ShapeEditor } from "./ShapeEditor.tsx";
+import { StemsSheet } from "./StemsSheet.tsx";
+import { captureGrooveCommands, grooveBpm, grooveNotes, grooveStartSeconds, GROOVE_LABEL, type GroovePart } from "../groove.ts";
+import { placeStemsCommand, stemSource, STEMS_LABEL } from "../stems.ts";
 
 const TOOLS: { id: Tool; label: string }[] = [
   { id: "paint", label: "Paint" },
@@ -116,6 +119,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
   const [dragLane, setDragLane] = useState<string | undefined>(undefined);
   const [dropAt, setDropAt] = useState<number | undefined>(undefined);
   const [shapeFor, setShapeFor] = useState<string | undefined>(undefined);
+  const [stemsFor, setStemsFor] = useState<{ lane: string; block: string; asset: string; title: string; two?: "vocals" } | undefined>(undefined);
   const [takeFor, setTakeFor] = useState<{ lane: string; block: string } | undefined>(undefined);
   const [secSel, setSecSel] = useState<string | undefined>(undefined);
   const [secDraft, setSecDraft] = useState<{ id: string; start: number; end: number } | undefined>(undefined);
@@ -399,6 +403,35 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
     const u = makeUniqueBlock(song, laneId, blockId);
     if (u !== undefined) edit("Make unique", [u.command]);
   };
+  const startStems = (laneId: string, blockId: string, two?: "vocals") => {
+    const src = stemSource(song, laneId, blockId);
+    if (src === undefined) return;
+    setStemsFor({ lane: laneId, block: blockId, asset: src.asset, title: patternName(song, blockOf(blockId)?.block.pattern ?? ""), ...(two === undefined ? {} : { two }) });
+  };
+  const finishStems = (stems: Parameters<typeof placeStemsCommand>[3]) => {
+    const f = stemsFor;
+    setStemsFor(undefined);
+    if (f === undefined) return;
+    const now = synthStore.getState().song;
+    if (stemSource(now, f.lane, f.block) === undefined) { synthStore.getState().setNotice("The block changed while it was being split. Nothing was placed."); return; }
+    synthStore.getState().edit(STEMS_LABEL, [placeStemsCommand(now, f.lane, f.block, stems)]);
+  };
+  const captureGroove = async (laneId: string, blockId: string, part: GroovePart) => {
+    const b = blockOf(blockId)?.block, src = stemSource(song, laneId, blockId);
+    if (b === undefined || src === undefined) return;
+    const store = synthStore.getState();
+    store.setNotice(part === "drums" ? "Listening for the drums…" : "Listening for the bass line…");
+    try {
+      const found = await grooveNotes(src.asset, part, grooveBpm(song, b.start), grooveStartSeconds(song, b.offset, b.start));
+      const now = synthStore.getState().song;
+      const plan = captureGrooveCommands(now, laneId, blockId, part, found);
+      if (plan === undefined) { synthStore.getState().setNotice(found.length === 0 ? "No notes were found in this block." : "The block changed, or none of the notes fit. Nothing was added."); return; }
+      synthStore.getState().edit(GROOVE_LABEL, plan.commands);
+      synthStore.getState().setNotice(`${plan.notes} notes added${plan.addedTrack ? " on a new track" : ""}.`);
+    } catch (e) {
+      synthStore.getState().setNotice(e instanceof Error ? e.message : "The groove capture failed.");
+    }
+  };
   const toggleMute = (ids: string[]) => {
     const mine = placed.filter((p) => ids.includes(p.block.id));
     const to = !mine.every((p) => p.block.muted);
@@ -416,6 +449,12 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
     const playsAs = (mode: "tape" | "stretch"): CtxItem => ({ id: mode, label: MODE_LABEL[mode], hint: MODE_HINT[mode], pressed: take !== undefined && modeOf(take) === mode, onSelect: () => { if (take !== undefined) edit(`Play the take as ${mode}`, [setStretchCommand(song, take, { mode })]); } });
     return [
       ...(take === undefined ? [] : [playsAs("tape"), playsAs("stretch"), { id: "pitch", label: `Pitch ${pitchText(pitchOf(take))}`, hint: "Shift the take in semitones", onSelect: () => open(m.lane, m.id) } as CtxItem]),
+      ...(take === undefined ? [] : [
+        { id: "stems", label: "Split into stems", hint: "Drums, bass, other and vocals on their own tracks", onSelect: () => startStems(m.lane, m.id) } as CtxItem,
+        { id: "vocals", label: "Vocals only", hint: "Vocals and the rest on two tracks", onSelect: () => startStems(m.lane, m.id, "vocals") } as CtxItem,
+        { id: "grooveDrums", label: "Drums to Drum Kit", hint: "The drum hits as a pattern on a Drum Kit track", onSelect: () => { void captureGroove(m.lane, m.id, "drums"); } } as CtxItem,
+        { id: "grooveBass", label: "Bass line to Psy Bass", hint: "The bass notes as a pattern on a Psy Bass track", onSelect: () => { void captureGroove(m.lane, m.id, "bass"); } } as CtxItem,
+      ]),
       ...(many ? [] : [{ id: "open", label: "Open", hint: "The editor for this block", onSelect: () => open(m.lane, m.id) } as CtxItem]),
       ...(many ? [] : [{ id: "unique", label: "Make unique", hint: "Its own copy of the pattern", onSelect: () => unique(m.lane, m.id) } as CtxItem]),
       { id: "mute", label: muted ? "Unmute" : "Mute", hint: "The block stays, silent", pressed: muted, onSelect: () => toggleMute(m.ids) },
@@ -838,6 +877,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, desktop = fals
         onClose={() => setDeletingLane(undefined)}
       />
       {shapeFor !== undefined && <ShapeEditor open onClose={() => setShapeFor(undefined)} shapeId={shapeFor} />}
+      {stemsFor !== undefined && <StemsSheet asset={stemsFor.asset} two={stemsFor.two} title={stemsFor.title} onDone={finishStems} onClose={() => setStemsFor(undefined)} />}
       {takeFor !== undefined && audioPattern?.kind === "audio" && (
         <Sheet open onClose={() => setTakeFor(undefined)} label="Take settings" ctl="playlist.audio.sheet" title={<><Tape size="m">{audioPattern.name || audioPattern.id}</Tape><span className="cs-entry__sub">Audio take</span></>}>
           <div className="cs-conn">

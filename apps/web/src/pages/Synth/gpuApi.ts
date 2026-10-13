@@ -42,7 +42,7 @@ export function chipText(s: GpuStatusView | undefined): string {
   const parts = [s.loaded === null ? "GPU idle" : `GPU ${modelWords(s.loaded)}`];
   if (s.paused) parts.push("paused");
   if (s.queue.length > 0) parts.push(`${s.queue.length} queued`);
-  return parts.join(" · ");
+  return parts.join(" / ");
 }
 
 /** How often the status is read: fast while the panel is open, slow otherwise, never while the page is hidden (undefined). */
