@@ -2,6 +2,10 @@
 // click-free changes. No measured level or CPU numbers are pinned.
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+// @ts-expect-error Faust's JS compiler helper has no declarations.
+import compile from "@grame/faustwasm/src/faust2wasmFiles.js";
+import { openInstance, parameterList, type FaustMetaJson } from "../scripts/facts.ts";
 import { describe, expect, it } from "vitest";
 import { fixture030, renderPsybass, SR, wamPsybass, type Note } from "../scripts/psybass-render.ts";
 
@@ -121,3 +125,30 @@ describe("Psy Bass 0.4.0 quality", () => {
     });
   }
 });
+
+// Isolate the real recursive helper: the main oscillator otherwise masks its tail.
+it("holdOff flushes its state to exact zero within 150 ms after disabling", async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "cs-psybass-holdoff-"));
+  try {
+    const source = fs.readFileSync(path.resolve(import.meta.dirname, "../dsp/psybass.dsp"), "utf8");
+    const helper = source.match(/^holdOff\(on, x\).*$/m)![0];
+    const flush = source.match(/^pb_zero\(x\).*$/m)?.[0] ?? "";
+    const file = path.join(scratch, "holdoff.dsp");
+    fs.writeFileSync(file, `import("stdfaust.lib");\n${flush}\n${helper}\non = checkbox("on");\nprocess = holdOff(on, _);\n`);
+    await compile(file, scratch, ["-ftz", "2"], true);
+    const meta = JSON.parse(fs.readFileSync(path.join(scratch, "dsp-meta.json"), "utf8")) as FaustMetaJson;
+    const m = openInstance(fs.readFileSync(path.join(scratch, "dsp-module.wasm")), meta);
+    const on = parameterList(meta).find((p) => p.name === "on")!.index;
+    for (const value of [0.75, -0.75]) {
+      m.set(on, 1); m.input(0).fill(value); m.compute();
+      expect(m.output(0).every((x) => x === value)).toBe(true);
+      m.set(on, 0); m.input(0).fill(0); m.compute();
+      expect(Math.abs(m.output(0)[0]!)).toBeGreaterThan(Math.abs(value) * 0.9);
+      for (let block = 1; block < Math.ceil(0.15 * SR / 128); block++) m.compute();
+      expect(m.output(0).every((x) => x === 0)).toBe(true);
+      m.compute(); expect(m.output(0).every((x) => x === 0)).toBe(true);
+    }
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}, 120000);
