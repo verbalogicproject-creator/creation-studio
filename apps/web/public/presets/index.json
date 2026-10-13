@@ -1741,6 +1741,17 @@
       ],
       "description": "A flanger in a loop at gain 0.6: the sweep rings and resonates. Depth moves the sweep and the wet level.",
       "file": "chaincanvas/feedback-flanger.json"
+    },
+    {
+      "id": "polish-prototype",
+      "name": "Polish (prototype)",
+      "module": "chaincanvas",
+      "tags": [
+        "master",
+        "character"
+      ],
+      "description": "Existing modules only, to hear the idea first: multiband (OTT view), gentle Eco drive, mono lows, wider mids, limiter. Amount blends them.",
+      "file": "chaincanvas/polish-prototype.json"
     }
   ]
 }
