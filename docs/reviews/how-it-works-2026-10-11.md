@@ -367,6 +367,13 @@ Concurrency: at most 3 Sol and 1 Sonnet at once (from DK3). Lane M needs no desk
   - W6b: Squash, on the Crossover.
 - **PF-E:** the CLAP spike.
 - **Phase 6:** the yardstick.
+- **The Oracle track** (the user, 2026-10-13; plan `docs/synth/plans/oracle-2026-10-13.md`): local GPU models in the studio and **Oracle**, a generative desk instrument (a clip-launcher grid plus a keyboard phrase player).
+  - C1: the GPU service (`packages/gpu`), Split stems, Groove capture.
+  - C2: the Oracle core (quantised launch, recording as audio blocks, the key/tempo gate, the stem switch).
+  - C3: prompt knobs, Continue this loop, MiniMax quote cells.
+  - C3b: the live Lyria row.
+  - C4: the Copilot fills the grid.
+  - Parallel lanes: Wavetable W3 and W4, the limiter's true-peak mode, LFO sync to the bar. Phone motion moves to the future roadmap.
 
 **Ordering rules:**
 - DK1 lands before any lane starts, because every lane builds on its contracts.

@@ -30,7 +30,7 @@ Guidance for Claude Code in this repository.
 - NVIDIA driver 595 (open). Android SDK in `~/Android/Sdk` (platform-tools, android-36, build-tools 36.0.0, emulator; KVM works), JDK 17 and 21.
 - Workers' browser checks run their clone's own server on another port (`STUDIO_PORT=519x`) with a copy of the data folder as `STUDIO_DATA`; 5174 is the coordinator's.
 - Audible results go to `~/Downloads/`; the user opens them.
-- **Local models** (llama.cpp in `../ai-llm`: Qwen3.5-9B for the Copilot on port 8080, the user starts it with `ai-llm/scripts/serve-qwen.sh iq4`): always on the GPU (the CUDA library path from `ai-llm/scripts/common.sh`; without it llama.cpp silently loads into RAM), and only with no workers running. The PC has no swap; a CPU load beside a worker froze it on 2026-10-12 (LABS §71).
+- **Local models** (llama.cpp in `../ai-llm`: Qwen3.5-9B for the Copilot on port 8080, the user starts it with `ai-llm/scripts/serve-qwen.sh iq4`): always on the GPU (the CUDA library path from `ai-llm/scripts/common.sh`; without it llama.cpp silently loads into RAM), and only with no workers running. Swap since 2026-10-13: 7.8 GB zram first, a 16 GB swapfile behind it (`../setup-swap.sh`); it is a safety net, not room to run models from. A CPU load beside a worker froze the PC on 2026-10-12, before the swap (LABS §71). Large local music models (`../ai-music`) run under a `systemd-run --user --scope -p MemoryMax=` cap.
 - To stop the server: `pkill -f "[t]sx src/index.ts"` (the bracket stops pkill killing its own shell).
 
 ## Headless workers (codex, grok, agy)

@@ -27,7 +27,7 @@
 
 ## Next, in order
 
-1. **Plan together with the user (next session):** Wavetable W3–W5, a true-peak mode for the limiter, LFO sync to the bar (needs engine support; the user's decision), and whether to fold in two `docs/future` items: more music generators (`multi-provider-music-generators.md`) and the phone as a motion controller (`notes-for-future.md`). Earlier ear gate: approved 2026-10-12 (WT4, FX4, FX2, RV1, Pro Filter B+, procomp); RV2 to RV4 unlocked. The FX-wave and W2 sounds wait for the user's ear (renders in `~/Downloads/fx-*`; Pro Gate in `fx-progate-v2`, approved "much better").
+1. **The Oracle track (planned with the user, 2026-10-13):** `docs/synth/plans/oracle-2026-10-13.md`. Local GPU models (ACE-Step 1.5, MiniMax Music 3 at 4-bit, Demucs in `../ai-music`; trial in `docs/future/multi-provider-music-generators.md` §0b) become a GPU service, Split stems, Groove capture (C1), then **Oracle**, a generative desk instrument (C2–C4). Parallel lanes: Wavetable W3 and W4, the limiter's true-peak mode, LFO sync to the bar. Phone motion is on the future roadmap. No ElevenLabs subscription; a Suno partner application draft for the user to submit is in `docs/future/suno-partner-application.md`. Earlier ear gates: approved 2026-10-12; the Pro Gate renders `fx-progate-v2` were "much better"; the other FX-wave and W2 sounds still wait for the user's ear.
 2. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
 3. Perc's CPU (4.5 % for four voices), Psy FX's (7.3 % per voice) and Drive HQ's (7.2 %): optimisation lanes.
 4. Chrome checks of today's UI: the faces check and keys gate on a bridge-on throwaway server; the Copilot's priced Ask; the end handle; the modulation recorder; freeze from the menu; time-stretch from the take sheet.
@@ -56,6 +56,7 @@
 - The desk is the desktop's Synth tab; the phone keeps the page.
 - The Copilot's model stays Qwen3.5-9B (LABS §71). Local models load on the GPU and never beside a worker wave.
 - Grok reviews read-only after each merge wave and never writes code here (headless writing needs `--always-approve`).
+- Oracle (2026-10-13): Lyria is never generated automatically (only on a press, after the price shows); warm-up is a button; the grid lives in `song.oracle`, not in node data; one GPU owner; GPU work only with no worker wave running (`studio gpu pause`).
 
 ## How to work with the user
 
