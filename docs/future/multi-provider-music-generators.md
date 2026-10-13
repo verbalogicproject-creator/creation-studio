@@ -17,6 +17,25 @@ Official pages read on 2026-10-13; secondary sources marked.
 | **ElevenLabs privacy** | No zero-retention or training statement found in the music docs or terms: **unknown**. Uploads are copyright-screened. Rule until known: no family media and no user voice to ElevenLabs. |
 | **Stable Audio 2.5** | Stability's own price update: text-to-audio and audio-to-audio 20 credits = **$0.20 a generation** (Aug 2025); a 2026 recheck of the platform page failed to load. |
 
+## 0b. Local trial (2026-10-13, coordinator, $0): ACE-Step 1.5, MiniMax Music 3, Demucs
+
+Installed in `../ai-music/` (one venv each, `install.sh`; trial scripts in `trial/`), run on the RTX 3060 (12 GB) one at a time, each under `systemd-run --user --scope -p MemoryMax=...`. Renders in `~/Downloads/music-trial-2026-10-13/`. Same prompts as three existing Lyria takes, plus a 60 s psytrance brief. Tempo and key measured with `studio listen` (our DSP).
+
+| Prompt | Asked | ACE-Step 1.5 (turbo, 1.7B LM) | MiniMax Music 3 (4-bit nf4) |
+|---|---|---|---|
+| Psy lead | 145 BPM | 145 BPM | 171.5 BPM |
+| Acid line | 145 BPM, A minor | 96 BPM, A minor | 73.9 BPM, F minor |
+| Ambient neoclassical | 76 BPM, C major | 76.2 BPM, C major | 46.7 BPM, B major |
+| Psytrance, 60 s | 145 BPM, F# minor | 145 BPM, F# minor, 60.0 s exact | 84.8 BPM, G# major |
+| Time for 60 s | | 25 s (load 5 min the first time) | 4.6 min (load 2 to 3.5 min) |
+
+- **ACE-Step 1.5** (MIT): follows tempo, key and length; "isn't bad" by the user's ear. Repaint of 24 to 32 s changed only that region, but the rest is re-decoded (difference about 19 dB under the music), not bit-identical. Text-to-music, repaint, cover, 10 s to 10 min.
+- **MiniMax Music 3** (community licence: show "MiniMax-Music3" in a commercial product; a deal above $20M a year): ignores tempo and key; sounds good but "super chill, not psytrance at all" (the user). It added a voice despite `[Instrumental]`. **Spoken quotes: good** (the user); they need a strict "voice only, no background music" prompt. Atmosphere: one of two good; pads: pass. Fits 12 GB only in 4-bit: the 8B language model and the transformer in bitsandbytes nf4 load straight to the GPU (10.0 GB after load, 11.0 GB peak); the official low-VRAM path parks 17 GB of weights in RAM and would not fit 15 GB. The download is 27 GB when only the pipeline's folders are fetched (`qwen_7B`, `flowmatching_vae.pth` and `dav.pth` are the original repo's copies, unused by the diffusers pipeline; 48 GB with them).
+- **Demucs** (MIT, `htdemucs_ft`): "a good job" (the user). 4 stems in about 20 to 25 s per track, under 3 GB RAM; stems sum back to the mix within 18 to 32 dB SDR. The 6-stem model sums back worse (15 to 18 dB). Its vocal stem isolates a MiniMax quote.
+- **Lyria RealTime's "stems" are not stems:** the full, bass-and-drums and no-bass-no-drums takes are three separate performances of one prompt (they do not sum: -4.4 dB SDR), so Demucs is the only way to stems of a take.
+
+**Roles so far:** Lyria for genre character; ACE-Step for free, local, on-grid parts at exact length and repairs; MiniMax for spoken vocal samples; Demucs for stems of anything. Integration into the studio: the user's brainstorm (next).
+
 ## 1. The idea in one paragraph
 
 The user pasted a chatbot conversation into `/storage/emulated/0/idea.txt`. It says Lyria 3 has "alternatives": "Suno AI and Udio for full-song vocal creation, and ElevenLabs Music for commercial, license-clean production", plus "Stable Audio (v3)" for "instrumental background beds, loops, and custom sound design" and "Sonilo" for "background tracks matched to an exact second-count duration". It then says Suno and Udio have no official API keys, but "you can absolutely use these exact models inside Claude Code or Codex by using third-party API aggregators combined with ... MCP". It suggests Apiframe, Sunor or AIMLAPI, or a free local proxy that reuses "your personal session cookie". The musician's real idea is: **let the studio make music with more than one generator, so each job gets the best engine, and the results land in the same library, the same DAW and the same ledger.** The chat text is a pasted chatbot answer ("AI can make mistakes"). Its prices and claims are not verified, and some parts are risky (section 6).
