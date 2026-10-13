@@ -22768,6 +22768,15 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "preset::chaincanvas/polish-prototype",
+      "tgt": "module::chaincanvas",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "preset::chaincanvas/psy-lead",
       "tgt": "module::chaincanvas",
       "type": "preset_for"
@@ -86847,6 +86856,24 @@
       "qualname": "chaincanvas/multiband-grit",
       "source_hash": "sha256:4f9a72dda6dc352e5effdda1bbd3fef93cf64f0936ee52ba8f2f72ee549ea29f",
       "summary": "Multiband grit",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "polish-prototype"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::chaincanvas/polish-prototype",
+      "lines": [
+        1746,
+        1746
+      ],
+      "name": "Polish (prototype)",
+      "qualname": "chaincanvas/polish-prototype",
+      "source_hash": "sha256:ae3f2c290271c30350fbed5e60249810f17e63317d2ad178c3cc4c380dd969fb",
+      "summary": "Polish (prototype)",
       "tags": [],
       "type": "preset"
     },
