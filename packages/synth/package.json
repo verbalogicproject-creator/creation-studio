@@ -16,6 +16,7 @@
     "./surface/schema": "./src/node/surface/schema.ts"
   },
   "dependencies": {
+    "@creation-studio/faust-compiler": "*",
     "@creation-studio/core": "*",
     "@creation-studio/glassbox": "*",
     "@creation-studio/synth-dsp": "*",

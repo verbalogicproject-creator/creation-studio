@@ -16,6 +16,12 @@ import type { Shape, ShapeLayer, ShapePoint } from "../schema/bay.ts";
 import { layerValue } from "../shape.ts";
 import { Modulator, type ModClock, type ModPlan } from "./modulators.ts";
 import { MACRO_SPEC, sortConnections, resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
+import { allNodes } from "../schema/address.ts";
+import { CHAIN_CANVAS, ChainCanvasData } from "../schema/chaincanvas.ts";
+import { canvasParam } from "../canvas/source.ts";
+import type { Song } from "../schema/song.ts";
+import type { Unit } from "./core.ts";
+import type { ModuleInfo } from "./compile.ts";
 
 /** Sources change by less than this between blocks: the target is not evaluated again. */
 export const EPSILON = 1e-4;
@@ -55,7 +61,9 @@ export type BaySource =
   /** A painted shape's layer on one axis, by its plan key (`shape:<id>/<layer>/<axis>`, a key of the plan's `shapes`). */
   | { kind: "shape"; key: string }
   /** The effective value of a control or macro node (a key of the plan's `nodes`: `control:<id>`, `control:<id>/y`, `macro:<channel>/<id>`). */
-  | { kind: "node"; key: string };
+  | { kind: "node"; key: string }
+  /** Canvas sliders are engine-owned sources, including when cabled themselves. */
+  | { kind: "canvasMacro"; unit: string; param: string };
 
 /**
  * One axis of one layer of a painted shape (schema/bay.ts), as the runtime reads it. The points, length and clock are VALUES (a
@@ -125,6 +133,27 @@ export type BayTargetPlan = {
 };
 
 export type BayRowPlan = { id: string; source: BaySource; target: string; c: Converter; smoothMs: number; on: boolean };
+
+/** Canvas macro mappings are ordinary converter rows, never Faust structure. */
+export function canvasMacroRows(song: Song, units: readonly Unit[], modules: ReadonlyMap<string, ModuleInfo>, params: Record<string, Record<string, number>>): { rows: BayRowPlan[]; targets: BayTargetPlan[] } {
+  const rows: BayRowPlan[] = [], targets = new Map<string, BayTargetPlan>();
+  for (const { address, node } of allNodes(song)) {
+    if (node.module.id !== CHAIN_CANVAS || node.bypass) continue;
+    const owner = address.owner.kind === "master" ? "master" : address.owner.id, key = `${owner}/${node.id}`;
+    const unit = units.find((u) => u.kind === "effect" && u.key === key);
+    if (!unit || unit.kind !== "effect" || !unit.type.startsWith("canvas:")) continue;
+    const facts = modules.get(unit.type)?.params;
+    for (const macro of ChainCanvasData.parse(node.state.data).macros) for (const [index, target] of macro.targets.entries()) {
+      const param = canvasParam(target.node, target.param), fact = facts?.find((f) => f.name === param);
+      if (!fact) throw new Error(`Canvas macro ${macro.slot} targets unknown parameter ${target.node}/${target.param}.`);
+      const id = `${key}\0${param}`;
+      targets.set(id, { id, key, param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[param] ?? fact.default ?? fact.min });
+      rows.push({ id: `canvas:${key}/macro${macro.slot}/${index}`, source: { kind: "canvasMacro", unit: key, param: `macro${macro.slot}` }, target: id,
+        c: { min: target.min, max: target.max, curve: target.curve, invert: target.invert, mode: "set", depth: 1 }, smoothMs: 0, on: true });
+    }
+  }
+  return { rows, targets: [...targets.values()] };
+}
 
 export type BaySong = { tempo: TempoMap; loop: { enabled: boolean; start: number; end: number }; sections: { start: number; length: number }[]; meter: { beat: number; numerator: number; denominator: number }[] };
 
@@ -434,7 +463,7 @@ export class BayRuntime {
     }
     for (const r of this.rows) {
       const p = r.plan;
-      if (!p.on || p.source.kind === "node" || p.source.kind === "modulator" || (p.source.kind === "note" && p.source.ref !== "accent_build")) continue; // a node's readers are fed below, after the nodes are evaluated
+      if (!p.on || p.source.kind === "node" || p.source.kind === "modulator" || p.source.kind === "canvasMacro" || (p.source.kind === "note" && p.source.ref !== "accent_build")) continue; // a node's readers are fed below, after the nodes are evaluated
       let raw: number;
       const s = p.source;
       if (s.kind === "level") {
@@ -477,6 +506,14 @@ export class BayRuntime {
         m.tick(clock, m.strip ? peak(m.strip) : 0);
         for (const r of this.modRows.get(m.key) ?? []) if (r.plan.on) this.feed(r, clamp01(m.value));
       }
+    }
+    // Canvas macros read effective sliders after the ordinary source graph has
+    // settled, so a control/LFO cable into a macro also takes effect this block.
+    for (const r of this.rows) if (r.plan.on && r.plan.source.kind === "canvasMacro") {
+      const s = r.plan.source, target = this.targets.get(`${s.unit}\0${s.param}`);
+      const value = target ? this.value(target) ?? target.base : sink.readParam(s.unit, s.param);
+      if (value === undefined) throw new Error(`Canvas macro ${s.unit}/${s.param} is unavailable.`);
+      this.feed(r, clamp01(value));
     }
     for (const t of this.targets.values()) if (t.dirty) { t.dirty = false; this.evaluate(t, outs); }
     return outs;

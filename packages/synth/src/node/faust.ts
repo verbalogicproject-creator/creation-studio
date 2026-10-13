@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import type { ModuleCode } from "../engine/core.ts";
 import { decodeWav, type SampleData } from "../engine/sampler.ts";
 import { moduleInfoOf, type ModuleInfo } from "../engine/compile.ts";
+import { CanvasFacts, CanvasHash, canvasCacheDir, canvasDescriptor } from "./canvas-compile.ts";
+// Exposed through synth/node's existing faust facade. The implementation is
+// only the IPC client; it never imports libfaust into the app process.
+export { compileCanvas, prepareCanvasSong, renderCanvasSongToFile, closeCanvasCompiler, readCanvasFacts, canvasCacheDir, canvasDescriptor, CanvasCompileError } from "./canvas-compile.ts";
 
 /**
  * Where the modules live: <this repo>/apps/web/public/wam, found from this file (not from the core
@@ -16,19 +20,26 @@ export const wamDir = process.env.STUDIO_WAM_DIR
   ? path.resolve(process.env.STUDIO_WAM_DIR)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/web/public/wam");
 const cache = new Map<string, ModuleCode>();
+const moduleDir = (type: string): string => {
+  if (!type.startsWith("canvas:")) return path.join(wamDir, path.basename(type));
+  const hash = CanvasHash.parse(type.slice("canvas:".length));
+  return path.join(canvasCacheDir(), hash);
+};
 
 export function loadModuleCode(type: string): ModuleCode {
   let code = cache.get(type);
   if (!code) {
-    const dir = path.join(wamDir, path.basename(type));
-    const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
-    code = { module: new WebAssembly.Module(fs.readFileSync(path.join(dir, desc.sharedModule))), meta: JSON.parse(fs.readFileSync(path.join(dir, "dsp-meta.json"), "utf8")) };
+    const dir = moduleDir(type);
+    const desc = descriptorOf(type);
+    code = { module: new WebAssembly.Module(fs.readFileSync(path.join(dir, String(desc.sharedModule)))), meta: JSON.parse(fs.readFileSync(path.join(dir, "dsp-meta.json"), "utf8")) };
     cache.set(type, code);
   }
   return code;
 }
 
-const descriptorOf = (type: string) => JSON.parse(fs.readFileSync(path.join(wamDir, path.basename(type), "descriptor.json"), "utf8"));
+const descriptorOf = (type: string) => type.startsWith("canvas:")
+  ? canvasDescriptor(CanvasFacts.parse(JSON.parse(fs.readFileSync(path.join(moduleDir(type), "facts.json"), "utf8"))))
+  : JSON.parse(fs.readFileSync(path.join(moduleDir(type), "descriptor.json"), "utf8"));
 
 /** WASM code of every listed module type. Native modules (the Drum Kit) have none and are left out. */
 export function loadModules(types: Iterable<string>): Record<string, ModuleCode> {
@@ -37,8 +48,7 @@ export function loadModules(types: Iterable<string>): Record<string, ModuleCode>
 
 /** What the graph compiler needs about an installed module (descriptor + Faust metadata). */
 export function moduleInfo(type: string): ModuleInfo {
-  const dir = path.join(wamDir, path.basename(type));
-  const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
+  const desc = descriptorOf(type);
   if (desc.native) return moduleInfoOf(type, desc);
   const meta = loadModuleCode(type).meta;
   return moduleInfoOf(type, desc, meta);
@@ -46,7 +56,21 @@ export function moduleInfo(type: string): ModuleInfo {
 
 /** Every installed module (folders in apps/web/public/wam with a descriptor). */
 export function installedModules(): Map<string, ModuleInfo> {
-  return new Map(fs.readdirSync(wamDir).filter((d) => fs.existsSync(path.join(wamDir, d, "descriptor.json"))).map((d) => [d, moduleInfo(d)]));
+  const ordinary = fs.readdirSync(wamDir).filter((d) => fs.existsSync(path.join(wamDir, d, "descriptor.json")));
+  // Content-addressed programs are looked up, not added to the installed WAM
+  // catalogue. In particular renderIdentity walks that catalogue on disk.
+  class CanvasModules extends Map<string, ModuleInfo> {
+    private canvases = new Map<string, ModuleInfo>();
+    override get(type: string): ModuleInfo | undefined {
+      if (!type.startsWith("canvas:")) return super.get(type);
+      if (!CanvasHash.safeParse(type.slice(7)).success || !fs.existsSync(path.join(moduleDir(type), "facts.json"))) return undefined;
+      let info = this.canvases.get(type);
+      if (!info) { info = moduleInfo(type); this.canvases.set(type, info); }
+      return info;
+    }
+    override has(type: string): boolean { return type.startsWith("canvas:") ? this.get(type) !== undefined : super.has(type); }
+  }
+  return new CanvasModules(ordinary.map((d) => [d, moduleInfo(d)]));
 }
 
 /** Where the built-in kits live: <repo>/apps/web/public/kits (STUDIO_KITS_DIR overrides it). */
