@@ -10,9 +10,10 @@ export function knownIdentity(surface: SagSurface, id: string, instances: readon
   if (surface.auxiliary.window.actions.some((action) => surface.windows.some((w) => id === sagIds.windowAction(action, w.type) || w.multi && id.startsWith(`${sagIds.windowAction(action, w.type)}:`)))) return true;
   if (instances.some((n) => surface.auxiliary.face.actions.some((action) => {
     const base = sagIds.face(action, n.address);
-    if (action.startsWith("preset.")) return id === base;
+    if (action.startsWith("preset.") || action === "chain.add") return id === base;
     if (!id.startsWith(`${base}#`)) return false;
     const ref = id.slice(base.length + 1);
+    if (action.startsWith("chain.")) return /^[A-Za-z0-9._:-]+$/.test(ref);
     if (action === "operator") return ["m1", "m2", "c"].includes(ref);
     return /^\d+$/.test(ref) && Number(ref) >= ((action === "pad" || action === "band") ? 1 : 0) && Number(ref) <= ((action === "pad" || action === "band") ? 8 : 127);
   }))) return true;

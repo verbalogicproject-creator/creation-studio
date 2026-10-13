@@ -26,9 +26,9 @@ export function resolveSagId(graph: Graph, id: string, instances: readonly SagIn
       const ref = id.slice(base.length + 1);
       const numbered = /^\d+$/.test(ref);
       const padOrBand = action === "pad" || action === "band";
-      const validRef = action === "operator" ? ["m1", "m2", "c"].includes(ref)
+      const validRef = action.startsWith("chain.") ? /^[A-Za-z0-9._:-]+$/.test(ref) : action === "operator" ? ["m1", "m2", "c"].includes(ref)
         : numbered && Number(ref) >= (padOrBand ? 1 : 0) && Number(ref) <= (padOrBand ? 8 : 127);
-      if (action.startsWith("preset.") ? id === base : id.startsWith(`${base}#`) && validRef) return existing([`module::${n.module}`]);
+      if (action.startsWith("preset.") || action === "chain.add" ? id === base : id.startsWith(`${base}#`) && validRef) return existing([`module::${n.module}`]);
     }
   }
   for (const w of windows) for (const action of (w.extra.sagWindowActions as string[] | undefined) ?? []) {

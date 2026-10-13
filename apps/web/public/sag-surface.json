@@ -24502,7 +24502,14 @@
         "preset.a",
         "preset.b",
         "preset.copy-a-to-b",
-        "preset.list"
+        "preset.list",
+        "chain.add",
+        "chain.choose",
+        "chain.open",
+        "chain.bypass",
+        "chain.remove",
+        "chain.move-earlier",
+        "chain.move-later"
       ],
       "references": {
         "note": "MIDI pitch 0..127",
@@ -24511,7 +24518,14 @@
           "m2",
           "c"
         ],
-        "pad": "Pad number 1..8"
+        "pad": "Pad number 1..8",
+        "chain.add": "The channel instrument address",
+        "chain.choose": "Effect module id",
+        "chain.open": "Insert node id",
+        "chain.bypass": "Insert node id",
+        "chain.remove": "Insert node id",
+        "chain.move-earlier": "Insert node id",
+        "chain.move-later": "Insert node id"
       }
     },
     "window": {

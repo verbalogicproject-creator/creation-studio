@@ -1,0 +1,16 @@
+.desk .desk-fx-strip { position: relative; display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 5px 10px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); background: var(--well, rgba(0,0,0,.16)); font-size: 12px; }
+.desk .desk-fx-strip-label { color: var(--muted, #8b919c); font-weight: 600; letter-spacing: .08em; }
+.desk .desk-fx-strip-scroll { display: flex; flex: 1; min-width: 0; gap: 5px; overflow-x: auto; overflow-y: hidden; padding-bottom: 1px; scrollbar-width: thin; }
+.desk .desk-fx-chip { display: inline-flex; flex: 0 0 auto; align-items: center; border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 4px; background: var(--surface, rgba(255,255,255,.04)); }
+.desk .desk-fx-chip button { min-height: 26px; padding: 3px 6px; font-size: 11px; }
+.desk .desk-fx-chip-name { max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desk .desk-fx-chip-bypass[aria-pressed="true"] { color: var(--pulse, #e3a54a); }
+.desk .desk-fx-chip-remove { font-size: 15px !important; line-height: 1; }
+.desk .desk-fx-chip-move { display: inline-flex; border-left: 1px solid var(--line, rgba(255,255,255,.08)); }
+.desk .desk-fx-chip-move button { padding-inline: 4px; }
+.desk .desk-fx-empty { align-self: center; color: var(--muted, #8b919c); white-space: nowrap; }
+.desk .desk-fx-add { position: relative; }
+.desk .desk-fx-add > button { min-width: 28px; min-height: 28px; font-size: 18px; line-height: 1; }
+.desk .desk-fx-menu { position: absolute; right: 0; bottom: calc(100% + 5px); z-index: 2; display: grid; min-width: 150px; max-height: 220px; overflow: auto; padding: 6px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 5px; background: var(--panel, #20242c); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.desk .desk-fx-menu strong { padding: 3px 5px; color: var(--muted, #8b919c); font-size: 11px; }
+.desk .desk-fx-menu button { padding: 5px; text-align: left; }
