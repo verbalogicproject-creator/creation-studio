@@ -116,3 +116,19 @@
 .pf-wavetable .pf-rail .pf-entry { grid-column: 2; grid-row: 2; width: 36px; padding: 0; }
 .pf-wavetable .pf-rail .pf-live { grid-column: 2; grid-row: 3; }
 .pf-wavetable .pf-keys { margin-top: 0; }
+/* W3: every extended matrix control stays mounted for reveal and port discovery. */
+.pf-wavetable .pf-wt-source-strip { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; }
+.pf-wavetable .pf-wt-mod-hint { font-size: 11px; color: var(--pf-legend-dim); padding: 0 12px; margin: 0; }
+.pf-wavetable .pf-wt-routes { overflow: auto; display: block; }
+.pf-wavetable .pf-wt-matrix-tools { display: flex; gap: 8px; padding: 4px; }
+.pf-wavetable .pf-wt-matrix-table { border-collapse: collapse; width: 100%; min-width: 960px; font-size: 11px; }
+.pf-wavetable .pf-wt-matrix-table th { text-align: left; font-weight: normal; color: var(--pf-legend-dim); }
+.pf-wavetable .pf-wt-matrix-table td, .pf-wavetable .pf-wt-matrix-table th { padding: 3px 5px; border-bottom: 1px solid var(--pf-plate); }
+.pf-wavetable .pf-wt-matrix-table .pf-wt-choice { min-width: 85px; }
+.pf-wavetable .pf-wt-matrix-table .pf-wt-depth { min-width: 60px; }
+.pf-wavetable .pf-wt-matrix-table .pf-knob { min-width: 60px; }
+.pf-wavetable .pf-wt-curve { width: 64px; height: 32px; cursor: ns-resize; touch-action: none; background: var(--pf-glass); }
+.pf-wavetable .pf-wt-curve svg { width: 100%; height: 100%; }
+.pf-wavetable .pf-wt-curve path { fill: none; stroke: var(--pf-trace); stroke-width: 1.5; }
+.pf-wavetable .pf-wt-curve-wrap > span { display: flex; justify-content: space-between; }
+.pf-wavetable .pf-rail { overflow-y: auto; }

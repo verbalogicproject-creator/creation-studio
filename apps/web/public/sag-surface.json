@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 894
+    "parameters": 1025
   },
   "windows": [
     {
@@ -22591,7 +22591,7 @@
           "idPattern": "p:{addressKey}#filter_mode",
           "range": [
             0,
-            5
+            4
           ],
           "default": 0,
           "step": 1,
@@ -23696,7 +23696,7 @@
           "idPattern": "p:{addressKey}#mod1_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -23712,7 +23712,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -23726,17 +23737,17 @@
         },
         {
           "name": "mod1_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod1 target",
-            "Target",
+            "Destination",
             "Matrix 1"
           ],
           "idPattern": "p:{addressKey}#mod1_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -23794,7 +23805,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -23808,11 +23910,11 @@
         },
         {
           "name": "mod1_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod1 depth",
-            "Depth",
+            "Amount",
             "Matrix 1"
           ],
           "idPattern": "p:{addressKey}#mod1_depth",
@@ -23846,7 +23948,7 @@
           "idPattern": "p:{addressKey}#mod2_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -23862,7 +23964,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -23876,17 +23989,17 @@
         },
         {
           "name": "mod2_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod2 target",
-            "Target",
+            "Destination",
             "Matrix 2"
           ],
           "idPattern": "p:{addressKey}#mod2_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -23944,7 +24057,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -23958,11 +24162,11 @@
         },
         {
           "name": "mod2_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod2 depth",
-            "Depth",
+            "Amount",
             "Matrix 2"
           ],
           "idPattern": "p:{addressKey}#mod2_depth",
@@ -23996,7 +24200,7 @@
           "idPattern": "p:{addressKey}#mod3_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -24012,7 +24216,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -24026,17 +24241,17 @@
         },
         {
           "name": "mod3_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod3 target",
-            "Target",
+            "Destination",
             "Matrix 3"
           ],
           "idPattern": "p:{addressKey}#mod3_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -24094,7 +24309,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -24108,11 +24414,11 @@
         },
         {
           "name": "mod3_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod3 depth",
-            "Depth",
+            "Amount",
             "Matrix 3"
           ],
           "idPattern": "p:{addressKey}#mod3_depth",
@@ -24146,7 +24452,7 @@
           "idPattern": "p:{addressKey}#mod4_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -24162,7 +24468,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -24176,17 +24493,17 @@
         },
         {
           "name": "mod4_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod4 target",
-            "Target",
+            "Destination",
             "Matrix 4"
           ],
           "idPattern": "p:{addressKey}#mod4_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -24244,7 +24561,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -24258,11 +24666,11 @@
         },
         {
           "name": "mod4_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod4 depth",
-            "Depth",
+            "Amount",
             "Matrix 4"
           ],
           "idPattern": "p:{addressKey}#mod4_depth",
@@ -24296,7 +24704,7 @@
           "idPattern": "p:{addressKey}#mod5_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -24312,7 +24720,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -24326,17 +24745,17 @@
         },
         {
           "name": "mod5_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod5 target",
-            "Target",
+            "Destination",
             "Matrix 5"
           ],
           "idPattern": "p:{addressKey}#mod5_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -24394,7 +24813,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -24408,11 +24918,11 @@
         },
         {
           "name": "mod5_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod5 depth",
-            "Depth",
+            "Amount",
             "Matrix 5"
           ],
           "idPattern": "p:{addressKey}#mod5_depth",
@@ -24446,7 +24956,7 @@
           "idPattern": "p:{addressKey}#mod6_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -24462,7 +24972,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -24476,17 +24997,17 @@
         },
         {
           "name": "mod6_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod6 target",
-            "Target",
+            "Destination",
             "Matrix 6"
           ],
           "idPattern": "p:{addressKey}#mod6_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -24544,7 +25065,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -24558,11 +25170,11 @@
         },
         {
           "name": "mod6_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod6 depth",
-            "Depth",
+            "Amount",
             "Matrix 6"
           ],
           "idPattern": "p:{addressKey}#mod6_depth",
@@ -24596,7 +25208,7 @@
           "idPattern": "p:{addressKey}#mod7_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -24612,7 +25224,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -24626,17 +25249,17 @@
         },
         {
           "name": "mod7_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod7 target",
-            "Target",
+            "Destination",
             "Matrix 7"
           ],
           "idPattern": "p:{addressKey}#mod7_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -24694,7 +25317,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -24708,11 +25422,11 @@
         },
         {
           "name": "mod7_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod7 depth",
-            "Depth",
+            "Amount",
             "Matrix 7"
           ],
           "idPattern": "p:{addressKey}#mod7_depth",
@@ -24746,7 +25460,7 @@
           "idPattern": "p:{addressKey}#mod8_source",
           "range": [
             0,
-            14
+            21
           ],
           "default": 0,
           "step": 1,
@@ -24762,7 +25476,18 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
           ],
           "cablable": true,
           "editable": true,
@@ -24776,17 +25501,17 @@
         },
         {
           "name": "mod8_target",
-          "label": "Target",
+          "label": "Destination",
           "words": [
             "Wavetable",
             "mod8 target",
-            "Target",
+            "Destination",
             "Matrix 8"
           ],
           "idPattern": "p:{addressKey}#mod8_target",
           "range": [
             0,
-            52
+            143
           ],
           "default": 0,
           "step": 1,
@@ -24844,7 +25569,98 @@
             "macro2",
             "macro3",
             "macro4",
-            "filter2_cutoff"
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
           ],
           "cablable": true,
           "editable": true,
@@ -24858,11 +25674,11 @@
         },
         {
           "name": "mod8_depth",
-          "label": "Depth",
+          "label": "Amount",
           "words": [
             "Wavetable",
             "mod8 depth",
-            "Depth",
+            "Amount",
             "Matrix 8"
           ],
           "idPattern": "p:{addressKey}#mod8_depth",
@@ -26646,6 +27462,5356 @@
             }
           ],
           "placement": "declared"
+        },
+        {
+          "name": "macro5",
+          "label": "Macro 5",
+          "words": [
+            "Wavetable",
+            "macro5",
+            "Macro 5",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro5",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro6",
+          "label": "Macro 6",
+          "words": [
+            "Wavetable",
+            "macro6",
+            "Macro 6",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro6",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro7",
+          "label": "Macro 7",
+          "words": [
+            "Wavetable",
+            "macro7",
+            "Macro 7",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro7",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro8",
+          "label": "Macro 8",
+          "words": [
+            "Wavetable",
+            "macro8",
+            "Macro 8",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro8",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "aftertouch",
+          "label": "Aftertouch",
+          "words": [
+            "Wavetable",
+            "aftertouch",
+            "Aftertouch",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#aftertouch",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "pitch_bend",
+          "label": "Pitch bend",
+          "words": [
+            "Wavetable",
+            "pitch bend",
+            "Pitch bend",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#pitch_bend",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod1_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod1 curve",
+            "Curve",
+            "Matrix 1"
+          ],
+          "idPattern": "p:{addressKey}#mod1_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-1",
+              "name": "Matrix 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod1_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod1 bipolar",
+            "Bipolar",
+            "Matrix 1"
+          ],
+          "idPattern": "p:{addressKey}#mod1_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-1",
+              "name": "Matrix 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod1_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod1 aux source",
+            "Aux source",
+            "Matrix 1"
+          ],
+          "idPattern": "p:{addressKey}#mod1_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-1",
+              "name": "Matrix 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod1_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod1 aux depth",
+            "Aux amount",
+            "Matrix 1"
+          ],
+          "idPattern": "p:{addressKey}#mod1_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-1",
+              "name": "Matrix 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod1_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod1 bypass",
+            "Bypass",
+            "Matrix 1"
+          ],
+          "idPattern": "p:{addressKey}#mod1_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-1",
+              "name": "Matrix 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod2_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod2 curve",
+            "Curve",
+            "Matrix 2"
+          ],
+          "idPattern": "p:{addressKey}#mod2_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-2",
+              "name": "Matrix 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod2_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod2 bipolar",
+            "Bipolar",
+            "Matrix 2"
+          ],
+          "idPattern": "p:{addressKey}#mod2_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-2",
+              "name": "Matrix 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod2_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod2 aux source",
+            "Aux source",
+            "Matrix 2"
+          ],
+          "idPattern": "p:{addressKey}#mod2_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-2",
+              "name": "Matrix 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod2_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod2 aux depth",
+            "Aux amount",
+            "Matrix 2"
+          ],
+          "idPattern": "p:{addressKey}#mod2_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-2",
+              "name": "Matrix 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod2_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod2 bypass",
+            "Bypass",
+            "Matrix 2"
+          ],
+          "idPattern": "p:{addressKey}#mod2_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-2",
+              "name": "Matrix 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod3_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod3 curve",
+            "Curve",
+            "Matrix 3"
+          ],
+          "idPattern": "p:{addressKey}#mod3_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-3",
+              "name": "Matrix 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod3_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod3 bipolar",
+            "Bipolar",
+            "Matrix 3"
+          ],
+          "idPattern": "p:{addressKey}#mod3_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-3",
+              "name": "Matrix 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod3_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod3 aux source",
+            "Aux source",
+            "Matrix 3"
+          ],
+          "idPattern": "p:{addressKey}#mod3_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-3",
+              "name": "Matrix 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod3_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod3 aux depth",
+            "Aux amount",
+            "Matrix 3"
+          ],
+          "idPattern": "p:{addressKey}#mod3_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-3",
+              "name": "Matrix 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod3_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod3 bypass",
+            "Bypass",
+            "Matrix 3"
+          ],
+          "idPattern": "p:{addressKey}#mod3_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-3",
+              "name": "Matrix 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod4_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod4 curve",
+            "Curve",
+            "Matrix 4"
+          ],
+          "idPattern": "p:{addressKey}#mod4_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-4",
+              "name": "Matrix 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod4_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod4 bipolar",
+            "Bipolar",
+            "Matrix 4"
+          ],
+          "idPattern": "p:{addressKey}#mod4_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-4",
+              "name": "Matrix 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod4_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod4 aux source",
+            "Aux source",
+            "Matrix 4"
+          ],
+          "idPattern": "p:{addressKey}#mod4_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-4",
+              "name": "Matrix 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod4_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod4 aux depth",
+            "Aux amount",
+            "Matrix 4"
+          ],
+          "idPattern": "p:{addressKey}#mod4_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-4",
+              "name": "Matrix 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod4_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod4 bypass",
+            "Bypass",
+            "Matrix 4"
+          ],
+          "idPattern": "p:{addressKey}#mod4_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-4",
+              "name": "Matrix 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod5_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod5 curve",
+            "Curve",
+            "Matrix 5"
+          ],
+          "idPattern": "p:{addressKey}#mod5_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-5",
+              "name": "Matrix 5"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod5_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod5 bipolar",
+            "Bipolar",
+            "Matrix 5"
+          ],
+          "idPattern": "p:{addressKey}#mod5_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-5",
+              "name": "Matrix 5"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod5_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod5 aux source",
+            "Aux source",
+            "Matrix 5"
+          ],
+          "idPattern": "p:{addressKey}#mod5_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-5",
+              "name": "Matrix 5"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod5_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod5 aux depth",
+            "Aux amount",
+            "Matrix 5"
+          ],
+          "idPattern": "p:{addressKey}#mod5_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-5",
+              "name": "Matrix 5"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod5_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod5 bypass",
+            "Bypass",
+            "Matrix 5"
+          ],
+          "idPattern": "p:{addressKey}#mod5_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-5",
+              "name": "Matrix 5"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod6_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod6 curve",
+            "Curve",
+            "Matrix 6"
+          ],
+          "idPattern": "p:{addressKey}#mod6_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-6",
+              "name": "Matrix 6"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod6_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod6 bipolar",
+            "Bipolar",
+            "Matrix 6"
+          ],
+          "idPattern": "p:{addressKey}#mod6_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-6",
+              "name": "Matrix 6"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod6_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod6 aux source",
+            "Aux source",
+            "Matrix 6"
+          ],
+          "idPattern": "p:{addressKey}#mod6_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-6",
+              "name": "Matrix 6"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod6_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod6 aux depth",
+            "Aux amount",
+            "Matrix 6"
+          ],
+          "idPattern": "p:{addressKey}#mod6_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-6",
+              "name": "Matrix 6"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod6_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod6 bypass",
+            "Bypass",
+            "Matrix 6"
+          ],
+          "idPattern": "p:{addressKey}#mod6_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-6",
+              "name": "Matrix 6"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod7_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod7 curve",
+            "Curve",
+            "Matrix 7"
+          ],
+          "idPattern": "p:{addressKey}#mod7_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-7",
+              "name": "Matrix 7"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod7_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod7 bipolar",
+            "Bipolar",
+            "Matrix 7"
+          ],
+          "idPattern": "p:{addressKey}#mod7_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-7",
+              "name": "Matrix 7"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod7_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod7 aux source",
+            "Aux source",
+            "Matrix 7"
+          ],
+          "idPattern": "p:{addressKey}#mod7_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-7",
+              "name": "Matrix 7"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod7_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod7 aux depth",
+            "Aux amount",
+            "Matrix 7"
+          ],
+          "idPattern": "p:{addressKey}#mod7_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-7",
+              "name": "Matrix 7"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod7_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod7 bypass",
+            "Bypass",
+            "Matrix 7"
+          ],
+          "idPattern": "p:{addressKey}#mod7_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-7",
+              "name": "Matrix 7"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod8_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod8 curve",
+            "Curve",
+            "Matrix 8"
+          ],
+          "idPattern": "p:{addressKey}#mod8_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-8",
+              "name": "Matrix 8"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod8_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod8 bipolar",
+            "Bipolar",
+            "Matrix 8"
+          ],
+          "idPattern": "p:{addressKey}#mod8_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-8",
+              "name": "Matrix 8"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod8_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod8 aux source",
+            "Aux source",
+            "Matrix 8"
+          ],
+          "idPattern": "p:{addressKey}#mod8_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-8",
+              "name": "Matrix 8"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod8_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod8 aux depth",
+            "Aux amount",
+            "Matrix 8"
+          ],
+          "idPattern": "p:{addressKey}#mod8_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-8",
+              "name": "Matrix 8"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod8_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod8 bypass",
+            "Bypass",
+            "Matrix 8"
+          ],
+          "idPattern": "p:{addressKey}#mod8_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-8",
+              "name": "Matrix 8"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod9 source",
+            "Source",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod9 target",
+            "Destination",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod9 depth",
+            "Amount",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod9 curve",
+            "Curve",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod9 bipolar",
+            "Bipolar",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod9 aux source",
+            "Aux source",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod9 aux depth",
+            "Aux amount",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod9_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod9 bypass",
+            "Bypass",
+            "Matrix 9"
+          ],
+          "idPattern": "p:{addressKey}#mod9_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-9",
+              "name": "Matrix 9"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod10 source",
+            "Source",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod10 target",
+            "Destination",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod10 depth",
+            "Amount",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod10 curve",
+            "Curve",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod10 bipolar",
+            "Bipolar",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod10 aux source",
+            "Aux source",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod10 aux depth",
+            "Aux amount",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod10_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod10 bypass",
+            "Bypass",
+            "Matrix 10"
+          ],
+          "idPattern": "p:{addressKey}#mod10_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-10",
+              "name": "Matrix 10"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod11 source",
+            "Source",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod11 target",
+            "Destination",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod11 depth",
+            "Amount",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod11 curve",
+            "Curve",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod11 bipolar",
+            "Bipolar",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod11 aux source",
+            "Aux source",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod11 aux depth",
+            "Aux amount",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod11_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod11 bypass",
+            "Bypass",
+            "Matrix 11"
+          ],
+          "idPattern": "p:{addressKey}#mod11_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-11",
+              "name": "Matrix 11"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod12 source",
+            "Source",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod12 target",
+            "Destination",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod12 depth",
+            "Amount",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod12 curve",
+            "Curve",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod12 bipolar",
+            "Bipolar",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod12 aux source",
+            "Aux source",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod12 aux depth",
+            "Aux amount",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod12_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod12 bypass",
+            "Bypass",
+            "Matrix 12"
+          ],
+          "idPattern": "p:{addressKey}#mod12_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-12",
+              "name": "Matrix 12"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod13 source",
+            "Source",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod13 target",
+            "Destination",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod13 depth",
+            "Amount",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod13 curve",
+            "Curve",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod13 bipolar",
+            "Bipolar",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod13 aux source",
+            "Aux source",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod13 aux depth",
+            "Aux amount",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod13_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod13 bypass",
+            "Bypass",
+            "Matrix 13"
+          ],
+          "idPattern": "p:{addressKey}#mod13_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-13",
+              "name": "Matrix 13"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod14 source",
+            "Source",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod14 target",
+            "Destination",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod14 depth",
+            "Amount",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod14 curve",
+            "Curve",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod14 bipolar",
+            "Bipolar",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod14 aux source",
+            "Aux source",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod14 aux depth",
+            "Aux amount",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod14_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod14 bypass",
+            "Bypass",
+            "Matrix 14"
+          ],
+          "idPattern": "p:{addressKey}#mod14_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-14",
+              "name": "Matrix 14"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod15 source",
+            "Source",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod15 target",
+            "Destination",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod15 depth",
+            "Amount",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod15 curve",
+            "Curve",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod15 bipolar",
+            "Bipolar",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod15 aux source",
+            "Aux source",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod15 aux depth",
+            "Aux amount",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod15_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod15 bypass",
+            "Bypass",
+            "Matrix 15"
+          ],
+          "idPattern": "p:{addressKey}#mod15_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-15",
+              "name": "Matrix 15"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_source",
+          "label": "Source",
+          "words": [
+            "Wavetable",
+            "mod16 source",
+            "Source",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_target",
+          "label": "Destination",
+          "words": [
+            "Wavetable",
+            "mod16 target",
+            "Destination",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_target",
+          "range": [
+            0,
+            143
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "osc1_pos",
+            "osc1_warp_amt",
+            "osc1_octave",
+            "osc1_semi",
+            "osc1_fine",
+            "osc1_level",
+            "osc1_pan",
+            "osc1_detune",
+            "osc1_spread",
+            "osc1_blend",
+            "osc2_pos",
+            "osc2_warp_amt",
+            "osc2_octave",
+            "osc2_semi",
+            "osc2_fine",
+            "osc2_level",
+            "osc2_pan",
+            "osc2_detune",
+            "osc2_spread",
+            "osc2_blend",
+            "sub_octave",
+            "sub_level",
+            "noise_level",
+            "noise_colour",
+            "filter_cutoff",
+            "filter_resonance",
+            "filter_drive",
+            "filter_keytrack",
+            "filter_env_amt",
+            "amp_attack",
+            "amp_decay",
+            "amp_sustain",
+            "amp_release",
+            "mod_attack",
+            "mod_decay",
+            "mod_sustain",
+            "mod_release",
+            "lfo1_rate",
+            "lfo1_beats",
+            "lfo1_phase",
+            "lfo2_rate",
+            "lfo2_beats",
+            "lfo2_phase",
+            "glide",
+            "level",
+            "velocity",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "filter2_cutoff",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "mod1_depth",
+            "mod2_depth",
+            "mod3_depth",
+            "mod4_depth",
+            "mod5_depth",
+            "mod6_depth",
+            "mod7_depth",
+            "mod8_depth",
+            "env3_attack",
+            "env3_hold",
+            "env3_decay",
+            "env3_sustain",
+            "env3_release",
+            "env3_curve_a",
+            "env3_curve_d",
+            "env3_curve_r",
+            "env4_attack",
+            "env4_hold",
+            "env4_decay",
+            "env4_sustain",
+            "env4_release",
+            "env4_curve_a",
+            "env4_curve_d",
+            "env4_curve_r",
+            "filter2_resonance",
+            "filter2_drive",
+            "filter2_keytrack",
+            "lfo1_rise",
+            "lfo1_delay",
+            "lfo1_smooth",
+            "lfo2_rise",
+            "lfo2_delay",
+            "lfo2_smooth",
+            "lfo3_rate",
+            "lfo3_beats",
+            "lfo3_phase",
+            "lfo3_rise",
+            "lfo3_delay",
+            "lfo3_smooth",
+            "lfo4_rate",
+            "lfo4_beats",
+            "lfo4_phase",
+            "lfo4_rise",
+            "lfo4_delay",
+            "lfo4_smooth",
+            "aftertouch",
+            "pitch_bend",
+            "mod1_curve",
+            "mod1_aux_depth",
+            "mod2_curve",
+            "mod2_aux_depth",
+            "mod3_curve",
+            "mod3_aux_depth",
+            "mod4_curve",
+            "mod4_aux_depth",
+            "mod5_curve",
+            "mod5_aux_depth",
+            "mod6_curve",
+            "mod6_aux_depth",
+            "mod7_curve",
+            "mod7_aux_depth",
+            "mod8_curve",
+            "mod8_aux_depth",
+            "mod9_depth",
+            "mod9_curve",
+            "mod9_aux_depth",
+            "mod10_depth",
+            "mod10_curve",
+            "mod10_aux_depth",
+            "mod11_depth",
+            "mod11_curve",
+            "mod11_aux_depth",
+            "mod12_depth",
+            "mod12_curve",
+            "mod12_aux_depth",
+            "mod13_depth",
+            "mod13_curve",
+            "mod13_aux_depth",
+            "mod14_depth",
+            "mod14_curve",
+            "mod14_aux_depth",
+            "mod15_depth",
+            "mod15_curve",
+            "mod15_aux_depth",
+            "mod16_depth",
+            "mod16_curve",
+            "mod16_aux_depth"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_depth",
+          "label": "Amount",
+          "words": [
+            "Wavetable",
+            "mod16 depth",
+            "Amount",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_curve",
+          "label": "Curve",
+          "words": [
+            "Wavetable",
+            "mod16 curve",
+            "Curve",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_curve",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_bipolar",
+          "label": "Bipolar",
+          "words": [
+            "Wavetable",
+            "mod16 bipolar",
+            "Bipolar",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_bipolar",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Unipolar",
+            "Bipolar"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_aux_source",
+          "label": "Aux source",
+          "words": [
+            "Wavetable",
+            "mod16 aux source",
+            "Aux source",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_aux_source",
+          "range": [
+            0,
+            21
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "off",
+            "env2",
+            "lfo1",
+            "lfo2",
+            "velocity",
+            "key",
+            "mod_wheel",
+            "macro1",
+            "macro2",
+            "macro3",
+            "macro4",
+            "env3",
+            "env4",
+            "lfo3",
+            "lfo4",
+            "macro5",
+            "macro6",
+            "macro7",
+            "macro8",
+            "random",
+            "aftertouch",
+            "pitch_bend"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_aux_depth",
+          "label": "Aux amount",
+          "words": [
+            "Wavetable",
+            "mod16 aux depth",
+            "Aux amount",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_aux_depth",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod16_bypass",
+          "label": "Bypass",
+          "words": [
+            "Wavetable",
+            "mod16 bypass",
+            "Bypass",
+            "Matrix 16"
+          ],
+          "idPattern": "p:{addressKey}#mod16_bypass",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "On",
+            "Bypassed"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "matrix-16",
+              "name": "Matrix 16"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mod_value_env2",
+          "label": "env2",
+          "words": [
+            "Wavetable",
+            "mod value env2",
+            "env2"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_env2",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_lfo1",
+          "label": "lfo1",
+          "words": [
+            "Wavetable",
+            "mod value lfo1",
+            "lfo1"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_lfo1",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_lfo2",
+          "label": "lfo2",
+          "words": [
+            "Wavetable",
+            "mod value lfo2",
+            "lfo2"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_lfo2",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_velocity",
+          "label": "velocity",
+          "words": [
+            "Wavetable",
+            "mod value velocity",
+            "velocity"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_velocity",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_key",
+          "label": "key",
+          "words": [
+            "Wavetable",
+            "mod value key",
+            "key"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_key",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_mod_wheel",
+          "label": "mod_wheel",
+          "words": [
+            "Wavetable",
+            "mod value mod wheel",
+            "mod_wheel"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_mod_wheel",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro1",
+          "label": "macro1",
+          "words": [
+            "Wavetable",
+            "mod value macro1",
+            "macro1"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro1",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro2",
+          "label": "macro2",
+          "words": [
+            "Wavetable",
+            "mod value macro2",
+            "macro2"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro2",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro3",
+          "label": "macro3",
+          "words": [
+            "Wavetable",
+            "mod value macro3",
+            "macro3"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro3",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro4",
+          "label": "macro4",
+          "words": [
+            "Wavetable",
+            "mod value macro4",
+            "macro4"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro4",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_env3",
+          "label": "env3",
+          "words": [
+            "Wavetable",
+            "mod value env3",
+            "env3"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_env3",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_env4",
+          "label": "env4",
+          "words": [
+            "Wavetable",
+            "mod value env4",
+            "env4"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_env4",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_lfo3",
+          "label": "lfo3",
+          "words": [
+            "Wavetable",
+            "mod value lfo3",
+            "lfo3"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_lfo3",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_lfo4",
+          "label": "lfo4",
+          "words": [
+            "Wavetable",
+            "mod value lfo4",
+            "lfo4"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_lfo4",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro5",
+          "label": "macro5",
+          "words": [
+            "Wavetable",
+            "mod value macro5",
+            "macro5"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro5",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro6",
+          "label": "macro6",
+          "words": [
+            "Wavetable",
+            "mod value macro6",
+            "macro6"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro6",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro7",
+          "label": "macro7",
+          "words": [
+            "Wavetable",
+            "mod value macro7",
+            "macro7"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro7",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_macro8",
+          "label": "macro8",
+          "words": [
+            "Wavetable",
+            "mod value macro8",
+            "macro8"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_macro8",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_random",
+          "label": "random",
+          "words": [
+            "Wavetable",
+            "mod value random",
+            "random"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_random",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_aftertouch",
+          "label": "aftertouch",
+          "words": [
+            "Wavetable",
+            "mod value aftertouch",
+            "aftertouch"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_aftertouch",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
+        },
+        {
+          "name": "mod_value_pitch_bend",
+          "label": "pitch_bend",
+          "words": [
+            "Wavetable",
+            "mod value pitch bend",
+            "pitch_bend"
+          ],
+          "idPattern": "p:{addressKey}#mod_value_pitch_bend",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Source values"
         }
       ]
     },

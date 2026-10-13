@@ -215,7 +215,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     return known(p).default;
   };
   const nativeCablesOn = (p: string) => tableModulation(spec, p, (n) => gesture.get(n) ?? baseOf(n))?.cables ?? 0;
-  const emit = (changed: readonly string[]) => { const names = spec.id === "wavetable" && changed.some((p) => /^mod[1-8]_/.test(p)) ? spec.params.map((p) => p.name) : changed; if (names.length) for (const f of [...listeners]) f(names); };
+  const emit = (changed: readonly string[]) => { const names = spec.id === "wavetable" && changed.some((p) => /^mod(?:[1-9]|1[0-6])_/.test(p)) ? spec.params.map((p) => p.name) : changed; if (names.length) for (const f of [...listeners]) f(names); };
   const live = (p: string, v: number) => { const t = engineTargetOf(store.getState().song, address, p); if (t) engine.live(t.target, v); };
   const values = () => Object.fromEntries(spec.params.filter((p) => writable(p.name)).map((p) => [p.name, baseOf(p.name)]));
 
@@ -547,7 +547,10 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           for (const p of params) gesture.delete(p);
           const changes = Object.fromEntries(Object.entries(moved).filter(([p, v]) => !recorded.has(p) && baseOf(p) !== v));
           if (Object.keys(changes).length) commands.push({ op: "set_params", address, params: changes });
-          const ok = !refused && (commands.length === 0 || store.getState().edit(`${spec.name} ${params.join(", ")} ride`, commands, source));
+          // A matrix creation writes eight ports together. Envelope labels are limited to 120 characters.
+          const detailedLabel = `${spec.name} ${params.join(", ")} ride`;
+          const label = detailedLabel.length <= 120 ? detailedLabel : `${spec.name.slice(0, 100)} settings`;
+          const ok = !refused && (commands.length === 0 || store.getState().edit(label, commands, source));
           for (const p of recorded) live(p, baseOf(p));
           if (!ok) for (const p of Object.keys(moved)) live(p, baseOf(p));
           reportSet();

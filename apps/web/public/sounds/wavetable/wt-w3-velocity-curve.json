@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-w3-velocity-curve",
+  "name": "Curved velocity pluck",
+  "params": {
+    "osc1_pos": 0.34,
+    "filter_cutoff": 500,
+    "filter_resonance": 0.24,
+    "velocity": 0.3,
+    "amp_attack": 0.003,
+    "amp_decay": 0.19,
+    "amp_sustain": 0.18,
+    "amp_release": 0.09,
+    "level": -12,
+    "mod1_source": 4,
+    "mod1_target": 25,
+    "mod1_depth": 0.6,
+    "mod1_curve": 0.6,
+    "mod1_bipolar": 0
+  },
+  "description": "Velocity opens the filter through a positive curve: softer notes stay dark while harder notes brighten the pluck.",
+  "module": {
+    "id": "wavetable",
+    "version": "0.4.0"
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "analog"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "analog"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "modulation"
+  ],
+  "created": "2026-10-13",
+  "origin": "factory"
+}

@@ -240,3 +240,12 @@
 .pf .pf-rail.is-active { box-shadow: inset 0 2px var(--pf-trace); }
 .pf .pf-rail.is-modulated { border-left-color: var(--pf-patina); }
 .pf .pf-rail.is-disabled :is(button, input, .pf-dial) { opacity: .48; }
+.pf-source-ring, .pf-ghost-ring { pointer-events: none; }
+.pf-mod-submenu summary { cursor: pointer; padding: 6px 10px; color: var(--pf-legend); }
+.pf-mod-submenu button { display: block; width: 100%; padding: 4px 10px; text-align: left; }
+.pf-mod-submenu input { width: 100%; accent-color: var(--pf-patina); }
+.pf-mod-submenu [role="group"] { padding: 3px 8px; }
+
+.pf-mod-chip { border: 1px solid; border-radius: 4px; padding: 3px 6px; background: var(--pf-chassis); cursor: grab; font-size: 11px; }
+.pf-mod-chip small { display: inline-block; min-width: 28px; font-variant-numeric: tabular-nums; }
+.pf-mod-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

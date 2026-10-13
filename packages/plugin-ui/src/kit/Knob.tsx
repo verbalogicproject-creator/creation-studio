@@ -1,3 +1,4 @@
+import { MOD_CHIP_MIME, useModulation } from "./modulation.ts";
 import { parameterAttributes } from "./sag.ts";
 import { useEffect, useRef, useState } from "react";
 import type { ParamBridge } from "../bridge.ts";
@@ -32,6 +33,13 @@ const PX = { L: 54, S: 40 } as const;
  * number entry under it. Drag (Shift for fine), double-click to reset, wheel and arrow keys; Escape cancels a drag.
  */
 export function Knob({ bridge, param, label, size = "S", item, state, disabled }: KnobProps) {
+  const modulation = useModulation();
+  const routes = modulation?.routes(param).filter((r) => !r.bypass) ?? [];
+  const newest = modulation?.routes(param).at(-1);
+  const [modProblem, setModProblem] = useState<string>();
+  const addRoute = async (source: number) => { if (!await modulation?.add(source, param)) setModProblem("All routes are in use. Remove a route in Matrix first."); else setModProblem(undefined); };
+  const [ghost, setGhost] = useState<number>();
+  useEffect(() => { if (modulation?.selected === undefined) setGhost(undefined); }, [modulation?.selected]);
   const spec = specOfParam(bridge, param);
   const v = useParam(bridge, param);
   const r = rangeOf(spec, item?.taper);
@@ -39,7 +47,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
   const legend = label ?? spec.label ?? param;
   const off = !!disabled || !spec.caps.editable;
   const set = v.gesture ?? v.base;
-  const modulated = isModulated(v);
+  const modulated = isModulated(v) || routes.length > 0;
   const text = formatValue(set, fmt);
   const px = PX[size], c = px / 2, rad = c - 5;
   const n = toNorm(r, set);
@@ -58,6 +66,8 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
   const dialRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<string | undefined>(undefined);
   const [bad, setBad] = useState(false);
+
+  useEffect(() => () => { dragRef.current?.cancel(); }, [bridge, param]);
 
   // Escape cancels an open drag from anywhere.
   useViewKeydown(dialRef, (e) => { if (e.key === "Escape" && dragRef.current?.open) { dragRef.current.cancel(); dragRef.current = undefined; } });
@@ -80,7 +90,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
   };
 
   return (
-    <ParamMenu bridge={bridge} param={param}><div {...sp} data-param={param} data-cable-count={v.modulation?.cables ?? 0}>
+    <ParamMenu bridge={bridge} param={param}><div {...sp} data-param={param} data-cable-count={v.modulation?.cables ?? 0} data-mod-route-count={routes.length}>
       <span className="pf-legend">{legend}<Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />{(v.modulation?.cables ?? 0) > 0 && <span className="pf-cable-count" title={`${v.modulation!.cables} cables`} aria-label={`${v.modulation!.cables} cables`}>{v.modulation!.cables}</span>}</span>
       <div
         {...parameterAttributes(bridge.address, param)}
@@ -96,14 +106,36 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
         aria-orientation="vertical"
         aria-disabled={off ? true : undefined}
         style={{ width: px, height: px }}
-        onPointerDown={off ? undefined : (e) => { if (e.button !== 0) return; dragRef.current = startDrag(bridge, param, r); lastY.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+        onDragOver={off || !modulation?.accepts(param) ? undefined : (e) => { if (!e.dataTransfer.types.includes(MOD_CHIP_MIME) || modulation.selected === undefined) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setGhost(modulation.selected); }}
+        onFocus={() => { if (modulation?.accepts(param)) setGhost(modulation.selected); }}
+        onBlur={() => setGhost(undefined)}
+        onDragLeave={() => setGhost(undefined)}
+        onDrop={off || !modulation?.accepts(param) ? undefined : (e) => {
+          e.preventDefault(); setGhost(undefined);
+          try { const data = JSON.parse(e.dataTransfer.getData(MOD_CHIP_MIME)); if (data.address === bridge.address) void addRoute(data.source); } catch { /* unrelated drag */ }
+          modulation.select(undefined);
+        }}
+        onPointerDown={off ? undefined : (e) => { if (e.button !== 0) return; if (e.altKey && newest) {
+          if (e.shiftKey) { void bridge.set(newest.bipolarParam, newest.bipolar ? 0 : 1); return; }
+          dragRef.current = startDrag(bridge, newest.depthParam, rangeOf(specOfParam(bridge, newest.depthParam)));
+        } else dragRef.current = startDrag(bridge, param, r); lastY.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); }}
         onPointerMove={off ? undefined : (e) => { const d = dragRef.current; if (!d?.open) return; d.move(lastY.current - e.clientY, e.shiftKey); lastY.current = e.clientY; }}
         onPointerUp={off ? undefined : () => { const d = dragRef.current; dragRef.current = undefined; void d?.end(); }}
+        onLostPointerCapture={() => { const d = dragRef.current; dragRef.current = undefined; void d?.end(); }}
         onPointerCancel={off ? undefined : () => { dragRef.current?.cancel(); dragRef.current = undefined; }}
         onDoubleClick={off ? undefined : () => { void resetParam(bridge, param); }}
         onKeyDown={off ? undefined : (e) => {
           const up = e.key === "ArrowUp" || e.key === "ArrowRight", down = e.key === "ArrowDown" || e.key === "ArrowLeft";
-          if (up || down) { e.preventDefault(); void stepParam(bridge, param, r, up ? 1 : -1, e.shiftKey); }
+          if (e.key === "Escape") { modulation?.select(undefined); setGhost(undefined); }
+          if (e.key === "Enter" && modulation?.selected !== undefined && modulation.accepts(param)) {
+            e.preventDefault(); void addRoute(modulation.selected); modulation.select(undefined);
+          } else if (up || down) {
+            e.preventDefault();
+            if (e.altKey && newest) {
+              if (e.shiftKey) void bridge.set(newest.bipolarParam, newest.bipolar ? 0 : 1);
+              else void stepParam(bridge, newest.depthParam, rangeOf(specOfParam(bridge, newest.depthParam)), up ? 1 : -1);
+            } else void stepParam(bridge, param, r, up ? 1 : -1, e.shiftKey);
+          }
         }}
       >
         <svg viewBox={`0 0 ${px} ${px}`} width={px} height={px} aria-hidden="true">
@@ -114,6 +146,17 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
           <path className="pf-value-arc" d={arcPath(c, c, rad, bipolar ? zero : 0, n)} />
           {v.automation?.playing && live !== undefined && <path className="pf-mod-arc" d={arcPath(c, c, rad, 0, live)} />}
           <circle className="pf-cap" cx={c} cy={c} r={rad - 4} />
+          {Array.from(new Set(routes.map((route) => route.source.id))).sort((a, b) => routes.filter((r) => r.source.id === a).reduce((n, r) => n + Math.abs(r.depth), 0) - routes.filter((r) => r.source.id === b).reduce((n, r) => n + Math.abs(r.depth), 0)).map((source, index) => {
+            const group = routes.filter((route) => route.source.id === source), info = group[0]!.source;
+            let lo = 0, hi = 0;
+            for (const route of group) {
+              lo += route.range[0]; hi += route.range[1];
+            }
+            return <path key={source} className="pf-source-ring" data-mod-source={source} stroke={info.color} fill="none" strokeWidth="1.5"
+              d={arcPath(c, c, rad + 2 - index * Math.min(1.5, 12 / routes.length), Math.max(0, n + lo), Math.min(1, n + hi))} />;
+          })}
+          {ghost !== undefined && modulation?.selected !== undefined && <path className="pf-ghost-ring" fill="none" strokeWidth="2" strokeDasharray="2 2"
+            stroke={modulation.sources.find((s) => s.id === ghost)?.color} d={arcPath(c, c, rad + 4, Math.max(0, n - (modulation.sources.find((s) => s.id === ghost)?.signed ? .5 : 0)), Math.min(1, n + .5))} />}
           <line className="pf-index" x1={cx} y1={cy} x2={ix} y2={iy} />
           {live !== undefined && <circle className="pf-live-dot" cx={polar(c, c, rad + 3, angleOf(live))[0]} cy={polar(c, c, rad + 3, angleOf(live))[1]} r={2} />}
         </svg>
@@ -135,6 +178,7 @@ export function Knob({ bridge, param, label, size = "S", item, state, disabled }
           else if (e.key === "Escape") { e.preventDefault(); setEditing(undefined); setBad(false); e.currentTarget.blur(); }
         }}
       />
+      {modProblem && <span role="alert">{modProblem}</span>}
       <span className="pf-live" aria-live="off">{v.applied !== undefined ? formatValue(v.applied, fmt) : ""}</span>
     </div></ParamMenu>
   );

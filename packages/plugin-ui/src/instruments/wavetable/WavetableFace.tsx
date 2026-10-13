@@ -13,11 +13,15 @@ import { WAVETABLE_LAYOUT, WAVETABLE_TARGETS } from "../../layouts/instruments.t
 import type { Item } from "../../layouts/types.ts";
 import { TINTS } from "../../manifest.ts";
 import { beginStackDrag, clamp, filterBand, frameAt, liveValue, pickTable, routesOn, setValue, SOURCES, stackTrace, trace, warpedFrame, WARPS } from "./model.ts";
+import { ModChip, ModulationContext } from "../../kit/index.ts";
+import { CHIP_SOURCES, matrixModulation, matrixSlots, activeRoute, reorderRoutes } from "./matrix-model.ts";
+import { MatrixCurve } from "./MatrixCurve.tsx";
 import { LfoEditor } from "./LfoEditor.tsx";
 import { LFO_DIVISIONS, type LfoNumber } from "./lfo-model.ts";
 
 export type WavetableFaceProps = FaceProps & { onOpenTool?: (tool: "wavetables") => void; state?: ForcedState };
 type Menu = { label: string; current?: string; options: { value: string; label: string; detail?: string }[]; choose: (value: string) => Promise<boolean> | boolean; opener: HTMLButtonElement; edit?: () => void };
+const MATRIX_ROW_MIME = "application/x-studio-matrix-row";
 const TAB_IDS = ["osc", "tone", "env", "lfo", "routes", "voice"];
 const plate = (id: string) => WAVETABLE_LAYOUT.plates.find((p) => p.id === id)!;
 const ports = (...ids: string[]) => ids.flatMap((id) => plate(id).items!.map((i) => i.param));
@@ -91,6 +95,11 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
   const root = useRef<HTMLDivElement>(null), stack = useRef<HTMLDivElement>(null);
   const voice = useVoiceFeed(bridge);
   const [osc, setOsc] = useState<1 | 2>(1);
+  const [selectedSource, selectSource] = useState<number>();
+  const [rowOrder, setRowOrder] = useState(() => matrixSlots(bridge));
+  const [extraSlots, setExtraSlots] = useState(8);
+  const [sourceFilter, setSourceFilter] = useState(0);
+  const [sortDestination, setSortDestination] = useState(false);
   const [lfo, setLfo] = useState<LfoNumber>(1);
   const [tab, setTab] = useState(() => rememberedTab("wavetable", TAB_IDS));
   const [, refresh] = useState(0);
@@ -163,12 +172,48 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
       </section>;
     })}
   </div>;
+  const visibleRows = rowOrder.filter((i) => (i <= extraSlots || activeRoute(bridge, i)) && (!sourceFilter || setValue(bridge, `mod${i}_source`) === sourceFilter));
+  const moveRow = (slot: number, direction: -1 | 1) => {
+    const next = visibleRows[visibleRows.indexOf(slot) + direction];
+    if (next !== undefined) { setSortDestination(false); setRowOrder((order) => reorderRoutes(order, slot, next)); }
+  };
   const panels: TabPanel[] = [
     { id: "osc", label: "Oscillator", params: ports("oscillator-1", "oscillator-2"), content: <div className="pf-deck">{([1, 2] as const).map((n) => <section key={n} className="pf-plate" aria-label={`Oscillator ${n}`} data-plate={`oscillator-${n}`} hidden={osc !== n}><div className="pf-wt-osc-controls">{controls(`oscillator-${n}`)}</div></section>)}</div> },
     { id: "tone", label: "Sub and filter", params: ports("sub-noise", "filter", "filter-2", "filter-routing"), content: <div className="pf-deck pf-wt-tone">{section("sub-noise", controls("sub-noise"))}{section("filter", <><div className="pf-wt-filter-response" aria-label="Filter response; the pale band is the modulated cutoff"><svg viewBox="0 0 320 52" aria-hidden="true"><path d="M0 12 H320 M0 38 H320" /><line x1={cutoffBand.base} x2={cutoffBand.base} y1="4" y2="48" /><rect x={Math.min(cutoffBand.base, cutoffBand.live)} y="6" width={Math.max(2, Math.abs(cutoffBand.live - cutoffBand.base))} height="40" /><line className="is-live" x1={cutoffBand.live} x2={cutoffBand.live} y1="4" y2="48" /></svg></div>{controls("filter")}</>)}{section("filter-2", controls("filter-2"))}{section("filter-routing", controls("filter-routing"))}</div> },
     { id: "env", label: "Envelopes", params: ports("amp-envelope", "mod-envelope", "env3-envelope", "env4-envelope"), content: <div className="pf-deck pf-wt-envelopes">{envelopes}</div> },
     { id: "lfo", label: "LFOs", params: ports("lfo-1", "lfo-2", "lfo-3", "lfo-4"), content: lfoPanel },
-    { id: "routes", label: "Routes", params: ports(...Array.from({ length: 8 }, (_, i) => `matrix-${i + 1}`)), count: routesOn(bridge), content: <div className="pf-deck"><section className="pf-plate pf-wt-routes" aria-label="Modulation routes"><div className="pf-wt-matrix">{Array.from({ length: 8 }, (_, i) => i + 1).map((i) => <div key={i} className="pf-wt-slot" role="group" aria-label={`Route ${i}`}><span>{i}</span><RouteChoice bridge={bridge} param={`mod${i}_source`} label={`Route ${i} source`} options={SOURCES} open={open} /><span>to</span><RouteChoice bridge={bridge} param={`mod${i}_target`} label={`Route ${i} target`} options={routeTargets} open={open} /><Depth bridge={bridge} slot={i} /></div>)}</div></section></div> },
+    // Keep the persisted tab id so an older host's remembered Routes tab opens Matrix.
+    { id: "routes", label: "Matrix", params: ports(...Array.from({ length: 16 }, (_, i) => `matrix-${i + 1}`)), count: routesOn(bridge), content: <div className="pf-deck"><section className="pf-plate pf-wt-routes" aria-label="Modulation matrix">
+      <div className="pf-wt-matrix-tools">
+        <button type="button" className="pf-key" data-sag-id={sagIds.face("matrix.add", bridge.address)} disabled={extraSlots >= 16} onClick={() => setExtraSlots((n) => Math.min(16, n + 1))}>Add row</button>
+        <button type="button" className="pf-key" data-sag-id={sagIds.face("matrix.sort", bridge.address)} aria-pressed={sortDestination} onClick={() => setSortDestination((v) => !v)}>Sort by destination</button>
+        <button type="button" className="pf-key" data-sag-id={sagIds.face("matrix.filter", bridge.address)} aria-haspopup="listbox" onClick={(e) => open({ label: "Filter routes by source", opener: e.currentTarget, current: String(sourceFilter), options: SOURCES.map((label, value) => ({ value: String(value), label: value === 0 ? "All sources" : label })), choose: (v) => { setSourceFilter(Number(v)); return true; } })}>{sourceFilter ? SOURCES[sourceFilter] : "All sources"}</button>
+      </div>
+      <table className="pf-wt-matrix-table"><thead><tr>{["Route", "Source", "Amount", "Destination", "Aux source", "Aux amount", "Curve", "Bipolar", "Bypass", "Live"].map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead><tbody>
+        {[...rowOrder].sort((a, b) => sortDestination ? setValue(bridge, `mod${a}_target`) - setValue(bridge, `mod${b}_target`) || rowOrder.indexOf(a) - rowOrder.indexOf(b) : rowOrder.indexOf(a) - rowOrder.indexOf(b)).map((i) => {
+          const dest = WAVETABLE_TARGETS[setValue(bridge, `mod${i}_target`)], applied = dest && dest !== "off" ? bridge.get(dest).applied : undefined;
+          return <tr key={i} hidden={(i > extraSlots && !activeRoute(bridge, i)) || (sourceFilter > 0 && setValue(bridge, `mod${i}_source`) !== sourceFilter)} aria-label={`Route ${i}`}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes(MATRIX_ROW_MIME)) e.preventDefault(); }}
+            onDrop={(e) => {
+              if (!e.dataTransfer.types.includes(MATRIX_ROW_MIME)) return;
+              e.preventDefault();
+              try { const data = JSON.parse(e.dataTransfer.getData(MATRIX_ROW_MIME)); if (data.address === bridge.address) { setSortDestination(false); setRowOrder((order) => reorderRoutes(order, data.slot, i)); } } catch { /* unrelated drop */ }
+            }}>
+            <th scope="row"><button type="button" className="pf-key" draggable data-sag-id={sagIds.face("matrix.move", bridge.address, i)} aria-label={`Move route ${i}`} title="Drag to reorder; Alt + Up/Down moves this row"
+              onDragStart={(e) => { e.dataTransfer.setData(MATRIX_ROW_MIME, JSON.stringify({ address: bridge.address, slot: i })); e.dataTransfer.effectAllowed = "move"; }}
+              onKeyDown={(e) => { if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveRow(i, e.key === "ArrowUp" ? -1 : 1); } }}>{i}</button></th><td><RouteChoice bridge={bridge} param={`mod${i}_source`} label={`Route ${i} source`} options={SOURCES} open={open} /></td>
+            <td><Depth bridge={bridge} slot={i} /></td>
+            <td><RouteChoice bridge={bridge} param={`mod${i}_target`} label={`Route ${i} target`} options={routeTargets} open={open} /></td>
+            <td><RouteChoice bridge={bridge} param={`mod${i}_aux_source`} label={`Route ${i} aux source`} options={SOURCES} open={open} /></td>
+            <td><Knob bridge={bridge} param={`mod${i}_aux_depth`} label={`Route ${i} aux amount`} /></td>
+            <td><MatrixCurve bridge={bridge} slot={i} /></td>
+            <td><RouteChoice bridge={bridge} param={`mod${i}_bipolar`} label={`Route ${i} polarity`} options={["Unipolar", "Bipolar"]} open={open} /></td>
+            <td><RouteChoice bridge={bridge} param={`mod${i}_bypass`} label={`Route ${i} bypass`} options={["On", "Bypassed"]} open={open} /></td>
+            <td><output aria-label={`Route ${i} live destination`}>{applied === undefined ? "—" : applied.toFixed(3)}</output></td>
+          </tr>;
+        })}
+      </tbody></table>
+    </section></div> },
     { id: "voice", label: "Voice", params: names(voiceItems), content: <div className="pf-deck">{section("output", voiceItems.map((i) => control(i)))}</div> },
   ];
   useParameterReveal(bridge.address, (param) => {
@@ -176,7 +221,7 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
     else { const selectedLfo = /^lfo([1-4])_/.exec(param); if (selectedLfo) setLfo(Number(selectedLfo[1]) as LfoNumber); const found = panels.find((p) => p.params.includes(param)); if (found) setTab(found.id); }
   });
   const end = () => { const d = drag.current; drag.current = undefined; void d?.end(); };
-  return <div ref={root} {...stateProps("pf pf-wavetable", state, false, (posState.modulation?.cables ?? 0) > 0)} data-face="wavetable" data-host={host} style={{ "--pf-tint": TINTS.instrument } as CSSProperties}>
+  return <ModulationContext.Provider value={matrixModulation(bridge, selectSource, selectedSource)}><div ref={root} {...stateProps("pf pf-wavetable", state, false, (posState.modulation?.cables ?? 0) > 0)} data-face="wavetable" data-host={host} style={{ "--pf-tint": TINTS.instrument } as CSSProperties}>
     <div className="pf-face-head"><span className="pf-wordmark">Wavetable</span><PresetStrip bridge={bridge} {...(history ?? {})} /></div>
     <Glass tint={TINTS.instrument} label="Wavetable frames and warp" state={state}>
       <div className="pf-wt-glass">
@@ -202,8 +247,10 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
       </div>
     </Glass>
     <Tabs bridge={bridge} face="wavetable" panels={panels} value={tab} onChange={setTab} state={state} rail={<Rail label="Macros and output" state={state}>{railItems.map((i) => control(i))}</Rail>} />
+    <div className="pf-wt-source-strip" role="group" aria-label="Modulation sources">{CHIP_SOURCES.map((source) => <ModChip key={source.id} bridge={bridge} source={source} />)}</div>
+    <p className="pf-wt-mod-hint">Drag a source to a knob, or select it and press Enter on a knob. Alt + arrows edit amount; Shift + Alt + arrows toggle polarity. Shift + F10 opens the menu.</p>
     <KeyStrip bridge={bridge} />
     {menu && <MenuList menu={menu} close={close} fail={setFault} />}
     {fault && <div className="pf-wt-fault" role="alert">{fault}<button className="pf-key" type="button" onClick={() => setFault(undefined)}>Close</button></div>}
-  </div>;
+  </div></ModulationContext.Provider>;
 }

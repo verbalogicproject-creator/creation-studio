@@ -3,7 +3,7 @@
 // which taper. Pure data; the web app's panel builder (buildPanel) and the faces' AutoFace both join them to the module's
 // descriptor. A parameter the map does not place lands on "More" in the panel; the face manifest (manifest.ts) lists it.
 import { WT_MOD_SOURCES, WT_MOD_TARGETS } from "@creation-studio/synth";
-import type { LayoutMap, PlateDef } from "./types.ts";
+import type { Item, LayoutMap, PlateDef } from "./types.ts";
 import { PROCOMP_LAYOUT } from "./procomp.ts";
 import { DELAY3D_LAYOUT } from "./delay3d.ts";
 import { PROGATE_LAYOUT } from "./progate.ts";
@@ -611,47 +611,20 @@ export const WAVETABLE_LAYOUT: LayoutMap = {
       {param: "macro2", label: "Macro 2", taper: "lin"},
       {param: "macro3", label: "Macro 3", taper: "lin"},
       {param: "macro4", label: "Macro 4", taper: "lin"},
+      ...[5, 6, 7, 8].map((n): Item => ({ param: `macro${n}`, label: `Macro ${n}`, taper: "lin" })),
+      { param: "aftertouch", label: "Aftertouch", taper: "lin" },
+      { param: "pitch_bend", label: "Pitch bend", taper: "lin" },
     ] },
-    { id: "matrix-1", title: "Matrix 1", items: [
-      {param: "mod1_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod1_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod1_depth", label: "Depth", taper: "lin"},
-    ] },
-    { id: "matrix-2", title: "Matrix 2", items: [
-      {param: "mod2_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod2_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod2_depth", label: "Depth", taper: "lin"},
-    ] },
-    { id: "matrix-3", title: "Matrix 3", items: [
-      {param: "mod3_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod3_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod3_depth", label: "Depth", taper: "lin"},
-    ] },
-    { id: "matrix-4", title: "Matrix 4", items: [
-      {param: "mod4_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod4_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod4_depth", label: "Depth", taper: "lin"},
-    ] },
-    { id: "matrix-5", title: "Matrix 5", items: [
-      {param: "mod5_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod5_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod5_depth", label: "Depth", taper: "lin"},
-    ] },
-    { id: "matrix-6", title: "Matrix 6", items: [
-      {param: "mod6_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod6_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod6_depth", label: "Depth", taper: "lin"},
-    ] },
-    { id: "matrix-7", title: "Matrix 7", items: [
-      {param: "mod7_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod7_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod7_depth", label: "Depth", taper: "lin"},
-    ] },
-    { id: "matrix-8", title: "Matrix 8", items: [
-      {param: "mod8_source", label: "Source", taper: "lin", control: "stepper", choices: ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"]},
-      {param: "mod8_target", label: "Target", taper: "lin", control: "stepper", choices: WAVETABLE_TARGETS},
-      {param: "mod8_depth", label: "Depth", taper: "lin"},
-    ] },
+    ...Array.from({ length: 16 }, (_, i): PlateDef => ({ id: `matrix-${i + 1}`, title: `Matrix ${i + 1}`, items: [
+      { param: `mod${i + 1}_source`, label: "Source", control: "stepper", choices: WAVETABLE_SOURCES },
+      { param: `mod${i + 1}_target`, label: "Destination", control: "stepper", choices: WAVETABLE_TARGETS },
+      { param: `mod${i + 1}_depth`, label: "Amount", taper: "lin" },
+      { param: `mod${i + 1}_aux_source`, label: "Aux source", control: "stepper", choices: WAVETABLE_SOURCES },
+      { param: `mod${i + 1}_aux_depth`, label: "Aux amount", taper: "lin" },
+      { param: `mod${i + 1}_curve`, label: "Curve", taper: "lin" },
+      { param: `mod${i + 1}_bipolar`, label: "Bipolar", control: "switch", choices: ["Unipolar", "Bipolar"] },
+      { param: `mod${i + 1}_bypass`, label: "Bypass", control: "switch", choices: ["On", "Bypassed"] },
+    ] })),
   ],
 };
 

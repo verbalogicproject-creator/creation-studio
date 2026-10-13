@@ -1,0 +1,254 @@
+[
+  {
+    "source": "env2",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 1,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "dfb5767968cb0ff8d9246e01efbcb5c5ea5df70176dc5c1083ed5e3d41fdf0f8"
+  },
+  {
+    "source": "lfo1",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 2,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "745f81218f2a23bba57dd03c6257ae92ebb30c54e493fc39e19f58cf13c38000"
+  },
+  {
+    "source": "lfo2",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 3,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "745f81218f2a23bba57dd03c6257ae92ebb30c54e493fc39e19f58cf13c38000"
+  },
+  {
+    "source": "velocity",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 4,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "70ffc36b568667dc727610285f307ddf9c4ea0474cc1a20b721636783479b142"
+  },
+  {
+    "source": "key",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 5,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "36e3e6e9bf56a0afd05f70c3962a8daafd80399ad5bea7e74c435476f63c5099"
+  },
+  {
+    "source": "mod_wheel",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 6,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "0ac1a2247837d5d6875fa4fb41cafd862294bdd69d8c04d2cdaaf5589fb4db99"
+  },
+  {
+    "source": "macro1",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 7,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "d023a3bb2539ad7e9aa2b8fbcf6635f3fc3cc53088fbed572d132dcfee949917"
+  },
+  {
+    "source": "macro2",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 8,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "83a7c7c57834b978645728dff9e7e5cb1c14c6d50b142edb9a726e7f908c053e"
+  },
+  {
+    "source": "macro3",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 9,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "63eb31a73a24f1e07ede2234b89cfa6782fae3c5b027bd38743febf138111a66"
+  },
+  {
+    "source": "macro4",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 10,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "65da0469c8cf94cc509897eb6e68e68d65371bf177716d555a28b68a850e4470"
+  },
+  {
+    "source": "env3",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 11,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "26a7fedd2ee339ca195b86bc470b1df3e99286cba777113c723038fc198d3ff5"
+  },
+  {
+    "source": "env4",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 12,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "26a7fedd2ee339ca195b86bc470b1df3e99286cba777113c723038fc198d3ff5"
+  },
+  {
+    "source": "lfo3",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 13,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "d3cd7369b7355e0c48f8aec22e81540d8fbc90291d049eeaa4753b6710ec4fa1"
+  },
+  {
+    "source": "lfo4",
+    "params": {
+      "osc1_pos": 0.4,
+      "osc2_level": 0.2,
+      "filter_cutoff": 2200,
+      "amp_sustain": 1,
+      "macro1": 0.7,
+      "macro2": 0.2,
+      "macro3": 0.8,
+      "macro4": 0.1,
+      "mod_wheel": 0.3,
+      "mod1_source": 14,
+      "mod1_target": 25,
+      "mod1_depth": -0.3
+    },
+    "sha256": "d3cd7369b7355e0c48f8aec22e81540d8fbc90291d049eeaa4753b6710ec4fa1"
+  }
+]
