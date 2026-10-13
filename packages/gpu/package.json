@@ -1,0 +1,9 @@
+{
+  "name": "@creation-studio/gpu",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "The one GPU owner: a broker that runs local model helpers (ACE-Step, MiniMax, Demucs; Qwen as a client) one at a time, each in its own memory-capped process, over JSON lines on stdio. No workspace dependencies.",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "zod": "^3.25.0" }
+}

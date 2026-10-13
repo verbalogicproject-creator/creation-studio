@@ -23887,8 +23887,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::effect",
       "lines": [
-        78,
-        78
+        79,
+        79
       ],
       "name": "effect",
       "qualname": "effect",
@@ -23905,8 +23905,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::instrument",
       "lines": [
-        78,
-        78
+        79,
+        79
       ],
       "name": "instrument",
       "qualname": "instrument",
@@ -23923,8 +23923,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::modulator",
       "lines": [
-        78,
-        78
+        79,
+        79
       ],
       "name": "modulator",
       "qualname": "modulator",
@@ -23941,8 +23941,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::utility",
       "lines": [
-        78,
-        78
+        79,
+        79
       ],
       "name": "utility",
       "qualname": "utility",
@@ -31211,8 +31211,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_branch",
       "lines": [
-        26,
-        26
+        27,
+        27
       ],
       "name": "add_branch",
       "qualname": "add_branch",
@@ -31231,8 +31231,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_bus",
       "lines": [
-        33,
-        33
+        34,
+        34
       ],
       "name": "add_bus",
       "qualname": "add_bus",
@@ -31251,8 +31251,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_insert",
       "lines": [
-        23,
-        23
+        24,
+        24
       ],
       "name": "add_insert",
       "qualname": "add_insert",
@@ -31271,8 +31271,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_send",
       "lines": [
-        36,
-        36
+        37,
+        37
       ],
       "name": "add_send",
       "qualname": "add_send",
@@ -31292,8 +31292,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::apply_preset",
       "lines": [
-        41,
-        41
+        42,
+        42
       ],
       "name": "apply_preset",
       "qualname": "apply_preset",
@@ -31312,8 +31312,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::apply_sound",
       "lines": [
-        22,
-        22
+        23,
+        23
       ],
       "name": "apply_sound",
       "qualname": "apply_sound",
@@ -31348,8 +31348,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::connect_audio",
       "lines": [
-        27,
-        27
+        28,
+        28
       ],
       "name": "connect_audio",
       "qualname": "connect_audio",
@@ -31366,8 +31366,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::disconnect_audio",
       "lines": [
-        28,
-        28
+        29,
+        29
       ],
       "name": "disconnect_audio",
       "qualname": "disconnect_audio",
@@ -31420,8 +31420,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::move_insert",
       "lines": [
-        25,
-        25
+        26,
+        26
       ],
       "name": "move_insert",
       "qualname": "move_insert",
@@ -31430,6 +31430,24 @@
       "tags": [
         "copilot"
       ],
+      "type": "op"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "copilot": false
+      },
+      "file_path": "packages/synth/src/node/agent.ts",
+      "id": "op::place_stems",
+      "lines": [
+        22,
+        22
+      ],
+      "name": "place_stems",
+      "qualname": "place_stems",
+      "source_hash": "sha256:9ee0806c214d2dd41586980d6d1dea8cf60257be96e23822caf7ee92efba24c6",
+      "summary": "Put stems of an audio block on their own tracks under it (one channel, pattern and lane per stem, same placement); mute the original block. One undo step.",
+      "tags": [],
       "type": "op"
     },
     {
@@ -31476,8 +31494,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_bus",
       "lines": [
-        34,
-        34
+        35,
+        35
       ],
       "name": "remove_bus",
       "qualname": "remove_bus",
@@ -31494,8 +31512,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_insert",
       "lines": [
-        24,
-        24
+        25,
+        25
       ],
       "name": "remove_insert",
       "qualname": "remove_insert",
@@ -31514,8 +31532,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_send",
       "lines": [
-        37,
-        37
+        38,
+        38
       ],
       "name": "remove_send",
       "qualname": "remove_send",
@@ -31532,8 +31550,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_track",
       "lines": [
-        39,
-        39
+        40,
+        40
       ],
       "name": "remove_track",
       "qualname": "remove_track",
@@ -31568,8 +31586,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_bypass",
       "lines": [
-        31,
-        31
+        32,
+        32
       ],
       "name": "set_bypass",
       "qualname": "set_bypass",
@@ -31588,8 +31606,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_edge",
       "lines": [
-        29,
-        29
+        30,
+        30
       ],
       "name": "set_edge",
       "qualname": "set_edge",
@@ -31606,8 +31624,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_key",
       "lines": [
-        32,
-        32
+        33,
+        33
       ],
       "name": "set_key",
       "qualname": "set_key",
@@ -31626,8 +31644,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_output",
       "lines": [
-        35,
-        35
+        36,
+        36
       ],
       "name": "set_output",
       "qualname": "set_output",
@@ -31646,8 +31664,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_pad_output",
       "lines": [
-        40,
-        40
+        41,
+        41
       ],
       "name": "set_pad_output",
       "qualname": "set_pad_output",
@@ -31667,8 +31685,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_params",
       "lines": [
-        30,
-        30
+        31,
+        31
       ],
       "name": "set_params",
       "qualname": "set_params",
@@ -31687,8 +31705,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_send",
       "lines": [
-        38,
-        38
+        39,
+        39
       ],
       "name": "set_send",
       "qualname": "set_send",

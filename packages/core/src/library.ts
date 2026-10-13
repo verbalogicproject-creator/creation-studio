@@ -65,11 +65,12 @@ function safeJson(s: string): unknown {
 
 export const assetPath = (a: Pick<Asset, "file">) => path.join(assetsDir, a.file);
 
-export type AssetSource = "lyria" | "realtime" | "upload" | "pack" | "render" | "recording" | "slice" | "process" | "sfx" | "voice" | "image";
+/** `local-model`: generated on this PC by an open model (ACE-Step, MiniMax; the GPU service); `stems`: a stem a separator (Demucs) cut from a parent asset. */
+export type AssetSource = "lyria" | "realtime" | "upload" | "pack" | "render" | "recording" | "slice" | "process" | "sfx" | "voice" | "image" | "local-model" | "stems";
 const SOURCE_STATUS = {
-  lyria: "model-generated", realtime: "model-generated", voice: "model-generated", image: "model-generated",
+  lyria: "model-generated", realtime: "model-generated", voice: "model-generated", image: "model-generated", "local-model": "model-generated",
   upload: "user-supplied", recording: "user-supplied", pack: "third-party", sfx: "third-party",
-  render: "derived", slice: "derived", process: "derived",
+  render: "derived", slice: "derived", process: "derived", stems: "derived",
 } as const satisfies Record<AssetSource, string>;
 
 export type NewAsset = {

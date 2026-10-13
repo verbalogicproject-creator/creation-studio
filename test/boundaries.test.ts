@@ -130,6 +130,11 @@ describe("module boundaries", () => {
     expect(bad.map((e) => `${e.from} -> ${e.spec}`)).toEqual([]);
   });
 
+  it("keeps the GPU service free of workspace packages (callers pass the ledger and asset writers in)", () => {
+    const bad = all.filter((e) => e.unit === "packages/gpu" && (e.spec.startsWith(".") ? e.toUnit !== e.unit : e.spec.startsWith("@creation-studio/")));
+    expect(bad.map((e) => `${e.from} -> ${e.spec}`)).toEqual([]);
+  });
+
   it("declares every workspace package it imports", () => {
     const found: string[] = [];
     for (const unit of sorted(all.map((e) => e.unit))) {

@@ -3,7 +3,7 @@
 // note, quantise, commit a take) compile to four primitives (set, add, remove, update), and
 // every primitive records its inverse, so undo is just another command batch.
 import { z } from "zod";
-import { Id, snapBeat } from "./schema/common.ts";
+import { AssetRef, Id, snapBeat } from "./schema/common.ts";
 import { Note, type Song } from "./schema/song.ts";
 import { Sound } from "./schema/sound.ts";
 import { validateSong, type Problem } from "./validate.ts";
@@ -34,6 +34,9 @@ export type Primitive = z.infer<typeof Primitive>;
 // ---------- domain commands ----------
 
 const NoteRef = { pattern: Id, channel: Id };
+/** Stems a separator returns, in track order (Demucs htdemucs: four stems, or vocals and the rest). */
+export const STEM_ROLES = ["drums", "bass", "other", "vocals", "no_vocals"] as const;
+const STEM_NAMES: Record<(typeof STEM_ROLES)[number], string> = { drums: "Drums", bass: "Bass", other: "Other", vocals: "Vocals", no_vocals: "No vocals" };
 export const DomainCommand = z.discriminatedUnion("op", [
   z.object({ op: z.literal("transpose_pattern"), ...NoteRef, semitones: z.number().int().min(-48).max(48), ids: z.array(Id).optional() }),
   z.object({ op: z.literal("quantize_notes"), ...NoteRef, grid: z.number().positive(), strength: z.number().min(0).max(1).default(1), lengths: z.boolean().default(false), ids: z.array(Id).optional() }),
@@ -52,6 +55,13 @@ export const DomainCommand = z.discriminatedUnion("op", [
   z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
   /** Load a Sound (preset) onto a channel: the instrument, and the inserts, sends, duck and macros the Sound carries. One undo step. */
   z.object({ op: z.literal("apply_sound"), channel: Id, sound: Sound }),
+  /**
+   * Oracle C1 "Split stems": put stems of an audio block on their own tracks, under the source lane. Each stem gets an
+   * audio channel, a copy of the source pattern playing the stem asset (same trim, loop and stretch) and a lane with a
+   * copy of the block (same start, length, offset). Ids are `<idPrefix>-<stem>` (channel), `-p` (pattern), `-l` (lane),
+   * `-b` (block). `muteOriginal` mutes the source block, so the stems replace it. One undo step.
+   */
+  z.object({ op: z.literal("place_stems"), lane: Id, block: Id, stems: z.record(z.enum(STEM_ROLES), AssetRef).refine((s) => Object.keys(s).length > 0, "no stems"), idPrefix: Id, muteOriginal: z.boolean().default(true) }),
 ]);
 export type DomainCommand = z.infer<typeof DomainCommand>;
 
@@ -243,6 +253,26 @@ export function expand(song: Song, c: Command): Primitive[] {
     case "set_params": case "set_bypass": case "set_key": case "add_bus": case "remove_bus": case "set_output": case "add_send": case "remove_send":
     case "set_send": case "remove_track": case "apply_preset": case "set_pad_output":
       try { return expandRouting(song, c); } catch (e) { if (e instanceof RoutingError) throw new InvalidCommandError(e.message); throw e; }
+    case "place_stems": {
+      const laneIndex = song.lanes.findIndex((l) => l.id === c.lane);
+      const block = song.lanes[laneIndex]?.blocks.find((b) => b.id === c.block);
+      const source = block && song.patterns.find((p) => p.id === block.pattern);
+      if (!block || !source) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
+      if (source.kind !== "audio") throw new InvalidCommandError("Only an audio block can be split into stems.");
+      const from = song.channels.find((ch) => ch.id === source.channel);
+      const out: Primitive[] = [];
+      let index = laneIndex + 1;
+      for (const role of STEM_ROLES) {
+        const asset = c.stems[role];
+        if (!asset) continue;
+        const id = `${c.idPrefix}-${role}`, name = `${source.name} · ${STEM_NAMES[role]}`;
+        out.push({ op: "add", coll: "channels", item: { id, name: `${from?.name ?? source.name} · ${STEM_NAMES[role]}`, kind: "audio", ...(from?.output ? { output: from.output } : {}), ...(from?.colour ? { colour: from.colour } : {}) } });
+        out.push({ op: "add", coll: "patterns", item: { ...structuredClone(source), id: `${id}-p`, name, channel: id, asset, derivedFrom: { source: { asset: source.asset.id }, transform: "stems", settings: { stem: role } } } });
+        out.push({ op: "add", coll: "lanes", index: index++, item: { id: `${id}-l`, name, blocks: [{ ...structuredClone(block), id: `${id}-b`, pattern: `${id}-p`, muted: false }] } });
+      }
+      if (c.muteOriginal) out.push({ op: "update", coll: `lanes/${c.lane}/blocks`, id: c.block, patch: { muted: true } });
+      return out;
+    }
     case "make_unique": {
       const lane = song.lanes.find((l) => l.id === c.lane);
       const block = lane?.blocks.find((b) => b.id === c.block);
