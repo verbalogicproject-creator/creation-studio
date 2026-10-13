@@ -72,7 +72,7 @@ describe("layout maps", () => {
 
   it("has the plates the brief names, in order", () => {
     expect(buildPanel(kick).plates.map((p) => p.title)).toEqual(["Pitch", "Body", "Click", "Drive", "Output"]);
-    expect(buildPanel(bass).plates.map((p) => p.title)).toEqual(["Osc", "Filter", "Filter envelope", "Amp envelope", "Drive", "Output"]);
+    expect(buildPanel(bass).plates.map((p) => p.title)).toEqual(["Osc", "Filter", "Voice 2", "Filter envelope", "Amp envelope", "Drive", "Output"]);
   });
 
   it("puts a parameter the map does not know on a last plate called More, with a generic knob", () => {

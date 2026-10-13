@@ -8,14 +8,17 @@ import { Glass, Readout } from "../../kit/Glass.tsx";
 import { KeyStrip, wavePath } from "../../kit/Instrument.tsx";
 import { Knob } from "../../kit/Knob.tsx";
 import { Latch } from "../../kit/Latch.tsx";
+import { Segments } from "../../kit/Segments.tsx";
+import { parameterAttributes } from "../../kit/sag.ts";
 import { PresetStrip } from "../../kit/PresetStrip.tsx";
 import { useViewKeydown } from "../../kit/realm.ts";
 import { formatValue, trimNumber } from "../../kit/values.ts";
 import { TINTS } from "../../manifest.ts";
-import { cutoffAt, envelopeWords, filterNorm, handleParams, handlePlaces, levelAt, moveHandle, sixteenth, stages, type Amp, type Filter, type HandleId } from "./model.ts";
+import { PSYBASS_V2_WAVES } from "../../layouts/instruments.ts";
+import { cutoffAt, envelopeWords, filterNorm, handleParams, handlePlaces, levelAt, moveHandle, sixteenth, stages, waveChoiceOf, waveChoiceWrites, WAVE_CHOICES, type Amp, type Filter, type HandleId } from "./model.ts";
 
 const W = 920, H = 250, TOP = 78, BOT = H - 22, CELL = W / 4;
-const NAMES = ["attack", "hold", "decay", "sustain", "release", "sync", "sync_decay", "sync_release", "cutoff", "env_amount", "env_link", "fenv_attack", "fenv_hold", "filter_decay", "wave", "pulse_width", "bpm"] as const;
+const NAMES = ["attack", "hold", "decay", "sustain", "release", "sync", "sync_decay", "sync_release", "cutoff", "env_amount", "env_link", "fenv_attack", "fenv_hold", "filter_decay", "wave", "pulse_width", "supersaw", "v2_on", "bpm"] as const;
 type Values = Record<(typeof NAMES)[number], number>;
 
 /** The set values (a gesture's value while one is open) and what the engine applies (a cable moving a parameter). */
@@ -101,6 +104,13 @@ export function PsyBassFace({ bridge, host, history }: FaceProps) {
   const bpm = trimNumber(Math.round(set.bpm * 10) / 10);
 
   const dim = set.env_link >= 0.5;
+  const v2off = set.v2_on < 0.5;
+  // One gesture writes the three parameters a waveform segment touches, so it is one undo step.
+  const pickWave = (i: number) => {
+    const writes = waveChoiceWrites(i), g = bridge.begin(Object.keys(writes));
+    for (const [k, v] of Object.entries(writes)) g.set(k, v);
+    void g.commit();
+  };
   return (
     <div className="pf pf-psybass" data-face="psybass" data-host={host} style={{ "--pf-tint": TINTS.instrument } as CSSProperties}>
       <div className="pf-face-head">
@@ -146,12 +156,31 @@ export function PsyBassFace({ bridge, host, history }: FaceProps) {
             <span className="pf-legend">Wave</span>
             <div className="pf-osc-well"><svg viewBox="0 0 104 44" role="img" aria-label={`Wave: saw to pulse, ${Math.round(applied.wave * 100)} %, pulse width ${Math.round(applied.pulse_width * 100)} %`}><path d={wavePath("morph", 104, 44, applied.pulse_width, applied.wave)} /></svg></div>
           </div>
-          <div className="pf-row">
-            <Knob bridge={bridge} param="wave" label="Saw to pulse" item={{ percent: true }} />
-            <Knob bridge={bridge} param="pulse_width" label="Pulse width" item={{ percent: true }} />
-            <Knob bridge={bridge} param="sub" label="Sub" item={{ percent: true }} />
-            <Knob bridge={bridge} param="slide_time" label="Slide" item={{ taper: "log" }} />
+          <div className="pf-col">
+            <Segments label="Waveform" options={WAVE_CHOICES} sag={parameterAttributes(bridge.address, "wave")} index={waveChoiceOf(set.wave, set.pulse_width, set.supersaw)} onSelect={pickWave} />
+            <div className="pf-row">
+              <Knob bridge={bridge} param="wave" label="Saw to pulse" item={{ percent: true }} />
+              <Knob bridge={bridge} param="pulse_width" label="Pulse width" item={{ percent: true }} />
+              <Knob bridge={bridge} param="supersaw" label="Super-saw" item={{ percent: true }} />
+              <Knob bridge={bridge} param="super_detune" label="Detune" />
+              <Knob bridge={bridge} param="super_voices" label="Voices" />
+              <Knob bridge={bridge} param="sub" label="Sub" item={{ percent: true }} />
+              <Knob bridge={bridge} param="slide_time" label="Slide" item={{ taper: "log" }} />
+            </div>
           </div>
+        </section>
+        <section className="pf-plate pf-voice2" aria-label="Voice 2" data-off={v2off ? "true" : undefined}>
+          <div className="pf-col">
+            <Latch bridge={bridge} param="v2_on" label="Voice 2" />
+            <Segments bridge={bridge} param="v2_wave" label="Wave" options={PSYBASS_V2_WAVES} disabled={v2off} />
+          </div>
+          <Knob bridge={bridge} param="v2_semi" label="Semitones" disabled={v2off} />
+          <Knob bridge={bridge} param="v2_fine" label="Fine" disabled={v2off} />
+          <Knob bridge={bridge} param="v2_level" label="Level" disabled={v2off} />
+          <Knob bridge={bridge} param="v2_cutoff" label="Cutoff" size="L" disabled={v2off} />
+          <Knob bridge={bridge} param="v2_reso" label="Resonance" item={{ percent: true }} disabled={v2off} />
+          <Knob bridge={bridge} param="v2_env_amount" label="Env amount" disabled={v2off} />
+          <Knob bridge={bridge} param="v2_drive" label="Drive" item={{ percent: true }} disabled={v2off} />
         </section>
         <section className="pf-plate" aria-label="Filter">
           <Knob bridge={bridge} param="cutoff" label="Cutoff" size="L" />

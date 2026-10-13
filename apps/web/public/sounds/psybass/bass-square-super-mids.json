@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-square-super-mids",
+  "name": "Square sub + super mids",
+  "module": {
+    "id": "psybass",
+    "version": "0.4.0"
+  },
+  "params": {
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.025,
+    "reso": 0.4,
+    "sync_decay": 0.5,
+    "sync_release": 0.25,
+    "sustain": 0.35,
+    "cutoff": 250,
+    "env_amount": 2200,
+    "env_link": 1,
+    "wave": 1,
+    "pulse_width": 0.5,
+    "sub": 0.5,
+    "v2_on": 1,
+    "v2_semi": 12,
+    "v2_wave": 2,
+    "v2_level": -8,
+    "v2_cutoff": 1400,
+    "v2_reso": 0.35,
+    "v2_env_amount": 2600,
+    "level": -10.8
+  },
+  "tags": [
+    "psy",
+    "bass",
+    "tempo-locked",
+    "layered",
+    "super-saw",
+    "voice 2"
+  ],
+  "description": "A square low voice with a sub, and an octave-up super-saw second voice with its own filter for the mids.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}

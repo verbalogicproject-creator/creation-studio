@@ -34,3 +34,4 @@
 .pf-psybass .pf-osc-well svg { width: 104px; height: 44px; }
 .pf-psybass .pf-osc-well path { fill: none; stroke: var(--pf-trace); stroke-width: 1.6; stroke-linejoin: round; }
 .pf-psybass .pf-keys { margin-top: 0; }
+.pf-psybass .pf-voice2 { flex-wrap: wrap; }

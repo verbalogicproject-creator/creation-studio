@@ -104,6 +104,63 @@
       "file": "psybass/bass-acid.json"
     },
     {
+      "id": "bass-rolling-mid",
+      "name": "Rolling + mid saw",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "layered",
+        "voice 2"
+      ],
+      "description": "The rolling bass with a second saw an octave up through its own squelchy filter: the sub stays clean while the mids move with the 1/16.",
+      "file": "psybass/bass-rolling-mid.json"
+    },
+    {
+      "id": "bass-super-roll",
+      "name": "Super roll",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "super-saw"
+      ],
+      "description": "The rolling bass on a five-saw super-saw, a little sub underneath: wider and thicker than the single saw.",
+      "file": "psybass/bass-super-roll.json"
+    },
+    {
+      "id": "bass-square-super-mids",
+      "name": "Square sub + super mids",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "layered",
+        "super-saw",
+        "voice 2"
+      ],
+      "description": "A square low voice with a sub, and an octave-up super-saw second voice with its own filter for the mids.",
+      "file": "psybass/bass-square-super-mids.json"
+    },
+    {
+      "id": "bass-growl-layer",
+      "name": "Growl layer",
+      "module": "psybass",
+      "tags": [
+        "psy",
+        "bass",
+        "tempo-locked",
+        "layered",
+        "growl",
+        "voice 2"
+      ],
+      "description": "A driven square second voice, slightly out of tune, through a resonant filter that opens wide on every step: a growl over the rolling bass.",
+      "file": "psybass/bass-growl-layer.json"
+    },
+    {
       "id": "acid-classic",
       "name": "Classic",
       "module": "acid",

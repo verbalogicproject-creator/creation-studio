@@ -1,0 +1,482 @@
+{
+  "identifier": "studio.synth.psybass",
+  "name": "PsyBass",
+  "vendor": "Creation Studio",
+  "version": "0.3.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": true,
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "sharedModule": "dsp-module.wasm",
+  "faustMeta": {
+    "poly": true,
+    "voices": 16
+  },
+  "sourceHash": "931ca87f47c10f87",
+  "imports": [
+    "_expf",
+    "_powf"
+  ],
+  "importsAllowed": {
+    "_expf": "control rate: the one-pole glide coefficients exp(-1/(tau*SR)) (the 10 ms parameter glide, and the slide time), recomputed once per block",
+    "_powf": "control rate only: 10^(dB/20) for the level, once per block. The squares in the Pade tan, the pulse, the sub sine and the drive use sq(x), which does not call powf"
+  },
+  "latency": 0,
+  "latencyMethod": "instrument: no audio input, so 0; onsetFrames is the first frame above -140 dBFS after a note-on at frame 0 (parameters at their defaults)",
+  "onsetFrames": 2,
+  "parameters": [
+    {
+      "address": "/PsyBass/attack",
+      "name": "attack",
+      "type": "hslider",
+      "min": 0.0005,
+      "max": 0.5,
+      "default": 0.001,
+      "step": 0.0005,
+      "unit": "s",
+      "curve": "lin",
+      "index": 60
+    },
+    {
+      "address": "/PsyBass/bpm",
+      "name": "bpm",
+      "type": "hslider",
+      "min": 20,
+      "max": 400,
+      "default": 145,
+      "step": 0.01,
+      "unit": "BPM",
+      "curve": "lin",
+      "index": 52
+    },
+    {
+      "address": "/PsyBass/cutoff",
+      "name": "cutoff",
+      "type": "hslider",
+      "min": 40,
+      "max": 8000,
+      "default": 300,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 132
+    },
+    {
+      "address": "/PsyBass/decay",
+      "name": "decay",
+      "type": "hslider",
+      "min": 0.005,
+      "max": 2,
+      "default": 0.12,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 76
+    },
+    {
+      "address": "/PsyBass/drive",
+      "name": "drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 16732
+    },
+    {
+      "address": "/PsyBass/env_amount",
+      "name": "env_amount",
+      "type": "hslider",
+      "min": 0,
+      "max": 8000,
+      "default": 1800,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 144
+    },
+    {
+      "address": "/PsyBass/env_link",
+      "name": "env_link",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 196
+    },
+    {
+      "address": "/PsyBass/fenv_attack",
+      "name": "fenv_attack",
+      "type": "hslider",
+      "min": 0.0005,
+      "max": 0.5,
+      "default": 0.0005,
+      "step": 0.0005,
+      "unit": "s",
+      "curve": "lin",
+      "index": 156
+    },
+    {
+      "address": "/PsyBass/fenv_hold",
+      "name": "fenv_hold",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.5,
+      "default": 0,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 172
+    },
+    {
+      "address": "/PsyBass/filter_decay",
+      "name": "filter_decay",
+      "type": "hslider",
+      "min": 0.005,
+      "max": 1,
+      "default": 0.09,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 168
+    },
+    {
+      "address": "/PsyBass/freq",
+      "name": "freq",
+      "type": "hslider",
+      "min": 20,
+      "max": 2000,
+      "default": 55,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 220
+    },
+    {
+      "address": "/PsyBass/gain",
+      "name": "gain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "step": 0.001,
+      "curve": "lin",
+      "index": 16768
+    },
+    {
+      "address": "/PsyBass/gate",
+      "name": "gate",
+      "type": "button",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 0
+    },
+    {
+      "address": "/PsyBass/hold",
+      "name": "hold",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.5,
+      "default": 0,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 64
+    },
+    {
+      "address": "/PsyBass/level",
+      "name": "level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": -6,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 16780
+    },
+    {
+      "address": "/PsyBass/pulse_width",
+      "name": "pulse_width",
+      "type": "hslider",
+      "min": 0.1,
+      "max": 0.5,
+      "default": 0.5,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 16652
+    },
+    {
+      "address": "/PsyBass/release",
+      "name": "release",
+      "type": "hslider",
+      "min": 0.002,
+      "max": 2,
+      "default": 0.03,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 108
+    },
+    {
+      "address": "/PsyBass/reso",
+      "name": "reso",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.95,
+      "default": 0.35,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 16676
+    },
+    {
+      "address": "/PsyBass/retrig",
+      "name": "retrig",
+      "type": "hslider",
+      "min": 0,
+      "max": 1000000,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 24
+    },
+    {
+      "address": "/PsyBass/slide_time",
+      "name": "slide_time",
+      "type": "hslider",
+      "min": 0.005,
+      "max": 0.5,
+      "default": 0.06,
+      "step": 0.001,
+      "unit": "s",
+      "curve": "lin",
+      "index": 224
+    },
+    {
+      "address": "/PsyBass/sub",
+      "name": "sub",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 16756
+    },
+    {
+      "address": "/PsyBass/sustain",
+      "name": "sustain",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 84
+    },
+    {
+      "address": "/PsyBass/sync",
+      "name": "sync",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 20
+    },
+    {
+      "address": "/PsyBass/sync_decay",
+      "name": "sync_decay",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 80
+    },
+    {
+      "address": "/PsyBass/sync_release",
+      "name": "sync_release",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 56
+    },
+    {
+      "address": "/PsyBass/wave",
+      "name": "wave",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 252
+    }
+  ],
+  "licence": "LicenseRef-STK-4.3",
+  "licenceDetail": {
+    "licence": "LicenseRef-STK-4.3",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Our own code (the .dsp file). The project has not chosen a licence for its own source yet; treated as permissive and as the least restrictive part."
+    },
+    "functions": [
+      {
+        "fn": "ba.db2linear",
+        "file": "basics.lib",
+        "line": 140,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:27-59 (GRAME)"
+      },
+      {
+        "fn": "ba.if",
+        "file": "basics.lib",
+        "line": 2063,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "basics.lib:514-515 (GRAME, INFERRED)"
+      },
+      {
+        "fn": "ba.tau2pole",
+        "file": "basics.lib",
+        "line": 249,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "basics.lib:213-224 (jos)"
+      },
+      {
+        "fn": "ma.decimal",
+        "file": "maths.lib",
+        "line": 1117,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.PI",
+        "file": "maths.lib",
+        "line": 160,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "ma.SR",
+        "file": "maths.lib",
+        "line": 96,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "maths::frac",
+        "file": "maths.lib",
+        "line": 1094,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "maths.lib:30-60 (file header)"
+      },
+      {
+        "fn": "os.lf_sawpos",
+        "file": "oscillators.lib",
+        "line": 771,
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "oscillators.lib:769"
+      },
+      {
+        "fn": "oscillators::_phasor_imp",
+        "file": "oscillators.lib",
+        "line": 192,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "oscillators.lib:28-60 (GRAME)"
+      },
+      {
+        "fn": "oscillators::SAFE",
+        "file": "oscillators.lib",
+        "line": 120,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "oscillators.lib:28-60 (GRAME)"
+      },
+      {
+        "fn": "pl.SR",
+        "file": "platform.lib",
+        "line": 60,
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "declaredAt": "platform.lib:12-42 (file header)"
+      }
+    ],
+    "declarations": [
+      {
+        "at": "basics.lib:213-224 (jos)",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "lines 216-218: section are Copyright (C) 2003-2017 by Julius O. Smith III <jos@ccrma.stanford.edu> ([jos](http://ccrma.stanford.edu/~jos/)), and released under the (MIT-style) [STK-4.3](#stk-4.3-license) license."
+      },
+      {
+        "at": "basics.lib:27-59 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "basics.lib:514-515 (GRAME, INFERRED)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "no licence text of its own; inferred from the file's first \"GRAME\" section at line 27: line 49: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "maths.lib:30-60 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "oscillators.lib:28-60 (GRAME)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 50: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      },
+      {
+        "at": "oscillators.lib:769",
+        "licence": "LicenseRef-STK-4.3",
+        "quote": "declare lf_sawpos licence \"LicenseRef-STK-4.3\";"
+      },
+      {
+        "at": "platform.lib:12-42 (file header)",
+        "licence": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception",
+        "quote": "line 32: EXCEPTION TO THE LGPL LICENSE : As a special exception, you may create a (GNU LGPL 2.1 or later, with the Faust compiled-code exception)"
+      }
+    ],
+    "derived": [
+      {
+        "fn": "os.pulsetrainN",
+        "file": "oscillators.lib",
+        "note": "pulse(freq, pw) in psybass.dsp is os.pulsetrainN(2, freq, pw) with sawN's x*x replaced by sq(x), divided by the pulse's peak so its level does not change with the width",
+        "licence": "LicenseRef-STK-4.3",
+        "declaredAt": "oscillators.lib:527-538 (jos)"
+      }
+    ],
+    "notes": [
+      "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
+    ]
+  },
+  "cpu": {
+    "percentOfCore": 0.96,
+    "per": "voice",
+    "runs": [
+      0.96,
+      0.973,
+      0.937,
+      0.965,
+      0.947
+    ],
+    "seconds": 20,
+    "sampleRate": 48000,
+    "blockFrames": 128,
+    "device": "arm64 phone, Node 22",
+    "date": "2026-09-30",
+    "method": "EngineCore in Node, 8 held notes minus the same program asleep, divided by 8; 5 alternating runs of 20 s after a 2 s warm-up, median"
+  }
+}

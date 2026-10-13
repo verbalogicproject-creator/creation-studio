@@ -2,7 +2,7 @@
   "identifier": "studio.synth.psybass",
   "name": "PsyBass",
   "vendor": "Creation Studio",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "apiVersion": "2.0.0",
   "isInstrument": true,
   "hasAudioInput": false,
@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 16
   },
-  "sourceHash": "931ca87f47c10f87",
+  "sourceHash": "760fb83edbaa1052",
   "imports": [
     "_expf",
     "_powf"
@@ -84,7 +84,7 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 16732
+      "index": 16984
     },
     {
       "address": "/PsyBass/env_amount",
@@ -165,7 +165,7 @@
       "default": 1,
       "step": 0.001,
       "curve": "lin",
-      "index": 16768
+      "index": 33928
     },
     {
       "address": "/PsyBass/gate",
@@ -200,7 +200,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 16780
+      "index": 33940
     },
     {
       "address": "/PsyBass/pulse_width",
@@ -234,7 +234,7 @@
       "default": 0.35,
       "step": 0.01,
       "curve": "lin",
-      "index": 16676
+      "index": 16928
     },
     {
       "address": "/PsyBass/retrig",
@@ -268,7 +268,41 @@
       "default": 0,
       "step": 0.01,
       "curve": "lin",
-      "index": 16756
+      "index": 17008
+    },
+    {
+      "address": "/PsyBass/super_detune",
+      "name": "super_detune",
+      "type": "hslider",
+      "min": 0,
+      "max": 50,
+      "default": 18,
+      "step": 0.1,
+      "unit": "cent",
+      "curve": "lin",
+      "index": 16692
+    },
+    {
+      "address": "/PsyBass/super_voices",
+      "name": "super_voices",
+      "type": "hslider",
+      "min": 3,
+      "max": 7,
+      "default": 5,
+      "step": 1,
+      "curve": "lin",
+      "index": 16688
+    },
+    {
+      "address": "/PsyBass/supersaw",
+      "name": "supersaw",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 16672
     },
     {
       "address": "/PsyBass/sustain",
@@ -313,6 +347,109 @@
       "step": 0.01,
       "curve": "lin",
       "index": 56
+    },
+    {
+      "address": "/PsyBass/v2_cutoff",
+      "name": "v2_cutoff",
+      "type": "hslider",
+      "min": 40,
+      "max": 8000,
+      "default": 1200,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "log",
+      "index": 17032
+    },
+    {
+      "address": "/PsyBass/v2_drive",
+      "name": "v2_drive",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 33880
+    },
+    {
+      "address": "/PsyBass/v2_env_amount",
+      "name": "v2_env_amount",
+      "type": "hslider",
+      "min": 0,
+      "max": 8000,
+      "default": 1800,
+      "step": 1,
+      "unit": "Hz",
+      "curve": "lin",
+      "index": 17048
+    },
+    {
+      "address": "/PsyBass/v2_fine",
+      "name": "v2_fine",
+      "type": "hslider",
+      "min": -100,
+      "max": 100,
+      "default": 0,
+      "step": 1,
+      "unit": "cent",
+      "curve": "lin",
+      "index": 17084
+    },
+    {
+      "address": "/PsyBass/v2_level",
+      "name": "v2_level",
+      "type": "hslider",
+      "min": -40,
+      "max": 6,
+      "default": -6,
+      "step": 0.1,
+      "unit": "dB",
+      "curve": "lin",
+      "index": 33900
+    },
+    {
+      "address": "/PsyBass/v2_on",
+      "name": "v2_on",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 17020
+    },
+    {
+      "address": "/PsyBass/v2_reso",
+      "name": "v2_reso",
+      "type": "hslider",
+      "min": 0,
+      "max": 0.95,
+      "default": 0.35,
+      "step": 0.01,
+      "curve": "lin",
+      "index": 33776
+    },
+    {
+      "address": "/PsyBass/v2_semi",
+      "name": "v2_semi",
+      "type": "hslider",
+      "min": -24,
+      "max": 24,
+      "default": 12,
+      "step": 1,
+      "curve": "lin",
+      "index": 17080
+    },
+    {
+      "address": "/PsyBass/v2_wave",
+      "name": "v2_wave",
+      "type": "hslider",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 17076
     },
     {
       "address": "/PsyBass/wave",
@@ -463,20 +600,22 @@
     ]
   },
   "cpu": {
-    "percentOfCore": 0.96,
+    "percentOfCore": 1.927,
     "per": "voice",
     "runs": [
-      0.96,
-      0.973,
-      0.937,
-      0.965,
-      0.947
+      1.931,
+      1.927,
+      1.937,
+      1.923,
+      1.927
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "arm64 phone, Node 22",
-    "date": "2026-09-30",
-    "method": "EngineCore in Node, 8 held notes minus the same program asleep, divided by 8; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
+    "date": "2026-10-12",
+    "method": "EngineCore in Node, 8 held notes minus the same program asleep, divided by 8; 5 alternating runs of 20 s after a 2 s warm-up, median; worst tested set {\"supersaw\":1,\"super_voices\":7,\"v2_on\":1,\"v2_wave\":2}; PC 0.995% x 4.335 / reference PC 2.238%",
+    "referencePc": 2.238,
+    "pcPercentOfCore": 0.995
   }
 }

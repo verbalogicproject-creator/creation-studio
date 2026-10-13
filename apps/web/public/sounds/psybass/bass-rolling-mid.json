@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "bass-rolling-mid",
+  "name": "Rolling + mid saw",
+  "module": {
+    "id": "psybass",
+    "version": "0.4.0"
+  },
+  "params": {
+    "sync": 1,
+    "attack": 0.001,
+    "hold": 0.025,
+    "reso": 0.4,
+    "sync_decay": 0.5,
+    "sync_release": 0.25,
+    "sustain": 0.35,
+    "cutoff": 250,
+    "env_amount": 2200,
+    "env_link": 1,
+    "v2_on": 1,
+    "v2_semi": 12,
+    "v2_wave": 0,
+    "v2_level": -9,
+    "v2_cutoff": 900,
+    "v2_reso": 0.55,
+    "v2_env_amount": 3200,
+    "v2_drive": 0.15,
+    "level": -8.4
+  },
+  "tags": [
+    "psy",
+    "bass",
+    "tempo-locked",
+    "layered",
+    "voice 2"
+  ],
+  "description": "The rolling bass with a second saw an octave up through its own squelchy filter: the sub stays clean while the mids move with the 1/16.",
+  "created": "2026-10-12",
+  "origin": "factory"
+}
