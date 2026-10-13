@@ -1,6 +1,6 @@
 // Owner/node cable resolution shared by the compiler, reference walker and views.
 // Legacy cable addresses omit the patch slot: an ambiguous modulator id must be refused.
-import { allNodes, type NodeAddress } from "../schema/address.ts";
+import { allNodes, canvasGraph, type NodeAddress } from "../schema/address.ts";
 import type { PatchNode } from "../schema/patch.ts";
 import type { Song } from "../schema/song.ts";
 import type { ConnectionTarget } from "../schema/bay.ts";
@@ -18,6 +18,13 @@ export function modulationNode(song: Song, owner: string, id: string): { address
 
 /** Inserts, plus native modulator parameters in an instrument patch (the existing insert target carries a node id). */
 export function cableNode(song: Song, owner: string, id: string): PatchNode | undefined {
+  const separator = id.indexOf(":");
+  if (separator > 0) {
+    const canvas = cableNode(song, owner, id.slice(0, separator));
+    // The song parser already validates the nested PatchNodes; avoid returning
+    // an outer proxy, which would break descriptor/asset reference callers.
+    return canvas ? canvasGraph(canvas)?.nodes.find((n) => n.id === id.slice(separator + 1)) : undefined;
+  }
   return (owner === "master" ? song.master.inserts : song.channels.find((c) => c.id === owner)?.inserts ?? song.buses.find((b) => b.id === owner)?.inserts)?.nodes.find((n) => n.id === id)
     ?? modulationNode(song, owner, id)?.node;
 }

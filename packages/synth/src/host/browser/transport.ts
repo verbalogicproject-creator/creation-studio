@@ -25,6 +25,8 @@ import { VOICE, decodeVoice, type VoiceFeed } from "../../engine/voice.ts";
 import { readVoiceRow } from "../ring.ts";
 import type { CpuStats } from "../telemetry.ts";
 import { descriptorBudget, type DescriptorCost } from "../budget.ts";
+import { canvasHash } from "../../canvas/faust.ts";
+import { retainCanvasPrograms } from "../../canvas/live.ts";
 
 export type TransportOptions = {
   /** URL of the runtime folder (…/wam/_runtime/); module folders are its siblings. */
@@ -65,7 +67,9 @@ export type Keys = { channels: Record<string, { instrument?: string; audio?: str
   audioTapKeys?: string[] };
 
 async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo; cost: DescriptorCost; wasmUrl?: URL }> {
-  const dir = new URL(`../${type}/`, base);
+  const hash = type.startsWith("canvas:") ? type.slice("canvas:".length) : undefined;
+  if (hash !== undefined && !/^[a-f0-9]{64}$/.test(hash)) throw new Error("Invalid compiled canvas hash.");
+  const dir = hash === undefined ? new URL(`../${type}/`, base) : new URL(`/api/canvas/${hash}/module/`, base);
   const desc = await (await fetch(new URL("descriptor.json", dir))).json();
   const cost: DescriptorCost = { ...desc.cpu, voices: desc.faustMeta?.voices ?? 1 };
   // A native module (the Drum Kit) is run by the engine core itself: no WASM to load.
@@ -92,7 +96,10 @@ async function fetchSamples(base: string, ids: Iterable<string>, resolve?: Trans
 const transferList = (samples: Record<string, SampleData>): ArrayBuffer[] => Object.values(samples).flatMap((d) => d.channels.map((c) => c.buffer as ArrayBuffer));
 
 /** Every module type a song uses. */
-const typesOf = (song: Song) => new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].map((n) => canonicalModuleId(n.module.id)));
+const typesOf = (song: Song) => new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].flatMap((n) => {
+  const hash = n.module.id === "chaincanvas" ? canvasHash(n.state.data) : undefined;
+  return hash ? ["chaincanvas", `canvas:${hash}`, "utility"] : [canonicalModuleId(n.module.id)];
+}));
 
 export async function createTransport(ctx: AudioContext, song: Song, opts: TransportOptions) {
   if (!self.crossOriginIsolated) throw new Error("The synth engine needs cross-origin isolation (COOP/COEP headers).");
@@ -108,6 +115,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   Atomics.store(v.flags, FLAG.PRIME_FRAMES, primeFramesFor(Math.round((minAheadMs / 1000) * sr))); // the Worker keeps it at half the floor from now on
 
   const loaded = await Promise.all([...new Set([...typesOf(song), "limiter"])].map((t) => loadModule(opts.runtimeUrl, t)));
+  let engineSong = song;
   const samples = await fetchSamples(opts.runtimeUrl, sampleAssets(song), opts.resolveSample);
   const worker = new Worker(new URL("transport-worker.js", opts.runtimeUrl), { type: "module" });
   const errors: string[] = [];
@@ -313,16 +321,18 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       // (the page fetches it from the runtime folder) and handed to the Worker, then the song itself goes.
       songChain = songChain.then(async () => {
         if (!(await prepareModules(next))) return;
+        const audibleSong = retainCanvasPrograms(engineSong, next);
+        engineSong = audibleSong;
         // Load a new freeze before bypassing its instrument; no silent gap while the WAV arrives.
         if (next.channels.some((c) => freezeStatus(next, c.id) === "frozen")) await ensureSamples(next);
         budget = descriptorBudget(next, costs);
-        worker.postMessage({ type: "song", song: next, atBeat: heard });
+        worker.postMessage({ type: "song", song: audibleSong, atBeat: heard });
         node.port.postMessage({ type: "tempo", tempo: next.tempo, loop: next.loop }); // note repeat's grid follows the song
         void ensureSamples(next);
         // The live engine follows the song: values go to it as parameter events; a change of the channel's structure rebuilds it.
         // Shared monitoring needs nothing here: the Worker's engine is the song's.
         if (armed !== null && armMode === "light") {
-          const channel = armed, one = liveSong(next, channel);
+          const channel = armed, one = liveSong(audibleSong, channel);
           if (!one) { node.port.postMessage({ type: "disarm" }); armed = null; liveCompiled = undefined; return; }
           const compiled = compileSong(one, infos);
           if (liveCompiled && structureKey(compiled) === structureKey(liveCompiled)) {

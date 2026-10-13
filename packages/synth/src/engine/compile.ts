@@ -10,7 +10,9 @@ import { busNode, chNode, MASTER, routeEdges, songRouteOrder } from "./deps.ts";
 import { planGraph, type GraphNode, type PlannedInput } from "./graph.ts";
 import { moduleSpec, type ModuleSpec, type PortSpec } from "../schema/spec.ts";
 import type { Channel, Song } from "../schema/song.ts";
-import { nodeTargetId, specOfTarget, type BayPlan, type BayRowPlan, type BaySource, type BayTargetPlan, type ShapePlan } from "./bay.ts";
+import { canvasMacroRows, nodeTargetId, specOfTarget, type BayPlan, type BayRowPlan, type BaySource, type BayTargetPlan, type ShapePlan } from "./bay.ts";
+import { canvasHash, canvasValues } from "../canvas/faust.ts";
+import { canvasTarget } from "../canvas/target.ts";
 import type { Converter, ParamFacts } from "./convert.ts";
 import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, sourceKey, targetKey } from "./nodes.ts";
 import { BLOCK, type Program, type Unit } from "./core.ts";
@@ -50,6 +52,12 @@ export function moduleParams(desc: { parameters?: { address?: string; name?: str
  */
 export function moduleInfoOf(type: string, desc: Record<string, any>, meta?: { inputs: number; outputs: number }): ModuleInfo {
   const spec = moduleSpec(type, desc, meta);
+  if (type.startsWith("canvas:")) {
+    const internal = new Set<string>(desc.canvasInternalParams ?? []);
+    const params = moduleParams(desc).filter((p) => !internal.has(p.name));
+    return { type, instrument: false, voices: 0, inputs: meta?.inputs ?? 2, outputs: meta?.outputs ?? 4, latencySamples: desc.latency ?? 0, params,
+      spec: { ...spec, params: spec.params.filter((p) => !internal.has(p.name)) } };
+  }
   if (desc.native) return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: desc.hasAudioInput ? 2 : 0, outputs: 2, latencySamples: desc.latency ?? 0, native: desc.native, params: moduleParams(desc), spec };
   return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta?.inputs ?? 0, outputs: meta?.outputs ?? 0, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0, params: moduleParams(desc), spec };
 }
@@ -194,11 +202,13 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       const key = targetKey(t);
       if (nodeVals.has(key) && !(ordered.cycle !== undefined && source.kind === "node")) target = { id: nodeTargetId(key), key: "node", param: key, spec: { kind: "node" }, offset: 0, initial: nodeVals.get(key)! };
     } else if (t.kind === "instrument" || t.kind === "insert") {
-      const key = t.kind === "instrument" ? channels[t.channel]?.instrument : `${t.owner}/${t.node}`;
+      const resolved = t.kind === "insert" ? canvasTarget(t.owner, t.node, t.param) : undefined;
+      const key = t.kind === "instrument" ? channels[t.channel]?.instrument : resolved!.key;
+      const param = resolved?.param ?? t.param;
       const u = key ? unitByKey.get(key) : undefined;
       const type = typeOf(u) ?? (key ? modByKey.get(key)?.type : undefined);
-      const fact = type ? modules.get(type)?.params?.find((p) => p.name === t.param) : undefined;
-      if (key && (u || modByKey.has(key)) && fact) target = { id: `${key}\0${t.param}`, key, param: t.param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[t.param] ?? fact.default ?? fact.min, ...(u?.kind === "instrument" ? { voices: true } : {}) };
+      const fact = type ? modules.get(type)?.params?.find((p) => p.name === param) : undefined;
+      if (key && (u || modByKey.has(key)) && fact) target = { id: `${key}\0${param}`, key, param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[param] ?? fact.default ?? fact.min, ...(u?.kind === "instrument" ? { voices: true } : {}) };
     } else if (t.kind === "strip") {
       const chan = channelOf(t.owner);
       if (t.param === "sendLevel") {
@@ -230,6 +240,9 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       targets.set(id, { ...own, follow: fader });
     }
   }
+  const canvasMacros = canvasMacroRows(song, units, modules, params);
+  rows.push(...canvasMacros.rows);
+  for (const t of canvasMacros.targets) if (!targets.has(t.id)) targets.set(t.id, t);
   if (rows.length === 0 && modulators.length === 0 && shapePlans.size === 0) return undefined;
   // The nodes some row reads or drives get a target of their own (the engine keeps their value); a node nothing is cabled to costs nothing.
   const nodes = ordered.order.filter((k) => nodeKeysUsed.has(k)).map((key) => ({ key, value: nodeVals.get(key)! }));
@@ -296,6 +309,10 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     types.add(type);
     return m;
   };
+  const nodeInfo = (n: PatchNode) => {
+    const hash = n.module.id === "chaincanvas" ? canvasHash(n.state.data) : undefined;
+    return info(hash ? `canvas:${hash}` : n.module.id);
+  };
 
   const gainDb = (g: number) => (g <= 0 ? -96 : 20 * Math.log10(g));
 
@@ -345,13 +362,14 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     const useful = (id: string) => ahead.has(id) && behind.has(id);
     const edges = audio.filter((e) => useful(e.from.node) && useful(e.to.node));
     // A modulator on the audio path passes its input through, as the old chain did.
-    // A Chain Canvas passes its input through until the engine inlines its inner graph (Chain Canvas lane CC-E).
-    const passes = (n: PatchNode) => n.bypass || isModulator(modules, n.module.id) || modules.get(n.module.id)?.native === "chaincanvas";
+    // No compiled hash yet: keep the foundation's direct pass-through. A saved
+    // hash must be loaded before this function runs; a missing module is an error.
+    const passes = (n: PatchNode) => n.bypass || isModulator(modules, n.module.id) || (n.module.id === "chaincanvas" && !canvasHash(n.state.data));
     const nodes: GraphNode[] = [];
     for (const n of patch.nodes) {
       if (n.id === root || !useful(n.id)) continue;
       if (isModulator(modules, n.module.id)) { nodes.push({ id: n.id, ports: [...PASS_PORTS], latency: 0 }); continue; }
-      const m = info(n.module.id);
+      const m = nodeInfo(n);
       if (m.instrument) throw new CompileError(`${owner}: ${n.module.id} is an instrument, not an effect.`);
       nodes.push({ id: n.id, ports: audioPortsOf(m), latency: n.bypass ? 0 : m.latencySamples });
     }
@@ -414,9 +432,9 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       if (main === undefined) { main = buf(); units.push({ kind: "clear", buf: main }); }
       if (passes(node)) {
         // Bypassed (or a modulator): every output is the main input. A bypassed node reads its main input only.
-        for (const p of (isModulator(modules, node.module.id) ? PASS_PORTS : audioPortsOf(info(node.module.id))).filter((x) => x.direction === "out")) outs.set(`${id}.${p.name}`, main);
+        for (const p of (isModulator(modules, node.module.id) ? PASS_PORTS : audioPortsOf(nodeInfo(node))).filter((x) => x.direction === "out")) outs.set(`${id}.${p.name}`, main);
       } else {
-        const m = info(node.module.id), ports = audioPortsOf(m);
+        const m = nodeInfo(node), ports = audioPortsOf(m);
         // Every input port in the module's order (the main first, then a key, or Blend's B and Mix's further inputs); the
         // external key (`PatchNode.key`) joins the port named "key". Trailing silent ports are left off (the engine feeds
         // silence); one in the middle gets a cleared buffer.
@@ -428,7 +446,19 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         const key = `${owner}/${id}`, out = buf();
         const more = ports.filter((x) => x.direction === "out" && x.name !== "out").map((x) => { const b = buf(); outs.set(`${id}.${x.name}`, b); return b; });
         units.push({ kind: "effect", key, type: m.type, in: inBufs, out, ...(more.length ? { outs: more } : {}) });
-        params[key] = { ...node.state.params };
+        params[key] = node.module.id === "chaincanvas" ? canvasValues(node.state.data, node.state.params, (m.params ?? []).map((p) => ({ ...p, default: p.default ?? p.min }))) : { ...node.state.params };
+        if (node.module.id === "chaincanvas") {
+          // Initial clock values. The coordinator must also extend songEvents
+          // to send /bpm and /beat at window starts, tempo points and seeks.
+          for (const p of Object.keys(params[key]!)) if (p.endsWith("/bpm")) params[key]![p] = song.tempo[0]!.bpm;
+          // A normal transparent utility gives the extra output its own analysis
+          // key using the existing tap API. It never feeds the audible graph.
+          const tap = outs.get(`${id}.tap`);
+          if (tap !== undefined) {
+            info("utility");
+            units.push({ kind: "effect", key: `${key}/tap`, type: "utility", in: [tap], out: buf() });
+          }
+        }
         // A module that listens to its key only when told (comp 2.0's hidden `key_on`) is told by the wiring.
         if (keyed && m.params?.some((p) => p.name === "key_on")) params[key]!.key_on = 1;
         outs.set(`${id}.out`, out);
