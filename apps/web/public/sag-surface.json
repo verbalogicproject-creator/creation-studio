@@ -1,7 +1,7 @@
 {
   "counts": {
-    "windows": 28,
-    "commands": 46,
+    "windows": 31,
+    "commands": 67,
     "modules": 39,
     "parameters": 1035
   },
@@ -248,6 +248,33 @@
       "multi": false,
       "status": "built",
       "command": "c:window.dev"
+    },
+    {
+      "id": "w:shortcuts",
+      "idPattern": "w:shortcuts",
+      "type": "shortcuts",
+      "name": "Keyboard shortcuts",
+      "multi": false,
+      "status": "built",
+      "command": "c:help.shortcuts"
+    },
+    {
+      "id": "w:whatsnew",
+      "idPattern": "w:whatsnew",
+      "type": "whatsnew",
+      "name": "What's new",
+      "multi": false,
+      "status": "built",
+      "command": "c:help.whatsnew"
+    },
+    {
+      "id": "w:about",
+      "idPattern": "w:about",
+      "type": "about",
+      "name": "About Fractal Creation Studio",
+      "multi": false,
+      "status": "built",
+      "command": "c:help.about"
     },
     {
       "id": "w:sing",
@@ -531,10 +558,40 @@
       "keys": null
     },
     {
-      "id": "c:file.new",
-      "name": "New song",
+      "id": "c:help.shortcuts",
+      "name": "Keyboard shortcuts",
       "words": [
-        "New song",
+        "Keyboard shortcuts",
+        "help shortcuts"
+      ],
+      "menu": "Help",
+      "keys": null
+    },
+    {
+      "id": "c:help.whatsnew",
+      "name": "What's new",
+      "words": [
+        "What's new",
+        "help whatsnew"
+      ],
+      "menu": "Help",
+      "keys": null
+    },
+    {
+      "id": "c:help.about",
+      "name": "About Fractal Creation Studio",
+      "words": [
+        "About Fractal Creation Studio",
+        "help about"
+      ],
+      "menu": "Help",
+      "keys": null
+    },
+    {
+      "id": "c:file.new",
+      "name": "New project",
+      "words": [
+        "New project",
         "file new"
       ],
       "menu": "File",
@@ -542,13 +599,23 @@
     },
     {
       "id": "c:file.open",
-      "name": "Open…",
+      "name": "Open project…",
       "words": [
-        "Open…",
+        "Open project…",
         "file open"
       ],
       "menu": "File",
       "keys": "Ctrl+O"
+    },
+    {
+      "id": "c:file.recent",
+      "name": "Open recent…",
+      "words": [
+        "Open recent…",
+        "file recent"
+      ],
+      "menu": "File",
+      "keys": null
     },
     {
       "id": "c:file.save",
@@ -559,6 +626,126 @@
       ],
       "menu": "File",
       "keys": "Ctrl+S"
+    },
+    {
+      "id": "c:file.saveas",
+      "name": "Save as…",
+      "words": [
+        "Save as…",
+        "file saveas"
+      ],
+      "menu": "File",
+      "keys": "Ctrl+Shift+S"
+    },
+    {
+      "id": "c:file.savecollected",
+      "name": "Save collected (.cspz)",
+      "words": [
+        "Save collected (.cspz)",
+        "file savecollected"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.audio",
+      "name": "Audio file…",
+      "words": [
+        "Audio file…",
+        "file import audio"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.midi",
+      "name": "MIDI file…",
+      "words": [
+        "MIDI file…",
+        "file import midi"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.project",
+      "name": "Project…",
+      "words": [
+        "Project…",
+        "file import project"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.wavetable",
+      "name": "Wavetable…",
+      "words": [
+        "Wavetable…",
+        "file import wavetable"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.pack",
+      "name": "Sample pack folder…",
+      "words": [
+        "Sample pack folder…",
+        "file import pack"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.mix",
+      "name": "Audio mix…",
+      "words": [
+        "Audio mix…",
+        "file export mix"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.stems",
+      "name": "Stems…",
+      "words": [
+        "Stems…",
+        "file export stems"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.midi",
+      "name": "MIDI…",
+      "words": [
+        "MIDI…",
+        "file export midi"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.project",
+      "name": "Project (.csp)…",
+      "words": [
+        "Project (.csp)…",
+        "file export project"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.collected",
+      "name": "Project with samples (.cspz)…",
+      "words": [
+        "Project with samples (.cspz)…",
+        "file export collected"
+      ],
+      "menu": "File",
+      "keys": null
     },
     {
       "id": "c:edit.undo",
@@ -579,6 +766,56 @@
       ],
       "menu": "Edit",
       "keys": "Ctrl+Y"
+    },
+    {
+      "id": "c:edit.cut",
+      "name": "Cut",
+      "words": [
+        "Cut",
+        "edit cut"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:edit.copy",
+      "name": "Copy",
+      "words": [
+        "Copy",
+        "edit copy"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:edit.paste",
+      "name": "Paste",
+      "words": [
+        "Paste",
+        "edit paste"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:edit.selectall",
+      "name": "Select all",
+      "words": [
+        "Select all",
+        "edit selectall"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:help.journeys",
+      "name": "Journey console",
+      "words": [
+        "Journey console",
+        "help journeys"
+      ],
+      "menu": "Help",
+      "keys": null
     },
     {
       "id": "c:transport.play",
