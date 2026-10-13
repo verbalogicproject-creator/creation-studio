@@ -58,6 +58,16 @@ describe("WT1 native instrument", () => {
     });
     expect(Math.abs(positions[0] - positions[1])).toBeGreaterThan(0.1);
   });
+  it("a held env 3 on the sub-block path ramps from the value last heard, not from the dry value", () => {
+    const synth = new WavetableSynth(SR, wavetableData(), { amp_sustain: 1, osc1_pos: 0.3, env3_attack: 0.001, env3_hold: 0, env3_decay: 0.01, env3_sustain: 1, env3_sync: 0, mod1_source: WT_MOD_SOURCES.indexOf("env3"), mod1_target: WT_MOD_TARGETS.indexOf("osc1_pos"), mod1_depth: 0.4 });
+    const buf = new Float32Array(2);
+    synth.noteOn(60, 100);
+    for (let k = 0; k < 20000; k++) synth.render(buf, 0, 1, 0, 1);
+    const seen: number[] = [];
+    for (let k = 0; k < 64; k++) { synth.render(buf, 0, 1, 0, 1); seen.push(synth.voiceState[0].position); }
+    expect(Math.max(...seen) - Math.min(...seen)).toBeLessThan(1e-6);
+    expect(seen[0]).toBeGreaterThan(0.3 + 0.4 * 0.9 * 0 + 0.1);
+  });
   it("mono legato keeps the envelope and glides, then returns to the held note", () => {
     const synth = new WavetableSynth(SR, data, { mono: 1, legato: 1, glide: 0.2, amp_attack: 0.1, amp_sustain: 1 });
     const buf = new Float32Array(2048);

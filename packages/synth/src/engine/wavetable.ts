@@ -374,7 +374,7 @@ export class WavetableSynth {
     this.voices.push({ active: true, gate: true, note, semi: note, target: note, seq, velocity, velocityTarget: velocity, fade: 1, stealing: false,
       amp: { value: 0, stage: 0 }, mod: { value: 0, stage: 0 }, env3: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 }, env4: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 },
       lfos: [0, 1].map((i) => ({ phase: 0, seed: seq * 31 + i + 1, hold: 0 })), osc, filter: new NativeWavetableFilter(this.sampleRate), filter2: new NativeWavetableFilter(this.sampleRate), sub: 0, seed: seq * 113 + 1, noise: 0,
-      version: this.version, gain: 0, gainDb: NaN, subPitch: NaN, subStep: 0, filterControls: new Float64Array(4).fill(NaN), filter2Controls: new Float64Array(4).fill(NaN), controls: [new Float64Array(8).fill(NaN), new Float64Array(8).fill(NaN)], modulated: new Set<number>(), modValues: new Float64Array(names.length), fmPrevious: 0, values: p.slice(), offsets: new Float64Array(names.length), sources: new Float64Array(WT_MOD_SOURCES.length), subblockFrom: p.slice(), subblockTo: p.slice(), subblockAt: 0, age: 0 });
+      version: this.version, gain: 0, gainDb: NaN, subPitch: NaN, subStep: 0, filterControls: new Float64Array(4).fill(NaN), filter2Controls: new Float64Array(4).fill(NaN), controls: [new Float64Array(8).fill(NaN), new Float64Array(8).fill(NaN)], modulated: new Set<number>(), modValues: new Float64Array(names.length), fmPrevious: 0, values: p.slice(), offsets: new Float64Array(names.length), sources: new Float64Array(WT_MOD_SOURCES.length), subblockFrom: p.slice(), subblockTo: new Float64Array(names.length).fill(NaN), subblockAt: 0, age: 0 });
   }
   noteOff(note: number): void {
     const h = this.held.findIndex((v) => v.note === note); if (h >= 0) this.held.splice(h, 1);
@@ -442,6 +442,7 @@ export class WavetableSynth {
             const target = clamp(offset === 0 ? p[i] : logRanges[i] ? p[i] * exp2(offset * logRanges[i]) : p[i] + offset * ranges[i], s.min, s.max) - p[i];
             v.modValues[i] += (target - v.modValues[i]) * smoothing;
             q[i] = clamp(p[i] + v.modValues[i], s.min, s.max);
+            v.subblockTo[i] = NaN;
             if (offset === 0 && Math.abs(v.modValues[i]) < 1e-8) { v.modValues[i] = 0; v.modulated.delete(i); }
           }
         } else {
@@ -457,8 +458,10 @@ export class WavetableSynth {
               const s = specs[names[i]], offset = v.offsets[i];
               const target = clamp(offset === 0 ? p[i] : logRanges[i] ? p[i] * exp2(offset * logRanges[i]) : p[i] + offset * ranges[i], s.min, s.max) - p[i];
               v.modValues[i] += (target - v.modValues[i]) * (8 * smoothing);
-              v.subblockFrom[i] = q[i]; v.subblockTo[i] = clamp(p[i] + v.modValues[i], s.min, s.max);
-              if (offset === 0 && Math.abs(v.modValues[i]) < 1e-8) { v.modValues[i] = 0; v.modulated.delete(i); }
+              // Ramp from the value last heard (the previous end point); only a newly modulated target starts from the dry value.
+              const heard = v.subblockTo[i];
+              v.subblockFrom[i] = Number.isNaN(heard) ? q[i] : heard; v.subblockTo[i] = clamp(p[i] + v.modValues[i], s.min, s.max);
+              if (offset === 0 && Math.abs(v.modValues[i]) < 1e-8) { v.modValues[i] = 0; v.modulated.delete(i); v.subblockTo[i] = NaN; }
             }
           }
           const t = (v.subblockAt + 1) / 8;
