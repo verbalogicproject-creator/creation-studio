@@ -9,7 +9,8 @@ import { studioBridge, type BridgeEngine } from "./pluginbridge.ts";
 import { resolveSampleWav, sampleUrl, WT_ASSET } from "./samples.ts";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
-import { parseTableRef, setTableCommand, tableOf, wavetableChannels } from "./wavetable.ts";
+import { parseLfoShape, parseTableRef, setLfoShapeCommand, setTableCommand, tableOf, wavetableChannels } from "./wavetable.ts";
+import { LFO_PRESETS, lfoPreset, moveLfoPoint, paintLfoPoint, paintLfoStroke, removeLfoPoint } from "@creation-studio/plugin-ui/instruments/wavetable";
 import { fetchFrames, fetchMyTables, importTable, makeTable } from "./wavetablesApi.ts";
 
 const spec = moduleSpec("wavetable", JSON.parse(readFileSync(new URL("../../../public/wam/wavetable/descriptor.json", import.meta.url), "utf8")));
@@ -65,6 +66,57 @@ describe("choosing a table", () => {
     const bassSpec = moduleSpec("psybass", JSON.parse(readFileSync(new URL("../../../public/wam/psybass/descriptor.json", import.meta.url), "utf8")));
     const { bridge } = studioBridge({ owner: { kind: "channel", id: ch.id }, patch: "instrument", node: headNode(ch)!.id }, bassSpec, { store, engine: { live: () => undefined, touch: () => undefined, applied: async () => undefined, ready: () => true, noteOn() {}, noteOff() {} } });
     expect(await bridge.action("table", { osc: 1, ref: { kind: "factory", id: "analog" } })).toBe(false);
+  });
+});
+
+describe("drawing an LFO", () => {
+  it("stores a phase-axis painted shape in one update and rejects malformed drawings", () => {
+    const { store, channel, undo } = setup(), before = undo();
+    const shape = { points: [{ beat: 0, value: .1, curve: "linear" as const, tension: 0 }, { beat: 1, value: .9, curve: "hold" as const, tension: 0 }] };
+    const command = setLfoShapeCommand(store.getState().song, channel.id, 3, shape)!;
+    expect(store.getState().edit("LFO 3 shape", [command])).toBe(true);
+    expect(undo()).toBe(before + 1);
+    expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes[0]!.state.data.lfo3Shape).toEqual(shape);
+    expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes[0]!.state.params.lfo3_shape).toBe(5);
+    store.getState().undo();
+    const restored = store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes[0]!;
+    expect(restored.state.data.lfo3Shape).toBeUndefined(); expect(restored.state.params.lfo3_shape).toBeUndefined();
+    expect(setLfoShapeCommand(store.getState().song, channel.id, 1, { points: [{ beat: 2, value: 0 }] } as never)).toBeUndefined();
+    expect(parseLfoShape({ points: [{ beat: .5, value: .5, curve: "no" }] })).toBeUndefined();
+  });
+  it("the table view reads a saved LFO drawing back, follows undo and notifies subscribers", async () => {
+    const { bridge, store } = setup();
+    const shape = { points: [{ beat: 0, value: .2, curve: "linear" as const, tension: 0 }, { beat: .75, value: .9, curve: "hold" as const, tension: 0 }] };
+    let calls = 0;
+    const off = bridge.table!.subscribe(() => { calls++; });
+    expect(bridge.table!.lfoShape?.(4)).toBeUndefined();
+    expect(await bridge.action("lfo-shape", { lfo: 4, shape })).toBe(true);
+    expect(bridge.table!.lfoShape?.(4)).toEqual(shape);
+    expect(calls).toBeGreaterThan(0);
+    const seen = calls;
+    store.getState().undo();
+    expect(bridge.table!.lfoShape?.(4)).toBeUndefined();
+    expect(calls).toBeGreaterThan(seen);
+    off();
+  });
+  it("the bridge's lfo-shape action does the same, one undo step, and refuses bad payloads", async () => {
+    const { bridge, store, channel, undo } = setup(), before = undo();
+    const shape = { points: [{ beat: 0, value: 0, curve: "linear" as const, tension: 0 }, { beat: .5, value: 1, curve: "linear" as const, tension: 0 }] };
+    expect(await bridge.action("lfo-shape", { lfo: 2, shape })).toBe(true);
+    expect(undo()).toBe(before + 1);
+    expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes[0]!.state.data.lfo2Shape).toEqual(shape);
+    expect(store.getState().song.channels.find((c) => c.id === channel.id)!.instrument!.nodes[0]!.state.params.lfo2_shape).toBe(5);
+    const after = undo();
+    for (const bad of [{ lfo: 5, shape }, { lfo: 1 }, { lfo: 1, shape: { points: [{ beat: 2, value: 0 }] } }, "x"]) expect(await bridge.action("lfo-shape", bad)).toBe(false);
+    expect(undo()).toBe(after);
+  });
+  it("accepts every editor preset and edit operation through the actual host parser", () => {
+    for (const name of LFO_PRESETS) {
+      const start = lfoPreset(name), painted = paintLfoPoint(start, .47, .7, 16, true), moved = moveLfoPoint(painted, 1, .62, .15, 8);
+      for (const shape of [start, painted, moved, removeLfoPoint(moved, 0), paintLfoStroke(start, { phase: .1, value: .9 }, { phase: .7, value: .2 }, 32, true)]) {
+        expect(parseLfoShape(shape), name).toEqual(shape);
+      }
+    }
   });
 });
 

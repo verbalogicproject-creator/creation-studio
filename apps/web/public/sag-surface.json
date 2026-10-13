@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 862
+    "parameters": 894
   },
   "windows": [
     {
@@ -22591,7 +22591,7 @@
           "idPattern": "p:{addressKey}#filter_mode",
           "range": [
             0,
-            4
+            5
           ],
           "default": 0,
           "step": 1,
@@ -22989,7 +22989,7 @@
           "idPattern": "p:{addressKey}#lfo1_shape",
           "range": [
             0,
-            4
+            5
           ],
           "default": 0,
           "step": 1,
@@ -22999,7 +22999,8 @@
             "Triangle",
             "Saw",
             "Square",
-            "S&H"
+            "S&H",
+            "Drawn"
           ],
           "cablable": true,
           "editable": true,
@@ -23169,7 +23170,7 @@
           "idPattern": "p:{addressKey}#lfo2_shape",
           "range": [
             0,
-            4
+            5
           ],
           "default": 0,
           "step": 1,
@@ -23179,7 +23180,8 @@
             "Triangle",
             "Saw",
             "Square",
-            "S&H"
+            "S&H",
+            "Drawn"
           ],
           "cablable": true,
           "editable": true,
@@ -23694,7 +23696,7 @@
           "idPattern": "p:{addressKey}#mod1_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -23844,7 +23846,7 @@
           "idPattern": "p:{addressKey}#mod2_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -23994,7 +23996,7 @@
           "idPattern": "p:{addressKey}#mod3_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -24144,7 +24146,7 @@
           "idPattern": "p:{addressKey}#mod4_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -24294,7 +24296,7 @@
           "idPattern": "p:{addressKey}#mod5_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -24444,7 +24446,7 @@
           "idPattern": "p:{addressKey}#mod6_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -24594,7 +24596,7 @@
           "idPattern": "p:{addressKey}#mod7_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -24744,7 +24746,7 @@
           "idPattern": "p:{addressKey}#mod8_source",
           "range": [
             0,
-            12
+            14
           ],
           "default": 0,
           "step": 1,
@@ -25691,6 +25693,956 @@
             {
               "id": "filter-routing",
               "name": "Filter routing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo1_mode",
+          "label": "Mode",
+          "words": [
+            "Wavetable",
+            "lfo1 mode",
+            "Mode",
+            "LFO 1"
+          ],
+          "idPattern": "p:{addressKey}#lfo1_mode",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Free",
+            "Trigger",
+            "Envelope"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-1",
+              "name": "LFO 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo1_rise",
+          "label": "Rise",
+          "words": [
+            "Wavetable",
+            "lfo1 rise",
+            "Rise",
+            "LFO 1"
+          ],
+          "idPattern": "p:{addressKey}#lfo1_rise",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-1",
+              "name": "LFO 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo1_delay",
+          "label": "Delay",
+          "words": [
+            "Wavetable",
+            "lfo1 delay",
+            "Delay",
+            "LFO 1"
+          ],
+          "idPattern": "p:{addressKey}#lfo1_delay",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-1",
+              "name": "LFO 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo1_smooth",
+          "label": "Smooth",
+          "words": [
+            "Wavetable",
+            "lfo1 smooth",
+            "Smooth",
+            "LFO 1"
+          ],
+          "idPattern": "p:{addressKey}#lfo1_smooth",
+          "range": [
+            0,
+            1000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-1",
+              "name": "LFO 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo1_loop",
+          "label": "Loop",
+          "words": [
+            "Wavetable",
+            "lfo1 loop",
+            "Loop",
+            "LFO 1"
+          ],
+          "idPattern": "p:{addressKey}#lfo1_loop",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Once",
+            "Loop"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-1",
+              "name": "LFO 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo2_mode",
+          "label": "Mode",
+          "words": [
+            "Wavetable",
+            "lfo2 mode",
+            "Mode",
+            "LFO 2"
+          ],
+          "idPattern": "p:{addressKey}#lfo2_mode",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Free",
+            "Trigger",
+            "Envelope"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-2",
+              "name": "LFO 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo2_rise",
+          "label": "Rise",
+          "words": [
+            "Wavetable",
+            "lfo2 rise",
+            "Rise",
+            "LFO 2"
+          ],
+          "idPattern": "p:{addressKey}#lfo2_rise",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-2",
+              "name": "LFO 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo2_delay",
+          "label": "Delay",
+          "words": [
+            "Wavetable",
+            "lfo2 delay",
+            "Delay",
+            "LFO 2"
+          ],
+          "idPattern": "p:{addressKey}#lfo2_delay",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-2",
+              "name": "LFO 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo2_smooth",
+          "label": "Smooth",
+          "words": [
+            "Wavetable",
+            "lfo2 smooth",
+            "Smooth",
+            "LFO 2"
+          ],
+          "idPattern": "p:{addressKey}#lfo2_smooth",
+          "range": [
+            0,
+            1000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-2",
+              "name": "LFO 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo2_loop",
+          "label": "Loop",
+          "words": [
+            "Wavetable",
+            "lfo2 loop",
+            "Loop",
+            "LFO 2"
+          ],
+          "idPattern": "p:{addressKey}#lfo2_loop",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Once",
+            "Loop"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-2",
+              "name": "LFO 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_shape",
+          "label": "Shape",
+          "words": [
+            "Wavetable",
+            "lfo3 shape",
+            "Shape",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_shape",
+          "range": [
+            0,
+            5
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Sine",
+            "Triangle",
+            "Saw",
+            "Square",
+            "S&H",
+            "Drawn"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_rate",
+          "label": "Rate",
+          "words": [
+            "Wavetable",
+            "lfo3 rate",
+            "Rate",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_rate",
+          "range": [
+            0.01,
+            40
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_sync",
+          "label": "Sync",
+          "words": [
+            "Wavetable",
+            "lfo3 sync",
+            "Sync",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_sync",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Hz",
+            "Beats"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_beats",
+          "label": "Cycle length",
+          "words": [
+            "Wavetable",
+            "lfo3 beats",
+            "Cycle length",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_beats",
+          "range": [
+            0.015625,
+            32
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": "beat",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_phase",
+          "label": "Phase",
+          "words": [
+            "Wavetable",
+            "lfo3 phase",
+            "Phase",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_phase",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_retrigger",
+          "label": "Retrigger",
+          "words": [
+            "Wavetable",
+            "lfo3 retrigger",
+            "Retrigger",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_retrigger",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Free",
+            "Note"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_mode",
+          "label": "Mode",
+          "words": [
+            "Wavetable",
+            "lfo3 mode",
+            "Mode",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_mode",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Free",
+            "Trigger",
+            "Envelope"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_rise",
+          "label": "Rise",
+          "words": [
+            "Wavetable",
+            "lfo3 rise",
+            "Rise",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_rise",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_delay",
+          "label": "Delay",
+          "words": [
+            "Wavetable",
+            "lfo3 delay",
+            "Delay",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_delay",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_smooth",
+          "label": "Smooth",
+          "words": [
+            "Wavetable",
+            "lfo3 smooth",
+            "Smooth",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_smooth",
+          "range": [
+            0,
+            1000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_loop",
+          "label": "Loop",
+          "words": [
+            "Wavetable",
+            "lfo3 loop",
+            "Loop",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_loop",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Once",
+            "Loop"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_shape",
+          "label": "Shape",
+          "words": [
+            "Wavetable",
+            "lfo4 shape",
+            "Shape",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_shape",
+          "range": [
+            0,
+            5
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Sine",
+            "Triangle",
+            "Saw",
+            "Square",
+            "S&H",
+            "Drawn"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_rate",
+          "label": "Rate",
+          "words": [
+            "Wavetable",
+            "lfo4 rate",
+            "Rate",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_rate",
+          "range": [
+            0.01,
+            40
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_sync",
+          "label": "Sync",
+          "words": [
+            "Wavetable",
+            "lfo4 sync",
+            "Sync",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_sync",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Hz",
+            "Beats"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_beats",
+          "label": "Cycle length",
+          "words": [
+            "Wavetable",
+            "lfo4 beats",
+            "Cycle length",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_beats",
+          "range": [
+            0.015625,
+            32
+          ],
+          "default": 1,
+          "step": 0,
+          "unit": "beat",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_phase",
+          "label": "Phase",
+          "words": [
+            "Wavetable",
+            "lfo4 phase",
+            "Phase",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_phase",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_retrigger",
+          "label": "Retrigger",
+          "words": [
+            "Wavetable",
+            "lfo4 retrigger",
+            "Retrigger",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_retrigger",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Free",
+            "Note"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_mode",
+          "label": "Mode",
+          "words": [
+            "Wavetable",
+            "lfo4 mode",
+            "Mode",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_mode",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Free",
+            "Trigger",
+            "Envelope"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_rise",
+          "label": "Rise",
+          "words": [
+            "Wavetable",
+            "lfo4 rise",
+            "Rise",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_rise",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_delay",
+          "label": "Delay",
+          "words": [
+            "Wavetable",
+            "lfo4 delay",
+            "Delay",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_delay",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_smooth",
+          "label": "Smooth",
+          "words": [
+            "Wavetable",
+            "lfo4 smooth",
+            "Smooth",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_smooth",
+          "range": [
+            0,
+            1000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_loop",
+          "label": "Loop",
+          "words": [
+            "Wavetable",
+            "lfo4 loop",
+            "Loop",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_loop",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Once",
+            "Loop"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
             }
           ],
           "placement": "declared"

@@ -22,7 +22,7 @@ import { usePlaylist } from "./playlistui.ts";
 import { resolve, specOf } from "@creation-studio/synth";
 import { synthStore, type SynthStore } from "./store.ts";
 import { automationCommands, rideCommands, automationActive, automationOn, parameterTarget, type Take } from "./automation.ts";
-import { parseTableRef, setTableCommand } from "./wavetable.ts";
+import { parseLfoShape, parseTableRef, setLfoShapeCommand, setTableCommand } from "./wavetable.ts";
 import { tableReference, tableModulation } from "@creation-studio/plugin-ui";
 import { wavetableData } from "@creation-studio/synth";
 import { pluginTables } from "./pluginTables.ts";
@@ -321,6 +321,17 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     return cmd !== undefined && store.getState().edit(`${spec.name} oscillator ${a.osc} table`, [cmd]);
   };
 
+  /** `lfo-shape` { lfo: 1..4, shape: { points } }: draw an LFO's one-cycle shape into the node data, one undo step (W2; the
+   *  coordinator's bridge route, beside `table`). */
+  const lfoShapeAction = (payload: unknown): boolean => {
+    const a = obj(payload);
+    if (a === undefined || channelId === undefined || spec.id !== "wavetable") return false;
+    const shape = parseLfoShape(a.shape);
+    if ((a.lfo !== 1 && a.lfo !== 2 && a.lfo !== 3 && a.lfo !== 4) || shape === undefined) return false;
+    const cmd = setLfoShapeCommand(store.getState().song, channelId, a.lfo, shape);
+    return cmd !== undefined && store.getState().edit(`${spec.name} LFO ${a.lfo} shape`, [cmd]);
+  };
+
   /** `seq` takes the complete pattern. Existing channel update + set_params,
    * one envelope/undo step; there is no node-data command in this command set.
    */
@@ -569,6 +580,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       if (name === "note-toggle" || name === "note-accent" || name === "note-slide" || name === "note-pitch") return noteAction(name, payload);
       if (name === "pad-sample" || name === "pad-copy" || name === "pad-clear") return padAction(name, payload);
       if (name === "table") return tableAction(payload);
+      if (name === "lfo-shape") return lfoShapeAction(payload);
       if (name === "seq") return seqAction(payload);
       return false;
     },
@@ -663,7 +675,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     } } : {}),
     ...(audition ? { audition } : {}),
     ...(context ? { context } : {}),
-    ...(tableView ? { table: tableView.table } : {}),
+    ...(tableView ? { table: { ...tableView.table, lfoShape: (lfo: 1 | 2 | 3 | 4) => structuredClone(node()?.state.data?.[`lfo${lfo}Shape`]) } } : {}),
     scale: deps.scale ?? 1,
   };
 

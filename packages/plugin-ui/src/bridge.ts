@@ -95,6 +95,8 @@ export interface TableView {
   name(osc: 1 | 2): string | undefined;
   list(): { ref: string; name: string; frames: number }[];
   subscribe(fn: () => void): () => void;
+  /** A Wavetable LFO's saved one-cycle drawing (node data `lfo<N>Shape`), unvalidated; `subscribe` reports its changes. Optional for older hosts. */
+  lfoShape?(lfo: 1 | 2 | 3 | 4): unknown;
 }
 
 export function tableReference(ref: string): { kind: "factory" | "asset"; id: string } | undefined {

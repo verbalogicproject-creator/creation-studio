@@ -7,6 +7,8 @@ import { installedModules } from "../src/node/faust.ts";
 import { bendPhase, WtVoice } from "../src/engine/wt.ts";
 import { factoryFrames, loadWavetable, NativeWavetableFilter, WAVETABLE_PARAMS, wavetableData, WavetableSynth, WT_FACTORY_IDS, WT_MOD_SOURCES, WT_MOD_TARGETS } from "../src/engine/wavetable.ts";
 import { advanceAhdsr, type Ahdsr } from "../src/engine/wtmod.ts";
+import { compileLfoShape, readLfoShape } from "../src/engine/lfoshape.ts";
+import { curveAt } from "../src/shape.ts";
 
 const SR = 48000;
 const data = wavetableData({ data: { osc1Table: { kind: "factory", id: "sine" }, osc2Table: { kind: "factory", id: "analog" } } });
@@ -67,6 +69,48 @@ describe("WT1 native instrument", () => {
     for (let k = 0; k < 64; k++) { synth.render(buf, 0, 1, 0, 1); seen.push(synth.voiceState[0].position); }
     expect(Math.max(...seen) - Math.min(...seen)).toBeLessThan(1e-6);
     expect(seen[0]).toBeGreaterThan(0.3 + 0.4 * 0.9 * 0 + 0.1);
+  });
+  it("maps old retrigger values to the new free and trigger modes bit-identically", () => {
+    for (const retrigger of [0, 1]) {
+      const base = { osc1_pos: .5, lfo1_shape: 2, lfo1_rate: 3, lfo1_retrigger: retrigger, mod1_source: 2, mod1_target: 1, mod1_depth: .3 };
+      const old = render(program(base), [nodeOn()], 12000).out;
+      const current = render(program({ ...base, lfo1_mode: retrigger ? 1 : 0, lfo1_rise: 0, lfo1_delay: 0, lfo1_smooth: 0, lfo1_loop: 0 }), [nodeOn()], 12000).out;
+      expect(hash(current)).toBe(hash(old));
+    }
+  });
+  it("compiles the painted shape into a 1024-entry table which tracks curveAt", () => {
+    const points = [{ beat: 0, value: .2, curve: "linear" as const, tension: 0 }, { beat: .32, value: .9, curve: "equal-power" as const, tension: .4 }, { beat: .78, value: .1, curve: "hold" as const, tension: 0 }];
+    const table = compileLfoShape({ points });
+    expect(table).toHaveLength(1024);
+    for (let i = 0; i < 64; i++) expect(readLfoShape(table, i / 64)).toBeCloseTo(curveAt(points, i / 64, 1, true) * 2 - 1, 2);
+  });
+  it("routes LFO 3 after delay, reaches its rise, and holds a one-shot", () => {
+    const params = { osc1_pos: .5, lfo3_shape: 2, lfo3_rate: 100, lfo3_mode: 2, lfo3_delay: 2 / SR, lfo3_rise: 3 / SR, mod1_source: WT_MOD_SOURCES.indexOf("lfo3"), mod1_target: WT_MOD_TARGETS.indexOf("osc1_pos"), mod1_depth: .3 };
+    const synth = new WavetableSynth(SR, wavetableData(), params), frame = new Float32Array(2); synth.noteOn(60, 100);
+    synth.render(frame, 0, 1, 0, 1); expect(synth.voiceState[0]!.position).toBeCloseTo(.5, 8);
+    synth.render(frame, 0, 1, 0, 1); expect(synth.voiceState[0]!.position).toBeCloseTo(.5, 8);
+    for (let i = 0; i < 64; i++) synth.render(frame, 0, 1, 0, 1);
+    expect(synth.voiceState[0]!.position).not.toBeCloseTo(.5, 4);
+    for (let i = 0; i < 8000; i++) synth.render(frame, 0, 1, 0, 1); // the cycle ends, then the oscillator position slew settles
+    const held = synth.voiceState[0]!.position;
+    for (let i = 0; i < 600; i++) synth.render(frame, 0, 1, 0, 1);
+    expect(synth.voiceState[0]!.position).toBeCloseTo(held, 5);
+  });
+  it("routes LFO 4 to the matrix source rather than velocity or key", () => {
+    const synth = new WavetableSynth(SR, wavetableData(), { osc1_pos: .5, lfo4_shape: 2, lfo4_rate: 30, lfo4_mode: 1, mod1_source: WT_MOD_SOURCES.indexOf("lfo4"), mod1_target: WT_MOD_TARGETS.indexOf("osc1_pos"), mod1_depth: .3 });
+    const frame = new Float32Array(2); synth.noteOn(60, 100);
+    for (let i = 0; i < 512; i++) synth.render(frame, 0, 1, 0, 1);
+    expect(synth.voiceState[0]!.position).not.toBeCloseTo(.5, 4);
+  });
+  it("leaves legacy mode when the new mode control changes live", () => {
+    const synth = new WavetableSynth(SR, wavetableData(), { osc1_pos: .5, lfo1_shape: 2, lfo1_rate: 40, lfo1_retrigger: 0, mod1_source: WT_MOD_SOURCES.indexOf("lfo1"), mod1_target: WT_MOD_TARGETS.indexOf("osc1_pos"), mod1_depth: .3 });
+    const frame = new Float32Array(2); synth.noteOn(60, 100);
+    for (let i = 0; i < 64; i++) synth.render(frame, 0, 1, 0, 1);
+    synth.setParam("lfo1_mode", 2);
+    for (let i = 0; i < 8000; i++) synth.render(frame, 0, 1, 0, 1); // the cycle ends, then the oscillator position slew settles
+    const held = synth.voiceState[0]!.position;
+    for (let i = 0; i < 600; i++) synth.render(frame, 0, 1, 0, 1);
+    expect(synth.voiceState[0]!.position).toBeCloseTo(held, 5);
   });
   it("mono legato keeps the envelope and glides, then returns to the held note", () => {
     const synth = new WavetableSynth(SR, data, { mono: 1, legato: 1, glide: 0.2, amp_attack: 0.1, amp_sustain: 1 });
@@ -205,6 +249,6 @@ describe("WT1 compiler / registry", () => {
   it("ships exactly the instrument parameters in its descriptor", () => {
     const d = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../apps/web/public/wam/wavetable/descriptor.json"), "utf8"));
     expect(d.parameters.map((p: { address: string }) => p.address)).toEqual(Object.keys(WAVETABLE_PARAMS));
-    expect(d).toMatchObject({ native: "wavetable", version: "0.2.0", isInstrument: true });
+    expect(d).toMatchObject({ native: "wavetable", version: "0.3.0", isInstrument: true });
   });
 });

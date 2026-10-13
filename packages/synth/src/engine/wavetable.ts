@@ -4,6 +4,7 @@
 import { buildMips, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
 import { VOICE, VoiceCycle } from "./voice.ts";
 import { advanceAhdsr, type Ahdsr } from "./wtmod.ts";
+import { compileLfoShape, parseLfoShape, readLfoShape } from "./lfoshape.ts";
 import type { SampleData } from "./sampler.ts";
 
 export { factoryFrames, WT_FACTORY_IDS, WT_TABLE_INFO, type WtTableInfo } from "./wt.ts";
@@ -66,7 +67,7 @@ for (let m = 1; m <= 4; m++) spec(`macro${m}`, `Macro ${m}`, 0, 1, 0, "Macros");
 spec("bpm", "Tempo", 20, 400, 145, "Output", "BPM");
 specs.bpm.hidden = true;
 // Numeric source/target IDs are persisted in Sounds: append only.
-export const WT_MOD_SOURCES = ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4", "env3", "env4"] as const;
+export const WT_MOD_SOURCES = ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4", "env3", "env4", "lfo3", "lfo4"] as const;
 const modTargets = ["off", ...Object.keys(specs).filter((k) => !specs[k].step && k !== "bpm")];
 for (let m = 1; m <= 8; m++) {
   spec(`mod${m}_source`, "Source", 0, WT_MOD_SOURCES.length - 1, 0, `Matrix ${m}`, "", "lin", WT_MOD_SOURCES);
@@ -93,6 +94,27 @@ spec("filter2_keytrack", "Filter 2 key tracking", 0, 1, 0, "Filter 2");
 spec("filter_routing", "Filter routing", 0, 2, 0, "Filter routing", "", "lin", ["Single", "Serial", "Parallel"]);
 for (const source of ["osc1", "osc2", "sub", "noise"]) spec(`${source}_filter`, `${source === "osc1" ? "Oscillator 1" : source === "osc2" ? "Oscillator 2" : source[0]!.toUpperCase() + source.slice(1)} through filters`, 0, 1, 1, "Filter routing", "", "lin", ["Bypass", "Filters"]);
 modTargets.push("filter2_cutoff");
+// W2 appends after every W1 parameter and source: source/target indices are song data.
+for (const l of [1, 2, 3, 4]) {
+  const p = `lfo${l}_`, plate = `LFO ${l}`;
+  if (l > 2) {
+    spec(p + "shape", "Shape", 0, 5, 0, plate, "", "lin", ["Sine", "Triangle", "Saw", "Square", "S&H", "Drawn"]);
+    spec(p + "rate", "Rate", 0.01, 40, 1, plate, "Hz", "log");
+    spec(p + "sync", "Sync", 0, 1, 0, plate, "", "lin", ["Hz", "Beats"]);
+    spec(p + "beats", "Cycle length", 1 / 64, 32, 1, plate, "beat", "log");
+    spec(p + "phase", "Phase", 0, 1, 0, plate);
+    spec(p + "retrigger", "Retrigger", 0, 1, 1, plate, "", "lin", ["Free", "Note"]);
+  } else {
+    // Existing IDs keep their original range and choice order; only the new drawn value is appended.
+    specs[p + "shape"]!.max = 5;
+    specs[p + "shape"]!.choices = ["Sine", "Triangle", "Saw", "Square", "S&H", "Drawn"];
+  }
+  spec(p + "mode", "Mode", 0, 2, 1, plate, "", "lin", ["Free", "Trigger", "Envelope"]);
+  spec(p + "rise", "Rise", 0, 10, 0, plate, "s", "log");
+  spec(p + "delay", "Delay", 0, 10, 0, plate, "s", "log");
+  spec(p + "smooth", "Smooth", 0, 1000, 0, plate, "ms", "log");
+  spec(p + "loop", "Loop envelope", 0, 1, 0, plate, "", "lin", ["Once", "Loop"]);
+}
 export const WT_MOD_TARGETS = modTargets as readonly string[];
 export const WAVETABLE_PARAMS: Readonly<Record<string, WavetableParam>> = specs;
 const names = Object.keys(specs), ix = Object.fromEntries(names.map((k, i) => [k, i]));
@@ -139,6 +161,7 @@ function random(seed: number): number { seed ^= seed << 13; seed ^= seed >>> 17;
 
 export type WtTableRef = { kind: "factory" | "asset"; id: string };
 export type WavetableData = { osc1Table: WtTableRef; osc2Table: WtTableRef };
+type WavetableLfoData = WavetableData & { lfo1Shape?: unknown; lfo2Shape?: unknown; lfo3Shape?: unknown; lfo4Shape?: unknown };
 export function wavetableData(state?: { data?: Record<string, unknown> }): WavetableData {
   const read = (key: string): WtTableRef => {
     const v = state?.data?.[key] as Partial<WtTableRef> | undefined;
@@ -146,7 +169,15 @@ export function wavetableData(state?: { data?: Record<string, unknown> }): Wavet
     if ((v.kind !== "factory" && v.kind !== "asset") || typeof v.id !== "string") throw new Error(`Invalid ${key} wavetable reference`);
     return { kind: v.kind, id: v.id };
   };
-  return { osc1Table: read("osc1Table"), osc2Table: read("osc2Table") };
+  // `compile.sampleAssets` intentionally iterates enumerable table references.
+  // Keep LFO drawings available to this native unit without presenting them as
+  // sample references to that generic compiler path.
+  const result: WavetableData = { osc1Table: read("osc1Table"), osc2Table: read("osc2Table") };
+  for (const n of [1, 2, 3, 4]) {
+    const shape = state?.data?.[`lfo${n}Shape`];
+    if (shape !== undefined) Object.defineProperty(result, `lfo${n}Shape`, { value: shape, enumerable: false });
+  }
+  return result;
 }
 const tableCache = new Map<string, WtMips>();
 /** The frames an asset table holds: channel 0 cut into 2048-sample frames. Undefined when it is empty, not a whole number of frames, longer than 256 frames or not finite. */
@@ -250,8 +281,9 @@ function envelope(e: Envelope, gate: boolean, a: number, d: number, s: number, r
   return e.value;
 }
 function envelopeSeconds(value: number, sync: number, bpm: number): number { return sync > 0.5 ? value * 60 / bpm : value; }
-type Lfo = { phase: number; seed: number; hold: number };
-function lfoTick(l: Lfo, rate: number, sr: number, shape: number, phase: number, evaluate = true): number {
+type Lfo = { phase: number; seed: number; hold: number; age: number; value: number; ended: boolean };
+const freshLfo = (seed: number): Lfo => ({ phase: 0, seed, hold: 0, age: 0, value: 0, ended: false });
+function lfoTick(l: Lfo, rate: number, sr: number, shape: number, phase: number, evaluate = true, table?: Float64Array): number {
   const previous = shape === 4 ? wrap(l.phase + phase) : 0;
   l.phase += rate / sr;
   const cycle = l.phase >= 1;
@@ -261,7 +293,11 @@ function lfoTick(l: Lfo, rate: number, sr: number, shape: number, phase: number,
   }
   if (!evaluate) return 0;
   const p = wrap(l.phase + phase);
-  switch (Math.round(shape)) { case 1: return 1 - 4 * Math.abs(p - 0.5); case 2: return 2 * p - 1; case 3: return p < 0.5 ? 1 : -1; case 4: return l.hold; default: return sine(p); }
+  switch (Math.round(shape)) { case 1: return 1 - 4 * Math.abs(p - 0.5); case 2: return 2 * p - 1; case 3: return p < 0.5 ? 1 : -1; case 4: return l.hold; case 5: return table ? readLfoShape(table, p) : 0; default: return sine(p); }
+}
+function lfoShapeValue(shape: number, phase: number, hold: number, table?: Float64Array): number {
+  const p = Math.min(1, Math.max(0, phase));
+  switch (Math.round(shape)) { case 1: return 1 - 4 * Math.abs(p - .5); case 2: return 2 * p - 1; case 3: return p < .5 ? 1 : -1; case 4: return hold; case 5: return table ? (p === 1 ? table[table.length - 1]! : readLfoShape(table, p)) : 0; default: return sine(p); }
 }
 type Voice = {
   active: boolean; gate: boolean; seq: number; note: number; semi: number; target: number; velocity: number; velocityTarget: number; fade: number; stealing: boolean;
@@ -269,7 +305,9 @@ type Voice = {
   values: Float64Array; offsets: Float64Array; sources: Float64Array; age: number; modulated: Set<number>; modValues: Float64Array; fmPrevious: number; controls: Float64Array[]; version: number; gain: number; gainDb: number; subPitch: number; subStep: number; filterControls: Float64Array; filter2Controls: Float64Array; subblockFrom: Float64Array; subblockTo: Float64Array; subblockAt: number;
 };
 const oscIndices = [1, 2].map((o) => Object.fromEntries(["pos", "warp", "warp_amt", "octave", "semi", "fine", "level", "pan", "unison", "detune", "spread", "blend"].map((k) => [k, ix[`osc${o}_${k}`]])));
-const lfoIndices = [1, 2].map((n) => Object.fromEntries(["shape", "rate", "sync", "beats", "phase", "retrigger"].map((k) => [k, ix[`lfo${n}_${k}`]])));
+const lfoIndices = [1, 2, 3, 4].map((n) => Object.fromEntries(["shape", "rate", "sync", "beats", "phase", "retrigger", "mode", "rise", "delay", "smooth", "loop"].map((k) => [k, ix[`lfo${n}_${k}`]])));
+// The matrix source index of each LFO (WT_MOD_SOURCES: lfo1, lfo2, then lfo3/lfo4 appended after env4).
+const LFO_SOURCE = [1, 2, 3, 4].map((n) => WT_MOD_SOURCES.indexOf(`lfo${n}` as (typeof WT_MOD_SOURCES)[number]));
 const macroIndices = [1, 2, 3, 4].map((n) => ix[`macro${n}`]);
 const oscillatorOrder = [1, 0];
 const slots = Array.from({ length: 8 }, (_, i) => ({ source: ix[`mod${i + 1}_source`], target: ix[`mod${i + 1}_target`], depth: ix[`mod${i + 1}_depth`] }));
@@ -287,8 +325,10 @@ export class WavetableSynth {
   private voices: Voice[] = []; private seq = 0;
   private tables: WtMips[];
   private held: { note: number; velocity: number }[] = [];
-  private globalLfos: Lfo[] = [{ phase: 0, seed: 11, hold: 0 }, { phase: 0, seed: 23, hold: 0 }];
-  private globalValues = new Float64Array(2);
+  private globalLfos: Lfo[] = [11, 23, 37, 47].map((seed) => ({ phase: 0, seed, hold: 0, age: 0, value: 0, ended: false }));
+  private globalValues = new Float64Array(4);
+  private lfoTables: Float64Array[];
+  private legacyLfoMode: boolean[];
   private scratch = [new Float32Array(1), new Float32Array(1), new Float32Array(1), new Float32Array(1)];
   private fm = new Float32Array(1);
   private capture?: { seq: number; cycles: [VoiceCycle, VoiceCycle] };
@@ -310,6 +350,9 @@ export class WavetableSynth {
   }
   constructor(readonly sampleRate: number, data: WavetableData = wavetableData(), params: Record<string, number> = {}, samples?: Record<string, SampleData>) {
     this.tables = [loadWavetable(data.osc1Table, sampleRate, samples), loadWavetable(data.osc2Table, sampleRate, samples)];
+    const lfoData = data as WavetableLfoData;
+    this.lfoTables = [lfoData.lfo1Shape, lfoData.lfo2Shape, lfoData.lfo3Shape, lfoData.lfo4Shape].map((shape) => compileLfoShape(parseLfoShape(shape)));
+    this.legacyLfoMode = [1, 2, 3, 4].map((n) => !Object.hasOwn(params, `lfo${n}_mode`));
     for (const [k, v] of Object.entries(params)) this.setParam(k, v, true);
   }
   get activeVoices(): number { return this.voices.filter((v) => v.active).length; }
@@ -337,6 +380,8 @@ export class WavetableSynth {
     this.targets[i] = value;
     if (now || s.step || name === "bpm") { this.base[i] = value; this.moving.delete(i); }
     else if (this.base[i] !== value) this.moving.add(i);
+    const lfoMode = /^lfo([1-4])_mode$/.exec(name);
+    if (lfoMode) this.legacyLfoMode[Number(lfoMode[1]) - 1] = false;
     if (name === "voices" || (name === "mono" && value === 1)) {
       const limit = this.base[P.mono] > 0.5 ? 1 : this.base[P.voices];
       const sounding = this.voices.filter((v) => v.active && !v.stealing).sort((a, b) => b.seq - a.seq);
@@ -353,7 +398,7 @@ export class WavetableSynth {
       if (!(slide || this.base[P.legato] > 0.5)) {
         previous.amp.stage = previous.mod.stage = 0;
         previous.env3.stage = previous.env4.stage = 0; previous.env3.elapsed = previous.env4.elapsed = 0;
-        for (let i = 0; i < 2; i++) if (this.base[lfoIndices[i].retrigger] > 0.5) previous.lfos[i].phase = 0;
+        for (let i = 0; i < 4; i++) if (this.lfoMode(i, this.base) !== 0) previous.lfos[i] = freshLfo(previous.lfos[i].seed);
       }
       previous.seq = ++this.seq;
       return;
@@ -373,7 +418,7 @@ export class WavetableSynth {
     });
     this.voices.push({ active: true, gate: true, note, semi: note, target: note, seq, velocity, velocityTarget: velocity, fade: 1, stealing: false,
       amp: { value: 0, stage: 0 }, mod: { value: 0, stage: 0 }, env3: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 }, env4: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 },
-      lfos: [0, 1].map((i) => ({ phase: 0, seed: seq * 31 + i + 1, hold: 0 })), osc, filter: new NativeWavetableFilter(this.sampleRate), filter2: new NativeWavetableFilter(this.sampleRate), sub: 0, seed: seq * 113 + 1, noise: 0,
+      lfos: [0, 1, 2, 3].map((i) => freshLfo(seq * 31 + i + 1)), osc, filter: new NativeWavetableFilter(this.sampleRate), filter2: new NativeWavetableFilter(this.sampleRate), sub: 0, seed: seq * 113 + 1, noise: 0,
       version: this.version, gain: 0, gainDb: NaN, subPitch: NaN, subStep: 0, filterControls: new Float64Array(4).fill(NaN), filter2Controls: new Float64Array(4).fill(NaN), controls: [new Float64Array(8).fill(NaN), new Float64Array(8).fill(NaN)], modulated: new Set<number>(), modValues: new Float64Array(names.length), fmPrevious: 0, values: p.slice(), offsets: new Float64Array(names.length), sources: new Float64Array(WT_MOD_SOURCES.length), subblockFrom: p.slice(), subblockTo: new Float64Array(names.length).fill(NaN), subblockAt: 0, age: 0 });
   }
   noteOff(note: number): void {
@@ -385,10 +430,39 @@ export class WavetableSynth {
     else v.gate = false;
   }
   panic(cut: boolean): void { this.held = []; for (const v of this.voices) { v.gate = false; if (cut) v.active = false; } }
+  private lfoMode(i: number, q: Float64Array): number {
+    // Old data does not contain mode. Its retrigger flag is the authoritative
+    // compatibility mapping, rather than the descriptor's default Trigger.
+    return this.legacyLfoMode[i]! ? (q[lfoIndices[i]!.retrigger]! > .5 ? 1 : 0) : Math.round(q[lfoIndices[i]!.mode]!);
+  }
+  private tickLfo(i: number, l: Lfo, q: Float64Array, evaluate: boolean): number {
+    const ids = lfoIndices[i]!, rate = q[ids.sync]! > .5 ? q[P.bpm] / (60 * q[ids.beats]!) : q[ids.rate]!;
+    const delay = Math.round(q[ids.delay]! * this.sampleRate);
+    if (l.age < delay) { l.age++; l.value = 0; return 0; }
+    const mode = this.lfoMode(i, q), before = l.phase, crosses = before + rate / this.sampleRate >= 1;
+    let raw: number;
+    if (mode === 2 && l.ended && q[ids.loop]! < .5) raw = l.value;
+    else {
+      raw = lfoTick(l, rate, this.sampleRate, q[ids.shape]!, q[ids.phase]!, true, this.lfoTables[i]);
+      if (mode === 2 && crosses && q[ids.loop]! < .5) {
+        // A one-shot holds the value it reached at the end, rather than the
+        // wrapped start of a periodic oscillator.
+        raw = lfoShapeValue(q[ids.shape]!, 1 + q[ids.phase]!, l.hold, this.lfoTables[i]);
+        l.ended = true;
+      }
+    }
+    const sinceDelay = l.age++ - delay + 1, rise = Math.max(1, Math.round(q[ids.rise]! * this.sampleRate));
+    raw *= Math.min(1, sinceDelay / rise);
+    if (!evaluate) return 0;
+    const smooth = q[ids.smooth]! * .001;
+    const amount = smooth === 0 ? 1 : Math.min(1, 1 / (smooth * this.sampleRate));
+    l.value += (raw - l.value) * amount;
+    return l.value;
+  }
   render(f32: Float32Array, oL: number, oR: number, pos: number, next: number): void {
     const sr = this.sampleRate, p = this.base, smoothing = 1 / (sr * 0.005);
     const activeSlots = slots.filter((s) => p[s.source] > 0 && p[s.target] > 0);
-    const usedLfos = [activeSlots.some((s) => p[s.source] === 2), activeSlots.some((s) => p[s.source] === 3)];
+    const usedLfos = [2, 3, 13, 14].map((source) => activeSlots.some((s) => p[s.source] === source));
     const usedEnvs = [activeSlots.some((s) => p[s.source] === 11), activeSlots.some((s) => p[s.source] === 12)];
     for (let k = pos; k < next; k++) {
       const changing = this.moving.size > 0;
@@ -396,9 +470,12 @@ export class WavetableSynth {
         const d = this.targets[i] - p[i]; p[i] += d * smoothing;
         if (Math.abs(d) < 1e-8) { p[i] = this.targets[i]; this.moving.delete(i); }
       }
-      for (let i = 0; i < 2; i++) {
-        const ids = lfoIndices[i], rate = p[ids.sync] > 0.5 ? p[P.bpm] / (60 * p[ids.beats]) : p[ids.rate];
-        this.globalValues[i] = lfoTick(this.globalLfos[i], rate, sr, p[ids.shape], p[ids.phase], usedLfos[i]);
+      for (let i = 0; i < 4; i++) {
+        const ids = lfoIndices[i]!;
+        if (i < 2 && this.legacyLfoMode[i]) {
+          const rate = p[ids.sync]! > 0.5 ? p[P.bpm] / (60 * p[ids.beats]!) : p[ids.rate]!;
+          this.globalValues[i] = lfoTick(this.globalLfos[i]!, rate, sr, p[ids.shape]!, p[ids.phase]!, usedLfos[i]);
+        } else if (usedLfos[i] && this.lfoMode(i, p) === 0) this.globalValues[i] = this.tickLfo(i, this.globalLfos[i]!, p, true);
       }
       let left = 0, right = 0;
       const capture = this.capture;
@@ -413,10 +490,18 @@ export class WavetableSynth {
         if (v.velocity !== v.velocityTarget) { v.velocity += (v.velocityTarget - v.velocity) * smoothing; if (Math.abs(v.velocityTarget - v.velocity) < 1e-8) v.velocity = v.velocityTarget; }
         if (v.semi !== v.target) { v.semi += (v.target - v.semi) * Math.min(1, 5 / (q[P.glide] * sr)); if (Math.abs(v.target - v.semi) < 1e-8) v.semi = v.target; }
         source[1] = envelope(v.mod, v.gate, q[P.mod_attack], q[P.mod_decay], q[P.mod_sustain], q[P.mod_release], sr);
-        for (let i = 0; i < 2; i++) {
-          const ids = lfoIndices[i], rate = q[ids.sync] > 0.5 ? q[P.bpm] / (60 * q[ids.beats]) : q[ids.rate];
-          const value = lfoTick(v.lfos[i], rate, sr, q[ids.shape], q[ids.phase], usedLfos[i] && q[ids.retrigger] > 0.5);
-          source[i + 2] = q[ids.retrigger] > 0.5 ? value : this.globalValues[i];
+        for (let i = 0; i < 4; i++) {
+          const ids = lfoIndices[i]!;
+          if (i < 2 && this.legacyLfoMode[i]) {
+            const rate = q[ids.sync]! > 0.5 ? q[P.bpm] / (60 * q[ids.beats]!) : q[ids.rate]!;
+            const value = lfoTick(v.lfos[i]!, rate, sr, q[ids.shape]!, q[ids.phase]!, usedLfos[i] && q[ids.retrigger]! > .5);
+            source[LFO_SOURCE[i]!] = q[ids.retrigger]! > .5 ? value : this.globalValues[i]!;
+          } else {
+            // An LFO no matrix slot reads is never heard, so it costs nothing (W2 bench: +27 % on a patch without new LFOs).
+            if (!usedLfos[i]) continue;
+            const mode = this.lfoMode(i, q);
+            source[LFO_SOURCE[i]!] = mode === 0 ? this.globalValues[i]! : this.tickLfo(i, v.lfos[i]!, q, true);
+          }
         }
         source[4] = v.velocity; source[5] = v.note / 127; source[6] = q[P.mod_wheel];
         for (let i = 0; i < 4; i++) source[i + 7] = q[macroIndices[i]];

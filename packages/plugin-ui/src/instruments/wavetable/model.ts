@@ -5,7 +5,7 @@ import { startDrag } from "../../kit/gestures.ts";
 import { rangeOf } from "../../kit/values.ts";
 
 export const WARPS = ["None", "Bend", "Sync", "PWM", "Mirror", "FM", "Quantise"];
-export const SOURCES = ["Off", "Mod envelope", "LFO 1", "LFO 2", "Velocity", "Key", "Mod wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Envelope 3", "Envelope 4"];
+export const SOURCES = ["Off", "Mod envelope", "LFO 1", "LFO 2", "Velocity", "Key", "Mod wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Envelope 3", "Envelope 4", "LFO 3", "LFO 4"];
 export const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 export const setValue = (bridge: ParamBridge, param: string) => { const v = bridge.get(param); return v.gesture ?? v.base; };
 export const liveValue = (bridge: ParamBridge, param: string) => { const v = bridge.get(param); return v.applied ?? v.gesture ?? v.base; };
