@@ -22732,6 +22732,51 @@
       "confidence": 1,
       "extra": {},
       "origin": "declared",
+      "src": "preset::chaincanvas/dub-delay-throw",
+      "tgt": "module::chaincanvas",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::chaincanvas/feedback-flanger",
+      "tgt": "module::chaincanvas",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::chaincanvas/gated-reverb",
+      "tgt": "module::chaincanvas",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::chaincanvas/multiband-grit",
+      "tgt": "module::chaincanvas",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
+      "src": "preset::chaincanvas/psy-lead",
+      "tgt": "module::chaincanvas",
+      "type": "preset_for"
+    },
+    {
+      "admission": "admitted",
+      "confidence": 1,
+      "extra": {},
+      "origin": "declared",
       "src": "preset::chorus/bass-narrow",
       "tgt": "module::chorus",
       "type": "preset_for"
@@ -86670,6 +86715,96 @@
       "qualname": "blend/wet-focus",
       "source_hash": "sha256:93cdb2d19ced852ff16ded959313792f2f6d12b542bc018d3fc808c4c83e074c",
       "summary": "Wet focus",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "dub-delay-throw"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::chaincanvas/dub-delay-throw",
+      "lines": [
+        1701,
+        1701
+      ],
+      "name": "Dub delay throw",
+      "qualname": "chaincanvas/dub-delay-throw",
+      "source_hash": "sha256:6a7fc003c7f57023e448a9853bf2e7dac37ec66649a21ceefb7e5be2ff23a70e",
+      "summary": "Dub delay throw",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "feedback-flanger"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::chaincanvas/feedback-flanger",
+      "lines": [
+        1735,
+        1735
+      ],
+      "name": "Feedback flanger",
+      "qualname": "chaincanvas/feedback-flanger",
+      "source_hash": "sha256:82ab04f625ebe05a72563c299b89ca44c794545760762e0d24585c40e7c3f04d",
+      "summary": "Feedback flanger",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "gated-reverb"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::chaincanvas/gated-reverb",
+      "lines": [
+        1712,
+        1712
+      ],
+      "name": "Gated reverb",
+      "qualname": "chaincanvas/gated-reverb",
+      "source_hash": "sha256:0900c35f42f258467d94d8c593db2b34be52b02a22a5df5ce11e66bdd93ccacc",
+      "summary": "Gated reverb",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "multiband-grit"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::chaincanvas/multiband-grit",
+      "lines": [
+        1724,
+        1724
+      ],
+      "name": "Multiband grit",
+      "qualname": "chaincanvas/multiband-grit",
+      "source_hash": "sha256:4f9a72dda6dc352e5effdda1bbd3fef93cf64f0936ee52ba8f2f72ee549ea29f",
+      "summary": "Multiband grit",
+      "tags": [],
+      "type": "preset"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "id": "psy-lead"
+      },
+      "file_path": "apps/web/public/presets/index.json",
+      "id": "preset::chaincanvas/psy-lead",
+      "lines": [
+        1690,
+        1690
+      ],
+      "name": "Psy lead",
+      "qualname": "chaincanvas/psy-lead",
+      "source_hash": "sha256:90afe924e8bd0057d216d5bf4252b13e888fe292c50749953a437c8c1421bda7",
+      "summary": "Psy lead",
       "tags": [],
       "type": "preset"
     },

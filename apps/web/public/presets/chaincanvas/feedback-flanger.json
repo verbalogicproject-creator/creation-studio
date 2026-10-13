@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "feedback-flanger",
+  "name": "Feedback flanger",
+  "module": {
+    "id": "chaincanvas",
+    "version": "0.1.0"
+  },
+  "params": {
+    "mix": 1,
+    "out_gain": 0
+  },
+  "data": {
+    "graph": {
+      "nodes": [
+        {
+          "id": "fl",
+          "module": {
+            "id": "flanger",
+            "version": "0.1.0"
+          },
+          "state": {
+            "params": {
+              "feedback": 0.1,
+              "mix": 0.4
+            },
+            "data": {}
+          },
+          "bypass": false
+        }
+      ],
+      "edges": [
+        {
+          "id": "ein-fl-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "in",
+            "port": "out"
+          },
+          "to": {
+            "node": "fl",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "efl-out-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "fl",
+            "port": "out"
+          },
+          "to": {
+            "node": "out",
+            "port": "in"
+          },
+          "delaySamples": 0
+        },
+        {
+          "id": "efl-fl-out-in",
+          "kind": "audio",
+          "from": {
+            "node": "fl",
+            "port": "out"
+          },
+          "to": {
+            "node": "fl",
+            "port": "in"
+          },
+          "delaySamples": 1,
+          "gain": 0.6
+        }
+      ]
+    },
+    "macros": [
+      {
+        "slot": 1,
+        "name": "Depth",
+        "targets": [
+          {
+            "node": "fl",
+            "param": "depth_ms",
+            "min": 2.2,
+            "max": 6,
+            "curve": "linear",
+            "invert": false
+          },
+          {
+            "node": "fl",
+            "param": "mix",
+            "min": 0.4,
+            "max": 0.7,
+            "curve": "linear",
+            "invert": false
+          }
+        ]
+      },
+      {
+        "slot": 2,
+        "name": "Rate",
+        "targets": [
+          {
+            "node": "fl",
+            "param": "rate",
+            "min": 0.16,
+            "max": 3,
+            "curve": "logarithmic",
+            "invert": false
+          }
+        ]
+      },
+      {
+        "slot": 3,
+        "name": "Resonance",
+        "targets": [
+          {
+            "node": "fl",
+            "param": "feedback",
+            "min": 0.1,
+            "max": 0.7,
+            "curve": "linear",
+            "invert": false
+          }
+        ]
+      }
+    ]
+  },
+  "tags": [
+    "fx",
+    "sweep"
+  ],
+  "origin": "factory",
+  "description": "A flanger in a loop at gain 0.6: the sweep rings and resonates. Depth moves the sweep and the wet level.",
+  "created": "2026-10-13"
+}
