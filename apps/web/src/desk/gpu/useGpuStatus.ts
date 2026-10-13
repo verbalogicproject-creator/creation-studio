@@ -5,7 +5,7 @@ import { gpuStatus, pollInterval, type GpuStatusView } from "../../pages/Synth/g
 export function useGpuStatus(panelOpen: boolean): { status: GpuStatusView | undefined; error: string | undefined; refresh: () => void; apply: (s: GpuStatusView) => void } {
   const [status, setStatus] = useState<GpuStatusView | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
-  const [hidden, setHidden] = useState(() => document.visibilityState === "hidden");
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.visibilityState === "hidden");
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const on = () => setHidden(document.visibilityState === "hidden");
