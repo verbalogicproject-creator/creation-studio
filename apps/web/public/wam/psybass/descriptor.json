@@ -14,7 +14,7 @@
     "poly": true,
     "voices": 16
   },
-  "sourceHash": "760fb83edbaa1052",
+  "sourceHash": "cbfc89020fc7975b",
   "imports": [
     "_expf",
     "_powf"

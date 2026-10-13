@@ -262,7 +262,9 @@ osc = osc0 + superSawAmt * (holdOff(superOn, superStack(pitch, saw) : control(su
 superOn = (superRaw > 0);
 // Switching a branch off stops it at once (a control-rate gate is what lets Faust skip it), so its last value is carried on and decays
 // (about 2 ms time constant) instead of dropping to 0 in one sample: y = x + k * y', k = 0 while the gate is open (y is then x, bit for bit).
-holdOff(on, x) = loop ~ _ with { loop(y) = select2(on > 0.5, ba.tau2pole(0.002) * y, x); };
+// Flush only the disabled tail; the enabled branch remains bit-exact.
+pb_zero(x) = select2(abs(x) < 1e-20, x, 0);
+holdOff(on, x) = loop ~ _ with { loop(y) = select2(on > 0.5, pb_zero(ba.tau2pole(0.002) * y), x); };
 
 // ---- Voice 2 (0.4.0): an optional oscillator with its own filter and drive, summed after the main drive.
 v2Raw = hslider("v2_on", 0, 0, 1, 1);

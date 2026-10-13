@@ -94,7 +94,7 @@ with {
   balL = l * min(1, 1 - pan);
   balR = r * min(1, 1 + pan);
   mono = (l + r) * 0.5;
-  theta = (pan + 1) * 0.25;
+  theta = (pan + 1) * 0.125;
   cpL = mono * ap_sine(theta + 0.25);
   cpR = mono * ap_sine(theta);
   angle = pan * 0.125;

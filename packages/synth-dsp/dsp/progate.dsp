@@ -63,8 +63,9 @@ targetReduction(level, open) = select2(open, depth * (-range) * (ratio-1)/19, 0)
   depth = min(1, max(0, (threshold-level+knee/2) / max(0.001, knee)));
 };
 // Gate attack is the opening time; release is the closing time.
+// A fresh instance (including a seek) starts at the detector target, not unity.
 smoothGain(target) = loop ~ _ with {
-  loop(y) = dyn_zero(target + select2(target > y, pr, pa) * (y-target));
+  loop(y) = select2(dyn_first, dyn_zero(target + select2(target > y, pr, pa) * (y-target)), target);
 };
 
 progate(l, r, kl, kr) = attach(ol, meters), or with {

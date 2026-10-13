@@ -40,6 +40,21 @@ describe("Auto-Pan compiled WASM", () => {
     }
   });
 
+  it("centres the constant-power mono image at -3 dB per channel", () => {
+    // Depth zero is an exact-dry bypass; width zero centres the active law.
+    const out = render(open({ mode: 1, depth: 1, width: 0, smooth: 0 }), 1024, () => 0.5);
+    for (const ch of out) for (const x of ch) {
+      expect(Math.abs(20 * Math.log10(x / 0.5) + 3.0103)).toBeLessThan(0.05);
+    }
+    expect(out[0]).toEqual(out[1]);
+  });
+
+  it.each([0, 0.5])("never inverts either channel at the pan extreme (phase %s)", (phase) => {
+    const out = render(open({ mode: 1, depth: 1, width: 1, smooth: 0, sync: 1, bpm: 20, phase }), 128, () => 0.5);
+    // Positive DC is its own correlation reference, including the silent side.
+    for (const ch of out) expect(ch.reduce((sum, x) => sum + x * 0.5, 0)).toBeGreaterThanOrEqual(0);
+  });
+
   it("keeps constant power within 0.1 dB and rotation power within float error", () => {
     const mono = (_c: number, i: number) => Math.fround(0.4 * Math.sin(2 * Math.PI * 211 * i / SR));
     const cp = render(open({ mode: 1, depth: 1, width: 1, smooth: 0, sync: 0, rate: 1 }), SR, mono);
