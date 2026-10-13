@@ -79,16 +79,20 @@ describe("3D Delay face", () => {
     expect(html.match(new RegExp(`height:${DELAY3D_SIZE.panel}px`, "g"))).toHaveLength(5);
     expect(html.match(/class="pf-d3-row"/g)).toHaveLength(4);
     expect(html).toContain(`viewBox="0 0 ${LISTENER.width} ${LISTENER.height}"`);
+    // The square listener uses the full glass height; handle bounds reserve the kit's 4 px focus outline.
+    expect(LISTENER.width).toBe(LISTENER.height);
+    expect(LISTENER.far * 2).toBeGreaterThanOrEqual(LISTENER.height * 0.8);
+    expect((LISTENER.far + LISTENER.handle) * 2).toBeGreaterThanOrEqual(LISTENER.height * 0.95);
     // Even zero-distance handles on neighbouring compass points have a gap rather than touching.
     const front = position(0, 0), right = position(90, 0);
     expect(Math.hypot(front.x - right.x, front.y - right.y)).toBeGreaterThan(2 * LISTENER.handle + 20);
     // Entire draggable targets stay inside the small SVG at every quadrant and distance.
     for (let az = -180; az <= 180; az += 5) for (const dist of [0, 1]) {
       const p = position(az, dist);
-      expect(p.x - LISTENER.handle).toBeGreaterThanOrEqual(0);
-      expect(p.x + LISTENER.handle).toBeLessThanOrEqual(LISTENER.width);
-      expect(p.y - LISTENER.handle).toBeGreaterThanOrEqual(0);
-      expect(p.y + LISTENER.handle).toBeLessThanOrEqual(LISTENER.height);
+      expect(p.x - LISTENER.handle).toBeGreaterThanOrEqual(4);
+      expect(p.x + LISTENER.handle).toBeLessThanOrEqual(LISTENER.width - 4);
+      expect(p.y - LISTENER.handle).toBeGreaterThanOrEqual(4);
+      expect(p.y + LISTENER.handle).toBeLessThanOrEqual(LISTENER.height - 4);
     }
   });
   it("keeps saved position rings separate from applied values and uses DSP orbit in the listener", async () => {
@@ -136,5 +140,25 @@ describe("3D Delay face", () => {
       const ms = face.match(/<div class="pf-knob[^>]*data-param="time_ms"[^>]*>(.*?)<\/span><\/div>/s)![1];
       expect(ms.includes('aria-disabled="true"')).toBe(value !== 0);
     }
+  });
+  it("uses side space only for effective tap times and keeps the small hint outside the listener", async () => {
+    const m = mockBridge(spec);
+    await m.bridge.set("sync", 0); await m.bridge.set("time_ms", 500); await m.bridge.set("tap1_mult", 1);
+    m.moveApplied("bpm", 120); m.moveApplied("time_ms", 1000); m.moveApplied("tap1_mult", 2);
+    m.moveApplied("orbit_az1", 90);
+    const html = renderToStaticMarkup(<Delay3dFace bridge={m.bridge} />);
+    const listener = html.match(/<svg[^>]*class="pf-d3-listener".*?<\/svg>/s)![0];
+    const side = html.match(/<div class="pf-d3-time-display">(.*?)<\/p><\/div>/s)![1];
+    expect(listener).not.toContain("pf-d3-orbit-note");
+    expect(side).toContain("Beat-grid tap time ruler");
+    expect(side).toContain("pf-d3-orbit-note");
+    expect(side).toContain("Filled dots show the DSP orbit");
+    expect(side).toContain("Tap 1: 4.00 beats");
+    expect(side.match(/data-tap-time="/g)).toHaveLength(4);
+    expect(side).not.toMatch(/<button|<input|data-sag-id|data-port/);
+    expect(m.bridge.get("time_ms").base).toBe(500);
+    expect(m.bridge.get("tap1_mult").base).toBe(1);
+    expect(DELAY3D_CSS).toContain(`height: ${LISTENER.height}px`);
+    expect(DELAY3D_CSS).toMatch(/\.pf-d3-orbit-note \{[^}]*font-size: 10px/);
   });
 });

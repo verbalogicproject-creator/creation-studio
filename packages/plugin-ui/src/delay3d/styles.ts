@@ -6,15 +6,17 @@ export const DELAY3D_CSS = `
 .pf-delay3d .pf-presets-wrap > .pf-preset-panel, .pf-delay3d .pf-presets-wrap > .pf-error { position: absolute; left: 8px; right: 8px; z-index: 10; }
 .pf-delay3d .pf-bezel { display: block; height: 218px; flex: none; }
 .pf-delay3d .pf-glass { min-height: 0; height: 202px; }
-.pf-delay3d .pf-d3-glass { position: relative; height: 202px; }
-.pf-delay3d .pf-d3-listener { display: block; width: 100%; height: 180px; touch-action: none; }
+.pf-delay3d .pf-d3-glass { display: grid; grid-template-columns: 202px minmax(0, 1fr); gap: 12px; height: 202px; }
+.pf-delay3d .pf-d3-listener { display: block; width: 202px; height: 202px; touch-action: none; }
+.pf-delay3d .pf-d3-field { fill: color-mix(in srgb, var(--pf-legend-dim) 4%, transparent); stroke: var(--pf-legend-dim); stroke-opacity: .3; }
 .pf-delay3d .pf-d3-grid { stroke: var(--pf-legend-dim); opacity: .2; fill: none; }
 .pf-delay3d .pf-d3-handle { fill: var(--pf-chassis); stroke: var(--pf-trace); stroke-width: 1.5; cursor: move; }
 .pf-delay3d .pf-d3-live { fill: var(--pf-patina); pointer-events: none; }
 .pf-delay3d .pf-d3-off { opacity: .48; }
-.pf-delay3d .pf-d3-ruler { display: block; width: 100%; height: 22px; }
+.pf-delay3d .pf-d3-time-display { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12px 16px; }
+.pf-delay3d .pf-d3-ruler { display: block; width: 100%; height: 154px; }
 .pf-delay3d .pf-d3-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--pf-legend-dim); }
-.pf-delay3d .pf-d3-orbit-note { position: absolute; left: 12px; top: 8px; width: 230px; font-size: 11px; line-height: 16px; pointer-events: none; }
+.pf-delay3d .pf-d3-orbit-note { font-size: 10px; line-height: 12px; pointer-events: none; }
 .pf-delay3d .pf-tabbed { flex: none; }
 .pf-delay3d .pf-tabpanels > [role="tabpanel"] { overflow: visible; }
 .pf-delay3d .pf-d3-panel { height: 100%; padding: 4px; display: flex; flex-direction: column; gap: 8px; }

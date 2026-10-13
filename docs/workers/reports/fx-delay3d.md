@@ -1,3 +1,25 @@
+# Full-height listener polish — 2026-10-12
+
+**Done.** The listener now uses a **202 × 202 px square spanning the full 202 px glass height**, with a 194 px outer field (96% of that height). The distance circle grows **144 → 170 px**, minimum tap radius **44 → 56 px**, and maximum radius **72 → 85 px**. All 24 px draggable handles retain 4 px clearance for the kit focus outline at every angle/distance. The DOM-free inverse geometry, paired one-undo gestures, keyboard/cancel behavior, saved rings and actual DSP orbit dots remain intact. See `packages/plugin-ui/src/delay3d/model.ts:4`, `packages/plugin-ui/src/delay3d/Delay3dFace.tsx:86`, `packages/plugin-ui/src/delay3d/Delay3dFace.tsx:102`.
+
+The side space contains the existing beat ruler with four small read-only labels such as `Tap 1: 4.00 beats`. Values use the existing `tapBeats` model with applied sync/time/multiplier/tempo readback when available, including the DSP's 8 s time clamp; no added controls, clocks or parameter writes. Separate lanes prevent coincident taps' labels from overlapping, and right-edge labels align inward. The existing orbit hint moves beside the listener, beneath the ruler, in a **10 px / 12 px** line. No duplicate tap table. See `packages/plugin-ui/src/delay3d/Delay3dFace.tsx:111`, `packages/plugin-ui/src/delay3d/Delay3dFace.tsx:125`, `packages/plugin-ui/src/delay3d/styles.ts:9`.
+
+**Measured size.** ReactDOM server rendering at applied descriptor maxima in Taps, Loop, Space and Output reports **960 × 526 px** in every tab; the panel stays **208 px**. Vertical accounting remains 16 padding + 38 header + 218 bezel + 14 gaps + 32 tab bar + 208 panel = **526 px**. Glass accounting: **928 × 202 px**, comprising a 202 px listener, 12 px gap and 714 px side area. Side content requires 198 px height (24 padding + 154 ruler + 8 gap + 12 hint) inside 202 px. The coordinator measured the preceding face in Chrome at **960 × 600, no scroll or errors**. With unchanged outer dimensions, the new fitted window is expected to remain **960 × 600**; this polish has not been checked in Chrome by the worker. Temporary evidence: `/tmp/delay3d-listener-size.json`, `/tmp/delay3d-listener-face.html`. Coordinator follow-up: verify full-height framing, drag/keyboard/undo at all quadrants, live orbit/tap-time readback and labels at the ruler's ends. No browser or server was started.
+
+**Validation.** Ten face tests pass, including full-height geometry/field bounds with focus clearance, reversibility and grouped undo, actual orbit readback, all 36 writable kit/SAG ports, shared headings/selector, and the side readout's applied time versus saved time with no extra controls. Full requested focused gate: **600/600 tests, 28/28 files**, including the 12 delay3d DSP tests, plugin-ui and preset checks. Typecheck, web build and sellable licence audit pass (38 modules, 158 production dependencies, no GPL/AGPL; existing build warnings). DSP build passes: source unchanged/compile skipped, 43 parameters, zero latency, allowed imports. Its serialization-only descriptor rewrite was restored, including the built copy. Implementation changes are confined to the face/model/styles and owned face tests; no DSP, parameter, descriptor, layout-map, preset, engine, host or LABS changes. Final graph gates ran once each in the requested order: `UPDATE_SAG_SURFACE=1 npx vitest run apps/web/src/desk/sag/surface.test.ts` **7/7 pass**, then `UPDATE_SURFACE_GRAPH=1 npx vitest run packages/synth/test/surface-graph.test.ts` **12/12 pass**. Both regenerated graphs are byte-identical: presentation changed, while parameter/layout declarations and LABS evidence did not. Final `git diff --check` passes.
+
+**Commit I would make:**
+
+```text
+delay3d: fill the glass height with the listener and show real tap times
+
+Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>
+```
+
+No commit or push attempted; this worker's read-only Git metadata was established earlier. The coordinator can commit the finished step. No job or server is left running.
+
+---
+
 # Coordinator refinements to the compact 3D Delay face — 2026-10-12
 
 All three refinements are **Done** in `cs-fx-delay3d`. Implementation edits are restricted to `packages/plugin-ui/src/delay3d/` and its face tests. This report and the requested generated-graph gates are the only ancillary work. No DSP, descriptor, parameter, layout-map, preset, engine or host changes remain. The coordinator verified the preceding version in Chrome on a real song: **960 × 633 window, no scroll, no page errors**. The new version still needs its Chrome check.
