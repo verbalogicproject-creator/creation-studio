@@ -1685,6 +1685,62 @@
       ],
       "description": "Tube drive on the mids (a touch of soft on the highs) after a firm compressor; the sub band is compressed and left clean.",
       "file": "promb/mid-crush.json"
+    },
+    {
+      "id": "psy-lead",
+      "name": "Psy lead",
+      "module": "chaincanvas",
+      "tags": [
+        "lead",
+        "character"
+      ],
+      "description": "Drive into a filter, with a 3D delay riding beside the dry path; Intensity opens the whole lead at once.",
+      "file": "chaincanvas/psy-lead.json"
+    },
+    {
+      "id": "dub-delay-throw",
+      "name": "Dub delay throw",
+      "module": "chaincanvas",
+      "tags": [
+        "fx",
+        "space"
+      ],
+      "description": "A delay whose repeats loop back through a filter, so each echo gets darker; Throw brings the echoes in beside the dry sound.",
+      "file": "chaincanvas/dub-delay-throw.json"
+    },
+    {
+      "id": "gated-reverb",
+      "name": "Gated reverb",
+      "module": "chaincanvas",
+      "tags": [
+        "fx",
+        "space",
+        "drums"
+      ],
+      "description": "A room reverb cut short by Pro Gate: the tail snaps shut after the hit. Gate length sets how long it stays open.",
+      "file": "chaincanvas/gated-reverb.json"
+    },
+    {
+      "id": "multiband-grit",
+      "name": "Multiband grit",
+      "module": "chaincanvas",
+      "tags": [
+        "character",
+        "bass"
+      ],
+      "description": "Crossover into three bands; only the mids go through Drive, then Mix puts the bands back together. Grit leans on the mids.",
+      "file": "chaincanvas/multiband-grit.json"
+    },
+    {
+      "id": "feedback-flanger",
+      "name": "Feedback flanger",
+      "module": "chaincanvas",
+      "tags": [
+        "fx",
+        "sweep"
+      ],
+      "description": "A flanger in a loop at gain 0.6: the sweep rings and resonates. Depth moves the sweep and the wet level.",
+      "file": "chaincanvas/feedback-flanger.json"
     }
   ]
 }
