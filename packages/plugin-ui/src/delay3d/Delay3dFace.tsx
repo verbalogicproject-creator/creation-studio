@@ -87,10 +87,11 @@ export function Delay3dFace({ bridge, host, history }: FaceProps) {
           onPointerMove={(e) => { if (drag.current?.pointer !== e.pointerId) return; const matrix = e.currentTarget.getScreenCTM(); if (!matrix) return; const point = e.currentTarget.createSVGPoint(); point.x = e.clientX; point.y = e.clientY; const local = point.matrixTransform(matrix.inverse()); move(local.x, local.y); }}
           onPointerUp={(e) => { if (drag.current?.pointer === e.pointerId) end(false); }}
           onPointerCancel={(e) => { if (drag.current?.pointer === e.pointerId) end(true); }} onLostPointerCapture={(e) => { if (drag.current?.pointer === e.pointerId) end(true); }}>
+          <circle cx={LISTENER.x} cy={LISTENER.y} r={LISTENER.far + LISTENER.handle} className="pf-d3-field" />
           {[LISTENER.near, (LISTENER.near + LISTENER.far) / 2, LISTENER.far].map((r) => <circle key={r} cx={LISTENER.x} cy={LISTENER.y} r={r} className="pf-d3-grid" />)}
-          <path d={`M${LISTENER.x} 14V166M${LISTENER.x - 80} ${LISTENER.y}H${LISTENER.x + 80}`} className="pf-d3-grid" />
-          <text x={LISTENER.x} y="10" textAnchor="middle" fill="currentColor" fontSize="10">Front</text>
-          <text x={LISTENER.x} y="178" textAnchor="middle" fill="currentColor" fontSize="10">Rear</text>
+          <path d={`M${LISTENER.x} 8V${LISTENER.height - 8}M8 ${LISTENER.y}H${LISTENER.width - 8}`} className="pf-d3-grid" />
+          <text x={LISTENER.x + 38} y="12" textAnchor="start" fill="currentColor" fontSize="10" pointerEvents="none">Front</text>
+          <text x={LISTENER.x + 38} y={LISTENER.height - 4} textAnchor="start" fill="currentColor" fontSize="10" pointerEvents="none">Rear</text>
           <ellipse cx={LISTENER.x} cy={LISTENER.y} rx="9" ry="12" fill="none" stroke="currentColor" />
           <path d={`M${LISTENER.x - 3} ${LISTENER.y - 12}L${LISTENER.x} ${LISTENER.y - 17}L${LISTENER.x + 3} ${LISTENER.y - 12}M${LISTENER.x - 11} ${LISTENER.y - 4}V${LISTENER.y + 4}M${LISTENER.x + 11} ${LISTENER.y - 4}V${LISTENER.y + 4}`} fill="none" stroke="currentColor" />
           {TAPS.map((n) => {
@@ -107,12 +108,22 @@ export function Delay3dFace({ bridge, host, history }: FaceProps) {
             </g>;
           })}
         </svg>
-          <svg viewBox="0 0 660 30" preserveAspectRatio="none" role="img" aria-label="Beat-grid tap time ruler" className="pf-d3-ruler">
-            {Array.from({ length: Math.floor(maxBeat * 4) + 1 }, (_, i) => <line key={i} x1={12 + 636 * i / (maxBeat * 4)} x2={12 + 636 * i / (maxBeat * 4)} y1={i % 4 ? 14 : 10} y2="19" stroke="currentColor" opacity={i % 4 ? 0.15 : 0.5} />)}
-            {TAPS.map((n) => <text key={n} x={12 + 636 * tapBeats(params.live, n) / maxBeat} y={n % 2 ? 9 : 18} textAnchor="middle" fill="currentColor" opacity={n <= params.live.tap_count! ? 1 : 0.25} fontSize="10">{n}</text>)}
-            <text x="12" y="29" fill="currentColor" fontSize="10">0 beats</text><text x="648" y="29" textAnchor="end" fill="currentColor" fontSize="10">{maxBeat.toFixed(1)} beats</text>
+        <div className="pf-d3-time-display">
+          <svg viewBox="0 0 660 154" preserveAspectRatio="none" role="img" aria-label="Beat-grid tap time ruler" className="pf-d3-ruler">
+            {Array.from({ length: Math.floor(maxBeat * 4) + 1 }, (_, i) => <line key={i} x1={12 + 636 * i / (maxBeat * 4)} x2={12 + 636 * i / (maxBeat * 4)} y1="12" y2="126" stroke="currentColor" opacity={i % 4 ? 0.08 : 0.2} />)}
+            {TAPS.map((n) => {
+              const beats = tapBeats(params.live, n), x = 12 + 636 * beats / maxBeat, y = 24 + (n - 1) * 28;
+              const nearEnd = x > 500;
+              return <g key={n} opacity={n <= params.live.tap_count! ? 1 : 0.25} data-tap-time={n}>
+                <line x1="12" x2="648" y1={y} y2={y} stroke="currentColor" opacity="0.12" />
+                <circle cx={x} cy={y} r="3" fill="currentColor" />
+                <text x={x + (nearEnd ? -8 : 8)} y={y + 4} textAnchor={nearEnd ? "end" : "start"} fill="currentColor" fontSize="11">Tap {n}: {beats.toFixed(2)} beats</text>
+              </g>;
+            })}
+            <text x="12" y="150" fill="currentColor" fontSize="10">0 beats</text><text x="648" y="150" textAnchor="end" fill="currentColor" fontSize="10">{maxBeat.toFixed(1)} beats</text>
           </svg>
           <p className="pf-d3-note pf-d3-orbit-note">{live ? "Filled dots show the DSP orbit; rings set tap positions." : "Start audio to see the DSP orbit. Drag rings: angle and distance."}</p>
+        </div>
       </div>
     </Glass>
     <Tabs bridge={bridge} face="delay3d" panels={panels} height={DELAY3D_SIZE.panel} value={tab} onChange={setTab} />
