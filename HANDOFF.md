@@ -2,11 +2,11 @@
 
 > **Start with `docs/reviews/how-it-works-2026-10-11.md`** (how the desk is built and the order of work, §4), then `docs/synth/plans/wavetable-psyfx-2026-10-12.md` (the WT, FX and RV engine tracks, now done through WT4, FX4 and RV1) and `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6).
 
-*Updated 2026-10-12, night (after the Track SG wave, the synth faces and Sounds, Phase 3, the inventory lanes; reviews `docs/reviews/terra-review-2026-10-12.md`, `grok-wave-oct12.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
+*Updated 2026-10-13 (after the FX wave, follow-ups B–G, Wavetable W1–W2 and the Grok FX-wave fixes; reviews `docs/reviews/grok-fx-wave-2026-10-13.md`, earlier `terra-review-2026-10-12.md`, `grok-wave-oct12.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
-*Gates on master (2026-10-12, night): the synth, DSP, plugin-ui, page, desk, server, CLI and MCP suites pass (about 4,000 tests in the last combined runs; 30 skipped); typecheck, build and the sellable licence audit pass. Last pushed: `16271f6` (2026-10-12, night).*
+*Gates on master (2026-10-13): the full suite passes (359 files, 4,742 tests, 30 skipped); typecheck and build pass. Last pushed: `8c7943a` (2026-10-13). Worker clones removed; their renders are in `../clone-archive-2026-10-13`.*
 
 | Track | State |
 |---|---|
@@ -14,9 +14,10 @@
 | **SG (glassbox surface graph)** | **Done through SG5:** `packages/glassbox`; the drift-gated `surface-graph.json`; 83 findings (73 admitted, 8 candidates, 2 rejected; one REFUTED by INV-016); retrieval, packing and receipts; the evidence gate (surface identity only); derived cites and the citation gate; the noop envelope; SAG feed and workspace context; the Glassbox, Findings and grounded Copilot windows; `studio surface`, `studio copilot eval`. Quality NOT_ESTABLISHED until 20 user-written queries |
 | **Copilot providers** | Local Qwen (free) or Claude Haiku 5.5 (paid, about $0.001 an ask) in the window, CLI and MCP; two-round pricing confirmed before a call; the ledger settles to real usage |
 | **SAG and checks** | SAG on every control (`window.__sag`, bridge `ui.*`, MCP `desk_*`); geometry sweep, keys gate (545 keys pass), faces check (`apps/web/scripts/{sag-geometry,keys-gate,faces-check}.ts`) |
-| **WT (Wavetable)** | WT0 to WT4 done: engine, tables, the compact face with tabs (WT3), 30 Sounds, the live post-FM cycle in the face (voice feed) |
+| **WT (Wavetable)** | WT0 to WT4 done: engine, tables, the compact face with tabs (WT3), 30 Sounds, the live post-FM cycle in the face (voice feed). **W1** (0.2.0: envelopes 3/4, a second filter with serial or parallel routing; LABS §108) and **W2** (four LFOs with modes, delay, rise, smooth, loop and drawn shapes, the face's LFO editor; an LFO no matrix slot reads costs nothing; 3.26 % of a phone core per voice; LABS §109) done. W3–W5 next |
 | **FX (Psy FX)** | FX0 to FX4 done: effects, engine, step sequencer (FX2), the compact face (FX3), 40 Sounds (level-matched); CPU 8.4 to 7.3 % of a phone core per voice |
 | **RV (Space 3D)** | RV0, RV1 done; RV2 to RV4 wait for the user's ear on RV1 |
+| **FX wave (2026-10-12/13)** | Four new effects on shared `dyn.lib` and `xover.lib` and the host `beat` write: **3D Delay** `delay3d` (binaural from SADIE II KU100 HRIRs, keyed duck, orbit locked to the bar, compact face; §103), **Pro Gate** `progate` (§104; trance-chop attack raised to 1 ms after the user heard clicks, musical auditions with a calibrated click count), **Pro Multiband** `promb` (0.2.0 with per-band overdrive; §105), **Auto-Pan** `autopan` (§106). Grok's review (4 Major, 1 Minor) fixed: Auto-Pan pan law, Pro Gate starts gated after a seek, the effects-strip arrows, the Wavetable sub-block ramp, Psy Bass tail flush. Also: the effects-chain strip under every instrument face; Psy Bass 0.4.0 (super-saw, a second voice; §107); `studio song loudness` with the limiter's input drive |
 | **Effects** | Pro Filter Stage B+ (0.2.0); Pro EQ per-band listen (0.2.0, zero cost when off); `procomp` the Pro Compressor; Drive (`drive`, six characters, Eco/HQ: HQ meets −60 dBc in every shaping mode at 6.1–7.2 % of a phone core, Eco 2.2 %; LABS §102) |
 | **Instruments** | `perc` the Hats and Perc synth (8 models, 16 Sounds; 4.5 % of a phone core for four voices, above its 2 % target: open) |
 | **Engine** | The final output guard (LABS §91); track freeze (INV-011); modulators in any patch and as cable targets (INV-016, validation in `validate.ts`); bus latency compensation (INV-015); per-insert taps (INV-013); pitch-keeping time-stretch for audio patterns (INV-008, `stretch.mode`); the real CPU readout (P3.6) |
@@ -26,7 +27,7 @@
 
 ## Next, in order
 
-1. ~~The user's ear~~ **Approved by the user (2026-10-12, night): the sounds and designs** (WT4, FX4, FX2, RV1, Pro Filter B+ and procomp presets; the Glassbox, Findings, Copilot, Wavetable, Psy FX and Ears looks). RV2 to RV4 are unlocked.
+1. **Plan together with the user (next session):** Wavetable W3–W5, a true-peak mode for the limiter, LFO sync to the bar (needs engine support; the user's decision), and whether to fold in two `docs/future` items: more music generators (`multi-provider-music-generators.md`) and the phone as a motion controller (`notes-for-future.md`). Earlier ear gate: approved 2026-10-12 (WT4, FX4, FX2, RV1, Pro Filter B+, procomp); RV2 to RV4 unlocked. The FX-wave and W2 sounds wait for the user's ear (renders in `~/Downloads/fx-*`; Pro Gate in `fx-progate-v2`, approved "much better").
 2. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
 3. Perc's CPU (4.5 % for four voices), Psy FX's (7.3 % per voice) and Drive HQ's (7.2 %): optimisation lanes.
 4. Chrome checks of today's UI: the faces check and keys gate on a bridge-on throwaway server; the Copilot's priced Ask; the end handle; the modulation recorder; freeze from the menu; time-stretch from the take sheet.
@@ -40,7 +41,8 @@
 
 ## Unverified right now
 
-- Most of today's UI in a browser (listed in Next, 4).
+- Most of the 2026-10-12 UI in a browser (listed in Next, 4). Checked in Chrome on 2026-10-13: the Wavetable LFO editor (draw, one Ctrl+Z, the LFO 1–4 selector; `~/pw/desk-wt-lfo.mjs`).
+- The four FX-wave faces and the effects strip by hand in the desk.
 - Live playback stopping at the song's end handle (export and offline render do).
 - Time-stretch in the browser's Worker (it runs the library's WASM through a scope wrapper; Node is verified).
 - Count-in and metronome alignment by ear; touch takeover clicks by ear.
