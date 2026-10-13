@@ -4,6 +4,20 @@ import { db, gate, LATENCY, SR } from "../scripts/progate-fixture.ts";
 const normalOrZero = (x: number) => Number.isFinite(x) && (x === 0 || Math.abs(x) >= 1.17549435e-38);
 
 describe("Pro Gate's compiled gate and expander", () => {
+  it("starts below threshold at the range floor on every fresh instance", () => {
+    for (const lookahead of [0, 1, 5]) for (let fresh = 0; fresh < 2; fresh++) {
+      const { out } = gate({ threshold: -20, range: -60, release: 120, lookahead }).run(0.03, (c) => c < 2 ? 0.001 : 0);
+      // The first audible sample is delayed by 5 ms; no startup leak in its first 10 ms.
+      for (const ch of out) for (const x of ch.subarray(LATENCY, LATENCY + SR / 100)) expect(db(x / 0.001)).toBeLessThanOrEqual(-59);
+    }
+  });
+  it("still opens a loud startup signal with the selected attack time", () => {
+    const response = (attack: number) => gate({ threshold: -20, range: -60, attack, lookahead: 0 }).run(0.3, (c) => c < 2 ? 0.8 : 0).out[0]!;
+    const fast = response(0.5), slow = response(50);
+    expect(db(slow[LATENCY + 48]! / 0.8)).toBeLessThan(-50);
+    expect(fast[LATENCY + 480]!).toBeGreaterThan(slow[LATENCY + 480]! * 10);
+    expect(db(slow.at(-1)! / 0.8)).toBeGreaterThan(-1);
+  });
   it("has the fixed delay and exact delayed dry path for every lookahead", () => {
     for (const lookahead of [0, 1.37, 5]) {
       const source = (c: number, n: number) => Math.fround(Math.sin(n * (0.039 + c / 100)) * 0.7);
