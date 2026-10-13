@@ -2,10 +2,13 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z, ZodError } from "zod";
 import { setLocalGate } from "@creation-studio/core";
-import { idleBroker, type GpuBroker } from "@creation-studio/gpu";
+import { createBroker, idleBroker, type GpuBroker } from "@creation-studio/gpu";
 
-// Coordinator: replace idleBroker() with createBroker(...) when lane A lands.
-const makeBroker = (): GpuBroker => idleBroker();
+/**
+ * The studio server is the one GPU owner (Oracle C1): the real broker, created on first use. Under vitest the idle broker
+ * stands in (tests inject fakes with setGpuBroker), so a test never takes the GPU lock or runs nvidia-smi.
+ */
+const makeBroker = (): GpuBroker => (process.env.VITEST ? idleBroker() : createBroker());
 let broker: GpuBroker | undefined;
 export function gpuBroker(): GpuBroker {
   return broker ??= makeBroker();
