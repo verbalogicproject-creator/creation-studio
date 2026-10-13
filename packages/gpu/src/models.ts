@@ -25,7 +25,7 @@ export function createModelTable(root = process.env.STUDIO_AI_MUSIC ?? path.join
   return {
     "ace-turbo": make("ace-turbo", "ace-step", "ace_server.py", 11, 4, 7, 600_000, 300_000, "ACE-Step"),
     "ace-base": make("ace-base", "ace-step", "ace_server.py", 11, 4, 7, 600_000, 300_000, "ACE-Step"),
-    minimax: make("minimax", "minimax", "minimax_server.py", 11, 4, 11, 180_000, 600_000, "MiniMax"),
+    minimax: make("minimax", "minimax", "minimax_server.py", 11, 4, 10, 180_000, 600_000, "MiniMax"),
     demucs: make("demucs", "demucs", "demucs_server.py", 6, 0, 2, 120_000, 120_000, "Demucs"),
     qwen: { model: "qwen", client: true } as const,
   };
