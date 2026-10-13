@@ -10,6 +10,7 @@ import { useAudio } from "./audio.ts";
 import { MIGRATION_NOTICE, migrationCommands, needsMigration } from "./bay.ts";
 import { setAgentControl } from "./bridge-control.ts";
 import { synthStore } from "./store.ts";
+import { mountCanvasCompiler } from "./canvasCompile.ts";
 import { session } from "./session.ts";
 import { checkSupport } from "./support.ts";
 import { DevPanel } from "./parts/DevPanel.tsx";
@@ -126,6 +127,7 @@ export default function Synth({ onBack }: { onBack: () => void }) {
   useUndoKeys(!desk);
   useSongSync();
   useMigration();
+  useEffect(() => mountCanvasCompiler(synthStore), []);
   // Leaving the tab keeps the session (P2.1): the engine and the transport belong to it, so playback carries on and the
   // dock shows it. Agent control goes off: it is only ever on while the tab is open and the user allowed it.
   useEffect(() => () => setAgentControl(false), []);

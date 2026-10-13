@@ -49,6 +49,11 @@ export const RoutingCommand = z.discriminatedUnion("op", [
   z.object({ op: z.literal("remove_track"), channel: Id }),
   /** Route pad `pad` of a Drum Kit track to track `channel` (it then plays only that pad), or back to the kit (`source: null`). */
   z.object({ op: z.literal("set_pad_output"), channel: Id, source: z.object({ channel: Id, pad: z.number().int().min(1).max(8) }).nullable() }),
+  /**
+   * Chain Canvas: record the compiled Faust program of an outer canvas node (`data.compiled = {hash, structure}`), keeping its
+   * graph, parameters and other data. Sent quietly by the page when a compile it asked for is ready (no undo step of its own).
+   */
+  z.object({ op: z.literal("set_canvas_compiled"), address: NodeAddress, hash: z.string().regex(/^[a-f0-9]{64}$/), structure: z.string().max(200_000) }),
   /** Apply a module preset to a node: its parameters replace the node's (the rest return to defaults); its data, when it has some, replaces the node's. */
   z.object({ op: z.literal("apply_preset"), address: NodeAddress, preset: ModulePreset }),
 ]);
@@ -247,6 +252,15 @@ export function expandRouting(song: Song, c: RoutingCommand): Primitive[] {
         next = { ...n, state: { ...n.state, params: { ...c.preset.params }, ...(c.preset.data === undefined ? {} : { data: structuredClone(c.preset.data) }) } };
       }
       return [writePatch(song, owner, slot, { ...patch, nodes: patch.nodes.map((x) => (x.id === node ? next : x)) }, canvas)];
+    }
+    case "set_canvas_compiled": {
+      const { owner, patch: slot, node, canvas } = c.address;
+      if (canvas !== undefined) throw new RoutingError("Only an outer Chain Canvas has a compiled program.");
+      const patch = patchOf(song, owner, slot);
+      const n = nodeOf(patch, node, ownerName(owner));
+      if (n.module.id !== "chaincanvas") throw new RoutingError(`${node} isn't a Chain Canvas.`);
+      const next: PatchNode = { ...n, state: { ...n.state, data: { ...n.state.data, compiled: { hash: c.hash, structure: c.structure } } } };
+      return [writePatch(song, owner, slot, { ...patch, nodes: patch.nodes.map((x) => (x.id === node ? next : x)) })];
     }
     case "add_bus": {
       if (song.buses.some((b) => b.id === c.bus.id) || song.channels.some((x) => x.id === c.bus.id)) throw new RoutingError(`Something is already called ${c.bus.id}.`);

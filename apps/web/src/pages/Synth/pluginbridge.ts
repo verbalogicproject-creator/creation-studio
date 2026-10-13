@@ -1,4 +1,4 @@
-import { voiceSubscription, type VoiceFeed, bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES } from "@creation-studio/synth";
+import { voiceSubscription, type VoiceFeed, bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES, canvasParam } from "@creation-studio/synth";
 import { director } from "../../debug/director.ts";
 import { cableJourney, noteInput } from "../../debug/reporters.ts";
 // The studio's ParamBridge adapter (DK3 step 0, `docs/reviews/how-it-works-2026-10-11.md` §7.7): the one path from a plugin
@@ -94,6 +94,12 @@ export type StudioBridgeDeps = {
 
 /** The engine's view of a node: its live-parameter target and its unit key, or undefined when the engine cannot reach it. */
 export function engineTargetOf(song: Song, a: NodeAddress, param: string): { target: ParamTarget; key: string } | undefined {
+  // An inner node of a Chain Canvas runs inside the canvas's one compiled Faust program: unit `<owner>/<canvas>`, parameter
+  // `<node>/<param>` (a native `mix`/`bypass` is `<node>/params/<param>`, since the canvas's own wrapper uses `<node>/mix`).
+  if (a.canvas !== undefined) {
+    const owner = a.owner.kind === "master" ? "master" : a.owner.id;
+    return { target: { kind: "insert", owner, node: a.canvas, param: canvasParam(a.node, param) }, key: `${owner}/${a.canvas}` };
+  }
   if (a.patch === "instrument") {
     const owner = a.owner;
     if (owner.kind !== "channel") return undefined;
@@ -114,6 +120,8 @@ function cablesOn(song: Song, a: NodeAddress, param: string): number {
     const t = c.target;
     if ((t.kind !== "instrument" && t.kind !== "insert") || t.param !== param) return false;
     if (t.kind === "instrument") return a.patch === "instrument" && a.owner.kind === "channel" && a.owner.id === t.channel && song.channels.some((x) => x.id === t.channel && headNode(x)?.id === a.node);
+    // A cable to an inner canvas node is stored with its flattened id (`cc1:x`).
+    if (t.kind === "insert" && a.canvas !== undefined) return t.node === `${a.canvas}:${a.node}` && t.owner === (a.owner.kind === "master" ? "master" : a.owner.id);
     if (t.kind === "insert") return (a.patch === "inserts" || modulatorsOf(song).some((m) => m.address.patch === a.patch && m.node === a.node && m.channel === (a.owner.kind === "master" ? "master" : a.owner.id))) && t.node === a.node && t.owner === (a.owner.kind === "master" ? "master" : a.owner.id);
     return false;
   }).length;

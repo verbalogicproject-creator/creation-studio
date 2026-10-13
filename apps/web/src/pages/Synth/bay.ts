@@ -32,6 +32,8 @@ export const sourceKey = (s: ConnectionSource): string => {
       return `song:${s.ref}`;
     case "shape":
       return `shape:${s.ref}/${s.layer}/${s.axis}`;
+    case "midi":
+      return `midi:${s.ref}`;
     default:
       return `${s.kind}:${s.channel}/${s.ref}`;
   }
@@ -84,6 +86,10 @@ export function sourceName(song: Song, s: ConnectionSource): string {
     case "shape": {
       const shape = song.shapes.find((x) => x.id === s.ref), layer = shape?.layers.find((l) => l.id === s.layer);
       return `${shape?.name || "Shape"} · ${layer?.name || layer?.colour || s.layer}${s.axis === "z" ? " (z)" : ""}`;
+    }
+    case "midi": {
+      const c = song.midi.controls.find((x) => x.id === s.ref);
+      return c === undefined ? `MIDI ${s.ref}` : c.name.trim() || `${c.device === "*" ? "MIDI" : c.device} ${c.kind === "cc" ? `CC ${c.cc}` : c.kind === "bend" ? "pitch bend" : "pressure"}`;
     }
     case "note":
       return `${nameOfOwner(song, s.channel)} note ${s.ref === "accent_build" ? "accent build-up" : s.ref}`;
@@ -420,6 +426,7 @@ export const SUGGESTED_ROLES: Record<ConnectionSource["kind"], readonly Role[]> 
   meter: ["fx", "send"],
   modulator: ["quick"],
   song: ["quick", "fx"],
+  midi: ["quick", "send", "fx"],
 };
 
 // A cable target is what the module spec calls cablable (schema/spec.ts): a slider the user owns. A descriptor's `hidden` tag marks a parameter the host writes (the kick's `accent_on`).

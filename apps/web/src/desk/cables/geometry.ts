@@ -3,7 +3,7 @@ export type Point = { x: number; y: number };
 export type Anchor = Point & { window: string };
 export type Box = { id: string; x: number; y: number; w: number; h: number };
 export type CableMode = "full" | "dim" | "focused" | "off";
-export const COLOURS: Record<ConnectionSource["kind"], string> = { macro: "var(--cable-macro)", control: "var(--cable-macro)", modulator: "var(--cable-modulator)", note: "var(--cable-note)", shape: "var(--cable-shape)", song: "var(--cable-song)", meter: "var(--cable-meter)" };
+export const COLOURS: Record<ConnectionSource["kind"], string> = { midi: "var(--cable-macro)", macro: "var(--cable-macro)", control: "var(--cable-macro)", modulator: "var(--cable-modulator)", note: "var(--cable-note)", shape: "var(--cable-shape)", song: "var(--cable-song)", meter: "var(--cable-meter)" };
 export const portShape = (kind: ConnectionSource["kind"]): "round" | "hex" | "square" => kind === "note" ? "square" : kind === "meter" ? "round" : "hex";
 export function cableOpacity(mode: CableMode, ends: readonly (string | undefined)[], focus?: string, hover = false): number {
   if (mode === "off") return 0;

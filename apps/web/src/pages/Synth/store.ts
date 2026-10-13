@@ -191,6 +191,8 @@ export type SynthActions = {
    * the server like any edit, but with no undo step (undoing it would only be made again) and with a plain notice.
    */
   migrate: (label: string, commands: Command[], notice: string) => boolean;
+  /** A background result the page records in the song (a Chain Canvas's compiled program): applied and saved, no undo step, no notice. */
+  quiet: (label: string, commands: Command[]) => boolean;
   undo: () => boolean;
   redo: () => boolean;
   clearError: () => void;
@@ -314,6 +316,13 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
         const { state: next } = apply(before, commands, label, "ui", e);
         reportEdit(before, next, label, commands);
         set(next.song === before.song ? next : { ...next, notice });
+        return next.song !== before.song;
+      },
+      quiet: (label, commands) => {
+        const before = get();
+        const { state: next } = apply(before, commands, label, "agent", e);
+        reportEdit(before, next, label, commands);
+        set(next);
         return next.song !== before.song;
       },
       undo: () => run((s) => undoStep(s, e)),

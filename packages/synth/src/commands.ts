@@ -253,7 +253,7 @@ export function expand(song: Song, c: Command): Primitive[] {
     }
     case "add_insert": case "remove_insert": case "move_insert": case "add_branch": case "connect_audio": case "disconnect_audio": case "set_edge":
     case "set_params": case "set_bypass": case "set_key": case "add_bus": case "remove_bus": case "set_output": case "add_send": case "remove_send":
-    case "set_send": case "remove_track": case "apply_preset": case "set_pad_output":
+    case "set_send": case "remove_track": case "apply_preset": case "set_pad_output": case "set_canvas_compiled":
       try { return expandRouting(song, c); } catch (e) { if (e instanceof RoutingError) throw new InvalidCommandError(e.message); throw e; }
     case "place_stems": {
       const laneIndex = song.lanes.findIndex((l) => l.id === c.lane);

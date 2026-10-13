@@ -29,3 +29,7 @@ export * from "./sing/index.ts";
 export * from "./engine/index.ts";
 export * from "./host/index.ts";
 export * from "./midi/index.ts";
+export { canvasStructureKey, retainCanvasPrograms } from "./canvas/live.ts";
+export { canvasHash } from "./canvas/faust.ts";
+export { canvasParam } from "./canvas/source.ts";
+export { canvasTarget } from "./canvas/target.ts";

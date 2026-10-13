@@ -39,6 +39,7 @@ const descriptions: Record<Command["op"], string> = {
   set_send: "Set a send's level, pre/post tap or enabled state.",
   remove_track: "Delete a track and everything that only made sense with it (notes, its audio patterns and their blocks, cables, note-clock shapes, keys, ducks).",
   set_pad_output: "Route pad `pad` of a Drum Kit track to track `channel` (it then plays only that pad), or back to the kit (`source: null`).",
+  set_canvas_compiled: "Record a Chain Canvas's compiled Faust program (hash and structure fingerprint); sent quietly by the page when a compile is ready.",
   apply_preset: "Apply a module preset to a node: its parameters replace the node's (the rest return to defaults); its data, when it has some, replaces the node's.",
 };
 

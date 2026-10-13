@@ -26416,8 +26416,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::effect",
       "lines": [
-        79,
-        79
+        80,
+        80
       ],
       "name": "effect",
       "qualname": "effect",
@@ -26434,8 +26434,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::instrument",
       "lines": [
-        79,
-        79
+        80,
+        80
       ],
       "name": "instrument",
       "qualname": "instrument",
@@ -26452,8 +26452,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::modulator",
       "lines": [
-        79,
-        79
+        80,
+        80
       ],
       "name": "modulator",
       "qualname": "modulator",
@@ -26470,8 +26470,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::utility",
       "lines": [
-        79,
-        79
+        80,
+        80
       ],
       "name": "utility",
       "qualname": "utility",
@@ -30587,6 +30587,48 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 111,
+        "title": "Chain Canvas CC-E Stage 0: one Faust program (2026-10-13, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::111",
+      "lines": [
+        1483,
+        1492
+      ],
+      "name": "LABS §111: Chain Canvas CC-E Stage 0: one Faust program (2026-10-13, worker clone)",
+      "qualname": "111",
+      "source_hash": "sha256:f89e0a4d741d4c943194cf40b640eaa6f5b15bb151076edf6b102ae3418410c9",
+      "summary": "Chain Canvas CC-E Stage 0: one Faust program (2026-10-13, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "section": 112,
+        "title": "Chain Canvas CC-E: controlled Faust graph and separate compiler process (2026-10-13, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::112",
+      "lines": [
+        1493,
+        1506
+      ],
+      "name": "LABS §112: Chain Canvas CC-E: controlled Faust graph and separate compiler process (2026-10-13, worker clone)",
+      "qualname": "112",
+      "source_hash": "sha256:f43c4842e8d5bd5a8517b3cac0cd2e7322815bc216ff10c20c2c0f69b617ea3d",
+      "summary": "Chain Canvas CC-E: controlled Faust graph and separate compiler process (2026-10-13, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 12,
         "title": "npm 9.2's cache race explained the \"random\" install failures"
       },
@@ -33873,8 +33915,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::apply_preset",
       "lines": [
-        42,
-        42
+        43,
+        43
       ],
       "name": "apply_preset",
       "qualname": "apply_preset",
@@ -34177,6 +34219,24 @@
       "tags": [
         "copilot"
       ],
+      "type": "op"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "copilot": false
+      },
+      "file_path": "packages/synth/src/node/agent.ts",
+      "id": "op::set_canvas_compiled",
+      "lines": [
+        42,
+        42
+      ],
+      "name": "set_canvas_compiled",
+      "qualname": "set_canvas_compiled",
+      "source_hash": "sha256:774127aa5de55523c624f5cfcb2de29bf13eb42a58dbda7439ac176e8b5c5f34",
+      "summary": "Record a Chain Canvas's compiled Faust program (hash and structure fingerprint); sent quietly by the page when a compile is ready.",
+      "tags": [],
       "type": "op"
     },
     {

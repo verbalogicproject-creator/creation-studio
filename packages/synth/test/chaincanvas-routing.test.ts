@@ -79,3 +79,13 @@ describe("Chain Canvas validation", () => {
     expect(() => applyCommands(song(), [{ op: "add_insert", owner, patch: "inserts", node: node("a:b") }])).toThrow(/contains ":"/);
   });
 });
+
+describe("set_canvas_compiled", () => {
+  it("records the program on an outer canvas, keeping its graph, and refuses inner nodes and non-canvases", () => {
+    const hash = "b".repeat(64);
+    const r = applyCommands(song(), [{ op: "set_canvas_compiled", address: { owner, patch: "inserts", node: "cc1" }, hash, structure: "{}" }]);
+    expect((r.song.channels[0]!.inserts.nodes[0]!.state.data as { compiled: unknown; graph: unknown }).compiled).toEqual({ hash, structure: "{}" });
+    expect(applyCommands(r.song, r.inverse).song).toEqual(song());
+    expect(() => applyCommands(song(), [{ op: "set_canvas_compiled", address: at("x"), hash, structure: "{}" }])).toThrow(/outer Chain Canvas/);
+  });
+});
