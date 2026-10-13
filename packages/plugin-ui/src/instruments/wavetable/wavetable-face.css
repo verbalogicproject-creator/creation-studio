@@ -32,7 +32,7 @@
 .pf-wavetable .pf-wt-pair > .pf-plate { align-items: flex-start; }
 .pf-wavetable .pf-wt-lfos { display: flex; flex-direction: column; flex-wrap: nowrap; height: 236px; min-height: 0; }
 .pf-wavetable .pf-wt-lfo-choice { padding: 3px 12px; height: 30px; box-sizing: border-box; flex-shrink: 0; }
-.pf-wavetable .pf-wt-lfo-choice > .pf-seg-field { display: flex; gap: 8px; align-items: center; }
+.pf-wavetable .pf-wt-lfo-choice > .pf-seg-field { display: flex; flex-direction: row; gap: 8px; align-items: center; }
 .pf-wavetable .pf-wt-lfo-choice .pf-seg { min-height: 22px; padding: 0 9px; }
 .pf-wavetable .pf-tabpanels .pf-wt-lfo-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); align-items: start; gap: 12px; padding: 4px 12px 6px; min-height: 0; }
 .pf-wavetable .pf-wt-lfo-editor { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
