@@ -62,6 +62,10 @@ describe("Chain Canvas validation", () => {
     { id: "o", kind: "audio", from: { node: "dly", port: "out" }, to: { node: "out", port: "in" } },
     { id: "fb", kind: "audio", from: { node: "dly", port: "out" }, to: { node: "dly", port: "in" }, delaySamples: 256, gain: 0.9 },
   ] };
+  it("allows a one-sample loop inside a canvas (Faust's ~), which a plain insert patch would refuse", () => {
+    const tight = { ...loop, edges: loop.edges.map((e) => (e.id === "fb" ? { ...e, delaySamples: 1 } : e)) };
+    expect(() => applyCommands(song(tight), [{ op: "set", field: "title", value: "ok" }])).not.toThrow();
+  });
   it("accepts a feedback loop below unity, and refuses one above", () => {
     expect(() => applyCommands(song(loop), [{ op: "set", field: "title", value: "ok" }])).not.toThrow();
     const hot = { ...loop, edges: loop.edges.map((e) => (e.id === "fb" ? { ...e, gain: 1.2 } : e)) };

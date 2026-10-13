@@ -1,4 +1,6 @@
-# Task: Chain Canvas engine: inline a canvas's graph into its owner's graph (lane CC-E). Sol `high`, clone `../cs-cc-engine`
+# Task: Chain Canvas engine: compile a canvas's graph to one Faust program (lane CC-E). Sol `high`, clone `../cs-cc-engine`
+
+The user, 2026-10-13: "faust first for all sound math, start with chain canvas". Faust is the math of sound: a functional block-diagram language whose operators (`:` serial, `,` parallel, `<:` split, `:>` merge, `~` feedback) are a node graph written as an expression. A Chain Canvas's inner graph therefore becomes **one** Faust program. Its loops run per sample, so one sample of delay is enough; the block engine needs 128.
 
 You are an implementation worker on Creation Studio (a private web DAW + media studio). Infer the scope from this brief and
 do the whole job without asking questions. Make reasonable assumptions; end with a finished edit or a named blocker plus one
@@ -8,67 +10,97 @@ Work only in `../cs-cc-engine` (branch `codex/cc-engine`). Codex cannot commit: 
 commits you would make, each subject ending with "Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>"; never push.
 
 ## Read first
-- CLAUDE.md and HANDOFF.md.
-- `docs/synth/plans/oracle-2026-10-13.md`, the "Chain Canvas track" section at the end.
-- The foundation (coordinator; you build on it and never change it):
-  - `packages/synth/src/schema/chaincanvas.ts` (`ChainCanvasData`, `canvasNodeId`, `CANVAS_SEP`, the gain cap);
-  - `schema/address.ts` (`NodeAddress.canvas`, `canvasGraph`);
-  - `routing.ts` (the verbs descend into a canvas);
-  - `validate.ts` (`canvasChecks`);
-  - `apps/web/public/wam/chaincanvas/descriptor.json` (params `mix`, `out_gain`, `macro1..8`);
+- CLAUDE.md (the rule "Faust first for all sound math", and the Faust wasm gotcha) and HANDOFF.md.
+- `docs/synth/plans/oracle-2026-10-13.md`, the "Chain Canvas track" section.
+- The foundation, which you use and never change:
+  - `packages/synth/src/schema/chaincanvas.ts`;
+  - `schema/address.ts` (`canvas`, `canvasGraph`);
+  - `routing.ts`;
+  - `validate.ts` (`canvasChecks`: loops need ≥ 1 sample inside a canvas; loop gain ≤ 0.95);
+  - `apps/web/public/wam/chaincanvas/descriptor.json`;
   - the pass-through stub in `engine/compile.ts` (`passes`).
-- The engine: `packages/synth/src/engine/compile.ts` `graph()` (unit keys, feedback rings, latency, `structureKey`, `valueChanges`), `engine/graph.ts` `planGraph`, `engine/modulation.ts` (`cableNode`), `engine/bay.ts`, `engine/core.ts` (`tapAudio`, `tapUnits`), LABS §67 (the graph engine) and §98 (taps).
+- The DSP build, whose methods you reuse: `packages/synth-dsp/scripts/build.ts` (how a `.dsp` is compiled with `@grame/faustwasm` and `libfaust-wasm` in Node, how our `dsp/*.lib` files are inlined, the JS-import allow-list, the latency probe), `scripts/facts.ts`, `scripts/licence.ts`.
+- The engine: `engine/compile.ts` (effect units, `structureKey`, `valueChanges`), `node/faust.ts` (Node module loading), `host/browser/transport.ts` (browser module loading), `engine/modulation.ts` (`cableNode`), `engine/bay.ts`, `engine/core.ts` (taps).
 
 ## The task
-1. **Inline the canvas** in `graph()`, as a pre-pass that expands each `chaincanvas` node before planning.
-   - Each inner node `x` becomes a node `<canvas>:x` (`canvasNodeId`). Each inner edge `e` becomes `<canvas>:e`.
-   - The inner `in` end is spliced onto the canvas's incoming wire, and the inner `out` end onto its outgoing wire.
-   - Unit keys, latency compensation, feedback rings (backward delayed edges ≥ 128 samples) and live parameter changes then work as for any insert.
-   - Key PDC: an inner node with an external key still works.
-   - Remove the pass-through stub for canvases (bypassed canvases still pass through).
-   - An empty canvas passes its input through.
-2. **Canvas `mix` and `out_gain`:**
-   - `mix < 1` blends the dry input with the canvas output: inject a Blend (`blend` module, equal power) keyed `<owner>/<canvas>:mix`.
-   - `out_gain` is a strip gain on the canvas output.
-   - Both are live parameters. A change of value must not change `structureKey`: inject the units always, or document when they appear.
-3. **Per-inner-node mix** (`data.mix[x] < 1`): wrap the node with a Blend (dry = the node's input, wet = its output), keyed `<owner>/<canvas>:x:mix`.
-4. **Solo** (`data.solo = x`): the canvas output is node `x`'s output. The rest of the graph still runs, so switching back is seamless.
-5. **Macros:** the canvas params `macro1..8` drive their `data.macros[*].targets`.
-   - Expand them at compile time into modulation rows in the bay runtime (`engine/bay.ts`): source = the canvas param `macroN` (read with `appliedValue`, so a song cable or LFO on `macroN` also flows through); target = `<owner>/<canvas>:node` and param, with min, max, curve and invert through the shared converter (`convert.ts`).
-   - A macro move at playback must be click-free, as cables are.
-6. **Cables and taps on inner nodes:**
-   - `engine/modulation.ts` `cableNode` resolves an insert target named `<canvas>:x`, so a song cable to an inner parameter validates and runs.
-   - Taps work on `<owner>/<canvas>:x` (post), so the face can show a spectrum on an inner wire.
-7. **Tests** (`packages/synth/test/chaincanvas-engine.test.ts`), offline with the engine in Node:
-   - a canvas with drive into a filter renders equal, within float tolerance, to the same two effects as plain inserts;
-   - latency compensation for a parallel branch through a latent effect inside a canvas;
-   - a feedback loop (delay with a 256-sample wire at gain 0.9) stays finite over 60 s;
-   - mix 0 is bit-exact dry;
-   - solo picks the node's output;
-   - a macro move changes the inner parameter;
-   - a value change keeps `structureKey`;
-   - a song cable targeting `cc1:x` runs.
 
-   Use the existing helpers for offline renders. Never pin measured levels; compare against references rendered in the same test.
+### Stage 0: spike (stop and report if it fails)
+In Node, compile one Faust program that contains two of our real modules (`drive` into `profilter`) in series, plus a `~` feedback loop through `delay` at gain 0.5 with a one-sample loop delay. Render 2 s of noise through it offline, and check that the output is finite and that both modules' parameters are reachable as `drive/<p>` and `flt/<p>`.
+- Find the composition mechanism that works with this Faust version: `component()` with the sources on libfaust's virtual file system, `environment {}` wrapping, or prefixing each module's definitions. The build has no cross-file import, so it inlines our `.lib` files: reuse that code.
+- Record the compile time.
+
+### Stage 1: codegen
+`packages/synth/src/canvas/faust.ts` (pure, no Node APIs): `canvasProgram(data, sources) → {code, params, ports, latency, licence}`.
+- **Structure:**
+  - Nodes in topological order. Parallel paths `<:` / `:>` (or explicit routing).
+  - A crossover node's three outputs feed different branches.
+  - A Mix node takes four inputs.
+  - Backward edges become `~` with `@(d-1)` and the edge gain.
+- **Per-node values, compiled in as sliders** so changing them never recompiles:
+  - `x/bypass`: a 5 ms crossfade to the node's input;
+  - `x/mix`: dry/wet;
+  - `e/<edge>/gain` for every edge;
+  - canvas `mix` and `out_gain`;
+  - `solo`: an index, where 0 = off;
+  - a hidden `tap`: an index over the wires, feeding an extra stereo **tap** output.
+- **Latency:** align parallel branches through latent modules inside the program, with `@` from the descriptors' latencies. Report the program's latency.
+- **Licence:** the union of the inner modules' descriptor licences.
+
+### Stage 2: compile service
+`packages/synth/src/node/canvas-compile.ts`.
+- Compile with `libfaust-wasm`, then check the JS-import allow-list (the `powf` gotcha). Probe the latency with the build's impulse method.
+- Cache by a hash of `(code, faust version)` in `$STUDIO_DATA/canvas/<hash>/` (`dsp`, `wasm` and `facts.json` with the parameters, ports, latency and licence).
+- Server routes in `apps/server/src/canvas.ts`:
+  - `POST /api/canvas/compile {song, address}` returns `{hash, facts}`.
+  - `GET /api/canvas/:hash/module` returns the cached files. This is a read; the route never compiles.
+
+### Stage 3: engine
+- **Compile:** a canvas node with a compiled hash emits a normal `effect` unit of type `canvas:<hash>`. The page records the hash in node data `data.compiled = {hash}` through a quiet edit. Report the exact command you need from the coordinator rather than changing `commands.ts`.
+- **Loading:** both loaders (`node/faust.ts` and `host/browser/transport.ts`) load `canvas:<hash>` modules dynamically.
+  - While a new hash is compiling or loading, the previous program keeps playing.
+  - With no hash at all, the canvas passes its input through: keep the stub for that case.
+- **Parameters and cables:** inner node `x` parameter `p` is unit parameter `x/p`. `engine/modulation.ts` `cableNode` resolves a song cable to `cc1:x` as target unit `<owner>/cc1` with param `x/p`.
+- **Macros:** the canvas params `macro1..8` expand to bay rows (`engine/bay.ts`) targeting `x/p` with min, max, curve and invert through `convert.ts`. Macros never recompile.
+- **Taps:** the tap output feeds the existing analysis feed for the face's hover spectrum.
+- **Offline render** (`node/render.ts`) compiles or loads from the cache.
+
+### Tests
+`packages/synth/test/chaincanvas-engine.test.ts`, offline:
+- A canvas of drive into a filter renders equal, within float tolerance, to the same two effects as plain inserts.
+- Parallel branch latency is aligned.
+- A 1-sample loop at gain 0.95 stays finite over 60 s.
+- `mix` 0 is bit-exact dry.
+- Bypass, mix, solo and edge gain change values without changing `structureKey`.
+- A song cable to `cc1:x` moves the parameter.
+- A macro moves its targets.
+- The compile cache hits on a second compile.
+
+Never pin measured levels; compare against references rendered in the same test.
 
 ## Rules
 - **Files you own:**
-  - `packages/synth/src/engine/compile.ts` (the canvas pre-pass and its helpers; keep each change minimal);
-  - a new `packages/synth/src/engine/canvas.ts` for the expansion logic;
+  - `packages/synth/src/canvas/**`;
+  - `packages/synth/src/node/canvas-compile.ts`;
+  - the canvas sections of `engine/compile.ts`, `node/faust.ts` and `host/browser/transport.ts`;
   - `engine/modulation.ts` (`cableNode` only);
   - `engine/bay.ts` (macro rows only);
-  - `packages/synth/test/chaincanvas-engine.test.ts`;
+  - `apps/server/src/canvas.ts` plus its mount line in `app.ts`;
+  - tests for all of these;
   - a new LABS section at the end;
   - `docs/workers/reports/cc-engine.md`.
-- **Never:** the schema, `commands.ts`, `validate.ts`, `routing.ts`, the descriptor, or the faces. If the foundation lacks something, stop and describe it.
+- **Dependencies:** if `@creation-studio/synth` must depend on `@grame/faustwasm` at runtime (it's a dev dependency of synth-dsp today), stop and ask. The coordinator changes package.json files and the lockfile.
+- **Never:** the schema, `commands.ts`, `validate.ts`, `routing.ts`, the descriptor, the faces.
 - No browser, no network, no spend.
 - **Quality:** no broad try/catch, no success-shaped fallbacks, no `as any`.
 
 ## Gates
 - `npm run typecheck`.
-- `npx vitest run packages/synth/test/chaincanvas* packages/synth/test/graph* packages/synth/test/a3b.test.ts packages/synth/test/bay* test/boundaries.test.ts`.
-- `npm run bundle -w @creation-studio/synth` (the runtime bundles must be fresh after an engine change).
+- `npx vitest run packages/synth/test/chaincanvas* packages/synth/test/a3b.test.ts packages/synth/test/bay* test/boundaries.test.ts apps/server/test/canvas*`.
+- `npm run bundle -w @creation-studio/synth`.
 - Never the whole suite, never `flock`, nothing left running.
 
 ## Report
-`docs/workers/reports/cc-engine.md`: Done or Blocked per numbered part, the commits, gate numbers, and the CPU of the inlined graph (it must equal the sum of its effects).
+`docs/workers/reports/cc-engine.md`:
+- Stage 0's result and the composition mechanism, with compile times.
+- Done or Blocked per stage, the commits, gate numbers.
+- The CPU of a compiled canvas vs the same effects as plain inserts (short run; the coordinator runs the full bench).

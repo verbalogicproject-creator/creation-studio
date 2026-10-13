@@ -23,7 +23,7 @@ You are an implementation worker (Sonnet, an Agent) on Creation Studio. Work onl
    - **Add an effect:** from a menu of the effect catalogue. It goes on the wire into OUT by default, or on a chosen wire. A canvas is never offered inside a canvas.
    - **Connect two ports** by dragging: `connect_audio` with `canvas`.
    - **Delete a cable:** `disconnect_audio`.
-   - **A feedback cable:** dragging from a node's output back to an earlier node creates a loop wire with `delaySamples` 256 (≥ 128) and `gain` 0.5. The cable shows a small gain control, capped at 0.95, and is drawn as a loop.
+   - **A feedback cable:** dragging from a node's output back to an earlier node creates a loop wire with `delaySamples` 1 and `gain` 0.5. A canvas compiles to one Faust program, so its loops run per sample (the "Faust first" rule in CLAUDE.md). The cable shows a gain control capped at 0.95 and a delay control in samples or ms, and is drawn as a loop.
    - **Insert a parallel branch** on a wire: `add_branch`.
    - **Band splits:** a Crossover node's three outputs can feed different effects.
    - **Moving a node** stores its `pos` through the same patch write (one undo step per drag).
@@ -35,7 +35,7 @@ You are an implementation worker (Sonnet, an Agent) on Creation Studio. Work onl
 3. **Mix, solo, bypass:**
    - Per-node mix goes in `data.mix`, solo in `data.solo` (writes as in item 2). Bypass uses `set_bypass` with the canvas address.
    - The canvas's own `mix` and `out_gain` are ordinary knobs.
-4. **Spectrum on a cable:** hovering a cable shows a small spectrum of the signal at that point (the post tap of the cable's source node, `<owner>/<canvas>:node`), through the existing analysis feed and `kit/Spectrum.tsx`. At most one hover tap at a time (the engine allows 4 taps).
+4. **Spectrum on a cable:** hovering a cable shows a small spectrum of the signal at that point (the compiled canvas program's tap output, chosen by its hidden `tap` parameter; lane CC-E builds it), through the existing analysis feed and `kit/Spectrum.tsx`. At most one hover tap at a time.
 5. **The FxStrip chip:** a Chain Canvas on a channel shows as a chip with a small "canvas" mark. Clicking it opens the canvas face.
 6. **Factory chains** in `apps/web/public/presets/chaincanvas/` plus `index.json`, as `ModulePreset`s for module `chaincanvas`:
    - Psy lead: drive into a filter, with a parallel 3D delay.
@@ -56,7 +56,7 @@ You are an implementation worker (Sonnet, an Agent) on Creation Studio. Work onl
   - the catalogue entry;
   - tests for all of these;
   - `docs/workers/reports/cc-face.md`.
-- **Not yours:** the schema, `commands.ts`, `validate.ts`, `routing.ts`, the engine (lane CC-E inlines the graph in parallel; until it merges, a canvas passes its audio through, so tests use the song model, not sound).
+- **Not yours:** the schema, `commands.ts`, `validate.ts`, `routing.ts`, the engine. Lane CC-E compiles the canvas to one Faust program in parallel; until it merges, a canvas passes its audio through, so tests use the song model, not sound.
 - **Code style:** zustand selectors return primitives or are memoised. Desk windows reach the engine only through `session.ts`.
 - No browser (the coordinator checks in Chrome), no network, no spend.
 

@@ -72,7 +72,9 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     const { graph, macros, mix, solo } = parsed.data;
     const inner: Patch = { nodes: graph.nodes, edges: graph.edges, macros: [] };
     for (const p of validatePatch(inner)) err(where, p.message);
-    for (const m of graphProblems(inner)) err(where, m);
+    // A canvas compiles to one Faust program (Faust first, 2026-10-13), where a loop's `~` runs per sample: one sample of
+    // delay is enough, so the block engine's 128-sample feedback minimum doesn't apply inside a canvas.
+    for (const m of graphProblems(inner)) if (!/closes a loop with/.test(m)) err(where, m);
     const ids = new Set(graph.nodes.map((n) => n.id));
     for (const n of graph.nodes) {
       if (n.module.id === CHAIN_CANVAS) err(`${where}.${n.id}`, `Chain Canvas ${id} holds another Chain Canvas (${n.id}); a canvas holds effects only.`);
