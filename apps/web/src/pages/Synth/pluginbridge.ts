@@ -675,7 +675,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     } } : {}),
     ...(audition ? { audition } : {}),
     ...(context ? { context } : {}),
-    ...(tableView ? { table: tableView.table } : {}),
+    ...(tableView ? { table: { ...tableView.table, lfoShape: (lfo: 1 | 2 | 3 | 4) => structuredClone(node()?.state.data?.[`lfo${lfo}Shape`]) } } : {}),
     scale: deps.scale ?? 1,
   };
 
