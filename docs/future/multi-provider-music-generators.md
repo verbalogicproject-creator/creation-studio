@@ -2,6 +2,21 @@
 
 Written 2026-09-29 for a future build cycle, after the Synth plan (M2a to M12) is done. Nothing here is built. Sources are listed at the end. Anything I could not confirm is marked UNVERIFIED.
 
+## 0. Phase 0 check (2026-10-13, coordinator, $0)
+
+Official pages read on 2026-10-13; secondary sources marked.
+
+| Question | Finding |
+|---|---|
+| **Suno API** | Still none. In July 2026 Suno's CPO said it will "start with a curated group of partners"; applications through an intake form linked from his LinkedIn post; it wants "experiences generative music makes possible for the first time". No docs, keys, prices, terms or date. Suno has a licence deal with Warner only; UMG and Sony cases are still open. **Verdict: wait.** |
+| **Udio** | Unchanged: no API, downloads off since the UMG settlement. Not usable. |
+| **ElevenLabs price** | Music API **$0.15 a minute** on every paid tier (official API pricing page). Free plan: no downloads, no streaming, personal use only. |
+| **ElevenLabs compose** | `music_length_ms` **3,000 to 600,000 ms** (exact length); `composition_plan` (sections) or `prompt`; models `music_v1`, `music_v2`, `music_v2_5`; `force_instrumental`; `seed` (not exactly reproducible); PCM output; `store_for_inpainting` must be set **at generation**, so only ElevenLabs songs can be repaired later, never a Lyria take. |
+| **ElevenLabs stems** | `separate-stems` takes **any uploaded audio file** and returns a ZIP of stems, so existing Lyria takes can be split. 2, 4 or 6 stems at 0.5× or 1× the generation cost (secondary sources; the official page names no price). |
+| **ElevenLabs rights** | "You retain any and all rights in and to your Input and Output." Starter: commercial use but attribution ("Eleven Music") and no streaming distribution; Creator and up: streaming allowed with the platforms' AI disclosure; film, TV, radio and studio games need Enterprise. |
+| **ElevenLabs privacy** | No zero-retention or training statement found in the music docs or terms: **unknown**. Uploads are copyright-screened. Rule until known: no family media and no user voice to ElevenLabs. |
+| **Stable Audio 2.5** | Stability's own price update: text-to-audio and audio-to-audio 20 credits = **$0.20 a generation** (Aug 2025); a 2026 recheck of the platform page failed to load. |
+
 ## 1. The idea in one paragraph
 
 The user pasted a chatbot conversation into `/storage/emulated/0/idea.txt`. It says Lyria 3 has "alternatives": "Suno AI and Udio for full-song vocal creation, and ElevenLabs Music for commercial, license-clean production", plus "Stable Audio (v3)" for "instrumental background beds, loops, and custom sound design" and "Sonilo" for "background tracks matched to an exact second-count duration". It then says Suno and Udio have no official API keys, but "you can absolutely use these exact models inside Claude Code or Codex by using third-party API aggregators combined with ... MCP". It suggests Apiframe, Sunor or AIMLAPI, or a free local proxy that reuses "your personal session cookie". The musician's real idea is: **let the studio make music with more than one generator, so each job gets the best engine, and the results land in the same library, the same DAW and the same ledger.** The chat text is a pasted chatbot answer ("AI can make mistakes"). Its prices and claims are not verified, and some parts are risky (section 6).
