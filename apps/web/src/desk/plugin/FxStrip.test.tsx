@@ -25,6 +25,17 @@ describe("instrument effects strip", () => {
     expect(markup.indexOf(first[0]!)).toBeLessThan(markup.indexOf(first[1]!));
   });
 
+  it("keeps each effect and its controls inside one chip, and dims a bypassed effect", () => {
+    const song = psyTemplate(), comp = song.channels.find((channel) => channel.id === "bass")!.inserts.nodes.find((node) => node.id === "comp")!;
+    comp.bypass = true;
+    const tree = renderPage(() => FxStrip({ song, channelId: "bass", edit: () => true }));
+    const chips = elements(tree).filter((element) => element.props.className?.split(" ").includes("desk-fx-chip"));
+    expect(chips).toHaveLength(fxChain(song, "bass").length);
+    const chip = chips.find((element) => element.props.className.includes("is-bypassed"))!;
+    for (const label of ["Bypass Comp", "Remove Comp", "Move Comp earlier", "Move Comp later"]) expect(elements(chip).some((element) => element.props["aria-label"] === label)).toBe(true);
+    expect(elements(chip).find((element) => element.props["aria-label"] === "Bypass Comp")!.props["aria-pressed"]).toBe(true);
+  });
+
   it("adds the chosen effect at the end in one add_insert envelope", () => {
     const edits: Command[][] = [];
     let tree = page(edits);

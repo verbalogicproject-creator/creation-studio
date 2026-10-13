@@ -1,10 +1,15 @@
 .desk .desk-fx-strip { position: relative; display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 5px 10px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); background: var(--well, rgba(0,0,0,.16)); font-size: 12px; }
 .desk .desk-fx-strip-label { color: var(--muted, #8b919c); font-weight: 600; letter-spacing: .08em; }
 .desk .desk-fx-strip-scroll { display: flex; flex: 1; min-width: 0; gap: 5px; overflow-x: auto; overflow-y: hidden; padding-bottom: 1px; scrollbar-width: thin; }
-.desk .desk-fx-chip { display: inline-flex; flex: 0 0 auto; align-items: center; border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 4px; background: var(--surface, rgba(255,255,255,.04)); }
-.desk .desk-fx-chip button { min-height: 26px; padding: 3px 6px; font-size: 11px; }
+.desk .desk-fx-chip { display: inline-flex; flex: 0 0 auto; align-items: center; overflow: hidden; border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 4px; background: var(--surface, rgba(255,255,255,.04)); transition: opacity .12s ease, border-color .12s ease; }
+.desk .desk-fx-chip.is-bypassed { opacity: .52; }
+.desk .desk-fx-chip:hover, .desk .desk-fx-chip:focus-within { border-color: var(--pulse, #e3a54a); opacity: 1; }
+.desk .desk-fx-chip button { min-height: 26px; padding: 3px 6px; border: 0; border-radius: 0; background: transparent; font-size: 11px; }
 .desk .desk-fx-chip-name { max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desk .desk-fx-chip-bypass[aria-pressed="true"] { color: var(--pulse, #e3a54a); }
+.desk .desk-fx-chip-lamp { width: 22px; padding-inline: 4px !important; color: var(--pulse, #e3a54a); font-size: 13px !important; }
+.desk .desk-fx-chip-lamp[aria-pressed="true"] { color: var(--muted, #8b919c); }
+.desk .desk-fx-chip-secondary { display: inline-flex; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+.desk .desk-fx-chip:hover .desk-fx-chip-secondary, .desk .desk-fx-chip:focus-within .desk-fx-chip-secondary { opacity: 1; pointer-events: auto; }
 .desk .desk-fx-chip-remove { font-size: 15px !important; line-height: 1; }
 .desk .desk-fx-chip-move { display: inline-flex; border-left: 1px solid var(--line, rgba(255,255,255,.08)); }
 .desk .desk-fx-chip-move button { padding-inline: 4px; }
