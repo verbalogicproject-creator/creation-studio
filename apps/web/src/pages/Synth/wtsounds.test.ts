@@ -15,10 +15,10 @@ const sounds = entries.map((e) => ({ entry: e, sound: Sound.parse(read(`sounds/$
 const group = (id: string) => id.split("-")[1];
 
 describe("the Wavetable Sounds", () => {
-  it("ships thirty, in the five groups of the brief", () => {
+  it("ships thirty in the five groups of the brief, plus the three W1 Sounds (envelopes 3/4, the second filter)", () => {
     const count: Record<string, number> = {};
     for (const { entry } of sounds) count[group(entry.id)!] = (count[group(entry.id)!] ?? 0) + 1;
-    expect(count).toEqual({ lead: 6, pad: 6, pluck: 5, bass: 5, psy: 8 });
+    expect(count).toEqual({ lead: 6, pad: 6, pluck: 5, bass: 5, psy: 8, w1: 3 });
   });
   it("each Sound is for the Wavetable, has a plain description, tags and unique ids", () => {
     expect(new Set(entries.map((e) => e.id)).size).toBe(entries.length);

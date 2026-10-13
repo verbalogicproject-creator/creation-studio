@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-w1-serial-ladder",
+  "name": "Serial ladder lead",
+  "module": { "id": "wavetable", "version": "0.2.0" },
+  "params": {
+    "osc1_pos": 0.48, "osc1_unison": 3, "osc1_detune": 13, "osc1_spread": 0.72, "osc2_level": 0.16, "osc2_octave": -1,
+    "filter_mode": 0, "filter_cutoff": 5200, "filter_resonance": 0.23, "filter_drive": 0.08,
+    "filter2_mode": 5, "filter2_cutoff": 3100, "filter2_resonance": 0.48, "filter2_drive": 0.16, "filter_routing": 1,
+    "amp_attack": 0.008, "amp_decay": 0.35, "amp_sustain": 0.55, "amp_release": 0.24, "level": -11
+  },
+  "data": { "osc1Table": { "kind": "factory", "id": "harmonic" }, "osc2Table": { "kind": "factory", "id": "analog" } },
+  "tags": ["wavetable", "lead", "serial", "ladder", "filter"],
+  "description": "A broad lead through a clean low-pass then the new resonant ladder stage in series.",
+  "created": "2026-10-12", "origin": "factory"
+}

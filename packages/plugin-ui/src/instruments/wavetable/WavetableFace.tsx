@@ -12,7 +12,7 @@ import { rangeOf } from "../../kit/values.ts";
 import { WAVETABLE_LAYOUT, WAVETABLE_TARGETS } from "../../layouts/instruments.ts";
 import type { Item } from "../../layouts/types.ts";
 import { TINTS } from "../../manifest.ts";
-import { beginStackDrag, clamp, frameAt, liveValue, pickTable, routesOn, setValue, SOURCES, stackTrace, trace, warpedFrame, WARPS } from "./model.ts";
+import { beginStackDrag, clamp, filterBand, frameAt, liveValue, pickTable, routesOn, setValue, SOURCES, stackTrace, trace, warpedFrame, WARPS } from "./model.ts";
 
 export type WavetableFaceProps = FaceProps & { onOpenTool?: (tool: "wavetables") => void; state?: ForcedState };
 type Menu = { label: string; current?: string; options: { value: string; label: string; detail?: string }[]; choose: (value: string) => Promise<boolean> | boolean; opener: HTMLButtonElement; edit?: () => void };
@@ -121,10 +121,10 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
     if (target === "off") return "Off";
     const label = bridge.spec.params.find((p) => p.name === target)?.label ?? target;
     const osc = /^osc([12])_/.exec(target)?.[1];
-    return osc ? `Oscillator ${osc} ${label.toLowerCase()}` : target.startsWith("amp_") ? `Amp ${label.toLowerCase()}` : target.startsWith("mod_") ? `Mod ${label.toLowerCase()}` : /^lfo[12]_/.test(target) ? `LFO ${target[3]} ${label.toLowerCase()}` : label;
+    return osc ? `Oscillator ${osc} ${label.toLowerCase()}` : target.startsWith("amp_") ? `Amp ${label.toLowerCase()}` : target.startsWith("mod_") ? `Mod ${label.toLowerCase()}` : /^env[34]_/.test(target) ? `Envelope ${target[3]} ${label.toLowerCase()}` : /^lfo[12]_/.test(target) ? `LFO ${target[3]} ${label.toLowerCase()}` : label;
   });
   const control = (item: Item, label = item.label): ReactNode => {
-    const options = item.param.endsWith("_warp") ? WARPS : item.param === "filter_mode" ? ["Low pass", "High pass", "Band pass", "Notch", "Ladder 24"] : item.param.endsWith("_shape") && item.param.startsWith("lfo") ? ["Sine", "Triangle", "Saw", "Square", "Random steps"] : item.choices;
+    const options = item.param.endsWith("_warp") ? WARPS : item.param === "filter_mode" ? ["Low pass", "High pass", "Band pass", "Notch", "Ladder 24"] : item.param === "filter2_mode" ? ["Bypass", "Low pass", "High pass", "Band pass", "Notch", "Ladder 24"] : item.param.endsWith("_shape") && item.param.startsWith("lfo") ? ["Sine", "Triangle", "Saw", "Square", "Random steps"] : item.choices;
     const disabled = item.param.endsWith("_rate") && item.param.startsWith("lfo") ? setValue(bridge, `${item.param.slice(0, 4)}_sync`) > 0 : item.param.endsWith("_beats") && item.param.startsWith("lfo") ? setValue(bridge, `${item.param.slice(0, 4)}_sync`) === 0 : false;
     return options ? <Segments key={item.param} bridge={bridge} param={item.param} label={label} options={options} disabled={disabled} glyphs={item.param.startsWith("lfo") && item.param.endsWith("_shape") ? ["sine", "triangle", "saw", "square", "square"] : item.param === "sub_shape" ? ["sine", "square"] : undefined} compact={item.param.endsWith("_unison") || item.param === "voices" || item.param.endsWith("_shape")} /> :
       <Knob key={item.param} bridge={bridge} param={item.param} label={label} size={item.param.endsWith("_pos") || item.param === "filter_cutoff" || item.param === "filter_resonance" ? "L" : "S"} item={{ ...item, percent: bridge.spec.params.find((p) => p.name === item.param)?.unit === undefined && !item.param.endsWith("_octave") && !item.param.endsWith("_semi") }} disabled={disabled} />;
@@ -135,16 +135,18 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
     return ordered.map((i) => control(i));
   };
   const section = (id: string, content: ReactNode) => <section key={id} className="pf-plate" aria-label={plate(id).title} data-plate={id}>{content}</section>;
-  const envelopes = ["amp", "mod"].map((prefix) => {
+  const envelopes = ["amp", "mod", "env3", "env4"].map((prefix) => {
     const def = plate(`${prefix}-envelope`);
-    return section(def.id, <><EnvelopeGraph bridge={bridge} params={{ attack: `${prefix}_attack`, decay: `${prefix}_decay`, sustain: `${prefix}_sustain`, release: `${prefix}_release` }} width={320} height={124} title={def.title} /><div className="pf-wt-env-controls">{def.items!.map((i) => control(i, `${prefix === "amp" ? "Amp" : "Mod"} ${i.label.toLowerCase()}`))}</div></>);
+    const label = prefix === "amp" ? "Amp" : prefix === "mod" ? "Mod" : `Envelope ${prefix[3]}`;
+    return section(def.id, <><EnvelopeGraph bridge={bridge} params={{ attack: `${prefix}_attack`, decay: `${prefix}_decay`, sustain: `${prefix}_sustain`, release: `${prefix}_release` }} width={320} height={124} title={def.title} /><div className="pf-wt-env-controls">{def.items!.map((i) => control(i, `${label} ${i.label.toLowerCase()}`))}</div></>);
   });
+  const cutoff = setValue(bridge, "filter_cutoff"), cutoffBand = filterBand(cutoff, liveValue(bridge, "filter_cutoff"));
   const railItems = [...plate("macros").items!.filter((i) => i.param !== "mod_wheel"), plate("macros").items!.find((i) => i.param === "mod_wheel")!, plate("output").items!.find((i) => i.param === "level")!];
   const voiceItems = plate("output").items!.filter((i) => i.param !== "level");
   const panels: TabPanel[] = [
     { id: "osc", label: "Oscillator", params: ports("oscillator-1", "oscillator-2"), content: <div className="pf-deck">{([1, 2] as const).map((n) => <section key={n} className="pf-plate" aria-label={`Oscillator ${n}`} data-plate={`oscillator-${n}`} hidden={osc !== n}><div className="pf-wt-osc-controls">{controls(`oscillator-${n}`)}</div></section>)}</div> },
-    { id: "tone", label: "Sub and filter", params: ports("sub-noise", "filter"), content: <div className="pf-deck pf-wt-pair">{section("sub-noise", controls("sub-noise"))}{section("filter", controls("filter"))}</div> },
-    { id: "env", label: "Envelopes", params: ports("amp-envelope", "mod-envelope"), content: <div className="pf-deck pf-wt-pair pf-wt-envelopes">{envelopes}</div> },
+    { id: "tone", label: "Sub and filter", params: ports("sub-noise", "filter", "filter-2", "filter-routing"), content: <div className="pf-deck pf-wt-tone">{section("sub-noise", controls("sub-noise"))}{section("filter", <><div className="pf-wt-filter-response" aria-label="Filter response; the pale band is the modulated cutoff"><svg viewBox="0 0 320 52" aria-hidden="true"><path d="M0 12 H320 M0 38 H320" /><line x1={cutoffBand.base} x2={cutoffBand.base} y1="4" y2="48" /><rect x={Math.min(cutoffBand.base, cutoffBand.live)} y="6" width={Math.max(2, Math.abs(cutoffBand.live - cutoffBand.base))} height="40" /><line className="is-live" x1={cutoffBand.live} x2={cutoffBand.live} y1="4" y2="48" /></svg></div>{controls("filter")}</>)}{section("filter-2", controls("filter-2"))}{section("filter-routing", controls("filter-routing"))}</div> },
+    { id: "env", label: "Envelopes", params: ports("amp-envelope", "mod-envelope", "env3-envelope", "env4-envelope"), content: <div className="pf-deck pf-wt-envelopes">{envelopes}</div> },
     { id: "lfo", label: "LFOs", params: ports("lfo-1", "lfo-2"), content: <div className="pf-deck pf-wt-pair">{section("lfo-1", controls("lfo-1"))}{section("lfo-2", controls("lfo-2"))}</div> },
     { id: "routes", label: "Routes", params: ports(...Array.from({ length: 8 }, (_, i) => `matrix-${i + 1}`)), count: routesOn(bridge), content: <div className="pf-deck"><section className="pf-plate pf-wt-routes" aria-label="Modulation routes"><div className="pf-wt-matrix">{Array.from({ length: 8 }, (_, i) => i + 1).map((i) => <div key={i} className="pf-wt-slot" role="group" aria-label={`Route ${i}`}><span>{i}</span><RouteChoice bridge={bridge} param={`mod${i}_source`} label={`Route ${i} source`} options={SOURCES} open={open} /><span>to</span><RouteChoice bridge={bridge} param={`mod${i}_target`} label={`Route ${i} target`} options={routeTargets} open={open} /><Depth bridge={bridge} slot={i} /></div>)}</div></section></div> },
     { id: "voice", label: "Voice", params: names(voiceItems), content: <div className="pf-deck">{section("output", voiceItems.map((i) => control(i)))}</div> },

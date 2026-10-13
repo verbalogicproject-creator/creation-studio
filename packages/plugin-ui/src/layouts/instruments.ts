@@ -2,7 +2,7 @@
 // web app): per module, which parameter goes on which plate, in which order, under which label, as which control and on
 // which taper. Pure data; the web app's panel builder (buildPanel) and the faces' AutoFace both join them to the module's
 // descriptor. A parameter the map does not place lands on "More" in the panel; the face manifest (manifest.ts) lists it.
-import { WT_MOD_TARGETS } from "@creation-studio/synth";
+import { WT_MOD_SOURCES, WT_MOD_TARGETS } from "@creation-studio/synth";
 import type { LayoutMap, PlateDef } from "./types.ts";
 import { PROCOMP_LAYOUT } from "./procomp.ts";
 import { DELAY3D_LAYOUT } from "./delay3d.ts";
@@ -510,6 +510,7 @@ export const MIX_LAYOUT: LayoutMap = {
 
 /** WT3 uses these plates for its six-tab deck and rail. Table selection is node data; the editor stays in the desk. */
 export const WAVETABLE_TARGETS = [...WT_MOD_TARGETS];
+export const WAVETABLE_SOURCES = [...WT_MOD_SOURCES];
 export const WAVETABLE_LAYOUT: LayoutMap = {
   module: "wavetable",
   quick: [{ param: "osc1_pos", label: "Position" }, { param: "filter_cutoff", label: "Cutoff" }, { param: "macro1", label: "Macro 1" }, { param: "level", label: "Output" }],
@@ -557,6 +558,18 @@ export const WAVETABLE_LAYOUT: LayoutMap = {
       {param: "filter_keytrack", label: "Key tracking", taper: "lin"},
       {param: "filter_env_amt", label: "Mod envelope", taper: "lin"},
     ] },
+    { id: "filter-2", title: "Filter 2", items: [
+      {param: "filter2_mode", label: "Filter 2", taper: "lin", control: "steps", choices: ["Bypass", "LP", "HP", "BP", "Notch", "Ladder 24"]},
+      {param: "filter2_cutoff", label: "Cutoff", taper: "log"}, {param: "filter2_resonance", label: "Resonance", taper: "lin"},
+      {param: "filter2_drive", label: "Drive", taper: "lin"}, {param: "filter2_keytrack", label: "Key tracking", taper: "lin"},
+    ] },
+    { id: "filter-routing", title: "Filter routing", items: [
+      {param: "filter_routing", label: "Route", taper: "lin", control: "steps", choices: ["Single", "Serial", "Parallel"]},
+      {param: "osc1_filter", label: "Oscillator 1", taper: "lin", control: "steps", choices: ["Bypass", "Filters"]},
+      {param: "osc2_filter", label: "Oscillator 2", taper: "lin", control: "steps", choices: ["Bypass", "Filters"]},
+      {param: "sub_filter", label: "Sub", taper: "lin", control: "steps", choices: ["Bypass", "Filters"]},
+      {param: "noise_filter", label: "Noise", taper: "lin", control: "steps", choices: ["Bypass", "Filters"]},
+    ] },
     { id: "amp-envelope", title: "Amp envelope", items: [
       {param: "amp_attack", label: "Attack", taper: "log"},
       {param: "amp_decay", label: "Decay", taper: "log"},
@@ -569,6 +582,12 @@ export const WAVETABLE_LAYOUT: LayoutMap = {
       {param: "mod_sustain", label: "Sustain", taper: "lin"},
       {param: "mod_release", label: "Release", taper: "log"},
     ] },
+    ...[3, 4].map((n): PlateDef => ({ id: `env${n}-envelope`, title: `Envelope ${n}`, items: [
+      {param: `env${n}_attack`, label: "Attack", taper: "log"}, {param: `env${n}_hold`, label: "Hold", taper: "lin"}, {param: `env${n}_decay`, label: "Decay", taper: "log"},
+      {param: `env${n}_sustain`, label: "Sustain", taper: "lin"}, {param: `env${n}_release`, label: "Release", taper: "log"},
+      {param: `env${n}_curve_a`, label: "Attack curve", taper: "lin"}, {param: `env${n}_curve_d`, label: "Decay curve", taper: "lin"}, {param: `env${n}_curve_r`, label: "Release curve", taper: "lin"},
+      {param: `env${n}_sync`, label: "Tempo sync", taper: "lin", control: "steps", choices: ["Seconds", "Beats"]},
+    ] })),
     { id: "lfo-1", title: "LFO 1", items: [
       {param: "lfo1_shape", label: "Shape", taper: "lin", control: "steps", choices: ["Sine", "Triangle", "Saw", "Square", "S&H"]},
       {param: "lfo1_rate", label: "Rate", taper: "log"},

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-w1-dive-env4",
+  "name": "Dive pluck",
+  "module": { "id": "wavetable", "version": "0.2.0" },
+  "params": {
+    "osc1_pos": 0.32, "osc1_warp": 2, "osc1_warp_amt": 0.18, "osc2_level": 0.11, "osc2_fine": 7,
+    "filter_cutoff": 4400, "filter_resonance": 0.28, "filter_drive": 0.1,
+    "amp_attack": 0.002, "amp_decay": 0.23, "amp_sustain": 0, "amp_release": 0.18,
+    "env4_attack": 0.001, "env4_hold": 0, "env4_decay": 0.11, "env4_sustain": 0, "env4_release": 0.08, "env4_curve_d": -0.35,
+    "mod1_source": 12, "mod1_target": 4, "mod1_depth": -0.42, "level": -10
+  },
+  "data": { "osc1Table": { "kind": "factory", "id": "fm-2" }, "osc2Table": { "kind": "factory", "id": "sine" } },
+  "tags": ["wavetable", "pluck", "dive", "envelope"],
+  "description": "A bright digital pluck with Envelope 4 pitching it down from the attack.",
+  "created": "2026-10-12", "origin": "factory"
+}
