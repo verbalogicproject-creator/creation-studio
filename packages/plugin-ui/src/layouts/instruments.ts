@@ -484,6 +484,16 @@ export const BLEND_LAYOUT: LayoutMap = {
   plates: [{ id: "blend", title: "Blend", hint: "A is the first input, B the second", items: [{ param: "mix", label: "A to B", percent: true }, { param: "law", label: "Equal power", control: "switch" }] }],
 };
 
+/** Chain Canvas (2026-10-13): the container's own knobs; lane CC-F's canvas face draws the inner graph. */
+export const CHAINCANVAS_LAYOUT: LayoutMap = {
+  module: "chaincanvas",
+  quick: [{ param: "mix", label: "Mix", percent: true }, { param: "out_gain", label: "Output" }],
+  plates: [
+    { id: "canvas", title: "Canvas", items: [{ param: "mix", label: "Mix", percent: true }, { param: "out_gain", label: "Output" }] },
+    { id: "macros", title: "Macros", items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ param: `macro${n}`, label: `Macro ${n}`, percent: true })) },
+  ],
+};
+
 /** Utility: gain, balance, width and phase. */
 export const UTILITY_LAYOUT: LayoutMap = {
   module: "utility",
@@ -725,6 +735,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   utility: UTILITY_LAYOUT,
   crossover: CROSSOVER_LAYOUT,
   mix: MIX_LAYOUT,
+  chaincanvas: CHAINCANVAS_LAYOUT,
   proeq: PROEQ_LAYOUT,
   profilter: PROFILTER_LAYOUT,
   kick: KICK_LAYOUT,

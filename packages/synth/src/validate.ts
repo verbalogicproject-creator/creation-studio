@@ -8,6 +8,7 @@ import { isModType, MOD_PARAMS } from "./engine/modulators.ts";
 import { sourceKey as cableSourceKey } from "./engine/nodes.ts";
 import { allNodes } from "./schema/address.ts";
 import { Song } from "./schema/song.ts";
+import { CANVAS_FEEDBACK_MAX_GAIN, CANVAS_SEP, CHAIN_CANVAS, ChainCanvasData } from "./schema/chaincanvas.ts";
 
 export type Problem = { severity: "error" | "warning"; path: string; message: string };
 
@@ -55,10 +56,37 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     if (!patch) return;
     for (const p of validatePatch(patch)) err(where, p.message);
     for (const m of graphProblems(patch)) err(where, m);
+    for (const n of patch.nodes) {
+      if (n.id.includes(CANVAS_SEP)) err(`${where}.${n.id}`, `Node id ${n.id} contains "${CANVAS_SEP}", which joins a Chain Canvas and its inner nodes. Rename it.`);
+      if (n.module.id === CHAIN_CANVAS) canvasChecks(`${where}.${n.id}`, n.id, n.state.data);
+    }
     for (const n of patch.nodes) if (n.key) {
       const ok = n.key.from.kind === "channel" ? channels.has(n.key.from.id) : buses.has(n.key.from.id);
       if (!ok) err(`${where}.${n.id}.key`, `${n.id} takes its key from ${n.key.from.kind} ${n.key.from.id}, which isn't in the song.`);
     }
+  };
+  /** A Chain Canvas's own graph: parses, follows the patch rules, holds no canvas, keeps loops below unity, and its macros, mix and solo name inner nodes. */
+  const canvasChecks = (where: string, id: string, data: unknown) => {
+    const parsed = ChainCanvasData.safeParse(data);
+    if (!parsed.success) { err(where, `Chain Canvas ${id} has data that doesn't read: ${parsed.error.issues[0]?.message ?? "invalid"}.`); return; }
+    const { graph, macros, mix, solo } = parsed.data;
+    const inner: Patch = { nodes: graph.nodes, edges: graph.edges, macros: [] };
+    for (const p of validatePatch(inner)) err(where, p.message);
+    for (const m of graphProblems(inner)) err(where, m);
+    const ids = new Set(graph.nodes.map((n) => n.id));
+    for (const n of graph.nodes) {
+      if (n.module.id === CHAIN_CANVAS) err(`${where}.${n.id}`, `Chain Canvas ${id} holds another Chain Canvas (${n.id}); a canvas holds effects only.`);
+      if (n.id.includes(CANVAS_SEP)) err(`${where}.${n.id}`, `Node id ${n.id} in Chain Canvas ${id} contains "${CANVAS_SEP}". Rename it.`);
+    }
+    for (const e of graph.edges) if (e.delaySamples > 0 && (e.gain ?? 0) > CANVAS_FEEDBACK_MAX_GAIN) err(`${where}.${e.id}`, `Loop wire ${e.id} in Chain Canvas ${id} has gain ${e.gain}; a loop stays at ${CANVAS_FEEDBACK_MAX_GAIN} or below.`);
+    const slots = new Set<number>();
+    for (const m of macros) {
+      if (slots.has(m.slot)) err(`${where}.macros`, `Chain Canvas ${id} has two macros in slot ${m.slot}.`);
+      slots.add(m.slot);
+      for (const t of m.targets) if (!ids.has(t.node)) err(`${where}.macros`, `Macro ${m.slot} of Chain Canvas ${id} targets ${t.node}, which isn't in the canvas.`);
+    }
+    for (const n of Object.keys(mix)) if (!ids.has(n)) err(`${where}.mix`, `Chain Canvas ${id} sets the mix of ${n}, which isn't in the canvas.`);
+    if (solo !== undefined && !ids.has(solo)) err(`${where}.solo`, `Chain Canvas ${id} solos ${solo}, which isn't in the canvas.`);
   };
   const patterns = new Map(song.patterns.map((p) => [p.id, p]));
   for (const p of song.patterns) {

@@ -26,7 +26,7 @@ import { freezeStatus, frozenState } from "../freeze.ts";
 export type ModuleInfo = {
   type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number;
   /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts), "samplesynth" the Sample Synth (samplesynth.ts). */
-  native?: "sampler" | "samplesynth" | "wavetable" | "modulator";
+  native?: "sampler" | "samplesynth" | "wavetable" | "modulator" | "chaincanvas";
   /** The module's controllable parameters (no bargraphs) with their ranges: what a patch-bay cable needs to convert into the parameter's units. */
   params?: ModuleParam[];
   /** The normalized spec (schema/spec.ts): named ports, category, parameter capabilities. Both loaders fill it from the same descriptor. */
@@ -50,7 +50,7 @@ export function moduleParams(desc: { parameters?: { address?: string; name?: str
  */
 export function moduleInfoOf(type: string, desc: Record<string, any>, meta?: { inputs: number; outputs: number }): ModuleInfo {
   const spec = moduleSpec(type, desc, meta);
-  if (desc.native) return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: 0, outputs: 2, latencySamples: desc.latency ?? 0, native: desc.native, params: moduleParams(desc), spec };
+  if (desc.native) return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: desc.hasAudioInput ? 2 : 0, outputs: 2, latencySamples: desc.latency ?? 0, native: desc.native, params: moduleParams(desc), spec };
   return { type, instrument: !!desc.isInstrument, voices: desc.faustMeta?.voices ?? 0, inputs: meta?.inputs ?? 0, outputs: meta?.outputs ?? 0, latencySamples: desc.latency ?? desc.latencySamples?.eco ?? 0, params: moduleParams(desc), spec };
 }
 
@@ -345,7 +345,8 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     const useful = (id: string) => ahead.has(id) && behind.has(id);
     const edges = audio.filter((e) => useful(e.from.node) && useful(e.to.node));
     // A modulator on the audio path passes its input through, as the old chain did.
-    const passes = (n: PatchNode) => n.bypass || isModulator(modules, n.module.id);
+    // A Chain Canvas passes its input through until the engine inlines its inner graph (Chain Canvas lane CC-E).
+    const passes = (n: PatchNode) => n.bypass || isModulator(modules, n.module.id) || modules.get(n.module.id)?.native === "chaincanvas";
     const nodes: GraphNode[] = [];
     for (const n of patch.nodes) {
       if (n.id === root || !useful(n.id)) continue;

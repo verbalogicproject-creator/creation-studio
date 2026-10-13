@@ -2,8 +2,8 @@
   "counts": {
     "windows": 28,
     "commands": 46,
-    "modules": 38,
-    "parameters": 894
+    "modules": 39,
+    "parameters": 904
   },
   "windows": [
     {
@@ -1795,6 +1795,293 @@
             {
               "id": "blend",
               "name": "Blend"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "chaincanvas",
+      "name": "Chain Canvas",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "mix",
+          "label": "Mix",
+          "words": [
+            "Chain Canvas",
+            "mix",
+            "Mix",
+            "Canvas"
+          ],
+          "idPattern": "p:{addressKey}#mix",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "canvas",
+              "name": "Canvas"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "out_gain",
+          "label": "Output",
+          "words": [
+            "Chain Canvas",
+            "out gain",
+            "Output",
+            "Canvas"
+          ],
+          "idPattern": "p:{addressKey}#out_gain",
+          "range": [
+            -24,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "canvas",
+              "name": "Canvas"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro1",
+          "label": "Macro 1",
+          "words": [
+            "Chain Canvas",
+            "macro1",
+            "Macro 1",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro1",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro2",
+          "label": "Macro 2",
+          "words": [
+            "Chain Canvas",
+            "macro2",
+            "Macro 2",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro2",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro3",
+          "label": "Macro 3",
+          "words": [
+            "Chain Canvas",
+            "macro3",
+            "Macro 3",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro3",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro4",
+          "label": "Macro 4",
+          "words": [
+            "Chain Canvas",
+            "macro4",
+            "Macro 4",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro4",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro5",
+          "label": "Macro 5",
+          "words": [
+            "Chain Canvas",
+            "macro5",
+            "Macro 5",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro5",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro6",
+          "label": "Macro 6",
+          "words": [
+            "Chain Canvas",
+            "macro6",
+            "Macro 6",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro6",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro7",
+          "label": "Macro 7",
+          "words": [
+            "Chain Canvas",
+            "macro7",
+            "Macro 7",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro7",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "macro8",
+          "label": "Macro 8",
+          "words": [
+            "Chain Canvas",
+            "macro8",
+            "Macro 8",
+            "Macros"
+          ],
+          "idPattern": "p:{addressKey}#macro8",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "macros",
+              "name": "Macros"
             }
           ],
           "placement": "declared"

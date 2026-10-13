@@ -186,7 +186,7 @@ describe("module facts from the spec", () => {
   it("give both loaders the same facts as before, plus the spec, for every installed module", () => {
     for (const [id, info] of installedModules()) {
       expect(info.spec?.id, id).toBe(id);
-      if (info.native) expect([info.inputs, info.outputs], id).toEqual([0, 2]);
+      if (info.native) expect([info.inputs, info.outputs], id).toEqual([info.spec?.ports.some((p) => p.kind === "audio" && p.direction === "in") ? 2 : 0, 2]); // a container effect (Chain Canvas) takes audio in
       else {
         const meta = JSON.parse(fs.readFileSync(path.join(wam, id, "dsp-meta.json"), "utf8"));
         expect([info.inputs, info.outputs], id).toEqual([meta.inputs, meta.outputs]);

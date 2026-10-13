@@ -72,6 +72,8 @@ export const FACES: readonly FaceEntry[] = [
   auto("utility", "map"),
   auto("crossover", "map"),
   auto("mix", "map"),
+  // Chain Canvas (2026-10-13): lane CC-F turns this into custom(...) with its canvas face and places every parameter.
+  auto("chaincanvas", "map"),
   // Modulators.
   auto("lfo", "mod-items"),
   auto("envfollow", "mod-items", TINTS.graphite, [], ["source-channel"]),

@@ -4,7 +4,8 @@
 // Deleting a track or a bus cleans every reference through the walker (refs.ts).
 import { z } from "zod";
 import { Id } from "./schema/common.ts";
-import { instrumentRoot, NodeAddress, OwnerRef, patchAt, PatchSlot } from "./schema/address.ts";
+import { canvasGraph, instrumentRoot, NodeAddress, OwnerRef, patchAt, PatchSlot } from "./schema/address.ts";
+import { canvasNodeId } from "./schema/chaincanvas.ts";
 import { PATCH_IN, PATCH_OUT, type Patch, type PatchEdge, type PatchNode } from "./schema/patch.ts";
 import { ModulePreset } from "./schema/preset.ts";
 import { chainPatch } from "./schema/upgrade.ts";
@@ -23,16 +24,16 @@ const KeyFrom = SendOwner;
 
 export const RoutingCommand = z.discriminatedUnion("op", [
   /** Put an effect on a wire (`onEdge`), or at the end of the chain (just before `out`). */
-  z.object({ op: z.literal("add_insert"), owner: OwnerRef, patch: PatchSlot.default("inserts"), node: NewNode, onEdge: Id.optional() }),
+  z.object({ op: z.literal("add_insert"), owner: OwnerRef, patch: PatchSlot.default("inserts"), canvas: Id.optional(), node: NewNode, onEdge: Id.optional() }),
   /** Take an effect out; its wire is healed (what fed it feeds what it fed), and its cables go with it. */
   z.object({ op: z.literal("remove_insert"), address: NodeAddress }),
   /** Move an effect onto another wire of the same patch. */
   z.object({ op: z.literal("move_insert"), address: NodeAddress, onEdge: Id }),
   /** A parallel branch on a wire: the module beside the dry path, both into a new Blend at 50 %. Runs once the graph engine is here. */
-  z.object({ op: z.literal("add_branch"), owner: OwnerRef, patch: PatchSlot.default("inserts"), edge: Id, node: NewNode, blend: z.object({ id: Id, version: z.string() }) }),
-  z.object({ op: z.literal("connect_audio"), owner: OwnerRef, patch: PatchSlot.default("inserts"), id: Id, from: PortRef, to: PortRef, delaySamples: z.number().int().min(0).default(0), gain: z.number().min(0).max(4).optional() }),
-  z.object({ op: z.literal("disconnect_audio"), owner: OwnerRef, patch: PatchSlot.default("inserts"), edge: Id }),
-  z.object({ op: z.literal("set_edge"), owner: OwnerRef, patch: PatchSlot.default("inserts"), edge: Id, delaySamples: z.number().int().min(0).optional(), gain: z.number().min(0).max(4).optional() }),
+  z.object({ op: z.literal("add_branch"), owner: OwnerRef, patch: PatchSlot.default("inserts"), canvas: Id.optional(), edge: Id, node: NewNode, blend: z.object({ id: Id, version: z.string() }) }),
+  z.object({ op: z.literal("connect_audio"), owner: OwnerRef, patch: PatchSlot.default("inserts"), canvas: Id.optional(), id: Id, from: PortRef, to: PortRef, delaySamples: z.number().int().min(0).default(0), gain: z.number().min(0).max(4).optional() }),
+  z.object({ op: z.literal("disconnect_audio"), owner: OwnerRef, patch: PatchSlot.default("inserts"), canvas: Id.optional(), edge: Id }),
+  z.object({ op: z.literal("set_edge"), owner: OwnerRef, patch: PatchSlot.default("inserts"), canvas: Id.optional(), edge: Id, delaySamples: z.number().int().min(0).optional(), gain: z.number().min(0).max(4).optional() }),
   /** Several parameters of one node in one step (an EQ handle moves frequency and gain together). */
   z.object({ op: z.literal("set_params"), address: NodeAddress, params: z.record(z.number()) }),
   z.object({ op: z.literal("set_bypass"), address: NodeAddress, on: z.boolean() }),
@@ -58,14 +59,26 @@ export const ROUTING_OPS = new Set(RoutingCommand.options.map((o) => o.shape.op.
 
 const ownerName = (o: OwnerRef) => (o.kind === "master" ? "the master" : `${o.kind} ${o.id}`);
 
-function patchOf(song: Song, owner: OwnerRef, slot: PatchSlot): Patch {
+/**
+ * The patch a verb edits: the owner's patch, or (with `canvas`) the inner graph of that Chain Canvas node, as a patch
+ * with no macros. One level only.
+ */
+function patchOf(song: Song, owner: OwnerRef, slot: PatchSlot, canvas?: string): Patch {
   const p = patchAt(song, owner, slot);
   if (!p) throw new RoutingError(`${ownerName(owner)} has no ${slot} patch.`);
-  return p;
+  if (canvas === undefined) return p;
+  const graph = canvasGraph(nodeOf(p, canvas, ownerName(owner)));
+  if (graph === undefined) throw new RoutingError(`${canvas} isn't a Chain Canvas.`);
+  return { nodes: graph.nodes, edges: graph.edges, macros: [] };
 }
 
-/** The primitive that writes a whole patch back to its owner. */
-function writePatch(song: Song, owner: OwnerRef, slot: PatchSlot, patch: Patch): Primitive {
+/** The primitive that writes a whole patch back to its owner; with `canvas`, the patch is that canvas's inner graph. */
+function writePatch(song: Song, owner: OwnerRef, slot: PatchSlot, patch: Patch, canvas?: string): Primitive {
+  if (canvas !== undefined) {
+    const outer = patchOf(song, owner, slot);
+    const nodes = outer.nodes.map((n) => (n.id !== canvas ? n : { ...n, state: { ...n.state, data: { ...n.state.data, graph: { nodes: patch.nodes, edges: patch.edges } } } }));
+    return writePatch(song, owner, slot, { ...outer, nodes });
+  }
   if (owner.kind === "master") return { op: "set", field: "master", value: { ...song.master, inserts: patch } };
   if (owner.kind === "bus") return { op: "update", coll: "buses", id: owner.id, patch: { inserts: patch } };
   return { op: "update", coll: "channels", id: owner.id, patch: { [slot]: patch } };
@@ -154,33 +167,36 @@ const sendsWrite = (o: z.infer<typeof SendOwner>, sends: Song["channels"][number
 export function expandRouting(song: Song, c: RoutingCommand): Primitive[] {
   switch (c.op) {
     case "add_insert": {
-      const patch = patchOf(song, c.owner, c.patch), where = `${ownerName(c.owner)}'s ${c.patch}`;
+      const patch = patchOf(song, c.owner, c.patch, c.canvas), where = `${ownerName(c.owner)}'s ${c.canvas ?? c.patch}`;
+      const slot = c.canvas === undefined ? c.patch : "inserts";
       if (patch.nodes.some((n) => n.id === c.node.id) || c.node.id === PATCH_IN || c.node.id === PATCH_OUT) throw new RoutingError(`${where} already has a node called ${c.node.id}.`);
-      const wire = c.onEdge === undefined ? defaultWire(patch, c.patch, where) : patch.edges.find((e) => e.id === c.onEdge && isAudio(e));
+      const wire = c.onEdge === undefined ? defaultWire(patch, slot, where) : patch.edges.find((e) => e.id === c.onEdge && isAudio(e));
       if (wire === undefined) throw new RoutingError(`${where} has no wire ${c.onEdge}.`);
       const node: PatchNode = { id: c.node.id, module: c.node.module, state: { params: c.node.params, data: c.node.data ?? {} }, bypass: false };
-      return [writePatch(song, c.owner, c.patch, placeOn(patch, c.patch, node, wire))];
+      return [writePatch(song, c.owner, c.patch, placeOn(patch, slot, node, wire), c.canvas)];
     }
     case "remove_insert": {
-      const { owner, patch: slot, node } = c.address;
-      const patch = patchOf(song, owner, slot);
+      const { owner, patch: slot, node, canvas } = c.address;
+      const patch = patchOf(song, owner, slot, canvas);
       nodeOf(patch, node, ownerName(owner));
-      if (slot === "instrument" && instrumentRoot(patch)?.id === node) throw new RoutingError("The instrument itself can't be removed this way; change the track's instrument instead.");
-      return [writePatch(song, owner, slot, takeOut(patch, node)), ...removeCables(refsTo(song, { kind: "node", address: c.address }))];
+      if (canvas === undefined && slot === "instrument" && instrumentRoot(patch)?.id === node) throw new RoutingError("The instrument itself can't be removed this way; change the track's instrument instead.");
+      // Cables name an inner node by its flattened id (`cc1:eq`).
+      const address = canvas === undefined ? c.address : { owner, patch: slot, node: canvasNodeId(canvas, node) };
+      return [writePatch(song, owner, slot, takeOut(patch, node), canvas), ...removeCables(refsTo(song, { kind: "node", address }))];
     }
     case "move_insert": {
-      const { owner, patch: slot, node } = c.address;
-      const patch = patchOf(song, owner, slot);
+      const { owner, patch: slot, node, canvas } = c.address;
+      const patch = patchOf(song, owner, slot, canvas);
       const n = nodeOf(patch, node, ownerName(owner));
       const wire = patch.edges.find((e) => e.id === c.onEdge && isAudio(e));
       if (!wire) throw new RoutingError(`${ownerName(owner)} has no wire ${c.onEdge}.`);
       if (wire.from.node === node || wire.to.node === node) throw new RoutingError(`${node} is already on that wire.`);
       const without = takeOut(patch, node);
       // Healing may have replaced the target wire's id only if it touched the node, which was refused above.
-      return [writePatch(song, owner, slot, placeOn({ ...without, macros: patch.macros }, slot, n, without.edges.find((e) => e.id === wire.id)!))];
+      return [writePatch(song, owner, slot, placeOn({ ...without, macros: patch.macros }, canvas === undefined ? slot : "inserts", n, without.edges.find((e) => e.id === wire.id)!), canvas)];
     }
     case "add_branch": {
-      const patch = patchOf(song, c.owner, c.patch), where = `${ownerName(c.owner)}'s ${c.patch}`;
+      const patch = patchOf(song, c.owner, c.patch, c.canvas), where = `${ownerName(c.owner)}'s ${c.canvas ?? c.patch}`;
       const e = patch.edges.find((x) => x.id === c.edge && isAudio(x));
       if (!e) throw new RoutingError(`${where} has no wire ${c.edge}.`);
       for (const id of [c.node.id, c.blend.id]) if (patch.nodes.some((n) => n.id === id)) throw new RoutingError(`${where} already has a node called ${id}.`);
@@ -191,32 +207,32 @@ export function expandRouting(song: Song, c: RoutingCommand): Primitive[] {
       p.edges.push(audioEdge(p, e.from, main(fx.id, "in")));
       p.edges.push(audioEdge(p, main(fx.id, "out"), { node: blend.id, port: "b" }));
       p.edges.push(audioEdge(p, main(blend.id, "out"), e.to as { node: string; port: string }));
-      return [writePatch(song, c.owner, c.patch, p)];
+      return [writePatch(song, c.owner, c.patch, p, c.canvas)];
     }
     case "connect_audio": {
-      const patch = patchOf(song, c.owner, c.patch);
+      const patch = patchOf(song, c.owner, c.patch, c.canvas);
       if (patch.edges.some((e) => e.id === c.id)) throw new RoutingError(`There is already a wire called ${c.id}.`);
       if (patch.edges.some((e) => isAudio(e) && e.from.node === c.from.node && e.from.port === c.from.port && e.to.node === c.to.node && (e.to as { port: string }).port === c.to.port)) throw new RoutingError("Those two ports are already wired.");
       const edge: PatchEdge = { id: c.id, kind: "audio", from: c.from, to: c.to, delaySamples: c.delaySamples, ...(c.gain === undefined ? {} : { gain: c.gain }) };
-      return [writePatch(song, c.owner, c.patch, { ...patch, edges: [...patch.edges, edge] })];
+      return [writePatch(song, c.owner, c.patch, { ...patch, edges: [...patch.edges, edge] }, c.canvas)];
     }
     case "disconnect_audio": {
-      const patch = patchOf(song, c.owner, c.patch);
+      const patch = patchOf(song, c.owner, c.patch, c.canvas);
       if (!patch.edges.some((e) => e.id === c.edge)) throw new RoutingError(`No wire ${c.edge}.`);
-      return [writePatch(song, c.owner, c.patch, { ...patch, edges: patch.edges.filter((e) => e.id !== c.edge) })];
+      return [writePatch(song, c.owner, c.patch, { ...patch, edges: patch.edges.filter((e) => e.id !== c.edge) }, c.canvas)];
     }
     case "set_edge": {
-      const patch = patchOf(song, c.owner, c.patch);
+      const patch = patchOf(song, c.owner, c.patch, c.canvas);
       if (!patch.edges.some((e) => e.id === c.edge)) throw new RoutingError(`No wire ${c.edge}.`);
       const edges = patch.edges.map((e) => (e.id !== c.edge ? e : { ...e, ...(c.delaySamples === undefined ? {} : { delaySamples: c.delaySamples }), ...(c.gain === undefined ? {} : { gain: c.gain }) }));
-      return [writePatch(song, c.owner, c.patch, { ...patch, edges })];
+      return [writePatch(song, c.owner, c.patch, { ...patch, edges }, c.canvas)];
     }
     case "set_params":
     case "set_bypass":
     case "set_key":
     case "apply_preset": {
-      const { owner, patch: slot, node } = c.address;
-      const patch = patchOf(song, owner, slot);
+      const { owner, patch: slot, node, canvas } = c.address;
+      const patch = patchOf(song, owner, slot, canvas);
       const n = nodeOf(patch, node, ownerName(owner));
       let next: PatchNode;
       if (c.op === "set_params") next = { ...n, state: { ...n.state, params: { ...n.state.params, ...c.params } } };
@@ -230,7 +246,7 @@ export function expandRouting(song: Song, c: RoutingCommand): Primitive[] {
         if (moduleMajor(c.preset.module.version) > moduleMajor(n.module.version)) throw new RoutingError(`This preset is from a newer ${c.preset.module.id}. Update the plugin to open it.`);
         next = { ...n, state: { ...n.state, params: { ...c.preset.params }, ...(c.preset.data === undefined ? {} : { data: structuredClone(c.preset.data) }) } };
       }
-      return [writePatch(song, owner, slot, { ...patch, nodes: patch.nodes.map((x) => (x.id === node ? next : x)) })];
+      return [writePatch(song, owner, slot, { ...patch, nodes: patch.nodes.map((x) => (x.id === node ? next : x)) }, canvas)];
     }
     case "add_bus": {
       if (song.buses.some((b) => b.id === c.bus.id) || song.channels.some((x) => x.id === c.bus.id)) throw new RoutingError(`Something is already called ${c.bus.id}.`);

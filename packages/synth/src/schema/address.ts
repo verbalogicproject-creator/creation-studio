@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { Id } from "./common.ts";
 import type { Patch, PatchNode } from "./patch.ts";
+import { CHAIN_CANVAS, ChainCanvasData, canvasNodeId, splitCanvasId } from "./chaincanvas.ts";
 import type { Song } from "./song.ts";
 
 export const OwnerKind = z.enum(["channel", "bus", "master"]);
@@ -22,7 +23,11 @@ export type OwnerRef = z.infer<typeof OwnerRef>;
 export const PatchSlot = z.enum(["instrument", "inserts"]);
 export type PatchSlot = z.infer<typeof PatchSlot>;
 
-export const NodeAddress = z.object({ owner: OwnerRef, patch: PatchSlot, node: Id }).refine(
+/**
+ * `canvas` (Chain Canvas, 2026-10-13): the node lives inside that Chain Canvas node of the patch, in its own graph
+ * (`state.data.graph`); `node` is then the inner id. One level only.
+ */
+export const NodeAddress = z.object({ owner: OwnerRef, patch: PatchSlot, canvas: Id.optional(), node: Id }).refine(
   (a) => a.patch === "inserts" || a.owner.kind === "channel",
   "Only a channel has an instrument patch.",
 );
@@ -37,15 +42,16 @@ export const RESERVED_OWNER_IDS: readonly string[] = ["master"];
 
 export const ownerKey = (o: OwnerRef): string => (o.kind === "master" ? "master" : `${o.kind}:${o.id}`);
 
-/** The string form: `channel:acid/inserts/pf1`, `bus:verb/inserts/room`, `master/inserts/lim`. */
-export const addressKey = (a: NodeAddress): string => `${ownerKey(a.owner)}/${a.patch}/${a.node}`;
+/** The string form: `channel:acid/inserts/pf1`, `bus:verb/inserts/room`, `master/inserts/lim`; inside a Chain Canvas `channel:lead/inserts/cc1:eq`. */
+export const addressKey = (a: NodeAddress): string => `${ownerKey(a.owner)}/${a.patch}/${a.canvas === undefined ? a.node : canvasNodeId(a.canvas, a.node)}`;
 
 /** Parse `addressKey` output back; undefined when the string is not one. */
 export function parseAddressKey(key: string): NodeAddress | undefined {
   const m = /^(?:(channel|bus):([A-Za-z0-9._:-]+?)|master)\/(instrument|inserts)\/([A-Za-z0-9._:-]+)$/.exec(key);
   if (m === null) return undefined;
   const owner: OwnerRef = m[1] === undefined ? { kind: "master" } : { kind: m[1] as "channel" | "bus", id: m[2]! };
-  const parsed = NodeAddress.safeParse({ owner, patch: m[3], node: m[4] });
+  const inner = splitCanvasId(m[4]!);
+  const parsed = NodeAddress.safeParse({ owner, patch: m[3], ...(inner === undefined ? { node: m[4] } : inner) });
   return parsed.success ? parsed.data : undefined;
 }
 
@@ -57,9 +63,19 @@ export function patchAt(song: Song, owner: OwnerRef, patch: PatchSlot): Patch | 
   return patch === "instrument" ? ch?.instrument : ch?.inserts;
 }
 
-/** The node an address names, or undefined. */
-export const nodeAt = (song: Song, a: NodeAddress): PatchNode | undefined =>
-  patchAt(song, a.owner, a.patch)?.nodes.find((n) => n.id === a.node);
+/** The node an address names (inside its Chain Canvas when it has one), or undefined. */
+export function nodeAt(song: Song, a: NodeAddress): PatchNode | undefined {
+  const outer = patchAt(song, a.owner, a.patch)?.nodes.find((n) => n.id === (a.canvas ?? a.node));
+  if (a.canvas === undefined || outer === undefined) return outer;
+  return canvasGraph(outer)?.nodes.find((n) => n.id === a.node);
+}
+
+/** A Chain Canvas node's inner graph, or undefined when the node is not a canvas or its data doesn't parse. */
+export function canvasGraph(node: PatchNode): ChainCanvasData["graph"] | undefined {
+  if (node.module.id !== CHAIN_CANVAS) return undefined;
+  const parsed = ChainCanvasData.safeParse(node.state.data);
+  return parsed.success ? parsed.data.graph : undefined;
+}
 
 /** Every node of the song with its address, in song order: channels (instrument, then inserts), buses, master. */
 export function* allNodes(song: Song): Generator<{ address: NodeAddress; node: PatchNode }> {
