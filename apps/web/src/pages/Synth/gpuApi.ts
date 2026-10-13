@@ -31,7 +31,7 @@ export const gpuStatus = (f?: GpuFetch) => gpuCall<GpuStatusView>("/api/gpu/stat
 export const gpuJob = (id: string, f?: GpuFetch) => gpuCall<GpuJobView>(`/api/gpu/jobs/${encodeURIComponent(id)}`, "GET", undefined, f);
 export const gpuCancel = (id: string, f?: GpuFetch) => gpuCall<GpuJobView>(`/api/gpu/jobs/${encodeURIComponent(id)}/cancel`, "POST", undefined, f);
 export const gpuPause = (on: boolean, f?: GpuFetch) => gpuCall<GpuStatusView>("/api/gpu/pause", "POST", { on }, f);
-export const gpuUnload = (f?: GpuFetch) => gpuCall<GpuStatusView>("/api/gpu/unload", "POST", undefined, f);
+export const gpuUnload = (f?: GpuFetch) => gpuCall<GpuStatusView>("/api/gpu/release", "POST", undefined, f);
 
 const MODEL_WORDS: Record<GpuModelName, string> = { "ace-turbo": "ACE-Step", "ace-base": "ACE-Step base", minimax: "MiniMax", demucs: "Demucs", qwen: "Copilot model" };
 export const modelWords = (m: GpuModelName): string => MODEL_WORDS[m];
