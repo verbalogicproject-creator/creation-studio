@@ -74,12 +74,30 @@ describe("WT1 native instrument", () => {
     expect(table).toHaveLength(1024);
     for (let i = 0; i < 64; i++) expect(readLfoShape(table, i / 64)).toBeCloseTo(curveAt(points, i / 64, 1, true) * 2 - 1, 2);
   });
-  it("holds zero for delay, reaches full rise on its exact sample, and one-shot LFOs hold", () => {
+  it("routes LFO 3 after delay, reaches its rise, and holds a one-shot", () => {
     const params = { osc1_pos: .5, lfo3_shape: 2, lfo3_rate: 100, lfo3_mode: 2, lfo3_delay: 2 / SR, lfo3_rise: 3 / SR, mod1_source: WT_MOD_SOURCES.indexOf("lfo3"), mod1_target: WT_MOD_TARGETS.indexOf("osc1_pos"), mod1_depth: .3 };
     const synth = new WavetableSynth(SR, wavetableData(), params), frame = new Float32Array(2); synth.noteOn(60, 100);
     synth.render(frame, 0, 1, 0, 1); expect(synth.voiceState[0]!.position).toBeCloseTo(.5, 8);
     synth.render(frame, 0, 1, 0, 1); expect(synth.voiceState[0]!.position).toBeCloseTo(.5, 8);
-    for (let i = 0; i < 1400; i++) synth.render(frame, 0, 1, 0, 1);
+    for (let i = 0; i < 64; i++) synth.render(frame, 0, 1, 0, 1);
+    expect(synth.voiceState[0]!.position).not.toBeCloseTo(.5, 4);
+    for (let i = 0; i < 8000; i++) synth.render(frame, 0, 1, 0, 1); // the cycle ends, then the oscillator position slew settles
+    const held = synth.voiceState[0]!.position;
+    for (let i = 0; i < 600; i++) synth.render(frame, 0, 1, 0, 1);
+    expect(synth.voiceState[0]!.position).toBeCloseTo(held, 5);
+  });
+  it("routes LFO 4 to the matrix source rather than velocity or key", () => {
+    const synth = new WavetableSynth(SR, wavetableData(), { osc1_pos: .5, lfo4_shape: 2, lfo4_rate: 30, lfo4_mode: 1, mod1_source: WT_MOD_SOURCES.indexOf("lfo4"), mod1_target: WT_MOD_TARGETS.indexOf("osc1_pos"), mod1_depth: .3 });
+    const frame = new Float32Array(2); synth.noteOn(60, 100);
+    for (let i = 0; i < 512; i++) synth.render(frame, 0, 1, 0, 1);
+    expect(synth.voiceState[0]!.position).not.toBeCloseTo(.5, 4);
+  });
+  it("leaves legacy mode when the new mode control changes live", () => {
+    const synth = new WavetableSynth(SR, wavetableData(), { osc1_pos: .5, lfo1_shape: 2, lfo1_rate: 40, lfo1_retrigger: 0, mod1_source: WT_MOD_SOURCES.indexOf("lfo1"), mod1_target: WT_MOD_TARGETS.indexOf("osc1_pos"), mod1_depth: .3 });
+    const frame = new Float32Array(2); synth.noteOn(60, 100);
+    for (let i = 0; i < 64; i++) synth.render(frame, 0, 1, 0, 1);
+    synth.setParam("lfo1_mode", 2);
+    for (let i = 0; i < 8000; i++) synth.render(frame, 0, 1, 0, 1); // the cycle ends, then the oscillator position slew settles
     const held = synth.voiceState[0]!.position;
     for (let i = 0; i < 600; i++) synth.render(frame, 0, 1, 0, 1);
     expect(synth.voiceState[0]!.position).toBeCloseTo(held, 5);

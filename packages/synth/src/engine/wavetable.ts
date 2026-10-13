@@ -306,6 +306,8 @@ type Voice = {
 };
 const oscIndices = [1, 2].map((o) => Object.fromEntries(["pos", "warp", "warp_amt", "octave", "semi", "fine", "level", "pan", "unison", "detune", "spread", "blend"].map((k) => [k, ix[`osc${o}_${k}`]])));
 const lfoIndices = [1, 2, 3, 4].map((n) => Object.fromEntries(["shape", "rate", "sync", "beats", "phase", "retrigger", "mode", "rise", "delay", "smooth", "loop"].map((k) => [k, ix[`lfo${n}_${k}`]])));
+// The matrix source index of each LFO (WT_MOD_SOURCES: lfo1, lfo2, then lfo3/lfo4 appended after env4).
+const LFO_SOURCE = [1, 2, 3, 4].map((n) => WT_MOD_SOURCES.indexOf(`lfo${n}` as (typeof WT_MOD_SOURCES)[number]));
 const macroIndices = [1, 2, 3, 4].map((n) => ix[`macro${n}`]);
 const oscillatorOrder = [1, 0];
 const slots = Array.from({ length: 8 }, (_, i) => ({ source: ix[`mod${i + 1}_source`], target: ix[`mod${i + 1}_target`], depth: ix[`mod${i + 1}_depth`] }));
@@ -378,6 +380,8 @@ export class WavetableSynth {
     this.targets[i] = value;
     if (now || s.step || name === "bpm") { this.base[i] = value; this.moving.delete(i); }
     else if (this.base[i] !== value) this.moving.add(i);
+    const lfoMode = /^lfo([1-4])_mode$/.exec(name);
+    if (lfoMode) this.legacyLfoMode[Number(lfoMode[1]) - 1] = false;
     if (name === "voices" || (name === "mono" && value === 1)) {
       const limit = this.base[P.mono] > 0.5 ? 1 : this.base[P.voices];
       const sounding = this.voices.filter((v) => v.active && !v.stealing).sort((a, b) => b.seq - a.seq);
@@ -491,10 +495,10 @@ export class WavetableSynth {
           if (i < 2 && this.legacyLfoMode[i]) {
             const rate = q[ids.sync]! > 0.5 ? q[P.bpm] / (60 * q[ids.beats]!) : q[ids.rate]!;
             const value = lfoTick(v.lfos[i]!, rate, sr, q[ids.shape]!, q[ids.phase]!, usedLfos[i] && q[ids.retrigger]! > .5);
-            source[i + 2] = q[ids.retrigger]! > .5 ? value : this.globalValues[i]!;
+            source[LFO_SOURCE[i]!] = q[ids.retrigger]! > .5 ? value : this.globalValues[i]!;
           } else {
             const mode = this.lfoMode(i, q);
-            source[i + 2] = mode === 0 ? this.globalValues[i]! : this.tickLfo(i, v.lfos[i]!, q, usedLfos[i]);
+            source[LFO_SOURCE[i]!] = mode === 0 ? this.globalValues[i]! : this.tickLfo(i, v.lfos[i]!, q, usedLfos[i]);
           }
         }
         source[4] = v.velocity; source[5] = v.note / 127; source[6] = q[P.mod_wheel];
