@@ -21,7 +21,7 @@ export function checkSupport(env: SupportEnv = globalThis as unknown as SupportE
     missing.push({
       id: "isolation",
       what: "This page is not cross-origin isolated, so the browser withholds shared memory.",
-      fix: "Open Creation Studio from the studio server (npm start) and reload once. The server adds the COOP and COEP headers that isolation needs; a page opened from a file, from another address or from an old cached copy has none.",
+      fix: "Open Fractal Creation Studio from the studio server (npm start) and reload once. The server adds the COOP and COEP headers that isolation needs; a page opened from a file, from another address or from an old cached copy has none.",
     });
   }
   if (typeof env.SharedArrayBuffer === "undefined") {
@@ -50,7 +50,7 @@ export function explainAudioError(error: unknown): AudioIssue {
   const name = error instanceof Error ? error.name : "";
   const has = (re: RegExp) => re.test(detail) || re.test(name);
   if (has(/cross-origin isolation|crossOriginIsolated|SharedArrayBuffer/i)) {
-    return { title: "The page is not cross-origin isolated", fix: "Open Creation Studio from the studio server (npm start), then reload once. The server sends the headers that isolation needs.", detail };
+    return { title: "The page is not cross-origin isolated", fix: "Open Fractal Creation Studio from the studio server (npm start), then reload once. The server sends the headers that isolation needs.", detail };
   }
   if (has(/NotAllowedError|not allowed|user gesture|autoplay/i)) {
     return { title: "The browser kept the sound off", fix: "Tap Play or the speaker button once more. Chrome only starts sound after a tap.", detail };

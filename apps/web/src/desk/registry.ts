@@ -7,7 +7,8 @@ import type { NodeAddress } from "@creation-studio/synth";
 
 export type WindowType =
   | "playlist" | "roll" | "steps" | "rack" | "mixer" | "routing" | "plugin" | "instrument" | "modulators" | "macros"
-  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "journeys" | "findings" | "glassbox" | "ears";
+  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "journeys" | "findings" | "glassbox" | "ears"
+  | "shortcuts" | "whatsnew" | "about";
 
 export type WindowDef = {
   type: WindowType;
@@ -54,6 +55,9 @@ export const WINDOWS: readonly WindowDef[] = [
   { type: "history", title: "History", multi: false, size: { w: 900, h: 420 }, command: "window.history", wraps: [], stage: "DK5", status: "built" },
   { type: "project", title: "Project", multi: false, size: { w: 640, h: 560 }, command: "file.project", wraps: [], stage: "DK4", status: "built" },
   { type: "dev", title: "Dev", multi: false, size: { w: 640, h: 600 }, command: "window.dev", wraps: ["parts/DevPanel.tsx", "parts/Bench.tsx"], stage: "DK4", status: "built" },
+  { type: "shortcuts", title: "Keyboard shortcuts", multi: false, size: { w: 520, h: 560 }, command: "help.shortcuts", wraps: [], stage: "DK5", status: "built" },
+  { type: "whatsnew", title: "What's new", multi: false, size: { w: 520, h: 420 }, command: "help.whatsnew", wraps: [], stage: "DK5", status: "built" },
+  { type: "about", title: "About Fractal Creation Studio", multi: false, size: { w: 560, h: 720 }, command: "help.about", wraps: [], stage: "DK5", status: "built" },
   { type: "sing", title: "Sing an idea", multi: false, size: { w: 720, h: 520 }, command: "window.sing", wraps: ["parts/SingSheet.tsx"], stage: "W5", status: "hidden" },
 ];
 
@@ -70,16 +74,40 @@ export const PINNED: Readonly<Record<string, string[]>> = {
 // ---------- the command registry (P2.3) ----------
 
 /** One action: menus, the key map, context menus and the command palette are all built from this list. */
-export type DeskCommand = { id: string; label: string; menu: string; keys?: string };
+export type DeskCommand = {
+  id: string; label: string; menu: string; keys?: string;
+  /** A submenu of the menu it sits in (File: Import, Export). */
+  sub?: string;
+  /** A key the browser or the focused editor handles itself (Ctrl+C in the roll): shown in menus, never bound by the desk. */
+  native?: string;
+};
 
-const win = (w: WindowDef): DeskCommand => ({ id: w.command, label: w.title, menu: w.command.startsWith("file.") ? "File" : "Windows" });
+const win = (w: WindowDef): DeskCommand => ({ id: w.command, label: w.title, menu: w.command.startsWith("file.") ? "File" : w.command.startsWith("help.") ? "Help" : "Windows" });
 export const COMMANDS: readonly DeskCommand[] = [
   ...WINDOWS.filter((w) => w.status !== "hidden").map(win),
-  { id: "file.new", label: "New song", menu: "File", keys: "Ctrl+N" },
-  { id: "file.open", label: "Open…", menu: "File", keys: "Ctrl+O" },
+  { id: "file.new", label: "New project", menu: "File", keys: "Ctrl+N" },
+  { id: "file.open", label: "Open project…", menu: "File", keys: "Ctrl+O" },
+  { id: "file.recent", label: "Open recent…", menu: "File" },
   { id: "file.save", label: "Save", menu: "File", keys: "Ctrl+S" },
+  { id: "file.saveas", label: "Save as…", menu: "File", keys: "Ctrl+Shift+S" },
+  { id: "file.savecollected", label: "Save collected (.cspz)", menu: "File" },
+  { id: "file.import.audio", label: "Audio file…", menu: "File", sub: "Import" },
+  { id: "file.import.midi", label: "MIDI file…", menu: "File", sub: "Import" },
+  { id: "file.import.project", label: "Project…", menu: "File", sub: "Import" },
+  { id: "file.import.wavetable", label: "Wavetable…", menu: "File", sub: "Import" },
+  { id: "file.import.pack", label: "Sample pack folder…", menu: "File", sub: "Import" },
+  { id: "file.export.mix", label: "Audio mix…", menu: "File", sub: "Export" },
+  { id: "file.export.stems", label: "Stems…", menu: "File", sub: "Export" },
+  { id: "file.export.midi", label: "MIDI…", menu: "File", sub: "Export" },
+  { id: "file.export.project", label: "Project (.csp)…", menu: "File", sub: "Export" },
+  { id: "file.export.collected", label: "Project with samples (.cspz)…", menu: "File", sub: "Export" },
   { id: "edit.undo", label: "Undo", menu: "Edit", keys: "Ctrl+Z" },
   { id: "edit.redo", label: "Redo", menu: "Edit", keys: "Ctrl+Y" },
+  { id: "edit.cut", label: "Cut", menu: "Edit", native: "Ctrl+X" },
+  { id: "edit.copy", label: "Copy", menu: "Edit", native: "Ctrl+C" },
+  { id: "edit.paste", label: "Paste", menu: "Edit", native: "Ctrl+V" },
+  { id: "edit.selectall", label: "Select all", menu: "Edit", native: "Ctrl+A" },
+  { id: "help.journeys", label: "Journey console", menu: "Help" },
   { id: "transport.play", label: "Play or stop", menu: "Transport", keys: "Space" },
   { id: "transport.record", label: "Record notes", menu: "Transport", keys: "R" },
   { id: "transport.tap", label: "Tap tempo", menu: "Transport", keys: "T" },

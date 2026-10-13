@@ -33,10 +33,11 @@ describe("the rendered desk shell (offline markup proof)", () => {
     const context = commandContext(() => {}, () => {});
     const commands = COMMANDS.filter((c) => WINDOWS.some((w) => w.command === c.id && w.status !== "hidden"));
     const menu = html(<ContextMenu label="Windows" commands={commands} onRun={(id) => { runCommand(id, context); }} onClose={() => {}} />);
+    const escaped = (text: string) => text.replace(/'/g, "&#x27;");
     for (const w of WINDOWS.filter((w) => w.status !== "hidden")) {
-      expect(menu).toContain(w.title); runCommand(w.command, context);
+      expect(menu).toContain(escaped(w.title)); runCommand(w.command, context);
       const desk = html(<Desk onBack={() => {}} />);
-      expect(desk).toContain(`aria-label="${w.title} window"`); expect(desk).toContain(`<h1>${w.title}</h1>`);
+      expect(desk).toContain(`aria-label="${escaped(w.title)} window"`); expect(desk).toContain(`<h1>${escaped(w.title)}</h1>`);
       // A planned window says when it is built; a built one shows its body instead of the placeholder.
       if (w.status === "planned") expect(desk).toContain(`Built in ${w.stage}`);
     }

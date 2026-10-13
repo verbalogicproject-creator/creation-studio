@@ -38,7 +38,7 @@ export function Header({ onBack, onDev }: { onBack: () => void; onDev?: () => vo
   const canRedo = useSynth((s) => s.redoStack.length > 0);
   return (
     <header className="cs-hdr">
-      <Key ctl="header.back" variant="ghost" ariaLabel="Back to Creation Studio" icon={<IconBack />} label="Studio" className="cs-hdr__back" onClick={onBack} />
+      <Key ctl="header.back" variant="ghost" ariaLabel="Back to Fractal Creation Studio" icon={<IconBack />} label="Studio" className="cs-hdr__back" onClick={onBack} />
       <h1 className="cs-hdr__title">Synth</h1>
       <span className="cs-hdr__name">
         <Tape size="s" ctl="header.title" title={title}>
