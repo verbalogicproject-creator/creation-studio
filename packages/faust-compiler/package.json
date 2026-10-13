@@ -1,0 +1,9 @@
+{
+  "name": "@creation-studio/faust-compiler",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "The Faust compiler as a separate helper process (Chain Canvas, 2026-10-13): Faust code in, WASM and its facts out, over JSON lines on stdio. It wraps @grame/faustwasm (LGPL-3.0), so that copyleft code runs in its own process and the shipped app never links it (the user's choice). Only spawned, never imported by shipped code.",
+  "exports": { "./protocol": "./src/protocol.ts", "./serve": "./src/serve.ts" },
+  "dependencies": { "@grame/faustwasm": "0.18.5", "zod": "^3.25.0" }
+}
