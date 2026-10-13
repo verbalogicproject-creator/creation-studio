@@ -8,6 +8,7 @@ import { PROCOMP_LAYOUT } from "./procomp.ts";
 import { DELAY3D_LAYOUT } from "./delay3d.ts";
 import { PROGATE_LAYOUT } from "./progate.ts";
 import { PROMB_LAYOUT } from "./promb.ts";
+import { POLISH_LAYOUT } from "./polish.ts";
 import { AUTOPAN_LAYOUT } from "./autopan.ts";
 import { CHORUS_LAYOUT, DRIVE_LAYOUT, FLANGER_LAYOUT, PHASER_LAYOUT, SHIFTER_LAYOUT, SPACE3D_LAYOUT } from "./effects.ts";
 
@@ -703,6 +704,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   delay3d: DELAY3D_LAYOUT,
   progate: PROGATE_LAYOUT,
   promb: PROMB_LAYOUT,
+  polish: POLISH_LAYOUT,
   autopan: AUTOPAN_LAYOUT,
   blend: BLEND_LAYOUT,
   utility: UTILITY_LAYOUT,

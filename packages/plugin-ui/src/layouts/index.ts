@@ -7,4 +7,5 @@ export * from "./procomp.ts";
 export * from "./delay3d.ts";
 export * from "./progate.ts";
 export * from "./promb.ts";
+export * from "./polish.ts";
 export * from "./autopan.ts";

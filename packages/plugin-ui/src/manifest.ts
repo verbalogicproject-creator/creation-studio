@@ -8,7 +8,7 @@ export const TINTS = {
   procomp: "#55574F",
   // The FX wave (2026-10-12): the gate pairs with procomp's pewter; the delay and the pan share a cool space tone.
   progate: "#4A4E46", chaincanvas: "#3D4B49", delay3d: "#3F4A55", autopan: "#46505A",
-  proeq: "#6B5236", profilter: "#6E4231", grind: "#3E4A57", squash: "#55574F", instrument: "#4E4A5E", graphite: "#45484C",
+  polish: "#5A5446", proeq: "#6B5236", profilter: "#6E4231", grind: "#3E4A57", squash: "#55574F", instrument: "#4E4A5E", graphite: "#45484C",
 } as const;
 
 export type FaceEntry = {

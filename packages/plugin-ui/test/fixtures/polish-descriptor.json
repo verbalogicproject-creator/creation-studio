@@ -1,0 +1,417 @@
+{
+ "identifier": "studio.synth.polish",
+ "name": "Polish",
+ "vendor": "Creation Studio",
+ "version": "0.1.0",
+ "apiVersion": "2.0.0",
+ "isInstrument": false,
+ "hasAudioInput": true,
+ "hasAudioOutput": true,
+ "hasMidiInput": true,
+ "hasMidiOutput": false,
+ "latency": 0,
+ "note": "Test fixture only: parameter names are the Polish face lane's assumptions from docs/workers/briefs/polish-dsp.md, not the shipped descriptor.",
+ "ports": [
+  {
+   "name": "in",
+   "kind": "audio",
+   "direction": "in",
+   "channels": 2,
+   "role": "main"
+  },
+  {
+   "name": "out",
+   "kind": "audio",
+   "direction": "out",
+   "channels": 2,
+   "role": "main"
+  }
+ ],
+ "parameters": [
+  {
+   "address": "/Polish/amount",
+   "name": "amount",
+   "type": "hslider",
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/character",
+   "name": "character",
+   "type": "hslider",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "step": 1,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/auto_gain",
+   "name": "auto_gain",
+   "type": "hslider",
+   "min": 0,
+   "max": 1,
+   "default": 1,
+   "step": 1,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/ceiling",
+   "name": "ceiling",
+   "type": "hslider",
+   "min": -12,
+   "max": 0,
+   "default": -1,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/in_gain",
+   "name": "in_gain",
+   "type": "hslider",
+   "min": -24,
+   "max": 24,
+   "default": 0,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/low_cut",
+   "name": "low_cut",
+   "type": "hslider",
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "step": 1,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/xover1",
+   "name": "xover1",
+   "type": "hslider",
+   "min": 40,
+   "max": 1000,
+   "default": 120,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/xover2",
+   "name": "xover2",
+   "type": "hslider",
+   "min": 1000,
+   "max": 12000,
+   "default": 2500,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b1_thr",
+   "name": "b1_thr",
+   "type": "hslider",
+   "min": -60,
+   "max": 0,
+   "default": -18,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b1_ratio",
+   "name": "b1_ratio",
+   "type": "hslider",
+   "min": 1,
+   "max": 20,
+   "default": 3,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b1_up_ratio",
+   "name": "b1_up_ratio",
+   "type": "hslider",
+   "min": 1,
+   "max": 8,
+   "default": 2,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b1_attack",
+   "name": "b1_attack",
+   "type": "hslider",
+   "min": 0.1,
+   "max": 100,
+   "default": 6,
+   "step": 0,
+   "curve": "log"
+  },
+  {
+   "address": "/Polish/b1_release",
+   "name": "b1_release",
+   "type": "hslider",
+   "min": 10,
+   "max": 2000,
+   "default": 100,
+   "step": 0,
+   "curve": "log"
+  },
+  {
+   "address": "/Polish/b1_drive",
+   "name": "b1_drive",
+   "type": "hslider",
+   "min": 0,
+   "max": 24,
+   "default": 0,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b1_drive_type",
+   "name": "b1_drive_type",
+   "type": "hslider",
+   "min": 0,
+   "max": 4,
+   "default": 0,
+   "step": 1,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b2_thr",
+   "name": "b2_thr",
+   "type": "hslider",
+   "min": -60,
+   "max": 0,
+   "default": -18,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b2_ratio",
+   "name": "b2_ratio",
+   "type": "hslider",
+   "min": 1,
+   "max": 20,
+   "default": 3,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b2_up_ratio",
+   "name": "b2_up_ratio",
+   "type": "hslider",
+   "min": 1,
+   "max": 8,
+   "default": 2,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b2_attack",
+   "name": "b2_attack",
+   "type": "hslider",
+   "min": 0.1,
+   "max": 100,
+   "default": 6,
+   "step": 0,
+   "curve": "log"
+  },
+  {
+   "address": "/Polish/b2_release",
+   "name": "b2_release",
+   "type": "hslider",
+   "min": 10,
+   "max": 2000,
+   "default": 100,
+   "step": 0,
+   "curve": "log"
+  },
+  {
+   "address": "/Polish/b2_drive",
+   "name": "b2_drive",
+   "type": "hslider",
+   "min": 0,
+   "max": 24,
+   "default": 0,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b2_drive_type",
+   "name": "b2_drive_type",
+   "type": "hslider",
+   "min": 0,
+   "max": 4,
+   "default": 0,
+   "step": 1,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b3_thr",
+   "name": "b3_thr",
+   "type": "hslider",
+   "min": -60,
+   "max": 0,
+   "default": -18,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b3_ratio",
+   "name": "b3_ratio",
+   "type": "hslider",
+   "min": 1,
+   "max": 20,
+   "default": 3,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b3_up_ratio",
+   "name": "b3_up_ratio",
+   "type": "hslider",
+   "min": 1,
+   "max": 8,
+   "default": 2,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b3_attack",
+   "name": "b3_attack",
+   "type": "hslider",
+   "min": 0.1,
+   "max": 100,
+   "default": 6,
+   "step": 0,
+   "curve": "log"
+  },
+  {
+   "address": "/Polish/b3_release",
+   "name": "b3_release",
+   "type": "hslider",
+   "min": 10,
+   "max": 2000,
+   "default": 100,
+   "step": 0,
+   "curve": "log"
+  },
+  {
+   "address": "/Polish/b3_drive",
+   "name": "b3_drive",
+   "type": "hslider",
+   "min": 0,
+   "max": 24,
+   "default": 0,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/b3_drive_type",
+   "name": "b3_drive_type",
+   "type": "hslider",
+   "min": 0,
+   "max": 4,
+   "default": 0,
+   "step": 1,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/low_mono_hz",
+   "name": "low_mono_hz",
+   "type": "hslider",
+   "min": 20,
+   "max": 400,
+   "default": 120,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/mid_width",
+   "name": "mid_width",
+   "type": "hslider",
+   "min": 0,
+   "max": 2,
+   "default": 1,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/glue_ratio",
+   "name": "glue_ratio",
+   "type": "hslider",
+   "min": 1,
+   "max": 4,
+   "default": 2,
+   "step": 0,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/oversample",
+   "name": "oversample",
+   "type": "hslider",
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "step": 1,
+   "curve": "lin"
+  },
+  {
+   "address": "/Polish/reduction",
+   "name": "reduction",
+   "type": "hbargraph",
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "step": 0,
+   "curve": "lin",
+   "hidden": true
+  },
+  {
+   "address": "/Polish/gr_low",
+   "name": "gr_low",
+   "type": "hbargraph",
+   "min": -24,
+   "max": 60,
+   "default": 0,
+   "step": 0,
+   "curve": "lin",
+   "hidden": true
+  },
+  {
+   "address": "/Polish/gr_mid",
+   "name": "gr_mid",
+   "type": "hbargraph",
+   "min": -24,
+   "max": 60,
+   "default": 0,
+   "step": 0,
+   "curve": "lin",
+   "hidden": true
+  },
+  {
+   "address": "/Polish/gr_high",
+   "name": "gr_high",
+   "type": "hbargraph",
+   "min": -24,
+   "max": 60,
+   "default": 0,
+   "step": 0,
+   "curve": "lin",
+   "hidden": true
+  },
+  {
+   "address": "/Polish/tp_over",
+   "name": "tp_over",
+   "type": "hbargraph",
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "step": 0,
+   "curve": "lin",
+   "hidden": true
+  }
+ ]
+}
