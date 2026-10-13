@@ -1,4 +1,5 @@
 import { registerDeskTools } from "./desk-tools.ts";
+import { registerGpuTools } from "./gpu-tools.ts";
 import { registerCopilotTools } from "./copilot-tools.ts";
 import { registerCopilotEval } from "./copilot-eval.ts";
 // lyria: the Creation Studio command line. Every command prints plain text, or JSON with --json.
@@ -353,6 +354,7 @@ registerFingerprintTools(program, out);
 (await import("./surface-tools.ts")).registerSurfaceTools(program, out);
 
 registerDeskTools(program, out);
+registerGpuTools(program, out);
 
 program.parseAsync().catch((err: Error) => {
   console.error(`studio: ${err.message}`);

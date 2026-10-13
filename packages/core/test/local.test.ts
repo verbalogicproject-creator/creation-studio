@@ -6,10 +6,10 @@ const localDir = vi.hoisted(async () => {
 import fs from "node:fs";
 afterAll(async () => fs.rmSync(await localDir, { recursive: true, force: true }));
 import { database } from "../src/db.ts";
-import { localChat, localHealth } from "../src/local.ts";
+import { localChat, localHealth, setLocalGate } from "../src/local.ts";
 
 const input = { messages: [{ role: "user" as const, content: "hello" }], maxTokens: 20, temperature: 0.1 };
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.useRealTimers(); });
+afterEach(() => { setLocalGate(async () => () => {}); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.useRealTimers(); });
 describe("local provider (fake fetch only)", () => {
   it("reads health and uses the configured loopback URL", async () => {
     vi.stubEnv("STUDIO_LOCAL_LLM", "http://127.0.0.1:8090/");
@@ -41,6 +41,7 @@ describe("local provider (fake fetch only)", () => {
     const fetch = vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })); vi.stubGlobal("fetch", fetch);
     const schema = { type: "object", properties: { ok: { type: "boolean" } } };
     const pending = localChat({ ...input, schema });
+    await Promise.resolve();
     expect(await localHealth()).toMatchObject({ state: "busy" });
     const body = JSON.parse(fetch.mock.calls[0][1].body);
     expect(body).toMatchObject({ model: "local", response_format: { type: "json_schema", json_schema: { schema } }, max_tokens: 20, chat_template_kwargs: { enable_thinking: false } });
@@ -57,6 +58,28 @@ describe("local provider (fake fetch only)", () => {
     }
     expect(fetch).not.toHaveBeenCalled();
   });
+});
+
+it("waits for the GPU gate, reports why, then releases Qwen after the response", async () => {
+  let admit!: (release: () => void) => void;
+  const release = vi.fn(); setLocalGate(() => new Promise((resolve) => { admit = resolve; }));
+  const fetch = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] })));
+  vi.stubGlobal("fetch", fetch);
+  const answer = localChat(input);
+  expect(await localHealth()).toMatchObject({ state: "busy", reason: expect.stringContaining("Waiting for the GPU") });
+  expect(fetch).not.toHaveBeenCalled(); admit(release);
+  expect(await answer).toMatchObject({ content: "ok" }); expect(release).toHaveBeenCalledOnce();
+});
+
+it("releases the gate on helper failure and recovers after an acquisition refusal", async () => {
+  const release = vi.fn(); setLocalGate(async () => release);
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+  await expect(localChat(input)).rejects.toThrow("refused"); expect(release).toHaveBeenCalledOnce();
+  setLocalGate(async () => { throw new Error("GPU paused: resume loads first."); });
+  const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+  await expect(localChat(input)).rejects.toThrow("resume loads first"); expect(fetch).not.toHaveBeenCalled();
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+  expect(await localHealth()).toMatchObject({ state: "on" });
 });
 
 it("accepts the IPv6 loopback literal", async () => {
