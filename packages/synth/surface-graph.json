@@ -27270,18 +27270,18 @@
       "admission": "admitted",
       "extra": {
         "section": 104,
-        "title": "Pro Gate (progate): reserved for lane B (FX wave, 2026-10-12)"
+        "title": "Pro Gate (progate) 0.1.0 (FX wave lane B, 2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::104",
       "lines": [
         1377,
-        1382
+        1384
       ],
-      "name": "LABS §104: Pro Gate (progate): reserved for lane B (FX wave, 2026-10-12)",
+      "name": "LABS §104: Pro Gate (progate) 0.1.0 (FX wave lane B, 2026-10-12)",
       "qualname": "104",
-      "source_hash": "sha256:b1fd7636e271deb728a5f24ff3a1d2eeb810a7937199be58a36ca00c9b5dd218",
-      "summary": "Pro Gate (progate): reserved for lane B (FX wave, 2026-10-12)",
+      "source_hash": "sha256:015ac1314bd3a4b118362acce6aed5b77134bb1223bed7691d192165a7e5dc8e",
+      "summary": "Pro Gate (progate) 0.1.0 (FX wave lane B, 2026-10-12)",
       "tags": [
         "labs"
       ],
@@ -27296,8 +27296,8 @@
       "file_path": "LABS.md",
       "id": "labs::105",
       "lines": [
-        1383,
-        1408
+        1385,
+        1410
       ],
       "name": "LABS §105: Pro Multiband (promb) 0.1.0 (FX wave lane C, 2026-10-12)",
       "qualname": "105",
@@ -27312,18 +27312,18 @@
       "admission": "admitted",
       "extra": {
         "section": 106,
-        "title": "Auto-Pan (autopan): reserved for lane D (FX wave, 2026-10-12)"
+        "title": "Auto-Pan (autopan) 0.1.0 (FX wave lane D, 2026-10-12)"
       },
       "file_path": "LABS.md",
       "id": "labs::106",
       "lines": [
-        1409,
-        1416
+        1411,
+        1420
       ],
-      "name": "LABS §106: Auto-Pan (autopan): reserved for lane D (FX wave, 2026-10-12)",
+      "name": "LABS §106: Auto-Pan (autopan) 0.1.0 (FX wave lane D, 2026-10-12)",
       "qualname": "106",
-      "source_hash": "sha256:0020bad83544cd55a2c5a8e36a074508a7b9ee9072775fbb4815d857c9dee246",
-      "summary": "Auto-Pan (autopan): reserved for lane D (FX wave, 2026-10-12)",
+      "source_hash": "sha256:e22d709452e058f924ff61f2a223a017280ea562c75de4c825deb9e3ce3915a5",
+      "summary": "Auto-Pan (autopan) 0.1.0 (FX wave lane D, 2026-10-12)",
       "tags": [
         "labs"
       ],
@@ -27338,12 +27338,12 @@
       "file_path": "LABS.md",
       "id": "labs::107",
       "lines": [
-        1417,
-        1436
+        1421,
+        1442
       ],
       "name": "LABS §107: Psy Bass 0.4.0: super-saw and an optional second voice (task G, 2026-10-12, Sonnet clone)",
       "qualname": "107",
-      "source_hash": "sha256:9fdb0543945d8f687f97039eb94ba5b5f36c09f9c8348bcf5ad1dd24ea2a6b34",
+      "source_hash": "sha256:f49bbd57d4c369be9823ac534d1f21a105c2d5bf5f9ebc0f2d20fa743f393bfc",
       "summary": "Psy Bass 0.4.0: super-saw and an optional second voice (task G, 2026-10-12, Sonnet clone)",
       "tags": [
         "labs"
@@ -27359,8 +27359,8 @@
       "file_path": "LABS.md",
       "id": "labs::108",
       "lines": [
-        1437,
-        1446
+        1443,
+        1452
       ],
       "name": "LABS §108: Wavetable W1: envelopes 3/4 and the second filter (2026-10-12, worker clone)",
       "qualname": "108",
