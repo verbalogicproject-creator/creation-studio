@@ -427,3 +427,32 @@ it("voice subscriptions bind the instrument key, share one feed, and release cap
     b.dispose(); expect(stop).toHaveBeenCalledTimes(2);
   } finally { b.dispose(); vi.useRealTimers(); }
 });
+
+it("W3 creates a multi-port slot 16 route in one envelope, follows undo and polls source meters", async () => {
+  const song = psyTemplate(), s = spec("wavetable");
+  const channel = song.channels.find((c) => headNode(c)?.module.id === "psybass")!;
+  const node = headNode(channel)!; node.module = { id: "wavetable", version: s.version }; node.state = { params: {}, data: {} };
+  const store = createSynthStore(song), rec = recorder();
+  const address: NodeAddress = { owner: { kind: "channel", id: channel.id }, patch: "instrument", node: node.id };
+  rec.applied.set(`${channel.id}/${node.id}#mod_value_velocity`, .8);
+  rec.applied.set(`${channel.id}/${node.id}#osc1_pos`, .6);
+  const b = studioBridge(address, s, { store, engine: rec.engine, pollMs: 5 }), changed: string[] = [];
+  const off = b.bridge.subscribe((names) => changed.push(...names));
+  try {
+    const before = store.getState().undoStack.length;
+    const values = { mod16_source: 4, mod16_target: 1, mod16_depth: .5, mod16_curve: .6, mod16_bipolar: 0, mod16_aux_source: 0, mod16_aux_depth: 1, mod16_bypass: 0 };
+    const gesture = b.bridge.begin(Object.keys(values));
+    for (const [param, value] of Object.entries(values)) gesture.set(param, value);
+    expect(await gesture.commit(), store.getState().error).toBe(true);
+    expect(store.getState().undoStack.length).toBe(before + 1);
+    for (const [param, value] of Object.entries(values)) expect(b.bridge.get(param).base).toBe(value);
+    expect(changed).toContain("osc1_pos"); expect(b.bridge.get("osc1_pos").modulation?.cables).toBe(1);
+    await vi.waitFor(() => expect(b.bridge.get("mod_value_velocity").applied).toBe(.8));
+    await vi.waitFor(() => expect(b.bridge.get("osc1_pos").applied).toBe(.6));
+    await b.bridge.set("mod_value_velocity", 1); expect(b.bridge.get("mod_value_velocity").base).toBe(0);
+    store.getState().undo(); expect(b.bridge.get("mod16_source").base).toBe(0); expect(b.bridge.get("osc1_pos").modulation).toBeUndefined();
+    store.getState().redo(); expect(b.bridge.get("mod16_curve").base).toBe(.6);
+    const cancel = b.bridge.begin(["mod16_depth", "mod16_aux_depth"]); cancel.set("mod16_depth", -.4); cancel.set("mod16_aux_depth", .2); cancel.cancel();
+    expect(b.bridge.get("mod16_depth").base).toBe(.5); expect(store.getState().undoStack.length).toBe(before + 1);
+  } finally { off(); b.dispose(); }
+});

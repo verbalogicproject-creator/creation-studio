@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-w3-macro-bright",
+  "name": "Macro brightness lead",
+  "params": {
+    "osc1_pos": 0.12,
+    "osc2_level": 0.16,
+    "filter_cutoff": 450,
+    "filter_resonance": 0.2,
+    "macro5": 0.45,
+    "amp_attack": 0.004,
+    "amp_sustain": 0.6,
+    "amp_release": 0.12,
+    "level": -14,
+    "mod1_source": 15,
+    "mod1_target": 25,
+    "mod1_depth": 0.5,
+    "mod1_curve": 0,
+    "mod1_bipolar": 0,
+    "mod2_source": 15,
+    "mod2_target": 1,
+    "mod2_depth": 0.6,
+    "mod2_curve": 0,
+    "mod2_bipolar": 0
+  },
+  "description": "Macro 5 opens the low-pass filter and brightens the wavetable position together. Turn one control to move both routes.",
+  "module": {
+    "id": "wavetable",
+    "version": "0.4.0"
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "analog"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "analog"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "modulation"
+  ],
+  "created": "2026-10-13",
+  "origin": "factory"
+}

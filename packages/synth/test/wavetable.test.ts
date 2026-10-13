@@ -249,6 +249,6 @@ describe("WT1 compiler / registry", () => {
   it("ships exactly the instrument parameters in its descriptor", () => {
     const d = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../apps/web/public/wam/wavetable/descriptor.json"), "utf8"));
     expect(d.parameters.map((p: { address: string }) => p.address)).toEqual(Object.keys(WAVETABLE_PARAMS));
-    expect(d).toMatchObject({ native: "wavetable", version: "0.3.0", isInstrument: true });
+    expect(d).toMatchObject({ native: "wavetable", version: "0.4.0", isInstrument: true });
   });
 });

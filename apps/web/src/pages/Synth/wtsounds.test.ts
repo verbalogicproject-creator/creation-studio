@@ -2,7 +2,7 @@
 // and cables that point at parameters the instrument has. No measured numbers are pinned here (levels come from the audition tuning).
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Sound, WT_FACTORY_IDS } from "@creation-studio/synth";
+import { applyCommands, Song, Sound, WT_FACTORY_IDS } from "@creation-studio/synth";
 
 const pub = (rel: string) => new URL(`../../../public/${rel}`, import.meta.url);
 const read = (rel: string) => JSON.parse(fs.readFileSync(pub(rel), "utf8"));
@@ -15,10 +15,19 @@ const sounds = entries.map((e) => ({ entry: e, sound: Sound.parse(read(`sounds/$
 const group = (id: string) => id.split("-")[1];
 
 describe("the Wavetable Sounds", () => {
-  it("ships thirty in the five groups of the brief, plus W1 and W2 expansion Sounds", () => {
+  it("applies every factory Sound without rewriting its saved parameters or table/shape data", () => {
+    const song = Song.parse({ schemaVersion: 1, id: "wt-sounds", title: "WT Sounds", created: "x", updated: "x", seed: 7,
+      channels: [{ id: "wt", name: "WT", kind: "instrument", instrument: { nodes: [{ id: "inst", module: { id: "wavetable", version: "0.4.0" }, state: {} }] } }] });
+    for (const { sound } of sounds) {
+      const result = applyCommands(song, [{ op: "apply_sound", channel: "wt", sound }]);
+      const node = result.song.channels[0]!.instrument!.nodes[0]!;
+      expect(node.state.params, sound.id).toEqual(sound.params); expect(node.state.data, sound.id).toEqual(sound.data);
+    }
+  });
+  it("ships thirty in the five groups of the brief, plus W1, W2 and W3 expansion Sounds", () => {
     const count: Record<string, number> = {};
     for (const { entry } of sounds) count[group(entry.id)!] = (count[group(entry.id)!] ?? 0) + 1;
-    expect(count).toEqual({ lead: 6, pad: 6, pluck: 5, bass: 5, psy: 8, w1: 3, w2: 3 });
+    expect(count).toEqual({ lead: 6, pad: 6, pluck: 5, bass: 5, psy: 8, w1: 3, w2: 3, w3: 2 });
   });
   it("each Sound is for the Wavetable, has a plain description, tags and unique ids", () => {
     expect(new Set(entries.map((e) => e.id)).size).toBe(entries.length);
@@ -39,7 +48,7 @@ describe("the Wavetable Sounds", () => {
     }
   });
   it("the mod matrix rows name real sources and targets, and never use a slot twice", () => {
-    for (const { sound } of sounds) for (let slot = 1; slot <= 8; slot++) {
+    for (const { sound } of sounds) for (let slot = 1; slot <= 16; slot++) {
       const s = sound.params[`mod${slot}_source`], t = sound.params[`mod${slot}_target`];
       expect(s === undefined, `${sound.id} slot ${slot}`).toBe(t === undefined);
       if (s === undefined || t === undefined) continue;

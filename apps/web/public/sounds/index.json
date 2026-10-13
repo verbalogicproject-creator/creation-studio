@@ -2304,6 +2304,30 @@
     {
       "id": "wt-w2-rise-pad", "name": "Rise-in glass pad", "module": "wavetable",
       "tags": ["wavetable", "pad", "rise", "lfo", "glass"], "description": "A broad glass pad whose tempo-synced LFO fades into a slow filter opening after a short delay.", "file": "wavetable/wt-w2-rise-pad.json"
+    },
+    {
+      "id": "wt-w3-macro-bright",
+      "name": "Macro brightness lead",
+      "module": "wavetable",
+      "file": "wavetable/wt-w3-macro-bright.json",
+      "tags": [
+        "wavetable",
+        "lead",
+        "modulation"
+      ],
+      "description": "Macro 5 opens the low-pass filter and brightens the wavetable position together. Turn one control to move both routes."
+    },
+    {
+      "id": "wt-w3-velocity-curve",
+      "name": "Curved velocity pluck",
+      "module": "wavetable",
+      "file": "wavetable/wt-w3-velocity-curve.json",
+      "tags": [
+        "wavetable",
+        "lead",
+        "modulation"
+      ],
+      "description": "Velocity opens the filter through a positive curve: softer notes stay dark while harder notes brighten the pluck."
     }
   ]
 }
