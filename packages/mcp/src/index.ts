@@ -278,6 +278,41 @@ server.registerTool(
 // ---------- Live bridge: drive the running Synth tab (free; it never generates, judges or exports) ----------
 
 const LIVE_URL = `http://127.0.0.1:${process.env.STUDIO_PORT ?? 5174}`;
+// These local media tools use the server without requiring the browser's agent bridge.
+async function localMediaRequest(route: string, body?: unknown): Promise<{ ok: boolean; data: unknown }> {
+  const response = await fetch(`${LIVE_URL}${route}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "content-type": "application/json", ...(process.env.STUDIO_TOKEN ? { authorization: `Bearer ${process.env.STUDIO_TOKEN}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(16 * 60_000),
+  }).catch((error: unknown) => { throw new Error(`The studio server did not answer on ${LIVE_URL}: ${error instanceof Error ? error.message : String(error)}. Start it with npm start.`); });
+  return { ok: response.ok, data: await response.json() };
+}
+server.registerTool("split_stems", {
+  description: "Split a library audio asset into drums, bass, other and vocals with local Demucs, or vocals + no_vocals with two:'vocals'. Free ($0), no cloud call. Waits for saved AssetRefs, or returns cached stems immediately. Requires the running studio server; the page places stems in one undo step.",
+  inputSchema: { asset: z.string().min(1).max(80), two: z.literal("vocals").optional() },
+}, async ({ asset, two }) => {
+  let response = await localMediaRequest("/api/gpu/stems", { asset, ...(two ? { two } : {}) });
+  const resultSchema = z.object({ job: z.string().optional(), status: z.enum(["queued", "waiting", "loading", "running", "done", "failed", "cancelled"]), stems: z.record(z.unknown()) });
+  let job: string | undefined;
+  const deadline = Date.now() + 30 * 60_000;
+  while (response.ok) {
+    const result = resultSchema.parse(response.data);
+    if (["done", "failed", "cancelled"].includes(result.status)) return { ...json(response.data), ...(result.status === "done" ? {} : { isError: true }) };
+    job ??= result.job;
+    if (!job) throw new Error("The server returned no stem job id. Check its terminal and split again.");
+    if (Date.now() >= deadline) return { ...text(`Stem job ${job} is still pending. Check studio gpu status, or POST /api/gpu/jobs/${job}/cancel.`), isError: true };
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    response = await localMediaRequest(`/api/gpu/stems/${encodeURIComponent(job)}`);
+  }
+  return { ...json(response.data), isError: true };
+});
+server.registerTool("groove_capture", {
+  description: "Capture a library audio asset's drums or bass as notes snapped to a 1/16 grid at bpm. Free ($0), no cloud call. Drums use General MIDI pitches; bass uses locally installed Basic Pitch. Returns notes only; the page commits song edits. Requires the running studio server.",
+  inputSchema: { asset: z.string().min(1).max(80), part: z.enum(["drums", "bass"]), bpm: z.number().min(30).max(300) },
+}, async ({ asset, part, bpm }) => {
+  const response = await localMediaRequest("/api/groove", { asset, part, bpm });
+  return { ...json(response.data), ...(response.ok ? {} : { isError: true }) };
+});
 const LIVE_NOTE = "Free: it never generates, judges, exports or calls a cloud service. It only works while the user has the Synth tab open with 'Allow agent control' switched on in its Dev panel (and the server started with STUDIO_DEV_BRIDGE=1).";
 
 /** Call the studio server on this device. Any failure comes back as plain words, never a stack trace. */
