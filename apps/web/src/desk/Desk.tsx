@@ -119,7 +119,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
   }, [openPalette, openSave]);
   return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1}>
     <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
-      <span className="desk-brand"><img src={BRAND.wordmark} alt="" width={30} height={30} /><span>{APP_NAME}</span></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
+      <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
     </div>
     <nav className="desk-windowbar" aria-label="Window bar">
       <MenuBar run={run} />

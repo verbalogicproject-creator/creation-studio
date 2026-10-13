@@ -7,8 +7,8 @@ export const THEME_COLOUR = "#0d0716";
 const dir = "/brand/";
 /** Role to file. Roles never change; the files behind them do. */
 export const BRAND = {
-  /** The header wordmark (desk title bar). */
-  wordmark: `${dir}t9-wordmark.svg`,
+  /** The header wordmark (desk title bar): the horizontal lockup, vortex beside the name (t9 is square, for splash or social). */
+  wordmark: `${dir}t10-wordmark-horizontal.svg`,
   /** The large emblem (About). */
   emblem: `${dir}t1-neon-vortex.svg`,
   /** The small mark for dark and light browser chrome (favicon). */

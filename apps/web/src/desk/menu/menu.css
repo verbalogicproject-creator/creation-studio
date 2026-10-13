@@ -5,8 +5,7 @@
 .desk-menu .desk-submenu { top: -6px; left: 100%; width: 280px; }
 .desk-menu-anchor:last-of-type .desk-menu .desk-submenu { left: auto; right: 100%; }
 .desk-brand { display: inline-flex; align-items: center; gap: 8px; margin-right: 4px; }
-.desk-brand img { height: 30px; width: 30px; border-radius: 4px; display: block; }
-.desk-brand span { font-weight: 600; white-space: nowrap; }
+.desk-brand img { height: 26px; width: auto; display: block; }
 .desk-menu-notice { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 650; max-width: min(640px, 92%); padding: 8px 12px; border: 1px solid var(--lip); border-radius: var(--radius-window); background: var(--face); color: var(--paper); box-shadow: var(--depth-focus); }
 .desk-menu-notice[data-tone="fault"] { border-color: var(--fault); color: var(--fault); }
 .desk-menu-dialog { gap: 10px; }
@@ -27,4 +26,4 @@
 .desk-menu-overlay { position: fixed; inset: 0; z-index: 700; background: rgb(0 0 0 / 35%); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 12px 12px; }
 .desk-menu-overlay .desk-palette label { display: block; margin-bottom: 4px; }
 .desk-menu-overlay input { font: inherit; color: inherit; background: var(--well); border: 1px solid var(--lip); border-radius: 3px; padding: 6px 9px; width: 100%; box-sizing: border-box; }
-@media (max-width: 1280px) { .desk-brand span { display: none; } }
+@media (max-width: 1100px) { .desk-brand img { height: 20px; } }
