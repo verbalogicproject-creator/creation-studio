@@ -27981,11 +27981,11 @@
       "id": "labs::108",
       "lines": [
         1437,
-        1446
+        1448
       ],
       "name": "LABS §108: Wavetable W1: envelopes 3/4 and the second filter (2026-10-12, worker clone)",
       "qualname": "108",
-      "source_hash": "sha256:95a1d2467ea58e6a55fdd7d5e4f8b284e53d8228b45ac7e3b1b2f79ff6e28947",
+      "source_hash": "sha256:e65e636dd4fddbd5ad71797c27f076f64730fd4f89d975c7c7990c7146aa7b17",
       "summary": "Wavetable W1: envelopes 3/4 and the second filter (2026-10-12, worker clone)",
       "tags": [
         "labs"
@@ -28001,12 +28001,12 @@
       "file_path": "LABS.md",
       "id": "labs::109",
       "lines": [
-        1447,
-        1454
+        1449,
+        1458
       ],
       "name": "LABS §109: Wavetable W2: LFO data and compatibility core (2026-10-13, worker clone)",
       "qualname": "109",
-      "source_hash": "sha256:d98ffb5a5269f8db31e50d8c030de278a8c8308fd14a65097b67f668c3dedc1e",
+      "source_hash": "sha256:3e8850d21e8c3c51a0abd1338a8363534201ca1f2c7fea399a737ce6c08d87b6",
       "summary": "Wavetable W2: LFO data and compatibility core (2026-10-13, worker clone)",
       "tags": [
         "labs"

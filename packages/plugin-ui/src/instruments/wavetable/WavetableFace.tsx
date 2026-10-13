@@ -4,7 +4,7 @@ import type { FaceProps } from "../../faces.tsx";
 import type { ParamBridge } from "../../bridge.ts";
 import { useVoiceFeed, Glass, Readout, KeyStrip, EnvelopeGraph, Knob, Segments, PresetStrip, Port, Tabs, Rail, rememberedTab, useParam, stateProps, type ForcedState, type TabPanel } from "../../kit/index.ts";
 import { ParamMenu } from "../../kit/ParamMenu.tsx";
-import { parameterAttributes } from "../../kit/sag.ts";
+import { parameterAttributes, sagIds } from "../../kit/sag.ts";
 import { useParameterReveal } from "../../kit/reveal.ts";
 import { prefersStill, useViewKeydown } from "../../kit/realm.ts";
 import { resetParam, startDrag, stepParam, type Drag } from "../../kit/gestures.ts";
@@ -13,6 +13,8 @@ import { WAVETABLE_LAYOUT, WAVETABLE_TARGETS } from "../../layouts/instruments.t
 import type { Item } from "../../layouts/types.ts";
 import { TINTS } from "../../manifest.ts";
 import { beginStackDrag, clamp, filterBand, frameAt, liveValue, pickTable, routesOn, setValue, SOURCES, stackTrace, trace, warpedFrame, WARPS } from "./model.ts";
+import { LfoEditor } from "./LfoEditor.tsx";
+import { LFO_DIVISIONS, type LfoNumber } from "./lfo-model.ts";
 
 export type WavetableFaceProps = FaceProps & { onOpenTool?: (tool: "wavetables") => void; state?: ForcedState };
 type Menu = { label: string; current?: string; options: { value: string; label: string; detail?: string }[]; choose: (value: string) => Promise<boolean> | boolean; opener: HTMLButtonElement; edit?: () => void };
@@ -89,6 +91,7 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
   const root = useRef<HTMLDivElement>(null), stack = useRef<HTMLDivElement>(null);
   const voice = useVoiceFeed(bridge);
   const [osc, setOsc] = useState<1 | 2>(1);
+  const [lfo, setLfo] = useState<LfoNumber>(1);
   const [tab, setTab] = useState(() => rememberedTab("wavetable", TAB_IDS));
   const [, refresh] = useState(0);
   useEffect(() => bridge.subscribe(() => refresh((n) => n + 1)), [bridge]);
@@ -143,17 +146,34 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
   const cutoff = setValue(bridge, "filter_cutoff"), cutoffBand = filterBand(cutoff, liveValue(bridge, "filter_cutoff"));
   const railItems = [...plate("macros").items!.filter((i) => i.param !== "mod_wheel"), plate("macros").items!.find((i) => i.param === "mod_wheel")!, plate("output").items!.find((i) => i.param === "level")!];
   const voiceItems = plate("output").items!.filter((i) => i.param !== "level");
+  const lfoPanel = <div className="pf-deck pf-wt-lfos">
+    <div className="pf-wt-lfo-choice"><Segments sag={{ "data-sag-id": sagIds.face("lfo.choose", bridge.address) }} label="Edit LFO" options={["1", "2", "3", "4"]} index={lfo - 1} onSelect={(i) => setLfo((i + 1) as LfoNumber)} /></div>
+    {([1, 2, 3, 4] as const).map((n) => {
+      const prefix = `lfo${n}_`, items = plate(`lfo-${n}`).items!;
+      const choices = items.filter((i) => i.choices), knobs = items.filter((i) => !i.choices);
+      const beats = setValue(bridge, prefix + "beats");
+      return <section key={n} className="pf-plate pf-wt-lfo-panel" aria-label={`LFO ${n}`} data-plate={`lfo-${n}`} hidden={lfo !== n}>
+        <LfoEditor bridge={bridge} lfo={n} />
+        <div className="pf-wt-lfo-controls">
+          <div className="pf-wt-lfo-modes">{choices.map((i) => <div key={i.param} className="pf-wt-lfo-choice-control"><span className="pf-legend">{i.label}</span><RouteChoice bridge={bridge} param={i.param} label={`LFO ${n} ${i.label.toLowerCase()}`} options={[...i.choices!]} open={open} /></div>)}</div>
+          <div className="pf-wt-lfo-knobs">{knobs.map((i) => control(i, i.label))}</div>
+          <button data-sag-id={sagIds.face("lfo.division", bridge.address, n)} type="button" className="pf-key pf-wt-lfo-division" disabled={setValue(bridge, prefix + "sync") === 0} aria-haspopup="listbox"
+            onClick={(e) => open({ label: `LFO ${n} note division`, opener: e.currentTarget, current: String(beats), options: LFO_DIVISIONS.map((d) => ({ value: String(d.beats), label: d.name })), choose: (value) => bridge.set(prefix + "beats", Number(value)) })}>Note division: {LFO_DIVISIONS.find((d) => Math.abs(d.beats - beats) < 1e-8)?.name ?? `${beats.toFixed(2)} beats`}</button>
+        </div>
+      </section>;
+    })}
+  </div>;
   const panels: TabPanel[] = [
     { id: "osc", label: "Oscillator", params: ports("oscillator-1", "oscillator-2"), content: <div className="pf-deck">{([1, 2] as const).map((n) => <section key={n} className="pf-plate" aria-label={`Oscillator ${n}`} data-plate={`oscillator-${n}`} hidden={osc !== n}><div className="pf-wt-osc-controls">{controls(`oscillator-${n}`)}</div></section>)}</div> },
     { id: "tone", label: "Sub and filter", params: ports("sub-noise", "filter", "filter-2", "filter-routing"), content: <div className="pf-deck pf-wt-tone">{section("sub-noise", controls("sub-noise"))}{section("filter", <><div className="pf-wt-filter-response" aria-label="Filter response; the pale band is the modulated cutoff"><svg viewBox="0 0 320 52" aria-hidden="true"><path d="M0 12 H320 M0 38 H320" /><line x1={cutoffBand.base} x2={cutoffBand.base} y1="4" y2="48" /><rect x={Math.min(cutoffBand.base, cutoffBand.live)} y="6" width={Math.max(2, Math.abs(cutoffBand.live - cutoffBand.base))} height="40" /><line className="is-live" x1={cutoffBand.live} x2={cutoffBand.live} y1="4" y2="48" /></svg></div>{controls("filter")}</>)}{section("filter-2", controls("filter-2"))}{section("filter-routing", controls("filter-routing"))}</div> },
     { id: "env", label: "Envelopes", params: ports("amp-envelope", "mod-envelope", "env3-envelope", "env4-envelope"), content: <div className="pf-deck pf-wt-envelopes">{envelopes}</div> },
-    { id: "lfo", label: "LFOs", params: ports("lfo-1", "lfo-2", "lfo-3", "lfo-4"), content: <div className="pf-deck pf-wt-lfos">{[1, 2, 3, 4].map((n) => section(`lfo-${n}`, controls(`lfo-${n}`)))}</div> },
+    { id: "lfo", label: "LFOs", params: ports("lfo-1", "lfo-2", "lfo-3", "lfo-4"), content: lfoPanel },
     { id: "routes", label: "Routes", params: ports(...Array.from({ length: 8 }, (_, i) => `matrix-${i + 1}`)), count: routesOn(bridge), content: <div className="pf-deck"><section className="pf-plate pf-wt-routes" aria-label="Modulation routes"><div className="pf-wt-matrix">{Array.from({ length: 8 }, (_, i) => i + 1).map((i) => <div key={i} className="pf-wt-slot" role="group" aria-label={`Route ${i}`}><span>{i}</span><RouteChoice bridge={bridge} param={`mod${i}_source`} label={`Route ${i} source`} options={SOURCES} open={open} /><span>to</span><RouteChoice bridge={bridge} param={`mod${i}_target`} label={`Route ${i} target`} options={routeTargets} open={open} /><Depth bridge={bridge} slot={i} /></div>)}</div></section></div> },
     { id: "voice", label: "Voice", params: names(voiceItems), content: <div className="pf-deck">{section("output", voiceItems.map((i) => control(i)))}</div> },
   ];
   useParameterReveal(bridge.address, (param) => {
     if (param.startsWith("osc1_") || param.startsWith("osc2_")) { setOsc(param.startsWith("osc2_") ? 2 : 1); setTab("osc"); }
-    else { const found = panels.find((p) => p.params.includes(param)); if (found) setTab(found.id); }
+    else { const selectedLfo = /^lfo([1-4])_/.exec(param); if (selectedLfo) setLfo(Number(selectedLfo[1]) as LfoNumber); const found = panels.find((p) => p.params.includes(param)); if (found) setTab(found.id); }
   });
   const end = () => { const d = drag.current; drag.current = undefined; void d?.end(); };
   return <div ref={root} {...stateProps("pf pf-wavetable", state, false, (posState.modulation?.cables ?? 0) > 0)} data-face="wavetable" data-host={host} style={{ "--pf-tint": TINTS.instrument } as CSSProperties}>

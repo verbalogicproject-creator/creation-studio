@@ -61,13 +61,13 @@ export function parseLfoShape(value: unknown): LfoShapeData | undefined {
   return valid ? { points: points.map((point) => ({ ...(point as ShapePoint), curve: (point as ShapePoint).curve ?? "linear", tension: (point as ShapePoint).tension ?? 0 })) } : undefined;
 }
 
-/** Replace one node-data curve in one `update` command, so a stroke has one undo step. */
+/** Save and select a drawn curve in one `update`, so even the first stroke has one undo step. */
 export function setLfoShapeCommand(song: Song, channelId: string, lfo: LfoNumber, shape: LfoShapeData): Command | undefined {
   const checked = parseLfoShape(shape);
   const channel = song.channels.find((c) => c.id === channelId);
   const head = channel?.instrument?.nodes[0];
   if (!checked || !channel?.instrument || head?.module.id !== "wavetable") return undefined;
   const instrument = structuredClone(channel.instrument), node = instrument.nodes[0]!;
-  node.state = { ...node.state, data: { ...node.state.data, [`lfo${lfo}Shape`]: checked } };
+  node.state = { ...node.state, params: { ...node.state.params, [`lfo${lfo}_shape`]: 5 }, data: { ...node.state.data, [`lfo${lfo}Shape`]: checked } };
   return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
 }
