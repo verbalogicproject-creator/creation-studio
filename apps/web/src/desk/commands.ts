@@ -3,6 +3,7 @@ import { session, type Session } from "../pages/Synth/session.ts";
 import { COMMANDS, WINDOWS } from "./registry.ts";
 import { workspaceStore, type createWorkspaceStore } from "./workspace.ts";
 import { setWiring, useWire } from "../pages/Synth/wire.ts";
+import { fileHandlers } from "./menu/files.ts";
 
 export type CommandContext = {
   session: Pick<Session, "undo" | "redo" | "togglePlay" | "panic" | "newSong">;
@@ -11,14 +12,10 @@ export type CommandContext = {
   saveLayout(): void;
 };
 export type CommandHandler = (context: CommandContext) => void | Promise<void>;
-const project: CommandHandler = (c) => { c.workspace.getState().open("project"); };
 export const handlers: Readonly<Record<string, CommandHandler>> = {
   ...Object.fromEntries(WINDOWS.filter((w) => w.status !== "hidden").map((w) => [w.command, ((c) => { c.workspace.getState().open(w.type); }) satisfies CommandHandler])),
-  // File → New makes a song from the psy template and opens it (refused in words while edits are unsaved); Open and
-  // Save are the Project window (projects, versions, .csp files).
-  "file.new": async (c) => { await c.session.newSong(); },
-  "file.open": project,
-  "file.save": project,
+  // The File, Edit and Help menus' own actions (menu/files.ts): New, Open, Save, Save as, Import and Export, Cut, Copy, Paste, Select all.
+  ...fileHandlers,
   "edit.undo": (c) => { c.session.undo(); },
   "edit.redo": (c) => { c.session.redo(); },
   "transport.play": (c) => c.session.togglePlay(),

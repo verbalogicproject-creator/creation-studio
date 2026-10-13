@@ -1,9 +1,13 @@
 {
-  "name": "Creation Studio",
-  "short_name": "Lyria",
+  "name": "Fractal Creation Studio",
+  "short_name": "Fractal Studio",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#33404a",
-  "theme_color": "#33404a",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "background_color": "#0d0716",
+  "theme_color": "#0d0716",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/t7-solid-favicon-dark.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }
