@@ -2211,6 +2211,30 @@
       ],
       "description": "Rolling 1/16 hats. Velocity shapes level and tone. Shares hat choke group 1; another hat cuts its tail with a 3 ms fade. The decay ends inside the host's 1/16; vary note velocities for the roll.",
       "file": "perc/perc-hat-rolling.json"
+    },
+    {
+      "id": "wt-w1-rolling-env3",
+      "name": "Rolling filter envelope",
+      "module": "wavetable",
+      "tags": ["wavetable", "bass", "psy", "rolling", "envelope"],
+      "description": "A short rolling psy bass whose third envelope opens the filter for each sixteenth.",
+      "file": "wavetable/wt-w1-rolling-env3.json"
+    },
+    {
+      "id": "wt-w1-dive-env4",
+      "name": "Dive pluck",
+      "module": "wavetable",
+      "tags": ["wavetable", "pluck", "dive", "envelope"],
+      "description": "A bright digital pluck with Envelope 4 pitching it down from the attack.",
+      "file": "wavetable/wt-w1-dive-env4.json"
+    },
+    {
+      "id": "wt-w1-serial-ladder",
+      "name": "Serial ladder lead",
+      "module": "wavetable",
+      "tags": ["wavetable", "lead", "serial", "ladder", "filter"],
+      "description": "A broad lead through a clean low-pass then the new resonant ladder stage in series.",
+      "file": "wavetable/wt-w1-serial-ladder.json"
     }
   ]
 }

@@ -3,6 +3,7 @@
 // automation IDs: append targets/sources, never reorder or rename them.
 import { buildMips, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
 import { VOICE, VoiceCycle } from "./voice.ts";
+import { advanceAhdsr, type Ahdsr } from "./wtmod.ts";
 import type { SampleData } from "./sampler.ts";
 
 export { factoryFrames, WT_FACTORY_IDS, WT_TABLE_INFO, type WtTableInfo } from "./wt.ts";
@@ -64,13 +65,35 @@ spec("mod_wheel", "Mod wheel", 0, 1, 0, "Macros");
 for (let m = 1; m <= 4; m++) spec(`macro${m}`, `Macro ${m}`, 0, 1, 0, "Macros");
 spec("bpm", "Tempo", 20, 400, 145, "Output", "BPM");
 specs.bpm.hidden = true;
-export const WT_MOD_SOURCES = ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4"] as const;
-export const WT_MOD_TARGETS = ["off", ...Object.keys(specs).filter((k) => !specs[k].step && k !== "bpm")] as readonly string[];
+// Numeric source/target IDs are persisted in Sounds: append only.
+export const WT_MOD_SOURCES = ["off", "env2", "lfo1", "lfo2", "velocity", "key", "mod_wheel", "macro1", "macro2", "macro3", "macro4", "env3", "env4"] as const;
+const modTargets = ["off", ...Object.keys(specs).filter((k) => !specs[k].step && k !== "bpm")];
 for (let m = 1; m <= 8; m++) {
   spec(`mod${m}_source`, "Source", 0, WT_MOD_SOURCES.length - 1, 0, `Matrix ${m}`, "", "lin", WT_MOD_SOURCES);
-  spec(`mod${m}_target`, "Target", 0, WT_MOD_TARGETS.length - 1, 0, `Matrix ${m}`, "", "lin", WT_MOD_TARGETS);
+  spec(`mod${m}_target`, "Target", 0, modTargets.length - 1, 0, `Matrix ${m}`, "", "lin", modTargets);
   spec(`mod${m}_depth`, "Depth", -1, 1, 0, `Matrix ${m}`);
 }
+for (const e of [3, 4]) {
+  const p = `env${e}_`, plate = `Envelope ${e}`;
+  spec(p + "attack", "Attack", 0.001, 10, 0.005, plate, "s", "log");
+  spec(p + "hold", "Hold", 0, 10, 0, plate, "s");
+  spec(p + "decay", "Decay", 0.005, 10, 0.3, plate, "s", "log");
+  spec(p + "sustain", "Sustain", 0, 1, 0.5, plate);
+  spec(p + "release", "Release", 0.002, 10, 0.15, plate, "s", "log");
+  spec(p + "curve_a", "Attack curve", -1, 1, 0, plate);
+  spec(p + "curve_d", "Decay curve", -1, 1, 0, plate);
+  spec(p + "curve_r", "Release curve", -1, 1, 0, plate);
+  spec(p + "sync", "Tempo sync", 0, 1, 0, plate, "", "lin", ["Seconds", "Beats"]);
+}
+spec("filter2_mode", "Filter 2", 0, 5, 0, "Filter 2", "", "lin", ["Bypass", "LP", "HP", "BP", "Notch", "Ladder 24"]);
+spec("filter2_cutoff", "Filter 2 cutoff", 20, 20000, 18000, "Filter 2", "Hz", "log");
+spec("filter2_resonance", "Filter 2 resonance", 0, 1, 0.1, "Filter 2");
+spec("filter2_drive", "Filter 2 drive", 0, 1, 0, "Filter 2");
+spec("filter2_keytrack", "Filter 2 key tracking", 0, 1, 0, "Filter 2");
+spec("filter_routing", "Filter routing", 0, 2, 0, "Filter routing", "", "lin", ["Single", "Serial", "Parallel"]);
+for (const source of ["osc1", "osc2", "sub", "noise"]) spec(`${source}_filter`, `${source === "osc1" ? "Oscillator 1" : source === "osc2" ? "Oscillator 2" : source[0]!.toUpperCase() + source.slice(1)} through filters`, 0, 1, 1, "Filter routing", "", "lin", ["Bypass", "Filters"]);
+modTargets.push("filter2_cutoff");
+export const WT_MOD_TARGETS = modTargets as readonly string[];
 export const WAVETABLE_PARAMS: Readonly<Record<string, WavetableParam>> = specs;
 const names = Object.keys(specs), ix = Object.fromEntries(names.map((k, i) => [k, i]));
 const enum P {
@@ -173,9 +196,11 @@ export class NativeWavetableFilter implements WavetableFilter {
   private s = new Float64Array(4);
   private z = new Float64Array(8);
   private g = 0; private h = 1; private damp = 1; private G = 0; private feedback = 0; private drive = 0;
-  private weights = Float64Array.from([1, 0, 0, 0, 0]); private target = 0; private transitioning = false;
+  private weights = Float64Array.from([1, 0, 0, 0, 0]); private target = 0; private transitioning = false; private bypass = false;
   constructor(private sr: number) {}
   configure(cutoff: number, resonance: number, drive: number, mode: number) {
+    if (mode < 0) { this.bypass = true; this.transitioning = false; return; }
+    this.bypass = false;
     const x = Math.PI * clamp(cutoff, 20, this.sr * 0.38) / this.sr, x2 = x * x;
     this.g = x * (15 - x2) / (15 - 6 * x2);
     this.damp = 2 - 1.95 * resonance; this.h = 1 / (1 + this.damp * this.g + this.g * this.g);
@@ -185,6 +210,7 @@ export class NativeWavetableFilter implements WavetableFilter {
     this.target = next;
   }
   process(input: number, channel: 0 | 1): number {
+    if (this.bypass) return input;
     if (channel === 0 && this.transitioning) {
       let moving = false;
       for (let i = 0; i < 5; i++) {
@@ -223,6 +249,7 @@ function envelope(e: Envelope, gate: boolean, a: number, d: number, s: number, r
   } else e.value = Math.max(0, e.value - 1 / (r * sr));
   return e.value;
 }
+function envelopeSeconds(value: number, sync: number, bpm: number): number { return sync > 0.5 ? value * 60 / bpm : value; }
 type Lfo = { phase: number; seed: number; hold: number };
 function lfoTick(l: Lfo, rate: number, sr: number, shape: number, phase: number, evaluate = true): number {
   const previous = shape === 4 ? wrap(l.phase + phase) : 0;
@@ -238,8 +265,8 @@ function lfoTick(l: Lfo, rate: number, sr: number, shape: number, phase: number,
 }
 type Voice = {
   active: boolean; gate: boolean; seq: number; note: number; semi: number; target: number; velocity: number; velocityTarget: number; fade: number; stealing: boolean;
-  amp: Envelope; mod: Envelope; lfos: Lfo[]; osc: WtVoice[]; filter: WavetableFilter; sub: number; seed: number; noise: number;
-  values: Float64Array; offsets: Float64Array; sources: Float64Array; age: number; modulated: Set<number>; modValues: Float64Array; fmPrevious: number; controls: Float64Array[]; version: number; gain: number; gainDb: number; subPitch: number; subStep: number; filterControls: Float64Array;
+  amp: Envelope; mod: Envelope; env3: Ahdsr; env4: Ahdsr; lfos: Lfo[]; osc: WtVoice[]; filter: WavetableFilter; filter2: WavetableFilter; sub: number; seed: number; noise: number;
+  values: Float64Array; offsets: Float64Array; sources: Float64Array; age: number; modulated: Set<number>; modValues: Float64Array; fmPrevious: number; controls: Float64Array[]; version: number; gain: number; gainDb: number; subPitch: number; subStep: number; filterControls: Float64Array; filter2Controls: Float64Array; subblockFrom: Float64Array; subblockTo: Float64Array; subblockAt: number;
 };
 const oscIndices = [1, 2].map((o) => Object.fromEntries(["pos", "warp", "warp_amt", "octave", "semi", "fine", "level", "pan", "unison", "detune", "spread", "blend"].map((k) => [k, ix[`osc${o}_${k}`]])));
 const lfoIndices = [1, 2].map((n) => Object.fromEntries(["shape", "rate", "sync", "beats", "phase", "retrigger"].map((k) => [k, ix[`lfo${n}_${k}`]])));
@@ -249,6 +276,10 @@ const slots = Array.from({ length: 8 }, (_, i) => ({ source: ix[`mod${i + 1}_sou
 const targetIndices = WT_MOD_TARGETS.map((t) => ix[t] ?? -1);
 const ranges = Float64Array.from(names, (k) => specs[k].max - specs[k].min);
 const logRanges = Float64Array.from(names, (k) => specs[k].curve === "log" ? Math.log2(specs[k].max / specs[k].min) : 0);
+const envIndices = [3, 4].map((n) => Object.fromEntries(["attack", "hold", "decay", "sustain", "release", "curve_a", "curve_d", "curve_r", "sync"].map((key) => [key, ix[`env${n}_${key}`]])));
+const filter2Indices = Object.fromEntries(["mode", "cutoff", "resonance", "drive", "keytrack"].map((key) => [key, ix[`filter2_${key}`]]));
+const filterRoutingIndex = ix.filter_routing;
+const filterSourceIndices = Object.fromEntries(["osc1", "osc2", "sub", "noise"].map((key) => [key, ix[`${key}_filter`]]));
 
 export class WavetableSynth {
   private base = Float64Array.from(names, (k) => specs[k].def);
@@ -321,6 +352,7 @@ export class WavetableSynth {
       previous.note = previous.target = note; previous.velocityTarget = velocity;
       if (!(slide || this.base[P.legato] > 0.5)) {
         previous.amp.stage = previous.mod.stage = 0;
+        previous.env3.stage = previous.env4.stage = 0; previous.env3.elapsed = previous.env4.elapsed = 0;
         for (let i = 0; i < 2; i++) if (this.base[lfoIndices[i].retrigger] > 0.5) previous.lfos[i].phase = 0;
       }
       previous.seq = ++this.seq;
@@ -340,9 +372,9 @@ export class WavetableSynth {
         warp: WT_WARPS[p[ids.warp]], warpAmount: p[ids.warp_amt], unison: p[ids.unison], detune: p[ids.detune], spread: p[ids.spread], blend: p[ids.blend] });
     });
     this.voices.push({ active: true, gate: true, note, semi: note, target: note, seq, velocity, velocityTarget: velocity, fade: 1, stealing: false,
-      amp: { value: 0, stage: 0 }, mod: { value: 0, stage: 0 },
-      lfos: [0, 1].map((i) => ({ phase: 0, seed: seq * 31 + i + 1, hold: 0 })), osc, filter: new NativeWavetableFilter(this.sampleRate), sub: 0, seed: seq * 113 + 1, noise: 0,
-      version: this.version, gain: 0, gainDb: NaN, subPitch: NaN, subStep: 0, filterControls: new Float64Array(4).fill(NaN), controls: [new Float64Array(8).fill(NaN), new Float64Array(8).fill(NaN)], modulated: new Set<number>(), modValues: new Float64Array(names.length), fmPrevious: 0, values: p.slice(), offsets: new Float64Array(names.length), sources: new Float64Array(WT_MOD_SOURCES.length), age: 0 });
+      amp: { value: 0, stage: 0 }, mod: { value: 0, stage: 0 }, env3: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 }, env4: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 },
+      lfos: [0, 1].map((i) => ({ phase: 0, seed: seq * 31 + i + 1, hold: 0 })), osc, filter: new NativeWavetableFilter(this.sampleRate), filter2: new NativeWavetableFilter(this.sampleRate), sub: 0, seed: seq * 113 + 1, noise: 0,
+      version: this.version, gain: 0, gainDb: NaN, subPitch: NaN, subStep: 0, filterControls: new Float64Array(4).fill(NaN), filter2Controls: new Float64Array(4).fill(NaN), controls: [new Float64Array(8).fill(NaN), new Float64Array(8).fill(NaN)], modulated: new Set<number>(), modValues: new Float64Array(names.length), fmPrevious: 0, values: p.slice(), offsets: new Float64Array(names.length), sources: new Float64Array(WT_MOD_SOURCES.length), subblockFrom: p.slice(), subblockTo: p.slice(), subblockAt: 0, age: 0 });
   }
   noteOff(note: number): void {
     const h = this.held.findIndex((v) => v.note === note); if (h >= 0) this.held.splice(h, 1);
@@ -357,6 +389,7 @@ export class WavetableSynth {
     const sr = this.sampleRate, p = this.base, smoothing = 1 / (sr * 0.005);
     const activeSlots = slots.filter((s) => p[s.source] > 0 && p[s.target] > 0);
     const usedLfos = [activeSlots.some((s) => p[s.source] === 2), activeSlots.some((s) => p[s.source] === 3)];
+    const usedEnvs = [activeSlots.some((s) => p[s.source] === 11), activeSlots.some((s) => p[s.source] === 12)];
     for (let k = pos; k < next; k++) {
       const changing = this.moving.size > 0;
       for (const i of this.moving) {
@@ -387,25 +420,56 @@ export class WavetableSynth {
         }
         source[4] = v.velocity; source[5] = v.note / 127; source[6] = q[P.mod_wheel];
         for (let i = 0; i < 4; i++) source[i + 7] = q[macroIndices[i]];
-        if (activeSlots.length || v.modulated.size) v.offsets.fill(0);
-        for (const s of activeSlots) {
-          const target = targetIndices[p[s.target]], src = p[s.source];
-          if (target >= 0 && src > 0) { v.offsets[target] += source[src] * p[s.depth]; v.modulated.add(target); }
+        for (let i = 0; i < 2; i++) {
+          if (!usedEnvs[i]) continue;
+          const ids = envIndices[i], e = i === 0 ? v.env3 : v.env4;
+          source[i + 11] = advanceAhdsr(e, v.gate,
+            envelopeSeconds(q[ids.attack], q[ids.sync], q[P.bpm]), envelopeSeconds(q[ids.hold], q[ids.sync], q[P.bpm]),
+            envelopeSeconds(q[ids.decay], q[ids.sync], q[P.bpm]), q[ids.sustain], envelopeSeconds(q[ids.release], q[ids.sync], q[P.bpm]),
+            q[ids.curve_a], q[ids.curve_d], q[ids.curve_r], sr);
         }
-        // Matrix depth is a fraction of the destination's linear/log range.
-        // Smoothing includes modulation (square/S&H sources cannot click a gain).
-        if (changing || v.version !== this.version || v.modulated.size) { q.set(p); v.version = this.version; }
-        for (const i of v.modulated) {
-          const s = specs[names[i]], offset = v.offsets[i];
-          const target = clamp(offset === 0 ? p[i] : logRanges[i] ? p[i] * exp2(offset * logRanges[i]) : p[i] + offset * ranges[i], s.min, s.max) - p[i];
-          v.modValues[i] += (target - v.modValues[i]) * smoothing;
-          q[i] = clamp(p[i] + v.modValues[i], s.min, s.max);
-          if (offset === 0 && Math.abs(v.modValues[i]) < 1e-8) { v.modValues[i] = 0; v.modulated.delete(i); }
+        if (activeSlots.length || v.modulated.size) v.offsets.fill(0);
+        const subblock = activeSlots.some((s) => p[s.source] >= 11 || targetIndices[p[s.target]] === filter2Indices.cutoff);
+        if (!subblock) {
+          for (const s of activeSlots) {
+            const target = targetIndices[p[s.target]], src = p[s.source];
+            if (target >= 0 && src > 0) { v.offsets[target] += source[src] * p[s.depth]; v.modulated.add(target); }
+          }
+          // The WT1 path remains byte-for-byte intact for existing Sounds.
+          if (changing || v.version !== this.version || v.modulated.size) { q.set(p); v.version = this.version; }
+          for (const i of v.modulated) {
+            const s = specs[names[i]], offset = v.offsets[i];
+            const target = clamp(offset === 0 ? p[i] : logRanges[i] ? p[i] * exp2(offset * logRanges[i]) : p[i] + offset * ranges[i], s.min, s.max) - p[i];
+            v.modValues[i] += (target - v.modValues[i]) * smoothing;
+            q[i] = clamp(p[i] + v.modValues[i], s.min, s.max);
+            if (offset === 0 && Math.abs(v.modValues[i]) < 1e-8) { v.modValues[i] = 0; v.modulated.delete(i); }
+          }
+        } else {
+          // W1 controls are sampled every eight frames, then ramped between the
+          // two endpoints. The audio loop still advances envelopes per sample.
+          if (v.subblockAt === 0) {
+            if (changing || v.version !== this.version || v.modulated.size) { q.set(p); v.version = this.version; }
+            for (const s of activeSlots) {
+              const target = targetIndices[p[s.target]], src = p[s.source];
+              if (target >= 0 && src > 0) { v.offsets[target] += source[src] * p[s.depth]; v.modulated.add(target); }
+            }
+            for (const i of v.modulated) {
+              const s = specs[names[i]], offset = v.offsets[i];
+              const target = clamp(offset === 0 ? p[i] : logRanges[i] ? p[i] * exp2(offset * logRanges[i]) : p[i] + offset * ranges[i], s.min, s.max) - p[i];
+              v.modValues[i] += (target - v.modValues[i]) * (8 * smoothing);
+              v.subblockFrom[i] = q[i]; v.subblockTo[i] = clamp(p[i] + v.modValues[i], s.min, s.max);
+              if (offset === 0 && Math.abs(v.modValues[i]) < 1e-8) { v.modValues[i] = 0; v.modulated.delete(i); }
+            }
+          }
+          const t = (v.subblockAt + 1) / 8;
+          for (const i of v.modulated) q[i] = v.subblockFrom[i] + (v.subblockTo[i] - v.subblockFrom[i]) * t;
+          v.subblockAt = (v.subblockAt + 1) & 7;
         }
         const amp = envelope(v.amp, v.gate, q[P.amp_attack], q[P.amp_decay], q[P.amp_sustain], q[P.amp_release], sr);
         if (!v.gate && amp === 0) { v.active = false; continue; }
         if (v.stealing) { v.fade -= 1 / (sr * 0.005); if (v.fade <= 0) { v.active = false; continue; } }
-        let l = 0, r = 0;
+        let l = 0, r = 0, filteredL = 0, filteredR = 0;
+        const w1Routing = p[filterRoutingIndex] !== 0 || p[filter2Indices.mode] !== 0 || p[filterSourceIndices.osc1] < 0.5 || p[filterSourceIndices.osc2] < 0.5 || p[filterSourceIndices.sub] < 0.5 || p[filterSourceIndices.noise] < 0.5;
         // Oscillator 2 is the FM source for oscillator 1; reverse feedback is
         // explicitly a one-sample delay, so there is never a cyclic evaluation.
         for (const o of oscillatorOrder) {
@@ -429,7 +493,10 @@ export class WavetableSynth {
           this.fm[0] = o === 0 ? this.scratch[2][0] : v.fmPrevious;
           osc.render(1, a, b, 0, this.fm);
           if (capture && v === first) capture.cycles[o].push((a[0] + b[0]) * 0.5, osc.frequency, sr);
-          l += a[0] * q[ids.level] * Math.min(1, 1 - q[ids.pan]); r += b[0] * q[ids.level] * Math.min(1, 1 + q[ids.pan]);
+          const oscL = a[0] * q[ids.level] * Math.min(1, 1 - q[ids.pan]), oscR = b[0] * q[ids.level] * Math.min(1, 1 + q[ids.pan]);
+          if (!w1Routing) { l += oscL; r += oscR; }
+          else if (p[o === 0 ? filterSourceIndices.osc1 : filterSourceIndices.osc2] > 0.5) { filteredL += oscL; filteredR += oscR; }
+          else { l += oscL; r += oscR; }
         }
         v.fmPrevious = this.scratch[0][0];
         const subPitch = (v.semi - 69) / 12 + q[P.sub_octave];
@@ -444,7 +511,23 @@ export class WavetableSynth {
           v.filter.configure(cutoff, q[P.filter_resonance], q[P.filter_drive], p[P.filter_mode]);
           fc[0] = cutoff; fc[1] = q[P.filter_resonance]; fc[2] = q[P.filter_drive]; fc[3] = p[P.filter_mode];
         }
-        l = v.filter.process(l + sub + noise, 0); r = v.filter.process(r + sub + noise, 1);
+        if (!w1Routing) {
+          // The exact WT1 expression is deliberately retained for old Sounds.
+          l = v.filter.process(l + sub + noise, 0); r = v.filter.process(r + sub + noise, 1);
+        } else {
+          if (p[filterSourceIndices.sub] > 0.5) { filteredL += sub; filteredR += sub; } else { l += sub; r += sub; }
+          if (p[filterSourceIndices.noise] > 0.5) { filteredL += noise; filteredR += noise; } else { l += noise; r += noise; }
+          const f1L = v.filter.process(filteredL, 0), f1R = v.filter.process(filteredR, 1);
+          const f2Cutoff = q[filter2Indices.cutoff] * exp2(q[filter2Indices.keytrack] * (v.semi - 60) / 12), f2 = v.filter2Controls;
+          if (f2[0] !== f2Cutoff || f2[1] !== q[filter2Indices.resonance] || f2[2] !== q[filter2Indices.drive] || f2[3] !== p[filter2Indices.mode]) {
+            v.filter2.configure(f2Cutoff, q[filter2Indices.resonance], q[filter2Indices.drive], p[filter2Indices.mode] - 1);
+            f2[0] = f2Cutoff; f2[1] = q[filter2Indices.resonance]; f2[2] = q[filter2Indices.drive]; f2[3] = p[filter2Indices.mode];
+          }
+          const routing = p[filterRoutingIndex];
+          if (routing === 1) { l += v.filter2.process(f1L, 0); r += v.filter2.process(f1R, 1); }
+          else if (routing === 2) { l += (f1L + v.filter2.process(filteredL, 0)) * .5; r += (f1R + v.filter2.process(filteredR, 1)) * .5; }
+          else { l += f1L; r += f1R; }
+        }
         if (v.gainDb !== q[P.level]) { v.gainDb = q[P.level]; v.gain = exp2(q[P.level] / 6.020599913); }
         const gain = amp * v.fade * ((1 - q[P.velocity]) + q[P.velocity] * v.velocity) * v.gain;
         left += l * gain; right += r * gain; v.age++;

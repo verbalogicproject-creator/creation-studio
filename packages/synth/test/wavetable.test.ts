@@ -6,6 +6,7 @@ import { compileSong, EngineCore, sampleAssets, Song, songEvents, type EngineEve
 import { installedModules } from "../src/node/faust.ts";
 import { bendPhase, WtVoice } from "../src/engine/wt.ts";
 import { factoryFrames, loadWavetable, NativeWavetableFilter, WAVETABLE_PARAMS, wavetableData, WavetableSynth, WT_FACTORY_IDS, WT_MOD_SOURCES, WT_MOD_TARGETS } from "../src/engine/wavetable.ts";
+import { advanceAhdsr, type Ahdsr } from "../src/engine/wtmod.ts";
 
 const SR = 48000;
 const data = wavetableData({ data: { osc1Table: { kind: "factory", id: "sine" }, osc2Table: { kind: "factory", id: "analog" } } });
@@ -140,6 +141,22 @@ describe("WT1 native instrument", () => {
     for (let k = 0; k < 100; k++) { buf.fill(0); synth.render(buf, 0, 128, 0, 128); expect(buf.every(Number.isFinite)).toBe(true); }
     expect(Number.isFinite(synth.voiceState[0].amp)).toBe(true);
   });
+  it("keeps default W1 controls sample-identical and makes neutral Filter 2 serial equal single", () => {
+    const old = render(program(), [nodeOn()], 4096).out;
+    const defaults = render(program({ env3_attack: 0.005, env3_hold: 0, env3_decay: .3, env3_sustain: .5, env3_release: .15, env3_curve_a: 0, env3_curve_d: 0, env3_curve_r: 0, env3_sync: 0, env4_attack: 0.005, env4_hold: 0, env4_decay: .3, env4_sustain: .5, env4_release: .15, env4_curve_a: 0, env4_curve_d: 0, env4_curve_r: 0, env4_sync: 0, filter2_mode: 0, filter2_cutoff: 18000, filter2_resonance: .1, filter2_drive: 0, filter2_keytrack: 0, filter_routing: 0, osc1_filter: 1, osc2_filter: 1, sub_filter: 1, noise_filter: 1 }), [nodeOn()], 4096).out;
+    const serial = render(program({ filter_routing: 1, filter2_mode: 0 }), [nodeOn()], 4096).out;
+    expect(hash(defaults)).toBe(hash(old)); expect(hash(serial)).toBe(hash(old));
+  });
+  it("times curve-zero AHDSR segments to the requested sample and releases continuously", () => {
+    const e: Ahdsr = { value: 0, stage: 0, elapsed: 0, releaseStart: 0 };
+    for (let i = 0; i < 47; i++) advanceAhdsr(e, true, .001, .001, .001, .4, .001, 0, 0, 0, SR);
+    expect(e.value).toBeLessThan(1);
+    advanceAhdsr(e, true, .001, .001, .001, .4, .001, 0, 0, 0, SR); expect(e.value).toBe(1);
+    const before = e.value; advanceAhdsr(e, false, .001, .001, .001, .4, .001, 0, 0, 0, SR);
+    expect(e.value).toBeLessThan(before); expect(e.value).toBeGreaterThan(0);
+    for (let i = 0; i < 47; i++) advanceAhdsr(e, false, .001, .001, .001, .4, .001, 0, 0, 0, SR);
+    expect(e.value).toBe(0);
+  });
   it("factory mips are shared, all generators are finite", () => {
     const a = loadWavetable({ kind: "factory", id: "analog" }, SR);
     expect(loadWavetable({ kind: "factory", id: "analog" }, SR)).toBe(a);
@@ -178,6 +195,6 @@ describe("WT1 compiler / registry", () => {
   it("ships exactly the instrument parameters in its descriptor", () => {
     const d = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../apps/web/public/wam/wavetable/descriptor.json"), "utf8"));
     expect(d.parameters.map((p: { address: string }) => p.address)).toEqual(Object.keys(WAVETABLE_PARAMS));
-    expect(d).toMatchObject({ native: "wavetable", version: "0.1.0", isInstrument: true });
+    expect(d).toMatchObject({ native: "wavetable", version: "0.2.0", isInstrument: true });
   });
 });

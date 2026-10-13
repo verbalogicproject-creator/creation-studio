@@ -3,7 +3,7 @@
     "windows": 28,
     "commands": 46,
     "modules": 38,
-    "parameters": 811
+    "parameters": 839
   },
   "windows": [
     {
@@ -23028,7 +23028,7 @@
           "idPattern": "p:{addressKey}#mod1_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -23068,7 +23068,7 @@
           "idPattern": "p:{addressKey}#mod1_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -23125,7 +23125,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -23177,7 +23178,7 @@
           "idPattern": "p:{addressKey}#mod2_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -23217,7 +23218,7 @@
           "idPattern": "p:{addressKey}#mod2_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -23274,7 +23275,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -23326,7 +23328,7 @@
           "idPattern": "p:{addressKey}#mod3_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -23366,7 +23368,7 @@
           "idPattern": "p:{addressKey}#mod3_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -23423,7 +23425,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -23475,7 +23478,7 @@
           "idPattern": "p:{addressKey}#mod4_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -23515,7 +23518,7 @@
           "idPattern": "p:{addressKey}#mod4_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -23572,7 +23575,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -23624,7 +23628,7 @@
           "idPattern": "p:{addressKey}#mod5_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -23664,7 +23668,7 @@
           "idPattern": "p:{addressKey}#mod5_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -23721,7 +23725,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -23773,7 +23778,7 @@
           "idPattern": "p:{addressKey}#mod6_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -23813,7 +23818,7 @@
           "idPattern": "p:{addressKey}#mod6_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -23870,7 +23875,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -23922,7 +23928,7 @@
           "idPattern": "p:{addressKey}#mod7_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -23962,7 +23968,7 @@
           "idPattern": "p:{addressKey}#mod7_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -24019,7 +24025,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -24071,7 +24078,7 @@
           "idPattern": "p:{addressKey}#mod8_source",
           "range": [
             0,
-            10
+            12
           ],
           "default": 0,
           "step": 1,
@@ -24111,7 +24118,7 @@
           "idPattern": "p:{addressKey}#mod8_target",
           "range": [
             0,
-            51
+            52
           ],
           "default": 0,
           "step": 1,
@@ -24168,7 +24175,8 @@
             "macro1",
             "macro2",
             "macro3",
-            "macro4"
+            "macro4",
+            "filter2_cutoff"
           ],
           "cablable": true,
           "editable": true,
@@ -24204,6 +24212,819 @@
             {
               "id": "matrix-8",
               "name": "Matrix 8"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_attack",
+          "label": "Attack",
+          "words": [
+            "Wavetable",
+            "env3 attack",
+            "Attack",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_attack",
+          "range": [
+            0.001,
+            10
+          ],
+          "default": 0.005,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_hold",
+          "label": "Hold",
+          "words": [
+            "Wavetable",
+            "env3 hold",
+            "Hold",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_hold",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_decay",
+          "label": "Decay",
+          "words": [
+            "Wavetable",
+            "env3 decay",
+            "Decay",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_decay",
+          "range": [
+            0.005,
+            10
+          ],
+          "default": 0.3,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_sustain",
+          "label": "Sustain",
+          "words": [
+            "Wavetable",
+            "env3 sustain",
+            "Sustain",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_sustain",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_release",
+          "label": "Release",
+          "words": [
+            "Wavetable",
+            "env3 release",
+            "Release",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_release",
+          "range": [
+            0.002,
+            10
+          ],
+          "default": 0.15,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_curve_a",
+          "label": "Attack curve",
+          "words": [
+            "Wavetable",
+            "env3 curve a",
+            "Attack curve",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_curve_a",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_curve_d",
+          "label": "Decay curve",
+          "words": [
+            "Wavetable",
+            "env3 curve d",
+            "Decay curve",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_curve_d",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_curve_r",
+          "label": "Release curve",
+          "words": [
+            "Wavetable",
+            "env3 curve r",
+            "Release curve",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_curve_r",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env3_sync",
+          "label": "Tempo sync",
+          "words": [
+            "Wavetable",
+            "env3 sync",
+            "Tempo sync",
+            "Envelope 3"
+          ],
+          "idPattern": "p:{addressKey}#env3_sync",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Seconds",
+            "Beats"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env3-envelope",
+              "name": "Envelope 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_attack",
+          "label": "Attack",
+          "words": [
+            "Wavetable",
+            "env4 attack",
+            "Attack",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_attack",
+          "range": [
+            0.001,
+            10
+          ],
+          "default": 0.005,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_hold",
+          "label": "Hold",
+          "words": [
+            "Wavetable",
+            "env4 hold",
+            "Hold",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_hold",
+          "range": [
+            0,
+            10
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_decay",
+          "label": "Decay",
+          "words": [
+            "Wavetable",
+            "env4 decay",
+            "Decay",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_decay",
+          "range": [
+            0.005,
+            10
+          ],
+          "default": 0.3,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_sustain",
+          "label": "Sustain",
+          "words": [
+            "Wavetable",
+            "env4 sustain",
+            "Sustain",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_sustain",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_release",
+          "label": "Release",
+          "words": [
+            "Wavetable",
+            "env4 release",
+            "Release",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_release",
+          "range": [
+            0.002,
+            10
+          ],
+          "default": 0.15,
+          "step": 0,
+          "unit": "s",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_curve_a",
+          "label": "Attack curve",
+          "words": [
+            "Wavetable",
+            "env4 curve a",
+            "Attack curve",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_curve_a",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_curve_d",
+          "label": "Decay curve",
+          "words": [
+            "Wavetable",
+            "env4 curve d",
+            "Decay curve",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_curve_d",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_curve_r",
+          "label": "Release curve",
+          "words": [
+            "Wavetable",
+            "env4 curve r",
+            "Release curve",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_curve_r",
+          "range": [
+            -1,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "env4_sync",
+          "label": "Tempo sync",
+          "words": [
+            "Wavetable",
+            "env4 sync",
+            "Tempo sync",
+            "Envelope 4"
+          ],
+          "idPattern": "p:{addressKey}#env4_sync",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Seconds",
+            "Beats"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "env4-envelope",
+              "name": "Envelope 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "filter2_mode",
+          "label": "Filter 2",
+          "words": [
+            "Wavetable",
+            "filter2 mode",
+            "Filter 2",
+            "Filter 2"
+          ],
+          "idPattern": "p:{addressKey}#filter2_mode",
+          "range": [
+            0,
+            5
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Bypass",
+            "LP",
+            "HP",
+            "BP",
+            "Notch",
+            "Ladder 24"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-2",
+              "name": "Filter 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "filter2_cutoff",
+          "label": "Cutoff",
+          "words": [
+            "Wavetable",
+            "filter2 cutoff",
+            "Cutoff",
+            "Filter 2"
+          ],
+          "idPattern": "p:{addressKey}#filter2_cutoff",
+          "range": [
+            20,
+            20000
+          ],
+          "default": 18000,
+          "step": 0,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-2",
+              "name": "Filter 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "filter2_resonance",
+          "label": "Resonance",
+          "words": [
+            "Wavetable",
+            "filter2 resonance",
+            "Resonance",
+            "Filter 2"
+          ],
+          "idPattern": "p:{addressKey}#filter2_resonance",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.1,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-2",
+              "name": "Filter 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "filter2_drive",
+          "label": "Drive",
+          "words": [
+            "Wavetable",
+            "filter2 drive",
+            "Drive",
+            "Filter 2"
+          ],
+          "idPattern": "p:{addressKey}#filter2_drive",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-2",
+              "name": "Filter 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "filter2_keytrack",
+          "label": "Key tracking",
+          "words": [
+            "Wavetable",
+            "filter2 keytrack",
+            "Key tracking",
+            "Filter 2"
+          ],
+          "idPattern": "p:{addressKey}#filter2_keytrack",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-2",
+              "name": "Filter 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "filter_routing",
+          "label": "Route",
+          "words": [
+            "Wavetable",
+            "filter routing",
+            "Route",
+            "Filter routing"
+          ],
+          "idPattern": "p:{addressKey}#filter_routing",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Single",
+            "Serial",
+            "Parallel"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-routing",
+              "name": "Filter routing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "osc1_filter",
+          "label": "Oscillator 1",
+          "words": [
+            "Wavetable",
+            "osc1 filter",
+            "Oscillator 1",
+            "Filter routing"
+          ],
+          "idPattern": "p:{addressKey}#osc1_filter",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Bypass",
+            "Filters"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-routing",
+              "name": "Filter routing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "osc2_filter",
+          "label": "Oscillator 2",
+          "words": [
+            "Wavetable",
+            "osc2 filter",
+            "Oscillator 2",
+            "Filter routing"
+          ],
+          "idPattern": "p:{addressKey}#osc2_filter",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Bypass",
+            "Filters"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-routing",
+              "name": "Filter routing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "sub_filter",
+          "label": "Sub",
+          "words": [
+            "Wavetable",
+            "sub filter",
+            "Sub",
+            "Filter routing"
+          ],
+          "idPattern": "p:{addressKey}#sub_filter",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Bypass",
+            "Filters"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-routing",
+              "name": "Filter routing"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "noise_filter",
+          "label": "Noise",
+          "words": [
+            "Wavetable",
+            "noise filter",
+            "Noise",
+            "Filter routing"
+          ],
+          "idPattern": "p:{addressKey}#noise_filter",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Bypass",
+            "Filters"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "filter-routing",
+              "name": "Filter routing"
             }
           ],
           "placement": "declared"

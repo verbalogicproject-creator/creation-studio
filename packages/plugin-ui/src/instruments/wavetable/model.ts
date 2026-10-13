@@ -5,7 +5,7 @@ import { startDrag } from "../../kit/gestures.ts";
 import { rangeOf } from "../../kit/values.ts";
 
 export const WARPS = ["None", "Bend", "Sync", "PWM", "Mirror", "FM", "Quantise"];
-export const SOURCES = ["Off", "Mod envelope", "LFO 1", "LFO 2", "Velocity", "Key", "Mod wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4"];
+export const SOURCES = ["Off", "Mod envelope", "LFO 1", "LFO 2", "Velocity", "Key", "Mod wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Envelope 3", "Envelope 4"];
 export const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 export const setValue = (bridge: ParamBridge, param: string) => { const v = bridge.get(param); return v.gesture ?? v.base; };
 export const liveValue = (bridge: ParamBridge, param: string) => { const v = bridge.get(param); return v.applied ?? v.gesture ?? v.base; };
@@ -53,4 +53,10 @@ export function trace(frame: Float32Array, x: number, y: number, width: number, 
 }
 export function stackTrace(frame: Float32Array, position: number) {
   return trace(frame, 28 + position * 130, 228 - position * 115, 398, 42);
+}
+
+/** Display-only logarithmic cutoff band for the filter face; DSP remains native. */
+export function filterBand(cutoff: number, applied: number | undefined, width = 320): { base: number; live: number } {
+  const toX = (hz: number) => clamp(Math.log(Math.max(20, hz) / 20) / Math.log(20000 / 20)) * width;
+  return { base: toX(cutoff), live: toX(applied ?? cutoff) };
 }
