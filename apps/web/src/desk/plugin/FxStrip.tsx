@@ -20,6 +20,11 @@ type ChainItem = {
   /** The wire before this chip and the wire after it in the audible order. */
   before?: string;
   after?: string;
+  /** The wire to move this chip onto to go one place earlier / later (never a wire this chip is on). */
+  earlier?: string;
+  later?: string;
+  prev?: string;
+  next?: string;
 };
 
 const effectMenu = MODULE_CATALOG.filter((module) => module.category === "effect");
@@ -42,8 +47,12 @@ export function fxChain(song: Song, channelId: string): ChainItem[] {
     if (!node) return [];
     const before = audio.find((edge) => edge.to.node === id)?.id;
     const next = ids[index + 1];
-    const after = next ? audio.find((edge) => edge.to.node === next)?.id : audio.find((edge) => edge.from.node === id && edge.to.node === "out")?.id;
-    return [{ node, address: { owner: { kind: "channel", id: channelId }, patch: "inserts", node: id }, name: MODULE_CATALOG.find((module) => module.id === node.module.id)?.name ?? node.module.id, before, after }];
+    const prev = ids[index - 1];
+    const after = audio.find((edge) => edge.from.node === id)?.id;
+    // Earlier: the wire into the previous node. Later: the wire leaving the next node (as moveHqFx does).
+    const earlier = prev ? audio.find((edge) => edge.to.node === prev)?.id : undefined;
+    const later = next ? audio.find((edge) => edge.from.node === next)?.id : undefined;
+    return [{ node, address: { owner: { kind: "channel", id: channelId }, patch: "inserts", node: id }, name: MODULE_CATALOG.find((module) => module.id === node.module.id)?.name ?? node.module.id, before, after, earlier, later, prev, next }];
   });
 }
 
@@ -60,6 +69,15 @@ export function appendEffect(song: Song, channelId: string, module: string): { a
 export function bypassEffect(address: NodeAddress, on: boolean): Command[] { return [{ op: "set_bypass", address, on }]; }
 export function removeEffect(address: NodeAddress): Command[] { return [{ op: "remove_insert", address }]; }
 export function moveEffect(address: NodeAddress, onEdge: string): Command[] { return [{ op: "move_insert", address, onEdge }]; }
+
+/** A drop on a chip's near (left) or far half: the move, labelled with the DRAGGED effect; none when it changes nothing. */
+export function dropMove(items: ChainItem[], moved: NodeAddress, target: ChainItem, near: boolean): { label: string; commands: Command[] } | undefined {
+  const edge = near ? target.before : target.after;
+  // Dropping on the wire the dragged chip already sits on changes nothing (and move_insert refuses it).
+  if (!edge || (near ? target.prev : target.next) === moved.node) return undefined;
+  const name = items.find((item) => item.node.id === moved.node)?.name ?? moved.node;
+  return { label: `Move ${name}`, commands: moveEffect(moved, edge) };
+}
 
 const sameChannelInsert = (payload: DragPayload | undefined, channelId: string): payload is Extract<DragPayload, { kind: "node" }> => payload?.kind === "node" && payload.address.patch === "inserts" && payload.address.owner.kind === "channel" && payload.address.owner.id === channelId;
 
@@ -89,8 +107,8 @@ export function FxStrip({ song, channelId, edit = (label, commands) => synthStor
     const moved = readDrag(event.dataTransfer, ["node"]);
     if (!sameChannelInsert(moved, channelId) || !target || moved.address.node === target.node.id) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const edge = event.clientX < rect.left + rect.width / 2 ? target.before : target.after;
-    if (edge) edit(`Move ${target.name}`, moveEffect(moved.address, edge));
+    const move = dropMove(items, moved.address, target, event.clientX < rect.left + rect.width / 2);
+    if (move) edit(move.label, move.commands);
   };
   const dragOver = (event: DragEvent) => {
     if (!isDeskDrag(event.dataTransfer)) return;
@@ -106,8 +124,8 @@ export function FxStrip({ song, channelId, edit = (label, commands) => synthStor
         <span className="desk-fx-chip-secondary">
           <button type="button" className="desk-fx-chip-remove" data-sag-id={sagIds.face("chain.remove", sagAddress, item.node.id)} aria-label={`Remove ${item.name}`} onClick={() => edit(`Remove ${item.name}`, removeEffect(item.address))}>×</button>
           <span className="desk-fx-chip-move" aria-label={`Move ${item.name}`}>
-          <button type="button" data-sag-id={sagIds.face("chain.move-earlier", sagAddress, item.node.id)} aria-label={`Move ${item.name} earlier`} disabled={!item.before} onClick={() => item.before && edit(`Move ${item.name} earlier`, moveEffect(item.address, item.before))}>←</button>
-          <button type="button" data-sag-id={sagIds.face("chain.move-later", sagAddress, item.node.id)} aria-label={`Move ${item.name} later`} disabled={!item.after} onClick={() => item.after && edit(`Move ${item.name} later`, moveEffect(item.address, item.after))}>→</button>
+          <button type="button" data-sag-id={sagIds.face("chain.move-earlier", sagAddress, item.node.id)} aria-label={`Move ${item.name} earlier`} disabled={!item.earlier} onClick={() => item.earlier && edit(`Move ${item.name} earlier`, moveEffect(item.address, item.earlier))}>←</button>
+          <button type="button" data-sag-id={sagIds.face("chain.move-later", sagAddress, item.node.id)} aria-label={`Move ${item.name} later`} disabled={!item.later} onClick={() => item.later && edit(`Move ${item.name} later`, moveEffect(item.address, item.later))}>→</button>
           </span>
         </span>
       </div>)}
