@@ -1374,7 +1374,7 @@ Custom face: top-down head, paired angle/distance drags (one undo step, pointer 
 
 **Compact face follow-up (2026-10-12).** The large listener above four simultaneous plates is replaced by a fixed **960 × 560 px** face. The 216 × 172 px listener sits beside four read-only tap rows (effective grid time, level, orbit azimuth, distance) and a 30 px beat ruler. Taps has four 40 px editing rows; Loop, Space and Output share its 258 px tab well. All 36 writable parameters still use kit controls/ports, hidden panels stay mounted, and SAG reveal opens the containing tab. Set rings now use saved/gesture angle and distance; applied values and DSP orbit move the filled dots and overview only. Paired polar drags still use one bridge gesture, with pointer cancel, capture loss, unmount and Escape cancellation. The scoped styles travel inside the face, so no host CSS registration is required. ReactDOM server rendering in every tab at descriptor maxima confirms the declared size; the CSS vertical estimate is 24 padding + 38 header + 188 bezel + 20 gaps + 32 tab bar + 258 well = 560 px, with 256 px estimated content in the Taps well. This is an SSR/layout estimate, not a Chrome overflow measurement. Focused tests pass (591/591), typecheck, DSP build, web build and sellable audit pass; no DSP, parameter, preset, descriptor or CPU changes. Chrome geometry, readability and actual pointer/undo/reveal checks remain the coordinator's. The worker started no server/browser; Git metadata remains read-only.
 
-## 104. Pro Gate (progate): reserved for lane B (FX wave, 2026-10-12)
+## 104. Pro Gate (progate) 0.1.0 (FX wave lane B, 2026-10-12)
 
 `progate` 0.1.0 is an original downward gate / expander. It keeps the Pro Compressor's fixed 240-frame main delay (5 ms at 48 kHz) while detector lookahead moves from 0 to 5 ms, so every lookahead setting retains the descriptor latency and an exact delayed dry branch at mix zero. The detector has a 4 ms peak-release follower before the peak/RMS blend; this avoids low-frequency sample-ripple chatter. A slow -60 to -10 to -60 dB ramp with threshold -30 dB and 6 dB hysteresis produced exactly one open and one close transition. With 80 ms hold, a -34 dB post-burst signal stayed open at 70 ms and was closing by 120 ms (the 5 ms release was included in the latter observation). A 30 Hz external key at 0.8 passes at the default high-pass off; at 1 kHz high-pass it no longer opens the -30 dB gate. A silent main reports zero `reduction` even under a loud external key.
 
@@ -1406,7 +1406,7 @@ Same-session EngineCore CPU calibration (five alternating 20-second runs, 48 kHz
 
 **Not verified.** The face in a browser; a real phone measurement (only the calibrated estimate); the sound on real programmes; the OTT constants against Xfer's (not compared on purpose).
 
-## 106. Auto-Pan (autopan): reserved for lane D (FX wave, 2026-10-12)
+## 106. Auto-Pan (autopan) 0.1.0 (FX wave lane D, 2026-10-12)
 
 `autopan` 0.1.0 is an insert Auto-Pan for the hard, fast psytrance movements that a block-rate LFO → Utility pan cannot make. It has its own sample clock: for sync it starts from the most recent hidden `beat` host write and integrates `bpm / (60 * SR)` per sample. The host writes that position on window starts, seek/loop and tempo points, so a 1/4 sine is at its extremum on the first sample of every integer beat after a seek. Free rate counts frames then computes the fractional cycle; this avoids the f32 increment drift that initially exceeded the 0.1% rate bar.
 
