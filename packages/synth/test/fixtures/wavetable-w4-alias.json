@@ -1,0 +1,7 @@
+{
+  "sampleRate": 48000,
+  "audibleCeilingHz": 20000,
+  "maxOutOfBandEnergyRatio": 0.000001,
+  "maxOffHarmonicEnergyRatio": 0.000001,
+  "note": "Quality ceilings on coherent FFT energy, not a pinned measured dB result. Static warps and properly band-limited AM/ring inputs."
+}

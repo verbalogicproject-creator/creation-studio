@@ -69,7 +69,7 @@ describe("the Wavetable face", () => {
     const m = mockBridge(spec); await m.bridge.set("osc1_warp", 5);
     const html = render(m.bridge);
     expect(html).not.toContain('class="pf-wt-wave"');
-    expect(html).toContain("FM waveform needs the other oscillator and a played note");
+    expect(html).toContain("Modulated waveform needs the other oscillator and a played note");
   });
   for (const state of STATES) it(`passes the face state matrix in ${state}`, () => {
     const html = renderToStaticMarkup(<WavetableFace bridge={mockBridge(spec).bridge} state={state} />);
@@ -137,4 +137,18 @@ it("the band sums native matrix reach with the external cable range before clipp
   m.moveModulation("osc1_pos", { cables: 1, range: [0.5, 0.7] });
   const mod = m.bridge.get("osc1_pos").modulation!;
   expect(mod.cables).toBe(2); expect(mod.range![0]).toBeCloseTo(0.3); expect(mod.range![1]).toBeCloseTo(0.9);
+});
+
+it("W4 exposes phase, random phase, bar divisions and anchors through real ports", async () => {
+  const m = mockBridge(spec, { address: "a" });
+  const html = render(m.bridge);
+  for (const name of ["osc1_phase", "osc2_phase", "osc1_rand_phase", "osc2_rand_phase", ...[1, 2, 3, 4].flatMap((n) => [`lfo${n}_bars`, `lfo${n}_anchor`])]) expect(html).toContain(`a#${name}`);
+  for (const warp of [10, 11]) {
+    await m.bridge.set("osc1_warp", warp);
+    const modulated = render(m.bridge);
+    expect(modulated).toContain("Modulated waveform needs the other oscillator and a played note");
+    expect(modulated).not.toContain('class="pf-wt-wave"');
+  }
+  const waves = [7, 8, 9, 12, 13, 14, 15, 16].map((warp) => warpedFrame([Float32Array.from({ length: 128 }, (_, i) => Math.sin(2 * Math.PI * i / 128))], 0, warp, .7));
+  expect(waves.every((wave) => wave.every(Number.isFinite))).toBe(true);
 });

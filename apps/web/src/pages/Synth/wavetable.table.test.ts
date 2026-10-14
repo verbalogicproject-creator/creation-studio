@@ -144,3 +144,11 @@ describe("wt: ids and the wavetable calls", () => {
     expect(await fetchFrames("wt:akwf/none", () => reply("no", 404))).toBeUndefined();
   });
 });
+
+it("W4's local host-clock stand-in uses the meter map, including 6/8 and a meter-origin change", async () => {
+  const { wavetableClockAt } = await import("./wavetable.ts");
+  const song = psyTemplate();
+  song.meter = [{ beat: 0, numerator: 6, denominator: 8 }, { beat: 9, numerator: 5, denominator: 4 }];
+  expect(wavetableClockAt(song, 8)).toEqual({ beat: 8, beats_per_bar: 3, bar_origin: 0 });
+  expect(wavetableClockAt(song, 11)).toEqual({ beat: 11, beats_per_bar: 5, bar_origin: 9 });
+});

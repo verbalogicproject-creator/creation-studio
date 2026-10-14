@@ -2,7 +2,7 @@
 // web app): per module, which parameter goes on which plate, in which order, under which label, as which control and on
 // which taper. Pure data; the web app's panel builder (buildPanel) and the faces' AutoFace both join them to the module's
 // descriptor. A parameter the map does not place lands on "More" in the panel; the face manifest (manifest.ts) lists it.
-import { WT_MOD_SOURCES, WT_MOD_TARGETS } from "@creation-studio/synth";
+import { WT_MOD_SOURCES, WT_MOD_TARGETS, WT_WARPS } from "@creation-studio/synth";
 import type { Item, LayoutMap, PlateDef } from "./types.ts";
 import { PROCOMP_LAYOUT } from "./procomp.ts";
 import { DELAY3D_LAYOUT } from "./delay3d.ts";
@@ -528,8 +528,9 @@ export const WAVETABLE_LAYOUT: LayoutMap = {
   plates: [
     { id: "oscillator-1", title: "Oscillator 1", items: [
       {param: "osc1_pos", label: "Position", taper: "lin"},
-      {param: "osc1_warp", label: "Warp", taper: "lin", control: "steps", choices: ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise"]},
+      {param: "osc1_warp", label: "Warp", taper: "lin", control: "steps", choices: [...WT_WARPS]},
       {param: "osc1_warp_amt", label: "Warp amount", taper: "lin"},
+      {param: "osc1_phase", label: "Phase", taper: "lin"}, {param: "osc1_rand_phase", label: "Random phase", taper: "lin"},
       {param: "osc1_octave", label: "Octave", taper: "lin"},
       {param: "osc1_semi", label: "Semitone", taper: "lin"},
       {param: "osc1_fine", label: "Fine", taper: "lin"},
@@ -542,8 +543,9 @@ export const WAVETABLE_LAYOUT: LayoutMap = {
     ] },
     { id: "oscillator-2", title: "Oscillator 2", items: [
       {param: "osc2_pos", label: "Position", taper: "lin"},
-      {param: "osc2_warp", label: "Warp", taper: "lin", control: "steps", choices: ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise"]},
+      {param: "osc2_warp", label: "Warp", taper: "lin", control: "steps", choices: [...WT_WARPS]},
       {param: "osc2_warp_amt", label: "Warp amount", taper: "lin"},
+      {param: "osc2_phase", label: "Phase", taper: "lin"}, {param: "osc2_rand_phase", label: "Random phase", taper: "lin"},
       {param: "osc2_octave", label: "Octave", taper: "lin"},
       {param: "osc2_semi", label: "Semitone", taper: "lin"},
       {param: "osc2_fine", label: "Fine", taper: "lin"},
@@ -601,7 +603,9 @@ export const WAVETABLE_LAYOUT: LayoutMap = {
     ] })),
     ...[1, 2, 3, 4].map((n): PlateDef => ({ id: `lfo-${n}`, title: `LFO ${n}`, items: [
       {param: `lfo${n}_shape`, label: "Shape", taper: "lin", control: "steps", choices: ["Sine", "Triangle", "Saw", "Square", "S&H", "Drawn"]},
-      {param: `lfo${n}_rate`, label: "Rate", taper: "log"}, {param: `lfo${n}_sync`, label: "Sync", taper: "lin", control: "steps", choices: ["Hz", "Beats"]},
+      {param: `lfo${n}_rate`, label: "Rate", taper: "log"}, {param: `lfo${n}_sync`, label: "Sync", taper: "lin", control: "steps", choices: ["Hz", "Beats", "Bars"]},
+      {param: `lfo${n}_bars`, label: "Bar division", control: "stepper", choices: ["1 bar", "2 bars", "4 bars", "8 bars"]},
+      {param: `lfo${n}_anchor`, label: "Anchor to bar", control: "switch", choices: ["Off", "On"]},
       {param: `lfo${n}_beats`, label: "Cycle length", taper: "log"}, {param: `lfo${n}_phase`, label: "Phase", taper: "lin"},
       {param: `lfo${n}_retrigger`, label: "Retrigger", taper: "lin", control: "steps", choices: ["Free", "Note"]},
       {param: `lfo${n}_mode`, label: "Mode", taper: "lin", control: "steps", choices: ["Free", "Trigger", "Envelope"]},

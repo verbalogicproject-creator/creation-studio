@@ -24,10 +24,10 @@ describe("the Wavetable Sounds", () => {
       expect(node.state.params, sound.id).toEqual(sound.params); expect(node.state.data, sound.id).toEqual(sound.data);
     }
   });
-  it("ships thirty in the five groups of the brief, plus W1, W2 and W3 expansion Sounds", () => {
+  it("ships thirty in the five groups of the brief, plus W1, W2, W3 and W4 expansion Sounds", () => {
     const count: Record<string, number> = {};
     for (const { entry } of sounds) count[group(entry.id)!] = (count[group(entry.id)!] ?? 0) + 1;
-    expect(count).toEqual({ lead: 6, pad: 6, pluck: 5, bass: 5, psy: 8, w1: 3, w2: 3, w3: 2 });
+    expect(count).toEqual({ lead: 6, pad: 6, pluck: 5, bass: 5, psy: 8, w1: 3, w2: 3, w3: 2, w4: 3 });
   });
   it("each Sound is for the Wavetable, has a plain description, tags and unique ids", () => {
     expect(new Set(entries.map((e) => e.id)).size).toBe(entries.length);

@@ -108,6 +108,12 @@ function readPosition(data: Float32Array, a: number, b: number, mix: number, x: 
   return mix === 0 ? first : first + mix * (readFrame(data, b, x) - first);
 }
 
+function readMip(table: WtMips, index: number, blend: number, a: number, b: number, mix: number, x: number): number {
+  let sample = readPosition(table.levels[index], a, b, mix, x);
+  if (blend > 0) sample += blend * (readPosition(table.levels[index + 1], a, b, mix, x) - sample);
+  return sample;
+}
+
 // A shared phase/amount surface replaces the per-copy power call. The fourth-power
 // phase grid resolves the steep negative-bend curve near zero; sqrt(sqrt(phase))
 // indexes it cheaply. Built at load, 257 * 2049 float32 values (~2 MiB).
@@ -127,8 +133,69 @@ export function bendPhase(phase: number, amount: number): number {
   return lo + t * (hi - lo);
 }
 
-export const WT_WARPS = ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise"] as const;
+export const WT_WARPS = ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise", "asymmetric", "flip", "remap", "am", "ring", "phase-distortion", "harmonic-stretch", "harmonic-shift", "spectral-lowpass", "spectral-highpass"] as const;
 export type WtWarp = typeof WT_WARPS[number];
+// W4: original Fourier-bin operations, using the research's published feature idea.
+// No Vital/GPL source was read or ported. Banks are prepared on parameter writes,
+// not by render(). Nine amount anchors interpolate continuously, with exact dry at zero.
+const warpBanks = new WeakMap<WtMips, Map<WtWarp, readonly WtMips[]>>();
+export const isTableWarp = (mode: WtWarp) => WT_WARPS.indexOf(mode) >= 7 && mode !== "am" && mode !== "ring";
+export function prepareWarp(table: WtMips, mode: WtWarp): readonly WtMips[] | undefined {
+  if (!isTableWarp(mode)) return undefined;
+  let cache = warpBanks.get(table);
+  if (!cache) { cache = new Map(); warpBanks.set(table, cache); }
+  const saved = cache.get(mode); if (saved) return saved;
+  const bank = Array.from({ length: 9 }, (_, anchor) => {
+    const amount = (anchor - 4) / 4;
+    if (amount === 0) return table;
+    const frames = Array.from({ length: table.frameCount }, (_, frame) => {
+      const source = table.levels[0].subarray(frame * WT_SIZE, (frame + 1) * WT_SIZE);
+      const output = new Float32Array(WT_SIZE), depth = Math.abs(amount);
+      if (mode.startsWith("harmonic-") || mode.startsWith("spectral-")) {
+        const re = Float64Array.from(source), im = new Float64Array(WT_SIZE);
+        fft(re, im, false);
+        const dstRe = new Float64Array(WT_SIZE), dstIm = new Float64Array(WT_SIZE);
+        dstRe[0] = re[0];
+        for (let h = 1; h < WT_SIZE / 2; h++) {
+          if (mode.startsWith("spectral-")) {
+            const cutoff = mode === "spectral-lowpass" ? 1 + (1 - depth) ** 3 * (WT_SIZE / 2 - 2) : 1 + depth ** 2 * 63;
+            const ratio = h / cutoff, power = ratio * ratio * ratio * ratio;
+            const gain = mode === "spectral-lowpass" ? 1 / (1 + power) : (1 - depth) + depth * power / (1 + power);
+            dstRe[h] = re[h] * gain; dstIm[h] = im[h] * gain;
+          } else {
+            const target = mode === "harmonic-stretch" ? h * 2 ** (amount * 2) : h + amount * 16;
+            const lower = Math.floor(target), mix = target - lower;
+            for (const [bin, weight] of [[lower, 1 - mix], [lower + 1, mix]]) {
+              if (bin > 0 && bin < WT_SIZE / 2) { dstRe[bin] += re[h] * weight; dstIm[bin] += im[h] * weight; }
+            }
+          }
+        }
+        for (let h = 1; h < WT_SIZE / 2; h++) { dstRe[WT_SIZE - h] = dstRe[h]; dstIm[WT_SIZE - h] = -dstIm[h]; }
+        fft(dstRe, dstIm, true); output.set(dstRe);
+      } else for (let i = 0; i < WT_SIZE; i++) {
+        const phase = i / WT_SIZE;
+        let ph = phase, value: number;
+        if (mode === "asymmetric") {
+          const duty = .5 + amount * .45;
+          ph = phase < duty ? .5 * phase / duty : .5 + .5 * (phase - duty) / (1 - duty);
+        } else if (mode === "phase-distortion") ph = wrap(phase + amount * .8 * Math.sin(2 * Math.PI * phase) / (2 * Math.PI));
+        value = readFrame(source, 0, ph * WT_SIZE);
+        if (mode === "flip") value += depth * (readFrame(source, 0, wrap(-phase) * WT_SIZE) - value);
+        if (mode === "remap") {
+          const x = value * (1 + depth * 4), folded = 1 - 4 * Math.abs(wrap((x + 1) / 4) - .5);
+          value += depth * (folded - value);
+        }
+        output[i] = value;
+      }
+      return output;
+    });
+    return buildMips(frames, table.sampleRate);
+  });
+  // Limit shared retention to two selected modes per table; active voices retain their banks.
+  if (cache.size >= 2) cache.delete(cache.keys().next().value!);
+  cache.set(mode, bank); return bank;
+}
+
 export type WtVoiceOptions = {
   frequency?: number; position?: number; phase?: number; seed?: number;
   /** One-pole time constants, seconds. Position always smooths for at least 1 ms. */
@@ -147,6 +214,12 @@ export type WtVoiceOptions = {
  * Warps create new harmonics: source mips alone do NOT guarantee alias-free warped output.
  */
 export class WtVoice {
+  private bank?: readonly WtMips[];
+  private previousBank?: readonly WtMips[];
+  private bandwidth = 1;
+  private modulationLimit = 1;
+  private phaseOffset = 0;
+  private phaseTarget = 0;
   private phases = new Float64Array(WT_MAX_UNISON);
   private ratios = new Float64Array(WT_MAX_UNISON);
   private steps = new Float64Array(WT_MAX_UNISON);
@@ -154,6 +227,8 @@ export class WtVoice {
   private right = new Float64Array(WT_MAX_UNISON);
   private mip = new Uint8Array(WT_MAX_UNISON);
   private mipMix = new Float64Array(WT_MAX_UNISON);
+  private lowMip = new Uint8Array(WT_MAX_UNISON);
+  private lowMipMix = new Float64Array(WT_MAX_UNISON);
   private count: number;
   private requestedCount: number;
   private ratioTargets = new Float64Array(WT_MAX_UNISON);
@@ -191,6 +266,8 @@ export class WtVoice {
     this.smoothCoef = 1 - Math.exp(-1 / (Math.max(0.001, valid(options.smoothing, 0.01)) * sr));
     this.positionNow = this.positionTarget = clamp(valid(options.position, 0), 0, 1);
     this.warp = this.previousWarp = options.warp ?? "none";
+    this.bandwidth = this.warp === "am" || this.warp === "ring" ? 2 : 1;
+    this.bank = prepareWarp(table, this.warp);
     this.amount = this.amountTarget = clamp(valid(options.warpAmount, 0), -1, 1);
     this.syncRatio = clamp(valid(options.syncRatio, 1), 1, 32);
     this.fmDepth = clamp(valid(options.fmDepth, 0), 0, sr * 4);
@@ -235,10 +312,34 @@ export class WtVoice {
   /** Discrete modes crossfade for 5 ms; continuous amount changes smooth here. */
   setWarp(mode: WtWarp, amount = this.amountTarget): void {
     const changed = this.warp !== mode;
-    if (changed) { this.previousWarp = this.warp; this.warpFade = 1; }
+    if (changed) { this.previousWarp = this.warp; this.previousBank = this.bank; this.bank = prepareWarp(this.table, mode); this.warpFade = 1; }
     this.warp = mode;
     if (Number.isFinite(amount)) this.amountTarget = clamp(amount, -1, 1);
     if (changed) this.updatePitch();
+  }
+
+  /** Continuous phase offset in cycles; seeded note jitter is separate from this control. */
+  setPhaseOffset(phase: number, now = false): void {
+    if (!Number.isFinite(phase)) return;
+    this.phaseTarget = clamp(phase, 0, 2);
+    if (now) this.phaseOffset = this.phaseTarget;
+  }
+  get needsModulationBandwidth(): boolean {
+    return this.amount !== 0 && (this.warp === "am" || this.warp === "ring" || this.warpFade > 0 && (this.previousWarp === "am" || this.previousWarp === "ring"));
+  }
+  /** Multiplication cannot retain a fundamental above half Nyquist. Fade its depth
+   * to dry over the final 2% of SR below that bound, rather than fold the sidebands. */
+  setModulationFrequency(hz: number): void {
+    this.modulationLimit = clamp((this.table.sampleRate / 4 - Math.max(hz, this.frequencyNow)) / (this.table.sampleRate * .02), 0, 1);
+  }
+  /** Both AM/ring inputs must use half-Nyquist mip bandwidth before multiplication. */
+  setBandwidth(factor: number): void {
+    if (factor !== this.bandwidth) { this.bandwidth = factor; this.updatePitch(); }
+  }
+  private readBank(bank: readonly WtMips[], amount: number, index: number, blend: number, a: number, b: number, mix: number, phase: number): number {
+    const x = (amount + 1) * 4, anchor = Math.min(7, Math.floor(x)), t = x - anchor;
+    const lo = readMip(bank[anchor], index, blend, a, b, mix, phase * WT_SIZE);
+    return t === 0 ? lo : lo + t * (readMip(bank[anchor + 1], index, blend, a, b, mix, phase * WT_SIZE) - lo);
   }
 
   /** Live unison controls glide existing copies; a newly enabled copy fades from zero. */
@@ -271,14 +372,14 @@ export class WtVoice {
     this.fmDepth = clamp(fmDepth, 0, this.table.sampleRate * 4);
   }
 
-  private chooseMip(u: number, hz: number): void {
+  private chooseMip(u: number, hz: number, low = false): void {
     const limits = this.table.ceilings, last = limits.length - 1;
     let index = 0;
     while (index < last && hz >= limits[index]) index++;
-    this.mip[u] = index;
+    (low ? this.lowMip : this.mip)[u] = index;
     const start = limits[index] / QUARTER_OCTAVE;
     const t = index === last || hz <= start ? 0 : clamp(Math.log2(hz / start) * 4, 0, 1);
-    this.mipMix[u] = t * t * (3 - 2 * t);
+    (low ? this.lowMipMix : this.mipMix)[u] = t * t * (3 - 2 * t);
   }
 
   private updatePitch(): void {
@@ -286,11 +387,12 @@ export class WtVoice {
       const hz = Math.min(this.frequencyNow * this.ratios[u], this.table.ceilings.at(-1)!);
       this.steps[u] = hz / this.table.sampleRate;
       this.chooseMip(u, this.warp === "sync" ? hz * this.syncRatio : hz);
+      if (this.bandwidth > 1) this.chooseMip(u, (this.warp === "sync" ? hz * this.syncRatio : hz) * this.bandwidth, true);
     }
   }
 
   /** Add n samples to stereo scratch buffers at offset. FM input uses the same offset, units -1..1. */
-  render(n: number, l: Float32Array, r: Float32Array, offset = 0, fm?: Float32Array): void {
+  render(n: number, l: Float32Array, r: Float32Array, offset = 0, fm?: Float32Array, modulationOut?: Float32Array): void {
     const table = this.table, levels = table.levels, mode = this.warp;
     let count = this.count;
     for (let k = 0; k < n; k++) {
@@ -321,6 +423,7 @@ export class WtVoice {
         this.amount += (this.amountTarget - this.amount) * this.smoothCoef;
         if (Math.abs(this.amountTarget - this.amount) < 1e-10) this.amount = this.amountTarget;
       }
+      if (this.phaseOffset !== this.phaseTarget) { this.phaseOffset += (this.phaseTarget - this.phaseOffset) * this.smoothCoef; if (Math.abs(this.phaseTarget - this.phaseOffset) < 1e-10) this.phaseOffset = this.phaseTarget; }
       if (this.warpFade > 0) this.warpFade = Math.max(0, this.warpFade - 1 / (table.sampleRate * 0.005));
       let pos = this.positionNow;
       if (mode === "quantise") {
@@ -339,9 +442,9 @@ export class WtVoice {
       const duty = 0.5 + this.amount * 0.45;
       const at = offset + k, mod = fm?.[at] ?? 0;
       const fmStep = mode === "fm" && Number.isFinite(mod) ? clamp(mod, -1, 1) * this.fmDepth / table.sampleRate : 0;
-      let yl = 0, yr = 0;
+      let yl = 0, yr = 0, modOut = 0;
       for (let u = 0; u < count; u++) {
-        let phase = this.phases[u], step = this.steps[u] + fmStep;
+        let phase = this.phaseOffset === 0 ? this.phases[u] : wrap(this.phases[u] + this.phaseOffset), step = this.steps[u] + fmStep;
         if (mode === "bend") phase = bendPhase(phase, this.amount);
         else if (mode === "sync") phase = wrap(phase * this.syncRatio);
         else if (mode === "pwm") phase = phase < duty ? 0.5 * phase / duty : 0.5 + 0.5 * (phase - duty) / (1 - duty);
@@ -349,24 +452,49 @@ export class WtVoice {
           const mirrored = phase < 0.5 ? 2 * phase : 2 - 2 * phase;
           phase += (mirrored - phase) * Math.abs(this.amount);
         }
-        if (mode === "fm") this.chooseMip(u, Math.abs(step) * table.sampleRate);
+        if (mode === "fm") { this.chooseMip(u, Math.abs(step) * table.sampleRate); if (this.bandwidth > 1) this.chooseMip(u, Math.abs(step) * table.sampleRate * this.bandwidth, true); }
         const x = phase * WT_SIZE, index = this.mip[u], blend = this.mipMix[u];
-        let sample = readPosition(levels[index], a, b, mix, x);
-        if (blend > 0) sample += blend * (readPosition(levels[index + 1], a, b, mix, x) - sample);
+        let sample: number;
+        if (this.bank && this.amount !== 0) sample = this.readBank(this.bank, this.amount, index, blend, a, b, mix, phase);
+        else {
+          sample = readPosition(levels[index], a, b, mix, x);
+          if (blend > 0) sample += blend * (readPosition(levels[index + 1], a, b, mix, x) - sample);
+        }
+        let lowSample = sample;
+        if (this.bandwidth > 1) {
+          const lowIndex = this.lowMip[u], lowBlend = this.lowMipMix[u];
+          lowSample = readPosition(levels[lowIndex], a, b, mix, x);
+          if (lowBlend > 0) lowSample += lowBlend * (readPosition(levels[lowIndex + 1], a, b, mix, x) - lowSample);
+          if (this.bank && this.amount !== 0) lowSample = this.readBank(this.bank, this.amount, lowIndex, lowBlend, a, b, mix, phase);
+        }
+        if (modulationOut) modOut += lowSample * (this.left[u] + this.right[u]) * .5;
+        if ((mode === "am" || mode === "ring") && this.amount !== 0) {
+          const input = Number.isFinite(mod) ? clamp(mod, -1, 1) : 0, depth = Math.abs(this.amount) * this.modulationLimit;
+          sample += depth * (lowSample * (mode === "am" ? (1 + input) * .5 : input) - sample);
+        }
         if (this.warpFade > 0) {
-          let oldPhase = this.phases[u];
+          let oldPhase = this.phaseOffset === 0 ? this.phases[u] : wrap(this.phases[u] + this.phaseOffset);
           if (this.previousWarp === "bend") oldPhase = bendPhase(oldPhase, this.amount);
           else if (this.previousWarp === "sync") oldPhase = wrap(oldPhase * this.syncRatio);
           else if (this.previousWarp === "pwm") oldPhase = oldPhase < duty ? 0.5 * oldPhase / duty : 0.5 + 0.5 * (oldPhase - duty) / (1 - duty);
           else if (this.previousWarp === "mirror") { const mirror = oldPhase < 0.5 ? 2 * oldPhase : 2 - 2 * oldPhase; oldPhase += (mirror - oldPhase) * Math.abs(this.amount); }
           let old = readPosition(levels[index], a, b, mix, oldPhase * WT_SIZE);
           if (blend > 0) old += blend * (readPosition(levels[index + 1], a, b, mix, oldPhase * WT_SIZE) - old);
+          if (this.previousBank && this.amount !== 0) old = this.readBank(this.previousBank, this.amount, index, blend, a, b, mix, oldPhase);
+          if (this.previousWarp === "am" || this.previousWarp === "ring") {
+            const input = Number.isFinite(mod) ? clamp(mod, -1, 1) : 0;
+            const lowIndex = this.lowMip[u], lowBlend = this.lowMipMix[u];
+            let oldLow = readPosition(levels[lowIndex], a, b, mix, oldPhase * WT_SIZE);
+            if (lowBlend > 0) oldLow += lowBlend * (readPosition(levels[lowIndex + 1], a, b, mix, oldPhase * WT_SIZE) - oldLow);
+            old += Math.abs(this.amount) * this.modulationLimit * (oldLow * (this.previousWarp === "am" ? (1 + input) * .5 : input) - old);
+          }
           sample += this.warpFade * (old - sample);
         }
         yl += sample * this.left[u]; yr += sample * this.right[u];
         this.phases[u] = wrap(this.phases[u] + step); // Signed step permits through-zero FM.
       }
       l[at] += clean(yl); r[at] += clean(yr);
+      if (modulationOut) modulationOut[at] = clean(modOut);
     }
   }
 }
