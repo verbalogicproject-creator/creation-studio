@@ -1,0 +1,860 @@
+{
+    "name": "Polish",
+    "filename": "polish",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/filters.lib",
+        "/usr/share/faust/routes.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 12260,
+    "inputs": 2,
+    "outputs": 2,
+    "meta": [
+        {
+            "author": "Creation Studio"
+        },
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "filename": "polish"
+        },
+        {
+            "filters.lib/fir:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/fir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/fir:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/iir:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/iir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/iir:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/name": "Faust Filters Library"
+        },
+        {
+            "filters.lib/tf2:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf2:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf2:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/version": "1.9.0"
+        },
+        {
+            "license": "Apache-2.0"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "Polish"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "routes.lib/name": "Faust Signal Routing Library"
+        },
+        {
+            "routes.lib/version": "1.4.0"
+        },
+        {
+            "version": "0.1.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "Polish",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "amount",
+                    "varname": "fHslider1",
+                    "shortname": "amount",
+                    "address": "/Polish/amount",
+                    "index": 1664,
+                    "meta": [
+                        {
+                            "plate": "Main"
+                        }
+                    ],
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "auto_gain",
+                    "varname": "fHslider35",
+                    "shortname": "auto_gain",
+                    "address": "/Polish/auto_gain",
+                    "index": 9332,
+                    "meta": [
+                        {
+                            "plate": "Main"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_attack",
+                    "varname": "fHslider30",
+                    "shortname": "b1_attack",
+                    "address": "/Polish/b1_attack",
+                    "index": 4892,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 20,
+                    "min": 0.1,
+                    "max": 100,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_drive",
+                    "varname": "fHslider31",
+                    "shortname": "b1_drive",
+                    "address": "/Polish/b1_drive",
+                    "index": 4940,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 18,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_drive_type",
+                    "varname": "fHslider32",
+                    "shortname": "b1_drive_type",
+                    "address": "/Polish/b1_drive_type",
+                    "index": 4952,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_gain",
+                    "varname": "fHslider25",
+                    "shortname": "b1_gain",
+                    "address": "/Polish/b1_gain",
+                    "index": 4732,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -12,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_ratio",
+                    "varname": "fHslider26",
+                    "shortname": "b1_ratio",
+                    "address": "/Polish/b1_ratio",
+                    "index": 4744,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        }
+                    ],
+                    "init": 2,
+                    "min": 1,
+                    "max": 10,
+                    "step": 0.05
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_release",
+                    "varname": "fHslider29",
+                    "shortname": "b1_release",
+                    "address": "/Polish/b1_release",
+                    "index": 4880,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 180,
+                    "min": 10,
+                    "max": 1000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_thr",
+                    "varname": "fHslider27",
+                    "shortname": "b1_thr",
+                    "address": "/Polish/b1_thr",
+                    "index": 4756,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -18,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1_up_ratio",
+                    "varname": "fHslider28",
+                    "shortname": "b1_up_ratio",
+                    "address": "/Polish/b1_up_ratio",
+                    "index": 4868,
+                    "meta": [
+                        {
+                            "plate": "Band1"
+                        }
+                    ],
+                    "init": 1.3,
+                    "min": 1,
+                    "max": 4,
+                    "step": 0.05
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_attack",
+                    "varname": "fHslider22",
+                    "shortname": "b2_attack",
+                    "address": "/Polish/b2_attack",
+                    "index": 3624,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 20,
+                    "min": 0.1,
+                    "max": 100,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_drive",
+                    "varname": "fHslider23",
+                    "shortname": "b2_drive",
+                    "address": "/Polish/b2_drive",
+                    "index": 3672,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 18,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_drive_type",
+                    "varname": "fHslider24",
+                    "shortname": "b2_drive_type",
+                    "address": "/Polish/b2_drive_type",
+                    "index": 3684,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_gain",
+                    "varname": "fHslider17",
+                    "shortname": "b2_gain",
+                    "address": "/Polish/b2_gain",
+                    "index": 3540,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -12,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_ratio",
+                    "varname": "fHslider18",
+                    "shortname": "b2_ratio",
+                    "address": "/Polish/b2_ratio",
+                    "index": 3552,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        }
+                    ],
+                    "init": 2,
+                    "min": 1,
+                    "max": 10,
+                    "step": 0.05
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_release",
+                    "varname": "fHslider21",
+                    "shortname": "b2_release",
+                    "address": "/Polish/b2_release",
+                    "index": 3612,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 180,
+                    "min": 10,
+                    "max": 1000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_thr",
+                    "varname": "fHslider19",
+                    "shortname": "b2_thr",
+                    "address": "/Polish/b2_thr",
+                    "index": 3564,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -18,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2_up_ratio",
+                    "varname": "fHslider20",
+                    "shortname": "b2_up_ratio",
+                    "address": "/Polish/b2_up_ratio",
+                    "index": 3600,
+                    "meta": [
+                        {
+                            "plate": "Band2"
+                        }
+                    ],
+                    "init": 1.3,
+                    "min": 1,
+                    "max": 4,
+                    "step": 0.05
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_attack",
+                    "varname": "fHslider13",
+                    "shortname": "b3_attack",
+                    "address": "/Polish/b3_attack",
+                    "index": 2372,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 20,
+                    "min": 0.1,
+                    "max": 100,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_drive",
+                    "varname": "fHslider14",
+                    "shortname": "b3_drive",
+                    "address": "/Polish/b3_drive",
+                    "index": 2420,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 18,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_drive_type",
+                    "varname": "fHslider15",
+                    "shortname": "b3_drive_type",
+                    "address": "/Polish/b3_drive_type",
+                    "index": 2432,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 4,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_gain",
+                    "varname": "fHslider8",
+                    "shortname": "b3_gain",
+                    "address": "/Polish/b3_gain",
+                    "index": 2280,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -12,
+                    "max": 12,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_ratio",
+                    "varname": "fHslider9",
+                    "shortname": "b3_ratio",
+                    "address": "/Polish/b3_ratio",
+                    "index": 2292,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        }
+                    ],
+                    "init": 2,
+                    "min": 1,
+                    "max": 10,
+                    "step": 0.05
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_release",
+                    "varname": "fHslider12",
+                    "shortname": "b3_release",
+                    "address": "/Polish/b3_release",
+                    "index": 2356,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        },
+                        {
+                            "unit": "ms"
+                        }
+                    ],
+                    "init": 180,
+                    "min": 10,
+                    "max": 1000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_thr",
+                    "varname": "fHslider10",
+                    "shortname": "b3_thr",
+                    "address": "/Polish/b3_thr",
+                    "index": 2304,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -18,
+                    "min": -60,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3_up_ratio",
+                    "varname": "fHslider11",
+                    "shortname": "b3_up_ratio",
+                    "address": "/Polish/b3_up_ratio",
+                    "index": 2344,
+                    "meta": [
+                        {
+                            "plate": "Band3"
+                        }
+                    ],
+                    "init": 1.3,
+                    "min": 1,
+                    "max": 4,
+                    "step": 0.05
+                },
+                {
+                    "type": "hslider",
+                    "label": "ceiling",
+                    "varname": "fHslider0",
+                    "shortname": "ceiling",
+                    "address": "/Polish/ceiling",
+                    "index": 1648,
+                    "meta": [
+                        {
+                            "plate": "Master"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": -1,
+                    "min": -12,
+                    "max": 0,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "character",
+                    "varname": "fHslider7",
+                    "shortname": "character",
+                    "address": "/Polish/character",
+                    "index": 2268,
+                    "meta": [
+                        {
+                            "plate": "Main"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 3,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "glue_ratio",
+                    "varname": "fHslider34",
+                    "shortname": "glue_ratio",
+                    "address": "/Polish/glue_ratio",
+                    "index": 9288,
+                    "meta": [
+                        {
+                            "plate": "Master"
+                        }
+                    ],
+                    "init": 2,
+                    "min": 1,
+                    "max": 4,
+                    "step": 0.05
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "gr_high",
+                    "varname": "fHbargraph3",
+                    "shortname": "gr_high",
+                    "address": "/Polish/gr_high",
+                    "index": 11772,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": -24,
+                    "max": 60
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "gr_low",
+                    "varname": "fHbargraph1",
+                    "shortname": "gr_low",
+                    "address": "/Polish/gr_low",
+                    "index": 11764,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": -24,
+                    "max": 60
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "gr_mid",
+                    "varname": "fHbargraph2",
+                    "shortname": "gr_mid",
+                    "address": "/Polish/gr_mid",
+                    "index": 11768,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": -24,
+                    "max": 60
+                },
+                {
+                    "type": "hslider",
+                    "label": "in_gain",
+                    "varname": "fHslider5",
+                    "shortname": "in_gain",
+                    "address": "/Polish/in_gain",
+                    "index": 1728,
+                    "meta": [
+                        {
+                            "plate": "Main"
+                        },
+                        {
+                            "unit": "dB"
+                        }
+                    ],
+                    "init": 0,
+                    "min": -18,
+                    "max": 18,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "low_cut",
+                    "varname": "fHslider6",
+                    "shortname": "low_cut",
+                    "address": "/Polish/low_cut",
+                    "index": 1748,
+                    "meta": [
+                        {
+                            "plate": "Main"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "low_mono_hz",
+                    "varname": "fHslider3",
+                    "shortname": "low_mono_hz",
+                    "address": "/Polish/low_mono_hz",
+                    "index": 1704,
+                    "meta": [
+                        {
+                            "plate": "Stereo"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 120,
+                    "min": 20,
+                    "max": 400,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "mid_width",
+                    "varname": "fHslider33",
+                    "shortname": "mid_width",
+                    "address": "/Polish/mid_width",
+                    "index": 9208,
+                    "meta": [
+                        {
+                            "plate": "Stereo"
+                        }
+                    ],
+                    "init": 1,
+                    "min": 0,
+                    "max": 2,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "oversample",
+                    "varname": "fHslider16",
+                    "shortname": "oversample",
+                    "address": "/Polish/oversample",
+                    "index": 2452,
+                    "meta": [
+                        {
+                            "plate": "Master"
+                        }
+                    ],
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hbargraph",
+                    "label": "reduction",
+                    "varname": "fHbargraph0",
+                    "shortname": "reduction",
+                    "address": "/Polish/reduction",
+                    "index": 11760,
+                    "meta": [
+                        {
+                            "hidden": "1"
+                        }
+                    ],
+                    "min": 0,
+                    "max": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "xover1",
+                    "varname": "fHslider4",
+                    "shortname": "xover1",
+                    "address": "/Polish/xover1",
+                    "index": 1716,
+                    "meta": [
+                        {
+                            "plate": "Bands"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 120,
+                    "min": 40,
+                    "max": 1000,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "xover2",
+                    "varname": "fHslider2",
+                    "shortname": "xover2",
+                    "address": "/Polish/xover2",
+                    "index": 1684,
+                    "meta": [
+                        {
+                            "plate": "Bands"
+                        },
+                        {
+                            "scale": "log"
+                        },
+                        {
+                            "unit": "Hz"
+                        }
+                    ],
+                    "init": 2500,
+                    "min": 1000,
+                    "max": 12000,
+                    "step": 1
+                }
+            ]
+        }
+    ]
+}

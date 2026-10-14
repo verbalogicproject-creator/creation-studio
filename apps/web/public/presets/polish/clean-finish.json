@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "clean-finish",
+  "name": "Clean finish",
+  "module": {
+    "id": "polish",
+    "version": "0.1.0"
+  },
+  "params": {
+    "amount": 1,
+    "character": 3,
+    "glue_ratio": 1.5,
+    "auto_gain": 1,
+    "ceiling": -1
+  },
+  "tags": [
+    "master",
+    "clean"
+  ],
+  "origin": "factory",
+  "description": "A restrained final compressor into the peak guard.",
+  "created": "2026-10-13"
+}

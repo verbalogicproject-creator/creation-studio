@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "dense-drop",
+  "name": "Dense drop",
+  "module": {
+    "id": "polish",
+    "version": "0.1.0"
+  },
+  "params": {
+    "amount": 0.6,
+    "character": 2,
+    "auto_gain": 1,
+    "ceiling": -1
+  },
+  "tags": [
+    "master",
+    "heavy"
+  ],
+  "origin": "factory",
+  "description": "More mid detail and band compression for a dense drop.",
+  "created": "2026-10-13"
+}

@@ -253,6 +253,13 @@ export const LICENCE_EXTRAS: Record<string, { derived: Derived[]; notes: string[
     ],
   },
   proeq: { derived: [], notes: ["Matched filter equations adapted from Signalsmith DSP filters.h (https://github.com/Signalsmith-Audio/dsp/blob/main/filters.h), MIT. Retained notice in wam/proeq/THIRD_PARTY.md: MIT License. Copyright (c) 2021 Geraint Luff / Signalsmith Audio Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."] },
+  polish: { derived: [], notes: [
+    "Original Apache-2.0 character mapping, soft-knee gain computers, LR4 filters and ADAA shaping. dyn.lib/xover.lib/drive.lib/driveos.lib are Creation Studio's own shared mathematics; no external compressor or preset code copied.",
+    "truepeak.lib is an original four-phase Blackman-windowed sinc interpolator and stereo-linked conservative look-ahead gain computer. BS.1770 is a method reference; no standard's example coefficients or third-party source copied. Constant 102-frame timeline delay (6 shaping alignment plus 96 limiter).",
+  ] },
+  limiter: { derived: [], notes: [
+    "Original sample limiter retained verbatim as the default. Optional true_peak uses Creation Studio's truepeak.lib (original Apache-2.0 four-phase FIR and linked conservative gain bound); both modes delay audio 96 frames. No compressors.lib limiting functions used.",
+  ] },
   promb: {
     derived: [],
     notes: [

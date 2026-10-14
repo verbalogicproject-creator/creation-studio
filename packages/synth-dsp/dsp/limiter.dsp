@@ -10,6 +10,7 @@
 // G[n] <= 1 - r[n - LA]: its gain is always low enough for its own peak. That is the proof of the
 // ceiling; the test renders a +12 dB burst and checks it. Inter-sample (true) peaks are NOT handled: a
 // reconstructed waveform can exceed the sample peak by up to about 3 dB on extreme material.
+// 0.3.0 adds optional true_peak through truepeak.lib; the above describes the default/off path.
 //   4. release: G is not allowed to rise faster than a one-pole with the release time,
 //      Gf = min(G, Gf' + (1 - Gf') * (1 - pole)), which never makes the gain higher than G.
 // Below the ceiling G is exactly 1, so the output is the delayed input bit for bit.
@@ -24,8 +25,10 @@
 // `reduction` is a meter (a bargraph): the gain taken off, linear, 0 = none. The level in dB is
 // 20 log10(1 - reduction), which the reader computes (no log per sample here).
 declare name "Limiter";
-declare version "0.2.0";
+declare version "0.3.0";
+declare compatible_versions "0.1.0,0.2.0";
 import("stdfaust.lib");
+import("truepeak.lib");
 
 first = 1 - 1'; // 1 on the first sample only
 tSm = 0.010;
@@ -55,7 +58,16 @@ with {
   s = loop ~ _ with { loop(y) = select2(zeros >= LA + 1, y + h - h@LA, 0); };
   g = 1 - s / LA;
   gfRaw = loop ~ _ with { loop(p) = min(1, min(g, select2(first, p, 1) + (1 - select2(first, p, 1)) * (1 - releasePole))); };
-  gf = gfRaw <: (_, (1 - _ : hbargraph("reduction", 0, 1))) : attach;
+  gf = attach(gfRaw, select2(truePeak, 1-gfRaw, 1-tp_activeGain(l,r)) : hbargraph("reduction", 0, 1));
 };
 
-process(l, r) = limiter(l * gain, r * gain);
+// Appended permanent ID. Off selects the original arithmetic verbatim.
+// Both modes delay audio 96 frames; the FIR detector fits inside that lead.
+truePeak = hslider("true_peak[hidden:1]", 0, 0, 1, 1);
+tp_activeGain(l,r)=tp_gain(ceiling,releasePole,l,r):control(truePeak>0);
+process(l, r) = select2(truePeak, oldL, newL), select2(truePeak, oldR, newR) with {
+  il=l*gain; ir=r*gain;
+  oldL=limiter(il,ir):(_,!); oldR=limiter(il,ir):(!,_);
+  g=tp_activeGain(il,ir);
+  newL=tp_zero(il@LA*g); newR=tp_zero(ir@LA*g);
+};
