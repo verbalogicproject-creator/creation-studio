@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Workspace } from "@creation-studio/synth";
 vi.mock("../pages/Synth/session.ts", () => ({
-  session: { open: vi.fn(async () => {}), openSong: vi.fn(async () => {}), stats: vi.fn(() => ({ latencyMs: 12.5, aheadMs: 20, underruns: 2, state: "ready" })), undo: vi.fn(), redo: vi.fn(), togglePlay: vi.fn(async () => {}), panic: vi.fn() },
+  session: { stretchFallbacks: vi.fn(() => ({ count: 0, latest: [] })), open: vi.fn(async () => {}), openSong: vi.fn(async () => {}), stats: vi.fn(() => ({ latencyMs: 12.5, aheadMs: 20, underruns: 2, state: "ready" })), undo: vi.fn(), redo: vi.fn(), togglePlay: vi.fn(async () => {}), panic: vi.fn() },
   useSession: (key: string) => ({ title: "Test song", songId: "song-1", sampleRate: 48000, saveText: "Saved", notice: undefined })[key],
 }));
 vi.mock("./workspace.ts", async (importActual) => {
@@ -67,6 +67,17 @@ describe("the rendered desk shell (offline markup proof)", () => {
   it("shows real session stats and save state", () => {
     const markup = html(<StatusBar root={{ current: null }} />);
     expect(markup).toContain("48 kHz"); expect(markup).toContain("12.5 ms latency"); expect(markup).toContain("2 underruns"); expect(markup).toContain("Saved");
+  });
+  it("shows affected stretch clips and clears the warning when there are none", () => {
+    vi.mocked(session.stretchFallbacks).mockReturnValueOnce({ count: 3, latest: [{ id: "b@0:0", blockId: "b", patternId: "p", reason: "capacity" }] });
+    const markup = html(<StatusBar root={{ current: null }} />);
+    expect(markup).toContain("3 stretched clips play");
+    expect(markup).toContain("as tape:");
+    expect(markup).toContain("too many at once");
+    expect(markup).toContain("b (p): capacity");
+    expect(html(<StatusBar root={{ current: null }} />)).not.toContain("as tape:");
+    vi.mocked(session.stretchFallbacks).mockReturnValueOnce({ count: 1, latest: [{ id: "b@0:0", blockId: "b", patternId: "p", reason: "unavailable" }] });
+    expect(html(<StatusBar root={{ current: null }} />)).toContain("stretching unavailable");
   });
   it("takes a hint from the nearest data-hint, with aria-label as the fallback", () => {
     class ElementDouble { constructor(readonly hint: string | null) {} closest(selector: string) { return selector === "[data-hint]" && this.hint !== null ? { getAttribute: () => this.hint } : selector === "[aria-label]" ? { getAttribute: () => "Tile windows" } : null; } }

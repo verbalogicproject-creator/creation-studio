@@ -23,7 +23,7 @@ export function renderFit(song: Song, opts: FitOptions = {}): FitReport | { erro
   const fromBeat = opts.fromBeat ?? fitBar(linear, kick, bass), to = fromBeat + 4;
   const compiled = compileSong(linear, installedModules(), { quality: "hq" });
   const resolver: SampleResolver = (id) => opts.resolveSample?.(id) ?? builtinKitSample(id);
-  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear), resolver) }, sampleRate);
+  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear), resolver) }, sampleRate, { offline: true });
   const frame = (beat: number) => Math.round(secondsAt(linear.tempo, beat) * sampleRate);
   const start = frame(fromBeat), frames = frame(to) - start + Math.round(0.4 * sampleRate);
   const lat = compiled.latency, skip = lat - compiled.masterLatency;

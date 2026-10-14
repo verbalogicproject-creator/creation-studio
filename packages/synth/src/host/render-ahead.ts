@@ -194,6 +194,12 @@ export class RenderAhead {
     this.tuneAhead();
   }
 
+  get stretchFallbacks() {
+    const fallbacks = this.core.stretchFallbacks;
+    const patterns = new Map(this.song.lanes.flatMap((l) => l.blocks.map((b) => [b.id, b.pattern] as const)));
+    return { count: fallbacks.length, latest: fallbacks.slice(-5).map((f) => ({ ...f, patternId: patterns.get(f.blockId) })) };
+  }
+
   /** The monitored channel, or undefined. */
   get monitoring(): string | undefined { return this.monitored?.channel; }
 
@@ -382,6 +388,7 @@ export class RenderAhead {
 
   /** A fresh engine for a compiled song, with the hand-over of the control and macro cables as the page last set it. */
   private makeCore(compiled: Compiled): EngineCore {
+    this.core?.releaseAudio();
     // Pitch-keeping blocks (INV-008): their stretchers start up here, in the Worker, not at the first block's first sample.
     const stretched = stretchedPatterns(this.song);
     if (stretched > 0) warmStretchers(this.init.sampleRate, Math.min(4, stretched + 1));

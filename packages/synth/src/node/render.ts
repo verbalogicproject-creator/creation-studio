@@ -17,7 +17,7 @@ import { WavSink } from "./wavsink.ts";
 import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
-export const ENGINE_VERSION = "2026-10-13.canvas-hybrid";
+export const ENGINE_VERSION = "2026-10-14.stretch-guard";
 
 export type RenderOptions = {
   /** Freeze capture: source after instrument/inserts, before fader, pan, duck and sends. */
@@ -101,7 +101,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
     compiled.latency = compiled.stripLatencies?.[`${opts.channel}/strip`] ?? compiled.channels[opts.channel]!.latency;
     compiled.masterLatency = 0;
   }
-  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear), resolverOf(opts)) }, sampleRate);
+  const core = new EngineCore({ ...compiled.program, modules: loadModules(compiled.types), samples: loadSamples(sampleAssets(linear), resolverOf(opts)) }, sampleRate, { offline: true });
   const frame = (beat: number) => Math.round(secondsAt(linear.tempo, beat) * sampleRate);
   const start = frame(from);
   const end = frame(to) + Math.round((opts.tailSeconds ?? 2) * sampleRate);
@@ -159,6 +159,7 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
       opts.onProgress?.((at + n) / frames);
     }
   } finally {
+    core.releaseAudio();
     sinks.close();
     for (const x of stems) { x.sink.close(); x.stem.peakDb = x.sink.peakDb; }
   }

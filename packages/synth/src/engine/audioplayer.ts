@@ -21,7 +21,7 @@
 // is left alone). A region entered in the middle fades in once. Regions that overlap on a channel sum. Each asset is decoded
 // once and shared (`Program.samples`), however many regions and channels play it.
 import { hermite, type SampleData } from "./sampler.ts";
-import { channelsAt, giveStretcher, STRETCH_BLOCK, takeStretcher, type Stretcher } from "./stretch.ts";
+import { channelsAt, giveStretcher, STRETCH_BLOCK, takeStretcher, stretchCapacityReached, Stretcher } from "./stretch.ts";
 
 const FADE_MS = 5;
 
@@ -48,7 +48,7 @@ export type AudioPlay = {
 };
 
 /** `cut`: the engine frame from which the voice fades out over FADE_MS (its placement was moved, resized, muted or deleted). */
-type Voice = { p: AudioPlay; data: SampleData; from: number; fadeIn: boolean; lo: number; hi: number; ratio: number; done: boolean; cut?: number; st?: StretchVoice };
+type Voice = { p: AudioPlay; data: SampleData; from: number; fadeIn: boolean; lo: number; hi: number; ratio: number; done: boolean; cut?: number; fallback?: StretchFallback; requested?: AudioPlay; st?: StretchVoice };
 
 /** The state of a voice read through the stretcher: its frames are in blocks of STRETCH_BLOCK from `base`; `block` is the one in `l`, `r`. */
 type StretchVoice = { s: Stretcher; base: number; block: number; l: Float32Array; r: Float32Array; lo: number; hi: number };
@@ -65,13 +65,19 @@ function loopBuffer(ch: Float32Array, lo: number, hi: number, pad: number): Floa
   return out;
 }
 
+export type StretchFallback = { id: string; blockId: string; reason: "capacity" | "unavailable" };
+export type StretchFallbackStats = { count: number; latest: (StretchFallback & { patternId?: string })[] };
+
 export class AudioPlayer {
   private voices: Voice[] = [];
   private fade: number;
 
-  constructor(private samples: Record<string, SampleData> | undefined, readonly sampleRate: number) {
+  constructor(private samples: Record<string, SampleData> | undefined, readonly sampleRate: number, private options: { offline?: boolean } = {}) {
     this.fade = Math.max(1, Math.round((FADE_MS / 1000) * sampleRate));
   }
+
+  /** Current tape substitutions, cleared with the voices (never a cumulative warning). */
+  get stretchFallbacks(): StretchFallback[] { return this.voices.flatMap((v) => v.fallback ? [v.fallback] : []); }
 
   get activeVoices(): number { return this.voices.length; }
 
@@ -84,19 +90,25 @@ export class AudioPlayer {
     const lo = Math.min(len, p.srcIn * dr), hi = Math.min(len, p.srcOut === undefined ? len : p.srcOut * dr);
     if (hi - lo < 1) return;
     const from = Math.max(frame, p.startFrame), fadeIn = p.fadeIn || frame > p.startFrame;
+    const requested = p;
+    let fallback: StretchFallback | undefined;
     if (p.stretch) {
       const st = this.startStretch(p, data, from);
       if (st) { this.voices.push({ p, data, from, fadeIn, lo, hi, ratio: (p.rate * dr) / this.sampleRate, done: false, st }); return; }
+      const reason = !this.options.offline && stretchCapacityReached() ? "capacity" : "unavailable";
+      const blockId = p.id.split("@")[0]!;
+      if (this.options.offline) throw new Error(`Cannot stretch block "${blockId}" (${p.id}): stretch library unavailable${Stretcher.reason ? `: ${Stretcher.reason}` : "."}`);
+      fallback = { id: p.id, blockId, reason };
       // No stretcher (the library cannot run here, or too many voices stretch): play as tape, the pitch following the speed.
       p = { ...p, rate: p.rate * 2 ** (p.stretch.semitones / 12) };
       delete p.stretch;
     }
-    this.voices.push({ p, data, from, fadeIn, lo, hi, ratio: (p.rate * dr) / this.sampleRate, done: false });
+    this.voices.push({ p, data, from, fadeIn, lo, hi, ratio: (p.rate * dr) / this.sampleRate, done: false, fallback, requested });
   }
 
   /** Hand a stretched voice its stretcher, started one library latency before `from` so its output is settled when the voice is heard. */
   private startStretch(p: AudioPlay, data: SampleData, from: number): StretchVoice | undefined {
-    const sr = this.sampleRate, s = takeStretcher(sr);
+    const sr = this.sampleRate, s = takeStretcher(sr, this.options.offline);
     if (!s) return undefined;
     const ch = channelsAt(data, sr), len = ch[0]!.length;
     const lo = Math.min(len, Math.round(p.srcIn * sr)), hi = Math.min(len, p.srcOut === undefined ? len : Math.round(p.srcOut * sr));
@@ -130,7 +142,7 @@ export class AudioPlayer {
     for (const v of this.voices) {
       if (v.cut !== undefined) continue;
       const k = keep.find((p) => p.id === v.p.id);
-      if (!k || !samePlay(k, v.p)) v.cut = frame;
+      if (!k || !samePlay(k, v.requested ?? v.p)) v.cut = frame;
     }
     for (const p of keep) this.play(p, frame);
   }

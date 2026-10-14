@@ -1,3 +1,5 @@
+import type { StretchFallbackStats } from "../../engine/audioplayer.ts";
+export type { StretchFallbackStats } from "../../engine/audioplayer.ts";
 // Main-thread transport API (bundled to public/wam/_runtime/transport.js). Starts the render
 // Worker and the player worklet around one shared ring, and gives the UI play/stop/seek,
 // knob slots, the ahead time (short while touching, with an adaptive floor the Worker raises after
@@ -127,7 +129,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const samples = await fetchSamples(opts.runtimeUrl, sampleAssets(song), opts.resolveSample);
   const worker = new Worker(new URL("transport-worker.js", opts.runtimeUrl), { type: "module" });
   let keys: Keys | undefined;
-  let cpu: CpuStats = { load: 0, loadPeak: 0, ringMs: 0, underruns: 0 };
+  let cpu: CpuStats & { stretchFallbacks: StretchFallbackStats } = { load: 0, loadPeak: 0, ringMs: 0, underruns: 0, stretchFallbacks: { count: 0, latest: [] } };
   const costs = new Map(loaded.map((l) => [l.info.type, l.cost]));
   const budgetOf = (s: Song) => typesOf(s).has(CANVAS_BLEND) ? undefined : descriptorBudget(s, costs);
   let budget = budgetOf(song);
@@ -639,7 +641,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       const underruns = Atomics.load(v.flags, FLAG.UNDERRUNS);
       const ringMs = Math.max(0, load(v, RING.WRITTEN) - Math.max(load(v, RING.READ), load(v, RING.EPOCH_START))) * 1000 / sr;
       return {
-        cpu: { load: cpu.load, loadPeak: cpu.loadPeak, ringMs, underruns },
+        cpu: { load: cpu.load, loadPeak: cpu.loadPeak, ringMs, underruns, stretchFallbacks: playing ? cpu.stretchFallbacks : { count: 0, latest: [] } },
+        stretchFallbacks: playing ? cpu.stretchFallbacks : { count: 0, latest: [] },
         /** Descriptor budget in percent of a phone core, never a measured load. */
         budget,
         underrunLoad: Atomics.load(v.flags, FLAG.UNDERRUN_LOAD_PPM) / 1_000_000,
