@@ -22,11 +22,11 @@ describe("planWarmUp", () => {
     expect(planWarmUp(base(), "oracle1", { perRow: 2 }).cells).toHaveLength(12);
   });
   it("takes the recipe from the row and the song, 8 bars, a stable seed, only free engines", () => {
-    let song = setRow(base(), "bass", { prompt: "dark rolling sub", engine: "ace-base" });
+    let song = setRow(base(), "bass", { prompt: "dark rolling sub", engine: "ace-turbo" });
     song = applyCommands(song, [{ op: "set", field: "tempo", value: [{ beat: 0, bpm: 128 }] }, { op: "set", field: "key", value: { tonic: "A", mode: "minor", origin: "user", uncertainty: 0 } }]).song;
     const plan = planWarmUp(song, "oracle1");
     const bass = plan.cells.find((c) => c.row === "bass" && c.col === 0)!;
-    expect(bass.recipe).toMatchObject({ engine: "ace-base", task: "text2music", prompt: "dark rolling sub", bars: 8, bpm: 128, key: { tonic: "A", mode: "minor" } });
+    expect(bass.recipe).toMatchObject({ engine: "ace-turbo", task: "text2music", prompt: "dark rolling sub", bars: 8, bpm: 128, key: { tonic: "A", mode: "minor" } });
     expect(plan.cells.find((c) => c.row === "drums")!.recipe.prompt).toBe(ROLE_PROMPTS.drums);
     for (const c of plan.cells) { expect(FREE_ENGINES).toContain(c.recipe.engine); expect(c.recipe.engine).not.toBe("lyria"); }
     expect(planWarmUp(song, "oracle1").cells.map((c) => c.recipe.seed)).toEqual(plan.cells.map((c) => c.recipe.seed));
@@ -38,6 +38,12 @@ describe("planWarmUp", () => {
     expect(plan.cells.some((c) => c.row === "lead" || c.row === "vox")).toBe(false);
     expect(plan.skipped.map((s) => s.row)).toEqual(["lead", "vox"]);
     expect(plan.skipped[0]!.reason).toMatch(/Lyria/);
+  });
+  it("never offers ACE base to the C2 route, for either warm-up or refill", () => {
+    const song = setRow(withCells(base(), ready("c1", "drums", 0)), "drums", { engine: "ace-base" });
+    expect(FREE_ENGINES).toEqual(["ace-turbo", "minimax"]);
+    expect(planWarmUp(song, "oracle1").cells.some((c) => c.row === "drums")).toBe(false);
+    expect(planRefill(song, "oracle1", { playing: [{ row: "drums", cell: "c1", progress: 0.5 }], warming: false }).cells).toEqual([]);
   });
   it("leaves occupied places alone (a failed cell too) and fills the rest", () => {
     const song = withCells(base(), ready("c1", "drums", 0), { id: "c2", row: "drums", col: 1, status: "failed", error: "x" });

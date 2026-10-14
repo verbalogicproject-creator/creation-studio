@@ -150,5 +150,246 @@ useAudio.subscribe((a, prev) => {
 if (typeof window !== "undefined") window.addEventListener(PLAYER_PLAY_EVENT, () => { if (useAudio.getState().playing) pause(); });
 
 // ---------- Oracle (lane O1 of DAW Wave 1 owns this block, 2026-10-14) ----------
-// The Oracle seam's implementation goes here: `setOracleSession` mapped onto the transport, its state feeding the lights.
+import type { OracleMessage, OracleState, Transport } from "@creation-studio/synth/browser";
+import { barsAt, beatAt, bpmAt, songPosition } from "@creation-studio/synth";
+import { EMPTY_PLAY, type OraclePlayView } from "@creation-studio/plugin-ui/instruments/oracle";
+import { onAudioStop, releaseArm, wantArm } from "./audio.ts";
+import { oracleOf, oracleOpenChannels, oraclePlay, onOracleWindows, setOracleSession } from "./oracle.ts";
+import { oracleApi, type OracleSubmission } from "./oracleApi.ts";
+import { planCommands, planWarmUp } from "./oracleplan.ts";
+import { createOracleRefill } from "./oraclerefill.ts";
+
+export type OracleTransport = Pick<Transport, "oracle" | "onOracleState" | "monitorOracle" | "audibleFrame" | "appliedValue">;
+let oracleTransport: OracleTransport | undefined, oracleRate = 48000;
+let oracleOff: (() => void) | undefined, oracleTimer: ReturnType<typeof setInterval> | undefined;
+const oracleStates = new Map<string, OracleState>();
+const oracleChance = new Map<string, { frame: number; value?: number }>();
+const oraclePending: OracleState[] = [];
+type OracleWarmFlight = { batch?: OracleSubmission };
+const oracleWarm = new Map<string, OracleWarmFlight>();
+const oracleArmed = new Set<string>();
+const oracleStateListeners = new Set<(state: OracleState) => void>();
+/** O2 recorder feed: original engine frame stamps, before the face waits for audible playback. */
+export function onOracleState(listener: (state: OracleState) => void): () => void {
+  oracleStateListeners.add(listener);
+  return () => { oracleStateListeners.delete(listener); };
+}
+export function oracleClock(): { frame: number; sampleRate: number } {
+  return { frame: Math.max(0, oracleTransport?.audibleFrame() ?? 0), sampleRate: oracleRate };
+}
+const oracleRefills = new Map<string, ReturnType<typeof createOracleRefill>>();
+const oracleEnabled = new Set<string>();
+const oracleNotice = (e: unknown) => synthStore.getState().setNotice(e instanceof Error ? e.message : String(e));
+
+/** Coordinator attachment point: audio.ts owns the private transport and must call this after creation and with undefined at teardown. */
+export function setOracleTransport(transport?: OracleTransport, sampleRate = 48000): void {
+  oracleOff?.(); oracleOff = undefined;
+  if (oracleTimer !== undefined) clearInterval(oracleTimer);
+  oracleTimer = undefined;
+  oracleTransport?.monitorOracle(null);
+  oraclePending.length = 0; oracleStates.clear(); oracleChance.clear(); oraclePlay.clear();
+  for (const refill of oracleRefills.values()) refill.stop();
+  oracleTransport = transport; oracleRate = sampleRate;
+  if (!transport) return;
+  oracleOff = transport.onOracleState((state) => {
+    for (const listener of oracleStateListeners) listener(state);
+    if (!useAudio.getState().playing && state.kind !== "reset") return;
+    if (state.kind === "reset") {
+      // A seek changes clock epochs. Old queued frames cannot become new lights.
+      for (let i = oraclePending.length - 1; i >= 0; i--) if (oraclePending[i]!.oracle === state.oracle) oraclePending.splice(i, 1);
+      oracleChance.delete(state.oracle);
+    }
+    oraclePending.push(state);
+    oraclePending.sort((a, b) => a.frame - b.frame);
+    oracleTick();
+  });
+  transport.monitorOracle(oracleOpenChannels().at(-1) ?? null);
+  oracleTimer = setInterval(oracleTick, 20);
+}
+
+/** Wait for the normal song sync, because the server reads saved rows/tempo/key rather than caller JSON. */
+function oracleSaved(songId: string): Promise<void> {
+  const check = () => {
+    const s = synthStore.getState();
+    if (s.song.id !== songId) throw new Error("The song changed before Oracle could submit its cells.");
+    if (s.sync !== "server") throw new Error("Save this song to the studio server before warming up Oracle.");
+    if (s.saveFailed) throw new Error("The song could not be saved. Retry saving before warming up Oracle.");
+    return s.savedRevision === s.song.revision && s.pending.length === 0;
+  };
+  return new Promise<void>((resolve, reject) => {
+    let off = () => {};
+    const timer = setTimeout(() => { off(); reject(new Error("Oracle is waiting for the song to finish saving. Try Warm up again.")); }, 10000);
+    const read = () => {
+      let saved: boolean;
+      try { saved = check(); } catch (e) { clearTimeout(timer); off(); reject(e); return; }
+      if (saved) { clearTimeout(timer); off(); resolve(); }
+    };
+    off = synthStore.subscribe(read);
+    read();
+  });
+}
+
+function oracleRefill(channel: string) {
+  let refill = oracleRefills.get(channel);
+  if (!refill) {
+    refill = createOracleRefill(channel, {
+      launch: (cell) => { if (!oracleTransport || !useAudio.getState().playing) return false; oracleTransport.oracle({ oracle: channel, kind: "launch", cell }); return true; },
+      beforeSubmit: () => oracleSaved(synthStore.getState().song.id), onError: oracleNotice,
+    });
+    oracleRefills.set(channel, refill);
+  }
+  return refill;
+}
+
+function oracleTick() {
+  const t = oracleTransport;
+  if (!t) return;
+  const frame = Math.max(0, t.audibleFrame()), song = synthStore.getState().song;
+  while (oraclePending[0] && oraclePending[0].frame <= frame) {
+    const state = oraclePending.shift()!;
+    if (oracleOf(song, state.oracle)) oracleStates.set(state.oracle, state);
+  }
+  const open = new Set(oracleOpenChannels()), running = useAudio.getState().playing;
+  const beat = beatAt(song.tempo, frame / oracleRate), position = songPosition(beat, song.loop);
+  const pass = song.loop.enabled && song.loop.end > song.loop.start && beat >= song.loop.end ? Math.floor((beat - song.loop.start) / (song.loop.end - song.loop.start)) : 0;
+  for (const grid of song.oracle) {
+    const state = oracleStates.get(grid.id);
+    const view: OraclePlayView = {
+      playing: (state?.playing ?? []).filter((p) => p.endFrame === null || frame < p.endFrame).map((p) => {
+        const duration = (p.srcOut - p.srcIn) / p.rate * oracleRate;
+        const elapsed = Math.max(0, frame - p.startFrame);
+        return { row: p.row, cell: p.cell, progress: duration > 0 ? p.endFrame === null ? (elapsed % duration) / duration : Math.min(1, elapsed / duration) : 0 };
+      }),
+      pending: oraclePending.filter((s) => s.oracle === grid.id).flatMap((s) => s.playing.filter((p) => p.fromFrame === s.frame).map((p) => p.cell)),
+      generating: grid.cells.some((c) => c.status === "queued" || c.status === "generating"),
+      warming: oracleWarm.has(grid.id), armed: oracleArmed.has(grid.id),
+    };
+    const previous = oraclePlay.getState().byChannel[grid.id];
+    if (JSON.stringify(previous) !== JSON.stringify(view)) oraclePlay.set(grid.id, view);
+    if (oracleEnabled.has(grid.id) && open.has(grid.id) && running) {
+      const count = grid.quantize === "2bars" ? 2 : grid.quantize === "4bars" ? 4 : 1;
+      const boundary = grid.quantize === "immediate" ? frame : `${pass}/${grid.quantize === "beat" ? Math.floor(position) : Math.floor(barsAt(song.meter, position).index / count)}`;
+      // Use the engine's applied value so cabled controls/macros also govern refill probability.
+      // This read-back is ahead of audible playback; sample it at 250 ms, not on every face frame.
+      let chance = oracleChance.get(grid.id);
+      if (state && (!chance || frame < chance.frame || frame - chance.frame >= oracleRate / 4)) {
+        const sample = { frame, value: chance?.value };
+        oracleChance.set(grid.id, sample); chance = sample;
+        void t.appliedValue(state.key, "chance").then((value) => {
+          if (oracleTransport !== t || synthStore.getState().song.id !== song.id || oracleChance.get(grid.id) !== sample) return;
+          if (value === undefined || !Number.isFinite(value)) {
+            oracleNotice(new Error("The running Oracle did not provide its refill chance value."));
+            return;
+          }
+          sample.value = value;
+        }, oracleNotice);
+      }
+      if (chance?.value !== undefined) oracleRefill(grid.id).tick({ open: true, running, play: view, boundary, chance: chance.value });
+    }
+  }
+}
+
+onOracleWindows((channels) => {
+  oracleTransport?.monitorOracle(channels.at(-1) ?? null);
+  for (const channel of oracleEnabled) if (!channels.includes(channel)) {
+    oracleRefills.get(channel)?.stop(); oracleEnabled.delete(channel);
+    oracleWarm.get(channel)?.batch?.cancel(); oracleWarm.delete(channel);
+  }
+});
+onAudioStop(() => {
+  for (const refill of oracleRefills.values()) refill.stop();
+  oracleEnabled.clear(); oracleStates.clear(); oracleChance.clear(); oraclePending.length = 0; oraclePlay.clear();
+});
+useAudio.subscribe((a, previous) => {
+  if (a.status !== previous.status && a.status !== "ready") setOracleTransport();
+  if (!a.playing && previous.playing) {
+    for (const refill of oracleRefills.values()) refill.stop();
+    oracleEnabled.clear(); oracleStates.clear(); oracleChance.clear(); oraclePending.length = 0; oraclePlay.clear();
+  }
+});
+synthStore.subscribe((s, previous) => {
+  if (s.song.id !== previous.song.id) {
+    for (const job of oracleWarm.values()) job.batch?.cancel();
+    oracleWarm.clear(); oracleEnabled.clear();
+    for (const refill of oracleRefills.values()) refill.stop();
+    oracleRefills.clear(); oracleStates.clear(); oracleChance.clear(); oraclePending.length = 0; oracleArmed.clear(); oraclePlay.clear();
+  } else if (s.song !== previous.song && oracleTransport) {
+    for (const old of previous.song.oracle) if (!oracleOf(s.song, old.id)) {
+      oracleWarm.get(old.id)?.batch?.cancel(); oracleWarm.delete(old.id);
+      oracleEnabled.delete(old.id); oracleRefills.get(old.id)?.stop(); oracleRefills.delete(old.id);
+      oracleStates.delete(old.id); oracleChance.delete(old.id); oracleArmed.delete(old.id); oraclePlay.clear(old.id);
+    }
+    for (const grid of s.song.oracle) for (const cell of grid.cells) {
+      const before = oracleOf(previous.song, grid.id)?.cells.find((c) => c.id === cell.id);
+      if (before && before.view !== cell.view) oracleTransport.oracle({ oracle: grid.id, kind: "view", cell: cell.id, view: cell.view });
+    }
+  }
+});
+
+async function oracleSend(msg: OracleMessage): Promise<boolean> {
+  const grid = oracleOf(synthStore.getState().song, msg.oracle);
+  if (!grid) return false;
+  if (msg.kind === "launch" && !grid.cells.some((c) => c.id === msg.cell && c.status === "ready")) return false;
+  if (msg.kind === "stop" && msg.row !== undefined && !grid.rows.some((r) => r.id === msg.row)) return false;
+  if (msg.kind === "scene" && !grid.cells.some((c) => c.col === msg.col && c.status === "ready")) return false;
+  if (useAudio.getState().status !== "ready" && !(await startAudio())) return false;
+  if (!oracleTransport) throw new Error("Oracle transport attachment is missing: audio.ts must call setOracleTransport after creating its transport.");
+  if (msg.kind !== "stop" && !useAudio.getState().playing) play();
+  oracleTransport.oracle(msg);
+  return true;
+}
+
+// Glob keeps the O2 recorder lazy and bundleable after its merge; an absent module/export is an explicit blocker.
+type OracleRecorder = { startOracleTake?: (channel: string) => boolean | void | Promise<boolean | void>; stopOracleTake?: (channel: string) => boolean | void | Promise<boolean | void> };
+const oracleRecorderModules = import.meta.glob<OracleRecorder>("./oraclerec.ts");
+setOracleSession({
+  launch: (oracle, cell) => oracleSend({ oracle, kind: "launch", cell }),
+  stop: (oracle, row) => oracleSend({ oracle, kind: "stop", row }),
+  scene: (oracle, col) => oracleSend({ oracle, kind: "scene", col }),
+  keys: async (channel, cell) => {
+    if (cell !== null && useAudio.getState().status !== "ready" && !(await startAudio())) return false;
+    if (!oracleTransport) throw new Error("Oracle transport attachment is missing: audio.ts must call setOracleTransport.");
+    // The bridge already saved grid.keys.cell. The engine has no separate keys-cell message.
+    if (cell === null) releaseArm(channel); else wantArm(channel);
+    return true;
+  },
+  arm: async (channel, armed) => {
+    const load = oracleRecorderModules["./oraclerec.ts"];
+    if (!load) throw new Error("Oracle recorder blocker: oraclerec.ts was not found (lane O2).");
+    const recorder = await load(), fn = armed ? recorder.startOracleTake : recorder.stopOracleTake;
+    if (typeof fn !== "function") throw new Error(`Oracle recorder blocker: ${armed ? "startOracleTake" : "stopOracleTake"}(channel) export was not found (lane O2).`);
+    if (await fn(channel) === false) return false;
+    if (armed) oracleArmed.add(channel); else oracleArmed.delete(channel);
+    oracleTick();
+    return true;
+  },
+  warmUp: async (channel) => {
+    if (oracleWarm.has(channel)) return false;
+    const song = synthStore.getState().song, plan = planWarmUp(song, channel);
+    if (!oracleOf(song, channel)) return false;
+    if (plan.skipped.length) synthStore.getState().setNotice(plan.skipped.map((s) => s.reason).join(" "));
+    if (!synthStore.getState().commitQuiet("Oracle warm-up queued", planCommands(channel, plan))) return false;
+    const flight: OracleWarmFlight = {};
+    oracleWarm.set(channel, flight); oracleTick();
+    const run = async () => {
+      await oracleSaved(song.id);
+      if (oracleWarm.get(channel) !== flight || synthStore.getState().song.id !== song.id) return false;
+      const batch = oracleApi.submit(song.id, channel, plan.cells);
+      flight.batch = batch;
+      await batch.done;
+      if (oracleWarm.get(channel) !== flight) return false;
+      oracleEnabled.add(channel); oracleRefill(channel).start();
+      return true;
+    };
+    try { return await run(); }
+    catch (e) {
+      if (oracleWarm.get(channel) === flight && synthStore.getState().song.id === song.id) {
+        const cells = oracleOf(synthStore.getState().song, channel)?.cells ?? [];
+        const commands = plan.cells.filter((c) => cells.find((x) => x.id === c.id)?.status === "queued").map((c) => ({ op: "update" as const, coll: `oracle/${channel}/cells`, id: c.id, patch: { status: "failed", error: (e instanceof Error ? e.message : String(e)).slice(0, 500) } }));
+        if (commands.length) synthStore.getState().commitQuiet("Oracle warm-up failed", commands);
+      }
+      throw e;
+    } finally { if (oracleWarm.get(channel) === flight) oracleWarm.delete(channel); oracleTick(); }
+  },
+});
 // ---------- end Oracle ----------

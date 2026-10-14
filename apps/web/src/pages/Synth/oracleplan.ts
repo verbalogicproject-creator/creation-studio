@@ -15,7 +15,8 @@ export type SkippedRow = { row: string; reason: string };
 export type WarmUpPlan = { cells: PlannedCell[]; skipped: SkippedRow[] };
 
 /** Engines a plan may use: the local ones ($0). Lyria is paid and never automatic; `own` is not generated. */
-export const FREE_ENGINES: readonly Engine[] = ["ace-turbo", "ace-base", "minimax"];
+// The C2 server (apps/server/src/oracle.ts) refuses ace-base: the broker cannot select it for text/cover.
+export const FREE_ENGINES: readonly Engine[] = ["ace-turbo", "minimax"];
 export const isFreeEngine = (e: Engine): boolean => FREE_ENGINES.includes(e);
 
 /** The bars of a cell a plan asks for when nothing says otherwise. */
@@ -115,7 +116,7 @@ export function planRefill(song: Song, channel: string, play: Pick<OraclePlayVie
     if (out.length >= room) break;
     const row = grid.rows.find((r) => r.id === cell.row);
     if (!row || cell.status !== "ready" || !cell.asset || cell.oneShot) continue;
-    if (row.engine !== "ace-turbo" && row.engine !== "ace-base") continue;
+    if (row.engine !== "ace-turbo") continue; // Same C2 server rule as FREE_ENGINES above.
     if (cover.has(cell.asset.id)) continue;
     // The nearest empty column of the row: right of the source first, then left.
     let col: number | undefined;
