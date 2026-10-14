@@ -1,3 +1,5 @@
+import { useMidiSetup } from "../../desk/midi/setup.ts";
+import { touchTarget, targetKey } from "./lasttouched.ts";
 import { voiceSubscription, type VoiceFeed, bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES, canvasTarget } from "@creation-studio/synth";
 import { director } from "../../debug/director.ts";
 import { cableJourney, noteInput } from "../../debug/reporters.ts";
@@ -130,6 +132,16 @@ function cablesOn(song: Song, a: NodeAddress, param: string): number {
 
 export { parameterTarget } from "./automation.ts";
 
+function controllerOf(song: Song, address: NodeAddress, param: string) {
+  const key = targetKey({ kind: "param", ...address, param });
+  const local = song.midi.links.find((l) => targetKey(l.target) === key);
+  if (local) { const c = song.midi.controls.find((c) => c.id === local.control); if (c) return { controller: c.cc }; }
+  const setup = useMidiSetup.getState();
+  const global = setup.setup.links.find((l) => targetKey(l.target) === key);
+  if (global) { const c = setup.setup.controls.find((c) => c.id === global.control); if (c) return { controller: c.cc }; }
+  return setup.ready ? undefined : useMidiLearn.getState().mappings.find((m) => mappingKey(m.address, m.param) === mappingKey(address, param));
+}
+
 /** Pure menu model; execution rebuilds this against the current song, then submits its whole command list once. */
 export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec, param: string, selected: readonly string[] = []) {
   const target = parameterTarget(song, address, spec, param);
@@ -138,8 +150,8 @@ export function parameterMenu(song: Song, address: NodeAddress, spec: ModuleSpec
   const channel = song.channels.find((c) => c.id === ownerId);
   const home = channel?.instrument ? channel.id : undefined;
   const canLearn = p?.caps.editable && !p.caps.readOnly && !p.caps.hostOwned && !p.caps.noteDriven;
-  const mapped = useMidiLearn.getState().mappings.find((m) => mappingKey(m.address, m.param) === mappingKey(address, param));
-  const items: MenuItem[] = canLearn ? [{ id: "midi:learn", label: "Learn MIDI", group: "MIDI" }, ...(mapped ? [{ id: "midi:forget", label: `Forget MIDI (CC ${mapped.controller})`, group: "MIDI" }] : [])] : [];
+  const mapped = controllerOf(song, address, param);
+  const items: MenuItem[] = canLearn ? [{ id: "midi:learn", label: "Link to controller…", group: "MIDI" }, { id: "midi:modulate", label: "Modulate with controller…", group: "MIDI", disabled: !p?.caps.cablable }, ...(mapped ? [{ id: "midi:forget", label: `Forget MIDI (CC ${mapped.controller})`, group: "MIDI" }] : [])] : [];
   type Plan = Command[] | { problem: string } | undefined;
   const plans = new Map<string, () => Plan>();
   if (!target || !p) return { items: [...items, { id: "unavailable", label: "This parameter cannot take cables", disabled: true }], commands: (_id: string): Command[] | undefined => undefined, plan: (_id: string): Plan => undefined };
@@ -452,9 +464,9 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           const song = store.getState().song, target = parameterTarget(song, address, spec, p);
           return target !== undefined && toggleMark(song, target);
         }
-        if (id === "midi:learn" || id === "midi:forget") {
+        if (id === "midi:learn" || id === "midi:modulate" || id === "midi:forget") {
           if (!writable(p)) return false;
-          if (id === "midi:learn") learnMidi(address, p); else forgetMidi(address, p);
+          if (id === "midi:forget") forgetMidi(address, p); else learnMidi(address, p, id === "midi:modulate" ? "modulate" : "move");
           return true;
         }
         const plan = parameterMenu(store.getState().song, address, spec, p, usePlaylist.getState().selected).plan(id);
@@ -481,7 +493,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       const range: [number, number] | undefined = internal?.range ?? externalRange;
       const total = cables + (internal?.cables ?? 0);
       const preview = gesture.get(p) ?? useMidiLearn.getState().previews[mappingKey(address, p)];
-      const midi = useMidiLearn.getState().mappings.find((m) => mappingKey(m.address, m.param) === mappingKey(address, p));
+      const midi = controllerOf(song, address, p);
       return {
         base: baseOf(p),
         automation: { armed: armed.has(p), playing: !!engine.playing?.() && automationActive(song, target, engine.beat?.() ?? 0) },
@@ -495,6 +507,8 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     },
     begin(params, source = deps.source ?? "ui") {
       for (const p of params) known(p);
+      const touched = params.find(writable);
+      if (touched && source === "ui") touchTarget({ kind: "param", ...address, param: touched }, `${spec.name} ${known(touched).label ?? touched}`);
       let open = true;
       const journey = director.begin("gesture", `${spec.name} ${params.join(", ")}`);
       director.stage(journey, "begin", true, key);

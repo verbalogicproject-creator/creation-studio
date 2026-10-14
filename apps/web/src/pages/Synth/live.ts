@@ -1,3 +1,4 @@
+import { touchTarget } from "./lasttouched.ts";
 // Live values from a control or a macro that is being moved: every parameter its cables reach gets the value it would have, straight to the
 // engine (audio.ts liveParam), never to the song. The song is written once, when the gesture ends (the control's own commit).
 import type { ConnectionSource, Song } from "@creation-studio/synth";
@@ -15,6 +16,8 @@ export const getLive = (source: ConnectionSource): number | undefined => lastLiv
  */
 export function driveLive(_song: Song, overrides: readonly Override[]): void {
   for (const o of overrides) {
+    if (o.source.kind === "control" && o.source.axis !== "y") touchTarget({ kind: "control", ref: o.source.ref }, o.source.ref);
+    else if (o.source.kind === "macro") touchTarget(o.source, o.source.ref);
     lastLive.set(sourceKey(o.source), o.value);
     sendNode(o.source, o.value);
     modRecCapture(o.source, o.value);
@@ -25,6 +28,8 @@ export function driveLive(_song: Song, overrides: readonly Override[]): void {
 export const touching = (sources: readonly ConnectionSource[]) => (active: boolean) => {
   setTouched(active);
   for (const s of sources) {
+    if (active && s.kind === "control" && s.axis !== "y") touchTarget({ kind: "control", ref: s.ref }, s.ref);
+    else if (active && s.kind === "macro") touchTarget(s, s.ref);
     holdNode(s, active);
     if (!active) modRecRelease(s);
   }

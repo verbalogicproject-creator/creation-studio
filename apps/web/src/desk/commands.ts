@@ -1,3 +1,5 @@
+import { linkLastTouched, cancelMidiLearn, useMidiLearn } from "../pages/Synth/midilearn.ts";
+import { synthStore } from "../pages/Synth/store.ts";
 import { configure, performanceKey, tap, toggleRecord, usePerformance } from "./performance/controller.ts";
 import { session, type Session } from "../pages/Synth/session.ts";
 import { COMMANDS, WINDOWS } from "./registry.ts";
@@ -16,6 +18,7 @@ export const handlers: Readonly<Record<string, CommandHandler>> = {
   ...Object.fromEntries(WINDOWS.filter((w) => w.status !== "hidden").map((w) => [w.command, ((c) => { c.workspace.getState().open(w.type); }) satisfies CommandHandler])),
   // The File, Edit and Help menus' own actions (menu/files.ts): New, Open, Save, Save as, Import and Export, Cut, Copy, Paste, Select all.
   ...fileHandlers,
+  "midi.link": () => { if (!linkLastTouched()) synthStore.getState().setNotice("Touch a control first, then choose Link to controller."); },
   "edit.undo": (c) => { c.session.undo(); },
   "edit.redo": (c) => { c.session.redo(); },
   "transport.play": (c) => c.session.togglePlay(),
@@ -58,6 +61,9 @@ export const isTyping = (target: EventTarget | null): boolean => {
  * is attached to a detached window's document with `inside` true: a key typed there is by definition in that window.
  */
 export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: CommandContext, inside = false): boolean {
+  if (event.key === "Escape" && useMidiLearn.getState().learning && !event.defaultPrevented && (inside || root.contains(root.ownerDocument?.activeElement ?? document.activeElement))) {
+    event.preventDefault(); cancelMidiLearn(); return true;
+  }
   if (event.key === "Escape" && useWire.getState().on && !event.defaultPrevented && (inside || root.contains(root.ownerDocument?.activeElement ?? document.activeElement))) {
     event.preventDefault(); setWiring(false); return true;
   }

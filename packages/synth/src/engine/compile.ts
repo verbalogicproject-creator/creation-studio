@@ -180,6 +180,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
   // The control and macro nodes (nodes.ts): their resting values and the order that puts a node before the nodes it drives. A cable between nodes that loops
   // is paused (as the page does; the validator refuses to save such a song).
   const nodeVals = nodeValues(song);
+  for (const control of song.midi.controls) nodeVals.set(`midi:${control.id}`, control.value);
   const ordered = nodeOrder(song);
   const nodeKeysUsed = new Set<string>();
   for (const c of song.connections) {
@@ -187,6 +188,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
     const s = c.source;
     let source: BaySource | undefined, muted = false;
     if (s.kind === "control" || s.kind === "macro") { const key = sourceKey(s); if (nodeVals.has(key)) source = { kind: "node", key }; }
+    else if (s.kind === "midi") { const key = `midi:${s.ref}`; if (nodeVals.has(key)) source = { kind: "node", key }; }
     else if (s.kind === "note") { const unit = channels[s.channel]?.instrument; if (unit) source = { kind: "note", unit, ref: s.ref }; }
     else if (s.kind === "meter") {
       if (s.ref === "level") { if (channels[s.channel]) source = { kind: "level", strip: channels[s.channel]!.strip }; }
@@ -251,7 +253,7 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
   for (const t of canvasMacros.targets) if (!targets.has(t.id)) targets.set(t.id, t);
   if (targets.size === 0 && rows.length === 0 && modulators.length === 0 && shapePlans.size === 0) return undefined;
   // The nodes some row reads or drives get a target of their own (the engine keeps their value); a node nothing is cabled to costs nothing.
-  const nodes = ordered.order.filter((k) => nodeKeysUsed.has(k)).map((key) => ({ key, value: nodeVals.get(key)! }));
+  const nodes = [...ordered.order, ...song.midi.controls.map((c) => `midi:${c.id}`)].filter((k) => nodeKeysUsed.has(k)).map((key) => ({ key, value: nodeVals.get(key)! }));
   for (const n of nodes) if (!targets.has(nodeTargetId(n.key))) targets.set(nodeTargetId(n.key), { id: nodeTargetId(n.key), key: "node", param: n.key, spec: { kind: "node" }, offset: 0, initial: n.value });
   return { targets: [...targets.values()], rows, ...(nodes.length ? { nodes } : {}),...(modulators.length ? { modulators } : {}), ...(shapePlans.size ? { shapes: [...shapePlans.values()] } : {}), song: { tempo: song.tempo, loop: song.loop, sections: song.sections.map((x) => ({ start: x.start, length: x.length })), meter: song.meter } };
 }

@@ -17,7 +17,8 @@ vi.mock("../../pages/Synth/audio.ts", async () => {
     onAudioStop: (fn: () => void) => { clock.stops.add(fn); return () => clock.stops.delete(fn); },
   };
 });
-vi.mock("../../pages/Synth/session.ts", () => ({ session: {} }));
+vi.mock("../../pages/Synth/session.ts", () => ({ session: { controllerParam: vi.fn(), controllerHold: vi.fn(), controllerMidi: vi.fn(), controllerSource: vi.fn(), controllerSourceHold: vi.fn() } }));
+vi.mock("../midi/setup.ts", async (original) => ({ ...await original<typeof import("../midi/setup.ts")>(), loadSetup: vi.fn() }));
 vi.mock("../workspace.ts", () => ({ workspaceStore: { getState: () => ({ open: vi.fn(() => "take-window") }) } }));
 import { MidiSection } from "./MidiSection.tsx";
 import { armTrack, configure, connectMidi, learnedCC, midiMessage, mountPerformance, performanceKey, tap, toggleRecord, usePerformance, DEFAULT_SETTINGS } from "./controller.ts";
@@ -27,6 +28,9 @@ import { psyTemplate } from "../../pages/Synth/template.ts";
 import { learnMidi, useMidiLearn } from "../../pages/Synth/midilearn.ts";
 import { headNode } from "../../pages/Synth/params.ts";
 import { memoryFor } from "../editors/memory.ts";
+import { useMidiSetup, emptySetup } from "../midi/setup.ts";
+import { armMidi } from "../../pages/Synth/midilearn.ts";
+import { session } from "../../pages/Synth/session.ts";
 import { COMMANDS } from "../registry.ts";
 const resetSong = (song = psyTemplate()) => synthStore.setState(Object.fromEntries(Object.entries(createSynthStore(song).getState()).filter(([, value]) => typeof value !== "function")));
 let unmount: () => void;
@@ -37,6 +41,7 @@ beforeEach(() => {
   resetSong(); synthStore.setState({ sync: "server" });
   useAudio.setState({ status: "off", playing: false }); useLive.setState({ armed: null, wanted: "bass" });
   usePerformance.setState({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, problem: "", inputs: [] });
+  useMidiSetup.setState({ setup: emptySetup(), ready: true });
   useMidiLearn.setState({ mappings: [], previews: {}, learning: undefined });
   unmount = mountPerformance();
 });
@@ -96,9 +101,12 @@ describe("desk performance flow", () => {
     const ch = synthStore.getState().song.channels.find((c) => c.id === "bass")!, node = headNode(ch)!;
     learnMidi({ owner: { kind: "channel", id: "bass" }, patch: "instrument", node: node.id }, "cutoff");
     learnedCC(0, 74, 0); learnedCC(0, 74, 80, performance.now());
-    expect(synthStore.getState().undoStack).toHaveLength(0);
-    vi.advanceTimersByTime(399); expect(synthStore.getState().undoStack).toHaveLength(0);
-    vi.advanceTimersByTime(26); expect(synthStore.getState().undoStack).toHaveLength(1);
+    expect(synthStore.getState().song.midi.controls[0]).toMatchObject({ device: "MIDI", channel: 0, cc: 74 });
+    expect(synthStore.getState().undoStack).toHaveLength(1);
+    // Cross the current cutoff to pick it up before the hardware controls it.
+    learnedCC(0, 74, 0, performance.now());
+    vi.advanceTimersByTime(399); expect(synthStore.getState().undoStack).toHaveLength(1);
+    vi.advanceTimersByTime(26); expect(synthStore.getState().undoStack).toHaveLength(2);
     expect(Object.keys(useMidiLearn.getState().previews)).toHaveLength(0);
     await Promise.resolve();
     const cc = useDirector.getState().journeys.filter((j) => j.kind === "cc");
@@ -117,11 +125,68 @@ describe("desk performance flow", () => {
     tap(0); tap(500); tap(1000); vi.advanceTimersByTime(799); expect(synthStore.getState().undoStack).toHaveLength(0);
     vi.advanceTimersByTime(1); expect(synthStore.getState().song.tempo[0]!.bpm).toBe(120); expect(synthStore.getState().undoStack).toHaveLength(1);
   });
+  it("records several hardware destinations in one automation envelope", async () => {
+    armMidi({ kind: "strip", owner: "bass", param: "pan" }); learnedCC(0, 10, 64, 0, "Box");
+    armMidi({ kind: "strip", owner: "bass", param: "volDb" }); learnedCC(0, 11, 100, 0, "Box");
+    const links = synthStore.getState().song.midi.links;
+    synthStore.getState().edit("Disable pickup for recording fixture", links.map((l) => ({ op: "update", coll: "midi/links", id: l.id, patch: { pickup: false } })));
+    const before = synthStore.getState().undoStack.length;
+    configure({ countIn: 0 }); await toggleRecord();
+    clock.beat = 1; learnedCC(0, 10, 20, 0, "Box"); learnedCC(0, 11, 80, 0, "Box");
+    clock.beat = 2; learnedCC(0, 10, 100, 100, "Box"); learnedCC(0, 11, 105, 100, "Box");
+    clock.beat = 3; await toggleRecord();
+    expect(synthStore.getState().undoStack).toHaveLength(before + 1);
+    expect(synthStore.getState().undoStack.at(-1)?.label).toBe("Record controller moves");
+    expect(synthStore.getState().song.shapes).toHaveLength(2);
+  });
+  it("cancels learned control recording when the song changes", async () => {
+    armMidi({ kind: "strip", owner: "bass", param: "pan" }); learnedCC(0, 10, 64, 0, "Box");
+    const link = synthStore.getState().song.midi.links[0]!;
+    synthStore.getState().edit("No pickup", [{ op: "update", coll: "midi/links", id: link.id, patch: { pickup: false } }]);
+    configure({ countIn: 0 }); await toggleRecord(); clock.beat = 1; learnedCC(0, 10, 20, 0, "Box");
+    const next = psyTemplate(); next.id = "another-song"; resetSong(next);
+    expect(synthStore.getState().song.shapes).toHaveLength(0); expect(usePerformance.getState().recording).toBe("off");
+    vi.advanceTimersByTime(500); expect(synthStore.getState().song.shapes).toHaveLength(0);
+  });
+  it("learns modulation as a MIDI cable and sends live values and a quiet resting value", () => {
+    const ch = synthStore.getState().song.channels.find((c) => c.id === "bass")!, node = headNode(ch)!;
+    learnMidi({ owner: { kind: "channel", id: "bass" }, patch: "instrument", node: node.id }, "cutoff", "modulate");
+    learnedCC(0, 74, 1, 0, "Sliders");
+    const control = synthStore.getState().song.midi.controls[0]!;
+    expect(synthStore.getState().song.connections.at(-1)?.source).toEqual({ kind: "midi", ref: control.id });
+    learnedCC(0, 74, 90, performance.now(), "Sliders"); expect(session.controllerMidi).toHaveBeenCalledWith({ [control.id]: 90 / 127 });
+    vi.advanceTimersByTime(450); expect(synthStore.getState().song.midi.controls[0]?.value).toBe(90 / 127);
+    expect(synthStore.getState().undoStack).toHaveLength(1);
+  });
   it("reports unavailable Web MIDI in words and never requests permission on mount", async () => {
     const request = vi.fn(async () => { throw new Error("Denied"); }); vi.stubGlobal("navigator", { requestMIDIAccess: request });
     expect(request).not.toHaveBeenCalled(); await connectMidi(); expect(usePerformance.getState().midi).toContain("Denied");
     vi.stubGlobal("navigator", {}); await connectMidi(); expect(usePerformance.getState().midi).toContain("unavailable");
   });
+  it("uses fake MIDIAccess inputs, names duplicate ports and keeps controls active when a note input is selected", async () => {
+    const input = (id: string, name: string) => ({ id, name, state: "connected", onmidimessage: null as ((e: { data: number[] }) => void) | null });
+    const keys = input("keys", "Launchkey"), a = input("a", "Box"), b = input("b", "Box");
+    const access = { inputs: new Map([[keys.id, keys], [a.id, a], [b.id, b]]), onstatechange: null as (() => void) | null };
+    vi.stubGlobal("navigator", { requestMIDIAccess: vi.fn(async () => access) });
+    await connectMidi(); expect(usePerformance.getState().inputs.map((i) => i.name)).toEqual(["Box (1)", "Box (2)", "Launchkey"]);
+    configure({ input: "keys", channel: "2" });
+    armMidi({ kind: "strip", owner: "bass", param: "pan" }); a.onmidimessage!({ data: [0xb0, 74, 64] });
+    armMidi({ kind: "strip", owner: "kick", param: "pan" }); b.onmidimessage!({ data: [0xb0, 74, 64] });
+    const links = synthStore.getState().song.midi.links;
+    synthStore.getState().edit("No pickup", links.map((l) => ({ op: "update", coll: "midi/links", id: l.id, patch: { pickup: false } })));
+    a.onmidimessage!({ data: [0xb0, 74, 127] }); b.onmidimessage!({ data: [0xb0, 74, 0] });
+    vi.advanceTimersByTime(450);
+    expect(synthStore.getState().song.channels.find((c) => c.id === "bass")?.pan).toBe(1);
+    expect(synthStore.getState().song.channels.find((c) => c.id === "kick")?.pan).toBe(-1);
+    expect(synthStore.getState().song.midi.controls.map((c) => c.device)).toEqual(["Box (1)", "Box (2)"]);
+    useMidiSetup.setState({ setup: { ...emptySetup(), devices: [{ name: "Box (1)", displayName: "Sliders", role: "controls" }] } });
+    configure({ input: "all", channel: "all" }); vi.mocked(pressNote).mockClear();
+    a.onmidimessage!({ data: [0x90, 60, 100] }); expect(pressNote).not.toHaveBeenCalled();
+    keys.onmidimessage!({ data: [0x90, 60, 100] }); expect(pressNote).toHaveBeenCalledOnce();
+    keys.state = "disconnected"; access.onstatechange!(); expect(keys.onmidimessage).toBeNull();
+    expect(releaseNote).toHaveBeenCalledWith("bass", 60);
+  });
+
 });
 
 describe("the track to arm when none is picked", () => {

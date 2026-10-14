@@ -8,8 +8,8 @@
 //
 // Lane C owns this file. Lanes A and B call it; if you need something it does not offer, say so in your report.
 import { useSyncExternalStore } from "react";
-import { freezeStatus, type Song } from "@creation-studio/synth";
-import { disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
+import { freezeStatus, type Song, type ConnectionSource } from "@creation-studio/synth";
+import { setTouched, sendMidi, sendNode, holdNode, liveParam, holdParam, disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
 import { saveBadge, synthStore, type SaveBadge } from "./store.ts";
 import { currentSongId, newSongSync, openSongSync, refreshSync, startSync } from "./sync.ts";
 import { PLAYER_PLAY_EVENT, useSessionLamp } from "../../sessionLamp.ts";
@@ -66,6 +66,12 @@ export interface Session {
    */
   onSong(fn: (song: Song, songId: string | undefined) => void): () => void;
   /** Tear the engine down (the page is closing, or the user's "Stop audio"). The next Play starts from a tap again. */
+  controllerMidi(values: Record<string, number>): void;
+  controllerParam: typeof liveParam;
+  controllerHold: typeof holdParam;
+  controllerTouch(on: boolean): void;
+  controllerSource(source: ConnectionSource, value: number): void;
+  controllerSourceHold(source: ConnectionSource, on: boolean): void;
   close(): void;
 }
 
@@ -93,6 +99,12 @@ export const session: Session = {
     fn(synthStore.getState().song, currentSongId());
     return synthStore.subscribe((s, prev) => { if (s.song !== prev.song) fn(s.song, currentSongId()); });
   },
+  controllerMidi: sendMidi,
+  controllerParam: liveParam,
+  controllerHold: holdParam,
+  controllerTouch: setTouched,
+  controllerSource: sendNode,
+  controllerSourceHold: holdNode,
   close: () => disposeAudio(),
 };
 

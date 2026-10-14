@@ -1,7 +1,7 @@
 import { director } from "../../debug/director.ts";
 import { noteInput, completeTake, rememberProblem } from "../../debug/reporters.ts";
 import { create } from "zustand";
-import { fromUnit, specOf as conversionSpec, nodeAt, parseMidiMessage, REPEAT_TICKS, tapTempo, type NodeAddress, type RepeatRate } from "@creation-studio/synth";
+import { MidiControl, MidiLink, applyCommands, toUnit, parseMidiMessage, REPEAT_TICKS, tapTempo, type NodeAddress, type RepeatRate, type Command } from "@creation-studio/synth";
 import { audioClock, liveParam, metronomeClick, noteRepeat, onAudioStop, pause, playbackBeat, play, positionBeat, pressNote, releaseNote, silenceMetronome, startAudio, syncArm, useAudio, useLive, wantArm, releaseArm } from "../../pages/Synth/audio.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { dominantChannel } from "../../pages/Synth/playlist.ts";
@@ -9,8 +9,16 @@ import { workspaceStore } from "../workspace.ts";
 import type { Song, WindowState } from "@creation-studio/synth";
 import { headNode } from "../../pages/Synth/params.ts";
 import { beatsPerBar } from "../../pages/Synth/roll.ts";
-import { engineTargetOf, studioBridge } from "../../pages/Synth/pluginbridge.ts";
-import { acceptLearn, mappingKey, previewMidi, RestGesture, useMidiLearn } from "../../pages/Synth/midilearn.ts";
+import { engineTargetOf } from "../../pages/Synth/pluginbridge.ts";
+import { acceptLearn, installMidiLearn, mappingKey, previewMidi, RestGesture, useMidiLearn, type Learning } from "../../pages/Synth/midilearn.ts";
+import { clearLastTouched, targetKey, type MidiTarget } from "../../pages/Synth/lasttouched.ts";
+import { session } from "../../pages/Synth/session.ts";
+import { addCable, targetCatalog, sameTarget } from "../../pages/Synth/bay.ts";
+import { midiTarget, midiTargetEntry, targetName } from "./targets.ts";
+import { matchingLinks, mappedValue, encoderDelta, namedInputs, Pickup } from "./links.ts";
+import { ensureMacrosCommand } from "../../pages/Synth/macros.ts";
+import { ControllerRecorder } from "./cc-record.ts";
+import { useMidiSetup, loadSetup, deviceRole, saveSetup } from "../midi/setup.ts";
 import { specOf } from "../catalog.ts";
 import { openEditorTarget } from "../editors/actions.ts";
 import { memoryFor } from "../editors/memory.ts";
@@ -35,7 +43,12 @@ let tickTimer: ReturnType<typeof setInterval> | undefined;
 let access: MIDIAccess | undefined;
 let nextClick = 0;
 const clickStep = () => 4 / (synthStore.getState().song.meter[0]?.denominator ?? 4);
-const rides = new Map<string, { ride: RestGesture; dispose(): void }>();
+const rides = new Map<string, { ride: RestGesture; dispose(): void; current?: number }>();
+const pickups = new Map<string, Pickup>();
+const controlValues = new Map<string, { value: number; last: number }>();
+const lastMessages = new Map<string, number>();
+const controllerRecorder = new ControllerRecorder();
+const recordingTargets = new Set<string>();
 const taps: number[] = [];
 let tapRest: ReturnType<typeof setTimeout> | undefined;
 // A problem shows in the MIDI section and on the desk's notice line, so it is seen with the Project window closed.
@@ -119,40 +132,116 @@ function armedParam(name: "bend" | "mod_wheel", unit: number) {
   director.stage(journey, "gesture", !!target, `${name}: ${p.min + unit * (p.max - p.min)}`);
   director.stage(journey, "commit", null, "Live expression: no undo step"); director.end(journey);
 }
-export function learnedCC(channel: number, controller: number, value: number, now = performance.now()): boolean {
-  const input = `${ccDevice}, channel ${channel + 1}, CC ${controller}, value ${value}`;
+function bindController(learn: Learning, device: string, channel: number, cc: number, value: number): boolean {
+  const song = synthStore.getState().song, info = midiTarget(song, learn.target);
+  if (!info) { error("That control is no longer available. Cancel learn and touch another control."); return false; }
+  const commands: Command[] = [];
+  if (learn.target.kind === "macro") { const command = ensureMacrosCommand(song, learn.target.channel); if (command) commands.push(command); }
+  let control = song.midi.controls.find((c) => c.device === device && c.channel === channel && c.cc === cc && c.kind === "cc");
+  if (!control) {
+    control = MidiControl.parse({ id: `midi-${crypto.randomUUID()}`, device, channel, cc, value: value / 127, name: `${device} CC ${cc}`.slice(0, 60) });
+    commands.push({ op: "add", coll: "midi/controls", item: control });
+  }
+  if (learn.mode === "move") {
+    for (const old of song.midi.links.filter((l) => targetKey(l.target) === targetKey(learn.target))) commands.push({ op: "remove", coll: "midi/links", id: old.id });
+    const link = MidiLink.parse({ id: `link-${crypto.randomUUID()}`, control: control.id, target: learn.target });
+    commands.push({ op: "add", coll: "midi/links", item: link });
+  } else {
+    const next = applyCommands(song, commands).song;
+    const entry = targetCatalog(next).find((e) => sameTarget(e.target, info.cable)) ?? midiTargetEntry(next, info);
+    if (info.spec && !info.spec.params.find((p) => p.name === targetName(learn.target))?.caps.cablable) { error("This control cannot take a MIDI cable."); return false; }
+    const cable = addCable(next, { kind: "midi", ref: control.id }, entry);
+    if (!cable.commands) { error(cable.problem ?? "The MIDI cable was refused."); return false; }
+    commands.push(...cable.commands);
+  }
+  return synthStore.getState().edit(learn.mode === "move" ? "Link to controller" : "Modulate with controller", commands);
+}
+function forgetController(target: MidiTarget) {
+  const commands: Command[] = synthStore.getState().song.midi.links.filter((l) => targetKey(l.target) === targetKey(target)).map((l) => ({ op: "remove", coll: "midi/links", id: l.id }));
+  if (commands.length) synthStore.getState().edit("Forget controller link", commands);
+  const setup = useMidiSetup.getState().setup;
+  if (setup.links.some((l) => targetKey(l.target) === targetKey(target))) void saveSetup({ ...setup, links: setup.links.filter((l) => targetKey(l.target) !== targetKey(target)) }).catch((e) => error(String(e)));
+}
+/** Every CC retains the input's named identity, independently of the note-input filter. */
+export function learnedCC(channel: number, controller: number, value: number, now = performance.now(), device = ccDevice): boolean {
+  const input = `${device}, channel ${channel + 1}, CC ${controller}, value ${value}`;
+  const stamp = `${device}:${channel}:${controller}`, previous = lastMessages.get(stamp);
+  lastMessages.set(stamp, value);
   const learning = useMidiLearn.getState().learning;
-  if (acceptLearn(channel, controller)) {
+  if (learning && acceptLearn(channel, controller, device, value)) {
     const id = director.begin("cc", input); director.stage(id, "input", true, input);
-    director.stage(id, "learn", true, learning ? mappingKey(learning.address, learning.param) : "Mapping saved");
-    director.stage(id, "gesture", null, "Learn captured; move the control again to play it");
-    director.stage(id, "commit", null, "MIDI mapping saved, no song undo step"); director.end(id); return true;
+    director.stage(id, "learn", true, learning.name);
+    director.stage(id, "gesture", null, "Controller captured; move it across the control's current value to play it");
+    director.stage(id, "commit", null, "Controller link saved"); director.end(id); return true;
   }
-  let used = false;
-  for (const m of useMidiLearn.getState().mappings) {
-    if (m.channel !== channel || m.controller !== controller) continue;
-    const node = nodeAt(synthStore.getState().song, m.address), spec = node && specOf(node.module.id), p = spec?.params.find((p) => p.name === m.param);
-    if (!node || !spec || !p || !p.caps.editable || p.caps.readOnly || p.caps.hostOwned || p.caps.noteDriven) continue;
-    const key = mappingKey(m.address, m.param);
-    let run = rides.get(key);
-    if (!run) { const adapter = studioBridge(m.address, spec); run = { ride: new RestGesture(adapter.bridge, m.param, `${input} → ${key}`, key), dispose: adapter.dispose }; rides.set(key, run); }
-    const mapped = fromUnit(conversionSpec({ ...p, curve: p.curve === "log" ? "log" : "lin" }), value / 127);
-    run.ride.move(mapped, now); previewMidi(key, mapped);
-    used = true;
+  const song = synthStore.getState().song;
+  const match = matchingLinks(song.midi, useMidiSetup.getState().setup, { device, channel, cc: controller, value }, song.connections.flatMap((c) => c.source.kind === "midi" ? [c.source.ref] : []));
+  for (const control of match.controls) {
+    if (control.encoder === "absolute" && previous === value) continue;
+    if (control.encoder !== "absolute" && encoderDelta(control.encoder, value) === 0) continue;
+    const key = `${match.song ? song.id : "global"}:${control.id}`;
+    const link = match.links.find((l) => l.control === control.id), info = link && midiTarget(song, link.target);
+    let raw = value / 127;
+    if (control.encoder !== "absolute") {
+      let base = controlValues.get(key)?.value ?? control.value;
+      if (info && link) {
+        // Resolve the hardware position that corresponds to the current target before each tick.
+        let lo = 0, hi = 1;
+        const unit = toUnit(info.converter, info.base), at = (raw: number) => toUnit(info.converter, mappedValue(link, info.converter, raw)), ascending = at(1) >= at(0);
+        const running = rides.has(targetKey(link.target));
+        if (!running) { for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if ((at(mid) < unit) === ascending) lo = mid; else hi = mid; } base = (lo + hi) / 2; }
+      }
+      raw = Math.max(0, Math.min(1, base + encoderDelta(control.encoder, value) / 127));
+    }
+    controlValues.set(key, { value: raw, last: now });
+    if (match.song) session.controllerMidi?.({ [control.id]: raw });
+    for (const l of match.links.filter((l) => l.control === control.id)) {
+      const target = midiTarget(synthStore.getState().song, l.target);
+      if (!target) continue;
+      const key = targetKey(l.target), pickupKey = `${match.song ? song.id : "global"}:${l.id}`;
+      let pickup = pickups.get(pickupKey);
+      if (!pickup) { pickup = new Pickup(); pickups.set(pickupKey, pickup); }
+      const existing = rides.get(key) as { ride: RestGesture; dispose(): void; current?: number } | undefined;
+      const current = existing?.current ?? target.base;
+      const mapped = mappedValue(l, target.converter, raw);
+      if (control.encoder === "absolute" && !pickup.accept(l, toUnit(target.converter, mapped), toUnit(target.converter, current))) continue;
+      let run = existing;
+      if (!run) {
+        const targetShape = structuredClone(l.target);
+        const bridge = { begin: () => {
+          session.controllerTouch?.(true); target.hold(true);
+          let latest = current;
+          return { set: (_p: string, v: number) => { latest = v; midiTarget(synthStore.getState().song, targetShape)?.preview(v); },
+            commit: () => { session.controllerTouch?.(false); target.hold(false); const info = midiTarget(synthStore.getState().song, targetShape); if (!info) return false; return (recordingTargets.has(key) ? synthStore.getState().quiet : synthStore.getState().edit)(`Controller ${targetName(targetShape)}`, info.commands(latest)); },
+            cancel: () => { session.controllerTouch?.(false); target.hold(false); const info = midiTarget(synthStore.getState().song, targetShape); if (info) info.preview(info.base); } };
+        } };
+        run = { ride: new RestGesture(bridge, targetName(l.target), `${input} → ${key}`, key), dispose: () => { previewMidi(key, undefined); if (target.address) previewMidi(mappingKey(target.address, targetName(targetShape)), undefined); } };
+        rides.set(key, run);
+      }
+      pickup.write(toUnit(target.converter, mapped));
+      run.current = mapped;
+      run.ride.move(mapped, now);
+      previewMidi(key, mapped);
+      if (target.address) previewMidi(mappingKey(target.address, targetName(l.target)), mapped);
+      if (usePerformance.getState().recording === "recording") { recordingTargets.add(key); controllerRecorder.add(synthStore.getState().song, l.target, mapped, playbackBeat()); }
+    }
   }
+  const used = match.controls.length > 0;
   if (!used && controller !== 1) {
-    const id = director.begin("cc", input); director.stage(id, "input", true, input);
-    director.stage(id, "learn", null, "not learned");
+    const id = director.begin("cc", input); director.stage(id, "input", true, input); director.stage(id, "learn", null, "not learned");
     director.stage(id, "gesture", null, controller === 64 ? "Sustain pedal route" : controller === 120 || controller === 123 ? "All notes off route" : "No live parameter sent");
     director.stage(id, "commit", null, "No song undo step"); director.end(id);
   }
   return used;
 }
+
 const router = new MidiRouter({ on: noteOn, off: noteOff, param: armedParam, cc: learnedCC });
 export function midiMessage(device: string, bytes: ArrayLike<number>) {
   const settings = usePerformance.getState(), message = parseMidiMessage(bytes);
   const deviceName = settings.inputs.find((i) => i.id === device)?.name ?? device;
-  const reason = settings.input !== "all" && device !== settings.input ? "Input filter refused this device" : settings.channel !== "all" && "channel" in message && message.channel !== Number(settings.channel) ? "Channel filter refused this message" : undefined;
+  const expression = message.type === "cc" || message.type === "pitchbend";
+  const role = deviceRole(deviceName);
+  const reason = expression && role === "notes" && message.type === "cc" && message.controller !== 1 && message.controller !== 64 && message.controller !== 120 && message.controller !== 123 ? "This device plays notes" : !expression && role === "controls" ? "This device moves controls" : !expression && settings.input !== "all" && device !== settings.input ? "Input filter refused this device" : !expression && settings.channel !== "all" && "channel" in message && message.channel !== Number(settings.channel) ? "Channel filter refused this message" : undefined;
   const journey = message.type === "noteOn" ? noteInput(`${deviceName}, channel ${message.channel + 1}, note ${message.note}, velocity ${message.velocity}`, !reason, reason) : undefined;
   if (reason) {
     if (message.type === "cc" || message.type === "pitchbend") {
@@ -167,7 +256,7 @@ export function midiMessage(device: string, bytes: ArrayLike<number>) {
 function refreshInputs() {
   if (!access) return;
   const inputs = [...access.inputs.values()].filter((i) => i.state === "connected");
-  usePerformance.setState({ inputs: inputs.map((i) => ({ id: i.id, name: i.name || "MIDI input" })), midi: inputs.length ? "MIDI connected" : "MIDI permission granted. Connect a MIDI keyboard or pad controller." });
+  usePerformance.setState({ inputs: namedInputs([...access.inputs.values()]).filter((named) => inputs.some((i) => i.id === named.id)), midi: inputs.length ? "MIDI connected" : "MIDI permission granted. Connect a MIDI keyboard or pad controller." });
   for (const input of access.inputs.values()) {
     input.onmidimessage = active && input.state === "connected" ? (event) => { if (event.data) midiMessage(input.id, event.data); } : null;
     if (input.state !== "connected") router.clear(input.id);
@@ -203,23 +292,23 @@ export async function toggleRecord() {
   takeReport = { channel: "none", arm: "Preparing", countIn: "Not started", notes: 0, started: Date.now() };
   usePerformance.setState({ recording: "starting", problem: "" });
   ensureArmed();
-  if (!await startAudio() || !await syncArm()) { if (mine === request) { usePerformance.setState({ recording: "off" }); completeTake(takeReport, false, "Recording needs a running sound engine and an armed instrument track."); takeReport = undefined; error("Recording needs a running sound engine and an armed instrument track."); } return; }
+  if (!await startAudio() || (useLive.getState().wanted !== null && !await syncArm())) { if (mine === request) { usePerformance.setState({ recording: "off" }); completeTake(takeReport, false, "Recording needs a running sound engine and an armed instrument track."); takeReport = undefined; error("Recording needs a running sound engine and an armed instrument track."); } return; }
   if (mine !== request || !active) return;
   const channel = armed();
-  if (!channel) { usePerformance.setState({ recording: "off" }); completeTake(takeReport, false, "Arm an instrument track before recording."); takeReport = undefined; error("Arm an instrument track before recording."); return; }
   // Count-in is heard alone; keep the position, then begin playback there.
   if (useAudio.getState().playing) { preparing = true; pause(); preparing = false; }
   const s = synthStore.getState().song, settings = usePerformance.getState(), beat = positionBeat();
   const bpm = [...s.tempo].reverse().find((t) => t.beat <= beat)?.bpm ?? 120;
-  take = prepareTake(s, channel, beat, { grid: settings.grid, strength: settings.strength, bpm });
-  take.recorder.setRepeat(settings.repeat === "off" ? 0 : REPEAT_TICKS[settings.repeat]);
+  take = channel ? prepareTake(s, channel, beat, { grid: settings.grid, strength: settings.strength, bpm }) : undefined;
+  take?.recorder.setRepeat(settings.repeat === "off" ? 0 : REPEAT_TICKS[settings.repeat]);
   const beats = countInBeats(s, settings.countIn), start = audioClock() + 0.05;
-  if (takeReport) { takeReport.channel = channel; takeReport.arm = `${channel}, ${useAudio.getState().playing ? "shared" : "light"}`; takeReport.countIn = `${beats} beats`; }
+  if (takeReport) { takeReport.channel = channel ?? "Controllers"; takeReport.arm = `${channel}, ${useAudio.getState().playing ? "shared" : "light"}`; takeReport.countIn = `${beats} beats`; }
   if (beats > 0) { count = { start, end: countInEnd(start, bpm, beats), next: 0, beats, bpm }; usePerformance.setState({ recording: "count-in", countdown: beats }); }
   else beginTake();
 }
 function beginTake() {
   count = undefined;
+  controllerRecorder.clear(); recordingTargets.clear();
   usePerformance.setState({ recording: "recording", countdown: 0 });
   nextClick = Math.ceil(playbackBeat() / clickStep() - 1e-9) * clickStep();
   play(); noteRepeat(usePerformance.getState().repeat);
@@ -231,12 +320,20 @@ export function finishRecord() {
   const writing = usePerformance.getState().recording === "recording", pending = take;
   take = undefined; count = undefined; silenceMetronome();
   usePerformance.setState({ recording: "off", countdown: 0 });
+  rememberControllerValues(Infinity);
   const report = takeReport; takeReport = undefined;
-  if (!pending || !writing) { completeTake(report, null, "Take cancelled before recording"); return; }
-  const commands = pending.stop(playbackBeat());
-  if (!commands.length) { completeTake(report, null, "No notes to write"); return; }
+  if (!writing) { controllerRecorder.clear(); recordingTargets.clear(); completeTake(report, null, "Take cancelled before recording"); return; }
+  const beat = playbackBeat();
+  // Finish hardware gestures quietly before assembling the single automation envelope.
+  for (const [key, run] of rides) if (recordingTargets.has(key)) { run.ride.flush(Infinity); run.dispose(); rides.delete(key); }
+  const controllerTake = controllerRecorder.stop(synthStore.getState().song, beat);
+  recordingTargets.clear();
+  if (controllerTake.commands.length && !synthStore.getState().edit(controllerTake.label, controllerTake.commands)) error("Controller automation could not be recorded.");
+  const commands = pending?.stop(beat) ?? [];
+  if (!commands.length) { completeTake(report, controllerTake.commands.length ? true : null, controllerTake.commands.length ? "Controller automation recorded in one envelope" : "No moves or notes to write"); return; }
   if (!synthStore.getState().edit("Record notes", commands)) { completeTake(report, false, synthStore.getState().error ?? "Take refused"); error("The take could not be written because its destination changed. Keep the pattern and track open while recording."); return; }
   completeTake(report, true, `One envelope accepted, revision ${synthStore.getState().song.revision}`);
+  if (!pending) return;
   const song = synthStore.getState().song, channel = song.channels.find((c) => c.id === pending.channel);
   const kind = channel && headNode(channel)?.module.id === "drumkit" ? "drums" : "roll";
   const id = openEditorTarget({ kind, pattern: pending.pattern, channel: pending.channel, block: pending.block, lane: pending.lane });
@@ -267,6 +364,20 @@ export function performanceKey(event: Pick<KeyboardEvent, "key" | "code" | "ctrl
   else noteOn(source, pitch!, s.velocity);
   return true;
 }
+function rememberControllerValues(nowMs: number) {
+  const song = synthStore.getState().song;
+  const saves: Command[] = [];
+  const globalValues = new Map<string, number>();
+  for (const [key, moved] of controlValues) {
+    if (nowMs - moved.last < 400) continue;
+    const control = song.midi.controls.find((c) => key === `${song.id}:${c.id}`);
+    if (control && control.value !== moved.value) saves.push({ op: "update", coll: "midi/controls", id: control.id, patch: { value: moved.value } });
+    if (key.startsWith("global:")) globalValues.set(key.slice(7), moved.value);
+    controlValues.delete(key);
+  }
+  if (saves.length) synthStore.getState().quiet("Remember controller values", saves);
+  if (globalValues.size && useMidiSetup.getState().ready) { void saveSetup((current) => ({ ...current, controls: current.controls.map((c) => globalValues.has(c.id) ? { ...c, value: globalValues.get(c.id)! } : c) })).catch((e) => error(String(e))); }
+}
 function tick() {
   const now = audioClock(), s = usePerformance.getState(), song = synthStore.getState().song;
   if (count) {
@@ -283,29 +394,40 @@ function tick() {
       nextClick += clickStep();
     }
   }
-  for (const [key, run] of rides) if (run.ride.flush(performance.now())) { run.dispose(); rides.delete(key); previewMidi(key, undefined); }
+  for (const [key, run] of rides) if (run.ride.flush(performance.now())) { run.dispose(); rides.delete(key); }
+  if (!rides.size) useMidiLearn.setState({ previews: {} });
+  rememberControllerValues(performance.now());
 }
 /** One desk mount owns all listeners, and releases every note on exit or focus loss. */
 export function mountPerformance() {
-  active = true; refreshInputs(); if (access) access.onstatechange = refreshInputs;
+  const offLearnBinding = installMidiLearn(bindController, forgetController);
+  void loadSetup();
+  active = true; pickups.clear(); lastMessages.clear(); controlValues.clear(); recordingTargets.clear(); controllerRecorder.clear(); refreshInputs(); if (access) access.onstatechange = refreshInputs;
   const offStop = onAudioStop(() => { if (!preparing) { finishRecord(); releaseAll(); } });
   const offAudio = useAudio.subscribe((s, old) => { if (s.status === "ready" && old.status !== "ready") noteRepeat(usePerformance.getState().repeat); });
   const offArm = useLive.subscribe((s, old) => { if (old.armed !== null && s.armed !== old.armed) { finishRecord(); releaseAll(); } });
   const offSong = synthStore.subscribe((s, old) => {
     if (s.song.id === old.song.id && s.song.channels.some((c) => c.id === take?.channel)) return;
+    if (s.song.id !== old.song.id) { controllerRecorder.clear(); recordingTargets.clear(); for (const run of rides.values()) run.ride.cancel(); rides.clear(); take = undefined; finishRecord(); releaseAll(); }
     if (take && (s.song.id !== old.song.id || !s.song.channels.some((c) => c.id === take?.channel))) { take = undefined; finishRecord(); releaseAll(); error("Recording ended because the song or armed track changed."); }
-    if (s.song.id !== old.song.id) { clearTimeout(tapRest); taps.length = 0; for (const run of rides.values()) { run.ride.cancel(); run.dispose(); } rides.clear(); useMidiLearn.setState({ previews: {}, learning: undefined }); }
+    if (s.song.id !== old.song.id) { clearLastTouched(); pickups.clear(); controlValues.clear(); controllerRecorder.clear(); recordingTargets.clear(); lastMessages.clear(); clearTimeout(tapRest); taps.length = 0; for (const run of rides.values()) { run.ride.cancel(); run.dispose(); } rides.clear(); useMidiLearn.setState({ previews: {}, learning: undefined }); }
   });
-  const offLearn = useMidiLearn.subscribe((s, old) => {
-    if (s.mappings === old.mappings) return;
-    for (const [key, run] of rides) if (!s.mappings.some((m) => mappingKey(m.address, m.param) === key)) { run.ride.cancel(); run.dispose(); rides.delete(key); previewMidi(key, undefined); }
+  const offLearn = synthStore.subscribe((s, old) => {
+    if (s.song.midi.links === old.song.midi.links && s.song.id === old.song.id) return;
+    pickups.clear();
+    for (const [key, run] of rides) if (!s.song.midi.links.some((l) => targetKey(l.target) === key) && !useMidiSetup.getState().setup.links.some((l) => targetKey(l.target) === key)) { run.ride.cancel(); run.dispose(); rides.delete(key); }
+  });
+  const offSetup = useMidiSetup.subscribe((s, old) => {
+    if (s.setup.links === old.setup.links && s.setup.controls === old.setup.controls) return;
+    pickups.clear();
+    for (const [key, run] of rides) if (!s.setup.links.some((l) => targetKey(l.target) === key) && !synthStore.getState().song.midi.links.some((l) => targetKey(l.target) === key)) { run.ride.cancel(); run.dispose(); rides.delete(key); }
   });
   tickTimer = setInterval(tick, 25);
   const blur = () => releaseAll();
   const hidden = () => { if (document.hidden) { finishRecord(); releaseAll(); } };
   window.addEventListener("blur", blur); document.addEventListener("visibilitychange", hidden);
   return () => {
-    finishRecord(); releaseAll(); active = false; offStop(); offAudio(); offArm(); offSong(); offLearn(); clearInterval(tickTimer); clearTimeout(tapRest); taps.length = 0;
+    finishRecord(); releaseAll(); offLearnBinding(); active = false; offStop(); offAudio(); offArm(); offSong(); offLearn(); offSetup(); clearInterval(tickTimer); clearTimeout(tapRest); taps.length = 0;
     noteRepeat("off"); usePerformance.setState({ keys: false });
     if (access) { access.onstatechange = null; for (const input of access.inputs.values()) input.onmidimessage = null; }
     for (const run of rides.values()) { run.ride.cancel(); run.dispose(); } rides.clear(); useMidiLearn.setState({ previews: {}, learning: undefined });

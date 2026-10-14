@@ -1,9 +1,10 @@
 import { director } from "../../debug/director.ts";
 import { create } from "zustand";
 import { addressKey, NodeAddress as AddressSchema, type NodeAddress } from "@creation-studio/synth";
+import { touchTarget, useLastTouched, targetKey, type MidiTarget } from "./lasttouched.ts";
 import type { Gesture, ParamBridge } from "@creation-studio/plugin-ui";
 
-export type Mapping = { address: NodeAddress; param: string; channel: number; controller: number };
+export type Mapping = { address: NodeAddress; param: string; channel: number; controller: number; device?: string };
 export const mappingKey = (address: NodeAddress, param: string) => `${addressKey(address)}:${param}`;
 export type MappingStorage = Pick<Storage, "getItem" | "setItem">;
 export function readMappings(storage?: MappingStorage): Mapping[] {
@@ -13,15 +14,37 @@ export function readMappings(storage?: MappingStorage): Mapping[] {
   } catch { return []; }
 }
 const viewerStorage = (): MappingStorage | undefined => { try { return typeof localStorage === "undefined" ? undefined : localStorage; } catch { return undefined; } };
-export const useMidiLearn = create<{ mappings: Mapping[]; previews: Record<string, number>; learning?: { address: NodeAddress; param: string } }>(() => ({ mappings: readMappings(viewerStorage()), previews: {} }));
-export function learnMidi(address: NodeAddress, param: string) { useMidiLearn.setState({ learning: { address, param } }); }
+export type Learning = { target: MidiTarget; mode: "move" | "modulate"; name: string; address?: NodeAddress; param?: string };
+export const useMidiLearn = create<{ mappings: Mapping[]; previews: Record<string, number>; learning?: Learning }>(() => ({ mappings: readMappings(viewerStorage()), previews: {} }));
+let bind: ((learn: Learning, device: string, channel: number, cc: number, value: number) => boolean) | undefined;
+let forget: ((target: MidiTarget) => void) | undefined;
+export function installMidiLearn(onBind: NonNullable<typeof bind>, onForget: NonNullable<typeof forget>) {
+  bind = onBind; forget = onForget;
+  return () => { bind = undefined; forget = undefined; };
+}
+export function armMidi(target: MidiTarget, mode: "move" | "modulate" = "move", name = "control") {
+  useMidiLearn.setState({ learning: { target: structuredClone(target), mode, name, ...(target.kind === "param" ? { address: { owner: target.owner, patch: target.patch, node: target.node, ...(target.canvas ? { canvas: target.canvas } : {}) }, param: target.param } : {}) } });
+}
+export function linkLastTouched() {
+  const { target, name } = useLastTouched.getState();
+  if (!target) return false;
+  armMidi(target, "move", name ?? (target.kind === "param" || target.kind === "strip" ? target.param : target.ref));
+  return true;
+}
+export function learnMidi(address: NodeAddress, param: string, mode: "move" | "modulate" = "move") {
+  touchTarget({ kind: "param", ...address, param }, param);
+  armMidi({ kind: "param", ...address, param }, mode, param);
+}
+export function cancelMidiLearn() { useMidiLearn.setState({ learning: undefined }); }
 export function forgetMidi(address: NodeAddress, param: string) {
+  forget?.({ kind: "param", ...address, param });
   saveMappings(useMidiLearn.getState().mappings.filter((m) => mappingKey(m.address, m.param) !== mappingKey(address, param)));
-  if (useMidiLearn.getState().learning && mappingKey(useMidiLearn.getState().learning!.address, useMidiLearn.getState().learning!.param) === mappingKey(address, param)) useMidiLearn.setState({ learning: undefined });
+  const learning = useMidiLearn.getState().learning;
+  if (learning?.address && learning.param && mappingKey(learning.address, learning.param) === mappingKey(address, param)) cancelMidiLearn();
 }
 function saveMappings(mappings: Mapping[]) {
   useMidiLearn.setState({ mappings });
-  try { viewerStorage()?.setItem("cs-midi-mappings-v1", JSON.stringify(mappings)); } catch { /* Private browsing can refuse storage; the mapping still works this session. */ }
+  try { if (!bind) viewerStorage()?.setItem("cs-midi-mappings-v1", JSON.stringify(mappings)); } catch { /* Private browsing can refuse storage; the mapping still works this session. */ }
 }
 
 /** Live gesture now, exactly one commit after 400 ms without a change. Clock injected for fixtures. */
@@ -31,7 +54,7 @@ export class RestGesture {
   private journey?: string;
   private first = 0;
   private value = 0;
-  constructor(private bridge: ParamBridge, private param: string, private input?: string, private mapping?: string) {}
+  constructor(private bridge: Pick<ParamBridge, "begin">, private param: string, private input?: string, private mapping?: string) {}
   move(value: number, now: number) {
     if (!this.gesture) {
       this.gesture = this.bridge.begin([this.param]); this.first = value;
@@ -58,11 +81,15 @@ export class RestGesture {
     if (this.journey) { director.stage(this.journey, "gesture", null, "Live value cancelled"); director.stage(this.journey, "commit", null, "Cancelled, no undo step"); director.end(this.journey); this.journey = undefined; }
   }
 }
-export function acceptLearn(channel: number, controller: number): boolean {
-  const state = useMidiLearn.getState(), target = state.learning;
-  if (!target) return false;
-  saveMappings([...state.mappings.filter((m) => mappingKey(m.address, m.param) !== mappingKey(target.address, target.param)), { ...target, channel, controller }]);
-  useMidiLearn.setState({ learning: undefined });
+export function acceptLearn(channel: number, controller: number, device = "*", value = 0): boolean {
+  const state = useMidiLearn.getState(), learning = state.learning;
+  if (!learning) return false;
+  if (bind && !bind(learning, device, channel, controller, value)) return true;
+  if (learning.address && learning.param && learning.mode === "move") {
+    const { address, param } = learning;
+    saveMappings([...state.mappings.filter((m) => mappingKey(m.address, m.param) !== mappingKey(address, param)), { address, param, channel, controller, ...(device !== "*" ? { device } : {}) }]);
+  }
+  cancelMidiLearn();
   return true;
 }
 
@@ -71,3 +98,5 @@ export function previewMidi(key: string, value: number | undefined) {
   if (value === undefined) delete previews[key]; else previews[key] = value;
   useMidiLearn.setState({ previews });
 }
+
+export const useControllerPreview = (target: MidiTarget) => useMidiLearn((s) => s.previews[targetKey(target)]);

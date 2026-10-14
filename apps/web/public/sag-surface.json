@@ -1,7 +1,7 @@
 {
   "counts": {
-    "windows": 31,
-    "commands": 67,
+    "windows": 32,
+    "commands": 69,
     "modules": 40,
     "parameters": 1076
   },
@@ -212,6 +212,15 @@
       "multi": false,
       "status": "built",
       "command": "c:file.export"
+    },
+    {
+      "id": "w:mididevices",
+      "idPattern": "w:mididevices",
+      "type": "mididevices",
+      "name": "MIDI devices",
+      "multi": false,
+      "status": "built",
+      "command": "c:window.mididevices"
     },
     {
       "id": "w:midi",
@@ -518,6 +527,16 @@
       "keys": null
     },
     {
+      "id": "c:window.mididevices",
+      "name": "MIDI devices",
+      "words": [
+        "MIDI devices",
+        "window mididevices"
+      ],
+      "menu": "Windows",
+      "keys": null
+    },
+    {
       "id": "c:window.midi",
       "name": "MIDI and keys",
       "words": [
@@ -746,6 +765,16 @@
       ],
       "menu": "File",
       "keys": null
+    },
+    {
+      "id": "c:midi.link",
+      "name": "Link to controller…",
+      "words": [
+        "Link to controller…",
+        "midi link"
+      ],
+      "menu": "Edit",
+      "keys": "Ctrl+L"
     },
     {
       "id": "c:edit.undo",
@@ -34717,6 +34746,32 @@
     }
   ],
   "auxiliary": {
+    "midi": {
+      "actions": [
+        "connect",
+        "cancel",
+        "learn",
+        "modulate",
+        "forget",
+        "display",
+        "role",
+        "device",
+        "channel",
+        "cc",
+        "min",
+        "max",
+        "invert",
+        "pickup",
+        "encoder",
+        "curve",
+        "apply",
+        "to-song",
+        "to-global",
+        "cables"
+      ],
+      "idPattern": "c:midi.{action}:{ref}",
+      "reference": "Encoded device, mapping, or parameter identity"
+    },
     "ears": {
       "controls": [
         {
@@ -34852,6 +34907,7 @@
       "unit": "normalized"
     },
     "sourceKinds": [
+      "midi",
       "macro",
       "control",
       "meter",

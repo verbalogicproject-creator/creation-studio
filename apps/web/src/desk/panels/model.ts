@@ -43,6 +43,7 @@ export function cableSourceChoices(song: Song): CableSourceChoice[] {
     add({ kind: "control", ref: control.id });
     if (control.type === "xy") add({ kind: "control", ref: control.id, axis: "y" });
   }
+  for (const control of song.midi.controls) add({ kind: "midi", ref: control.id });
   for (const channel of song.channels) {
     if (channel.instrument !== undefined) for (const macro of macrosOf(song, channel.id)) add({ kind: "macro", channel: channel.id, ref: macro.id }, channel.id);
     for (const modulator of modulatorsOf(song).filter((candidate) => candidate.channel === channel.id)) add(modulator.source, channel.id);

@@ -173,6 +173,8 @@ const nodeArgs = (s: ConnectionSource): { id: string; axis: "x" | "y" | undefine
   s.kind === "control" ? { id: s.ref, axis: s.axis === "y" ? "y" : "x" } : s.kind === "macro" ? { id: s.ref, axis: undefined, channel: s.channel } : undefined;
 
 /** One control or macro moved to `value` (0..1): ONE number to the engine (live while dragged, and on commit). */
+export function sendMidi(values: Record<string, number>) { transport?.setMidi(values); }
+
 export function sendNode(source: ConnectionSource, value: number) {
   if (transport === undefined) return;
   const a = nodeArgs(source);

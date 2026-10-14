@@ -25,7 +25,7 @@ describe("viewer MIDI learn and gesture rest", () => {
   });
   it("learns the next CC, replaces mappings, persists and forgets without song edits", async () => {
     const storage = { getItem: () => null, setItem: vi.fn() }; vi.stubGlobal("localStorage", storage);
-    const r = rig(); expect(r.bridge.menu!.items("cutoff").some((i) => i.label === "Learn MIDI")).toBe(true);
+    const r = rig(); expect(r.bridge.menu!.items("cutoff").some((i) => i.label === "Link to controller…")).toBe(true);
     expect(await r.bridge.menu!.run("cutoff", "midi:learn")).toBe(true);
     expect(acceptLearn(2, 74)).toBe(true); expect(acceptLearn(2, 75)).toBe(false);
     expect(useMidiLearn.getState().mappings).toEqual([{ address: r.a, param: "cutoff", channel: 2, controller: 74 }]);

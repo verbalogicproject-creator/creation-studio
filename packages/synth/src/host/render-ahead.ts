@@ -340,6 +340,10 @@ export class RenderAhead {
     const before = first ? undefined : this.song;
     const compiled = compileSong(song, this.init.infos);
     const key = structureKey(compiled);
+    if (before && before.id !== song.id) {
+      for (const [id, event] of this.live) if (event.key === NODE_KEY && event.param.startsWith("midi:")) this.live.delete(id);
+      for (const n of compiled.program.bay?.nodes ?? []) if (n.key.startsWith("midi:")) this.setNode(n.key, n.value);
+    }
     const previous = first ? undefined : this.compiled;
     const rebuild = first || key !== this.graphKey || paramsDropped(previous!, compiled);
     const retimed = before !== undefined && timingChanged(before, song);
@@ -410,6 +414,10 @@ export class RenderAhead {
   }
 
   /** Move a control or macro node (key `control:<id>`, `control:<id>/y`, `macro:<channel>/<id>`) to `value` (0..1) at the render cursor: the same event a bound slot makes. */
+  setMidi(midi: Record<string, number>) {
+    for (const [ref, value] of Object.entries(midi)) if (Number.isFinite(value)) this.setNode(`midi:${ref}`, Math.min(1, Math.max(0, value)));
+  }
+
   setNode(nodeKey: string, value: number) {
     this.live.set(liveKey(NODE_KEY, nodeKey), { key: NODE_KEY, param: nodeKey, value });
     this.core.push([{ frame: this.songFrame, key: NODE_KEY, param: nodeKey, value }]);

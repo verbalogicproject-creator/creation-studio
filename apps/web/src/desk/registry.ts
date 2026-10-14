@@ -7,7 +7,7 @@ import type { NodeAddress } from "@creation-studio/synth";
 
 export type WindowType =
   | "playlist" | "roll" | "steps" | "rack" | "mixer" | "routing" | "plugin" | "instrument" | "modulators" | "macros"
-  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "journeys" | "findings" | "glassbox" | "ears"
+  | "shape" | "cables" | "sounds" | "samples" | "magic" | "forge" | "designer" | "export" | "history" | "project" | "dev" | "sing" | "copilot" | "midi" | "mididevices" | "journeys" | "findings" | "glassbox" | "ears"
   | "shortcuts" | "whatsnew" | "about";
 
 export type WindowDef = {
@@ -51,6 +51,7 @@ export const WINDOWS: readonly WindowDef[] = [
   { type: "forge", title: "Forge", multi: false, size: { w: 1000, h: 620 }, command: "window.forge", wraps: ["parts/ForgeView.tsx"], stage: "DK4", status: "built" },
   { type: "designer", title: "Lyria designer", multi: false, size: { w: 760, h: 640 }, command: "window.designer", wraps: ["parts/PromptDesigner.tsx"], stage: "DK4", status: "built" },
   { type: "export", title: "Export", multi: false, size: { w: 560, h: 520 }, command: "file.export", wraps: ["parts/ExportSheet.tsx"], stage: "DK4", status: "built" },
+  { type: "mididevices", title: "MIDI devices", multi: false, size: { w: 820, h: 640 }, command: "window.mididevices", wraps: [], stage: "DK5", status: "built" },
   { type: "midi", title: "MIDI and keys", multi: false, size: { w: 560, h: 520 }, command: "window.midi", wraps: [], stage: "DK5", status: "built" },
   { type: "history", title: "History", multi: false, size: { w: 900, h: 420 }, command: "window.history", wraps: [], stage: "DK5", status: "built" },
   { type: "project", title: "Project", multi: false, size: { w: 640, h: 560 }, command: "file.project", wraps: [], stage: "DK4", status: "built" },
@@ -101,6 +102,7 @@ export const COMMANDS: readonly DeskCommand[] = [
   { id: "file.export.midi", label: "MIDI…", menu: "File", sub: "Export" },
   { id: "file.export.project", label: "Project (.csp)…", menu: "File", sub: "Export" },
   { id: "file.export.collected", label: "Project with samples (.cspz)…", menu: "File", sub: "Export" },
+  { id: "midi.link", label: "Link to controller…", menu: "Edit", keys: "Ctrl+L" },
   { id: "edit.undo", label: "Undo", menu: "Edit", keys: "Ctrl+Z" },
   { id: "edit.redo", label: "Redo", menu: "Edit", keys: "Ctrl+Y" },
   { id: "edit.cut", label: "Cut", menu: "Edit", native: "Ctrl+X" },
