@@ -8,7 +8,7 @@
 
 **Production-readiness review (2026-10-14):** [`improvements-gaps.md`](improvements-gaps.md) reviews code at `764e5b5`, credits the newer W3/W4, Chain Canvas, Polish/guard and partial Oracle work beyond the table below, and proposes prioritized correctness, workflow, delivery and creative improvements. One new issue reproduced: MIDI source value changes do not change `channelFreezeHash` (LABS §118). This is a documentation review, not an implementation or browser/audio qualification; the proposed order does not replace the accepted agenda.
 
-*Gates on master (2026-10-14): the full suite passes (392 files, 5,093 tests, 35 skipped); typecheck and build pass. Last pushed: `95a35c0` (2026-10-14).*
+*Gates on master (2026-10-14, the trust wave): see the push commit; last pushed before it: `95a35c0`.*
 
 **Landed since the table below was written (2026-10-13/14):** Oracle C1 (`packages/gpu` the GPU broker, Split stems, Groove capture); the **Chain Canvas** container (hybrid engine: canvas nodes expand into the engine graph, tight loops compile through `packages/faust-compiler`, CPU fast path within noise); **Polish** (master character plugin, true-peak); the limiter's true-peak mode; LFO sync to the bar; **Wavetable W3** (matrix) and **W4** (ten warps, oscillator phase, bar-anchored LFOs with the host clock, `f334c56`); File/Edit/Help menus and the name **Fractal Creation Studio** with its SVG brand. **In progress:** MIDI controllers (link last tweaked, devices, global and per-song links), Codex in `../cs-midi`.
 
@@ -31,16 +31,12 @@
 
 ## Next, in order
 
-1. **The trust wave (approved 2026-10-14, from `improvements-gaps.md`), beside the Oracle C2 foundation:**
-   - G01 freeze identity includes MIDI source values (coordinator, after the MIDI lane merges);
-   - G02 the stretch guard: offline renders never fall back to tape pitch, live fallbacks are reported (`docs/workers/briefs/stretch-guard.md`);
-   - G03 Wavetable W5: warp banks warmed at load and built in slices during play, a bounded cache (`wt-w5-warm.md`);
-   - G12 loudness profiles: streaming, club (a starting point to confirm by ear) and custom targets for the release report (`loudness-profiles.md`).
-2. **Oracle C2** (`docs/synth/plans/oracle-2026-10-13.md`): the coordinator lays the foundation (schema, commands, validation, descriptor), then wave 2 (engine, server, web, face).
-3. **Folded into the waves after C2 (approved 2026-10-14):** G04 stem modes that keep group processing (the FL handoff); G07 audio clip editing (clip gain, fades, split, reverse, bounce in place; schema by the coordinator); G09 audio onto the playlist from the library, packs, stems and Oracle. Also proposed and not yet scheduled: resampling (G08 part), the production inspector (I08) and "why is this silent?" (I02); "Back to Insanity" as the qualification song (G06).
-4. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
-5. CPU lanes: Perc (4.5 % for four voices), Psy FX (7.3 % per voice), Drive HQ (7.2 %).
-6. The yardstick: one full song made, exported and opened in FL Studio. Wob stays parked until after 2026-10-23.
+1. **Done 2026-10-14 (the trust wave, approved from `improvements-gaps.md`):** G01 freeze identity includes cabled MIDI values (LABS §121); G02 the stretch guard (§119); G03 Wavetable W5 warm banks (§120; the stopped live path `host/live.ts` still builds banks synchronously); G12 loudness profiles (club −8 LUFS / −0.5 dBTP is a starting point for your ear). Grok reviewed the wave (`docs/reviews/grok-trust-wave-2026-10-14.md`); its Major (Oracle take pattern reuse) and Minors are fixed, except two left: the live stretch warning can miss a fallback shorter than the 250 ms telemetry tick, and an empty stretched slice is labelled "unavailable".
+2. **MIDI controllers merged** (link last tweaked, devices, global and per-song links, move and modulate links, recording; report `docs/workers/reports/midi-controllers.md`). Needs your Launchkey and slider box in Chrome.
+3. **Oracle C2:** foundation, face (grid with the eye, and the eye-centred view: you pick in Chrome), web part A (quiet commits, adding an Oracle track, the face host and actions, warm-up and refill planners) and the server pipeline (`POST /api/oracle/:song/cells`, gate, conform, loop seams, stems, provenance; LABS §122) are merged; the broker can run ACE base. The engine lane (quantised launches, row levels, crossfade) is the last C2 worker. **Then:** web part B (`docs/workers/briefs/oracle-web.md`, minus what part A did: the `oracleSession` implementation in `session.ts`, `oracleApi.ts`, the recorder, keys from the controller), the coordinator's GPU smoke test of the cell pipeline (no workers running), Chrome, and your pick of the face.
+4. **Folded after C2 (approved 2026-10-14):** G04 stem modes with group processing, G07 audio clip editing (schema first), G09 audio onto the playlist. Proposed, not scheduled: resampling, the production inspector (I08), "why is this silent?" (I02), "Back to Insanity" as the qualification song (G06).
+5. 20 user-written Copilot queries, then a live eval on the GPU (no workers running).
+6. CPU lanes: Perc, Psy FX, Drive HQ. The yardstick: one full song made, exported and opened in FL Studio. Wob stays parked until after 2026-10-23.
 
 ## Open for the user
 
