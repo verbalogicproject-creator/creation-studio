@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "master-gentle",
+  "name": "Master gentle",
+  "module": {
+    "id": "polish",
+    "version": "0.1.0"
+  },
+  "params": {
+    "amount": 0.25,
+    "character": 3,
+    "auto_gain": 1,
+    "ceiling": -1
+  },
+  "tags": [
+    "master",
+    "subtle"
+  ],
+  "origin": "factory",
+  "description": "Slow clean glue for a finished master.",
+  "created": "2026-10-13"
+}

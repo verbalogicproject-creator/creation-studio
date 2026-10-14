@@ -45,6 +45,8 @@
     "./chaincanvas.css": "./src/chaincanvas/chaincanvas-face.css",
     "./promb": "./src/promb/index.ts",
     "./promb.css": "./src/promb/promb-face.css",
+    "./polish": "./src/polish/index.ts",
+    "./polish.css": "./src/polish/polish-face.css",
     "./instruments/perc": "./src/instruments/perc/index.ts",
     "./instruments/perc.css": "./src/instruments/perc/perc-face.css"
   },

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "warm-glue",
+  "name": "Warm glue",
+  "module": {
+    "id": "polish",
+    "version": "0.1.0"
+  },
+  "params": {
+    "amount": 0.5,
+    "character": 1,
+    "auto_gain": 1,
+    "ceiling": -1
+  },
+  "tags": [
+    "master",
+    "warm"
+  ],
+  "origin": "factory",
+  "description": "Tube colour and slow recovery, with centered lows.",
+  "created": "2026-10-13"
+}

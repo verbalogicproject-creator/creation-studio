@@ -1,4 +1,4 @@
-import { voiceSubscription, type VoiceFeed, bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES, canvasParam } from "@creation-studio/synth";
+import { voiceSubscription, type VoiceFeed, bpmAt, PsyfxSeq, parsePsyfxSeq, seqWithParams, SEQ_RATES, canvasTarget } from "@creation-studio/synth";
 import { director } from "../../debug/director.ts";
 import { cableJourney, noteInput } from "../../debug/reporters.ts";
 // The studio's ParamBridge adapter (DK3 step 0, `docs/reviews/how-it-works-2026-10-11.md` §7.7): the one path from a plugin
@@ -94,11 +94,10 @@ export type StudioBridgeDeps = {
 
 /** The engine's view of a node: its live-parameter target and its unit key, or undefined when the engine cannot reach it. */
 export function engineTargetOf(song: Song, a: NodeAddress, param: string): { target: ParamTarget; key: string } | undefined {
-  // An inner node of a Chain Canvas runs inside the canvas's one compiled Faust program: unit `<owner>/<canvas>`, parameter
-  // `<node>/<param>` (a native `mix`/`bypass` is `<node>/params/<param>`, since the canvas's own wrapper uses `<node>/mix`).
   if (a.canvas !== undefined) {
     const owner = a.owner.kind === "master" ? "master" : a.owner.id;
-    return { target: { kind: "insert", owner, node: a.canvas, param: canvasParam(a.node, param) }, key: `${owner}/${a.canvas}` };
+    const resolved = canvasTarget(owner, `${a.canvas}:${a.node}`, param, song);
+    return { target: { kind: "insert", owner, node: resolved.key.slice(owner.length + 1), param: resolved.param }, key: resolved.key };
   }
   if (a.patch === "instrument") {
     const owner = a.owner;
@@ -116,7 +115,8 @@ export function engineTargetOf(song: Song, a: NodeAddress, param: string): { tar
 
 /** The cables (song.connections) that move one parameter of this node. */
 function cablesOn(song: Song, a: NodeAddress, param: string): number {
-  return song.connections.filter((c) => {
+  const canvasMappings = a.canvas === undefined ? 0 : ((nodeAt(song, { owner: a.owner, patch: a.patch, node: a.canvas })?.state.data.macros ?? []) as { targets: { node: string; param: string }[] }[]).flatMap((m) => m.targets).filter((t) => t.node === a.node && t.param === param).length;
+  return canvasMappings + song.connections.filter((c) => {
     const t = c.target;
     if ((t.kind !== "instrument" && t.kind !== "insert") || t.param !== param) return false;
     if (t.kind === "instrument") return a.patch === "instrument" && a.owner.kind === "channel" && a.owner.id === t.channel && song.channels.some((x) => x.id === t.channel && headNode(x)?.id === a.node);
@@ -224,7 +224,15 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
   };
   const nativeCablesOn = (p: string) => tableModulation(spec, p, (n) => gesture.get(n) ?? baseOf(n))?.cables ?? 0;
   const emit = (changed: readonly string[]) => { const names = spec.id === "wavetable" && changed.some((p) => /^mod(?:[1-9]|1[0-6])_/.test(p)) ? spec.params.map((p) => p.name) : changed; if (names.length) for (const f of [...listeners]) f(names); };
-  const live = (p: string, v: number) => { const t = engineTargetOf(store.getState().song, address, p); if (t) engine.live(t.target, v); };
+  let canvasTap = node()?.state.params.tap ?? 0;
+  const live = (p: string, v: number) => {
+    if (spec.id === "chaincanvas" && p === "tap") {
+      canvasTap = v;
+      const owner = address.owner.kind === "master" ? "master" : address.owner.id;
+      const t = canvasTarget(owner, address.node, `tap:${v}`, store.getState().song);
+      if (t.key.endsWith("/tap")) engine.live({ kind: "insert", owner, node: t.key.slice(owner.length + 1, -4), param: "tap" }, Number(t.param));
+      return;
+    } const t = engineTargetOf(store.getState().song, address, p); if (t) engine.live(t.target, v); };
   const values = () => Object.fromEntries(spec.params.filter((p) => writable(p.name)).map((p) => [p.name, baseOf(p.name)]));
 
   /** One undo step: a `set_params` envelope. False when the store refuses it (the node is gone, or the value is out of range). */
@@ -389,7 +397,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     if (engine.ready()) {
       await Promise.all(spec.params.filter((p) => p.caps.readOnly || (spec.id === "procomp" && p.name === "key_on") || cablesOn(song, address, p.name) > 0 || nativeCablesOn(p.name) > 0).map(async (p) => {
         const t = engineTargetOf(song, address, p.name);
-        const v = t ? await engine.applied(t.key, p.name) : undefined;
+        const v = t ? await engine.applied(t.key, t.target.param) : undefined;
         const had = applied.get(p.name);
         if (v === undefined || !Number.isFinite(v)) { if (had !== undefined) { applied.delete(p.name); changed.push(p.name); } return; }
         if (had !== v) { applied.set(p.name, v); changed.push(p.name); }
@@ -511,7 +519,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           const last = take.samples.at(-1);
           if (last && song.loop.enabled && beat < last.beat - 1e-6) take.wrapped = true;
           take.samples.push({ beat, value });
-          if (!holds.has(p)) { const t = engineTargetOf(song, address, p); if (t) { live(p, value); engine.hold?.(t.key, p, true); } holds.add(p); }
+          if (!holds.has(p)) { const t = engineTargetOf(song, address, p); if (t) { live(p, value); engine.hold?.(t.key, t.target.param, true); } holds.add(p); }
         }
       };
       sample();
@@ -519,7 +527,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       const offAudio = useAudio.subscribe((s, prev) => { if (prev.playing && !s.playing) void handle.commit(); });
       const close = () => { if (open) {
         open = false; clearInterval(sampling); offAudio();
-        for (const p of holds) { const t = engineTargetOf(store.getState().song, address, p); if (t) engine.hold?.(t.key, p, false); }
+        for (const p of holds) { const t = engineTargetOf(store.getState().song, address, p); if (t) engine.hold?.(t.key, t.target.param, false); }
         engine.touch(false); openGestures.delete(handle);
       } };
       const handle: Gesture = {
@@ -567,7 +575,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
           if (ok && cabled.length && engine.ready()) {
             void Promise.all(cabled.map(async (p) => {
               const target = engineTargetOf(store.getState().song, address, p);
-              return `${p}: ${target ? await engine.applied(target.key, p) ?? "unavailable" : "unavailable"}`;
+              return `${p}: ${target ? await engine.applied(target.key, target.target.param) ?? "unavailable" : "unavailable"}`;
             })).then((values) => { director.stage(journey, "engine", null, values.join(", ")); director.end(journey); }).catch((e: unknown) => { director.stage(journey, "engine", null, String(e)); director.end(journey); });
           } else director.end(journey);
           emit(params);
@@ -675,6 +683,11 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       watch: (scope?: "master") => {
         if (disposed) return undefined;
         if (scope === "master" && engine.masterSpectrum) return ownFeed(engine.masterSpectrum());
+        if (spec.id === "chaincanvas") {
+          const owner = address.owner.kind === "master" ? "master" : address.owner.id;
+          const t = canvasTarget(owner, address.node, `tap:${canvasTap}`, store.getState().song);
+          return ownFeed(engine.tap?.(t.key, t.param === "pre" ? "pre" : "post"));
+        }
         const t = engineTargetOf(store.getState().song, address, "");
         return t ? ownFeed(engine.spectrum?.(t.key)) : undefined;
       },

@@ -1,6 +1,7 @@
 // The transport's event source: what the engine must do in a window of the song, as
 // sample-accurate engine events. Notes come from unroll + the scheduler; ducks are gain ramps
 // computed from the source channel's note times (the deterministic psytrance sidechain).
+import { canvasClockValues } from "../canvas/clock.ts";
 import { duckPoints } from "../core/duck.ts";
 import { beatAt, bpmAt, secondsAt } from "../time.ts";
 import type { Song } from "../schema/song.ts";
@@ -251,6 +252,10 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
       if (BEAT_SYNCED.has(u.type)) out.push({ frame: frame(beat), key: u.key, param: "beat", value: beat, rampFrames: 0 });
     }
   }
+  // A compiled loop carries the native module controls under their node ids.
+  // Write every retained clock at seeks/window starts and tempo changes too.
+  for (const beat of [from, ...song.tempo.map((t) => t.beat).filter((b) => b > from && b < to)])
+    for (const value of canvasClockValues(compiled.program, beat, bpmAt(song.tempo, beat))) out.push({ frame: frame(beat), ...value, rampFrames: 0 });
   const scans = new Map<number, ScheduledEvent[]>();
   for (const d of compiled.ducks) {
     // Include hits shortly before the window so a curve that crosses the edge is continuous.

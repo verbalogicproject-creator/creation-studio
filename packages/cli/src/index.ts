@@ -322,7 +322,8 @@ song.command("loudness").description("Match loudness: drive the master limiter u
     const measure = async (s: typeof song) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "loudness-"));
       try {
-        const r = await node.exportSong(s, { outDir: dir, wav: true, releaseReport });
+        const prepared = await node.prepareCanvasSong(s).finally(() => node.closeCanvasCompiler());
+        const r = await node.exportSong(prepared, { outDir: dir, wav: true, releaseReport });
         const rep = r.report;
         if (!rep || rep.integratedLufs === null) return { integratedLufs: Number.NaN, truePeakDb: Number.NaN, samplePeakDb: Number.NaN, loudnessRange: 0 };
         return { integratedLufs: rep.integratedLufs, truePeakDb: rep.truePeakDb ?? Number.NaN, samplePeakDb: rep.truePeakDb ?? Number.NaN, loudnessRange: rep.loudnessRange ?? 0 };

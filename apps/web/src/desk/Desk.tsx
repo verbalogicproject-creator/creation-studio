@@ -6,6 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TransportBar } from "../pages/Synth/parts/TransportBar.tsx";
 import { session, useSession } from "../pages/Synth/session.ts";
 import { COMMANDS, PINNED, WINDOWS } from "./registry.ts";
+import { MenuBar } from "./menu/MenuBar.tsx";
+import { MenuHost } from "./menu/MenuHost.tsx";
+import { APP_NAME, BRAND } from "../brand.ts";
 import { reconcileWorkspace, useWorkspace, workspaceStore } from "./workspace.ts";
 import type { WindowState } from "@creation-studio/synth";
 import { bodyFor } from "./bodies.ts";
@@ -32,8 +35,6 @@ function bodyOf(w: WindowState) {
   return Body ? <Body window={w} /> : undefined;
 }
 
-const windowCommands = COMMANDS.filter((c) => WINDOWS.some((w) => w.status !== "hidden" && w.command === c.id));
-const menus = [...new Set(COMMANDS.map((c) => c.menu))];
 export default function Desk({ onBack }: { onBack(): void }) {
   const root = useRef<HTMLDivElement>(null);
   const bench = useRef<HTMLDivElement>(null);
@@ -118,12 +119,10 @@ export default function Desk({ onBack }: { onBack(): void }) {
   }, [openPalette, openSave]);
   return <div ref={root} className="desk" data-cable-mode={cables} tabIndex={-1}>
     <div className="desk-transport" data-pinned={PINNED.transport?.join(",")}>
-      <button type="button" onClick={onBack} data-hint="Back to Creation Studio">Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
+      <span className="desk-brand"><img src={BRAND.wordmark} alt={APP_NAME} height={26} /></span><button type="button" onClick={onBack} data-hint={`Back to ${APP_NAME}`}>Back</button><span className="desk-song-title">{title}</span><TransportBar enableRecording />
     </div>
     <nav className="desk-windowbar" aria-label="Window bar">
-      {menus.map((group) => <div className="desk-menu-anchor" key={group}><button type="button" aria-haspopup="menu" aria-expanded={menu === group} onClick={() => setMenu(menu === group ? undefined : group)}>{group}</button>
-        {menu === group && <ContextMenu label={group} commands={group === "Windows" ? windowCommands : COMMANDS.filter((c) => c.menu === group)} onRun={run} onClose={closeMenu} />}
-      </div>)}
+      <MenuBar run={run} />
       {WINDOWS.filter((w) => ["playlist", "roll", "rack", "mixer"].includes(w.type)).map((w) => <button type="button" key={w.type} data-sag-id={sagIds.command(w.command)} aria-pressed={windows.some((win) => win.type === w.type && !win.minimised)} data-hint={`Show or minimise ${w.title}`} onClick={() => {
         const current = windows.find((win) => win.type === w.type && !win.minimised);
         if (current) workspaceStore.getState().minimise(current.id); else run(w.command);
@@ -157,6 +156,7 @@ export default function Desk({ onBack }: { onBack(): void }) {
         <button type="submit">Save layout</button><button type="button" onClick={() => { setSaveLayout(false); focusBench(); }}>Cancel</button>
       </form></div>}
     </div></div></main>
+    <MenuHost />
     <StatusBar root={root} />
     <span className="desk-sr">{focused ? "Window focused" : "Bench focused"}</span>
   </div>;

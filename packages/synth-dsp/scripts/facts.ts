@@ -130,6 +130,13 @@ export const IMPORT_ALLOW: Record<string, Allow> = {
     _expf: "control rate: glide, attack/release/RMS/meter and detector high-pass poles, once per block or init",
     _powf: "control rate: threshold and manual makeup dB conversion, once per block; audio gain uses roots and polynomials",
   },
+  polish: {
+    _expf: "control rate: attack/release and short-term followers; init: parameter glides",
+    _powf: "control rate: input trim and ceiling dB gains; audio-rate powers use dyn_sq",
+    _cosf: "control rate: LR4 coefficients before sample glides",
+    _sinf: "control rate: LR4 coefficients before sample glides",
+    _tanf: "init: fixed Tape loss and BS.1770 K-weighting warps",
+  },
   limiter: {
     _expf: "control rate: the glide and release coefficients exp(-1/(tau*SR)), once per block",
     _powf: "control rate: 10^(dB/20) for the ceiling, once per block",
@@ -347,6 +354,8 @@ export const PORTS: Record<string, PortDecl[]> = {
   delay3d: [stereo("in", "in"), { name: "key", kind: "audio", direction: "in", channels: 2, role: "key" }, stereo("out", "out")],
   progate: [stereo("in", "in"), { name: "key", kind: "audio", direction: "in", channels: 2, role: "key" }, stereo("out", "out")],
   promb: [stereo("in", "in"), stereo("out", "out")],
+  polish: [stereo("in", "in"), stereo("out", "out")],
+  limiter: [stereo("in", "in"), stereo("out", "out")],
   autopan: [stereo("in", "in"), stereo("out", "out")],
 };
 
@@ -354,6 +363,8 @@ export const LATENCY_PROBE: Record<string, { params: Record<string, number>; wet
   // FIR group delay is its timeline delay; the first pre-ring sample is not.
   // The exact delayed dry path measures the same integer delay in every mode.
   drive: { params: { mix: 0 } },
+  polish: { params: { amount: 0 } },
+  limiter: { params: { true_peak: 0 } },
   delay3d: { params: { mix: 0 } },
   delay: { params: { sync: 0, time_ms: 5 }, wetOnly: true },
   autopan: { params: { depth: 0 } },

@@ -116,7 +116,7 @@ export default function App() {
     <PlayerProvider>
       <div className="shell">
         <header className="masthead">
-          <h1>Creation Studio</h1>
+          <h1>Fractal Creation Studio</h1>
           {ledger && <span className="budget">Today <b>{money(ledger.today)}</b> of {money(ledger.dailyCap)}</span>}
         </header>
         {page === 'create' && <Create onSpent={refreshLedger} />}

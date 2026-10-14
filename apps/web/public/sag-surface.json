@@ -1,9 +1,9 @@
 {
   "counts": {
-    "windows": 28,
-    "commands": 46,
-    "modules": 39,
-    "parameters": 1035
+    "windows": 31,
+    "commands": 67,
+    "modules": 40,
+    "parameters": 1076
   },
   "windows": [
     {
@@ -248,6 +248,33 @@
       "multi": false,
       "status": "built",
       "command": "c:window.dev"
+    },
+    {
+      "id": "w:shortcuts",
+      "idPattern": "w:shortcuts",
+      "type": "shortcuts",
+      "name": "Keyboard shortcuts",
+      "multi": false,
+      "status": "built",
+      "command": "c:help.shortcuts"
+    },
+    {
+      "id": "w:whatsnew",
+      "idPattern": "w:whatsnew",
+      "type": "whatsnew",
+      "name": "What's new",
+      "multi": false,
+      "status": "built",
+      "command": "c:help.whatsnew"
+    },
+    {
+      "id": "w:about",
+      "idPattern": "w:about",
+      "type": "about",
+      "name": "About Fractal Creation Studio",
+      "multi": false,
+      "status": "built",
+      "command": "c:help.about"
     },
     {
       "id": "w:sing",
@@ -531,10 +558,40 @@
       "keys": null
     },
     {
-      "id": "c:file.new",
-      "name": "New song",
+      "id": "c:help.shortcuts",
+      "name": "Keyboard shortcuts",
       "words": [
-        "New song",
+        "Keyboard shortcuts",
+        "help shortcuts"
+      ],
+      "menu": "Help",
+      "keys": null
+    },
+    {
+      "id": "c:help.whatsnew",
+      "name": "What's new",
+      "words": [
+        "What's new",
+        "help whatsnew"
+      ],
+      "menu": "Help",
+      "keys": null
+    },
+    {
+      "id": "c:help.about",
+      "name": "About Fractal Creation Studio",
+      "words": [
+        "About Fractal Creation Studio",
+        "help about"
+      ],
+      "menu": "Help",
+      "keys": null
+    },
+    {
+      "id": "c:file.new",
+      "name": "New project",
+      "words": [
+        "New project",
         "file new"
       ],
       "menu": "File",
@@ -542,13 +599,23 @@
     },
     {
       "id": "c:file.open",
-      "name": "Open…",
+      "name": "Open project…",
       "words": [
-        "Open…",
+        "Open project…",
         "file open"
       ],
       "menu": "File",
       "keys": "Ctrl+O"
+    },
+    {
+      "id": "c:file.recent",
+      "name": "Open recent…",
+      "words": [
+        "Open recent…",
+        "file recent"
+      ],
+      "menu": "File",
+      "keys": null
     },
     {
       "id": "c:file.save",
@@ -559,6 +626,126 @@
       ],
       "menu": "File",
       "keys": "Ctrl+S"
+    },
+    {
+      "id": "c:file.saveas",
+      "name": "Save as…",
+      "words": [
+        "Save as…",
+        "file saveas"
+      ],
+      "menu": "File",
+      "keys": "Ctrl+Shift+S"
+    },
+    {
+      "id": "c:file.savecollected",
+      "name": "Save collected (.cspz)",
+      "words": [
+        "Save collected (.cspz)",
+        "file savecollected"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.audio",
+      "name": "Audio file…",
+      "words": [
+        "Audio file…",
+        "file import audio"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.midi",
+      "name": "MIDI file…",
+      "words": [
+        "MIDI file…",
+        "file import midi"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.project",
+      "name": "Project…",
+      "words": [
+        "Project…",
+        "file import project"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.wavetable",
+      "name": "Wavetable…",
+      "words": [
+        "Wavetable…",
+        "file import wavetable"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.import.pack",
+      "name": "Sample pack folder…",
+      "words": [
+        "Sample pack folder…",
+        "file import pack"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.mix",
+      "name": "Audio mix…",
+      "words": [
+        "Audio mix…",
+        "file export mix"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.stems",
+      "name": "Stems…",
+      "words": [
+        "Stems…",
+        "file export stems"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.midi",
+      "name": "MIDI…",
+      "words": [
+        "MIDI…",
+        "file export midi"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.project",
+      "name": "Project (.csp)…",
+      "words": [
+        "Project (.csp)…",
+        "file export project"
+      ],
+      "menu": "File",
+      "keys": null
+    },
+    {
+      "id": "c:file.export.collected",
+      "name": "Project with samples (.cspz)…",
+      "words": [
+        "Project with samples (.cspz)…",
+        "file export collected"
+      ],
+      "menu": "File",
+      "keys": null
     },
     {
       "id": "c:edit.undo",
@@ -579,6 +766,56 @@
       ],
       "menu": "Edit",
       "keys": "Ctrl+Y"
+    },
+    {
+      "id": "c:edit.cut",
+      "name": "Cut",
+      "words": [
+        "Cut",
+        "edit cut"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:edit.copy",
+      "name": "Copy",
+      "words": [
+        "Copy",
+        "edit copy"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:edit.paste",
+      "name": "Paste",
+      "words": [
+        "Paste",
+        "edit paste"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:edit.selectall",
+      "name": "Select all",
+      "words": [
+        "Select all",
+        "edit selectall"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:help.journeys",
+      "name": "Journey console",
+      "words": [
+        "Journey console",
+        "help journeys"
+      ],
+      "menu": "Help",
+      "keys": null
     },
     {
       "id": "c:transport.play",
@@ -9260,6 +9497,28 @@
             }
           ],
           "placement": "declared"
+        },
+        {
+          "name": "true_peak",
+          "label": "true_peak",
+          "words": [
+            "Limiter",
+            "true peak",
+            "true_peak"
+          ],
+          "idPattern": "p:{addressKey}#true_peak",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
         }
       ]
     },
@@ -11347,6 +11606,1135 @@
             {
               "id": "lfo",
               "name": "LFO"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "polish",
+      "name": "Polish",
+      "category": "effect",
+      "parameters": [
+        {
+          "name": "amount",
+          "label": "Amount",
+          "words": [
+            "Polish",
+            "amount",
+            "Amount",
+            "Main"
+          ],
+          "idPattern": "p:{addressKey}#amount",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0.001,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "main",
+              "name": "Main"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "auto_gain",
+          "label": "Auto gain",
+          "words": [
+            "Polish",
+            "auto gain",
+            "Auto gain",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#auto_gain",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_attack",
+          "label": "Attack",
+          "words": [
+            "Polish",
+            "b1 attack",
+            "Attack",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_attack",
+          "range": [
+            0.1,
+            100
+          ],
+          "default": 20,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_drive",
+          "label": "Drive",
+          "words": [
+            "Polish",
+            "b1 drive",
+            "Drive",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_drive",
+          "range": [
+            0,
+            18
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_drive_type",
+          "label": "Drive type",
+          "words": [
+            "Polish",
+            "b1 drive type",
+            "Drive type",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_drive_type",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Character",
+            "Soft",
+            "Tube",
+            "Tape",
+            "Hard"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_gain",
+          "label": "Gain",
+          "words": [
+            "Polish",
+            "b1 gain",
+            "Gain",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_gain",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_ratio",
+          "label": "Ratio",
+          "words": [
+            "Polish",
+            "b1 ratio",
+            "Ratio",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_ratio",
+          "range": [
+            1,
+            10
+          ],
+          "default": 2,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_release",
+          "label": "Release",
+          "words": [
+            "Polish",
+            "b1 release",
+            "Release",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_release",
+          "range": [
+            10,
+            1000
+          ],
+          "default": 180,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_thr",
+          "label": "Threshold",
+          "words": [
+            "Polish",
+            "b1 thr",
+            "Threshold",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_thr",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -18,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b1_up_ratio",
+          "label": "Up ratio",
+          "words": [
+            "Polish",
+            "b1 up ratio",
+            "Up ratio",
+            "Low"
+          ],
+          "idPattern": "p:{addressKey}#b1_up_ratio",
+          "range": [
+            1,
+            4
+          ],
+          "default": 1.3,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band1",
+              "name": "Low"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_attack",
+          "label": "Attack",
+          "words": [
+            "Polish",
+            "b2 attack",
+            "Attack",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_attack",
+          "range": [
+            0.1,
+            100
+          ],
+          "default": 20,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_drive",
+          "label": "Drive",
+          "words": [
+            "Polish",
+            "b2 drive",
+            "Drive",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_drive",
+          "range": [
+            0,
+            18
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_drive_type",
+          "label": "Drive type",
+          "words": [
+            "Polish",
+            "b2 drive type",
+            "Drive type",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_drive_type",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Character",
+            "Soft",
+            "Tube",
+            "Tape",
+            "Hard"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_gain",
+          "label": "Gain",
+          "words": [
+            "Polish",
+            "b2 gain",
+            "Gain",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_gain",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_ratio",
+          "label": "Ratio",
+          "words": [
+            "Polish",
+            "b2 ratio",
+            "Ratio",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_ratio",
+          "range": [
+            1,
+            10
+          ],
+          "default": 2,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_release",
+          "label": "Release",
+          "words": [
+            "Polish",
+            "b2 release",
+            "Release",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_release",
+          "range": [
+            10,
+            1000
+          ],
+          "default": 180,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_thr",
+          "label": "Threshold",
+          "words": [
+            "Polish",
+            "b2 thr",
+            "Threshold",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_thr",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -18,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b2_up_ratio",
+          "label": "Up ratio",
+          "words": [
+            "Polish",
+            "b2 up ratio",
+            "Up ratio",
+            "Mid"
+          ],
+          "idPattern": "p:{addressKey}#b2_up_ratio",
+          "range": [
+            1,
+            4
+          ],
+          "default": 1.3,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band2",
+              "name": "Mid"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_attack",
+          "label": "Attack",
+          "words": [
+            "Polish",
+            "b3 attack",
+            "Attack",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_attack",
+          "range": [
+            0.1,
+            100
+          ],
+          "default": 20,
+          "step": 0.1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_drive",
+          "label": "Drive",
+          "words": [
+            "Polish",
+            "b3 drive",
+            "Drive",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_drive",
+          "range": [
+            0,
+            18
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_drive_type",
+          "label": "Drive type",
+          "words": [
+            "Polish",
+            "b3 drive type",
+            "Drive type",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_drive_type",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Character",
+            "Soft",
+            "Tube",
+            "Tape",
+            "Hard"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_gain",
+          "label": "Gain",
+          "words": [
+            "Polish",
+            "b3 gain",
+            "Gain",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_gain",
+          "range": [
+            -12,
+            12
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_ratio",
+          "label": "Ratio",
+          "words": [
+            "Polish",
+            "b3 ratio",
+            "Ratio",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_ratio",
+          "range": [
+            1,
+            10
+          ],
+          "default": 2,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_release",
+          "label": "Release",
+          "words": [
+            "Polish",
+            "b3 release",
+            "Release",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_release",
+          "range": [
+            10,
+            1000
+          ],
+          "default": 180,
+          "step": 1,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_thr",
+          "label": "Threshold",
+          "words": [
+            "Polish",
+            "b3 thr",
+            "Threshold",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_thr",
+          "range": [
+            -60,
+            0
+          ],
+          "default": -18,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "b3_up_ratio",
+          "label": "Up ratio",
+          "words": [
+            "Polish",
+            "b3 up ratio",
+            "Up ratio",
+            "High"
+          ],
+          "idPattern": "p:{addressKey}#b3_up_ratio",
+          "range": [
+            1,
+            4
+          ],
+          "default": 1.3,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "band3",
+              "name": "High"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "ceiling",
+          "label": "Ceiling",
+          "words": [
+            "Polish",
+            "ceiling",
+            "Ceiling",
+            "Output"
+          ],
+          "idPattern": "p:{addressKey}#ceiling",
+          "range": [
+            -12,
+            0
+          ],
+          "default": -1,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "output",
+              "name": "Output"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "character",
+          "label": "Character",
+          "words": [
+            "Polish",
+            "character",
+            "Character",
+            "Main"
+          ],
+          "idPattern": "p:{addressKey}#character",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Tight",
+            "Warm",
+            "Dense",
+            "Clean"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "main",
+              "name": "Main"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "glue_ratio",
+          "label": "Glue ratio",
+          "words": [
+            "Polish",
+            "glue ratio",
+            "Glue ratio",
+            "Glue"
+          ],
+          "idPattern": "p:{addressKey}#glue_ratio",
+          "range": [
+            1,
+            4
+          ],
+          "default": 2,
+          "step": 0.05,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "glue",
+              "name": "Glue"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "gr_high",
+          "label": "gr_high",
+          "words": [
+            "Polish",
+            "gr high",
+            "gr_high"
+          ],
+          "idPattern": "p:{addressKey}#gr_high",
+          "range": [
+            -24,
+            60
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "gr_low",
+          "label": "gr_low",
+          "words": [
+            "Polish",
+            "gr low",
+            "gr_low"
+          ],
+          "idPattern": "p:{addressKey}#gr_low",
+          "range": [
+            -24,
+            60
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "gr_mid",
+          "label": "gr_mid",
+          "words": [
+            "Polish",
+            "gr mid",
+            "gr_mid"
+          ],
+          "idPattern": "p:{addressKey}#gr_mid",
+          "range": [
+            -24,
+            60
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "in_gain",
+          "label": "Input",
+          "words": [
+            "Polish",
+            "in gain",
+            "Input",
+            "Input"
+          ],
+          "idPattern": "p:{addressKey}#in_gain",
+          "range": [
+            -18,
+            18
+          ],
+          "default": 0,
+          "step": 0.1,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "input",
+              "name": "Input"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "low_cut",
+          "label": "Low cut",
+          "words": [
+            "Polish",
+            "low cut",
+            "Low cut",
+            "Input"
+          ],
+          "idPattern": "p:{addressKey}#low_cut",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "step": 1,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "input",
+              "name": "Input"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "low_mono_hz",
+          "label": "Mono below",
+          "words": [
+            "Polish",
+            "low mono hz",
+            "Mono below",
+            "Stereo"
+          ],
+          "idPattern": "p:{addressKey}#low_mono_hz",
+          "range": [
+            20,
+            400
+          ],
+          "default": 120,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "stereo",
+              "name": "Stereo"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "mid_width",
+          "label": "Mid width",
+          "words": [
+            "Polish",
+            "mid width",
+            "Mid width",
+            "Stereo"
+          ],
+          "idPattern": "p:{addressKey}#mid_width",
+          "range": [
+            0,
+            2
+          ],
+          "default": 1,
+          "step": 0.01,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "stereo",
+              "name": "Stereo"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "oversample",
+          "label": "Quality",
+          "words": [
+            "Polish",
+            "oversample",
+            "Quality",
+            "Quality"
+          ],
+          "idPattern": "p:{addressKey}#oversample",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Eco",
+            "HQ"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "quality",
+              "name": "Quality"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "reduction",
+          "label": "reduction",
+          "words": [
+            "Polish",
+            "reduction",
+            "reduction"
+          ],
+          "idPattern": "p:{addressKey}#reduction",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "host"
+        },
+        {
+          "name": "xover1",
+          "label": "Low split",
+          "words": [
+            "Polish",
+            "xover1",
+            "Low split",
+            "Bands"
+          ],
+          "idPattern": "p:{addressKey}#xover1",
+          "range": [
+            40,
+            1000
+          ],
+          "default": 120,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "bands",
+              "name": "Bands"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "xover2",
+          "label": "High split",
+          "words": [
+            "Polish",
+            "xover2",
+            "High split",
+            "Bands"
+          ],
+          "idPattern": "p:{addressKey}#xover2",
+          "range": [
+            1000,
+            12000
+          ],
+          "default": 2500,
+          "step": 1,
+          "unit": "Hz",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "bands",
+              "name": "Bands"
             }
           ],
           "placement": "declared"

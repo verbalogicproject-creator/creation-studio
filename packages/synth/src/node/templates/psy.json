@@ -965,6 +965,10 @@
     "controls": [],
     "pages": 1
   },
+  "midi": {
+    "controls": [],
+    "links": []
+  },
   "takes": [],
   "analyses": []
 }

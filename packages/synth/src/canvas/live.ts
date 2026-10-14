@@ -1,32 +1,30 @@
 import { allNodes, addressKey, nodeAt, type NodeAddress } from "../schema/address.ts";
-import { CHAIN_CANVAS, ChainCanvasData } from "../schema/chaincanvas.ts";
+import { CHAIN_CANVAS } from "../schema/chaincanvas.ts";
 import type { Song } from "../schema/song.ts";
-import { canvasHash } from "./faust.ts";
 
-/** This is the page's compile-request fingerprint too. Values and geometry do
- * not recompile; node/wire order does (solo/tap indices are stored-order). */
-export function canvasStructureKey(raw: unknown): string {
-  const { graph } = ChainCanvasData.parse(raw);
-  return JSON.stringify({ nodes: graph.nodes.map((n) => ({ id: n.id, module: n.module, key: n.key })),
-    edges: graph.edges.map((e) => ({ id: e.id, kind: e.kind, from: e.from, to: e.to, delaySamples: e.delaySamples })) });
-}
+import { canvasLoops, loopHash, loopManifest, loopStructureKey } from "./loops.ts";
 
-/** Keep playing the last graph while the view edits/replaces a canvas. A preset
- * may remove its saved hash altogether; only a ready new hash releases the old
- * program. Parent mix/output/macros and ordinary value-only edits remain live. */
+/** Only sample-rate components enter the compiler queue. */
+export const canvasStructureKey = loopStructureKey;
+
+/** Preserve matching cached loops across presets/value edits. A changed loop
+ * runs in the block graph until its new program loads; unrelated nodes always
+ * follow the newest song immediately. */
 export function retainCanvasPrograms(previous: Song, next: Song): Song {
   const old = new Map([...allNodes(previous)].filter(({ node }) => node.module.id === CHAIN_CANVAS).map((entry) => [addressKey(entry.address), entry.node]));
-  const overrides: { address: NodeAddress; data: Record<string, unknown> }[] = [];
+  let result = next;
   for (const { address, node } of allNodes(next)) {
+    if (node.module.id !== CHAIN_CANVAS) continue;
     const before = old.get(addressKey(address));
-    if (node.module.id !== CHAIN_CANVAS || !before) continue;
-    const last = canvasHash(before.state.data), ready = canvasHash(node.state.data);
-    if (!last || (ready !== undefined && ready !== last)) continue;
-    if (canvasStructureKey(before.state.data) !== canvasStructureKey(node.state.data)) overrides.push({ address, data: before.state.data });
-    else if (ready === undefined) overrides.push({ address, data: { ...node.state.data, compiled: { hash: last } } });
+    if (!before) continue;
+    const ready = loopManifest(node.state.data)?.loops ?? {}, retained = { ...ready };
+    for (const loop of canvasLoops(node.state.data)) {
+      const hash = loopHash(before.state.data, loop);
+      if (!retained[loop.key] && hash) retained[loop.key] = hash;
+    }
+    if (Object.keys(retained).length === Object.keys(ready).length) continue;
+    if (result === next) result = structuredClone(next);
+    nodeAt(result, address)!.state.data.compiled = { loops: retained };
   }
-  if (!overrides.length) return next;
-  const result = structuredClone(next);
-  for (const { address, data } of overrides) nodeAt(result, address)!.state.data = structuredClone(data);
   return result;
 }

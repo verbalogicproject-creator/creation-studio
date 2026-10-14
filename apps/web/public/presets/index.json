@@ -1741,6 +1741,105 @@
       ],
       "description": "A flanger in a loop at gain 0.6: the sweep rings and resonates. Depth moves the sweep and the wet level.",
       "file": "chaincanvas/feedback-flanger.json"
+    },
+    {
+      "id": "master-gentle",
+      "name": "Master gentle",
+      "module": "polish",
+      "tags": [
+        "master",
+        "subtle"
+      ],
+      "description": "Slow clean glue for a finished master.",
+      "file": "polish/master-gentle.json"
+    },
+    {
+      "id": "psy-master",
+      "name": "Psy master",
+      "module": "polish",
+      "tags": [
+        "master",
+        "tight"
+      ],
+      "description": "Tight lows and a little detail between the hits.",
+      "file": "polish/psy-master.json"
+    },
+    {
+      "id": "bright-pop",
+      "name": "Bright pop",
+      "module": "polish",
+      "tags": [
+        "master",
+        "bright"
+      ],
+      "description": "A modest lift of upper detail, with level matching.",
+      "file": "polish/bright-pop.json"
+    },
+    {
+      "id": "warm-glue",
+      "name": "Warm glue",
+      "module": "polish",
+      "tags": [
+        "master",
+        "warm"
+      ],
+      "description": "Tube colour and slow recovery, with centered lows.",
+      "file": "polish/warm-glue.json"
+    },
+    {
+      "id": "dense-drop",
+      "name": "Dense drop",
+      "module": "polish",
+      "tags": [
+        "master",
+        "heavy"
+      ],
+      "description": "More mid detail and band compression for a dense drop.",
+      "file": "polish/dense-drop.json"
+    },
+    {
+      "id": "clean-finish",
+      "name": "Clean finish",
+      "module": "polish",
+      "tags": [
+        "master",
+        "clean"
+      ],
+      "description": "A restrained final compressor into the peak guard.",
+      "file": "polish/clean-finish.json"
+    },
+    {
+      "id": "parallel-lift",
+      "name": "Parallel lift",
+      "module": "polish",
+      "tags": [
+        "bus",
+        "subtle"
+      ],
+      "description": "A smaller amount of the dense character keeps the attack.",
+      "file": "polish/parallel-lift.json"
+    },
+    {
+      "id": "warm-wide",
+      "name": "Warm wide",
+      "module": "polish",
+      "tags": [
+        "master",
+        "wide"
+      ],
+      "description": "Warm colour with gently wider mids and centered lows.",
+      "file": "polish/warm-wide.json"
+    },
+    {
+      "id": "polish-prototype",
+      "name": "Polish (prototype)",
+      "module": "chaincanvas",
+      "tags": [
+        "master",
+        "character"
+      ],
+      "description": "Existing modules only, to hear the idea first: multiband (OTT view), gentle Eco drive, mono lows, wider mids, limiter. Amount blends them.",
+      "file": "chaincanvas/polish-prototype.json"
     }
   ]
 }

@@ -49,7 +49,7 @@ describe("a browser that can't run the engine", () => {
     expect(m).toContain("not cross-origin isolated");
     expect(m).toContain("studio server");
     expect(m).toContain('data-ctl="unsupported.isolation"');
-    expect(tagOf(m, "header.back")).toContain('aria-label="Back to Creation Studio"');
+    expect(tagOf(m, "header.back")).toContain('aria-label="Back to Fractal Creation Studio"');
     expect(m).not.toContain('data-ctl="transport.play"');
     expect(m).not.toContain('data-ctl="nav.rack"');
   });
@@ -64,7 +64,7 @@ describe("the shell", () => {
   it("has a header with the back key, project name on tape, undo, redo, the revision badge and the dev key", () => {
     const m = shell();
     const back = tagOf(m, "header.back");
-    expect(back).toContain('aria-label="Back to Creation Studio"');
+    expect(back).toContain('aria-label="Back to Fractal Creation Studio"');
     expect(m).toMatch(/data-ctl="header\.back"[^>]*>(?:<svg.*?<\/svg>)?<span class="cs-key__label">Studio<\/span>/);
     expect(tagOf(m, "header.title")).toContain("cs-tape");
     expect(m).toContain("Psy Roll");

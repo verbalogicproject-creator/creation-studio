@@ -1,0 +1,49 @@
+// truepeak.lib — original Apache-2.0, Creation Studio, 2026-10-13.
+// BS.1770-style 4x interpolation, NOT a claim of certified BS.1770 conformance.
+// Four 24-tap fractional-delay FIR arms: sinc(k-11.5+p/4), Blackman window
+// 0.42-0.5*cos(2*pi*k/23)+0.08*cos(4*pi*k/23), each normalized to DC=1.
+// 96 coefficients total; causal support 0..23 host frames; group delay
+// 11.5-p/4. No audio is resampled: the detector runs all four phases per frame.
+// tp_detect returns the signed-filter reconstructed peak, plus the sample peak.
+// tp_bound uses absolute coefficients as a conservative reconstruction bound.
+// This avoids new inter-sample peaks from a changing limiter envelope: for any
+// interpolation window, EVERY contributing sample's gain is bounded by that
+// window's absolute sum. The 129-frame max and 48-frame mean at audio delay 96
+// include bound[j..j+23] in EVERY gain applied to sample j. Triangle inequality
+// therefore bounds the four reconstructed output phases even during attack.
+// Tradeoff: cancellation-heavy/high-frequency signals can be limited earlier
+// than a detector-only design. 0.25 dB reserve covers FIR/float approximation;
+// independent longer 8x reconstruction is tested. It is not a continuous-time
+// brickwall proof for all reconstruction kernels. Constant audio latency: 96
+// host frames, both Limiter modes; FIR detection delay fits inside look-ahead.
+// Release can only LOWER the safe gain; stereo is fully linked.
+
+tp_first = 1-1';
+tp_zero(x) = select2(abs(x)<1.1754943508222875e-38, x, 0);
+tp_phase0(x) = (0.00020902150924714339)*x@1 + (-0.00099163956547916252)*x@2 + (0.0027436181615811696)*x@3 + (-0.0061044874022833755)*x@4 + (0.011992741681628068)*x@5 + (-0.021695292276509223)*x@6 + (0.037163377865998229)*x@7 + (-0.061984243407937178)*x@8 + (0.10493215562922605)*x@9 + (-0.19803403596143487)*x@10 + (0.63176878376596302)*x@11 + (0.63176878376596313)*x@12 + (-0.19803403596143485)*x@13 + (0.10493215562922607)*x@14 + (-0.061984243407937178)*x@15 + (0.037163377865998236)*x@16 + (-0.021695292276509216)*x@17 + (0.011992741681628075)*x@18 + (-0.0061044874022833833)*x@19 + (0.0027436181615811679)*x@20 + (-0.00099163956547916252)*x@21 + (0.00020902150924714423)*x@22;
+tp_abs0(x) = (0.00020902150924714339)*abs(x@1) + (0.00099163956547916252)*abs(x@2) + (0.0027436181615811696)*abs(x@3) + (0.0061044874022833755)*abs(x@4) + (0.011992741681628068)*abs(x@5) + (0.021695292276509223)*abs(x@6) + (0.037163377865998229)*abs(x@7) + (0.061984243407937178)*abs(x@8) + (0.10493215562922605)*abs(x@9) + (0.19803403596143487)*abs(x@10) + (0.63176878376596302)*abs(x@11) + (0.63176878376596313)*abs(x@12) + (0.19803403596143485)*abs(x@13) + (0.10493215562922607)*abs(x@14) + (0.061984243407937178)*abs(x@15) + (0.037163377865998236)*abs(x@16) + (0.021695292276509216)*abs(x@17) + (0.011992741681628075)*abs(x@18) + (0.0061044874022833833)*abs(x@19) + (0.0027436181615811679)*abs(x@20) + (0.00099163956547916252)*abs(x@21) + (0.00020902150924714423)*abs(x@22);
+tp_phase1(x) = (0.00015169510204536218)*x@1 + (-0.00072152413767699673)*x@2 + (0.0020026441748644602)*x@3 + (-0.0044739137173782041)*x@4 + (0.008836229031504092)*x@5 + (-0.016102156261018685)*x@6 + (0.027877505514318293)*x@7 + (-0.047291287018600033)*x@8 + (0.082600225085624659)*x@9 + (-0.16835895836405632)*x@10 + (0.89516543494975753)*x@11 + (0.29838847831658588)*x@12 + (-0.1202563988314688)*x@13 + (0.067582002342783928)*x@14 + (-0.040985782082786734)*x@15 + (0.024943031249653247)*x@16 + (-0.014701968760060554)*x@17 + (0.0081816935476889899)*x@18 + (-0.004185274122708655)*x@19 + (0.0018882073648722082)*x@20 + (-0.00068452289984740884)*x@21 + (0.0001446395159037189)*x@22;
+tp_abs1(x) = (0.00015169510204536218)*abs(x@1) + (0.00072152413767699673)*abs(x@2) + (0.0020026441748644602)*abs(x@3) + (0.0044739137173782041)*abs(x@4) + (0.008836229031504092)*abs(x@5) + (0.016102156261018685)*abs(x@6) + (0.027877505514318293)*abs(x@7) + (0.047291287018600033)*abs(x@8) + (0.082600225085624659)*abs(x@9) + (0.16835895836405632)*abs(x@10) + (0.89516543494975753)*abs(x@11) + (0.29838847831658588)*abs(x@12) + (0.1202563988314688)*abs(x@13) + (0.067582002342783928)*abs(x@14) + (0.040985782082786734)*abs(x@15) + (0.024943031249653247)*abs(x@16) + (0.014701968760060554)*abs(x@17) + (0.0081816935476889899)*abs(x@18) + (0.004185274122708655)*abs(x@19) + (0.0018882073648722082)*abs(x@20) + (0.00068452289984740884)*abs(x@21) + (0.0001446395159037189)*abs(x@22);
+tp_phase2(x) = (1)*x@11;
+tp_abs2(x) = (1)*abs(x@11);
+tp_phase3(x) = (-0.00016193478058973651)*x@1 + (0.000774522205022531)*x@2 + (-0.0021647381293262271)*x@3 + (0.0048794533124073064)*x@4 + (-0.0097527808560905257)*x@5 + (0.018071702132371421)*x@6 + (-0.032081960646444023)*x@7 + (0.056751994568185742)*x@8 + (-0.10783879571102618)*x@9 + (0.28492746144155212)*x@10 + (0.90897645398444282)*x@11 + (-0.18179529079688861)*x@12 + (0.094975820480517351)*x@13 + (-0.05806704384439873)*x@14 + (0.036721878838237798)*x@15 + (-0.02291568617603142)*x@16 + (0.013734493620602254)*x@17 + (-0.0077349641272442034)*x@18 + (0.0039922799828787034)*x@19 + (-0.0018136995137598073)*x@20 + (0.00066117749209240067)*x@21 + (-0.00014034347651110515)*x@22;
+tp_abs3(x) = (0.00016193478058973651)*abs(x@1) + (0.000774522205022531)*abs(x@2) + (0.0021647381293262271)*abs(x@3) + (0.0048794533124073064)*abs(x@4) + (0.0097527808560905257)*abs(x@5) + (0.018071702132371421)*abs(x@6) + (0.032081960646444023)*abs(x@7) + (0.056751994568185742)*abs(x@8) + (0.10783879571102618)*abs(x@9) + (0.28492746144155212)*abs(x@10) + (0.90897645398444282)*abs(x@11) + (0.18179529079688861)*abs(x@12) + (0.094975820480517351)*abs(x@13) + (0.05806704384439873)*abs(x@14) + (0.036721878838237798)*abs(x@15) + (0.02291568617603142)*abs(x@16) + (0.013734493620602254)*abs(x@17) + (0.0077349641272442034)*abs(x@18) + (0.0039922799828787034)*abs(x@19) + (0.0018136995137598073)*abs(x@20) + (0.00066117749209240067)*abs(x@21) + (0.00014034347651110515)*abs(x@22);
+
+tp_detect(x) = max(abs(x), max(max(abs(tp_phase0(x)), abs(tp_phase1(x))), max(abs(tp_phase2(x)), abs(tp_phase3(x)))));
+tp_bound(x) = max(tp_detect(x), max(max(tp_abs0(x), tp_abs1(x)), max(tp_abs2(x), tp_abs3(x))));
+tp_dbl(w,x) = max(x,x@w);
+tp_hold129(x) = max(m7,m7@1) with {
+  m1=tp_dbl(1,x); m2=tp_dbl(2,m1); m3=tp_dbl(4,m2);
+  m4=tp_dbl(8,m3); m5=tp_dbl(16,m4); m6=tp_dbl(32,m5); m7=tp_dbl(64,m6);
+};
+// Reduction mean with exact reset once the whole history is empty.
+tp_gain(ceiling, releasePole, l, r) = gf with {
+  pk=max(tp_bound(l),tp_bound(r));
+  need=max(0,1-ceiling*0.9716279516/max(1e-12,pk));
+  h=tp_hold129(need);
+  zeros=loop ~ _ with { loop(c)=select2(h==0,0,min(1000000,c+1)); };
+  accum=loop ~ _ with { loop(y)=select2(zeros>=49,y+h-h@48,0); };
+  safe=max(0,min(1,1-accum/48));
+  gf=loop ~ _ with { loop(p)=min(safe,select2(tp_first,p,1)+(1-select2(tp_first,p,1))*(1-releasePole)); };
+};
+tp_limiter(ceiling, releasePole, l, r) = tp_zero(l@96*g),tp_zero(r@96*g) with { g=tp_gain(ceiling,releasePole,l,r); };

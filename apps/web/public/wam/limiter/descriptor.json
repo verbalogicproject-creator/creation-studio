@@ -2,7 +2,11 @@
   "identifier": "studio.synth.limiter",
   "name": "Limiter",
   "vendor": "Creation Studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "compatibleVersions": [
+    "0.1.0",
+    "0.2.0"
+  ],
   "apiVersion": "2.0.0",
   "isInstrument": false,
   "hasAudioInput": true,
@@ -14,7 +18,7 @@
     "poly": false,
     "voices": 0
   },
-  "sourceHash": "0288be443c4d2ba6",
+  "sourceHash": "3bb9666101eea026",
   "imports": [
     "_expf",
     "_powf"
@@ -25,6 +29,22 @@
   },
   "latency": 96,
   "latencyMethod": "effect: the first frame above -140 dBFS after a unit impulse on both inputs (parameters at their defaults; the dry path answers at once). A look-ahead limiter shows its look-ahead here",
+  "ports": [
+    {
+      "name": "in",
+      "kind": "audio",
+      "direction": "in",
+      "channels": 2,
+      "role": "main"
+    },
+    {
+      "name": "out",
+      "kind": "audio",
+      "direction": "out",
+      "channels": 2,
+      "role": "main"
+    }
+  ],
   "parameters": [
     {
       "address": "/Limiter/ceiling",
@@ -36,7 +56,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 1060
+      "index": 1064
     },
     {
       "address": "/Limiter/gain",
@@ -48,7 +68,7 @@
       "step": 0.1,
       "unit": "dB",
       "curve": "lin",
-      "index": 0
+      "index": 4
     },
     {
       "address": "/Limiter/reduction",
@@ -59,7 +79,7 @@
       "default": 0,
       "step": 0,
       "curve": "lin",
-      "index": 2332
+      "index": 3996
     },
     {
       "address": "/Limiter/release",
@@ -71,7 +91,19 @@
       "step": 1,
       "unit": "ms",
       "curve": "lin",
-      "index": 2316
+      "index": 2320
+    },
+    {
+      "address": "/Limiter/true_peak",
+      "name": "true_peak",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "index": 0,
+      "hidden": true
     }
   ],
   "licence": "LicenseRef-STK-4.3",
@@ -147,24 +179,43 @@
     ],
     "derived": [],
     "notes": [
+      "Original sample limiter retained verbatim as the default. Optional true_peak uses Creation Studio's truepeak.lib (original Apache-2.0 four-phase FIR and linked conservative gain bound); both modes delay audio 96 frames. No compressors.lib limiting functions used.",
       "Not stated in the library, inferred (see declarations): ba.if. The header of their section has no licence text; the same file's first section of that name states the LGPL with the Faust exception."
     ]
   },
   "cpu": {
-    "percentOfCore": 0.416,
+    "percentOfCore": 1.553,
     "per": "instance",
     "runs": [
-      0.416,
-      0.752,
-      0.257,
-      -0.167,
-      0.436
+      1.553,
+      1.549,
+      1.547,
+      1.565,
+      1.555
     ],
     "seconds": 20,
     "sampleRate": 48000,
     "blockFrames": 128,
-    "device": "arm64 phone, Node 22",
-    "date": "2026-09-29",
-    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median"
+    "device": "x64, Node 22; phone equivalent against frozen Pro EQ 0.1.0 (4.335% phone)",
+    "date": "2026-10-13",
+    "method": "EngineCore in Node, the effect behind one held PsyBass note minus that note alone; 5 alternating runs of 20 s after a 2 s warm-up, median; conservative mode 1, character 0, PC 0.769% × 4.335 / reference PC 2.147%",
+    "pcPercentOfCore": 0.769,
+    "referencePc": 2.147,
+    "modes": [
+      {
+        "mode": 0,
+        "character": 0,
+        "percentOfCore": 0.226,
+        "pcPercentOfCore": 0.112,
+        "referencePc": 2.148
+      },
+      {
+        "mode": 1,
+        "character": 0,
+        "percentOfCore": 1.553,
+        "pcPercentOfCore": 0.769,
+        "referencePc": 2.147
+      }
+    ]
   }
 }

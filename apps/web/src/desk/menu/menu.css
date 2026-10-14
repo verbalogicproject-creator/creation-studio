@@ -1,0 +1,29 @@
+.desk-menu-sep { height: 1px; margin: 4px 2px; background: var(--well); }
+.desk-menu button.is-off { opacity: .5; cursor: default; }
+.desk-menu button.is-off:hover { background: transparent; }
+.desk-submenu-anchor { position: relative; }
+.desk-menu .desk-submenu { top: -6px; left: 100%; width: 280px; }
+.desk-menu-anchor:last-of-type .desk-menu .desk-submenu { left: auto; right: 100%; }
+.desk-brand { display: inline-flex; align-items: center; gap: 8px; margin-right: 4px; }
+.desk-brand img { height: 26px; width: auto; display: block; }
+.desk-menu-notice { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 650; max-width: min(640px, 92%); padding: 8px 12px; border: 1px solid var(--lip); border-radius: var(--radius-window); background: var(--face); color: var(--paper); box-shadow: var(--depth-focus); }
+.desk-menu-notice[data-tone="fault"] { border-color: var(--fault); color: var(--fault); }
+.desk-menu-dialog { gap: 10px; }
+.desk-menu-dialog h2 { margin: 0; font-size: var(--type-body); }
+.desk-menu-dialog .desk-menu-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.desk-menu-dialog ul { list-style: none; margin: 0; padding: 0; overflow: auto; }
+.desk-menu-dialog li button { width: 100%; text-align: left; }
+.desk-help { padding: 12px; color: var(--paper); background: var(--face); min-height: 100%; font-size: var(--type-body); overflow: auto; }
+.desk-help h2 { font-size: var(--type-body); margin: 14px 0 6px; }
+.desk-help table { border-collapse: collapse; width: 100%; }
+.desk-help td { padding: 4px 6px; border-top: 1px solid var(--edge); vertical-align: top; }
+.desk-help td:last-child { text-align: right; white-space: nowrap; color: var(--etched); }
+.desk-help ul { padding-left: 18px; margin: 4px 0; }
+.desk-about { text-align: center; }
+.desk-about img { width: min(320px, 70%); height: auto; display: block; margin: 8px auto; }
+.desk-about dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; text-align: left; }
+.desk-about dt { color: var(--etched); }
+.desk-menu-overlay { position: fixed; inset: 0; z-index: 700; background: rgb(0 0 0 / 35%); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 12px 12px; }
+.desk-menu-overlay .desk-palette label { display: block; margin-bottom: 4px; }
+.desk-menu-overlay input { font: inherit; color: inherit; background: var(--well); border: 1px solid var(--lip); border-radius: 3px; padding: 6px 9px; width: 100%; box-sizing: border-box; }
+@media (max-width: 1100px) { .desk-brand img { height: 20px; } }

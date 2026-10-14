@@ -8,7 +8,7 @@ export const TINTS = {
   procomp: "#55574F",
   // The FX wave (2026-10-12): the gate pairs with procomp's pewter; the delay and the pan share a cool space tone.
   progate: "#4A4E46", chaincanvas: "#3D4B49", delay3d: "#3F4A55", autopan: "#46505A",
-  proeq: "#6B5236", profilter: "#6E4231", grind: "#3E4A57", squash: "#55574F", instrument: "#4E4A5E", graphite: "#45484C",
+  polish: "#5A5446", proeq: "#6B5236", profilter: "#6E4231", grind: "#3E4A57", squash: "#55574F", instrument: "#4E4A5E", graphite: "#45484C",
 } as const;
 
 export type FaceEntry = {
@@ -54,6 +54,8 @@ export const FACES: readonly FaceEntry[] = [
   custom("progate", "the input, hysteresis and gain time strip with transfer inset", TINTS.progate, "map"),
   custom("promb", "the band washes, two crossover handles, the live spectrum and a gain column per band", TINTS.squash, "map"),
   custom("autopan", "the live pan strip over its DSP motion curve", TINTS.autopan, "map"),
+  // Polish (2026-10-13): the master module; the DSP lane adds its AutoFace line, this custom line replaces it.
+  custom("polish", "one big Amount knob, four character keys, the output section and a compact band view with an Advanced tab", TINTS.polish, "map"),
   auto("eq3", "fx-items"),
   auto("comp", "fx-items"),
   auto("limiter", "fx-items"),
