@@ -2,13 +2,15 @@
 
 > **Start with `docs/reviews/how-it-works-2026-10-11.md`** (how the desk is built and the order of work, §4), then `docs/synth/plans/wavetable-psyfx-2026-10-12.md` (the WT, FX and RV engine tracks, now done through WT4, FX4 and RV1) and `docs/reviews/implementation-plan-2026-10-11.md` (Phases 0–6).
 
-*Updated 2026-10-13 (after the FX wave, follow-ups B–G, Wavetable W1–W2 and the Grok FX-wave fixes; reviews `docs/reviews/grok-fx-wave-2026-10-13.md`, earlier `terra-review-2026-10-12.md`, `grok-wave-oct12.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
+*Updated 2026-10-14 (the trust wave approved; before that 2026-10-13: the FX wave, follow-ups B–G, Wavetable W1–W2 and the Grok FX-wave fixes; reviews `docs/reviews/grok-fx-wave-2026-10-13.md`, earlier `terra-review-2026-10-12.md`, `grok-wave-oct12.md`). Update this file whenever a stage lands; it is the one place that says where things stand.*
 
 ## Where the work is
 
 **Production-readiness review (2026-10-14):** [`improvements-gaps.md`](improvements-gaps.md) reviews code at `764e5b5`, credits the newer W3/W4, Chain Canvas, Polish/guard and partial Oracle work beyond the table below, and proposes prioritized correctness, workflow, delivery and creative improvements. One new issue reproduced: MIDI source value changes do not change `channelFreezeHash` (LABS §118). This is a documentation review, not an implementation or browser/audio qualification; the proposed order does not replace the accepted agenda.
 
-*Gates on master (2026-10-13): the full suite passes (359 files, 4,742 tests, 30 skipped); typecheck and build pass. Last pushed: `8c7943a` (2026-10-13). Worker clones removed; their renders are in `../clone-archive-2026-10-13`.*
+*Gates on master (2026-10-14): the full suite passes (392 files, 5,093 tests, 35 skipped); typecheck and build pass. Last pushed: `95a35c0` (2026-10-14).*
+
+**Landed since the table below was written (2026-10-13/14):** Oracle C1 (`packages/gpu` the GPU broker, Split stems, Groove capture); the **Chain Canvas** container (hybrid engine: canvas nodes expand into the engine graph, tight loops compile through `packages/faust-compiler`, CPU fast path within noise); **Polish** (master character plugin, true-peak); the limiter's true-peak mode; LFO sync to the bar; **Wavetable W3** (matrix) and **W4** (ten warps, oscillator phase, bar-anchored LFOs with the host clock, `f334c56`); File/Edit/Help menus and the name **Fractal Creation Studio** with its SVG brand. **In progress:** MIDI controllers (link last tweaked, devices, global and per-song links), Codex in `../cs-midi`.
 
 | Track | State |
 |---|---|
@@ -29,17 +31,22 @@
 
 ## Next, in order
 
-1. **The Oracle track (planned with the user, 2026-10-13):** `docs/synth/plans/oracle-2026-10-13.md`. Local GPU models (ACE-Step 1.5, MiniMax Music 3 at 4-bit, Demucs in `../ai-music`; trial in `docs/future/multi-provider-music-generators.md` §0b) become a GPU service, Split stems, Groove capture (C1), then **Oracle**, a generative desk instrument (C2–C4). Parallel lanes: Wavetable W3 and W4, the limiter's true-peak mode, LFO sync to the bar. Phone motion is on the future roadmap. No ElevenLabs subscription; a Suno partner application draft for the user to submit is in `docs/future/suno-partner-application.md`. Earlier ear gates: approved 2026-10-12; the Pro Gate renders `fx-progate-v2` were "much better"; the other FX-wave and W2 sounds still wait for the user's ear.
-2. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
-3. Perc's CPU (4.5 % for four voices), Psy FX's (7.3 % per voice) and Drive HQ's (7.2 %): optimisation lanes.
-4. Chrome checks of today's UI: the faces check and keys gate on a bridge-on throwaway server; the Copilot's priced Ask; the end handle; the modulation recorder; freeze from the menu; time-stretch from the take sheet.
-5. The yardstick: one full song made, exported and opened in FL Studio; the §1 ear gate. Wob stays parked until after 2026-10-23.
+1. **The trust wave (approved 2026-10-14, from `improvements-gaps.md`), beside the Oracle C2 foundation:**
+   - G01 freeze identity includes MIDI source values (coordinator, after the MIDI lane merges);
+   - G02 the stretch guard: offline renders never fall back to tape pitch, live fallbacks are reported (`docs/workers/briefs/stretch-guard.md`);
+   - G03 Wavetable W5: warp banks warmed at load and built in slices during play, a bounded cache (`wt-w5-warm.md`);
+   - G12 loudness profiles: streaming, club (a starting point to confirm by ear) and custom targets for the release report (`loudness-profiles.md`).
+2. **Oracle C2** (`docs/synth/plans/oracle-2026-10-13.md`): the coordinator lays the foundation (schema, commands, validation, descriptor), then wave 2 (engine, server, web, face).
+3. **Folded into the waves after C2 (approved 2026-10-14):** G04 stem modes that keep group processing (the FL handoff); G07 audio clip editing (clip gain, fades, split, reverse, bounce in place; schema by the coordinator); G09 audio onto the playlist from the library, packs, stems and Oracle. Also proposed and not yet scheduled: resampling (G08 part), the production inspector (I08) and "why is this silent?" (I02); "Back to Insanity" as the qualification song (G06).
+4. 20 user-written Copilot queries (`packages/synth/test/surface-eval/README.md`), then a live eval on the GPU (no workers running).
+5. CPU lanes: Perc (4.5 % for four voices), Psy FX (7.3 % per voice), Drive HQ (7.2 %).
+6. The yardstick: one full song made, exported and opened in FL Studio. Wob stays parked until after 2026-10-23.
 
 ## Open for the user
 
 - **Ear and look:** approved 2026-10-12 (see Next, 1).
 - **Queries:** 20 Copilot test requests in your own words.
-- **Machine:** run `sudo bash ~/Desktop/codex/my_project/setup-swap.sh` (zram plus an 8 GB swapfile; today only 512 MB of swap, full).
+- **Images:** FLUX.1 schnell (local, `../ai-image`) is preferred over SDXL (the user, 2026-10-14); "Back to Insanity" art rounds when the GPU is free.
 
 ## Unverified right now
 
