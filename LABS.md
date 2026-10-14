@@ -1557,3 +1557,12 @@ Descriptor maxima: Polish **14.357%** (Warm HQ), Limiter **1.553%** (TP on); wor
 - **`anchor`** (appended, 0 default): with 1 a synced note value restarts on each bar line (phase = beats since the bar line over the note length). It is ignored with retrigger (the note is the restart) and for free Hz. A rate or sync edit keeps the phase only until the next bar line, then the bar restarts the cycle.
 - **Bit-identical at 0.** The golden `modulators-anchor0-fixture` was recorded on the engine before the edit (six synced and free LFOs through tempo, meter, loop, retrigger and phase); it passes unchanged.
 - The `anchor` name is a plugin parameter id from now on; do not rename it.
+
+
+## 116. Chain Canvas neutral routing CPU fast path (2026-10-13, approved worker follow-up)
+
+The user approved the narrow `engine/core.ts` change after §113's 8.8% canvas overhead. A settled prebuilt canvas Blend at mix 0/1 and output gain 0 dB now copies raw dry/wet rather than computing Faust. Initial/fade computes settle the existing 5 ms state before a block edge admits copying; any moved control resumes that state immediately. No DSP equations or modules changed. Copies keep taps and later in-place buffer writers correct. Fully muted canvas routes skip once their ramps settle; successive unity routing copies reuse span-local peaks of canonical positive-zero buffers, retaining meter/tap and summing behavior. Delays keep their history and invalidate those caches.
+
+Byte comparisons against `EngineCore(...,{canvasFastPath:false})` cover neutral endpoints, control moves/reversals inside blocks, gain/solo/edge ramps, taps/meters, sums, 44.1/48/96 kHz, subnormal samples and partial render chunks. Existing hybrid contracts pass. Values retain `structureKey`.
+
+Same-session short CPU comparison: held Psy Bass source, factory Psy lead effects, 48 kHz/128, 2 s warm-up and five alternating 2 s measurements with source subtraction. Effect medians: optimized canvas **10.191% PC core**, plain inserts **10.245%**, disabled canvas **11.234%**. Effect overhead **−0.52%**, within noise; whole-program overhead **+0.26%**. The under-2% smoke target is met, with full phone/long-run qualification still the coordinator's. Raw runs `/tmp/cc-fast-cpu-final.json`; gates and proposed unmade commits in `docs/workers/reports/cc-engine.md`. No live/browser/ear qualification or running server.

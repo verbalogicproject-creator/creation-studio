@@ -5,7 +5,7 @@ import { canvasLoops, loopHash, type CanvasLoop } from "./loops.ts";
 
 export const CANVAS_PASS = "@canvas-pass", CANVAS_STRIP = "@canvas-strip";
 export type CanvasUnitData = { loop?: CanvasLoop; canvas?: PatchNode; stripKey?: string; wrapped?: string };
-export type CanvasExpansion = { patch: Patch; meta: Map<string, CanvasUnitData>; forced: Set<string> };
+export type CanvasExpansion = { patch: Patch; meta: Map<string, CanvasUnitData>; forced: Set<string>; routing: Set<string> };
 const node = (id: string, type: string, params: Record<string, number> = {}): PatchNode => ({ id, module: { id: type, version: "0.1.0" }, state: { params, data: {} }, bypass: false });
 const wire = (id: string, from: string, to: string, fromPort = "out", toPort = "in"): PatchEdge => ({ id, kind: "audio", from: { node: from, port: fromPort }, to: { node: to, port: toPort }, delaySamples: 0 });
 
@@ -13,11 +13,12 @@ const wire = (id: string, from: string, to: string, fromPort = "out", toPort = "
  * persisted inner ids cannot contain. All wrappers/gain/solo routes exist even
  * at neutral values, so a value change leaves the running graph in place. */
 export function expandCanvasPatch(patch: Patch, available: (type: string) => boolean, outputPorts: (type: string) => string[]): CanvasExpansion {
-  const nodes: PatchNode[] = [], edges: PatchEdge[] = [], meta = new Map<string, CanvasUnitData>(), forced = new Set<string>();
+  const nodes: PatchNode[] = [], edges: PatchEdge[] = [], meta = new Map<string, CanvasUnitData>(), forced = new Set<string>(), routing = new Set<string>();
   const canvases = new Map(patch.nodes.filter((n) => n.module.id === CHAIN_CANVAS).map((n) => [n.id, n]));
   for (const n of patch.nodes) if (!canvases.has(n.id)) nodes.push(n);
   for (const e of patch.edges) edges.push({ ...e, to: canvases.has(e.to.node) && "port" in e.to ? { node: `${e.to.node}:in`, port: "in" } : e.to });
   for (const canvas of canvases.values()) {
+    const start = edges.length;
     const data = ChainCanvasData.parse(canvas.state.data), cc = canvas.id, loops = canvasLoops(data);
     const compiled = loops.filter((l) => l.supported && loopHash(data, l) && available(`canvas:${loopHash(data, l)}`));
     const membership = new Map(compiled.flatMap((l) => l.nodes.map((id) => [id, l] as const)));
@@ -75,6 +76,7 @@ export function expandCanvasPatch(patch: Patch, available: (type: string) => boo
     }
     // Empty canvases retain the foundation's pass-through behavior.
     if (data.graph.nodes.length === 0 && data.graph.edges.length === 0) edges.push(wire(`${cc}:empty`, input, main));
+    for (let i = start; i < edges.length; i++) routing.add(edges[i]!.id);
   }
-  return { patch: { ...patch, nodes, edges }, meta, forced };
+  return { patch: { ...patch, nodes, edges }, meta, forced, routing };
 }

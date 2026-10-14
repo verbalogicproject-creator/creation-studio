@@ -9,7 +9,7 @@ import { canvasStructureKey, retainCanvasPrograms } from "../src/canvas/live.ts"
 import { canvasLoops, TIGHT_LOOP_WARNING } from "../src/canvas/loops.ts";
 import { canvasTarget } from "../src/canvas/target.ts";
 import { compileSong, structureKey, valueChanges } from "../src/engine/compile.ts";
-import { EngineCore, type ModuleCode } from "../src/engine/core.ts";
+import { EngineCore, type ModuleCode, type Program, type EngineEvent } from "../src/engine/core.ts";
 import { songEvents } from "../src/engine/events.ts";
 import { channelFreezeHash, type FreezeChannel } from "../src/freeze.ts";
 import { unroll } from "../src/unroll.ts";
@@ -42,11 +42,11 @@ function canvasSong(data: ChainCanvasData, compiled?: CanvasResult, params: Reco
   const loops = compiled ? { [canvasLoops(data)[0]!.key]: compiled.hash } : undefined;
   return Song.parse({ schemaVersion: 2, id: "cc-engine", title: "Canvas engine", created: "x", updated: "x", channels: [{ id: "lead", name: "Lead", kind: "audio", inserts: { nodes: [{ id: "cc1", module: { id: "chaincanvas", version: "0.1.0" }, state: { params, data: { ...data, ...(loops ? { compiled: { loops } } : {}) } } }], edges: [edge("in", "in", "cc1"), edge("out", "cc1", "out")] } }] });
 }
-function coreOf(song: Song, input: Float32Array[]) {
+function coreOf(song: Song, input: Float32Array[], canvasFastPath = true) {
   const compiled = compileSong(song, installedModules());
   const strip = compiled.program.units.find((u) => u.kind === "strip" && u.key === "lead/strip");
   if (!strip || strip.kind !== "strip") throw new Error("No channel strip");
-  const core = new EngineCore({ ...compiled.program, output: strip.in, modules: loadModules(compiled.types), samples: { noise: { rate: SR, channels: input } } }, SR);
+  const core = new EngineCore({ ...compiled.program, output: strip.in, modules: loadModules(compiled.types), samples: { noise: { rate: SR, channels: input } } }, SR, { canvasFastPath });
   core.push([{ frame: 0, key: "lead/audio", audio: { id: "n", asset: "noise", startFrame: 0, endFrame: input[0]!.length, src0: 0, srcIn: 0, rate: 1, loop: false, fadeIn: false, fadeOut: false } }]);
   return { core, compiled };
 }
@@ -99,6 +99,49 @@ describe("hybrid playback", () => {
     const plain = canvasSong(ChainCanvasData.parse({}));
     const reference = renderCore(coreOf(plain, input).core, 2048);
     for (let c = 0; c < 2; c++) expect(Buffer.from(output[c]!.buffer)).toEqual(Buffer.from(reference[c]!.buffer));
+  });
+  it("neutral routing is bit-exact against running every wrapper, with post taps and meters", () => {
+    const input = noise(4096); input[0]!.set([-0, 0, 1e-40, -1e-40], 700);
+    for (const mix of [0, 1]) {
+      const song = canvasSong(realData, undefined, { mix });
+      const fast = coreOf(song, input).core, reference = coreOf(song, input, false).core;
+      const taps = (core: EngineCore) => {
+        const samples: number[] = [];
+        core.tapAudio("lead/cc1:drv:mix", "post", (pcm, l, r, n) => {
+          for (let i = 0; i < n; i++) samples.push(pcm[l + i]!, pcm[r + i]!);
+        });
+        return samples;
+      };
+      const a = taps(fast), b = taps(reference);
+      const output = renderCore(fast, 4096), expected = renderCore(reference, 4096);
+      for (let c = 0; c < 2; c++) expect(Buffer.from(output[c]!.buffer)).toEqual(Buffer.from(expected[c]!.buffer));
+      expect(Buffer.from(new Float32Array(a).buffer)).toEqual(Buffer.from(new Float32Array(b).buffer));
+      for (const key of ["lead/cc1:main", "lead/cc1:drv:mix:solo", "lead/strip"]) expect(fast.takePeaks(key)).toEqual(reference.takePeaks(key));
+      expect(fast.stats.canvasCopies).toBeGreaterThan(0);
+      expect(fast.stats.canvasMuted).toBeGreaterThan(0);
+      expect(reference.stats.canvasCopies).toBe(0);
+    }
+  });
+  it("resumes Faust fades bit-exactly after neutral copies, including events inside a block", () => {
+    const song = canvasSong(realData), input = noise(8192);
+    const fast = coreOf(song, input).core, reference = coreOf(song, input, false).core;
+    const events = [
+      { frame: 1024, key: "lead/cc1:drv:mix", param: "mix", value: 0.3 },
+      { frame: 1409, key: "lead/cc1:drv:mix", param: "mix", value: 1 },
+      { frame: 2304, key: "lead/cc1", param: "mix", value: 0 },
+      { frame: 3077, key: "lead/cc1", param: "mix", value: 0.8 },
+      { frame: 3100, key: "lead/cc1", param: "mix", value: 0 },
+      { frame: 3840, key: "lead/cc1", param: "out_gain", value: -3 },
+      { frame: 4001, key: "lead/cc1", param: "out_gain", value: 0 },
+      { frame: 4096, key: "lead/cc1", param: "mix", value: 1 },
+      { frame: 5000, key: "lead/cc1:drv:mix:solo", param: "mute", value: 0 },
+      { frame: 5300, key: "lead/cc1:drv:mix:solo", param: "mute", value: 1 },
+    ];
+    fast.push(events); reference.push(events);
+    const actual = renderCore(fast, 8192), expected = renderCore(reference, 8192);
+    for (let c = 0; c < 2; c++) expect(Buffer.from(actual[c]!.buffer)).toEqual(Buffer.from(expected[c]!.buffer));
+    expect(fast.stats.canvasComputes).toBeLessThan(reference.stats.blocks * 5);
+    expect(fast.stats.canvasCopies).toBeGreaterThan(0);
   });
   it("solo selects a node and per-node mix/bypass reaches dry", () => {
     const data = serial([node("x", "utility", { gain: -12 }), node("y", "utility", { gain: 6 })]); data.solo = "x";
@@ -305,13 +348,21 @@ it("records hybrid versus plain insert CPU on request", () => {
     if (!strip || strip.kind !== "strip") throw new Error("No strip");
     return { ...compiled.program, output: strip.in, modules: loadModules(compiled.types), buffers: compiled.program.buffers + 1, units: [{ kind: "instrument" as const, key: "source", type: "psybass", voices: 1, out: compiled.program.buffers }, ...compiled.program.units.map((u) => u.kind === "audio" && u.key === "lead/audio" ? { kind: "strip" as const, key: "source-copy", in: compiled.program.buffers, out: u.out } : u)], params: { ...compiled.program.params, source: { sustain: 1 } } };
   };
-  const make = (s: Song) => { const p = program(s); p.modules.psybass = loadModuleCode("psybass"); return runner(p, [{ frame: 0, key: "source", midi: [0x90, 48, 100] }]); };
+  // Same warmed runner method, with the reference core's optimization disabled.
+  const referenceRunner = (p: Program, events: EngineEvent[]) => {
+    const core = new EngineCore(p, SR, { canvasFastPath: false }); core.push(events);
+    const out = [new Float32Array(B), new Float32Array(B)]; let at = 0;
+    const run = (seconds: number) => { for (const end = at + Math.round(seconds * SR); at < end; at += B) core.render(at, B, out); };
+    run(2);
+    return (seconds: number) => { const start = performance.now(); run(seconds); return performance.now() - start; };
+  };
+  const make = (s: Song, reference = false) => { const p = program(s); p.modules.psybass = loadModuleCode("psybass"); return (reference ? referenceRunner : runner)(p, [{ frame: 0, key: "source", midi: [0x90, 48, 100] }]); };
   const baseSong = Song.parse({ ...plain, channels: [{ ...plain.channels[0]!, inserts: { nodes: [], edges: [edge("base", "in", "out")] } }] });
-  const canvas = make(song), inserts = make(plain), base = make(baseSong), a: number[] = [], b: number[] = [], effectsA: number[] = [], effectsB: number[] = [];
-  for (let i = 0; i < 3; i++) {
-    const cc = canvas(2), dry1 = base(2), fx = inserts(2), dry2 = base(2);
+  const canvas = make(song), inserts = make(plain), base = make(baseSong), original = make(song, true), a: number[] = [], b: number[] = [], effectsA: number[] = [], effectsB: number[] = [], effectsOriginal: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const cc = canvas(2), dry1 = base(2), fx = inserts(2), dry2 = base(2), old = original(2), dry3 = base(2);
     a.push(cc / 2000 * 100); b.push(fx / 2000 * 100);
-    effectsA.push((cc - dry1) / 2000 * 100); effectsB.push((fx - dry2) / 2000 * 100);
+    effectsA.push((cc - dry1) / 2000 * 100); effectsB.push((fx - dry2) / 2000 * 100); effectsOriginal.push((old - dry3) / 2000 * 100);
   }
-  fs.writeFileSync(file, JSON.stringify({ canvasPc: median(a), insertsPc: median(b), canvasRuns: a, insertRuns: b, effectsCanvasPc: median(effectsA), effectsInsertsPc: median(effectsB), loopCompileMs: tight.facts.compileMs }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ canvasPc: median(a), insertsPc: median(b), canvasRuns: a, insertRuns: b, effectsCanvasPc: median(effectsA), effectsInsertsPc: median(effectsB), effectsOriginalPc: median(effectsOriginal), effectsRuns: { canvas: effectsA, inserts: effectsB, original: effectsOriginal }, loopCompileMs: tight.facts.compileMs }, null, 2));
 });
