@@ -57,7 +57,7 @@ function assetSlots(song: Song): AssetSlot[] {
   }
   for (const t of song.takes) if (t.asset) out.push({ id: t.asset.id, ref: t.asset, set: (id) => { t.asset = { ...t.asset!, id }; } });
   // Oracle grids (C2): each cell's audio, its raw generation, its stems and a cover's source travel with the project.
-  for (const o of song.oracle) for (const c of o.cells) {
+  for (const o of song.oracle ?? []) for (const c of o.cells) {
     const slot = (get: () => AssetRef | undefined, put: (r: AssetRef) => void) => { const r = get(); if (r) out.push({ id: r.id, ref: r, set: (id) => put({ ...r, id }) }); };
     slot(() => c.asset, (r) => { c.asset = r; });
     slot(() => c.raw, (r) => { c.raw = r; });

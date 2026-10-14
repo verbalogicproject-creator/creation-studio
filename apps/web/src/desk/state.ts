@@ -38,6 +38,7 @@ export const STATE: readonly StateEntry[] = [
   { name: "createSynthStore", file: "store.ts", owner: "session", saved: "song", onProjectSwitch: "reload", note: "The song, undo and redo, pending envelopes, the save badge. The journal (P1.1) hangs off its envelopes." },
   { name: "useAudio", file: "audio.ts", owner: "session", saved: "none", onProjectSwitch: "reload", note: "Engine status, transport, meters and applied values. The session starts and stops it, not a mounted view (P2.1)." },
   { name: "useLive", file: "audio.ts", owner: "session", saved: "none", onProjectSwitch: "reset", note: "The armed track and live notices; disarmed on a project switch." },
+  { name: "useLastTouched", file: "lasttouched.ts", owner: "session", saved: "none", onProjectSwitch: "reset", note: "The last control a gesture touched (FL's link last tweaked): the target Ctrl+L links to a controller. Never in the song." },
   { name: "useMidiLearn", file: "midilearn.ts", owner: "prefs", saved: "browser", onProjectSwitch: "keep", note: "Viewer MIDI CC mappings. Pending learn and gesture previews are cleared on project switch; mappings never enter the song." },
   { name: "createOraclePlayStore", file: "oracle.ts", owner: "session", saved: "none", onProjectSwitch: "reset", note: "What each Oracle grid is playing (cells, bar progress, pending launches, generating), fed by the engine; never in the song." },
   { name: "useMonitor", file: "monitor.ts", owner: "session", saved: "none", onProjectSwitch: "keep", note: "Mono and Dim on the master output." },

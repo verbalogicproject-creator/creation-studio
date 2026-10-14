@@ -28,6 +28,10 @@ vi.mock("./performance/controller.ts", async (importActual) => {
   const actual = await importActual<typeof import("./performance/controller.ts")>();
   return { ...actual, usePerformance: Object.assign((selector: (s: ReturnType<typeof actual.usePerformance.getState>) => unknown) => selector(actual.usePerformance.getState()), actual.usePerformance) };
 });
+vi.mock("../pages/Synth/midilearn.ts", async (importActual) => {
+  const actual = await importActual<typeof import("../pages/Synth/midilearn.ts")>();
+  return { ...actual, useMidiLearn: Object.assign((selector: (s: ReturnType<typeof actual.useMidiLearn.getState>) => unknown) => selector(actual.useMidiLearn.getState()), actual.useMidiLearn) };
+});
 import { elements, renderPage, resetPage } from "../pages/page-test-support.ts";
 import { Palette } from "./Palette.tsx";
 import { Browser, BrowserItems, writeDrag } from "./Browser.tsx";
