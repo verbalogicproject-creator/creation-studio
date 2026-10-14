@@ -3,7 +3,7 @@
     "windows": 31,
     "commands": 67,
     "modules": 40,
-    "parameters": 1076
+    "parameters": 1077
   },
   "windows": [
     {
@@ -9273,7 +9273,7 @@
           "idPattern": "p:{addressKey}#sync",
           "range": [
             0,
-            10
+            14
           ],
           "default": 0,
           "step": 1,
@@ -9289,7 +9289,11 @@
             "1/8 triplet",
             "1/4 triplet",
             "1/2",
-            "1/16 triplet"
+            "1/16 triplet",
+            "1 bar",
+            "2 bars",
+            "4 bars",
+            "8 bars"
           ],
           "cablable": true,
           "editable": true,
@@ -9374,6 +9378,34 @@
           "default": 0,
           "step": 0,
           "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "controls",
+              "name": "Controls"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "anchor",
+          "label": "Bar anchor",
+          "words": [
+            "LFO",
+            "anchor",
+            "Bar anchor",
+            "Controls"
+          ],
+          "idPattern": "p:{addressKey}#anchor",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
           "choices": null,
           "cablable": true,
           "editable": true,

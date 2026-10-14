@@ -11,7 +11,7 @@
 //
 // The engine tells the runtime about every ordinary parameter event (`base`): a song edit or a knob move on a cabled
 // target is a new BASE, and what is applied is the modulated value, so a knob and a cable compose instead of fighting.
-import { beatAt, bpmAt, songPosition, type TempoMap } from "../time.ts";
+import { barsAt, beatAt, bpmAt, songPosition, type TempoMap } from "../time.ts";
 import type { Shape, ShapeLayer, ShapePoint } from "../schema/bay.ts";
 import { layerValue } from "../shape.ts";
 import { Modulator, type ModClock, type ModPlan } from "./modulators.ts";
@@ -390,7 +390,8 @@ export class BayRuntime {
   /** The song's clock at `frame` (an engine frame) for the modulators. */
   private clock(frame: number): ModClock {
     const s = this.song, seconds = (frame + this.offsetFrames) / this.sampleRate, beat = beatAt(s.tempo, seconds), pos = songPosition(beat, s.loop);
-    return { seconds, beat, pos, bpm: bpmAt(s.tempo, pos) };
+    const b = barsAt(s.meter, pos);
+    return { seconds, beat, pos, bpm: bpmAt(s.tempo, pos), bars: b.bars, barsPlay: barsAt(s.meter, beat).bars, barIndex: b.index, inBar: b.inBar };
   }
 
   private value(t: TargetState): number | undefined {

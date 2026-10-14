@@ -152,7 +152,7 @@ export function measureModulatorCpu(type: ModType, opts: { seconds?: number; rep
 /** apps/web/public/wam/{lfo,envfollow,random}/descriptor.json: the modulators as modules the page lists and edits like any other (no audio, no WASM, `native: "modulator"`). */
 export function writeModulatorDescriptors(outRoot: string, measure: boolean): string[] {
   const names: Record<ModType, { name: string; about: string }> = {
-    lfo: { name: "LFO", about: "A low-frequency oscillator: a unit value (0..1) per block for the patch bay. Free (Hz) or synced to the song's tempo; free-running from the song position or restarted on each note." },
+    lfo: { name: "LFO", about: "A low-frequency oscillator: a unit value (0..1) per block for the patch bay. Free (Hz) or synced to the song's tempo (note values, or 1 to 8 bars on the bar lines); free-running from the song position or restarted on each note." },
     envfollow: { name: "Envelope Follower", about: "Follows the post-fader level of a channel strip (its own, or `state.data.source_channel`) and gives it as a unit value (0..1) over a dB window." },
     random: { name: "Random", about: "A seeded random value (0..1) each cycle, free or synced to the tempo, with an optional glide; the same values at every seek and chunk size." },
   };

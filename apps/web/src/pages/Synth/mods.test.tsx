@@ -90,7 +90,7 @@ describe("the modulators of a song", () => {
     expect(MOD_SYNC_NAMES).toHaveLength(11);
     expect(MOD_SYNC_NAMES[0]).toBe("Free (Hz)");
     expect(MOD_SYNC_NAMES[4]).toBe("1/8 dotted");
-    expect(MOD_ITEMS.lfo.map((i) => i.param)).toEqual(["shape", "sync", "rate_hz", "phase", "retrig", "smooth_ms"]);
+    expect(MOD_ITEMS.lfo.map((i) => i.param)).toEqual(["shape", "sync", "rate_hz", "phase", "retrig", "smooth_ms", "anchor"]);
     expect(MOD_ITEMS.envfollow.map((i) => i.param)).toEqual(["attack_ms", "release_ms", "floor_db"]);
     expect(MOD_ITEMS.random.map((i) => i.param)).toEqual(["sync", "rate_hz", "retrig", "smooth_ms"]);
   });
