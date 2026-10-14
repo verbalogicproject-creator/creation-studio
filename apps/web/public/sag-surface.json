@@ -3,7 +3,7 @@
     "windows": 31,
     "commands": 67,
     "modules": 40,
-    "parameters": 1077
+    "parameters": 1092
   },
   "windows": [
     {
@@ -23477,7 +23477,7 @@
           "idPattern": "p:{addressKey}#osc1_warp",
           "range": [
             0,
-            6
+            16
           ],
           "default": 0,
           "step": 1,
@@ -23489,7 +23489,17 @@
             "pwm",
             "mirror",
             "fm",
-            "quantise"
+            "quantise",
+            "asymmetric",
+            "flip",
+            "remap",
+            "am",
+            "ring",
+            "phase-distortion",
+            "harmonic-stretch",
+            "harmonic-shift",
+            "spectral-lowpass",
+            "spectral-highpass"
           ],
           "cablable": true,
           "editable": true,
@@ -23830,7 +23840,7 @@
           "idPattern": "p:{addressKey}#osc2_warp",
           "range": [
             0,
-            6
+            16
           ],
           "default": 0,
           "step": 1,
@@ -23842,7 +23852,17 @@
             "pwm",
             "mirror",
             "fm",
-            "quantise"
+            "quantise",
+            "asymmetric",
+            "flip",
+            "remap",
+            "am",
+            "ring",
+            "phase-distortion",
+            "harmonic-stretch",
+            "harmonic-shift",
+            "spectral-lowpass",
+            "spectral-highpass"
           ],
           "cablable": true,
           "editable": true,
@@ -24759,14 +24779,15 @@
           "idPattern": "p:{addressKey}#lfo1_sync",
           "range": [
             0,
-            1
+            2
           ],
           "default": 0,
           "step": 1,
           "unit": null,
           "choices": [
             "Hz",
-            "Beats"
+            "Beats",
+            "Bars"
           ],
           "cablable": true,
           "editable": true,
@@ -24940,14 +24961,15 @@
           "idPattern": "p:{addressKey}#lfo2_sync",
           "range": [
             0,
-            1
+            2
           ],
           "default": 0,
           "step": 1,
           "unit": null,
           "choices": [
             "Hz",
-            "Beats"
+            "Beats",
+            "Bars"
           ],
           "cablable": true,
           "editable": true,
@@ -25454,7 +25476,7 @@
           "idPattern": "p:{addressKey}#mod1_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -25603,7 +25625,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -25706,7 +25732,7 @@
           "idPattern": "p:{addressKey}#mod2_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -25855,7 +25881,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -25958,7 +25988,7 @@
           "idPattern": "p:{addressKey}#mod3_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -26107,7 +26137,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -26210,7 +26244,7 @@
           "idPattern": "p:{addressKey}#mod4_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -26359,7 +26393,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -26462,7 +26500,7 @@
           "idPattern": "p:{addressKey}#mod5_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -26611,7 +26649,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -26714,7 +26756,7 @@
           "idPattern": "p:{addressKey}#mod6_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -26863,7 +26905,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -26966,7 +27012,7 @@
           "idPattern": "p:{addressKey}#mod7_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -27115,7 +27161,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -27218,7 +27268,7 @@
           "idPattern": "p:{addressKey}#mod8_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -27367,7 +27417,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -28589,14 +28643,15 @@
           "idPattern": "p:{addressKey}#lfo3_sync",
           "range": [
             0,
-            1
+            2
           ],
           "default": 0,
           "step": 1,
           "unit": null,
           "choices": [
             "Hz",
-            "Beats"
+            "Beats",
+            "Bars"
           ],
           "cablable": true,
           "editable": true,
@@ -28917,14 +28972,15 @@
           "idPattern": "p:{addressKey}#lfo4_sync",
           "range": [
             0,
-            1
+            2
           ],
           "default": 0,
           "step": 1,
           "unit": null,
           "choices": [
             "Hz",
-            "Beats"
+            "Beats",
+            "Bars"
           ],
           "cablable": true,
           "editable": true,
@@ -30753,7 +30809,7 @@
           "idPattern": "p:{addressKey}#mod9_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -30902,7 +30958,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -31174,7 +31234,7 @@
           "idPattern": "p:{addressKey}#mod10_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -31323,7 +31383,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -31595,7 +31659,7 @@
           "idPattern": "p:{addressKey}#mod11_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -31744,7 +31808,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -32016,7 +32084,7 @@
           "idPattern": "p:{addressKey}#mod12_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -32165,7 +32233,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -32437,7 +32509,7 @@
           "idPattern": "p:{addressKey}#mod13_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -32586,7 +32658,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -32858,7 +32934,7 @@
           "idPattern": "p:{addressKey}#mod14_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -33007,7 +33083,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -33279,7 +33359,7 @@
           "idPattern": "p:{addressKey}#mod15_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -33428,7 +33508,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -33700,7 +33784,7 @@
           "idPattern": "p:{addressKey}#mod16_target",
           "range": [
             0,
-            143
+            147
           ],
           "default": 0,
           "step": 1,
@@ -33849,7 +33933,11 @@
             "mod15_aux_depth",
             "mod16_depth",
             "mod16_curve",
-            "mod16_aux_depth"
+            "mod16_aux_depth",
+            "osc1_phase",
+            "osc1_rand_phase",
+            "osc2_phase",
+            "osc2_rand_phase"
           ],
           "cablable": true,
           "editable": true,
@@ -34519,6 +34607,440 @@
           "editable": false,
           "plates": [],
           "placement": "Source values"
+        },
+        {
+          "name": "osc1_phase",
+          "label": "Phase",
+          "words": [
+            "Wavetable",
+            "osc1 phase",
+            "Phase",
+            "Oscillator 1"
+          ],
+          "idPattern": "p:{addressKey}#osc1_phase",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "cycle",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "oscillator-1",
+              "name": "Oscillator 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "osc1_rand_phase",
+          "label": "Random phase",
+          "words": [
+            "Wavetable",
+            "osc1 rand phase",
+            "Random phase",
+            "Oscillator 1"
+          ],
+          "idPattern": "p:{addressKey}#osc1_rand_phase",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "cycle",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "oscillator-1",
+              "name": "Oscillator 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "osc2_phase",
+          "label": "Phase",
+          "words": [
+            "Wavetable",
+            "osc2 phase",
+            "Phase",
+            "Oscillator 2"
+          ],
+          "idPattern": "p:{addressKey}#osc2_phase",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "cycle",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "oscillator-2",
+              "name": "Oscillator 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "osc2_rand_phase",
+          "label": "Random phase",
+          "words": [
+            "Wavetable",
+            "osc2 rand phase",
+            "Random phase",
+            "Oscillator 2"
+          ],
+          "idPattern": "p:{addressKey}#osc2_rand_phase",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "cycle",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "oscillator-2",
+              "name": "Oscillator 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo1_bars",
+          "label": "Bar division",
+          "words": [
+            "Wavetable",
+            "lfo1 bars",
+            "Bar division",
+            "LFO 1"
+          ],
+          "idPattern": "p:{addressKey}#lfo1_bars",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "1 bar",
+            "2 bars",
+            "4 bars",
+            "8 bars"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-1",
+              "name": "LFO 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo1_anchor",
+          "label": "Anchor to bar",
+          "words": [
+            "Wavetable",
+            "lfo1 anchor",
+            "Anchor to bar",
+            "LFO 1"
+          ],
+          "idPattern": "p:{addressKey}#lfo1_anchor",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Off",
+            "On"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-1",
+              "name": "LFO 1"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo2_bars",
+          "label": "Bar division",
+          "words": [
+            "Wavetable",
+            "lfo2 bars",
+            "Bar division",
+            "LFO 2"
+          ],
+          "idPattern": "p:{addressKey}#lfo2_bars",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "1 bar",
+            "2 bars",
+            "4 bars",
+            "8 bars"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-2",
+              "name": "LFO 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo2_anchor",
+          "label": "Anchor to bar",
+          "words": [
+            "Wavetable",
+            "lfo2 anchor",
+            "Anchor to bar",
+            "LFO 2"
+          ],
+          "idPattern": "p:{addressKey}#lfo2_anchor",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Off",
+            "On"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-2",
+              "name": "LFO 2"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_bars",
+          "label": "Bar division",
+          "words": [
+            "Wavetable",
+            "lfo3 bars",
+            "Bar division",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_bars",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "1 bar",
+            "2 bars",
+            "4 bars",
+            "8 bars"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo3_anchor",
+          "label": "Anchor to bar",
+          "words": [
+            "Wavetable",
+            "lfo3 anchor",
+            "Anchor to bar",
+            "LFO 3"
+          ],
+          "idPattern": "p:{addressKey}#lfo3_anchor",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Off",
+            "On"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-3",
+              "name": "LFO 3"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_bars",
+          "label": "Bar division",
+          "words": [
+            "Wavetable",
+            "lfo4 bars",
+            "Bar division",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_bars",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "1 bar",
+            "2 bars",
+            "4 bars",
+            "8 bars"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "lfo4_anchor",
+          "label": "Anchor to bar",
+          "words": [
+            "Wavetable",
+            "lfo4 anchor",
+            "Anchor to bar",
+            "LFO 4"
+          ],
+          "idPattern": "p:{addressKey}#lfo4_anchor",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 1,
+          "unit": null,
+          "choices": [
+            "Off",
+            "On"
+          ],
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "lfo-4",
+              "name": "LFO 4"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "beat",
+          "label": "Song beat",
+          "words": [
+            "Wavetable",
+            "beat",
+            "Song beat"
+          ],
+          "idPattern": "p:{addressKey}#beat",
+          "range": [
+            0,
+            1000000000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Clock"
+        },
+        {
+          "name": "beats_per_bar",
+          "label": "Beats per bar",
+          "words": [
+            "Wavetable",
+            "beats per bar",
+            "Beats per bar"
+          ],
+          "idPattern": "p:{addressKey}#beats_per_bar",
+          "range": [
+            0.125,
+            128
+          ],
+          "default": 4,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Clock"
+        },
+        {
+          "name": "bar_origin",
+          "label": "Meter origin",
+          "words": [
+            "Wavetable",
+            "bar origin",
+            "Meter origin"
+          ],
+          "idPattern": "p:{addressKey}#bar_origin",
+          "range": [
+            0,
+            1000000000
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [],
+          "placement": "Clock"
         }
       ]
     },

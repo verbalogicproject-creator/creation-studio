@@ -22,7 +22,7 @@ export const TEMPO_SYNCED = new Set(["perc", "delay", "psybass", "samplesynth", 
  * each window start and tempo point. The module integrates bpm/60/SR per sample from the last write, so an LFO or an orbit can lock
  * to the bar and land in the right place after a seek or a loop. New modules only: no shipped module receives it.
  */
-export const BEAT_SYNCED = new Set(["delay3d", "autopan"]);
+export const BEAT_SYNCED = new Set(["delay3d", "autopan", "wavetable"]);
 
 /** A slid note glides from the previous one only if that one ended no more than this long before it began (a 16th). */
 export const SLIDE_MAX_GAP_BEATS = 0.25;
@@ -246,10 +246,16 @@ export function songEvents(song: Song, compiled: Compiled, from: number, to: num
   // engine after a seek or a rebuild learns the tempo from its first window).
   const synced = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type) ? [u] : []));
   if (synced.length > 0) {
-    const points = [from, ...song.tempo.map((t) => t.beat).filter((b) => b > from && b < to)];
+    // Meter points count too: the Wavetable's bar-anchored LFOs need the bar length and origin (W4).
+    const points = [...new Set([from, ...song.tempo.map((t) => t.beat), ...song.meter.map((m) => m.beat)].filter((b) => b === from || (b > from && b < to)))].sort((x, y) => x - y);
     for (const beat of points) for (const u of synced) {
       out.push({ frame: frame(beat), key: u.key, param: "bpm", value: bpmAt(song.tempo, beat), rampFrames: 0 });
       if (BEAT_SYNCED.has(u.type)) out.push({ frame: frame(beat), key: u.key, param: "beat", value: beat, rampFrames: 0 });
+      if (u.type === "wavetable") {
+        const m = [...song.meter].filter((p) => p.beat <= beat).sort((x, y) => x.beat - y.beat).at(-1) ?? { beat: 0, numerator: 4, denominator: 4 };
+        out.push({ frame: frame(beat), key: u.key, param: "beats_per_bar", value: (m.numerator * 4) / m.denominator, rampFrames: 0 });
+        out.push({ frame: frame(beat), key: u.key, param: "bar_origin", value: m.beat, rampFrames: 0 });
+      }
     }
   }
   // A compiled loop carries the native module controls under their node ids.

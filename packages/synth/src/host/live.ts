@@ -380,7 +380,12 @@ export function buildLiveProgram(
   const compiled = compileSong(one, infos);
   const instrument = compiled.channels[channelId]?.instrument;
   if (!instrument) return undefined;
-  const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmAt(song.tempo, opts.beat ?? 0) }] : []));
+  const at = opts.beat ?? 0;
+  // The Wavetable's bar-anchored LFOs (W4) also take the song beat and the meter's bar length and origin, as the render-ahead path writes them.
+  const meterAt = [...song.meter].filter((p) => p.beat <= at).sort((x, y) => x.beat - y.beat).at(-1) ?? { beat: 0, numerator: 4, denominator: 4 };
+  const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type)
+    ? [{ key: u.key, param: "bpm", value: bpmAt(song.tempo, at) }, ...(u.type === "wavetable" ? [{ key: u.key, param: "beat", value: at }, { key: u.key, param: "beats_per_bar", value: (meterAt.numerator * 4) / meterAt.denominator }, { key: u.key, param: "bar_origin", value: meterAt.beat }] : [])]
+    : []));
   const mods: Record<string, LiveModule> = {};
   for (const t of compiled.types) if (modules[t]) mods[t] = { module: modules[t]!.module, meta: modules[t]!.meta };
   const program = compiled.program;
