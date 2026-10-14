@@ -641,7 +641,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       const underruns = Atomics.load(v.flags, FLAG.UNDERRUNS);
       const ringMs = Math.max(0, load(v, RING.WRITTEN) - Math.max(load(v, RING.READ), load(v, RING.EPOCH_START))) * 1000 / sr;
       return {
-        cpu: { load: cpu.load, loadPeak: cpu.loadPeak, ringMs, underruns, stretchFallbacks: playing ? cpu.stretchFallbacks : { count: 0, latest: [] } },
+        cpu: { load: cpu.load, loadPeak: cpu.loadPeak, ringMs, underruns },
         stretchFallbacks: playing ? cpu.stretchFallbacks : { count: 0, latest: [] },
         /** Descriptor budget in percent of a phone core, never a measured load. */
         budget,

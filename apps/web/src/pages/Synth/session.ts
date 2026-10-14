@@ -88,8 +88,7 @@ export const session: Session = {
     const s = snapshot();
     return { cpu: s.cpu, budget: s.budget, latencyMs: s.latencyMs, aheadMs: s.aheadMs, underruns: s.underruns, state: s.state };
   },
-  // snapshot keeps the transport CPU object; its extra stats travel through this existing seam.
-  stretchFallbacks: () => (snapshot().cpu as (NonNullable<ReturnType<typeof snapshot>["cpu"]> & { stretchFallbacks?: StretchFallbackStats }) | undefined)?.stretchFallbacks ?? { count: 0, latest: [] },
+  stretchFallbacks: () => snapshot().stretchFallbacks,
   ackLost,
   undo: () => synthStore.getState().undo(),
   redo: () => synthStore.getState().redo(),

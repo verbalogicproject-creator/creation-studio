@@ -17,7 +17,7 @@ import { attachOutputTap, releaseOutputTap, noteOutput } from "../../debug/outpu
 // Looping: the engine plays through the loop without a break (its scheduler wraps the notes), and
 // counts playback time, which keeps running. The playhead asks the transport for songPosition(),
 // which maps that time back into the loop of the song the engine is playing.
-import { createTransport, type Transport } from "@creation-studio/synth/browser";
+import { createTransport, type StretchFallbackStats, type Transport } from "@creation-studio/synth/browser";
 import type { ConnectionSource, ConnectionTarget } from "@creation-studio/synth";
 import { create } from "zustand";
 import { LIVE_NO_INSTRUMENT, LIVE_NOTICE, armNext, liveFailed, playNote } from "./arming.ts";
@@ -874,6 +874,8 @@ export type EngineSnapshot = {
   sampleRate: number | undefined;
   latencyMs: number | undefined;
   contextState: string | undefined;
+  /** Stretched clips playing as tape right now (the stretch guard, LABS §119). */
+  stretchFallbacks: StretchFallbackStats;
 };
 
 const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
@@ -895,6 +897,7 @@ export function snapshot(): EngineSnapshot {
     sampleRate: ctx?.sampleRate,
     latencyMs: latency,
     contextState: ctx?.state,
+    stretchFallbacks: (raw.stretchFallbacks as StretchFallbackStats | undefined) ?? { count: 0, latest: [] },
   };
 }
 
