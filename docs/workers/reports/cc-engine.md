@@ -147,7 +147,7 @@ The coordinator's decision in `d365837` arrived through merge `48a5009`. This ed
 | 1 | Done | Pure Tarjan SCC analysis, stable loop identities/fingerprints, component extraction, ordinary graph expansion and prebuilt Faust control Blend. Existing `environment {}` codegen serves individual loops. |
 | 2 | Done | One POST per canvas prepares every supported tight SCC, serially in the warm helper. Ordinary canvases invoke no compiler. Existing version/content cache, checks and cached GET stay intact. |
 | 3 | Done within owned files | Inline/loop parameter targets, converter macros, value-only controls, wire taps, clocks, browser loading, async export callers and offline preparation. Validator warning patch below is coordinator-owned. |
-| CPU parity | **Blocked / not achieved** | Always-present controls add about 8.8% effect CPU in the short run. A neutral routing fast path in `engine/core.ts` is the next candidate; that file is outside this lane's ownership. No claim of parity or qualified phone CPU. |
+| CPU fast path | Done, short-run target met | Approved neutral routing reduces effect overhead to within measurement noise (−0.52% in the final same-session smoke). Full qualification remains with the coordinator; see CPU fast path below. |
 
 ### Playback and controls
 
@@ -236,14 +236,47 @@ The actual factory **Psy lead** preset (`public/presets/chaincanvas/psy-lead.jso
 
 The one-node Utility SCC compiled in **61–75 ms** across smoke runs. A real 3D Delay SCC also compiles and its clock test completes in about 5 s; no whole Drive/filter/delay program is requested. The 0.95 one-sample loop is finite over **60 s**, against a fresh render reference. Two separate SCCs are prepared by one request. Pending/missing/unsupported loops play, and bypass/mix/solo/edge/native/macro changes retain `structureKey` in inline, compiled and fallback cases.
 
-**CPU smoke, not parity:** Faust/math of every installed effect is unchanged, but the permanent canvas controls have measurable cost. Using the build's warmed EngineCore runner, the factory chain behind one held Psy Bass note, 48 kHz/128, three alternating 2 s runs:
+**Original hybrid CPU smoke (superseded by the fast path below):** Faust/math of every installed effect is unchanged, but the permanent canvas controls have measurable cost. Using the build's warmed EngineCore runner, the factory chain behind one held Psy Bass note, 48 kHz/128, three alternating 2 s runs:
 
 | PC core percent | Hybrid | Plain inserts |
 | --- | ---: | ---: |
 | Whole measured program, median | 11.121 | 10.218 |
 | Effect increment after subtracting the same source program, median | 10.527 | 9.677 |
 
-The effect increment is about **8.8% higher** (0.850 percentage points of a PC core). Earlier short measurements were noisier. Redundant wire-gain copies were removed before this final smoke run. Raw results: `/tmp/cc-hybrid-cpu-final.json`; reproduce with `CC_E_HYBRID_REPORT=/tmp/report.json npx vitest run packages/synth/test/chaincanvas-engine.test.ts -t 'records hybrid versus'`. No descriptor CPU was changed. CPU parity is **not achieved**, and the coordinator still runs full qualification. A neutral settled-Blend routing fast path requires an authorized `core.ts` change; it is not implemented. The concrete candidate is to copy the selected input for `canvas-blend` only after its initial compute and 5 ms fade have settled, with mix exactly 0 or 1 and output gain 0 dB; otherwise run its DSP. It must preserve DSP state when resuming and supply the normal post-tap buffer. New transition/tap tests and the same CPU comparison are needed before accepting that optimization.
+The original effect increment was about **8.8% higher** (0.850 percentage points of a PC core). Raw historical results: `/tmp/cc-hybrid-cpu-final.json`. The user subsequently approved the `core.ts` neutral routing change below. No descriptor CPU was changed.
+
+### CPU fast path (approved follow-up, 2026-10-13)
+
+**Done.** Neutral `canvas-blend` controls copy their selected stereo input when mix is exactly 1 (wet) or 0 (raw dry) and `out_gain` is exactly 0 dB. The first real computes initialize the Faust fade; the optimization waits at least the finite 5 ms fade plus two samples and enters at an absolute 128-frame block edge. It does not advance or rewrite the DSP's settled state. Moving a control cancels copying immediately, including an event inside a block, and resumes the existing Faust DSP/fade. Repeated writes of the same f32 slider do not restart the settling wait. Values never change the program or `structureKey`.
+
+Canvas expansion tags only its own routing strips. Fully muted routes into a cleared buffer skip after every ramp settles, and their silent downstream routes skip too. A unity strip uses ordinary addition, preserving positive-zero normalization; successive sole copies of those canonical buffers reuse their span-local meter peaks. This avoids redundant sample scans while retaining strip meters, audio/strip taps, arbitrary sums and live gain/pan/mute/duck ramps. Delays still run and invalidate cached peaks/silence, so returning to dry uses current history. Neutral Blend output uses **copies**, keeping post taps and later in-place writers independent of its source. Faust sources/modules are unchanged; no sound equations moved to TypeScript.
+
+`EngineCore` has an optional `{canvasFastPath:false}` third constructor argument for reference tests/measurement. Production defaults to enabled; ordinary programs and the reference path do not collect routing metadata. `stats.canvasCopies`, `canvasComputes` and `canvasMuted` expose the enabled optimization's executions. No schema, commands, page, compiler helper or dependency changes were required.
+
+**Bit-exact evidence:** factory-chain neutral mixes 0/1, post-Blend taps and meters equal the unoptimized core as float bytes. Mix moves, mid-block reversals, output-gain changes and solo mute ramps also equal that reference throughout the render. Additional tests cover 44.1/48/96 kHz, partial render chunks, subnormal samples, later in-place writes, live edge levels, duck/pan/mute ramps, arbitrary sums and strip taps. Existing no-compile factory rendering, latency, feedback, cable/macro, solo and stable-structure tests remain passing.
+
+**Same-session CPU smoke:** unchanged factory Psy lead graph behind a held Psy Bass note, EngineCore at 48 kHz/128, Node 22.23.3 on this PC. Each core warms with 2 s of audio. Five alternating 2 s measurements compare optimized canvas, plain inserts and the same canvas with optimization disabled, subtracting the same source program beside each run. Five repetitions include the prior implementation as a control and reduce the three-run method's noise; this remains a short run rather than phone qualification.
+
+| PC core percent, median | Fast canvas | Plain inserts | Canvas with fast path disabled |
+| --- | ---: | ---: | ---: |
+| Whole measured program | 10.904 | 10.875 | Not separately recorded |
+| Effect increment after source subtraction | 10.191 | 10.245 | 11.234 |
+
+The final effect overhead is **−0.52%** (−0.054 PC-core percentage points), effectively equal within short-run noise; whole-program overhead is **+0.26%**. The disabled canvas's effect overhead is **+9.66%** in the same session. The immediately preceding completed optimization smoke was likewise within noise (−0.19% effect overhead). The requested **under-2% short-run target is met**, with full qualification left to the coordinator. Early Blend-only routing still measured about 9% extra; unity routing without peak reuse measured about 2.6–3.8%, which motivated the final meter-cache optimization. No measured level or CPU figure is a test pin.
+
+Raw final runs: `/tmp/cc-fast-cpu-final.json`. Reproduce:
+
+```sh
+CC_E_HYBRID_REPORT=/tmp/report.json npx vitest run packages/synth/test/chaincanvas-engine.test.ts -t 'records hybrid versus'
+```
+
+**Final gates:** `npm run typecheck` exit 0; focused gate **13 files / 192 tests**, exit 0 in **34.54 s**; `npm run bundle -w @creation-studio/synth` exit 0, regenerating four runtime files; `npm run build` exit 0, with existing chunk-size/dynamic-import warnings; `git diff --check` exit 0. The focused command includes the requested Chain Canvas/A3b/bay/boundary/server masks plus the helper, page bridge/orchestration and CLI export contracts from the prior hybrid gate. No full suite, browser, network, spend, commit or push. All worker-started helper/test/build processes completed and closed at handover.
+
+**Proposed commits for this follow-up (not made):**
+
+1. `Skip settled canvas controls and reuse neutral routing peaks — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`
+2. `Verify canvas routing nulls transitions and CPU and regenerate runtimes — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`
+
 
 **Readiness:** source/runtime/web builds are ready for coordinator review. No server was started and no browser/live/hardware or ear check was run, so this is not a claim that the DAW is safe to test in a running session. All worker-owned helpers and test/build processes are closed at handover.
 

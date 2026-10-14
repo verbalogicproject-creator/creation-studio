@@ -408,15 +408,15 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       const sum = buf();
       units.push({ kind: "clear", buf: sum });
       for (const p of list) {
-        const key = `${owner}/edge/${p.edge}`, mono = p.convert === "stereo-to-mono" ? { mono: true } : {};
+        const key = `${owner}/edge/${p.edge}`, mono = p.convert === "stereo-to-mono" ? { mono: true } : {}, routing = expansion.routing.has(p.edge) ? { canvasRouting: true } : {};
         if (p.feedback) {
           const t = buf();
-          units.push({ kind: "ringread", key: `${key}/ring`, ring: ring(p.edge), buf: t, samples: p.delay, gain: expansion.forced.has(p.edge) ? FEEDBACK_MAX_GAIN : p.gain }, { kind: "strip", key, in: t, out: sum, gainDb: expansion.forced.has(p.edge) ? gainDb(p.gain / FEEDBACK_MAX_GAIN) : 0, mute: p.gain === 0, ...mono });
+          units.push({ kind: "ringread", key: `${key}/ring`, ring: ring(p.edge), buf: t, samples: p.delay, gain: expansion.forced.has(p.edge) ? FEEDBACK_MAX_GAIN : p.gain }, { kind: "strip", key, in: t, out: sum, gainDb: expansion.forced.has(p.edge) ? gainDb(p.gain / FEEDBACK_MAX_GAIN) : 0, mute: p.gain === 0, ...mono, ...routing });
         } else if (p.align + p.delay > 0) {
           const t = buf();
-          units.push({ kind: "clear", buf: t }, { kind: "strip", key, in: outOf(p.from), out: t, gainDb: gainDb(p.gain), mute: p.gain === 0, ...mono },
-            { kind: "delay", key: `${key}/delay`, buf: t, samples: p.align + p.delay }, { kind: "strip", key: `${key}/sum`, in: t, out: sum, gainDb: 0 });
-        } else units.push({ kind: "strip", key, in: outOf(p.from), out: sum, gainDb: gainDb(p.gain), mute: p.gain === 0, ...mono });
+          units.push({ kind: "clear", buf: t }, { kind: "strip", key, in: outOf(p.from), out: t, gainDb: gainDb(p.gain), mute: p.gain === 0, ...mono, ...routing },
+            { kind: "delay", key: `${key}/delay`, buf: t, samples: p.align + p.delay }, { kind: "strip", key: `${key}/sum`, in: t, out: sum, gainDb: 0, ...routing });
+        } else units.push({ kind: "strip", key, in: outOf(p.from), out: sum, gainDb: gainDb(p.gain), mute: p.gain === 0, ...mono, ...routing });
       }
       if (extra !== undefined) units.push({ kind: "strip", key: `${owner}/key`, in: extra, out: sum, gainDb: 0 });
       return sum;
@@ -446,14 +446,14 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         const samples = nodeInfo(byId.get(wrapped)!).latencySamples;
         if (samples > 0) {
           const aligned = buf(), key = `${owner}/${id}/dry-delay`;
-          units.push({ kind: "clear", buf: aligned }, { kind: "strip", key: `${key}/copy`, in: main, out: aligned, gainDb: 0 }, { kind: "delay", key, buf: aligned, samples }); main = aligned;
+          units.push({ kind: "clear", buf: aligned }, { kind: "strip", key: `${key}/copy`, in: main, out: aligned, gainDb: 0, canvasRouting: true }, { kind: "delay", key, buf: aligned, samples }); main = aligned;
         }
       }
       if (main === undefined) { main = buf(); units.push({ kind: "clear", buf: main }); }
       dryInputs.set(id, main);
       if (node.module.id === CANVAS_STRIP) {
         const out = buf(), key = `${owner}/${expansion.meta.get(id)?.stripKey ?? id}`;
-        units.push({ kind: "clear", buf: out }, { kind: "strip", key, in: main, out, gainDb: node.state.params.gainDb ?? 0, mute: !!node.state.params.mute });
+        units.push({ kind: "clear", buf: out }, { kind: "strip", key, in: main, out, canvasRouting: true, gainDb: node.state.params.gainDb ?? 0, mute: !!node.state.params.mute });
         outs.set(`${id}.out`, out);
       } else if (passes(node)) {
         // Bypassed (or a modulator): every output is the main input. A bypassed node reads its main input only.

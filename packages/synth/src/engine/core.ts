@@ -48,7 +48,7 @@ export type Unit =
    * A mixer strip or send, and every summing point of a patch graph (an edge with its level): out += in × gain × duck ×
    * balance(pan), unless muted. `mono`: the input's two sides are averaged first (a stereo edge into a mono port).
    */
-  | { kind: "strip"; key: string; in: number; out: number; gainDb?: number; pan?: number; mute?: boolean; mono?: boolean }
+  | { kind: "strip"; key: string; in: number; out: number; gainDb?: number; pan?: number; mute?: boolean; mono?: boolean; canvasRouting?: boolean }
   /** Latency compensation: delays a buffer in place by a fixed number of samples. */
   | { kind: "delay"; key: string; buf: number; samples: number }
   /**
@@ -105,7 +105,9 @@ type Voice = { percGroup?: number; note: number; accent: boolean; /** MIDI veloc
 /** `retrig` counts slides and wraps here (a module's slider range is 0 to RETRIG_WRAP - 1; f32 counts exactly far beyond it). */
 const RETRIG_WRAP = 1000000;
 export type AudioTap = (pcm: Float32Array, left: number, right: number, n: number, frame: number) => void;
-type FaustUnit = { preTap?: AudioTap; postTap?: AudioTap; kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
+// Only the prebuilt routing Blend can pause: its settled fade has no audio history.
+type BlendState = { mix: number; gain: number; left: number; copy: boolean };
+type FaustUnit = { blend?: BlendState; preTap?: AudioTap; postTap?: AudioTap; kind: "instrument" | "effect"; key: string; type: string; dsps: number[]; idx: Record<string, number>; meta: FaustMeta; voices: Voice[]; unit: Unit; ins: number; outs: number };
 type Ramp = { value: number; target: number; step: number; left: number };
 type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number; /** Where a stem tap collects this block's output of the strip (`tapStrips`). */ tap?: { l: Float32Array; r: Float32Array } };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
@@ -146,8 +148,12 @@ const dbToGain = (db: number) => (db <= -96 ? 0 : 10 ** (db / 20));
 export class EngineCore {
   readonly sampleRate: number;
   readonly memory: WebAssembly.Memory;
-  readonly stats = { blocks: 0, events: 0, activeVoices: 0, maxActiveVoices: 0, memoryKB: 0, dspInstances: 0 };
+  readonly stats = { blocks: 0, events: 0, activeVoices: 0, maxActiveVoices: 0, memoryKB: 0, dspInstances: 0, canvasCopies: 0, canvasComputes: 0, canvasMuted: 0 };
   private f32: Float32Array;
+  private canvasRouting: boolean;
+  private silent: Uint8Array;
+  /** Span-local peaks of canonical (positive-zero) unity routing buffers. */
+  private routingPeaks: Float64Array;
   private i32: Int32Array;
   private fx: Record<string, FaustExports> = {};
   private faust = new Map<string, FaustUnit>();
@@ -222,8 +228,11 @@ export class EngineCore {
   private seqPlans = new Map<string, Omit<PsyfxSeqPlan, "key">>();
   private baySink: BaySink = { stripPeak: (key) => this.strips.get(key)?.blk ?? 0, readParam: (key, name) => this.readParam(key, name) };
 
-  constructor(program: Program, sampleRate: number) {
+  constructor(program: Program, sampleRate: number, options: { canvasFastPath?: boolean } = {}) {
     this.sampleRate = sampleRate;
+    this.canvasRouting = options.canvasFastPath !== false && program.units.some((u) => u.kind === "effect" && u.type === "canvas-blend" || u.kind === "strip" && u.canvasRouting);
+    this.silent = new Uint8Array(program.buffers);
+    this.routingPeaks = new Float64Array(program.buffers * 3);
     this.seqClock = program.seqClock;
     this.output = program.output;
     this.outputStrip = program.outputStrip;
@@ -253,6 +262,7 @@ export class EngineCore {
     this.i32 = new Int32Array(this.memory.buffer);
     for (const { u, code, dsps, ptr } of layout) {
       const fu: FaustUnit = {
+        ...(options.canvasFastPath !== false && u.type === "canvas-blend" ? { blend: { mix: 1, gain: 0, left: Math.floor(0.005 * sampleRate) + 2, copy: false } } : {}),
         kind: u.kind, key: u.key, type: u.type, dsps, idx: paramIndex(code.meta), meta: code.meta, unit: u,
         voices: dsps.map(() => ({ note: -1, accent: false, vel: 0, gate: false, on: 0, gen: 0, asleep: true, quiet: 0 })),
         ins: ptr, outs: ptr + 8 * 4,
@@ -267,7 +277,7 @@ export class EngineCore {
     const rings = new Map<string, RingDelay>();
     for (const u of program.units) {
       if (u.kind === "strip") {
-        const s: StripState = { unit: u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1), peakL: 0, peakR: 0, blk: 0 };
+        const s: StripState = { unit: options.canvasFastPath === false ? { ...u, canvasRouting: false } : u, gain: ramp(dbToGain(u.gainDb ?? 0)), pan: ramp(u.pan ?? 0), mute: ramp(u.mute ? 0 : 1), duck: ramp(1), peakL: 0, peakR: 0, blk: 0 };
         this.strips.set(u.key, s);
         this.order.push(s);
       } else if (u.kind === "delay") {
@@ -470,6 +480,12 @@ export class EngineCore {
     const i = u.idx[name];
     if (i === undefined) return;
     for (const dsp of u.dsps) this.fx[u.type]!.setParamValue(dsp, i, value);
+    if (u.blend && (name === "mix" || name === "out_gain")) {
+      // Match the f32 slider actually held by Faust, including repeated bay writes.
+      const v = this.fx[u.type]!.getParamValue(u.dsps[0]!, i), b = u.blend;
+      if (name === "mix" && v !== b.mix) { b.mix = v; b.left = Math.floor(0.005 * this.sampleRate) + 2; b.copy = false; }
+      if (name === "out_gain" && v !== b.gain) { b.gain = v; b.copy = false; }
+    }
   }
 
   /** A parameter the patch bay sets (at `frame`): not a new base for it. */
@@ -758,10 +774,13 @@ export class EngineCore {
   /** Run every unit, in program order, over frames [pos, next) of the current block. */
   private renderSpan(pos: number, next: number, blockEnd: boolean) {
     const n = next - pos, f32 = this.f32;
+    if (this.canvasRouting) { this.silent.fill(0); this.routingPeaks.fill(0); }
     for (const step of this.order) {
       if ("clear" in step) {
+        if (this.canvasRouting) { this.silent[step.clear] = 1; this.routingPeaks[step.clear * 3 + 2] = 0; }
         for (let c = 0; c < CH; c++) f32.fill(0, this.bufIndex(step.clear, c) + pos, this.bufIndex(step.clear, c) + next);
       } else if ("sampler" in step) {
+        if (this.canvasRouting) { this.silent[step.unit.out] = 0; this.routingPeaks[step.unit.out * 3 + 2] = 0; }
         const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
         f32.fill(0, oL + pos, oL + next);
         f32.fill(0, oR + pos, oR + next);
@@ -769,24 +788,28 @@ export class EngineCore {
         if (routed) for (const r of routed) if (r) { f32.fill(0, r[0] + pos, r[0] + next); f32.fill(0, r[1] + pos, r[1] + next); }
         step.sampler.render(f32, oL, oR, pos, next, routed);
       } else if ("player" in step) {
+        if (this.canvasRouting) { this.silent[step.unit.out] = 0; this.routingPeaks[step.unit.out * 3 + 2] = 0; }
         const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
         f32.fill(0, oL + pos, oL + next);
         f32.fill(0, oR + pos, oR + next);
         step.player.render(f32, oL, oR, pos, next, this.blockStart + pos);
       } else if ("synth" in step) {
+        if (this.canvasRouting) { this.silent[step.unit.out] = 0; this.routingPeaks[step.unit.out * 3 + 2] = 0; }
         const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);
         f32.fill(0, oL + pos, oL + next);
         f32.fill(0, oR + pos, oR + next);
         step.synth.render(f32, oL, oR, pos, next);
       } else if ("voices" in step) {
+        if (this.canvasRouting && "out" in step.unit) { this.silent[step.unit.out] = 0; this.routingPeaks[step.unit.out * 3 + 2] = 0; }
         if (step.kind === "instrument") this.runInstrument(step, pos, next, blockEnd);
         else this.runEffect(step, pos, n);
       } else if ("rd" in step) {
         const u = step.rd ?? step.wr!;
         const io = [0, 1].map((c) => f32.subarray(this.bufIndex(u.buf, c) + pos, this.bufIndex(u.buf, c) + next));
-        if (step.rd) { step.delay.read(io, n); for (const x of io) guard(x, n, step.rd.gain); }
+        if (step.rd) { if (this.canvasRouting) { this.silent[step.rd.buf] = 0; this.routingPeaks[step.rd.buf * 3 + 2] = 0; } step.delay.read(io, n); for (const x of io) guard(x, n, step.rd.gain); }
         else step.delay.write(io, n);
       } else if ("ring" in step) {
+        if (this.canvasRouting) { this.silent[step.unit.buf] = 0; this.routingPeaks[step.unit.buf * 3 + 2] = 0; }
         for (let c = 0; c < CH; c++) {
           const ring = step.ring[c]!, base = this.bufIndex(step.unit.buf, c);
           let at = step.at;
@@ -842,19 +865,76 @@ export class EngineCore {
   private runEffect(u: FaustUnit, pos: number, n: number) {
     const unit = u.unit as Extract<Unit, { kind: "effect" }>;
     u.preTap?.(this.f32, this.bufIndex(unit.in[0]!, 0) + pos, this.bufIndex(unit.in[0]!, 1) + pos, n, this.blockStart + pos);
-    this.setPtrs(u, unit.in, unit.out, pos);
-    this.fx[u.type]!.compute(u.dsps[0]!, n, u.ins, u.outs);
+    const b = u.blend;
+    if (this.canvasRouting) { this.silent[unit.out] = 0; this.routingPeaks[unit.out * 3 + 2] = 0; }
+    // Enter the fast path only at a block edge, after a real compute has
+    // initialized/settled Faust's finite fade. An event inside a block cancels
+    // it immediately, preserving the engine's sample-accurate event contract.
+    if (b && (this.blockStart + pos) % BLOCK === 0) {
+      b.copy = b.left === 0 && b.gain === 0 && (b.mix === 0 || b.mix === 1);
+    }
+    if (b?.copy) {
+      const input = unit.in[b.mix === 1 ? 2 : 0]!;
+      for (let c = 0; c < CH; c++) {
+        const from = this.bufIndex(input, c) + pos, to = this.bufIndex(unit.out, c) + pos;
+        this.f32.copyWithin(to, from, from + n);
+      }
+      this.silent[unit.out] = this.silent[input]!;
+      this.routingPeaks.copyWithin(unit.out * 3, input * 3, input * 3 + 3);
+      this.stats.canvasCopies++;
+    } else {
+      this.setPtrs(u, unit.in, unit.out, pos);
+      this.fx[u.type]!.compute(u.dsps[0]!, n, u.ins, u.outs);
+      if (b) { b.left = Math.max(0, b.left - n); this.stats.canvasComputes++; }
+    }
     if (u.meta.outputs === 1) { const L = this.bufIndex(unit.out, 0), R = this.bufIndex(unit.out, 1); this.f32.copyWithin(R + pos, L + pos, L + pos + n); }
     u.postTap?.(this.f32, this.bufIndex(unit.out, 0) + pos, this.bufIndex(unit.out, 1) + pos, n, this.blockStart + pos);
   }
 
   private runStrip(s: StripState, pos: number, next: number) {
+    // These canvas routes write their own cleared buffer. No other strip's
+    // accumulation is skipped, and taps still receive the ordinary signed-zero
+    // samples. Wait for all ramps so solo transitions keep their existing fade.
+    const stable = s.unit.canvasRouting && s.mute.left === 0 && s.gain.left === 0 && s.pan.left === 0 && s.duck.left === 0;
+    if (stable && !s.tap && this.silent[s.unit.out] &&
+      (s.mute.value === 0 || this.silent[s.unit.in])) {
+      this.stats.canvasMuted++;
+      return;
+    }
+    const cleared = this.canvasRouting && this.silent[s.unit.out] === 1;
+    if (this.canvasRouting) { this.silent[s.unit.out] = 0; this.routingPeaks[s.unit.out * 3 + 2] = 0; }
     const f32 = this.f32;
     const iL = this.bufIndex(s.unit.in, 0), iR = this.bufIndex(s.unit.in, 1);
     const oL = this.bufIndex(s.unit.out, 0), oR = this.bufIndex(s.unit.out, 1);
     const tick = (r: Ramp) => { if (r.left > 0) { r.value += r.step; if (--r.left === 0) r.value = r.target; } return r.value; };
     let pl = s.peakL, pr = s.peakR, pb = s.blk;
     const mono = s.unit.mono === true;
+    if (stable && !mono && s.gain.value === 1 && s.duck.value === 1 && s.mute.value === 1 && s.pan.value === 0) {
+      // Reuse span peaks only for a sole unity copy of a known canonical
+      // buffer; arbitrary sums still add samples and retain their zero signs.
+      const peaks = this.routingPeaks, source = s.unit.in * 3, output = s.unit.out * 3;
+      let ml = 0, mr = 0;
+      if (cleared && peaks[source + 2]) {
+        f32.copyWithin(oL + pos, iL + pos, iL + next);
+        f32.copyWithin(oR + pos, iR + pos, iR + next);
+        ml = peaks[source]!; mr = peaks[source + 1]!;
+        if (s.tap) { s.tap.l.set(f32.subarray(iL + pos, iL + next), pos); s.tap.r.set(f32.subarray(iR + pos, iR + next), pos); }
+      } else {
+        for (let k = pos; k < next; k++) {
+          const a = f32[iL + k]!, b = f32[iR + k]!;
+          f32[oL + k] += a; f32[oR + k] += b;
+          if (s.tap) { s.tap.l[k] = a; s.tap.r[k] = b; }
+          const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
+          if (aa > ml) ml = aa;
+          if (bb > mr) mr = bb;
+        }
+      }
+      // Unity addition into a clear normalizes -0. These are also the
+      // output's peaks, so a subsequent neutral copy needs no second scan.
+      if (cleared) { peaks[output] = ml; peaks[output + 1] = mr; peaks[output + 2] = 1; }
+      if (s.unit.key !== this.outputStrip) { s.peakL = Math.max(pl, ml); s.peakR = Math.max(pr, mr); s.blk = Math.max(pb, ml, mr); }
+      return;
+    }
     for (let k = pos; k < next; k++) {
       const g = tick(s.gain) * tick(s.duck) * tick(s.mute);
       const p = tick(s.pan);
