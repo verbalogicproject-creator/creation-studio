@@ -7,7 +7,7 @@ vi.mock("react", async (importActual) => {
   return { ...actual, ...hooks };
 });
 vi.mock("./copilot/localModel.ts", () => ({ useLocalHealth: () => ({ state: "off", start: "~/Desktop/codex/my_project/ai-llm/scripts/serve-qwen.sh iq4" }) }));
-vi.mock("../pages/Synth/session.ts", () => ({ session: { stats: vi.fn(() => ({ latencyMs: 10, underruns: 0 })), openSong: vi.fn(async () => {}), undo: vi.fn(), redo: vi.fn(), panic: vi.fn(), togglePlay: vi.fn(async () => {}) }, useSession: (key: string) => key === "sampleRate" ? 48000 : "Saved" }));
+vi.mock("../pages/Synth/session.ts", () => ({ session: { stretchFallbacks: vi.fn(() => ({ count: 0, latest: [] })), stats: vi.fn(() => ({ latencyMs: 10, underruns: 0 })), openSong: vi.fn(async () => {}), undo: vi.fn(), redo: vi.fn(), panic: vi.fn(), togglePlay: vi.fn(async () => {}) }, useSession: (key: string) => key === "sampleRate" ? 48000 : "Saved" }));
 vi.mock("./workspace.ts", async (importActual) => {
   const actual = await importActual<typeof import("./workspace.ts")>();
   return { ...actual, useWorkspace: (selector: (s: ReturnType<typeof actual.workspaceStore.getState>) => unknown) => selector(actual.workspaceStore.getState()) };

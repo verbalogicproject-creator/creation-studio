@@ -123,19 +123,26 @@ export class Stretcher {
 /** Idle stretchers by sample rate: each holds a WASM instance, so a finished voice hands its one back. */
 const pool = new Map<number, Stretcher[]>();
 export const STRETCH_POOL_MAX = 16;
-let live = 0;
+const checkedOut = new Set<Stretcher>();
+const offlineInstances = new WeakSet<Stretcher>();
 
-/** A stretcher (a pooled one, or a new one), or undefined when the library is unavailable or too many voices stretch at once. */
-export function takeStretcher(sampleRate: number): Stretcher | undefined {
-  const idle = pool.get(sampleRate)?.pop();
-  if (idle) return idle;
-  if (live >= STRETCH_POOL_MAX) return undefined;
-  const s = Stretcher.create(sampleRate);
-  if (s) live++;
+export function stretchCapacityReached(): boolean { return checkedOut.size >= STRETCH_POOL_MAX; }
+
+/** Offline instances never borrow from, enlarge, or consume the live pool. */
+export function takeStretcher(sampleRate: number, offline = false): Stretcher | undefined {
+  if (offline) {
+    const s = Stretcher.create(sampleRate);
+    if (s) offlineInstances.add(s);
+    return s;
+  }
+  if (stretchCapacityReached()) return undefined;
+  const s = pool.get(sampleRate)?.pop() ?? Stretcher.create(sampleRate);
+  if (s) checkedOut.add(s);
   return s;
 }
 
 export function giveStretcher(s: Stretcher): void {
+  if (offlineInstances.has(s) || !checkedOut.delete(s)) return;
   const list = pool.get(s.sampleRate) ?? [];
   list.push(s);
   pool.set(s.sampleRate, list);

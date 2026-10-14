@@ -61,6 +61,7 @@ async function loop(v: ReturnType<typeof views>) {
         load: telemetry.load, loadPeak: telemetry.peak(now),
         ringMs: Math.max(0, load(v, RING.WRITTEN) - Math.max(load(v, RING.READ), load(v, RING.EPOCH_START))) * 1000 / sampleRate,
         underruns: Atomics.load(v.flags, FLAG.UNDERRUNS),
+        stretchFallbacks: ra!.stretchFallbacks,
       }, loadLong: telemetry.loadLong });
     } catch (e) {
       postMessage({ type: "error", message: String((e as Error)?.message ?? e) });

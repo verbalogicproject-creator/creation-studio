@@ -7,6 +7,7 @@
 // tap (Chrome), so `startAudio()` must be called from a click handler.
 //
 // Lane C owns this file. Lanes A and B call it; if you need something it does not offer, say so in your report.
+import type { StretchFallbackStats } from "@creation-studio/synth/browser";
 import { useSyncExternalStore } from "react";
 import { freezeStatus, type Song } from "@creation-studio/synth";
 import { disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
@@ -56,6 +57,7 @@ export interface Session {
   position(): number;
   /** Output latency and buffer state for the status bar, read on demand. */
   stats(): { cpu: ReturnType<typeof snapshot>["cpu"]; budget: number | undefined; latencyMs: number | undefined; aheadMs: number | undefined; underruns: number; state: string };
+  stretchFallbacks(): StretchFallbackStats;
   ackLost(): void;
   undo(): boolean;
   redo(): boolean;
@@ -86,6 +88,8 @@ export const session: Session = {
     const s = snapshot();
     return { cpu: s.cpu, budget: s.budget, latencyMs: s.latencyMs, aheadMs: s.aheadMs, underruns: s.underruns, state: s.state };
   },
+  // snapshot keeps the transport CPU object; its extra stats travel through this existing seam.
+  stretchFallbacks: () => (snapshot().cpu as (NonNullable<ReturnType<typeof snapshot>["cpu"]> & { stretchFallbacks?: StretchFallbackStats }) | undefined)?.stretchFallbacks ?? { count: 0, latest: [] },
   ackLost,
   undo: () => synthStore.getState().undo(),
   redo: () => synthStore.getState().redo(),

@@ -231,7 +231,7 @@ export class EngineCore {
   private seqPlans = new Map<string, Omit<PsyfxSeqPlan, "key">>();
   private baySink: BaySink = { stripPeak: (key) => this.strips.get(key)?.blk ?? 0, readParam: (key, name) => this.readParam(key, name) };
 
-  constructor(program: Program, sampleRate: number, options: { canvasFastPath?: boolean } = {}) {
+  constructor(program: Program, sampleRate: number, options: { canvasFastPath?: boolean; offline?: boolean } = {}) {
     this.sampleRate = sampleRate;
     this.canvasRouting = options.canvasFastPath !== false && program.units.some((u) => u.kind === "effect" && u.type === "canvas-blend" || u.kind === "strip" && u.canvasRouting);
     this.silent = new Uint8Array(program.buffers);
@@ -300,7 +300,7 @@ export class EngineCore {
         this.synths.set(u.key, st);
         this.order.push(st);
       } else if (u.kind === "audio") {
-        const st: AudioState = { unit: u, player: new AudioPlayer(program.samples, sampleRate) };
+        const st: AudioState = { unit: u, player: new AudioPlayer(program.samples, sampleRate, { offline: options.offline }) };
         this.audios.set(u.key, st);
         this.order.push(st);
       } else if (u.kind === "ringread" || u.kind === "ringwrite") {
@@ -320,6 +320,11 @@ export class EngineCore {
   }
 
   /** Patch-bay counters (evaluations, ticks) for tests and diagnostics; undefined without rows. */
+  get stretchFallbacks() { return [...this.audios.values()].flatMap((a) => a.player.stretchFallbacks); }
+
+  /** Release native audio voices before discarding an engine. */
+  releaseAudio(): void { for (const a of this.audios.values()) a.player.panic(); }
+
   get bayStats() { return this.bay?.stats; }
 
   /** A new plan with the same structure (converters, `on`, sections...): taken at the next block edge, no rebuild. */

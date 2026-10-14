@@ -32729,6 +32729,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 119,
+        "title": "Stretch guard: offline pitch is never substituted silently (2026-10-14)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::119",
+      "lines": [
+        1594,
+        1603
+      ],
+      "name": "LABS §119: Stretch guard: offline pitch is never substituted silently (2026-10-14)",
+      "qualname": "119",
+      "source_hash": "sha256:0ea41949f5d8a3883bb5b042a44e3fb80db9dacbe211ae44bd252b36d534c99e",
+      "summary": "Stretch guard: offline pitch is never substituted silently (2026-10-14)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 12,
         "title": "npm 9.2's cache race explained the \"random\" install failures"
       },
