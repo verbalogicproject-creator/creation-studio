@@ -15,7 +15,7 @@ import { BayRuntime, HOLD_KEY, NODE_KEY, type BayOut, type BayPlan, type BaySink
 import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { WavetableSynth, type WavetableData } from "./wavetable.ts";
-import type { OracleUnit } from "./oracle.ts";
+import { OracleUnit, type OracleUnitSpec, type OraclePlan, type OracleOperation, type OracleState } from "./oracle.ts";
 import { SampleSynth } from "./samplesynth.ts";
 import { VOICE, VOICE_LANES } from "./voice.ts";
 import { seqFrame, seqWithParams, SEQ_RATES, type SeqValues, type PsyfxPattern, type PsyfxSeqClock, type PsyfxSeqPlan } from "./psyfxseq.ts";
@@ -39,8 +39,8 @@ export type Unit =
   | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[]; padOuts?: (number | null)[] }
   /** Native two-table instrument; factory pyramids are generated/cached in the Worker. */
   | { kind: "wavetable"; key: string; type: string; out: number; data: WavetableData }
-  /** Oracle (C2): the generative clip grid. Silent until lane E; its cells arrive by `updateOracle`, so `structureKey` stays stable. */
-  | OracleUnit
+  /** Oracle (C2): the generative clip grid. Live-only; its cells arrive by `updateOracle`, so `structureKey` stays stable. */
+  | OracleUnitSpec
   /** A native chromatic sampler: one sample across the keyboard. */
   | { kind: "samplesynth"; key: string; type: string; out: number; sample: string | null; root: number; loop: boolean }
   /** The audio player of an audio channel (audioplayer.ts): plays the `audio` events of its key from `Program.samples`. `stretch: "rate"`: a pattern conformed to the song tempo plays faster or slower, pitch and all (time-stretch that keeps the pitch is later). */
@@ -78,6 +78,8 @@ export type Program = {
   bay?: BayPlan;
   /** Psy FX uses the same playback clock live and offline. */
   seqClock?: PsyfxSeqClock;
+  /** Oracle grids arrive through the value path; never included in structureKey. */
+  oraclePlans?: Record<string, OraclePlan>;
 };
 
 /**
@@ -95,6 +97,8 @@ export type EngineEvent = { frame: number; key: string; midi?: number[]; param?:
   bay?: boolean;
   /** Play an audio region on an `audio` unit (see `AudioPlay`). */
   audio?: AudioPlay;
+  /** Oracle launch phase is requestedFrame even if this event reaches the render cursor late. */
+  oracle?: { operation: OracleOperation; requestedFrame: number };
   /** On a note-on: the note is accented (velocity 127 is sent too); the patch bay's `accent` and `accent_build` sources read it. */
   accent?: boolean;
   /** For an instrument unit: its accent circuit is this value at this frame (the transport re-derives it from the notes before each window). */
@@ -115,6 +119,7 @@ type Ramp = { value: number; target: number; step: number; left: number };
 type StripState = { unit: Extract<Unit, { kind: "strip" }>; gain: Ramp; pan: Ramp; mute: Ramp; duck: Ramp; peakL: number; peakR: number; /** Peak of the current block, for the patch bay. */ blk: number; /** Where a stem tap collects this block's output of the strip (`tapStrips`). */ tap?: { l: Float32Array; r: Float32Array } };
 type SamplerState = { unit: Extract<Unit, { kind: "sampler" }>; sampler: Sampler };
 type SynthState = { unit: Extract<Unit, { kind: "samplesynth" | "wavetable" }>; synth: SampleSynth | WavetableSynth };
+type OracleStateUnit = { unit: OracleUnitSpec; oracle: OracleUnit };
 type AudioState = { unit: Extract<Unit, { kind: "audio" }>; player: AudioPlayer };
 type DelayState = { unit: Extract<Unit, { kind: "delay" }>; ring: Float32Array[]; at: number };
 type RingStep = { rd: Extract<Unit, { kind: "ringread" }> | undefined; wr: Extract<Unit, { kind: "ringwrite" }> | undefined; delay: RingDelay };
@@ -167,9 +172,10 @@ export class EngineCore {
   private samplers = new Map<string, SamplerState>();
   private synths = new Map<string, SynthState>();
   private audios = new Map<string, AudioState>();
+  private oracles = new Map<string, OracleStateUnit>();
   /** The engine frame of the first frame of the block being rendered (audio regions are positioned by absolute frame). */
   private blockStart = 0;
-  private order: (FaustUnit | StripState | DelayState | SamplerState | SynthState | AudioState | RingStep | { clear: number })[] = [];
+  private order: (FaustUnit | StripState | DelayState | SamplerState | SynthState | AudioState | OracleStateUnit | RingStep | { clear: number })[] = [];
   private bufBase: number;
   private tBase: number; // voice scratch buffer
   private zBase: number; // silence
@@ -299,6 +305,14 @@ export class EngineCore {
         const st: SynthState = { unit: u, synth: new SampleSynth(u.sample ? program.samples?.[u.sample] : undefined, sampleRate, u.root, u.loop, program.params?.[u.key]) };
         this.synths.set(u.key, st);
         this.order.push(st);
+      } else if (u.kind === "oracle") {
+        const oracle = new OracleUnit(u, program.samples, sampleRate, options.offline);
+        const plan = program.oraclePlans?.[u.key];
+        if (plan) oracle.update(plan);
+        for (const [name, value] of Object.entries(program.params?.[u.key] ?? {})) oracle.setParam(name, value);
+        const st = { unit: u, oracle };
+        this.oracles.set(u.key, st);
+        this.order.push(st);
       } else if (u.kind === "audio") {
         const st: AudioState = { unit: u, player: new AudioPlayer(program.samples, sampleRate, { offline: options.offline }) };
         this.audios.set(u.key, st);
@@ -313,17 +327,16 @@ export class EngineCore {
         }
         this.order.push(u.kind === "ringread" ? { rd: u, wr: undefined, delay } : { rd: undefined, wr: u, delay });
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
-      // u.kind === "oracle": silent until lane E (its output buffer stays as the clear left it).
       else this.order.push(this.faust.get(u.key)!);
     }
     if (program.bay && (program.bay.rows.length > 0 || (program.bay.modulators?.length ?? 0) > 0 || (program.bay.shapes?.length ?? 0) > 0)) this.bay = new BayRuntime(program.bay, sampleRate);
   }
 
   /** Live tape substitutions of stretched audio (the stretch guard, LABS §119): current ones only. */
-  get stretchFallbacks() { return [...this.audios.values()].flatMap((a) => a.player.stretchFallbacks); }
+  get stretchFallbacks() { return [...this.audios.values()].flatMap((a) => a.player.stretchFallbacks).concat([...this.oracles.values()].flatMap((a) => a.oracle.player.stretchFallbacks)); }
 
   /** Release native audio voices before discarding an engine. */
-  releaseAudio(): void { for (const a of this.audios.values()) a.player.panic(); }
+  releaseAudio(): void { for (const a of this.audios.values()) a.player.panic(); for (const a of this.oracles.values()) a.oracle.panic(); }
 
   /** Patch-bay counters (evaluations, ticks) for tests and diagnostics; undefined without rows. */
   get bayStats() { return this.bay?.stats; }
@@ -374,6 +387,11 @@ export class EngineCore {
     for (const plan of plans) if (this.seqPlans.has(plan.key)) this.seqPlans.set(plan.key, plan);
   }
 
+  /** Replace a grid without replacing its player or touching sounding phases. */
+  updateOracle(key: string, plan?: OraclePlan) { this.oracles.get(key)?.oracle.update(plan); }
+
+  observeOracle(sink?: (state: OracleState) => void) { for (const a of this.oracles.values()) a.oracle.observe(sink); }
+
   /** Live monitoring follows the audible playhead and current tempo. */
   setSeqClockOffset(offsetFrames: number) { this.clockOffset = offsetFrames; }
 
@@ -387,6 +405,8 @@ export class EngineCore {
    * the module left at the end of the last rendered block. undefined when the unit or the name is unknown.
    */
   readParam(key: string, name: string, voice = 0): number | undefined {
+    const oracle = this.oracles.get(key)?.oracle;
+    if (oracle) return oracle.param(name);
     const native = this.synths.get(key)?.synth;
     if (native instanceof WavetableSynth) return native.param(name);
     const u = this.faust.get(key);
@@ -429,7 +449,7 @@ export class EngineCore {
     for (const key of keys) {
       const s = this.strips.get(key);
       if (s) { if (!s.tap) s.tap = { l: new Float32Array(BLOCK), r: new Float32Array(BLOCK) }; out.push({ key, buf: -1 }); continue; }
-      const u = this.faust.get(key)?.unit ?? this.samplers.get(key)?.unit ?? this.synths.get(key)?.unit ?? this.audios.get(key)?.unit;
+      const u = this.faust.get(key)?.unit ?? this.samplers.get(key)?.unit ?? this.synths.get(key)?.unit ?? this.audios.get(key)?.unit ?? this.oracles.get(key)?.unit;
       if (u && "out" in u) out.push({ key, buf: u.out });
     }
     this.unitTaps = out;
@@ -527,6 +547,13 @@ export class EngineCore {
       else Object.assign(r, { target, step: (target - r.value) / frames, left: frames });
       // A fader moved by an ordinary event: the sends that follow it (post-fader) are set again with its new base.
       if (this.bay && !ev.bay && ev.param === "gainDb") for (const o of this.bay.dependents(ev.key, ev.param)) this.applyBay(o, frame);
+      return;
+    }
+    const oracle = this.oracles.get(ev.key)?.oracle;
+    if (oracle) {
+      if (ev.oracle) oracle.operation(ev.oracle.operation, ev.oracle.requestedFrame, frame);
+      else if (ev.param !== undefined && ev.value !== undefined) oracle.setParam(ev.param, ev.value);
+      else if (ev.midi) oracle.midi(ev.midi, frame);
       return;
     }
     const au = this.audios.get(ev.key);
@@ -752,6 +779,7 @@ export class EngineCore {
     for (const sm of this.samplers.values()) active += sm.sampler.activeVoices;
     for (const sy of this.synths.values()) active += sy.synth.activeVoices;
     for (const a of this.audios.values()) active += a.player.activeVoices;
+    for (const a of this.oracles.values()) active += a.oracle.activeVoices;
     this.stats.activeVoices = active;
     this.stats.maxActiveVoices = Math.max(this.stats.maxActiveVoices, active);
     this.stats.blocks++;
@@ -797,6 +825,11 @@ export class EngineCore {
         const routed = step.unit.padOuts?.map((b): [number, number] | undefined => (b === null || b === undefined ? undefined : [this.bufIndex(b, 0), this.bufIndex(b, 1)]));
         if (routed) for (const r of routed) if (r) { f32.fill(0, r[0] + pos, r[0] + next); f32.fill(0, r[1] + pos, r[1] + next); }
         step.sampler.render(f32, oL, oR, pos, next, routed);
+      } else if ("oracle" in step) {
+        if (this.canvasRouting) { this.silent[step.unit.out] = 0; this.routingPeaks[step.unit.out * 3 + 2] = 0; }
+        const oL = this.bufIndex(step.unit.out, 0), oR = this.bufIndex(step.unit.out, 1);
+        f32.fill(0, oL + pos, oL + next); f32.fill(0, oR + pos, oR + next);
+        step.oracle.render(f32, oL, oR, pos, next, this.blockStart + pos);
       } else if ("player" in step) {
         if (this.canvasRouting) { this.silent[step.unit.out] = 0; this.routingPeaks[step.unit.out * 3 + 2] = 0; }
         const o = step.unit.out, oL = this.bufIndex(o, 0), oR = this.bufIndex(o, 1);

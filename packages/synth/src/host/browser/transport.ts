@@ -1,3 +1,5 @@
+import type { OracleMessage, OracleState } from "../../engine/oracle.ts";
+export type { OracleMessage, OracleState, OraclePlaying } from "../../engine/oracle.ts";
 import type { StretchFallbackStats } from "../../engine/audioplayer.ts";
 export type { StretchFallbackStats } from "../../engine/audioplayer.ts";
 // Main-thread transport API (bundled to public/wam/_runtime/transport.js). Starts the render
@@ -134,10 +136,12 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const budgetOf = (s: Song) => typesOf(s).has(CANVAS_BLEND) ? undefined : descriptorBudget(s, costs);
   let budget = budgetOf(song);
   /** Read-backs in flight (`appliedValue`): message id to the resolver of the promise. */
+  const oracleListeners = new Set<(state: OracleState) => void>();
   const appliedWaiting = new Map<number, (value: number | undefined) => void>();
   const ready = new Promise<void>((resolve, reject) => {
     worker.onmessage = ({ data }) => {
       if (data.type === "ready" || data.type === "keys") { keys = data.keys; resolve(); }
+      if (data.type === "oracle-state") for (const listener of oracleListeners) listener(data as OracleState);
       if (data.type === "cpu") cpu = data.cpu;
       if (data.type === "applied") { const r = appliedWaiting.get(data.id); appliedWaiting.delete(data.id); r?.(data.value ?? undefined); }
       if (data.type === "error") { errors.push(data.message); reject(new Error(data.message)); }
@@ -517,6 +521,13 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * is armed, false when it has no instrument. Re-arm after a song edit is automatic (values follow, a structural change rebuilds).
      * The player disarms by itself if the live engine keeps missing its deadline (`stats().live.disarms` rises, `onLiveDisarm` is called).
      */
+    oracle(msg: OracleMessage) { worker.postMessage({ type: "oracle", msg }); },
+    onOracleState(listener: (state: OracleState) => void) {
+      oracleListeners.add(listener);
+      return () => { oracleListeners.delete(listener); };
+    },
+    /** Window visibility enables the same 20 ms shared monitor as arm(). */
+    monitorOracle(channelId: string | null) { worker.postMessage({ type: "monitor", channel: channelId }); },
     async arm(channelId: string | null, mode: "shared" | "light" = "shared"): Promise<boolean> {
       // Whatever was armed stops first, on the path it used.
       if (armed !== null) {
@@ -667,6 +678,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     destroy() {
       destroyed = true; voiceSlots.fill(null);
       taps.close();
+      oracleListeners.clear();
       worker.postMessage({ type: "close" });
       worker.terminate();
       node.disconnect();

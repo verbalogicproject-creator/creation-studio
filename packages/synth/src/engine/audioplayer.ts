@@ -47,6 +47,12 @@ export type AudioPlay = {
   stretch?: { semitones: number };
 };
 
+/** Optional owner of entry/region gain, evaluated on the absolute output clock before summing.
+ * null ends the voice and returns its stretcher. stop() still applies its existing cut.
+ * Without this hook the ordinary audio-channel arithmetic is unchanged.
+ */
+export type AudioGain = (play: AudioPlay, frame: number) => number | null;
+
 /** `cut`: the engine frame from which the voice fades out over FADE_MS (its placement was moved, resized, muted or deleted). */
 type Voice = { p: AudioPlay; data: SampleData; from: number; fadeIn: boolean; lo: number; hi: number; ratio: number; done: boolean; cut?: number; fallback?: StretchFallback; requested?: AudioPlay; st?: StretchVoice };
 
@@ -132,6 +138,11 @@ export class AudioPlayer {
 
   panic(): void { for (const v of this.voices) this.release(v); this.voices.length = 0; }
 
+  /** Stop this placement from `frame`, using the existing 5 ms cut; other voices keep their phase. */
+  stop(id: string, frame: number): void {
+    for (const v of this.voices) if (v.p.id === id) v.cut = Math.min(v.cut ?? Infinity, frame);
+  }
+
   /**
    * The song changed under the playing voices: `keep` is what the new song places over engine frame `frame` (every placement that
    * covers it). A sounding voice that is not among them, or whose placement differs (moved, resized, other rate or fades), fades
@@ -148,7 +159,7 @@ export class AudioPlayer {
   }
 
   /** Add engine frames [first, first + (next - pos)) of every voice into the buffers at `oL + k`, `oR + k`, k in [pos, next). */
-  render(f32: Float32Array, oL: number, oR: number, pos: number, next: number, first: number): void {
+  render(f32: Float32Array, oL: number, oR: number, pos: number, next: number, first: number, gain?: AudioGain): void {
     if (this.voices.length === 0) return;
     const F = this.fade, end = first + (next - pos);
     for (const v of this.voices) {
@@ -179,8 +190,14 @@ export class AudioPlayer {
           yr = stereo ? hermite(ch1[i0]!, ch1[i1]!, ch1[i2]!, ch1[i3]!, f) : yl;
         }
         let g = 1;
-        if (v.fadeIn) { const d = fr - v.from; if (d < F) g *= (d + 1) / (F + 1); }
-        if (p.fadeOut) { const d = p.endFrame - 1 - fr; if (d < F) g *= (d + 1) / (F + 1); }
+        if (gain) {
+          const value = gain(p, fr);
+          if (value === null) { v.done = true; break; }
+          g = Number.isFinite(value) ? value : 0;
+        } else {
+          if (v.fadeIn) { const d = fr - v.from; if (d < F) g *= (d + 1) / (F + 1); }
+          if (p.fadeOut) { const d = p.endFrame - 1 - fr; if (d < F) g *= (d + 1) / (F + 1); }
+        }
         if (v.cut !== undefined && fr >= v.cut) { const d = v.cut + F - fr; if (d <= 0) { v.done = true; break; } g *= d / (F + 1); }
         f32[oL + k] += yl * g;
         f32[oR + k] += yr * g;

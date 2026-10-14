@@ -83,6 +83,10 @@ export function sampleAssets(song: Song): string[] {
   const ids = new Set<string>();
   for (const c of song.channels) { const f = frozenState(c); if (f) ids.add(f.asset.id); }
   for (const p of song.patterns) if (p.kind === "audio") ids.add(p.asset.id);
+  for (const grid of song.oracle) for (const cell of grid.cells) {
+    if (cell.asset) ids.add(cell.asset.id);
+    for (const asset of Object.values(cell.stems ?? {})) ids.add(asset.id);
+  }
   for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) {
     if (n.module.id === "drumkit") { for (const id of padAssets(n.state)) if (id) ids.add(id); }
     else if (n.module.id === "wavetable") { const data = wavetableData(n.state); for (const ref of [data.osc1Table, data.osc2Table]) if (ref.kind === "asset") ids.add(ref.id); }
@@ -721,7 +725,12 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
   stripLatencies["master/strip"] = latency;
   const bay = bayPlan(song, units, params, channels, modules);
   return {
-    program: { buffers, units, output, params, ...(protectOutput ? { outputStrip: "master/strip" } : {}), ...(bay ? { bay } : {}),
+    program: { buffers, units, output, params,
+      oraclePlans: Object.fromEntries(units.flatMap((u) => {
+        if (u.kind !== "oracle") return [];
+        const grid = song.oracle.find((g) => channels[g.id]?.instrument === u.key);
+        return grid ? [[u.key, { grid, tempo: song.tempo, loop: song.loop }]] : [];
+      })), ...(protectOutput ? { outputStrip: "master/strip" } : {}), ...(bay ? { bay } : {}),
       ...(units.some((u) => u.kind === "instrument" && u.seq) ? { seqClock: { tempo: song.tempo, loop: song.loop } } : {}) },
     types: [...types],
     // The master's own inserts (a look-ahead limiter) delay every path equally; they are counted so that
