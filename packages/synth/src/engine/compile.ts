@@ -11,7 +11,11 @@ import { planGraph, type GraphNode, type PlannedInput } from "./graph.ts";
 import { moduleSpec, type ModuleSpec, type PortSpec } from "../schema/spec.ts";
 import type { Channel, Song } from "../schema/song.ts";
 import { canvasMacroRows, nodeTargetId, specOfTarget, type BayPlan, type BayRowPlan, type BaySource, type BayTargetPlan, type ShapePlan } from "./bay.ts";
-import { canvasHash, canvasValues } from "../canvas/faust.ts";
+import { ChainCanvasData } from "../schema/chaincanvas.ts";
+import { canvasValues } from "../canvas/faust.ts";
+import { FEEDBACK_MAX_GAIN } from "./ringdelay.ts";
+import { CANVAS_BLEND, canvasBlendInfo } from "../canvas/blend.ts";
+import { expandCanvasPatch, CANVAS_PASS, CANVAS_STRIP } from "../canvas/hybrid.ts";
 import { canvasTarget } from "../canvas/target.ts";
 import type { Converter, ParamFacts } from "./convert.ts";
 import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, sourceKey, targetKey } from "./nodes.ts";
@@ -145,6 +149,8 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       ...(type === "envfollow" ? { strip: strip ? `${from}/strip` : `${owner}/strip` } : {}),
     });
   }
+  const canvasMacros = canvasMacroRows(song, units, modules, params);
+  for (const t of canvasMacros.targets) targets.set(t.id, t);
   const modByKey = new Map(modulators.map((m) => [m.key, m]));
   const dependency = modulationOrder(song);
   if (dependency.cycle?.some((key) => key.startsWith("modulator:"))) throw new CompileError(`Cables loop: ${dependency.cycle.join(" → ")}. A source can't end up driving itself.`);
@@ -202,12 +208,13 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       const key = targetKey(t);
       if (nodeVals.has(key) && !(ordered.cycle !== undefined && source.kind === "node")) target = { id: nodeTargetId(key), key: "node", param: key, spec: { kind: "node" }, offset: 0, initial: nodeVals.get(key)! };
     } else if (t.kind === "instrument" || t.kind === "insert") {
-      const resolved = t.kind === "insert" ? canvasTarget(t.owner, t.node, t.param) : undefined;
+      const resolved = t.kind === "insert" ? canvasTarget(t.owner, t.node, t.param, song, (type) => modules.has(type)) : undefined;
       const key = t.kind === "instrument" ? channels[t.channel]?.instrument : resolved!.key;
       const param = resolved?.param ?? t.param;
       const u = key ? unitByKey.get(key) : undefined;
       const type = typeOf(u) ?? (key ? modByKey.get(key)?.type : undefined);
       const fact = type ? modules.get(type)?.params?.find((p) => p.name === param) : undefined;
+      if (key) target = targets.get(`${key}\0${param}`);
       if (key && (u || modByKey.has(key)) && fact) target = { id: `${key}\0${param}`, key, param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[param] ?? fact.default ?? fact.min, ...(u?.kind === "instrument" ? { voices: true } : {}) };
     } else if (t.kind === "strip") {
       const chan = channelOf(t.owner);
@@ -240,10 +247,9 @@ function bayPlan(song: Song, units: Unit[], params: Record<string, Record<string
       targets.set(id, { ...own, follow: fader });
     }
   }
-  const canvasMacros = canvasMacroRows(song, units, modules, params);
   rows.push(...canvasMacros.rows);
   for (const t of canvasMacros.targets) if (!targets.has(t.id)) targets.set(t.id, t);
-  if (rows.length === 0 && modulators.length === 0 && shapePlans.size === 0) return undefined;
+  if (targets.size === 0 && rows.length === 0 && modulators.length === 0 && shapePlans.size === 0) return undefined;
   // The nodes some row reads or drives get a target of their own (the engine keeps their value); a node nothing is cabled to costs nothing.
   const nodes = ordered.order.filter((k) => nodeKeysUsed.has(k)).map((key) => ({ key, value: nodeVals.get(key)! }));
   for (const n of nodes) if (!targets.has(nodeTargetId(n.key))) targets.set(nodeTargetId(n.key), { id: nodeTargetId(n.key), key: "node", param: n.key, spec: { kind: "node" }, offset: 0, initial: n.value });
@@ -304,15 +310,14 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
   const types = new Set<string>();
   const params: Record<string, Record<string, number>> = {};
   const info = (type: string) => {
-    const m = modules.get(type);
+    const m = type === CANVAS_BLEND ? canvasBlendInfo() : modules.get(type);
     if (!m) throw new CompileError(`Module ${type} isn't installed.`);
     types.add(type);
     return m;
   };
-  const nodeInfo = (n: PatchNode) => {
-    const hash = n.module.id === "chaincanvas" ? canvasHash(n.state.data) : undefined;
-    return info(hash ? `canvas:${hash}` : n.module.id);
-  };
+  const nodeInfo = (n: PatchNode): ModuleInfo => n.module.id === CANVAS_PASS || n.module.id === CANVAS_STRIP
+    ? { type: n.module.id, instrument: false, voices: 0, inputs: 2, outputs: 2, latencySamples: 0 }
+    : info(n.module.id);
 
   const gainDb = (g: number) => (g <= 0 ? -96 : 20 * Math.log10(g));
 
@@ -329,6 +334,12 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     const { inputLatency = 0, keyLatency = () => undefined, planOnly = false } = timing;
     const units: Unit[] = [];
     if (!patch) return { units, latency: 0, out: input };
+    const expansion = expandCanvasPatch(patch, (type) => modules.has(type), (type) => audioPortsOf(info(type)).filter((p) => p.direction === "out").map((p) => p.name));
+    patch = expansion.patch;
+    for (const [id, data] of expansion.meta) if (data.canvas && !data.loop) {
+      const key = `${owner}/${id}`;
+      params[key] = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`macro${i + 1}`, data.canvas!.state.params[`macro${i + 1}`] ?? 0]));
+    }
     const byId = new Map(patch.nodes.map((n) => [n.id, n]));
     const effects = patch.nodes.filter((n) => !isModulator(modules, n.module.id) && n.id !== root);
     const audio = patch.edges.filter((e) => e.kind === "audio" && !("param" in e.to)).map((e) => {
@@ -362,9 +373,9 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     const useful = (id: string) => ahead.has(id) && behind.has(id);
     const edges = audio.filter((e) => useful(e.from.node) && useful(e.to.node));
     // A modulator on the audio path passes its input through, as the old chain did.
-    // No compiled hash yet: keep the foundation's direct pass-through. A saved
-    // hash must be loaded before this function runs; a missing module is an error.
-    const passes = (n: PatchNode) => n.bypass || isModulator(modules, n.module.id) || (n.module.id === "chaincanvas" && !canvasHash(n.state.data));
+    // Canvas expansion already selected installed effects or a ready loop.
+    // Its transparent input/sum nodes pass the selected buffer onward.
+    const passes = (n: PatchNode) => n.bypass || isModulator(modules, n.module.id) || n.module.id === CANVAS_PASS;
     const nodes: GraphNode[] = [];
     for (const n of patch.nodes) {
       if (n.id === root || !useful(n.id)) continue;
@@ -380,6 +391,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
     if (plan.problems.length) throw new CompileError(`${owner}: ${plan.problems[0]}`);
     if (planOnly) return { units, latency: plan.latency - inputLatency, out: input };
 
+    const dryInputs = new Map<string, number>();
     const outs = new Map<string, number>([[`${PATCH_IN}.out`, input]]);
     const outOf = (from: { node: string; port: string }) => {
       const b = outs.get(`${from.node}.${from.port}`);
@@ -392,19 +404,19 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
       const list = inputs ?? [];
       if (list.length === 0) return extra;
       const one = list[0]!;
-      if (list.length === 1 && extra === undefined && !one.feedback && one.gain === 1 && one.align + one.delay === 0 && one.convert !== "stereo-to-mono") return outOf(one.from);
+      if (list.length === 1 && !expansion.forced.has(one.edge) && extra === undefined && !one.feedback && one.gain === 1 && one.align + one.delay === 0 && one.convert !== "stereo-to-mono") return outOf(one.from);
       const sum = buf();
       units.push({ kind: "clear", buf: sum });
       for (const p of list) {
         const key = `${owner}/edge/${p.edge}`, mono = p.convert === "stereo-to-mono" ? { mono: true } : {};
         if (p.feedback) {
           const t = buf();
-          units.push({ kind: "ringread", key: `${key}/ring`, ring: ring(p.edge), buf: t, samples: p.delay, gain: p.gain }, { kind: "strip", key, in: t, out: sum, gainDb: 0, ...mono });
+          units.push({ kind: "ringread", key: `${key}/ring`, ring: ring(p.edge), buf: t, samples: p.delay, gain: expansion.forced.has(p.edge) ? FEEDBACK_MAX_GAIN : p.gain }, { kind: "strip", key, in: t, out: sum, gainDb: expansion.forced.has(p.edge) ? gainDb(p.gain / FEEDBACK_MAX_GAIN) : 0, mute: p.gain === 0, ...mono });
         } else if (p.align + p.delay > 0) {
           const t = buf();
-          units.push({ kind: "clear", buf: t }, { kind: "strip", key, in: outOf(p.from), out: t, gainDb: gainDb(p.gain), ...mono },
+          units.push({ kind: "clear", buf: t }, { kind: "strip", key, in: outOf(p.from), out: t, gainDb: gainDb(p.gain), mute: p.gain === 0, ...mono },
             { kind: "delay", key: `${key}/delay`, buf: t, samples: p.align + p.delay }, { kind: "strip", key: `${key}/sum`, in: t, out: sum, gainDb: 0 });
-        } else units.push({ kind: "strip", key, in: outOf(p.from), out: sum, gainDb: gainDb(p.gain), ...mono });
+        } else units.push({ kind: "strip", key, in: outOf(p.from), out: sum, gainDb: gainDb(p.gain), mute: p.gain === 0, ...mono });
       }
       if (extra !== undefined) units.push({ kind: "strip", key: `${owner}/key`, in: extra, out: sum, gainDb: 0 });
       return sum;
@@ -428,9 +440,22 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
           external = aligned;
         }
       }
-      let main = inputOf(ins.in);
+      const wrapped = expansion.meta.get(id)?.wrapped;
+      let main = wrapped ? dryInputs.get(wrapped) : inputOf(ins.in);
+      if (wrapped && main !== undefined) {
+        const samples = nodeInfo(byId.get(wrapped)!).latencySamples;
+        if (samples > 0) {
+          const aligned = buf(), key = `${owner}/${id}/dry-delay`;
+          units.push({ kind: "clear", buf: aligned }, { kind: "strip", key: `${key}/copy`, in: main, out: aligned, gainDb: 0 }, { kind: "delay", key, buf: aligned, samples }); main = aligned;
+        }
+      }
       if (main === undefined) { main = buf(); units.push({ kind: "clear", buf: main }); }
-      if (passes(node)) {
+      dryInputs.set(id, main);
+      if (node.module.id === CANVAS_STRIP) {
+        const out = buf(), key = `${owner}/${expansion.meta.get(id)?.stripKey ?? id}`;
+        units.push({ kind: "clear", buf: out }, { kind: "strip", key, in: main, out, gainDb: node.state.params.gainDb ?? 0, mute: !!node.state.params.mute });
+        outs.set(`${id}.out`, out);
+      } else if (passes(node)) {
         // Bypassed (or a modulator): every output is the main input. A bypassed node reads its main input only.
         for (const p of (isModulator(modules, node.module.id) ? PASS_PORTS : audioPortsOf(nodeInfo(node))).filter((x) => x.direction === "out")) outs.set(`${id}.${p.name}`, main);
       } else {
@@ -441,24 +466,31 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         const inPorts = ports.filter((x) => x.direction === "in").slice(1);
         const rest = inPorts.map((x) => inputOf(ins[x.name], x.name === "key" ? external : undefined));
         while (rest.length && rest[rest.length - 1] === undefined) rest.pop();
-        const inBufs = [main, ...rest.map((b) => { if (b !== undefined) return b; const z = buf(); units.push({ kind: "clear", buf: z }); return z; })];
+        let inBufs = [main, ...rest.map((b) => { if (b !== undefined) return b; const z = buf(); units.push({ kind: "clear", buf: z }); return z; })];
+        if (m.type === CANVAS_BLEND) {
+          const cc = expansion.meta.get(id)?.canvas;
+          const raw = cc ? outs.get(`${cc.id}:in.out`)! : main;
+          // Graph planning aligns A/B. Faust also receives the raw canvas dry
+          // buffer, selected only at the exact zero endpoint.
+          inBufs = [raw, main, rest[0] ?? main];
+        }
         const keyed = inPorts.some((x, i) => x.name === "key" && rest[i] !== undefined);
         const key = `${owner}/${id}`, out = buf();
         const more = ports.filter((x) => x.direction === "out" && x.name !== "out").map((x) => { const b = buf(); outs.set(`${id}.${x.name}`, b); return b; });
         units.push({ kind: "effect", key, type: m.type, in: inBufs, out, ...(more.length ? { outs: more } : {}) });
-        params[key] = node.module.id === "chaincanvas" ? canvasValues(node.state.data, node.state.params, (m.params ?? []).map((p) => ({ ...p, default: p.default ?? p.min }))) : { ...node.state.params };
-        if (node.module.id === "chaincanvas") {
-          // Initial clock values. The coordinator must also extend songEvents
-          // to send /bpm and /beat at window starts, tempo points and seeks.
+        const composite = expansion.meta.get(id);
+        if (composite?.loop && composite.canvas) {
+          const data = { ...composite.loop.data, solo: composite.loop.nodes.includes(String(composite.canvas.state.data.solo)) ? composite.canvas.state.data.solo : undefined };
+          const parent = { mix: 1, out_gain: 0, tap: 0 };
+          const tapIndex = composite.canvas.state.params.tap ?? 0;
+          const stored = composite.canvas.state.data.graph as { edges: { id: string }[] };
+          const hovered = stored.edges[tapIndex - 1]?.id;
+          parent.tap = composite.loop.data.graph.edges.findIndex((e) => e.id === hovered) + 1;
+          params[key] = canvasValues(data, parent, (m.params ?? []).map((p) => ({ ...p, default: p.default ?? p.min })));
           for (const p of Object.keys(params[key]!)) if (p.endsWith("/bpm")) params[key]![p] = song.tempo[0]!.bpm;
-          // A normal transparent utility gives the extra output its own analysis
-          // key using the existing tap API. It never feeds the audible graph.
           const tap = outs.get(`${id}.tap`);
-          if (tap !== undefined) {
-            info("utility");
-            units.push({ kind: "effect", key: `${key}/tap`, type: "utility", in: [tap], out: buf() });
-          }
-        }
+          if (tap !== undefined) { info("utility"); units.push({ kind: "effect", key: `${key}/tap`, type: "utility", in: [tap], out: buf() }); }
+        } else params[key] = { ...params[key], ...node.state.params };
         // A module that listens to its key only when told (comp 2.0's hidden `key_on`) is told by the wiring.
         if (keyed && m.params?.some((p) => p.name === "key_on")) params[key]!.key_on = 1;
         outs.set(`${id}.out`, out);
@@ -482,10 +514,17 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
 
   // Run order: every owner after what it reads (outputs, sends, keys: engine/deps.ts) and after its duck source; depth first
   // over the channels then the buses, in song order, so a song with no keys runs exactly as before.
-  const route = songRouteOrder(song);
+  // Inner effects retain their ordinary external keys. Expose their owner
+  // dependencies to the same routing order before any owner graph is built.
+  const canvasKeys = [
+    ...song.channels.map((c) => ({ owner: chNode(c.id), patches: [c.instrument, c.inserts] })),
+    ...song.buses.map((b) => ({ owner: busNode(b.id), patches: [b.inserts] })),
+    { owner: MASTER, patches: [song.master.inserts] },
+  ].flatMap(({ owner, patches }) => patches.flatMap((p) => (p?.nodes ?? []).filter((n) => n.module.id === "chaincanvas").flatMap((n) => ChainCanvasData.parse(n.state.data).graph.nodes.flatMap((inner) => inner.key ? [{ kind: "key" as const, from: inner.key.from.kind === "channel" ? chNode(inner.key.from.id) : busNode(inner.key.from.id), to: owner }] : []))));
+  const route = songRouteOrder(song, canvasKeys);
   if (route.problems.length) throw new CompileError(route.problems[0]!);
   const deps = new Map<string, string[]>();
-  for (const e of routeEdges(song)) deps.set(e.to, [...(deps.get(e.to) ?? []), e.from]);
+  for (const e of routeEdges(song, canvasKeys)) deps.set(e.to, [...(deps.get(e.to) ?? []), e.from]);
   for (const c of song.channels) if (c.duckFrom && byId.has(c.duckFrom.channel)) deps.set(chNode(c.id), [...(deps.get(chNode(c.id)) ?? []), chNode(c.duckFrom.channel)]);
   const runOrder: string[] = [];
   const visiting = new Set<string>();

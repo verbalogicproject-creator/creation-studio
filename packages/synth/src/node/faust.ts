@@ -1,5 +1,6 @@
 // Load the committed Faust modules (apps/web/public/wam/<id>/) for the engine in Node: tests,
 // headless export and benchmarks run the same WASM the browser runs.
+import { CANVAS_BLEND, canvasBlendInfo, canvasBlendMeta, canvasBlendBytes } from "../canvas/blend.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +28,7 @@ const moduleDir = (type: string): string => {
 };
 
 export function loadModuleCode(type: string): ModuleCode {
+  if (type === CANVAS_BLEND) { let code = cache.get(type); if (!code) { code = { module: new WebAssembly.Module(canvasBlendBytes()), meta: canvasBlendMeta }; cache.set(type, code); } return code; }
   let code = cache.get(type);
   if (!code) {
     const dir = moduleDir(type);
@@ -43,11 +45,12 @@ const descriptorOf = (type: string) => type.startsWith("canvas:")
 
 /** WASM code of every listed module type. Native modules (the Drum Kit) have none and are left out. */
 export function loadModules(types: Iterable<string>): Record<string, ModuleCode> {
-  return Object.fromEntries([...new Set(types)].filter((t) => !descriptorOf(t).native).map((t) => [t, loadModuleCode(t)]));
+  return Object.fromEntries([...new Set(types)].filter((t) => (t === CANVAS_BLEND || !descriptorOf(t).native)).map((t) => [t, loadModuleCode(t)]));
 }
 
 /** What the graph compiler needs about an installed module (descriptor + Faust metadata). */
 export function moduleInfo(type: string): ModuleInfo {
+  if (type === CANVAS_BLEND) return canvasBlendInfo();
   const desc = descriptorOf(type);
   if (desc.native) return moduleInfoOf(type, desc);
   const meta = loadModuleCode(type).meta;
@@ -62,13 +65,14 @@ export function installedModules(): Map<string, ModuleInfo> {
   class CanvasModules extends Map<string, ModuleInfo> {
     private canvases = new Map<string, ModuleInfo>();
     override get(type: string): ModuleInfo | undefined {
+      if (type === CANVAS_BLEND) return canvasBlendInfo();
       if (!type.startsWith("canvas:")) return super.get(type);
       if (!CanvasHash.safeParse(type.slice(7)).success || !fs.existsSync(path.join(moduleDir(type), "facts.json"))) return undefined;
       let info = this.canvases.get(type);
       if (!info) { info = moduleInfo(type); this.canvases.set(type, info); }
       return info;
     }
-    override has(type: string): boolean { return type.startsWith("canvas:") ? this.get(type) !== undefined : super.has(type); }
+    override has(type: string): boolean { return type === CANVAS_BLEND || type.startsWith("canvas:") ? this.get(type) !== undefined : super.has(type); }
   }
   return new CanvasModules(ordinary.map((d) => [d, moduleInfo(d)]));
 }

@@ -1,3 +1,4 @@
+import { canvasLoops, loopManifest, TIGHT_LOOP_WARNING } from "../canvas/loops.ts";
 // Async local compile/cache service. Only the JSON protocol is linked here;
 // libfaust and its LGPL implementation remain in a separate warm process.
 import { spawn, type ChildProcess } from "node:child_process";
@@ -17,6 +18,7 @@ import { canvasProgram, CanvasProgramError, type CanvasProgram, type CanvasSourc
 import { inlineCanvasLibraries } from "../canvas/source.ts";
 import { nodeAt, allNodes, type NodeAddress } from "../schema/address.ts";
 import { ChainCanvasData, CHAIN_CANVAS } from "../schema/chaincanvas.ts";
+import { freezeStatus } from "../freeze.ts";
 import type { Song } from "../schema/song.ts";
 import { moduleInfoOf } from "../engine/compile.ts";
 
@@ -131,7 +133,7 @@ export class CanvasCompilerClient {
       lines.close();
       if (!transport.closing) { transport.closing = true; await input.close(); }
       const detail = (await readFile(errFile, "utf8")).slice(-4000).trim();
-      fail(new Error(`The Faust helper exited (${signal ?? code ?? "unknown"}). ${detail}`));
+      fail(new CanvasCompileError(`The Faust helper exited (${signal ?? code ?? "unknown"}). ${detail}`));
       if (this.idle) clearTimeout(this.idle);
       stream.destroy();
       await Promise.all([output.close(), diagnostic.close()]);
@@ -275,29 +277,43 @@ export const closeCanvasCompiler = async () => { await defaultService?.close(); 
 
 /** POST and offline entrypoint: compiler errors remain explicit; the song is
  * never mutated here. The page commits the hash only when it accepts the result. */
-export async function compileCanvas(song: Song, address: NodeAddress): Promise<CanvasResult> {
+export async function compileCanvas(song: Song, address: NodeAddress): Promise<CanvasBatch> {
   if (address.canvas !== undefined) throw new CanvasCompileError("Compile the outer Chain Canvas address.");
   const node = nodeAt(song, address);
   if (!node || node.module.id !== CHAIN_CANVAS) throw new CanvasCompileError("That address does not name a Chain Canvas.");
-  const data = ChainCanvasData.parse(node.state.data), { sources, allow } = await canvasSources(data);
-  return service().compile(data, sources, allow);
+  const data = ChainCanvasData.parse(node.state.data), loops = canvasLoops(data);
+  const results: CanvasBatch["loops"] = [], warnings: string[] = [], errors: CanvasBatch["errors"] = [];
+  for (const loop of loops) {
+    if (!loop.supported) { warnings.push(`${loop.id}: ${TIGHT_LOOP_WARNING}`); continue; }
+    const { sources, allow } = await canvasSources(loop.data);
+    try { results.push({ key: loop.key, id: loop.id, ...await service().compile(loop.data, sources, allow) }); }
+    catch (error) { if (!(error instanceof CanvasCompileError)) throw error; errors.push({ key: loop.key, id: loop.id, error: error.message }); }
+  }
+  return { loops: results, warnings, errors };
 }
+export type CanvasBatch = { loops: (CanvasResult & { key: string; id: string })[]; warnings: string[]; errors: { key: string; id: string; error: string }[] };
 
 /** Offline callers compile current structure once before entering the existing
  * synchronous render loop; cached compilation also detects stale saved hashes. */
 export async function prepareCanvasSong(song: Song): Promise<Song> {
+  const frozen = new Set(song.channels.filter((c) => freezeStatus(song, c.id) === "frozen").map((c) => c.id));
   const result = structuredClone(song);
   for (const { address, node } of allNodes(result)) if (node.module.id === CHAIN_CANVAS) {
+    if (address.owner.kind === "channel" && frozen.has(address.owner.id)) continue;
+    if (canvasLoops(node.state.data).length === 0) continue;
     const compiled = await compileCanvas(result, address);
-    node.state.data.compiled = { hash: compiled.hash };
+    if (compiled.errors.length) throw new CanvasCompileError(compiled.errors.map((l) => `${l.id}: ${l.error}`).join("; "));
+    const hashes = Object.fromEntries(compiled.loops.map((l) => [l.key, l.hash]));
+    const saved = loopManifest(node.state.data)?.loops;
+    if (Object.keys(hashes).length && (!saved || compiled.loops.some((l) => saved[l.key] !== l.hash))) node.state.data.compiled = { loops: hashes };
+    for (const warning of compiled.warnings) process.stderr.write(`Chain Canvas: ${warning}; using 128-sample block feedback.\n`);
   }
   return result;
 }
 
 export async function renderCanvasSongToFile(song: Song, file: string, options: import("./render.ts").RenderOptions = {}) {
-  const prepared = await prepareCanvasSong(song);
-  const { renderSongToFile } = await import("./render.ts");
-  return renderSongToFile(prepared, file, options);
+  const { renderPreparedSongToFile } = await import("./render.ts");
+  return renderPreparedSongToFile(song, file, options);
 }
 
 /** A normal descriptor for both dynamic loaders. All licence constituents and

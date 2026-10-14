@@ -18,7 +18,7 @@ import { Modulator, type ModClock, type ModPlan } from "./modulators.ts";
 import { MACRO_SPEC, sortConnections, resolve, specFromParam, specOf, type ConnSpec, type Converter, type ParamFacts } from "./convert.ts";
 import { allNodes } from "../schema/address.ts";
 import { CHAIN_CANVAS, ChainCanvasData } from "../schema/chaincanvas.ts";
-import { canvasParam } from "../canvas/source.ts";
+import { canvasTarget } from "../canvas/target.ts";
 import type { Song } from "../schema/song.ts";
 import type { Unit } from "./core.ts";
 import type { ModuleInfo } from "./compile.ts";
@@ -138,16 +138,20 @@ export type BayRowPlan = { id: string; source: BaySource; target: string; c: Con
 export function canvasMacroRows(song: Song, units: readonly Unit[], modules: ReadonlyMap<string, ModuleInfo>, params: Record<string, Record<string, number>>): { rows: BayRowPlan[]; targets: BayTargetPlan[] } {
   const rows: BayRowPlan[] = [], targets = new Map<string, BayTargetPlan>();
   for (const { address, node } of allNodes(song)) {
-    if (node.module.id !== CHAIN_CANVAS || node.bypass) continue;
+    if (node.module.id !== CHAIN_CANVAS) continue;
     const owner = address.owner.kind === "master" ? "master" : address.owner.id, key = `${owner}/${node.id}`;
-    const unit = units.find((u) => u.kind === "effect" && u.key === key);
-    if (!unit || unit.kind !== "effect" || !unit.type.startsWith("canvas:")) continue;
-    const facts = modules.get(unit.type)?.params;
+    if (!units.some((u) => "key" in u && u.key === key)) continue;
+    for (let slot = 1; slot <= 8; slot++) {
+      const param = `macro${slot}`, id = `${key}\0${param}`;
+      targets.set(id, { id, key, param, spec: { kind: "param", facts: { min: 0, max: 1 } }, offset: 0, initial: params[key]?.[param] ?? 0 });
+    }
     for (const macro of ChainCanvasData.parse(node.state.data).macros) for (const [index, target] of macro.targets.entries()) {
-      const param = canvasParam(target.node, target.param), fact = facts?.find((f) => f.name === param);
+      const resolved = canvasTarget(owner, `${node.id}:${target.node}`, target.param, song, (type) => modules.has(type));
+      const param = resolved.param, unit = units.find((u) => "key" in u && u.key === resolved.key);
+      const fact = unit && "type" in unit ? modules.get(unit.type)?.params?.find((f) => f.name === param) : undefined;
       if (!fact) throw new Error(`Canvas macro ${macro.slot} targets unknown parameter ${target.node}/${target.param}.`);
-      const id = `${key}\0${param}`;
-      targets.set(id, { id, key, param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[key]?.[param] ?? fact.default ?? fact.min });
+      const id = `${resolved.key}\0${param}`;
+      targets.set(id, { id, key: resolved.key, param, spec: { kind: "param", facts: fact }, offset: 0, initial: params[resolved.key]?.[param] ?? fact.default ?? fact.min });
       rows.push({ id: `canvas:${key}/macro${macro.slot}/${index}`, source: { kind: "canvasMacro", unit: key, param: `macro${macro.slot}` }, target: id,
         c: { min: target.min, max: target.max, curve: target.curve, invert: target.invert, mode: "set", depth: 1 }, smoothMs: 0, on: true });
     }

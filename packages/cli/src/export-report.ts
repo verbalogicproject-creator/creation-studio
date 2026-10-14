@@ -1,8 +1,10 @@
 // `studio song export`: the render, its file list, and the release report as plain lines (integrated LUFS, true peak and loudness range against the streaming targets).
 import { releaseReport } from "@creation-studio/analysis";
+import { prepareCanvasSong, closeCanvasCompiler } from "@creation-studio/synth/node";
+import type { Song } from "@creation-studio/synth";
 import type { ExportOptions, ExportResult, ReleaseSummary } from "@creation-studio/synth/node";
 
-type Node = { getSong: (id: string) => never; exportSong: (song: never, o: ExportOptions) => Promise<ExportResult> };
+type Node = { getSong: (id: string) => Song; exportSong: (song: Song, o: ExportOptions) => Promise<ExportResult> };
 
 /** The release report in plain words, one line per fact; silence is said, never a number. */
 export function releaseLines(r: ReleaseSummary): string[] {
@@ -24,7 +26,9 @@ export function exportLines(r: ExportResult): string[] {
 
 /** Export a song with the analysis package's `releaseReport` measuring the mix (so the result carries the report, like the server's). */
 export async function exportWithReport(node: Node, id: string, options: ExportOptions, measure: typeof releaseReport = releaseReport): Promise<ExportResult> {
-  return node.exportSong(node.getSong(id), { ...options, releaseReport: measure });
+  let prepared: Song;
+  try { prepared = await prepareCanvasSong(node.getSong(id)); } finally { await closeCanvasCompiler(); }
+  return node.exportSong(prepared, { ...options, releaseReport: measure });
 }
 
 /** `--format` and `--rate` as export options, with the same validation as the Export sheet (s16, s24 or f32; 44100 or 48000). */
