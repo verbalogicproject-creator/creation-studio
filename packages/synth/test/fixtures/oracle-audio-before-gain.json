@@ -1,0 +1,11 @@
+{
+  "captured": "2026-10-14 before adding the Oracle gain hook",
+  "sourceSha256": "50221dfbe50844afca88a6280fdccf766720ed4dcb5515cb3d255df98242cc38",
+  "sampleRate": 48000,
+  "frames": 8192,
+  "fixtures": {
+    "tape": "956c7e88661aa1ec8f0ee6b9564854953130ff90e007187ddcbe1cb1e8993a51",
+    "late": "3c550120b7c11ba12a184245593bbf9e22d72706d64fce67ad1c9c3714f6f64f",
+    "stretch": "cbe86c5b2c74a0d53027196824f8382443f308537c397bb3fff1070c53978868"
+  }
+}

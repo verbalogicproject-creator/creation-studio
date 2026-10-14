@@ -2,6 +2,7 @@
 // yields to its message queue between chunks, so play, seek, song edits and knob bindings
 // always get through (Astra F05). While the ring is full it sleeps on the player's read
 // counter with Atomics.waitAsync instead of blocking.
+import type { OracleMessage } from "../../engine/oracle.ts";
 import type { TapRing, TapSide } from "../audio-tap.ts";
 import type { ModuleInfo } from "../../engine/compile.ts";
 import type { ModuleCode } from "../../engine/core.ts";
@@ -11,7 +12,7 @@ import { RenderAhead } from "../render-ahead.ts";
 import { FLAG, RING, load, views, type Shared } from "../ring.ts";
 
 type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; samples?: Record<string, SampleData>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
-type Msg = Init | { type: "tap"; slot: number; key: string | null; side: TapSide; ring?: TapRing } | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "monitor"; channel: string | null } | { type: "voice"; slot: number; key: string | null } | { type: "spectrum"; slot: number; key: string | null } | { type: "live"; kind: number; a: number; b: number; c: number } | { type: "engineControls"; on: boolean } | { type: "applied"; id: number; key: string; param: string } | { type: "close" };
+type Msg = Init | { type: "oracle"; msg: OracleMessage } | { type: "tap"; slot: number; key: string | null; side: TapSide; ring?: TapRing } | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "monitor"; channel: string | null } | { type: "voice"; slot: number; key: string | null } | { type: "spectrum"; slot: number; key: string | null } | { type: "live"; kind: number; a: number; b: number; c: number } | { type: "engineControls"; on: boolean } | { type: "applied"; id: number; key: string; param: string } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
@@ -24,7 +25,7 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
   try {
     if (data.type === "init") {
       sampleRate = data.sampleRate;
-      ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, samples: data.samples, infos: new Map(data.infos), sampleRate: data.sampleRate, floor: data.floor });
+      ra = new RenderAhead(views(data.shared), { song: data.song, modules: data.modules, samples: data.samples, infos: new Map(data.infos), sampleRate: data.sampleRate, floor: data.floor, onOracleState: (state) => postMessage(state) });
       postMessage({ type: "ready", keys: ra.keys });
       void loop(views(data.shared));
     } else if (!ra) return;
@@ -36,6 +37,7 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
     else if (data.type === "bind") ra.bind(data.slot, data.key, data.param, data.seq);
     else if (data.type === "samples") { ra.addSamples(data.samples, data.atBeat); postMessage({ type: "keys", keys: ra.keys }); } // the missing-samples list changed
     else if (data.type === "watch") ra.watch(data.slot, data.key, data.name);
+    else if (data.type === "oracle") ra.oracle(data.msg);
     else if (data.type === "note") ra.note(data.key, data.midi);
     else if (data.type === "monitor") ra.monitor(data.channel); // shared monitoring (LABS §66): a short render-ahead while armed
     else if (data.type === "live") ra.liveEvent(data.kind, data.a, data.b, data.c);

@@ -32792,6 +32792,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 121,
+        "title": "Oracle C2 engine scheduling, row mixing and compatibility (2026-10-14, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::121",
+      "lines": [
+        1616,
+        1631
+      ],
+      "name": "LABS §121: Oracle C2 engine scheduling, row mixing and compatibility (2026-10-14, worker clone)",
+      "qualname": "121",
+      "source_hash": "sha256:e380610ef35b7d48ba95cd2e2c9bb1c5a5185fc0c33b4f15a63ded4f292dcdfe",
+      "summary": "Oracle C2 engine scheduling, row mixing and compatibility (2026-10-14, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },

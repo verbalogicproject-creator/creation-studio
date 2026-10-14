@@ -3,6 +3,8 @@
 // exactly as the Worker and the AudioWorklet do.
 import { TAP_LIMIT, resetTap, tapViews, tapWriter, type TapRing, type TapSide, type TapViews } from "./audio-tap.ts";
 import { bayChanged, compileSong, paramsDropped, sequencerPlans, structureKey, valueChanges, type Compiled, type ModuleInfo } from "../engine/compile.ts";
+import { nextBoundary } from "../engine/launch.ts";
+import type { OracleMessage, OracleState } from "../engine/oracle.ts";
 import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
@@ -37,6 +39,7 @@ export type RenderAheadInit = {
   song: Song; modules: Record<string, ModuleCode>; infos: Map<string, ModuleInfo>; sampleRate: number; chunk?: number;
   /** Decoded samples by asset id for the Drum Kit's pads (never part of the song); more arrive with `addSamples`. */
   samples?: Record<string, SampleData>;
+  onOracleState?: (state: OracleState) => void;
   /** The adaptive ahead floor (ahead.ts): defaults 200 ms minimum, up to what the ring holds. */
   floor?: Partial<AheadFloorOptions>;
   /** Clock in ms for the floor policy; performance.now by default (tests pass a fake). */
@@ -51,6 +54,7 @@ export class RenderAhead {
   private unrolled!: Unrolled;
   private core!: EngineCore;
   private graphKey = "";
+  private oracleStates = new Map<string, OracleState>();
   private engineControls = false;
   private songFrame = 0; // song frame at the render cursor
   private sentTo = 0; // playback beat up to which events are queued
@@ -136,6 +140,10 @@ export class RenderAhead {
       else if (u.kind === "wavetable") { for (const ref of [u.data.osc1Table, u.data.osc2Table]) if (ref.kind === "asset") { need.add(ref.id); tables.add(ref.id); } }
     }
     for (const p of this.song.patterns) if (p.kind === "audio" && this.compiled.channels[p.channel]?.audio) need.add(p.asset.id);
+    for (const grid of this.song.oracle) for (const cell of grid.cells) {
+      if (cell.asset) need.add(cell.asset.id);
+      for (const asset of Object.values(cell.stems ?? {})) need.add(asset.id);
+    }
     for (const f of Object.values(this.compiled.frozen ?? {})) need.add(f.asset.id);
     return [...need].filter((id) => { const d = this.samples[id]; if (tables.has(id)) return assetFrames(d) === undefined; return !d || d.channels.length === 0 || d.channels[0]!.length === 0; }).sort();
   }
@@ -170,6 +178,15 @@ export class RenderAhead {
    */
   note(key: string, midi: number[]) {
     this.core.push([{ frame: this.songFrame, key, midi }]);
+  }
+
+  /** Queue from the audible clock; never shift a missed boundary to the render cursor. */
+  oracle(msg: OracleMessage): void {
+    const grid = this.song.oracle.find((g) => g.id === msg.oracle);
+    const key = grid && this.compiled.channels[grid.id]?.instrument;
+    if (!grid || !key || !this.compiled.program.oraclePlans?.[key]) return;
+    const boundary = nextBoundary(grid.quantize, audibleFrame(this.v), this.song.tempo, this.song.meter, this.song.loop, this.init.sampleRate);
+    this.core.push([{ frame: Math.max(this.songFrame, boundary), key, oracle: { operation: msg, requestedFrame: boundary } }]);
   }
 
   /**
@@ -364,6 +381,11 @@ export class RenderAhead {
     for (const n of compiled.program.bay?.nodes ?? []) if (before_.get(n.key) !== n.value && this.live.has(liveKey(NODE_KEY, n.key))) this.live.set(liveKey(NODE_KEY, n.key), { key: NODE_KEY, param: n.key, value: n.value });
     if (!rebuild && !retimed) {
       this.core.updateSequencers(sequencerPlans(compiled.program));
+      for (const u of compiled.program.units) if (u.kind === "oracle") {
+        const plan = compiled.program.oraclePlans?.[u.key];
+        if (!plan) this.resetOracle(u.key);
+        this.core.updateOracle(u.key, plan);
+      }
       // Patch-bay values (converters, on, sections) first, so the new bases below meet the new rows.
       if (bayChanged(previous!, compiled)) this.core.updateBay(compiled.program.bay);
       // Audio blocks edited while their region plays: the sounding voices follow the new song at the render cursor.
@@ -390,6 +412,7 @@ export class RenderAhead {
 
   /** A fresh engine for a compiled song, with the hand-over of the control and macro cables as the page last set it. */
   private makeCore(compiled: Compiled): EngineCore {
+    for (const key of this.oracleStates.keys()) this.resetOracle(key);
     this.core?.releaseAudio();
     // Pitch-keeping blocks (INV-008): their stretchers start up here, in the Worker, not at the first block's first sample.
     const stretched = stretchedPatterns(this.song);
@@ -397,7 +420,17 @@ export class RenderAhead {
     warmWavetableProgram(compiled.program, this.init.sampleRate, this.samples, false);
     const core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
     core.setEngineControls(this.engineControls);
+    core.observeOracle((state) => {
+      this.oracleStates.set(state.key, state);
+      this.init.onOracleState?.(state);
+    });
     return core;
+  }
+
+  private resetOracle(key: string) {
+    const old = this.oracleStates.get(key);
+    this.oracleStates.delete(key);
+    if (old?.playing.length) this.init.onOracleState?.({ ...old, kind: "reset", frame: this.songFrame, requestedFrame: this.songFrame, playing: [] });
   }
 
   /** A new engine: the analysis taps follow it. */
@@ -502,9 +535,9 @@ export class RenderAhead {
   /** A fresh engine at `beat` with the live values restored; the ring and the epoch are the caller's business. */
   private startEngine(beat: number) {
     this.pendingSamples = undefined;
-    this.engine = this.makeCore(this.compiled);
     this.sentTo = beat;
     this.songFrame = this.frame(beat);
+    this.engine = this.makeCore(this.compiled);
     // Values moved live (or edited in the song since) hold from the first rendered frame, without a glide.
     if (this.live.size) this.core.push([...this.live.values()].map((l) => ({ frame: this.songFrame, key: l.key, param: l.param, value: l.value, rampFrames: 0 })));
   }
