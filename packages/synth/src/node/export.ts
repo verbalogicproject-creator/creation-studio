@@ -214,7 +214,11 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
     }
     truePeakDb = (await measureFile(wavFile)).truePeakDb;
     if (peakDb >= 0) warnings.push(`The mix clips: its peak is ${peakDb.toFixed(2)} dBFS. Nothing was normalised or limited; lower the master or a channel, or add a limiter, and export again.`);
-    else if (truePeakDb > -0.1) warnings.push(`The mix's true peak is ${truePeakDb.toFixed(2)} dBTP, above -0.1: converting it (to MP3, say) can clip.`);
+    else {
+      // The chosen profile's ceiling (Grok, 2026-10-14): a club or custom report and this warning must agree.
+      const ceiling = report?.targets.truePeakDb ?? resolveLoudnessTarget(o.target).truePeakDb;
+      if (truePeakDb > ceiling) warnings.push(`The mix's true peak is ${truePeakDb.toFixed(2)} dBTP, above the ${ceiling} dBTP ceiling: converting it (to MP3, say) can clip.`);
+    }
     if (wav) files.push({ kind: "wav", file: wavFile, detail: `${FORMAT_LABEL[fmt]}, ${rate} Hz, peak ${peakDb.toFixed(2)} dBFS, true peak ${truePeakDb.toFixed(2)} dBTP` });
     progress(0.65);
     if (mp3) {

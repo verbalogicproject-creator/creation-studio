@@ -9,6 +9,7 @@ import { Sound } from "./schema/sound.ts";
 import { validateSong, type Problem } from "./validate.ts";
 import { expandRouting, RoutingCommand, RoutingError } from "./routing.ts";
 import { chainPatch } from "./schema/upgrade.ts";
+import { bpmAt } from "./time.ts";
 
 // ---------- primitives ----------
 
@@ -345,27 +346,38 @@ function oracleTake(song: Song, c: Extract<DomainCommand, { op: "commit_oracle_t
   // Lanes as they will be after this take: [id, blocks as [start, end)], for the fit test.
   const lanes = new Map(song.lanes.map((l) => [l.id, l.blocks.map((b) => [b.start, b.start + b.length] as const)]));
   const laneTrack = new Map<string, string>(); // a lane made or found for a row's track
+  const rowTrack = new Map<string, string>(), made = new Set<string>();
   let np = 0, nl = 0, nb = 0;
-  const bpm = song.tempo[0]?.bpm ?? 145;
   for (const l of c.launches) {
     const cell = o.cells.find((x) => x.id === l.cell);
     if (!cell) throw new InvalidCommandError(`The Oracle on ${ch.name} has no cell ${l.cell}.`);
     const asset = cell.view === "full" ? cell.asset : cell.stems?.[cell.view];
     if (cell.status !== "ready" || !asset || !cell.lengthBeats) throw new InvalidCommandError(`Cell ${l.cell} has no audio to record yet.`);
     const row = o.rows.find((r) => r.id === cell.row)!;
-    const track = `${o.id}-${row.id}`;
+    // The row's audio track: "<oracle>-<row>" (shortened to fit an id), reused only when it is an audio track this take or an earlier one
+    // made; an id held by anything else gets a numbered sibling, so a take is never routed to a track that can't play audio (Grok, 2026-10-14).
+    const base = `${o.id}-${row.id}`.slice(0, 72);
+    const isRowTrack = (id: string) => made.has(id) || song.channels.some((x) => x.id === id && x.kind === "audio" && song.patterns.some((p) => p.kind === "audio" && p.channel === id && p.derivedFrom?.transform === "oracle"));
+    let track = rowTrack.get(row.id) ?? base;
+    for (let n = 2; channels.has(track) && !isRowTrack(track); n++) track = `${base}-${n}`;
+    rowTrack.set(row.id, track);
     if (!channels.has(track)) {
-      channels.add(track);
+      channels.add(track); made.add(track);
       out.push({ op: "add", coll: "channels", item: { id: track, name: `${ch.name} · ${row.name}`, kind: "audio", ...(ch.output ? { output: ch.output } : {}), ...(ch.colour ? { colour: ch.colour } : {}) } });
     }
     const srcOut = cell.srcOut;
-    let pattern = patterns.find((p) => p.channel === track && p.asset.id === asset.id && p.srcIn === cell.srcIn && p.srcOut === srcOut && p.loop === !cell.oneShot && (p.stretch?.semitones ?? 0) === l.semitones);
+    // A cell plays at tape rate in the song it was conformed to: when the song's tempo has moved since, or the keys transpose it,
+    // the block keeps the pitch and follows the tempo through the stretcher. Reuse needs the same length and the same stretch (Grok, 2026-10-14).
+    const conformedBpm = cell.gate?.conformedAt?.bpm, songBpm = bpmAt(song.tempo, l.start);
+    const stretch = l.semitones || (conformedBpm !== undefined && Math.abs(conformedBpm - songBpm) > 1e-6) ? { sourceBpm: conformedBpm ?? songBpm, semitones: l.semitones, mode: "stretch" as const } : undefined;
+    const sameStretch = (x: { sourceBpm: number; semitones: number; mode: string } | undefined) => (x === undefined) === (stretch === undefined) && (!x || (x.sourceBpm === stretch!.sourceBpm && x.semitones === stretch!.semitones && x.mode === stretch!.mode));
+    let pattern = patterns.find((p) => p.channel === track && p.asset.id === asset.id && p.srcIn === cell.srcIn && p.srcOut === srcOut && p.loop === !cell.oneShot && p.lengthBeats === cell.lengthBeats && sameStretch(p.stretch));
     if (!pattern) {
       const id = `${c.idPrefix}-p${++np}`;
       const item = {
         id, kind: "audio" as const, name: `${row.name} ${cell.col + 1}`, lengthBeats: cell.lengthBeats, asset: structuredClone(asset), srcIn: cell.srcIn, ...(srcOut !== undefined ? { srcOut } : {}),
         loop: !cell.oneShot, channel: track,
-        ...(l.semitones ? { stretch: { sourceBpm: cell.gate?.conformedAt?.bpm ?? bpm, semitones: l.semitones, mode: "stretch" as const } } : {}),
+        ...(stretch ? { stretch } : {}),
         derivedFrom: { source: { asset: (cell.asset ?? asset).id }, transform: "oracle", settings: { oracle: o.id, cell: cell.id, view: cell.view } },
       };
       out.push({ op: "add", coll: "patterns", item });
@@ -375,7 +387,8 @@ function oracleTake(song: Song, c: Extract<DomainCommand, { op: "commit_oracle_t
     const end = l.start + l.length;
     const fits = (id: string) => (lanes.get(id) ?? []).every(([s, e]) => e <= l.start || s >= end);
     // The first lane (song order, then lanes this take made) holding only this track's blocks where the launch fits, else a new lane.
-    const ownLanes = song.lanes.filter((ln) => ln.blocks.length > 0 && ln.blocks.every((b) => patterns.find((p) => p.id === b.pattern)?.channel === track)).map((ln) => ln.id)
+    // A muted lane plays nothing, so a take never lands on one (Grok, 2026-10-14).
+    const ownLanes = song.lanes.filter((ln) => !ln.muted && ln.blocks.length > 0 && ln.blocks.every((b) => patterns.find((p) => p.id === b.pattern)?.channel === track)).map((ln) => ln.id)
       .concat([...laneTrack.entries()].filter(([id, t]) => t === track && !song.lanes.some((ln) => ln.id === id)).map(([id]) => id));
     let lane = ownLanes.find(fits);
     if (!lane) {

@@ -131,7 +131,7 @@ export function OracleFace({ bridge: source, host, history, oracle, initialView 
         ) : (
           <div className="pf-oracle-stage is-eye">
             <Eye rows={rows} play={play} large />
-            <div className="pf-oracle-strips" ref={buttons} data-oracle-grid role="group" aria-label="Rows">
+            <div className="pf-oracle-strips" ref={buttons} data-oracle-grid style={{ "--cols": cols } as React.CSSProperties} role="group" aria-label="Rows">
               {rows.map((row, i) => <div key={row.id} className="pf-oracle-strip">
                 <RowHead bridge={bridge} row={row} index={i} playing={playing(row)} fire={fire} />
                 <div className="pf-oracle-chips">{Array.from({ length: cols }, (_, col) => cellFor(row, col))}</div>

@@ -38,15 +38,17 @@ export function renderFit(song: Song, opts: FitOptions = {}): FitReport | { erro
   });
   const CHUNK = 4096, WINDOW = 4, out = [new Float32Array(CHUNK), new Float32Array(CHUNK)];
   let sentTo = fromBeat;
-  for (let at = 0; at < frames; at += CHUNK) {
-    const n = Math.min(CHUNK, frames - at);
-    while (sentTo < to && frame(sentTo) <= start + lat + at + n) {
-      const next = Math.min(to, sentTo + WINDOW);
-      core.push(songEvents(linear, compiled, sentTo, next, sampleRate, u).map((e) => shiftEvent(e, -start)));
-      sentTo = next;
+  try {
+    for (let at = 0; at < frames; at += CHUNK) {
+      const n = Math.min(CHUNK, frames - at);
+      while (sentTo < to && frame(sentTo) <= start + lat + at + n) {
+        const next = Math.min(to, sentTo + WINDOW);
+        core.push(songEvents(linear, compiled, sentTo, next, sampleRate, u).map((e) => shiftEvent(e, -start)));
+        sentTo = next;
+      }
+      if (at === 0 && lat > 0) core.render(0, lat, [new Float32Array(lat), new Float32Array(lat)]);
+      core.render(lat + at, n, out);
     }
-    if (at === 0 && lat > 0) core.render(0, lat, [new Float32Array(lat), new Float32Array(lat)]);
-    core.render(lat + at, n, out);
-  }
+  } finally { core.releaseAudio(); } // offline stretchers go back at once, also when the render throws (Grok, 2026-10-14)
   return { kick, bass, fromBeat, fit: measureFit(sig.kick, sig.bass, sampleRate, 0) };
 }

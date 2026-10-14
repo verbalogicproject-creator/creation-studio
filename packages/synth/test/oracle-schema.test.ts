@@ -98,3 +98,27 @@ describe("the keys mode", () => {
     expect(applyCommands(on, cmd).song.oracle[0]!.keys).toBeNull();
   });
 });
+
+describe("commit_oracle_take after the Grok review (2026-10-14)", () => {
+  it("never reuses a pattern of another length, and stretches when the song's tempo moved since the conform", () => {
+    const g = { ...grid, rows: grid.rows };
+    const s = applyCommands(song(), [{ op: "add", coll: "oracle", item: g },
+      { op: "add", coll: "oracle/orc/cells", item: cell("c1", "drums", 0, { lengthBeats: 4, gate: { bpm: 120, key: null, verdict: "stretched", conformedAt: { bpm: 145 } } }) },
+      { op: "add", coll: "oracle/orc/cells", item: cell("c2", "drums", 1, { asset: asset("a-c1"), lengthBeats: 8, gate: { bpm: 120, key: null, verdict: "stretched", conformedAt: { bpm: 145 } } }) }]).song;
+    const r = applyCommands(s, [{ op: "commit_oracle_take", oracle: "orc", idPrefix: "t", launches: [{ cell: "c1", start: 0, length: 4 }, { cell: "c2", start: 4, length: 8, offset: 6 }] }]).song;
+    expect(r.patterns.filter((p) => p.kind === "audio").map((p) => p.lengthBeats)).toEqual([4, 8]);
+    expect(r.patterns.every((p) => p.kind !== "audio" || p.stretch === undefined)).toBe(true); // conformed at the song's 145
+    const moved = applyCommands(s, [{ op: "set", field: "tempo", value: [{ beat: 0, bpm: 150 }] }]).song;
+    const t = applyCommands(moved, [{ op: "commit_oracle_take", oracle: "orc", idPrefix: "t", launches: [{ cell: "c1", start: 0, length: 4 }] }]).song;
+    expect(t.patterns.find((p) => p.kind === "audio")).toMatchObject({ stretch: { sourceBpm: 145, semitones: 0, mode: "stretch" } });
+  });
+  it("gives the row a numbered audio track when its id is taken by another track, and skips muted lanes", () => {
+    const taken = applyCommands(withGrid(cell("c1", "drums", 0)), [{ op: "add", coll: "channels", item: { id: "orc-drums", name: "Mine", kind: "instrument" } }]).song;
+    const r = applyCommands(taken, [{ op: "commit_oracle_take", oracle: "orc", idPrefix: "t", launches: [{ cell: "c1", start: 0, length: 32 }] }]).song;
+    expect(r.patterns.find((p) => p.kind === "audio")).toMatchObject({ channel: "orc-drums-2" });
+    const once = applyCommands(withGrid(cell("c1", "drums", 0)), [{ op: "commit_oracle_take", oracle: "orc", idPrefix: "a", launches: [{ cell: "c1", start: 0, length: 32 }] }]).song;
+    const muted = applyCommands(once, [{ op: "update", coll: "lanes", id: "a-l1", patch: { muted: true } }]).song;
+    const again = applyCommands(muted, [{ op: "commit_oracle_take", oracle: "orc", idPrefix: "b", launches: [{ cell: "c1", start: 64, length: 32 }] }]).song;
+    expect(again.lanes.map((l) => l.id)).toEqual(["a-l1", "b-l1"]);
+  });
+});
