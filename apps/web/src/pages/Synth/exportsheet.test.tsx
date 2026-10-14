@@ -1,7 +1,7 @@
 // The Export sheet: its request body, its working / done / failed states, and the client's use of the server's own error words.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { exportBody, exportProblem, formatBytes, reportLines, runExport, StaleExportError, type ExportFetch, type ExportOptions, type ExportReply } from "./exportApi.ts";
+import { exportBody, exportProblem, formatBytes, loadLoudnessChoice, reportLines, runExport, saveLoudnessChoice, StaleExportError, type ExportFetch, type ExportOptions, type ExportReply } from "./exportApi.ts";
 import { ExportView, waitForExportSave } from "./parts/ExportSheet.tsx";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
@@ -54,6 +54,42 @@ describe("export format and report", () => {
   it("offers the bit depths and rates only while WAV is on", () => {
     expect(view({ kind: "idle" })).toContain("export.bits.f32");
     expect(view({ kind: "idle" }, { ...base, wav: false, mp3: true })).not.toContain("export.bits.f32");
+  });
+});
+
+describe("loudness profiles", () => {
+  it("streaming sends nothing extra; club sends its id; custom sends its numbers", () => {
+    expect(exportBody({ ...base, profile: "streaming" })).toEqual({ wav: true, tailSeconds: 2 });
+    expect(exportBody({ ...base, profile: "club" })).toEqual({ wav: true, tailSeconds: 2, target: "club" });
+    expect(exportBody({ ...base, profile: "custom", customTarget: { lufs: -10, truePeakDb: -1 } })).toEqual({ wav: true, tailSeconds: 2, target: { lufs: -10, truePeakDb: -1 } });
+  });
+  it("refuses a custom target outside the bounds before anything is sent", () => {
+    expect(exportProblem({ ...base, profile: "custom", customTarget: { lufs: -2, truePeakDb: -1 } })).toMatch(/-24 and -4 LUFS/);
+    expect(exportProblem({ ...base, profile: "custom", customTarget: { lufs: -10, truePeakDb: 0.5 } })).toMatch(/-3 and 0 dBTP/);
+    expect(exportProblem({ ...base, profile: "custom", customTarget: { lufs: -10, truePeakDb: -1 } })).toBeUndefined();
+  });
+  it("the sheet offers the picker, notes that club is to be confirmed by ear, and shows the custom fields only for custom", () => {
+    const m = view({ kind: "idle" });
+    expect(m).toContain("export.profile.club");
+    expect(m).not.toContain("export.custom.lufs");
+    expect(view({ kind: "idle" }, { ...base, profile: "club" })).toContain("confirm by ear");
+    expect(view({ kind: "idle" }, { ...base, profile: "custom", customTarget: { lufs: -10, truePeakDb: -1 } })).toContain("export.custom.lufs");
+  });
+  it("the report names the profile and measures against it, never judging", () => {
+    const report = { profile: "club" as const, integratedLufs: -6.8, truePeakDb: -0.8, loudnessRange: 5, targets: { lufs: -8, truePeakDb: -0.5 }, lufsOverTarget: 1.2, truePeakOk: true };
+    const m = view({ kind: "done", reply: { ...reply, report } });
+    expect(m).toContain("club target -8 LUFS, 1.2 LU louder");
+    expect(m).not.toMatch(/too loud/);
+  });
+  it("remembers the last choice, and survives storage that throws", () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    expect(loadLoudnessChoice(storage).profile).toBe("streaming");
+    saveLoudnessChoice({ profile: "custom", customTarget: { lufs: -9, truePeakDb: -0.5 } }, storage);
+    expect(loadLoudnessChoice(storage)).toEqual({ profile: "custom", customTarget: { lufs: -9, truePeakDb: -0.5 } });
+    const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+    expect(loadLoudnessChoice(broken).profile).toBe("streaming");
+    expect(() => saveLoudnessChoice({ profile: "club" }, broken)).not.toThrow();
   });
 });
 

@@ -1,15 +1,15 @@
 // `studio song export`: the render, its file list, and the release report as plain lines (integrated LUFS, true peak and loudness range against the streaming targets).
 import { releaseReport } from "@creation-studio/analysis";
-import { prepareCanvasSong, closeCanvasCompiler } from "@creation-studio/synth/node";
+import { prepareCanvasSong, closeCanvasCompiler, resolveLoudnessTarget } from "@creation-studio/synth/node";
 import type { Song } from "@creation-studio/synth";
-import type { ExportOptions, ExportResult, ReleaseSummary } from "@creation-studio/synth/node";
+import type { ExportOptions, ExportResult, LoudnessTargetInput, ReleaseSummary } from "@creation-studio/synth/node";
 
 type Node = { getSong: (id: string) => Song; exportSong: (song: Song, o: ExportOptions) => Promise<ExportResult> };
 
 /** The release report in plain words, one line per fact; silence is said, never a number. */
 export function releaseLines(r: ReleaseSummary): string[] {
-  const t = r.targets;
-  const lufs = r.integratedLufs === null ? "silent" : `${r.integratedLufs.toFixed(1)} LUFS (streaming target ${t.lufs} LUFS${r.lufsOverTarget === null ? "" : r.lufsOverTarget === 0 ? ", on target" : `, ${Math.abs(r.lufsOverTarget).toFixed(1)} LU ${r.lufsOverTarget > 0 ? "louder" : "quieter"}`})`;
+  const t = r.targets, name = r.profile ?? "streaming";
+  const lufs = r.integratedLufs === null ? "silent" : `${r.integratedLufs.toFixed(1)} LUFS (${name} target ${t.lufs} LUFS${r.lufsOverTarget === null ? "" : r.lufsOverTarget === 0 ? ", on target" : `, ${Math.abs(r.lufsOverTarget).toFixed(1)} LU ${r.lufsOverTarget > 0 ? "louder" : "quieter"}`})`;
   const peak = r.truePeakDb === null ? "silent" : `${r.truePeakDb.toFixed(1)} dBTP (limit ${t.truePeakDb} dBTP, ${r.truePeakOk ? "ok" : "over"})`;
   return ["Release report", `  integrated loudness  ${lufs}`, `  true peak            ${peak}`, `  loudness range       ${r.loudnessRange === null ? "silent" : `${r.loudnessRange.toFixed(1)} LU`}`];
 }
@@ -29,6 +29,17 @@ export async function exportWithReport(node: Node, id: string, options: ExportOp
   let prepared: Song;
   try { prepared = await prepareCanvasSong(node.getSong(id)); } finally { await closeCanvasCompiler(); }
   return node.exportSong(prepared, { ...options, releaseReport: measure });
+}
+
+/** `--target` as an export option: a profile id (streaming, club), or custom as `<lufs>,<truePeakDb>` (for example `-10,-1`). Out-of-bounds custom values are refused with the same words as the export. */
+export function exportTargetOption(target?: string): { target?: LoudnessTargetInput } {
+  if (target === undefined) return {};
+  if (target === "streaming" || target === "club") return { target };
+  const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(target.trim());
+  if (!m) throw new Error(`--target must be streaming, club or <lufs>,<truePeakDb> (for example -10,-1), not "${target}".`);
+  const custom = { lufs: Number(m[1]), truePeakDb: Number(m[2]) };
+  resolveLoudnessTarget(custom);
+  return { target: custom };
 }
 
 /** `--format` and `--rate` as export options, with the same validation as the Export sheet (s16, s24 or f32; 44100 or 48000). */

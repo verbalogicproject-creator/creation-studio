@@ -48,12 +48,14 @@ export function registerSynthTools(server: McpServer, { json }: Helpers) {
     inputSchema: { id: z.string() },
   }, async ({ id }) => json((await import("@creation-studio/synth/node")).moduleInfo(id)));
   server.registerTool("export_song", {
-    description: "Render a song locally and synchronously to WAV (default), MP3, stems or MIDI with sidecars and a release report (loudness, true peak, range against streaming targets). Bars count from 1; toBar is inclusive. Optional format (s16, s24, f32) and sampleRate (44100, 48000) for the WAV. Free.",
+    description: "Render a song locally and synchronously to WAV (default), MP3, stems or MIDI with sidecars and a release report (loudness, true peak, range against the chosen target: streaming -14 LUFS by default, club -8 LUFS, or a custom one). Bars count from 1; toBar is inclusive. Optional format (s16, s24, f32) and sampleRate (44100, 48000) for the WAV. Free.",
     inputSchema: {
       id: z.string(), wav: z.boolean().optional(), mp3: z.boolean().optional(), stems: z.boolean().optional(), midi: z.boolean().optional(),
       fromBar: z.number().int().min(1).optional(), toBar: z.number().int().min(1).optional(), tailSeconds: z.number().min(0).optional(),
       format: z.enum(["s16", "s24", "f32"]).optional().describe("WAV sample format: s16 (16 bit, dithered), s24 (default) or f32 (32 bit float)"),
       sampleRate: z.union([z.literal(44100), z.literal(48000)]).optional().describe("44100 or 48000 (default 48000)"),
+      target: z.union([z.enum(["streaming", "club"]), z.object({ lufs: z.number().min(-24).max(-4), truePeakDb: z.number().min(-3).max(0) })]).optional()
+        .describe("The loudness the release report compares against: \"streaming\" (default, -14 LUFS / -1 dBTP), \"club\" (-8 LUFS / -0.5 dBTP, a starting point to confirm by ear) or {lufs -24..-4, truePeakDb -3..0}"),
     },
   }, async ({ id, ...options }) => {
     const node = await import("@creation-studio/synth/node");
