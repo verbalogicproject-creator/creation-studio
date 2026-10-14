@@ -53,7 +53,7 @@ describe("browser final output graph", () => {
     song.master.inserts.nodes.push({ id: "fx", module: { id: "limiter", version: "1" }, state: { params: {} } });
     const t = await createTransport(ctx as unknown as AudioContext, song, { runtimeUrl: "http://fixture/wam/_runtime/" });
     try {
-      expect(t.stats().cpu).toEqual({ load: 0.25, loadPeak: 0.6, ringMs: 0, underruns: 0 });
+      expect(t.stats().cpu).toEqual({ load: 0.25, loadPeak: 0.6, ringMs: 0, underruns: 0, stretchFallbacks: { count: 0, latest: [] } }); // the stretch guard (LABS §119) added the fallback count
       expect(t.stats().budget).toBe(12);
       const externalLatency = installedModules().get("limiter")!.latencySamples;
       expect(t.audibleFrame()).toBe(-37 - externalLatency);
