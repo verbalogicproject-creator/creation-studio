@@ -29,7 +29,7 @@
     "meter": "value (engine readParam, or watch on the unit key channel/node)",
     "source": "connection source { kind: modulator, channel, ref: node id }"
   },
-  "description": "A low-frequency oscillator: a unit value (0..1) per block for the patch bay. Free (Hz) or synced to the song's tempo; free-running from the song position or restarted on each note.",
+  "description": "A low-frequency oscillator: a unit value (0..1) per block for the patch bay. Free (Hz) or synced to the song's tempo (note values, or 1 to 8 bars on the bar lines); free-running from the song position or restarted on each note.",
   "parameters": [
     {
       "address": "shape",
@@ -60,12 +60,12 @@
       "name": "sync",
       "type": "hslider",
       "min": 0,
-      "max": 10,
+      "max": 14,
       "default": 0,
       "step": 1,
       "curve": "lin",
       "label": "Sync",
-      "choices": "0 free (Hz), 1 1/4, 2 1/4 dotted, 3 1/8, 4 1/8 dotted, 5 1/16, 6 1/16 dotted, 7 1/8 triplet, 8 1/4 triplet, 9 1/2, 10 1/16 triplet"
+      "choices": "0 free (Hz), 1 1/4, 2 1/4 dotted, 3 1/8, 4 1/8 dotted, 5 1/16, 6 1/16 dotted, 7 1/8 triplet, 8 1/4 triplet, 9 1/2, 10 1/16 triplet, 11 1 bar, 12 2 bars, 13 4 bars, 14 8 bars"
     },
     {
       "address": "phase",
@@ -101,6 +101,18 @@
       "unit": "ms",
       "curve": "lin",
       "label": "Smooth"
+    },
+    {
+      "address": "anchor",
+      "name": "anchor",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 1,
+      "curve": "lin",
+      "label": "Anchor",
+      "choices": "0 the song start (as before), 1 restart on each bar line (a note value of the tempo sync; not with retrigger)"
     }
   ],
   "licence": "LicenseRef-Creation-Studio-Original",

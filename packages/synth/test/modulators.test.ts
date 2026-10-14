@@ -170,6 +170,104 @@ describe("retrigger and position", () => {
   });
 });
 
+const f32hash = (v: number[]) => createHash("sha256").update(Buffer.from(new Float64Array(v).buffer)).digest("hex").slice(0, 16);
+const meter78 = [{ beat: 0, numerator: 4, denominator: 4 }, { beat: 8, numerator: 7, denominator: 8 }];
+
+describe("LFO bar sync", () => {
+  const lfo = (sync: number, over: Record<string, number> = {}) => node("lfo1", "lfo", { shape: 2, sync, ...over }); // saw up: the value is the phase
+  it("anchor 0 is bit-identical to before the bar divisions existed (a fixture rendered on the previous engine)", () => {
+    const mk = (params: Record<string, number>, over: Record<string, unknown> = {}) => series(song([node("lfo1", "lfo", params)], [], [[0, 1]], over), "bass/lfo1", 1200, { beats: 14 });
+    const all = [
+      ...mk({ shape: 0, sync: 1 }), ...mk({ shape: 2, sync: 8, phase: 0.3 }, { tempo: [{ beat: 0, bpm: 120 }, { beat: 3, bpm: 77 }] }),
+      ...mk({ shape: 1, sync: 3 }, { meter: meter78 }), ...mk({ shape: 2, sync: 2 }, { loop: { enabled: true, start: 0, end: 4 } }),
+      ...mk({ shape: 0, sync: 4, retrig: 1 }), ...mk({ shape: 0, rate_hz: 2.5 }),
+    ];
+    golden("modulators-anchor0-fixture", f32hash(all));
+  });
+  it("a 1-bar LFO starts its cycle on every bar line at 145 BPM in 4/4", () => {
+    const s = song([lfo(11)], [], [[0, 1]], { tempo: [{ beat: 0, bpm: 145 }] });
+    const m = new Modulator({ key: "c/l", type: "lfo", seed: 1, params: { shape: 2, sync: 11 } }, 1);
+    const clock = (beat: number) => ({ seconds: (beat * 60) / 145, beat, pos: beat, bpm: 145, bars: beat / 4, barsPlay: beat / 4, barIndex: Math.floor(beat / 4 + 1e-9), inBar: beat % 4 });
+    for (const bar of [0, 1, 2, 7, 33]) expect(m.tick(clock(bar * 4), 0)).toBeLessThan(1e-9);
+    expect(m.tick(clock(6), 0)).toBeCloseTo(0.5, 9);
+    // through the engine: the value just after a bar line is small, just before it close to 1
+    const v = series(s, "bass/lfo1", 2000, { beats: 16 });
+    const frameOfBar = (b: number) => ((b * 4 * 60) / 145) * SR;
+    for (const b of [1, 2, 3]) {
+      const k = Math.ceil(frameOfBar(b) / BLOCK);
+      expect(v[k]!).toBeLessThan((BLOCK / SR) * (145 / 60) / 4 * 1.01);
+      expect(v[k - 1]!).toBeGreaterThan(0.99);
+    }
+  });
+  it("2, 4 and 8 bars complete one cycle over that many bars", () => {
+    for (const [sync, n] of [[12, 2], [13, 4], [14, 8]] as const) {
+      const v = series(song([lfo(sync)], [], [[0, 1]], { tempo: [{ beat: 0, bpm: 240 }] }), "bass/lfo1", 3200, { beats: 40 });
+      const k = Math.round(((n * 4 * 60) / 240 * SR) / BLOCK); // n bars at 240 BPM
+      expect(v[k]!).toBeLessThan(0.02);
+      expect(v[k - 2]!).toBeGreaterThan(0.95);
+      expect(v[Math.round(k / 2)]!).toBeCloseTo(0.5, 1);
+    }
+  });
+  it("a 7/8 bar is 3.5 beats, and a tempo change mid-song moves the cycle with the beats", () => {
+    const s = song([lfo(11)], [], [[0, 1]], { meter: [{ beat: 0, numerator: 7, denominator: 8 }], tempo: [{ beat: 0, bpm: 120 }, { beat: 7, bpm: 60 }] });
+    const v = series(s, "bass/lfo1", 1500, { beats: 20 });
+    // 120 BPM for 7 beats (3.5 s), then 60 BPM: bar lines at beats 3.5, 7, 10.5 = 1.75 s, 3.5 s, 5.0 s... beat(t) after 3.5 s is 7 + (t - 3.5)
+    const beatAt = (t: number) => (t <= 3.5 ? t * 2 : 7 + (t - 3.5));
+    for (let k = 0; k < v.length; k += 5) { const b = beatAt(at(k)) / 3.5; expect(Math.abs(v[k]! - (b - Math.floor(b)))).toBeLessThan(1e-3); }
+    // a meter change: bars of 4/4 up to beat 8, then 7/8
+    const m = Song.parse({ ...s, meter: meter78, tempo: [{ beat: 0, bpm: 120 }] });
+    const w = series(m, "bass/lfo1", 2500, { beats: 30 });
+    const frame = (beat: number) => Math.ceil(((beat * 0.5) * SR) / BLOCK);
+    expect(w[frame(8)]!).toBeLessThan(0.02); // the 7/8 point starts a bar
+    expect(w[frame(8 + 3.5)]!).toBeLessThan(0.02);
+    expect(w[frame(8 + 3.5) - 1]!).toBeGreaterThan(0.95);
+  });
+  it("a seek or a loop lands on the phase continuous play had", () => {
+    const s = song([lfo(12)], [], [[0, 1]], { tempo: [{ beat: 0, bpm: 200 }] });
+    const played = series(s, "bass/lfo1", 3000, { beats: 40 });
+    for (const k of [777, 1500, 2999]) {
+      const { core } = engine(s);
+      const out = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
+      core.render(k * BLOCK, BLOCK, out); // a fresh engine started at block k
+      expect(core.readParam("bass/lfo1", "value"), `block ${k}`).toBeCloseTo(played[k]!, 9);
+    }
+    // looping 4 beats of 4/4 with a 2-bar LFO: after a wrap the song position, not the playback position, sets the phase
+    const l = song([lfo(12)], [], [[0, 1]], { tempo: [{ beat: 0, bpm: 120 }], loop: { enabled: true, start: 0, end: 4 } });
+    const v = series(l, "bass/lfo1", 1000, { beats: 12 });
+    const k = Math.round((4 * 0.5 * SR) / BLOCK); // playback beat 4 is song beat 0 again
+    expect(v[k]!).toBeLessThan(0.02);
+    expect(v[k - 1]!).toBeGreaterThan(0.45);
+    expect(v[k - 1]!).toBeLessThan(0.55);
+  });
+  it("anchor 1 restarts a note value on each bar line; anchor 0 does not when the bar is not a whole number of cycles", () => {
+    const params = { shape: 2, sync: 2 }; // dotted quarter: 1.5 beats, 4 beats a bar
+    const run = (anchor: number) => series(song([node("lfo1", "lfo", { ...params, anchor })], [], [[0, 1]], { tempo: [{ beat: 0, bpm: 120 }] }), "bass/lfo1", 1600, { beats: 10 });
+    const free = run(0), anch = run(1);
+    const k = (beat: number) => Math.ceil((beat * 0.5 * SR) / BLOCK);
+    expect(free[k(4)]!).toBeGreaterThan(0.2); // 4 / 1.5 = 2.67 cycles in: not at zero
+    expect(anch[k(4)]!).toBeLessThan(0.02);
+    expect(anch[k(8)]!).toBeLessThan(0.02);
+    expect(anch[k(4) - 1]!).toBeGreaterThan(0.2);
+    expect(anch[k(1.5)]!).toBeLessThan(0.02); // within a bar it is the same cycle as before
+    expect(anch[k(1.5) - 1]!).toBeGreaterThan(0.95);
+    // anchor 1 where bars are whole cycles changes nothing
+    const q = (anchor: number) => series(song([node("lfo1", "lfo", { shape: 0, sync: 1, anchor })]), "bass/lfo1", 600, { beats: 8 });
+    expect(q(1)).toEqual(q(0));
+  });
+  it("a rate edit never jumps with a bar division or the anchor on", () => {
+    for (const params of [{ shape: 0, sync: 12 }, { shape: 0, sync: 2, anchor: 1 }]) {
+      const s = song([node("lfo1", "lfo", params)], [], [[0, 1]], { tempo: [{ beat: 0, bpm: 240 }] });
+      const edit = Math.round(1.1 * SR);
+      const v = series(s, "bass/lfo1", 750, { events: [{ frame: edit, key: "bass/lfo1", param: "sync", value: 11 }] });
+      const k0 = Math.ceil(edit / BLOCK);
+      // 1 bar at 240 BPM is 1 s; the steepest sine step is pi * (cycles per second) * (BLOCK / SR), the old speed's or the new one's
+      const fast = params.anchor ? 1 / 0.375 : 1, step = Math.PI * fast * (BLOCK / SR) * 1.001;
+      const from = params.anchor ? k0 - 2 : 1, to = params.anchor ? k0 + 2 : v.length - 1;
+      for (let k = from; k <= to; k++) expect(Math.abs(v[k]! - v[k - 1]!), `block ${k}`).toBeLessThanOrEqual(step);
+    }
+  });
+});
+
 describe("sample and hold and random", () => {
   it("S&H holds its value between steps and steps once per cycle", () => {
     const v = series(song([node("lfo1", "lfo", { shape: 5, rate_hz: 4 })]), "bass/lfo1", 375); // 1 s

@@ -45,3 +45,23 @@ export function songPosition(playbackBeat: number, loop: { enabled: boolean; sta
   if (!loop.enabled || !(loop.end > loop.start) || playbackBeat < loop.end) return playbackBeat;
   return loop.start + ((playbackBeat - loop.end) % (loop.end - loop.start));
 }
+
+/** The meter map as the bar counter reads it. */
+export type MeterMap = readonly { beat: number; numerator: number; denominator: number }[];
+
+/**
+ * Where beat `beat` sits among the bars: `bars` counts bars from beat 0 (a whole number on a bar line; each meter point starts
+ * counting where the last one's whole bars ended), `index` is the whole bars before it, `inBar` the beats since the bar line
+ * and `len` the beats of this bar (7/8 is 3.5). A reading a hair under a bar line snaps to it.
+ */
+export function barsAt(meter: MeterMap, beat: number): { bars: number; index: number; inBar: number; len: number } {
+  let barsBefore = 0, len = 4, bars = 0;
+  for (let k = 0; k < meter.length; k++) {
+    const pt = meter[k]!, next = meter[k + 1]?.beat ?? Infinity;
+    len = (pt.numerator * 4) / pt.denominator;
+    if (beat < next || k === meter.length - 1) { bars = barsBefore + Math.max(0, beat - pt.beat) / len; break; }
+    barsBefore += Math.floor((next - pt.beat) / len);
+  }
+  const index = Math.floor(bars + 1e-9);
+  return { bars, index, inBar: Math.max(0, (bars - index) * len), len };
+}

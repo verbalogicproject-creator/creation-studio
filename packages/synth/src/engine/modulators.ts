@@ -23,20 +23,25 @@ export type ModParam = { label: string; unit: string; min: number; max: number; 
 /** Note values of `sync` (1..10), in beats (a quarter note is 1): the same table as the delay's. 0 is free (Hz). */
 export const SYNC_BEATS: readonly number[] = [0, 1, 1.5, 0.5, 0.75, 0.25, 0.375, 1 / 3, 2 / 3, 2, 1 / 6];
 const SYNC_CHOICES = "0 free (Hz), 1 1/4, 2 1/4 dotted, 3 1/8, 4 1/8 dotted, 5 1/16, 6 1/16 dotted, 7 1/8 triplet, 8 1/4 triplet, 9 1/2, 10 1/16 triplet";
+/** The LFO's bar divisions, appended after the ten note values (values are saved in songs: never renumber): sync 11..14 is a cycle of this many bars. */
+export const BAR_SYNC: Readonly<Record<number, number>> = { 11: 1, 12: 2, 13: 4, 14: 8 };
+const LFO_SYNC_CHOICES = `${SYNC_CHOICES}, 11 1 bar, 12 2 bars, 13 4 bars, 14 8 bars`;
 
 export const LFO_SHAPES = ["sine", "triangle", "saw up", "saw down", "square", "sample and hold"] as const;
 
 const RATE: ModParam = { label: "Rate", unit: "Hz", min: 0.01, max: 50, def: 1, curve: "log" };
 const SYNC: ModParam = { label: "Sync", unit: "", min: 0, max: 10, def: 0, curve: "lin", step: 1, choices: SYNC_CHOICES };
+const LFO_SYNC: ModParam = { ...SYNC, max: 14, choices: LFO_SYNC_CHOICES };
 const RETRIG: ModParam = { label: "Retrigger", unit: "", min: 0, max: 1, def: 0, curve: "lin", step: 1, choices: "0 free-running from the song position, 1 restart on each note-on of the channel" };
 
 export const MOD_PARAMS: Record<ModType, Record<string, ModParam>> = {
   lfo: {
     shape: { label: "Shape", unit: "", min: 0, max: 5, def: 0, curve: "lin", step: 1, choices: "0 sine, 1 triangle, 2 saw up, 3 saw down, 4 square, 5 sample and hold" },
-    rate_hz: RATE, sync: SYNC,
+    rate_hz: RATE, sync: LFO_SYNC,
     phase: { label: "Phase", unit: "", min: 0, max: 1, def: 0, curve: "lin" },
     retrig: RETRIG,
     smooth_ms: { label: "Smooth", unit: "ms", min: 0, max: 500, def: 0, curve: "lin" },
+    anchor: { label: "Anchor", unit: "", min: 0, max: 1, def: 0, curve: "lin", step: 1, choices: "0 the song start (as before), 1 restart on each bar line (a note value of the tempo sync; not with retrigger)" },
   },
   envfollow: {
     attack_ms: { label: "Attack", unit: "ms", min: 1, max: 1000, def: 10, curve: "log" },
@@ -50,7 +55,7 @@ export const MOD_PARAMS: Record<ModType, Record<string, ModParam>> = {
 };
 
 /** The parameters that set a modulator's speed: an edit re-anchors the phase. */
-const TIMING = new Set(["rate_hz", "sync", "retrig"]);
+const TIMING = new Set(["rate_hz", "sync", "retrig", "anchor"]);
 
 /** What a modulator needs to know about the song's clock at one block edge. */
 export type ModClock = {
@@ -61,6 +66,11 @@ export type ModClock = {
   /** Beat inside the song: the playback beat folded into the loop. */
   pos: number;
   bpm: number;
+  /** Bars since beat 0 at `pos` (a whole number on a bar line; the meter map's own count), `barsPlay` the same for the playback beat, `barIndex` the whole bars of `pos` and `inBar` the beats since its bar line. Missing: 4/4 from `beat`/`pos`. */
+  bars?: number;
+  barsPlay?: number;
+  barIndex?: number;
+  inBar?: number;
 };
 
 export type ModPlan = {
@@ -108,6 +118,8 @@ export class Modulator {
   /** Phase anchor: `phase0` cycles at clock reading `x0` (seconds when free, beats when synced). */
   private phase0 = 0;
   private x0 = 0;
+  /** The bar the anchor was set in: a bar-anchored cycle keeps an edit's phase only until the next bar line. */
+  private bar0: number | undefined;
   /** The frame of the note that last restarted the modulator (the hash input of its random values). */
   private noteFrame = 0;
   private pending?: P;
@@ -139,17 +151,26 @@ export class Modulator {
   }
 
   private sync(p: P) { return SYNC_BEATS[Math.round(p.sync ?? 0)] ?? 0; }
-  /** The clock reading the phase counts in: beats when synced, seconds when free. A synced, free-running modulator follows the loop; a retriggering one counts on. */
+  /** Bars per cycle of a bar division (LFO sync 11..14), else 0. */
+  private bars(p: P) { return this.type === "lfo" ? BAR_SYNC[Math.round(p.sync ?? 0)] ?? 0 : 0; }
+  /** A note value restarting on each bar line (anchor 1; not with retrigger, which restarts on notes). */
+  private anchored(p: P) { return this.type === "lfo" && (p.anchor ?? 0) >= 0.5 && p.retrig! < 0.5 && this.sync(p) > 0; }
+  /** The clock reading the phase counts in: bars for a bar division, beats since the bar line when anchored, beats when synced, seconds when free. A synced, free-running modulator follows the loop; a retriggering one counts on. */
   private x(p: P, c: ModClock) {
+    if (this.bars(p) > 0) return p.retrig! >= 0.5 ? (c.barsPlay ?? c.beat / 4) : (c.bars ?? c.pos / 4);
+    if (this.anchored(p)) return c.inBar ?? c.pos % 4;
     return this.sync(p) > 0 ? (p.retrig! >= 0.5 ? c.beat : c.pos) : c.seconds;
   }
   /** Cycles per unit of `x`. */
   private rate(p: P) {
+    const n = this.bars(p);
+    if (n > 0) return 1 / n;
     const b = this.sync(p);
     return b > 0 ? 1 / b : Math.min(50, Math.max(0.01, p.rate_hz!));
   }
   /** Unwrapped phase (cycles) under parameters `p`, without the phase offset. */
   private cycles(p: P, c: ModClock) {
+    if (this.anchored(p) && this.bar0 !== (c.barIndex ?? Math.floor(c.pos / 4))) return this.x(p, c) * this.rate(p); // a new bar line: the cycle restarts
     return this.phase0 + (this.x(p, c) - this.x0) * this.rate(p);
   }
 
@@ -159,6 +180,7 @@ export class Modulator {
     if (this.pending) { this.p = { ...this.p, ...this.pending }; this.pending = undefined; }
     this.phase0 = 0;
     this.x0 = this.x(this.p, c);
+    this.bar0 = c.barIndex ?? Math.floor(c.pos / 4);
     this.noteFrame = frame;
   }
 
@@ -174,6 +196,7 @@ export class Modulator {
       this.pending = undefined;
       this.phase0 = total;
       this.x0 = this.x(this.p, c);
+      this.bar0 = c.barIndex ?? Math.floor(c.pos / 4);
     }
     const p = this.p;
     if (this.type === "envfollow") {
