@@ -10,6 +10,7 @@ import { registerBody, type WindowBodyProps } from "../bodies.ts";
 import { isDeskDrag, readDrag } from "../drag.ts";
 import { DRAG_MIME } from "../registry.ts";
 import { openPlugin } from "../workspace.ts";
+import { selectOnBus, useSelectedChannel } from "../followSelection.ts";
 import { synthStore, useSynth } from "../../pages/Synth/store.ts";
 import { liveParam, setTouched } from "../../pages/Synth/audio.ts";
 import { Fader } from "../../pages/Synth/controls/Fader.tsx";
@@ -43,8 +44,12 @@ export function MixerWindow({ window: win }: WindowBodyProps) {
 /** The session-connected window above and server-rendered checks share this view. */
 export function MixerContent({ song, visible = true }: { song: Song; visible?: boolean }) {
   const strips = useMemo(() => mixerStrips(song), [song]);
+  // The selected channel (the selection bus, rule R3) is the selected strip; a bus or the master is picked locally.
+  const channel = useSelectedChannel();
   const [picked, setPicked] = useState<string>();
-  const selected = strips.find((s) => s.key === picked) ?? strips[0]!;
+  useEffect(() => { setPicked(undefined); }, [channel]);
+  const selected = strips.find((s) => s.key === (picked ?? (channel === undefined ? undefined : `channel:${channel}`))) ?? strips[0]!;
+  const pickStrip = (strip: Strip) => { if (strip.kind === "channel") { selectOnBus({ channel: strip.id }); setPicked(undefined); } else setPicked(strip.key); };
   const [matrix, setMatrix] = useState(false);
   const [menu, setMenu] = useState<Menu>();
   const [problem, setProblem] = useState<string>();
@@ -71,7 +76,7 @@ export function MixerContent({ song, visible = true }: { song: Song; visible?: b
       <button type="button" onClick={() => show({ type: "bus", kind: "return" })}>New return</button><button type="button" onClick={() => show({ type: "bus", kind: "group" })}>New group</button>
     </header>
     {matrix ? <SendMatrix song={song} strips={strips} run={run} /> : <div className="desk-mixer-strips" aria-label="Mixer strips">
-      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} reading={readings[strip.key]} run={run} show={show} drop={drop} pick={() => setPicked(strip.key)} />)}
+      {strips.map((strip) => <MixerStrip key={strip.key} song={song} strip={strip} selected={selected.key === strip.key} reading={readings[strip.key]} run={run} show={show} drop={drop} pick={() => pickStrip(strip)} />)}
     </div>}
     <MixerDetails song={song} strip={selected} run={run} show={show} drop={drop} />
     <div className={`desk-mixer-status${problem ? " is-problem" : ""}`} role={problem ? "alert" : "status"}>{problem ?? "Drag slots onto a wire to move. Hold Ctrl or Alt to copy. Click a slot to open its plugin."}</div>

@@ -6,6 +6,7 @@ import { useSynth } from "../../pages/Synth/store.ts";
 import { useLocalHealth, type Health } from "../copilot/localModel.ts";
 import { FactChip, openGlassbox, type FindingStatus } from "../copilot/parts.tsx";
 import { applyPreview, askClarifyCandidate, describeProposal, discardPreview, isClarify, isNoop, isProposal, isWithheld, priceKey, priceLabel, proposeCurrent, refreshPrice, setProvider, workspaceCopilotContext, useCopilot, type CopilotOutcome, type Provider } from "../copilot/model.ts";
+import { ThisTrack } from "../ThisTrack.tsx";
 import "../copilot/copilot.css";
 
 const PARTS = [
@@ -70,6 +71,7 @@ export function CopilotContent({ health, state, song, saved }: { health: Health;
     setProvider(provider === "local" ? "cloud" : "local");
   };
   return <section className="desk-copilot" aria-label="Copilot">
+    <ThisTrack note="Asks are grounded on it first." />
     <form className="desk-copilot-ask" onSubmit={(event) => { event.preventDefault(); void proposeCurrent(workspaceCopilotContext()); }}>
       <label className="desk-sr" htmlFor="copilot-request">What should change</label>
       <input id="copilot-request" maxLength={1200} autoComplete="off" placeholder="Put a phaser on the acid and sidechain the pad from the kick" value={state.request} disabled={state.busy} onChange={(event) => useCopilot.setState({ request: event.target.value })} />

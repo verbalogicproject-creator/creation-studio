@@ -14,7 +14,7 @@ describe("the desk verbs contract", () => {
 
   it("has no key clash within a scope, FL keys included", () => {
     const seen = new Map<string, string>();
-    const all = [...COMMANDS.map((c) => ({ ...c, scope: "desk" })), ...DESK_VERBS.filter((v) => !COMMANDS.some((c) => c.id === v.id))];
+    const all = [...COMMANDS.map((c) => ({ ...c, scope: c.scope ?? "desk" })), ...DESK_VERBS.filter((v) => !COMMANDS.some((c) => c.id === v.id))];
     for (const c of all) {
       const keys = keysFor(c.id, c.keys, {});
       if (!keys) continue;

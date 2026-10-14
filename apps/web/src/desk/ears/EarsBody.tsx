@@ -5,6 +5,7 @@ import { useAudio } from "../../pages/Synth/audio.ts";
 import { useSynth } from "../../pages/Synth/store.ts";
 import { identifyEars, MICROPHONE_EXPLANATION, resetEarsLoudness, startEars, stopEars } from "./controller.ts";
 import { useEars, type EarsSource } from "./state.ts";
+import { ThisTrack } from "../ThisTrack.tsx";
 import "./ears.css";
 
 const number = (value: number | null | undefined, digits = 1) => value == null ? "Waiting" : value.toFixed(digits);
@@ -30,6 +31,7 @@ export function EarsBody({ window: win }: WindowBodyProps) {
   const pitch = readings?.pitch, loudness = readings?.loudness, tempo = readings?.tempo;
   const busy = status === "permission" || status === "starting";
   return <div className="ears">
+    <ThisTrack note="Ears hears the main output for now." />
     <div className="ears-toolbar" role="group" aria-label="Listening source">
       <button data-sag-id="c:ears.engine" aria-pressed={source === "engine"} onClick={() => choose("engine")}>Engine</button>
       <button data-sag-id="c:ears.microphone" aria-pressed={source === "microphone"} onClick={() => choose("microphone")}>Microphone</button>

@@ -4,6 +4,7 @@
 // `registry.test.ts` checks that every file in pages/Synth/parts and controls has a home here, in a face, in
 // `deferred.ts` or in `phone.ts`, and that every window is reachable from a command and a menu.
 import type { NodeAddress } from "@creation-studio/synth";
+import { DESK_VERBS } from "./verbs.ts";
 
 export type WindowType =
   | "playlist" | "roll" | "steps" | "rack" | "mixer" | "routing" | "plugin" | "instrument" | "modulators" | "macros"
@@ -81,6 +82,8 @@ export type DeskCommand = {
   sub?: string;
   /** A key the browser or the focused editor handles itself (Ctrl+C in the roll): shown in menus, never bound by the desk. */
   native?: string;
+  /** Where the key works: "desk" (anywhere, the default) or "editor" (only while the playlist, roll or steps window has focus). */
+  scope?: "desk" | "editor";
 };
 
 const win = (w: WindowDef): DeskCommand => ({ id: w.command, label: w.title, menu: w.command.startsWith("file.") ? "File" : w.command.startsWith("help.") ? "Help" : "Windows" });
@@ -117,6 +120,7 @@ export const COMMANDS: readonly DeskCommand[] = [
   { id: "transport.panic", label: "Stop all sound", menu: "Transport" },
   { id: "view.cables", label: "Cycle cable view", menu: "View", keys: "C" },
   { id: "cables.wire", label: "Wire", menu: "View", keys: "W" },
+  { id: "view.browser", label: "Browser", menu: "View" },
   { id: "view.tile", label: "Tile windows", menu: "View" },
   { id: "view.palette", label: "Command palette", menu: "View", keys: "Ctrl+Shift+P" },
   { id: "view.snap", label: "Snap windows", menu: "View" },
@@ -124,6 +128,8 @@ export const COMMANDS: readonly DeskCommand[] = [
   { id: "view.layout.mix", label: "Mix layout", menu: "View" },
   { id: "view.layout.sound", label: "Sound design layout", menu: "View" },
   { id: "view.layout.save", label: "Save current layout…", menu: "View" },
+  // The object verbs (verbs.ts): right-click, the menu bar, the palette and the keys all run these.
+  ...DESK_VERBS,
 ];
 
 // ---------- opening plugins, and drag payloads ----------

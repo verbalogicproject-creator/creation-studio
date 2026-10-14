@@ -118,7 +118,7 @@ describe("desk Copilot", () => {
     const current = psyTemplate(); synthStore.getState().loadSong(current, { sync: "server" });
     const response = { ...success, songId: current.id, baseRevision: current.revision };
     const fetch = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/health") ? { state: "on", start: START_LOCAL } : response))); vi.stubGlobal("fetch", fetch);
-    workspaceStore.getState().load({ version: 1, windows: [], layouts: [], cableMode: "full", browserWidth: 240, snap: true });
+    workspaceStore.getState().load({ version: 1, windows: [], layouts: [], cableMode: "full", browserWidth: 240, snap: true, selection: {}, keymap: {} });
     workspaceStore.getState().open("mixer"); workspaceStore.getState().open("plugin");
     await proposeCurrent();
     expect(fetch).toHaveBeenCalledWith(`/api/songs/${current.id}/copilot`, expect.objectContaining({ body: JSON.stringify({ request: "Add Space", baseRevision: current.revision, provider: "local", context: { focusedWindow: "w:plugin", openWindows: ["w:mixer", "w:plugin"] } }) }));
