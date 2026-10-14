@@ -3,6 +3,7 @@
 import { analyzeAsset } from "@creation-studio/analysis";
 import { billedCall, generate, genai, tokenUsd, usageOf, type Cue, type GenerateRequest, type Pack, type Progress } from "@creation-studio/core";
 import { lint, renderPrompt, type MusicSpec } from "./render.ts";
+export * from "./oracle.ts";
 
 // The spec, the prompt renderer and the linter are pure and live in render.ts (the web app imports them too, without the Gemini client);
 // they are re-exported here so every existing import keeps working.

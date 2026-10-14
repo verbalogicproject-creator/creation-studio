@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./live": "./src/live/index.ts",
     "./live/identify": "./src/live/identify.ts",
+    "./gate": "./src/gate.ts",
     "./fingerprint/landmarks-core": "./src/fingerprint/landmarks-core.ts"
   },
   "dependencies": {
