@@ -15,6 +15,8 @@ import { useModules } from "../../pages/Synth/modules.ts";
 import { connectMarks } from "../cables/wiring.ts";
 import { modulatorsOf } from "../../pages/Synth/mods.ts";
 import { synthStore, useSynth } from "../../pages/Synth/store.ts";
+import { channelFirst, useSelectedChannel } from "../followSelection.ts";
+import { ThisTrack } from "../ThisTrack.tsx";
 import "../panels/panels.css";
 
 type PanelSize = { width: number; height: number };
@@ -57,9 +59,13 @@ function openCableTarget(target: ConnectionTarget): void {
 export function ModulatorsWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song);
   const [selected, setSelected] = useState<{ channel: string; node: string }>();
-  const mods = modulatorsOf(song);
+  const followed = useSelectedChannel();
+  useEffect(() => { setSelected(undefined); }, [followed]);
+  // The selected track's modulators come first, so its cables are what the window opens on.
+  const mods = channelFirst(modulatorsOf(song), followed, (mod) => mod.channel);
   const current = mods.find((mod) => mod.channel === selected?.channel && mod.node === selected.node) ?? mods[0];
   return <PanelFrame {...props} className="desk-panel-modulators">{() => <>
+    <ThisTrack note="Its modulators come first." />
     <SourcePorts song={song} sources={mods.map((mod) => mod.source)} />
     <ModulatorStrip Select={Choice} onOpenCableTarget={openCableTarget} onOpen={(channel, node) => setSelected({ channel, node })} />
     {current === undefined ? <p className="cs-panel__msg">No modulators are in this song. Add one from Macros.</p> : <ModulatorContent channel={current.channel} node={current.node} Select={Choice} onOpenCableTarget={openCableTarget} />}
@@ -86,12 +92,16 @@ export function CablesWindow(props: WindowBodyProps) {
   useWire((state) => state.marks[song.id] ?? storedMarks(song.id));
   useModules((state) => state.facts);
   const marks = marksOf(song), catalog = targetCatalog(song);
-  const choices = cableSourceChoices(song);
+  const followed = useSelectedChannel();
+  // The selected track's sources come first, so the window opens on its cables.
+  const choices = channelFirst(cableSourceChoices(song), followed, (choice) => choice.home);
   const [selected, setSelected] = useState<string>();
+  useEffect(() => { setSelected(undefined); }, [followed]);
   const source = choices.find((choice) => choice.id === selected) ?? choices[0];
   return <PanelFrame {...props} className="desk-panel-cables">{() => source === undefined
     ? <p className="cs-panel__msg">No cable sources are available in this song yet.</p>
     : <>
+      <ThisTrack note="Its sources come first." />
       <SourcePorts song={song} sources={choices.filter((c) => ["song", "note", "meter"].includes(c.source.kind)).map((c) => c.source)} />
       <div className="desk-panel-cables-toolbar">
         <label className="desk-panel-source">

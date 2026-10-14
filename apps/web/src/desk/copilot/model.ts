@@ -1,10 +1,10 @@
-import { workspaceSnapshot } from "../workspace.ts";
+import { workspaceSnapshot, workspaceStore } from "../workspace.ts";
 import { sagIds } from "../sag/ids.ts";
 import type { CopilotContext, CopilotResult } from "@creation-studio/synth/node";
 import { director } from "../../debug/director.ts";
 import { cableJourney } from "../../debug/reporters.ts";
 import type { Command, NodeAddress, OwnerRef, Song } from "@creation-studio/synth";
-import { applyCommands, nodeAt, patchAt } from "@creation-studio/synth";
+import { addressKey, applyCommands, instrumentRoot, nodeAt, patchAt } from "@creation-studio/synth";
 import { create } from "zustand";
 import { moduleFacts } from "../../pages/Synth/modules.ts";
 import { synthStore, type SynthStore } from "../../pages/Synth/store.ts";
@@ -117,9 +117,18 @@ export function askClarifyCandidate(request: string, candidate: { name: string }
 function historyStatus(status: Entry["status"], detail?: string) {
   useCopilot.setState((s) => ({ history: s.history.map((entry, i) => i === s.history.length - 1 ? { ...entry, status, detail } : entry) }));
 }
+/** The identities of the selected track ("this track"): its strip and, when it has one, its instrument's plugin window. */
+export function selectedTrackIdentities(song: Song, channel: string | undefined): string[] {
+  const found = channel === undefined ? undefined : song.channels.find((c) => c.id === channel);
+  if (!found) return [];
+  const root = instrumentRoot(found.instrument);
+  return [sagIds.strip(`channel:${found.id}`, "volDb"), ...(root ? [sagIds.window("plugin", addressKey({ owner: { kind: "channel", id: found.id }, patch: "instrument", node: root.id }))] : [])];
+}
 export function workspaceCopilotContext(): CopilotContext {
+  // The selection is read from the store: the saved snapshot leaves out the view-only selection bus.
   const workspace = workspaceSnapshot(), focused = workspace.windows.find((w) => w.id === workspace.focused);
-  return { ...(focused ? { focusedWindow: sagIds.window(focused.type) } : {}), openWindows: [...new Set(workspace.windows.map((w) => sagIds.window(w.type)))].slice(0, 40) };
+  const selection = selectedTrackIdentities(synthStore.getState().song, workspaceStore.getState().selection.channel);
+  return { ...(focused ? { focusedWindow: sagIds.window(focused.type) } : {}), openWindows: [...new Set(workspace.windows.map((w) => sagIds.window(w.type)))].slice(0, 40), ...(selection.length ? { selection } : {}) };
 }
 /** Asks the server what the cloud ask would cost (it spends nothing) and keeps it for the Ask keys. */
 export async function refreshPrice(context: CopilotContext = workspaceCopilotContext()) {
