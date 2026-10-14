@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { probe } from "@creation-studio/core";
 import { Song } from "@creation-studio/synth";
 import { exportSong } from "@creation-studio/synth/node";
-import { exportFormatOptions, exportLines, exportWithReport, releaseLines } from "../src/export-report.ts";
+import { exportFormatOptions, exportTargetOption, exportLines, exportWithReport, releaseLines } from "../src/export-report.ts";
 
 const summary = { integratedLufs: -13.2, truePeakDb: -1.4, loudnessRange: 6.04, targets: { lufs: -14, truePeakDb: -1 } as const, lufsOverTarget: 0.8, truePeakOk: true };
 const result = { dir: "/tmp/r", files: [{ kind: "wav" as const, file: "/tmp/r/a.wav", detail: "24 bit" }], from: 0, to: 16, seconds: 8, peakDb: -1, truePeakDb: -1.4, mp3TruePeakDb: null, report: summary, warnings: ["careful"], identity: {} } as never;
@@ -30,6 +30,22 @@ describe("studio song export and the release report", () => {
     expect(all[0]).toContain("Exported to /tmp/r");
     expect(all.indexOf("Release report")).toBeGreaterThan(0);
     expect(all[all.length - 1]).toBe("WARNING: careful");
+  });
+  it("names the club target and says louder or quieter, never too loud", () => {
+    const club = { ...summary, profile: "club" as const, targets: { lufs: -8, truePeakDb: -0.5 }, lufsOverTarget: 1.2, integratedLufs: -6.8 };
+    const text = releaseLines(club).join("\n");
+    expect(text).toContain("-6.8 LUFS (club target -8 LUFS, 1.2 LU louder)");
+    expect(text).not.toMatch(/too loud|too quiet/);
+    expect(releaseLines(summary).join("\n")).toContain("streaming target -14 LUFS");
+  });
+  it("reads --target: a profile id or custom lufs,truePeak; out-of-bounds values are refused", () => {
+    expect(exportTargetOption()).toEqual({});
+    expect(exportTargetOption("streaming")).toEqual({ target: "streaming" });
+    expect(exportTargetOption("club")).toEqual({ target: "club" });
+    expect(exportTargetOption("-10,-1")).toEqual({ target: { lufs: -10, truePeakDb: -1 } });
+    expect(() => exportTargetOption("loud")).toThrow(/--target must be/);
+    expect(() => exportTargetOption("-2,-1")).toThrow(/between -24 and -4/);
+    expect(() => exportTargetOption("-10,1")).toThrow(/true peak/);
   });
   it("reads --format and --rate with the Export sheet's validation", () => {
     expect(exportFormatOptions()).toEqual({});

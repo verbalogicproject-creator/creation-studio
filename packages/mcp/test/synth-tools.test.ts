@@ -46,6 +46,11 @@ describe("Synth MCP registration", () => {
     await call("export_song", { id: "song", format: "s16", sampleRate: 44100 }); expect(node.exportSong).toHaveBeenLastCalledWith({ id: "song" }, { format: "s16", sampleRate: 44100, releaseReport: expect.any(Function) });
     expect(() => call("export_song", { id: "song", format: "s32" })).toThrow();
     expect(() => call("export_song", { id: "song", sampleRate: 96000 })).toThrow();
+    await call("export_song", { id: "song", target: "club" }); expect(node.exportSong).toHaveBeenLastCalledWith({ id: "song" }, { target: "club", releaseReport: expect.any(Function) });
+    await call("export_song", { id: "song", target: { lufs: -10, truePeakDb: -1 } }); expect(node.exportSong).toHaveBeenLastCalledWith({ id: "song" }, { target: { lufs: -10, truePeakDb: -1 }, releaseReport: expect.any(Function) });
+    expect(() => call("export_song", { id: "song", target: { lufs: -2, truePeakDb: -1 } })).toThrow();
+    expect(() => call("export_song", { id: "song", target: { lufs: -10, truePeakDb: 1 } })).toThrow();
+    expect(() => call("export_song", { id: "song", target: "loud" })).toThrow();
     await call("missing_media", { id: "song" }); expect(node.missingProjectMedia).toHaveBeenCalledWith("song");
     await call("relink_media", { id: "song", from: "lost", to: "found" }); expect(node.relinkSong).toHaveBeenCalledWith("song", "lost", "found");
     expect(() => call("branch_song", { id: "song", revision: -1 })).toThrow();

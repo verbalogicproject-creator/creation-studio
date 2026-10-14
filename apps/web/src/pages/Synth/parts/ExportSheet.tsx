@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Key } from "../controls/Key.tsx";
 import { Sheet } from "../controls/Sheet.tsx";
 import { Tape } from "../controls/Tape.tsx";
-import { CancelledExportError, cancelExportJob, exportProblem, formatBytes, reportLines, runExport, StaleExportError, type ExportOptions, type ExportReply } from "../exportApi.ts";
+import { CancelledExportError, cancelExportJob, CUSTOM_BOUNDS, DEFAULT_CUSTOM_TARGET, exportProblem, formatBytes, loadLoudnessChoice, LOUDNESS_PROFILES, reportLines, runExport, saveLoudnessChoice, StaleExportError, type ExportOptions, type ExportReply } from "../exportApi.ts";
 import { saveBadge, useSynth } from "../store.ts";
 import { refreshSync } from "../sync.ts";
 
@@ -46,6 +46,22 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
       {options.wav && <div className="cs-export__formats" role="group" aria-label="WAV format" data-ctl="export.wavformat">
         {BIT_DEPTHS.map((f) => <Key key={f.key} ctl={`export.bits.${f.key}`} toggle on={(options.format ?? "s24") === f.key} label={f.label} disabled={working} onClick={() => onChange({ ...options, format: f.key })} />)}
         {RATES.map((f) => <Key key={f.key} ctl={`export.rate.${f.key}`} toggle on={(options.sampleRate ?? 48000) === f.key} label={f.label} disabled={working} onClick={() => onChange({ ...options, sampleRate: f.key })} />)}
+      </div>}
+      <div className="cs-export__formats" role="group" aria-label="Loudness target" data-ctl="export.profile">
+        {LOUDNESS_PROFILES.map((p) => <Key key={p.id} ctl={`export.profile.${p.id}`} toggle on={(options.profile ?? "streaming") === p.id} label={p.label} disabled={working} onClick={() => onChange({ ...options, profile: p.id, ...(p.id === "custom" && !options.customTarget ? { customTarget: DEFAULT_CUSTOM_TARGET } : {}) })} />)}
+      </div>
+      <p className="cs-entry__sub" data-ctl="export.profile.note">The report compares the mix with: {LOUDNESS_PROFILES.find((p) => p.id === (options.profile ?? "streaming"))?.note}.</p>
+      {options.profile === "custom" && <div className="cs-export__range">
+        <label className="cs-export__field">
+          <span className="cs-lbl">Target LUFS</span>
+          <input type="number" min={CUSTOM_BOUNDS.lufs.min} max={CUSTOM_BOUNDS.lufs.max} step={0.5} inputMode="decimal" data-ctl="export.custom.lufs" value={(options.customTarget ?? DEFAULT_CUSTOM_TARGET).lufs} disabled={working}
+            onChange={(e) => onChange({ ...options, customTarget: { ...(options.customTarget ?? DEFAULT_CUSTOM_TARGET), lufs: Number(e.target.value) } })} />
+        </label>
+        <label className="cs-export__field">
+          <span className="cs-lbl">True peak dBTP</span>
+          <input type="number" min={CUSTOM_BOUNDS.truePeakDb.min} max={CUSTOM_BOUNDS.truePeakDb.max} step={0.1} inputMode="decimal" data-ctl="export.custom.truepeak" value={(options.customTarget ?? DEFAULT_CUSTOM_TARGET).truePeakDb} disabled={working}
+            onChange={(e) => onChange({ ...options, customTarget: { ...(options.customTarget ?? DEFAULT_CUSTOM_TARGET), truePeakDb: Number(e.target.value) } })} />
+        </label>
       </div>}
       <div className="cs-export__range">
         {bar("fromBar", "From bar")}
@@ -92,7 +108,7 @@ export function ExportView({ options, status, unsaved = false, onChange, onExpor
 export function ExportSheet({ open, onClose, desktop = false }: { desktop?: boolean; open: boolean; onClose: () => void }) {
   const songId = useSynth((s) => s.song.id);
   const unsaved = useSynth((s) => saveBadge(s).kind !== "saved");
-  const [options, setOptions] = useState<ExportOptions>({ wav: true, mp3: false, stems: false, midi: false, tailSeconds: 2 });
+  const [options, setOptions] = useState<ExportOptions>(() => ({ wav: true, mp3: false, stems: false, midi: false, tailSeconds: 2, ...loadLoudnessChoice() }));
   const [status, setStatus] = useState<ExportStatus>({ kind: "idle" });
   const busy = useRef(false);
   const go = async () => {
@@ -115,7 +131,7 @@ export function ExportSheet({ open, onClose, desktop = false }: { desktop?: bool
   const Frame = desktop ? InlineTool : Sheet;
   return (
     <Frame open={open} onClose={onClose} label="Export" ctl="export.sheet" title={<Tape size="m">Export</Tape>}>
-      <ExportView options={options} status={status} unsaved={unsaved} onChange={setOptions} onExport={go} onCancel={() => { if (status.kind === "working" && status.jobId) void cancelExportJob(status.jobId).catch((e: unknown) => setStatus({ kind: "failed", message: e instanceof Error ? e.message : String(e) })); }} />
+      <ExportView options={options} status={status} unsaved={unsaved} onChange={(o) => { saveLoudnessChoice(o); setOptions(o); }} onExport={go} onCancel={() => { if (status.kind === "working" && status.jobId) void cancelExportJob(status.jobId).catch((e: unknown) => setStatus({ kind: "failed", message: e instanceof Error ? e.message : String(e) })); }} />
     </Frame>
   );
 }

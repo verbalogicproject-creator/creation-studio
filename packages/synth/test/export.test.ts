@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { probe } from "@creation-studio/core";
-import { barToBeat, convertArgs, exportSong, releaseSummary, renderSongToFile, STREAMING_TARGETS } from "../src/node/index.ts";
+import { barToBeat, convertArgs, exportSong, LOUDNESS_PROFILES, releaseSummary, renderSongToFile, resolveLoudnessTarget, STREAMING_TARGETS } from "../src/node/index.ts";
 import { decodeWav, parseMidi, Song, songToMidi, KICK_GM, PAD_TO_GM, SLIDE_OVERLAP_BEATS } from "../src/index.ts";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "export-test-"));
@@ -259,6 +259,33 @@ describe("export options and the release report", () => {
     expect(r.truePeakOk).toBe(false);
     const quiet = releaseSummary({ integratedLufs: -Infinity, loudnessRange: 0, truePeakDb: -Infinity, samplePeakDb: -Infinity });
     expect([quiet.integratedLufs, quiet.lufsOverTarget, quiet.truePeakOk]).toEqual([null, null, null]);
+  });
+  it("loudness profiles: streaming is the unchanged default, club and custom compare injected measurements", () => {
+    const m = { integratedLufs: -9.04, loudnessRange: 5, truePeakDb: -0.4, samplePeakDb: -0.6 };
+    expect(releaseSummary(m)).toEqual(releaseSummary(m, "streaming"));
+    expect(releaseSummary(m).profile).toBe("streaming");
+    expect(LOUDNESS_PROFILES.streaming).toMatchObject({ lufs: -14, truePeakDb: -1 });
+    expect(LOUDNESS_PROFILES.club.description).toMatch(/confirm by ear/);
+    const club = releaseSummary(m, "club");
+    expect([club.profile, club.targets, club.lufsOverTarget, club.truePeakOk]).toEqual(["club", { lufs: -8, truePeakDb: -0.5 }, -1, false]);
+    expect(releaseSummary({ ...m, truePeakDb: -0.8 }, "club").truePeakOk).toBe(true);
+    const custom = releaseSummary(m, { lufs: -10, truePeakDb: -1 });
+    expect([custom.profile, custom.targets, custom.lufsOverTarget, custom.truePeakOk]).toEqual(["custom", { lufs: -10, truePeakDb: -1 }, 1, false]);
+    expect(releaseSummary({ integratedLufs: -Infinity, loudnessRange: 0, truePeakDb: -Infinity, samplePeakDb: -Infinity }, "club").lufsOverTarget).toBeNull();
+  });
+  it("custom targets outside -24..-4 LUFS and -3..0 dBTP are refused, and the bounds themselves are fine", () => {
+    for (const bad of [{ lufs: -3.9, truePeakDb: -1 }, { lufs: -24.1, truePeakDb: -1 }, { lufs: -10, truePeakDb: 0.1 }, { lufs: -10, truePeakDb: -3.1 }, { lufs: NaN, truePeakDb: -1 }]) expect(() => resolveLoudnessTarget(bad)).toThrow();
+    expect(() => resolveLoudnessTarget("custom")).toThrow();
+    expect(resolveLoudnessTarget({ lufs: -24, truePeakDb: -3 }).profile).toBe("custom");
+    expect(resolveLoudnessTarget({ lufs: -4, truePeakDb: 0 }).profile).toBe("custom");
+  });
+  it("an export with a bad custom target fails before rendering; a club export records its profile in the saved report", async () => {
+    await expect(exportSong(song(), { outDir: dir("badtarget"), wav: true, tailSeconds: 0.2, target: { lufs: 0, truePeakDb: -1 } })).rejects.toThrow(/between -24 and -4/);
+    expect(fs.existsSync(path.join(dir("badtarget"), "export-test.wav"))).toBe(false);
+    const releaseReport = async () => ({ integratedLufs: -9, loudnessRange: 4, truePeakDb: -1.5, samplePeakDb: -2 });
+    const r = await exportSong(song(), { outDir: dir("club"), wav: true, tailSeconds: 0.2, target: "club", releaseReport });
+    expect(r.report).toMatchObject({ profile: "club", lufsOverTarget: -1, truePeakOk: true });
+    expect(JSON.parse(fs.readFileSync(path.join(dir("club"), "export-test.release-report.json"), "utf8")).targets).toEqual({ lufs: -8, truePeakDb: -0.5 });
   });
   it("writes the requested bit depth and rate, and puts the report in the result and a file beside the WAV", async () => {
     const seen: string[] = [];

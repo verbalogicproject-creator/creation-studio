@@ -163,6 +163,7 @@ const ExportBody = z.object({
   tailSeconds: z.number().min(0).max(30).optional(),
   format: z.enum(["s16", "s24", "f32"]).optional(),
   sampleRate: z.union([z.literal(44100), z.literal(48000)]).optional(),
+  target: z.union([z.enum(["streaming", "club"]), z.object({ lufs: z.number().min(-24).max(-4), truePeakDb: z.number().min(-3).max(0) })]).optional(),
 }).refine((b) => b.wav || b.mp3 || b.stems || b.midi, "Choose at least one of wav, mp3, stems, midi.")
   .refine((b) => b.fromBar === undefined || b.toBar === undefined || b.toBar >= b.fromBar, "toBar must not be before fromBar.");
 
@@ -191,7 +192,7 @@ songRoutes.post("/:id/export", async (c) => {
   const id = SongId.safeParse(c.req.param("id"));
   if (!id.success) return notFound(c, "that");
   const body = ExportBody.safeParse(await c.req.json().catch(() => undefined));
-  if (!body.success) return c.json({ error: "Send {wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?, format? (s16, s24, f32), sampleRate? (44100, 48000)} with at least one format.", problems: problemsOf(body.error) }, 422);
+  if (!body.success) return c.json({ error: "Send {wav?, mp3?, stems?, midi?, fromBar?, toBar?, tailSeconds?, format? (s16, s24, f32), sampleRate? (44100, 48000), target? (streaming, club or {lufs -24..-4, truePeakDb -3..0})} with at least one format.", problems: problemsOf(body.error) }, 422);
   const r = load(id.data);
   if (!("song" in r)) return notFound(c, id.data);
   const o = body.data;
