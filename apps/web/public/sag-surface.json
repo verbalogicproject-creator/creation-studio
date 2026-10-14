@@ -1,7 +1,7 @@
 {
   "counts": {
     "windows": 32,
-    "commands": 69,
+    "commands": 112,
     "modules": 41,
     "parameters": 1106
   },
@@ -917,6 +917,16 @@
       "keys": "W"
     },
     {
+      "id": "c:view.browser",
+      "name": "Browser",
+      "words": [
+        "Browser",
+        "view browser"
+      ],
+      "menu": "View",
+      "keys": null
+    },
+    {
       "id": "c:view.tile",
       "name": "Tile windows",
       "words": [
@@ -985,6 +995,426 @@
       ],
       "menu": "View",
       "keys": null
+    },
+    {
+      "id": "c:select.prev-channel",
+      "name": "Previous track",
+      "words": [
+        "Previous track",
+        "select prev-channel"
+      ],
+      "menu": "Edit",
+      "keys": "Alt+ArrowUp"
+    },
+    {
+      "id": "c:select.next-channel",
+      "name": "Next track",
+      "words": [
+        "Next track",
+        "select next-channel"
+      ],
+      "menu": "Edit",
+      "keys": "Alt+ArrowDown"
+    },
+    {
+      "id": "c:clip.open",
+      "name": "Open in editor",
+      "words": [
+        "Open in editor",
+        "clip open"
+      ],
+      "menu": "Edit",
+      "keys": "Enter"
+    },
+    {
+      "id": "c:clip.unique",
+      "name": "Make unique",
+      "words": [
+        "Make unique",
+        "clip unique"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.duplicate",
+      "name": "Duplicate",
+      "words": [
+        "Duplicate",
+        "clip duplicate"
+      ],
+      "menu": "Edit",
+      "keys": "Ctrl+B"
+    },
+    {
+      "id": "c:clip.split-by-channel",
+      "name": "Split by track",
+      "words": [
+        "Split by track",
+        "clip split-by-channel"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.rename",
+      "name": "Rename…",
+      "words": [
+        "Rename…",
+        "clip rename"
+      ],
+      "menu": "Edit",
+      "keys": "F2"
+    },
+    {
+      "id": "c:clip.colour",
+      "name": "Colour",
+      "words": [
+        "Colour",
+        "clip colour"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.mute",
+      "name": "Mute clip",
+      "words": [
+        "Mute clip",
+        "clip mute"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:clip.delete",
+      "name": "Delete",
+      "words": [
+        "Delete",
+        "clip delete"
+      ],
+      "menu": "Edit",
+      "keys": "Delete"
+    },
+    {
+      "id": "c:lane.open-instrument",
+      "name": "Open instrument",
+      "words": [
+        "Open instrument",
+        "lane open-instrument"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:lane.new-clip",
+      "name": "New clip here",
+      "words": [
+        "New clip here",
+        "lane new-clip"
+      ],
+      "menu": "Edit",
+      "keys": "Ctrl+Insert"
+    },
+    {
+      "id": "c:lane.home",
+      "name": "Set home track…",
+      "words": [
+        "Set home track…",
+        "lane home"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:lane.mute",
+      "name": "Mute lane",
+      "words": [
+        "Mute lane",
+        "lane mute"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:lane.rename",
+      "name": "Rename lane…",
+      "words": [
+        "Rename lane…",
+        "lane rename"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:lane.add-below",
+      "name": "Add lane below",
+      "words": [
+        "Add lane below",
+        "lane add-below"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:lane.delete",
+      "name": "Delete lane",
+      "words": [
+        "Delete lane",
+        "lane delete"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:note.quantize",
+      "name": "Quantise",
+      "words": [
+        "Quantise",
+        "note quantize"
+      ],
+      "menu": "Edit",
+      "keys": "Ctrl+Q"
+    },
+    {
+      "id": "c:note.delete",
+      "name": "Delete notes",
+      "words": [
+        "Delete notes",
+        "note delete"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.open-instrument",
+      "name": "Open instrument",
+      "words": [
+        "Open instrument",
+        "channel open-instrument"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.notes",
+      "name": "Edit notes",
+      "words": [
+        "Edit notes",
+        "channel notes"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.new-clip",
+      "name": "New clip",
+      "words": [
+        "New clip",
+        "channel new-clip"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.rename",
+      "name": "Rename track…",
+      "words": [
+        "Rename track…",
+        "channel rename"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.colour",
+      "name": "Track colour",
+      "words": [
+        "Track colour",
+        "channel colour"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.mute",
+      "name": "Mute track",
+      "words": [
+        "Mute track",
+        "channel mute"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.solo",
+      "name": "Solo track",
+      "words": [
+        "Solo track",
+        "channel solo"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.duplicate",
+      "name": "Duplicate track",
+      "words": [
+        "Duplicate track",
+        "channel duplicate"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:channel.delete",
+      "name": "Delete track",
+      "words": [
+        "Delete track",
+        "channel delete"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:param.link",
+      "name": "Link to controller…",
+      "words": [
+        "Link to controller…",
+        "param link"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:param.modulate",
+      "name": "Modulate with…",
+      "words": [
+        "Modulate with…",
+        "param modulate"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:param.automate",
+      "name": "Automate in a lane",
+      "words": [
+        "Automate in a lane",
+        "param automate"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:param.reset",
+      "name": "Reset to default",
+      "words": [
+        "Reset to default",
+        "param reset"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:param.type",
+      "name": "Type a value…",
+      "words": [
+        "Type a value…",
+        "param type"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:param.ask",
+      "name": "Ask the Copilot…",
+      "words": [
+        "Ask the Copilot…",
+        "param ask"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:cable.remove",
+      "name": "Remove cable",
+      "words": [
+        "Remove cable",
+        "cable remove"
+      ],
+      "menu": "Edit",
+      "keys": null
+    },
+    {
+      "id": "c:window.detach",
+      "name": "Detach window",
+      "words": [
+        "Detach window",
+        "window detach"
+      ],
+      "menu": "Windows",
+      "keys": null
+    },
+    {
+      "id": "c:window.close",
+      "name": "Close window",
+      "words": [
+        "Close window",
+        "window close"
+      ],
+      "menu": "Windows",
+      "keys": null
+    },
+    {
+      "id": "c:tool.paint",
+      "name": "Paint tool",
+      "words": [
+        "Paint tool",
+        "tool paint"
+      ],
+      "menu": "Edit",
+      "keys": "P"
+    },
+    {
+      "id": "c:tool.select",
+      "name": "Select tool",
+      "words": [
+        "Select tool",
+        "tool select"
+      ],
+      "menu": "Edit",
+      "keys": "E"
+    },
+    {
+      "id": "c:tool.delete",
+      "name": "Delete tool",
+      "words": [
+        "Delete tool",
+        "tool delete"
+      ],
+      "menu": "Edit",
+      "keys": "D"
+    },
+    {
+      "id": "c:tool.slice",
+      "name": "Slice tool",
+      "words": [
+        "Slice tool",
+        "tool slice"
+      ],
+      "menu": "Edit",
+      "keys": "C"
+    },
+    {
+      "id": "c:tool.mute",
+      "name": "Mute tool",
+      "words": [
+        "Mute tool",
+        "tool mute"
+      ],
+      "menu": "Edit",
+      "keys": "T"
     }
   ],
   "modules": [
