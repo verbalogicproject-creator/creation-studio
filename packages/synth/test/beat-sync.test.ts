@@ -23,8 +23,8 @@ function song(tempo: { beat: number; bpm: number }[]) {
 }
 
 describe("the beat write (BEAT_SYNCED)", () => {
-  it("covers only the FX wave's tempo-locked modules, all of which also take bpm", () => {
-    expect([...BEAT_SYNCED].sort()).toEqual(["autopan", "delay3d"]);
+  it("covers the FX wave's tempo-locked modules and the Wavetable (its bar-anchored LFOs, W4), all of which also take bpm", () => {
+    expect([...BEAT_SYNCED].sort()).toEqual(["autopan", "delay3d", "wavetable"]);
     for (const t of BEAT_SYNCED) expect(TEMPO_SYNCED.has(t)).toBe(true);
   });
   it("writes beat beside bpm at the window start and each tempo point, to the new modules only", () => {
