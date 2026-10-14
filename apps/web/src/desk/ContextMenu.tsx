@@ -1,10 +1,13 @@
 import { sagIds } from "./sag/ids.ts";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { DeskCommand } from "./registry.ts";
+import { keysFor } from "./verbs.ts";
 
 /** A desktop popover with the same registry entries as menus and the palette. */
-export function ContextMenu({ commands, onRun, onClose, label, x, y }: {
+export function ContextMenu({ commands, onRun, onClose, label, x, y, keymap = {} }: {
   commands: readonly DeskCommand[]; onRun(id: string): void; onClose(): void; label: string; x?: number; y?: number;
+  /** The workspace's key overrides, so each item shows the key it really answers to. */
+  keymap?: Readonly<Record<string, string>>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -26,7 +29,7 @@ export function ContextMenu({ commands, onRun, onClose, label, x, y }: {
   };
   return <div ref={ref} className="desk-menu" role="menu" aria-label={label} onKeyDown={key} style={x === undefined ? undefined : { left: x, top: y }}>
     {commands.map((c) => <button type="button" key={c.id} data-sag-id={sagIds.command(c.id)} role="menuitem" onClick={() => { onClose(); onRun(c.id); }} data-hint={c.label}>
-      <span>{c.label}</span><span className="desk-shortcut">{c.keys}</span>
+      <span>{c.label}</span><span className="desk-shortcut">{keysFor(c.id, c.keys, keymap) ?? c.native}</span>
     </button>)}
   </div>;
 }
