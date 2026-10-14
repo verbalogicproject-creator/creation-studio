@@ -62,11 +62,11 @@ function MenuList({ menu, close, fail }: { menu: Menu; close: () => void; fail: 
   </div>;
 }
 
-function RouteChoice({ bridge, param, label, options, open }: { bridge: ParamBridge; param: string; label: string; options: string[]; open: (menu: Menu) => void }) {
+function RouteChoice({ bridge, param, label, options, open, disabled = false }: { bridge: ParamBridge; param: string; label: string; options: string[]; open: (menu: Menu) => void; disabled?: boolean }) {
   const v = useParam(bridge, param), p = bridge.spec.params.find((p) => p.name === param)!;
   const current = Math.round(v.gesture ?? v.base);
   return <ParamMenu bridge={bridge} param={param}><div className="pf-wt-choice">
-    <button {...parameterAttributes(bridge.address, param)} type="button" className="pf-wt-chip" aria-label={`${label}: ${options[current]}`} aria-haspopup="listbox"
+    <button {...parameterAttributes(bridge.address, param)} type="button" className="pf-wt-chip" disabled={disabled} aria-label={`${label}: ${options[current]}`} aria-haspopup="listbox"
       onClick={(e) => open({ label, current: String(current), opener: e.currentTarget, options: options.map((label, i) => ({ value: String(i), label })), choose: (value) => bridge.set(param, clamp(Number(value), p.min, p.max)) })}>{options[current]}</button>
     <Port address={bridge.address} param={param} cabled={(v.modulation?.cables ?? 0) > 0} />
   </div></ParamMenu>;
@@ -128,7 +128,7 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
   const liveOsc = voice?.kind === "wavetable" && voice.active ? voice.oscillators[osc - 1] : undefined;
   const shownPos = still ? position : liveOsc?.position ?? applied ?? position;
   const raw = frames?.length ? frameAt(frames, shownPos) : undefined;
-  const warped = liveOsc?.cycle ?? (frames?.length && kind !== 5 ? warpedFrame(frames, shownPos, kind, amount) : undefined);
+  const warped = liveOsc?.cycle ?? (frames?.length && kind !== 5 && kind !== 10 && kind !== 11 ? warpedFrame(frames, shownPos, kind, amount, liveValue(bridge, `osc${osc}_phase`)) : undefined);
   const routeTargets = WAVETABLE_TARGETS.map((target) => {
     if (target === "off") return "Off";
     const label = bridge.spec.params.find((p) => p.name === target)?.label ?? target;
@@ -137,8 +137,8 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
   });
   const control = (item: Item, label = item.label): ReactNode => {
     const options = item.param.endsWith("_warp") ? WARPS : item.param === "filter_mode" ? ["Low pass", "High pass", "Band pass", "Notch", "Ladder 24"] : item.param === "filter2_mode" ? ["Bypass", "Low pass", "High pass", "Band pass", "Notch", "Ladder 24"] : item.param.endsWith("_shape") && item.param.startsWith("lfo") ? ["Sine", "Triangle", "Saw", "Square", "Random steps", "Drawn"] : item.choices;
-    const disabled = item.param.endsWith("_rate") && item.param.startsWith("lfo") ? setValue(bridge, `${item.param.slice(0, 4)}_sync`) > 0 : item.param.endsWith("_beats") && item.param.startsWith("lfo") ? setValue(bridge, `${item.param.slice(0, 4)}_sync`) === 0 : false;
-    return options ? <Segments key={item.param} bridge={bridge} param={item.param} label={label} options={options} disabled={disabled} glyphs={item.param.startsWith("lfo") && item.param.endsWith("_shape") ? ["sine", "triangle", "saw", "square", "square"] : item.param === "sub_shape" ? ["sine", "square"] : undefined} compact={item.param.endsWith("_unison") || item.param === "voices" || item.param.endsWith("_shape")} /> :
+    const disabled = item.param.endsWith("_rate") && item.param.startsWith("lfo") ? setValue(bridge, `${item.param.slice(0, 4)}_sync`) > 0 : item.param.endsWith("_beats") && item.param.startsWith("lfo") ? setValue(bridge, `${item.param.slice(0, 4)}_sync`) !== 1 : false;
+    return item.param.endsWith("_warp") ? <RouteChoice key={item.param} bridge={bridge} param={item.param} label={label} options={WARPS} open={open} /> : options ? <Segments key={item.param} bridge={bridge} param={item.param} label={label} options={options} disabled={disabled} glyphs={item.param.startsWith("lfo") && item.param.endsWith("_shape") ? ["sine", "triangle", "saw", "square", "square"] : item.param === "sub_shape" ? ["sine", "square"] : undefined} compact={item.param.endsWith("_unison") || item.param === "voices" || item.param.endsWith("_shape")} /> :
       <Knob key={item.param} bridge={bridge} param={item.param} label={label} size={item.param.endsWith("_pos") || item.param === "filter_cutoff" || item.param === "filter_resonance" ? "L" : "S"} item={{ ...item, percent: bridge.spec.params.find((p) => p.name === item.param)?.unit === undefined && !item.param.endsWith("_octave") && !item.param.endsWith("_semi") }} disabled={disabled} />;
   };
   const controls = (id: string) => {
@@ -164,9 +164,9 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
       return <section key={n} className="pf-plate pf-wt-lfo-panel" aria-label={`LFO ${n}`} data-plate={`lfo-${n}`} hidden={lfo !== n}>
         <LfoEditor bridge={bridge} lfo={n} />
         <div className="pf-wt-lfo-controls">
-          <div className="pf-wt-lfo-modes">{choices.map((i) => <div key={i.param} className="pf-wt-lfo-choice-control"><span className="pf-legend">{i.label}</span><RouteChoice bridge={bridge} param={i.param} label={`LFO ${n} ${i.label.toLowerCase()}`} options={[...i.choices!]} open={open} /></div>)}</div>
+          <div className="pf-wt-lfo-modes">{choices.map((i) => <div key={i.param} className="pf-wt-lfo-choice-control"><span className="pf-legend">{i.label}</span><RouteChoice bridge={bridge} param={i.param} label={`LFO ${n} ${i.label.toLowerCase()}`} options={[...i.choices!]} open={open} disabled={i.param.endsWith("_bars") ? setValue(bridge, prefix + "sync") !== 2 : i.param.endsWith("_anchor") ? setValue(bridge, prefix + "sync") === 0 || setValue(bridge, prefix + "mode") === 2 : false} /></div>)}</div>
           <div className="pf-wt-lfo-knobs">{knobs.map((i) => control(i, i.label))}</div>
-          <button data-sag-id={sagIds.face("lfo.division", bridge.address, n)} type="button" className="pf-key pf-wt-lfo-division" disabled={setValue(bridge, prefix + "sync") === 0} aria-haspopup="listbox"
+          <button data-sag-id={sagIds.face("lfo.division", bridge.address, n)} type="button" className="pf-key pf-wt-lfo-division" disabled={setValue(bridge, prefix + "sync") !== 1} aria-haspopup="listbox"
             onClick={(e) => open({ label: `LFO ${n} note division`, opener: e.currentTarget, current: String(beats), options: LFO_DIVISIONS.map((d) => ({ value: String(d.beats), label: d.name })), choose: (value) => bridge.set(prefix + "beats", Number(value)) })}>Note division: {LFO_DIVISIONS.find((d) => Math.abs(d.beats - beats) < 1e-8)?.name ?? `${beats.toFixed(2)} beats`}</button>
         </div>
       </section>;
@@ -243,7 +243,7 @@ export function WavetableFace({ bridge, host, history, onOpenTool, state }: Wave
           </div></ParamMenu>
           <div className="pf-wt-stack-read"><Readout set={`${Math.round(position * 100)} %`} {...(applied !== undefined && applied !== position ? { applied: `${Math.round(applied * 100)} %` } : {})} />{frames && <span>Frame {Math.round(shownPos * (frames.length - 1)) + 1} of {frames.length}</span>}{range && <span className="pf-applied">Range {Math.round(Math.min(...range) * 100)} to {Math.round(Math.max(...range) * 100)} %</span>}{!frames && <span>Frames unavailable</span>}</div>
         </div>
-        <div className="pf-wt-hear"><span className="pf-wt-hear-title">What you hear: the frame, after the warp</span><svg viewBox="0 0 300 300" aria-hidden="true">{[100, 150, 200].map((y) => <line key={y} className="pf-wt-grid" x1={14} x2={286} y1={y} y2={y} />)}{raw && <path className="pf-wt-raw" d={trace(raw, 14, 150, 272, 78)} />}{warped && <path className="pf-wt-wave" d={trace(warped, 14, 150, 272, 78)} />}</svg><div className="pf-wt-hear-read"><b>{kind ? `${WARPS[kind]} ${Math.round(amount * 100)} %` : "No warp"}</b><span>{liveOsc?.cycle ? `Played note ${voice!.note}: after warp and FM. Dashed: the raw frame` : kind === 5 ? "FM waveform needs the other oscillator and a played note" : "Dashed: the frame before the warp"}</span></div></div>
+        <div className="pf-wt-hear"><span className="pf-wt-hear-title">What you hear: the frame, after the warp</span><svg viewBox="0 0 300 300" aria-hidden="true">{[100, 150, 200].map((y) => <line key={y} className="pf-wt-grid" x1={14} x2={286} y1={y} y2={y} />)}{raw && <path className="pf-wt-raw" d={trace(raw, 14, 150, 272, 78)} />}{warped && <path className="pf-wt-wave" d={trace(warped, 14, 150, 272, 78)} />}</svg><div className="pf-wt-hear-read"><b>{kind ? `${WARPS[kind]} ${Math.round(amount * 100)} %` : "No warp"}</b><span>{liveOsc?.cycle ? `Played note ${voice!.note}: after warp and FM. Dashed: the raw frame` : [5, 10, 11].includes(kind) ? "Modulated waveform needs the other oscillator and a played note" : "Dashed: the frame before the warp"}</span></div></div>
       </div>
     </Glass>
     <Tabs bridge={bridge} face="wavetable" panels={panels} value={tab} onChange={setTab} state={state} rail={<Rail label="Macros and output" state={state}>{railItems.map((i) => control(i))}</Rail>} />

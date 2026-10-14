@@ -71,3 +71,16 @@ export function setLfoShapeCommand(song: Song, channelId: string, lfo: LfoNumber
   node.state = { ...node.state, params: { ...node.state.params, [`lfo${lfo}_shape`]: 5 }, data: { ...node.state.data, [`lfo${lfo}Shape`]: checked } };
   return { op: "update", coll: "channels", id: channelId, patch: { instrument } };
 }
+
+/** W4 clock stand-in for the coordinator's host write. Beats are quarter notes;
+ * a meter event starts a new bar origin (6/8 is three quarter-note beats).
+ * Send these values beside bpm at a window/seek and every tempo/meter point.
+ */
+export function wavetableClockAt(song: Song, beat: number): { beat: number; beats_per_bar: number; bar_origin: number } {
+  let beatsPerBar = 4, origin = 0;
+  for (const point of [...song.meter].sort((a, b) => a.beat - b.beat)) {
+    if (point.beat > beat) break;
+    beatsPerBar = point.numerator * 4 / point.denominator; origin = point.beat;
+  }
+  return { beat, beats_per_bar: beatsPerBar, bar_origin: origin };
+}

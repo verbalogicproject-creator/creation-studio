@@ -1,7 +1,7 @@
 // Native WT1 instrument. Original project DSP; no imported synthesis code.
 // Tables and mips belong to the Worker cache, never the song. Parameter IDs are
 // automation IDs: append targets/sources, never reorder or rename them.
-import { buildMips, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
+import { buildMips, prepareWarp, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
 import { VOICE, VoiceCycle } from "./voice.ts";
 import { advanceAhdsr, matrixValue, type Ahdsr } from "./wtmod.ts";
 import { compileLfoShape, parseLfoShape, readLfoShape } from "./lfoshape.ts";
@@ -9,7 +9,7 @@ import type { SampleData } from "./sampler.ts";
 
 export { factoryFrames, WT_FACTORY_IDS, WT_TABLE_INFO, type WtTableInfo } from "./wt.ts";
 
-export type WavetableParam = { label: string; unit: string; min: number; max: number; def: number; curve: "lin" | "log"; plate: string; step?: number; hidden?: boolean; meter?: boolean; choices?: readonly string[] };
+export type WavetableParam = { label: string; unit: string; min: number; max: number; def: number; curve: "lin" | "log"; plate: string; step?: number; hidden?: boolean; meter?: boolean; audioRate?: boolean; choices?: readonly string[] };
 const specs: Record<string, WavetableParam> = {};
 function spec(name: string, label: string, min: number, max: number, def: number, plate: string, unit = "", curve: "lin" | "log" = "lin", choices?: readonly string[]) {
   specs[name] = { label, min, max, def, plate, unit, curve, ...(choices ? { choices, step: 1 } : {}) };
@@ -17,7 +17,7 @@ function spec(name: string, label: string, min: number, max: number, def: number
 for (const o of [1, 2]) {
   const p = `osc${o}_`, plate = `Oscillator ${o}`;
   spec(p + "pos", "Position", 0, 1, 0, plate);
-  spec(p + "warp", "Warp", 0, 6, 0, plate, "", "lin", WT_WARPS);
+  spec(p + "warp", "Warp", 0, WT_WARPS.length - 1, 0, plate, "", "lin", WT_WARPS);
   spec(p + "warp_amt", "Warp amount", -1, 1, 0, plate);
   spec(p + "octave", "Octave", -3, 3, 0, plate, "oct");
   spec(p + "semi", "Semitone", -12, 12, 0, plate, "st");
@@ -148,6 +148,24 @@ for (const source of WT_MOD_SOURCES.slice(1)) {
   specs[`mod_value_${source}`].hidden = true;
   specs[`mod_value_${source}`].meter = true;
 }
+// W4 parameters append after W3 meters; all persisted prefix indices stay intact.
+for (const o of [1, 2]) {
+  spec(`osc${o}_phase`, "Phase", 0, 1, 0, `Oscillator ${o}`, "cycle");
+  spec(`osc${o}_rand_phase`, "Random phase", 0, 1, 0, `Oscillator ${o}`, "cycle");
+  specs[`osc${o}_phase`].audioRate = true;
+  modTargets.push(`osc${o}_phase`, `osc${o}_rand_phase`);
+}
+for (const n of [1, 2, 3, 4]) {
+  specs[`lfo${n}_sync`].max = 2;
+  specs[`lfo${n}_sync`].choices = ["Hz", "Beats", "Bars"];
+  spec(`lfo${n}_bars`, "Bar division", 0, 3, 0, `LFO ${n}`, "", "lin", ["1 bar", "2 bars", "4 bars", "8 bars"]);
+  spec(`lfo${n}_anchor`, "Anchor to bar", 0, 1, 0, `LFO ${n}`, "", "lin", ["Off", "On"]);
+}
+spec("beat", "Song beat", 0, 1e9, 0, "Clock");
+spec("beats_per_bar", "Beats per bar", .125, 128, 4, "Clock");
+spec("bar_origin", "Meter origin", 0, 1e9, 0, "Clock");
+for (const name of ["beat", "beats_per_bar", "bar_origin"]) specs[name].hidden = true;
+for (let m = 1; m <= 16; m++) specs[`mod${m}_target`].max = modTargets.length - 1;
 export const WT_MOD_TARGETS = modTargets as readonly string[];
 export const WAVETABLE_PARAMS: Readonly<Record<string, WavetableParam>> = specs;
 const names = Object.keys(specs), ix = Object.fromEntries(names.map((k, i) => [k, i]));
@@ -314,8 +332,8 @@ function envelope(e: Envelope, gate: boolean, a: number, d: number, s: number, r
   return e.value;
 }
 function envelopeSeconds(value: number, sync: number, bpm: number): number { return sync > 0.5 ? value * 60 / bpm : value; }
-type Lfo = { phase: number; seed: number; hold: number; age: number; value: number; ended: boolean };
-const freshLfo = (seed: number): Lfo => ({ phase: 0, seed, hold: 0, age: 0, value: 0, ended: false });
+type Lfo = { phase: number; seed: number; seedStart: number; hold: number; age: number; value: number; ended: boolean };
+const freshLfo = (seed: number): Lfo => ({ phase: 0, seed, seedStart: seed, hold: 0, age: 0, value: 0, ended: false });
 function lfoTick(l: Lfo, rate: number, sr: number, shape: number, phase: number, evaluate = true, table?: Float64Array): number {
   const previous = shape === 4 ? wrap(l.phase + phase) : 0;
   l.phase += rate / sr;
@@ -335,10 +353,10 @@ function lfoShapeValue(shape: number, phase: number, hold: number, table?: Float
 type Voice = {
   active: boolean; gate: boolean; seq: number; note: number; semi: number; target: number; velocity: number; velocityTarget: number; fade: number; stealing: boolean;
   amp: Envelope; mod: Envelope; env3: Ahdsr; env4: Ahdsr; lfos: Lfo[]; osc: WtVoice[]; filter: WavetableFilter; filter2: WavetableFilter; sub: number; seed: number; noise: number;
-  values: Float64Array; offsets: Float64Array; legacyOffsets: Float64Array; sources: Float64Array; age: number; randomValue: number; extendedTargets: boolean; preview?: { lfos: Lfo[]; envs: Ahdsr[] }; modulated: Set<number>; modValues: Float64Array; fmPrevious: number; controls: Float64Array[]; version: number; gain: number; gainDb: number; subPitch: number; subStep: number; filterControls: Float64Array; filter2Controls: Float64Array; subblockFrom: Float64Array; subblockTo: Float64Array; subblockAt: number;
+  phaseRandom: number[]; values: Float64Array; offsets: Float64Array; legacyOffsets: Float64Array; sources: Float64Array; age: number; randomValue: number; extendedTargets: boolean; preview?: { lfos: Lfo[]; envs: Ahdsr[] }; modulated: Set<number>; modValues: Float64Array; fmPrevious: number; lowPrevious: number; controls: Float64Array[]; version: number; gain: number; gainDb: number; subPitch: number; subStep: number; filterControls: Float64Array; filter2Controls: Float64Array; subblockFrom: Float64Array; subblockTo: Float64Array; subblockAt: number;
 };
-const oscIndices = [1, 2].map((o) => Object.fromEntries(["pos", "warp", "warp_amt", "octave", "semi", "fine", "level", "pan", "unison", "detune", "spread", "blend"].map((k) => [k, ix[`osc${o}_${k}`]])));
-const lfoIndices = [1, 2, 3, 4].map((n) => Object.fromEntries(["shape", "rate", "sync", "beats", "phase", "retrigger", "mode", "rise", "delay", "smooth", "loop"].map((k) => [k, ix[`lfo${n}_${k}`]])));
+const oscIndices = [1, 2].map((o) => Object.fromEntries(["pos", "warp", "warp_amt", "octave", "semi", "fine", "level", "pan", "unison", "detune", "spread", "blend", "phase", "rand_phase"].map((k) => [k, ix[`osc${o}_${k}`]])));
+const lfoIndices = [1, 2, 3, 4].map((n) => Object.fromEntries(["shape", "rate", "sync", "beats", "phase", "retrigger", "mode", "rise", "delay", "smooth", "loop", "bars", "anchor"].map((k) => [k, ix[`lfo${n}_${k}`]])));
 // The matrix source index of each LFO (WT_MOD_SOURCES: lfo1, lfo2, then lfo3/lfo4 appended after env4).
 const LFO_SOURCE = [1, 2, 3, 4].map((n) => WT_MOD_SOURCES.indexOf(`lfo${n}` as (typeof WT_MOD_SOURCES)[number]));
 const macroIndices = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ix[`macro${n}`]);
@@ -353,18 +371,20 @@ const filterRoutingIndex = ix.filter_routing;
 const filterSourceIndices = Object.fromEntries(["osc1", "osc2", "sub", "noise"].map((key) => [key, ix[`${key}_filter`]]));
 
 export class WavetableSynth {
+  private beatNow = 0;
   private base = Float64Array.from(names, (k) => specs[k].def);
   private targets = this.base.slice(); private version = 0; private moving = new Set<number>();
   private voices: Voice[] = []; private seq = 0;
   private tables: WtMips[];
   private held: { note: number; velocity: number }[] = [];
-  private globalLfos: Lfo[] = [11, 23, 37, 47].map((seed) => ({ phase: 0, seed, hold: 0, age: 0, value: 0, ended: false }));
+  private globalLfos: Lfo[] = [11, 23, 37, 47].map((seed) => ({ phase: 0, seed, seedStart: seed, hold: 0, age: 0, value: 0, ended: false }));
   private globalValues = new Float64Array(4);
   private legacyBase = this.base.subarray(0, LEGACY_PARAM_COUNT);
   private lfoTables: Float64Array[];
   private legacyLfoMode: boolean[];
   private scratch = [new Float32Array(1), new Float32Array(1), new Float32Array(1), new Float32Array(1)];
   private fm = new Float32Array(1);
+  private lowSources = [new Float32Array(1), new Float32Array(1)];
   private capture?: { seq: number; cycles: [VoiceCycle, VoiceCycle]; globalLfos: Lfo[]; globalValues: Float64Array };
   watchVoice(on: boolean) {
     if (on && !this.capture) this.capture = { seq: -1, cycles: [new VoiceCycle(), new VoiceCycle()], globalLfos: this.globalLfos.map((lfo) => ({ ...lfo })), globalValues: new Float64Array(4) };
@@ -419,7 +439,9 @@ export class WavetableSynth {
     value = clamp(value, s.min, s.max); if (s.step) value = Math.round(value);
     if (this.targets[i] !== value) this.version++;
     this.targets[i] = value;
-    if (now || s.step || name === "bpm") { this.base[i] = value; this.moving.delete(i); }
+    if (/^osc[12]_warp$/.test(name)) prepareWarp(this.tables[Number(name[3]) - 1], WT_WARPS[value]);
+    if (name === "beat") this.beatNow = value;
+    if (now || s.step || name === "bpm" || name === "beat" || name === "beats_per_bar" || name === "bar_origin") { this.base[i] = value; this.moving.delete(i); }
     else if (this.base[i] !== value) this.moving.add(i);
     const lfoMode = /^lfo([1-4])_mode$/.exec(name);
     if (lfoMode) this.legacyLfoMode[Number(lfoMode[1]) - 1] = false;
@@ -452,16 +474,19 @@ export class WavetableSynth {
     if (this.voices.length >= 16) this.voices = this.voices.filter((v) => v.active).sort((a, b) => b.seq - a.seq).slice(0, 15);
     else this.voices = this.voices.filter((v) => v.active);
     const seq = ++this.seq, p = this.base;
+    const phaseRandom = [0, 1].map((o) => random(seq * 65537 + o + 1) / 4294967296);
     const osc = this.tables.map((table, o) => {
       const ids = oscIndices[o];
-      return new WtVoice(table, { frequency: 440 * exp2((note - 69 + p[ids.octave] * 12 + p[ids.semi] + p[ids.fine] / 100) / 12), position: p[ids.pos], seed: seq * 17 + o,
+      const voice = new WtVoice(table, { frequency: 440 * exp2((note - 69 + p[ids.octave] * 12 + p[ids.semi] + p[ids.fine] / 100) / 12), position: p[ids.pos], seed: seq * 17 + o,
         warp: WT_WARPS[p[ids.warp]], warpAmount: p[ids.warp_amt], unison: p[ids.unison], detune: p[ids.detune], spread: p[ids.spread], blend: p[ids.blend] });
+      voice.setPhaseOffset(p[ids.phase] + p[ids.rand_phase] * phaseRandom[o], true);
+      return voice;
     });
     const offsets = new Float64Array(names.length);
     this.voices.push({ active: true, gate: true, note, semi: note, target: note, seq, velocity, velocityTarget: velocity, fade: 1, stealing: false,
       amp: { value: 0, stage: 0 }, mod: { value: 0, stage: 0 }, env3: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 }, env4: { value: 0, stage: 0, elapsed: 0, releaseStart: 0 },
       lfos: [0, 1, 2, 3].map((i) => freshLfo(seq * 31 + i + 1)), osc, filter: new NativeWavetableFilter(this.sampleRate), filter2: new NativeWavetableFilter(this.sampleRate), sub: 0, seed: seq * 113 + 1, noise: 0,
-      version: this.version, gain: 0, gainDb: NaN, subPitch: NaN, subStep: 0, filterControls: new Float64Array(4).fill(NaN), filter2Controls: new Float64Array(4).fill(NaN), controls: [new Float64Array(8).fill(NaN), new Float64Array(8).fill(NaN)], modulated: new Set<number>(), modValues: new Float64Array(names.length), fmPrevious: 0, values: p.slice(), offsets, legacyOffsets: offsets.subarray(0, LEGACY_PARAM_COUNT), sources: new Float64Array(WT_MOD_SOURCES.length), subblockFrom: p.slice(), subblockTo: new Float64Array(names.length).fill(NaN), subblockAt: 0, age: 0, extendedTargets: false, randomValue: random(seq * 7919 + 17) / 4294967296 });
+      version: this.version, gain: 0, gainDb: NaN, subPitch: NaN, subStep: 0, filterControls: new Float64Array(4).fill(NaN), filter2Controls: new Float64Array(4).fill(NaN), controls: [new Float64Array(9).fill(NaN), new Float64Array(9).fill(NaN)], modulated: new Set<number>(), modValues: new Float64Array(names.length), fmPrevious: 0, lowPrevious: 0, phaseRandom, values: p.slice(), offsets, legacyOffsets: offsets.subarray(0, LEGACY_PARAM_COUNT), sources: new Float64Array(WT_MOD_SOURCES.length), subblockFrom: p.slice(), subblockTo: new Float64Array(names.length).fill(NaN), subblockAt: 0, age: 0, extendedTargets: false, randomValue: random(seq * 7919 + 17) / 4294967296 });
   }
   noteOff(note: number): void {
     const h = this.held.findIndex((v) => v.note === note); if (h >= 0) this.held.splice(h, 1);
@@ -477,10 +502,23 @@ export class WavetableSynth {
     // compatibility mapping, rather than the descriptor's default Trigger.
     return this.legacyLfoMode[i]! ? (q[lfoIndices[i]!.retrigger]! > .5 ? 1 : 0) : Math.round(q[lfoIndices[i]!.mode]!);
   }
+  private lfoRate(ids: Record<string, number>, q: Float64Array): number {
+    if (q[ids.sync] < .5) return q[ids.rate];
+    const beats = q[ids.sync] > 1.5 ? this.base[ix.beats_per_bar] * (1 << Math.round(q[ids.bars])) : q[ids.beats];
+    return q[P.bpm] / (60 * beats);
+  }
+  private anchored(ids: Record<string, number>, q: Float64Array): boolean {
+    return q[ids.anchor] > .5 && q[ids.sync] > .5;
+  }
   private tickLfo(i: number, l: Lfo, q: Float64Array, evaluate: boolean): number {
-    const ids = lfoIndices[i]!, rate = q[ids.sync]! > .5 ? q[P.bpm] / (60 * q[ids.beats]!) : q[ids.rate]!;
+    const ids = lfoIndices[i]!, rate = this.lfoRate(ids, q);
     const delay = Math.round(q[ids.delay]! * this.sampleRate);
     if (l.age < delay) { l.age++; l.value = 0; return 0; }
+    const anchored = this.anchored(ids, q);
+    if (anchored && this.lfoMode(i, q) !== 2) {
+      const beats = q[ids.sync] > 1.5 ? this.base[ix.beats_per_bar] * (1 << Math.round(q[ids.bars])) : q[ids.beats];
+      l.phase = wrap((this.beatNow - this.base[ix.bar_origin]) / beats);
+    }
     const mode = this.lfoMode(i, q), before = l.phase, crosses = before + rate / this.sampleRate >= 1;
     let raw: number;
     if (mode === 2 && l.ended && q[ids.loop]! < .5) raw = l.value;
@@ -492,6 +530,11 @@ export class WavetableSynth {
         raw = lfoShapeValue(q[ids.shape]!, 1 + q[ids.phase]!, l.hold, this.lfoTables[i]);
         l.ended = true;
       }
+    }
+    if (anchored && mode !== 2 && Math.round(q[ids.shape]) === 4) {
+      const beats = q[ids.sync] > 1.5 ? this.base[ix.beats_per_bar] * (1 << Math.round(q[ids.bars])) : q[ids.beats];
+      const cycle = Math.floor((this.beatNow - this.base[ix.bar_origin]) / beats + q[ids.phase] + rate / this.sampleRate);
+      raw = random((cycle + l.seedStart) * 2654435761) / 2147483648 - 1;
     }
     const sinceDelay = l.age++ - delay + 1, rise = Math.max(1, Math.round(q[ids.rise]! * this.sampleRate));
     raw *= Math.min(1, sinceDelay / rise);
@@ -519,7 +562,7 @@ export class WavetableSynth {
       }
       for (let i = 0; i < 4; i++) {
         const ids = lfoIndices[i]!;
-        if (i < 2 && this.legacyLfoMode[i]) {
+        if (i < 2 && this.legacyLfoMode[i] && p[ids.sync] < 1.5 && p[ids.anchor] < .5) {
           const rate = p[ids.sync]! > 0.5 ? p[P.bpm] / (60 * p[ids.beats]!) : p[ids.rate]!;
           this.globalValues[i] = lfoTick(this.globalLfos[i]!, rate, sr, p[ids.shape]!, p[ids.phase]!, usedLfos[i] || showSources);
         } else if ((usedLfos[i] || this.capture) && this.lfoMode(i, p) === 0) {
@@ -543,7 +586,7 @@ export class WavetableSynth {
         source[1] = envelope(v.mod, v.gate, q[P.mod_attack], q[P.mod_decay], q[P.mod_sustain], q[P.mod_release], sr);
         for (let i = 0; i < 4; i++) {
           const ids = lfoIndices[i]!;
-          if (i < 2 && this.legacyLfoMode[i]) {
+          if (i < 2 && this.legacyLfoMode[i] && q[ids.sync] < 1.5 && q[ids.anchor] < .5) {
             const rate = q[ids.sync]! > 0.5 ? q[P.bpm] / (60 * q[ids.beats]!) : q[ids.rate]!;
             const value = lfoTick(v.lfos[i]!, rate, sr, q[ids.shape]!, q[ids.phase]!, (usedLfos[i] || !!preview) && q[ids.retrigger]! > .5);
             source[LFO_SOURCE[i]!] = q[ids.retrigger]! > .5 ? value : this.globalValues[i]!;
@@ -571,7 +614,7 @@ export class WavetableSynth {
             q[ids.curve_a], q[ids.curve_d], q[ids.curve_r], sr);
         }
         if (activeSlots.length || v.modulated.size) (v.extendedTargets ? v.offsets : v.legacyOffsets).fill(0);
-        const subblock = activeSlots.some((s) => p[s.source] >= 11 || targetIndices[p[s.target]] === filter2Indices.cutoff);
+        const subblock = activeSlots.some((s) => p[s.source] >= 11 || targetIndices[p[s.target]] === filter2Indices.cutoff) && !activeSlots.some((s) => specs[names[targetIndices[p[s.target]]]]?.audioRate);
         if (!subblock) {
           for (const s of activeSlots) {
             const target = targetIndices[p[s.target]], src = p[s.source];
@@ -619,9 +662,13 @@ export class WavetableSynth {
         const w1Routing = p[filterRoutingIndex] !== 0 || p[filter2Indices.mode] !== 0 || p[filterSourceIndices.osc1] < 0.5 || p[filterSourceIndices.osc2] < 0.5 || p[filterSourceIndices.sub] < 0.5 || p[filterSourceIndices.noise] < 0.5;
         // Oscillator 2 is the FM source for oscillator 1; reverse feedback is
         // explicitly a one-sample delay, so there is never a cyclic evaluation.
+        const multiplication = ((p[oscIndices[0].warp] === 10 || p[oscIndices[0].warp] === 11) && q[oscIndices[0].warp_amt] !== 0) || ((p[oscIndices[1].warp] === 10 || p[oscIndices[1].warp] === 11) && q[oscIndices[1].warp_amt] !== 0) || v.osc[0].needsModulationBandwidth || v.osc[1].needsModulationBandwidth;
         for (const o of oscillatorOrder) {
           const ids = oscIndices[o], osc = v.osc[o], mode = WT_WARPS[p[ids.warp]];
           const c = v.controls[o];
+          const phase = q[ids.phase] + q[ids.rand_phase] * v.phaseRandom[o];
+          if (c[8] !== phase) { osc.setPhaseOffset(phase); c[8] = phase; }
+          osc.setBandwidth(multiplication ? 2 : 1);
           if (c[7] !== q[ids.pos]) { osc.setPosition(q[ids.pos]); c[7] = q[ids.pos]; }
           if (c[5] !== p[ids.warp] || c[6] !== q[ids.warp_amt]) {
             osc.setWarp(mode, q[ids.warp_amt]);
@@ -637,8 +684,9 @@ export class WavetableSynth {
             }
           }
           const a = this.scratch[o * 2], b = this.scratch[o * 2 + 1]; a[0] = b[0] = 0;
-          this.fm[0] = o === 0 ? this.scratch[2][0] : v.fmPrevious;
-          osc.render(1, a, b, 0, this.fm);
+          this.fm[0] = mode === "am" || mode === "ring" || osc.needsModulationBandwidth ? (o === 0 ? this.lowSources[1][0] : v.lowPrevious) : o === 0 ? this.scratch[2][0] : v.fmPrevious;
+          if (multiplication) osc.setModulationFrequency(Math.max(v.osc[0].frequency * exp2(q[oscIndices[0].detune] / 1200), v.osc[1].frequency * exp2(q[oscIndices[1].detune] / 1200)));
+          osc.render(1, a, b, 0, this.fm, multiplication ? this.lowSources[o] : undefined);
           if (capture && v === first) capture.cycles[o].push((a[0] + b[0]) * 0.5, osc.frequency, sr);
           const oscL = a[0] * q[ids.level] * Math.min(1, 1 - q[ids.pan]), oscR = b[0] * q[ids.level] * Math.min(1, 1 + q[ids.pan]);
           if (!w1Routing) { l += oscL; r += oscR; }
@@ -646,6 +694,7 @@ export class WavetableSynth {
           else { l += oscL; r += oscR; }
         }
         v.fmPrevious = this.scratch[0][0];
+        if (multiplication) v.lowPrevious = this.lowSources[0][0];
         const subPitch = (v.semi - 69) / 12 + q[P.sub_octave];
         if (subPitch !== v.subPitch) { v.subPitch = subPitch; v.subStep = 440 * exp2(subPitch) / sr; }
         v.sub = wrap(v.sub + v.subStep);
@@ -680,6 +729,7 @@ export class WavetableSynth {
         left += l * gain; right += r * gain; v.age++;
       }
       f32[oL + k] += clean(left); f32[oR + k] += clean(right);
+      this.beatNow += p[P.bpm] / (60 * sr);
     }
   }
 }

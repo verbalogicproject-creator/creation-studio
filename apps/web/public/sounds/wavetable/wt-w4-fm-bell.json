@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "wt-w4-fm-bell",
+  "name": "FM bell",
+  "params": {
+    "osc1_warp": 5,
+    "osc1_warp_amt": 0.34,
+    "osc2_level": 0,
+    "osc2_semi": 12,
+    "osc1_level": 0.7,
+    "amp_attack": 0.002,
+    "amp_decay": 0.7,
+    "amp_sustain": 0,
+    "amp_release": 0.45,
+    "filter_cutoff": 16000,
+    "level": -13
+  },
+  "description": "A short glassy melody bell; oscillator 2 feeds oscillator 1 FM.",
+  "module": {
+    "id": "wavetable",
+    "version": "0.5.0"
+  },
+  "data": {
+    "osc1Table": {
+      "kind": "factory",
+      "id": "sine"
+    },
+    "osc2Table": {
+      "kind": "factory",
+      "id": "sine"
+    }
+  },
+  "tags": [
+    "wavetable",
+    "lead",
+    "warp"
+  ],
+  "created": "2026-10-13",
+  "origin": "factory"
+}
