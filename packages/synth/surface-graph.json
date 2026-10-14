@@ -32771,6 +32771,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 120,
+        "title": "Wavetable W5: load warming and sliced cold banks in render-ahead (2026-10-14, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::120",
+      "lines": [
+        1604,
+        1615
+      ],
+      "name": "LABS §120: Wavetable W5: load warming and sliced cold banks in render-ahead (2026-10-14, worker clone)",
+      "qualname": "120",
+      "source_hash": "sha256:d9b0ad66ddb6ffaf3c9962993afbdf160cb21b9fad30fcdcd08e15ccc0f93360",
+      "summary": "Wavetable W5: load warming and sliced cold banks in render-ahead (2026-10-14, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },

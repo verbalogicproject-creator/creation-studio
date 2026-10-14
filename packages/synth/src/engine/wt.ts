@@ -55,24 +55,36 @@ export function fft(re: Float64Array, im: Float64Array, inverse: boolean): void 
 
 /** Build once when loading a table, never in render(). Input is not modified or renormalised per mip. */
 export function buildMips(frames: Float32Array[], sampleRate: number): WtMips {
+  return finish(mipSlices(frames, sampleRate));
+}
+
+function finish<T>(work: Generator<void, T>): T {
+  for (;;) { const next = work.next(); if (next.done) return next.value; }
+}
+
+/** Each yield bounds work to a frame validation, allocation, or 2048-point FFT/mip. */
+function* mipSlices(frames: Float32Array[], sampleRate: number): Generator<void, WtMips> {
   if (!Number.isFinite(sampleRate) || sampleRate < 80 || sampleRate > 768000) throw new RangeError("Invalid wavetable sample rate");
   if (!frames.length || frames.length > WT_MAX_FRAMES) throw new RangeError("A table needs 1..256 frames");
   for (const frame of frames) {
     if (frame.length !== WT_SIZE) throw new RangeError("Wavetable frames must contain 2048 samples");
     for (const value of frame) if (!Number.isFinite(value)) throw new RangeError("Non-finite wavetable sample");
+    yield;
   }
   const nyquist = sampleRate / 2, top = nyquist * (1 - 1e-9), limits: number[] = [];
   for (let ceiling = 40; ceiling < top; ceiling *= 2) limits.push(ceiling);
   limits.push(top); // Fundamental survives in the last level, strictly below Nyquist.
   const ceilings = Float64Array.from(limits);
   const harmonics = Uint16Array.from(limits, (hz) => Math.min(MASK >> 1, Math.ceil(nyquist / hz) - 1));
-  const levels = limits.map(() => new Float32Array(frames.length * WT_SIZE));
+  const levels: Float32Array[] = [];
+  for (const _ of limits) { levels.push(new Float32Array(frames.length * WT_SIZE)); yield; }
   const re = new Float64Array(WT_SIZE), im = new Float64Array(WT_SIZE);
   const sourceRe = new Float64Array(WT_SIZE), sourceIm = new Float64Array(WT_SIZE);
   let peak = 0;
   for (let frame = 0; frame < frames.length; frame++) {
     sourceRe.set(frames[frame]); sourceIm.fill(0);
     fft(sourceRe, sourceIm, false);
+    yield;
     for (let mip = 0; mip < levels.length; mip++) {
       re.fill(0); im.fill(0);
       // DC is preserved. The ambiguous table-Nyquist bin is deliberately removed.
@@ -88,6 +100,7 @@ export function buildMips(frames: Float32Array[], sampleRate: number): WtMips {
         if (!Number.isFinite(dst[offset + i])) throw new RangeError("Wavetable exceeds float32 range");
         peak = Math.max(peak, Math.abs(dst[offset + i]));
       }
+      yield;
     }
   }
   return { sampleRate, frameCount: frames.length, size: WT_SIZE, levels, ceilings, harmonics, peak };
@@ -135,72 +148,172 @@ export function bendPhase(phase: number, amount: number): number {
 
 export const WT_WARPS = ["none", "bend", "sync", "pwm", "mirror", "fm", "quantise", "asymmetric", "flip", "remap", "am", "ring", "phase-distortion", "harmonic-stretch", "harmonic-shift", "spectral-lowpass", "spectral-highpass"] as const;
 export type WtWarp = typeof WT_WARPS[number];
-// W4: original Fourier-bin operations, using the research's published feature idea.
-// No Vital/GPL source was read or ported. Banks are prepared on parameter writes,
-// not by render(). Nine amount anchors interpolate continuously, with exact dry at zero.
-const warpBanks = new WeakMap<WtMips, Map<WtWarp, readonly WtMips[]>>();
+// Original W4 Fourier/phase equations, shared by synchronous offline and sliced live preparation.
 export const isTableWarp = (mode: WtWarp) => WT_WARPS.indexOf(mode) >= 7 && mode !== "am" && mode !== "ring";
-export function prepareWarp(table: WtMips, mode: WtWarp): readonly WtMips[] | undefined {
-  if (!isTableWarp(mode)) return undefined;
+function warpFrame(table: WtMips, mode: WtWarp, amount: number, frame: number): Float32Array {
+  const source = table.levels[0].subarray(frame * WT_SIZE, (frame + 1) * WT_SIZE);
+  const output = new Float32Array(WT_SIZE), depth = Math.abs(amount);
+  if (mode.startsWith("harmonic-") || mode.startsWith("spectral-")) {
+    const re = Float64Array.from(source), im = new Float64Array(WT_SIZE);
+    fft(re, im, false);
+    const dstRe = new Float64Array(WT_SIZE), dstIm = new Float64Array(WT_SIZE);
+    dstRe[0] = re[0];
+    for (let h = 1; h < WT_SIZE / 2; h++) {
+      if (mode.startsWith("spectral-")) {
+        const cutoff = mode === "spectral-lowpass" ? 1 + (1 - depth) ** 3 * (WT_SIZE / 2 - 2) : 1 + depth ** 2 * 63;
+        const ratio = h / cutoff, power = ratio * ratio * ratio * ratio;
+        const gain = mode === "spectral-lowpass" ? 1 / (1 + power) : (1 - depth) + depth * power / (1 + power);
+        dstRe[h] = re[h] * gain; dstIm[h] = im[h] * gain;
+      } else {
+        const target = mode === "harmonic-stretch" ? h * 2 ** (amount * 2) : h + amount * 16;
+        const lower = Math.floor(target), mix = target - lower;
+        for (const [bin, weight] of [[lower, 1 - mix], [lower + 1, mix]]) {
+          if (bin > 0 && bin < WT_SIZE / 2) { dstRe[bin] += re[h] * weight; dstIm[bin] += im[h] * weight; }
+        }
+      }
+    }
+    for (let h = 1; h < WT_SIZE / 2; h++) { dstRe[WT_SIZE - h] = dstRe[h]; dstIm[WT_SIZE - h] = -dstIm[h]; }
+    fft(dstRe, dstIm, true); output.set(dstRe);
+  } else for (let i = 0; i < WT_SIZE; i++) {
+    const phase = i / WT_SIZE;
+    let ph = phase, value: number;
+    if (mode === "asymmetric") {
+      const duty = .5 + amount * .45;
+      ph = phase < duty ? .5 * phase / duty : .5 + .5 * (phase - duty) / (1 - duty);
+    } else if (mode === "phase-distortion") ph = wrap(phase + amount * .8 * Math.sin(2 * Math.PI * phase) / (2 * Math.PI));
+    value = readFrame(source, 0, ph * WT_SIZE);
+    if (mode === "flip") value += depth * (readFrame(source, 0, wrap(-phase) * WT_SIZE) - value);
+    if (mode === "remap") {
+      const x = value * (1 + depth * 4), folded = 1 - 4 * Math.abs(wrap((x + 1) / 4) - .5);
+      value += depth * (folded - value);
+    }
+    output[i] = value;
+  }
+  return output;
+}
+
+function* bankSlices(table: WtMips, mode: WtWarp): Generator<void, readonly WtMips[]> {
+  const bank: WtMips[] = [];
+  for (let anchor = 0; anchor < 9; anchor++) {
+    const amount = (anchor - 4) / 4;
+    if (amount === 0) { bank.push(table); continue; }
+    const frames: Float32Array[] = [];
+    for (let frame = 0; frame < table.frameCount; frame++) { frames.push(warpFrame(table, mode, amount, frame)); yield; }
+    bank.push(yield* mipSlices(frames, table.sampleRate));
+  }
+  return bank;
+}
+
+/** 256 MiB of shared warp banks: fits one 176 MiB maximum import plus several 22 MiB factory banks.
+ * Held banks are a compulsory working set and may exceed this limit; never evict a voice's current/fading bank.
+ * One in-flight bank adds at most 176 MiB (at 48 kHz), rather than one partial allocation per queued request.
+ */
+export const WT_WARP_CACHE_BYTES = 256 * 1024 * 1024;
+type BankEntry = { table: WtMips; mode: WtWarp; bank: readonly WtMips[]; bytes: number; holders: Set<WeakRef<WtVoice>> };
+const warpBanks = new WeakMap<WtMips, Map<WtWarp, BankEntry>>();
+const bankEntries = new Map<readonly WtMips[], BankEntry>(); // insertion order is LRU
+let cacheBytes = 0;
+let cacheBudget = WT_WARP_CACHE_BYTES;
+const pending = new Map<WtMips, Set<WtWarp>>();
+const waiting = new WeakMap<WtMips, Map<WtWarp, Set<WeakRef<WtVoice>>>>();
+let building: { table: WtMips; mode: WtWarp; work: Generator<void, readonly WtMips[]> } | undefined;
+export const warpPreparationStats = { synchronousBuilds: 0, slices: 0, completed: 0 };
+function held(entry: BankEntry): boolean {
+  let live = false;
+  for (const ref of entry.holders) {
+    const voice = ref.deref();
+    if (voice && (voice.holdsBank(entry.bank) || voice.wantsBank(entry.table, entry.mode))) live = true;
+    else entry.holders.delete(ref);
+  }
+  return live;
+}
+function trimCache(keep?: BankEntry) {
+  for (const entry of bankEntries.values()) {
+    if (cacheBytes <= cacheBudget) break;
+    if (entry === keep || held(entry)) continue;
+    warpBanks.get(entry.table)?.delete(entry.mode); bankEntries.delete(entry.bank); cacheBytes -= entry.bytes;
+  }
+}
+function saveBank(table: WtMips, mode: WtWarp, bank: readonly WtMips[]) {
   let cache = warpBanks.get(table);
   if (!cache) { cache = new Map(); warpBanks.set(table, cache); }
-  const saved = cache.get(mode); if (saved) return saved;
-  const bank = Array.from({ length: 9 }, (_, anchor) => {
-    const amount = (anchor - 4) / 4;
-    if (amount === 0) return table;
-    const frames = Array.from({ length: table.frameCount }, (_, frame) => {
-      const source = table.levels[0].subarray(frame * WT_SIZE, (frame + 1) * WT_SIZE);
-      const output = new Float32Array(WT_SIZE), depth = Math.abs(amount);
-      if (mode.startsWith("harmonic-") || mode.startsWith("spectral-")) {
-        const re = Float64Array.from(source), im = new Float64Array(WT_SIZE);
-        fft(re, im, false);
-        const dstRe = new Float64Array(WT_SIZE), dstIm = new Float64Array(WT_SIZE);
-        dstRe[0] = re[0];
-        for (let h = 1; h < WT_SIZE / 2; h++) {
-          if (mode.startsWith("spectral-")) {
-            const cutoff = mode === "spectral-lowpass" ? 1 + (1 - depth) ** 3 * (WT_SIZE / 2 - 2) : 1 + depth ** 2 * 63;
-            const ratio = h / cutoff, power = ratio * ratio * ratio * ratio;
-            const gain = mode === "spectral-lowpass" ? 1 / (1 + power) : (1 - depth) + depth * power / (1 + power);
-            dstRe[h] = re[h] * gain; dstIm[h] = im[h] * gain;
-          } else {
-            const target = mode === "harmonic-stretch" ? h * 2 ** (amount * 2) : h + amount * 16;
-            const lower = Math.floor(target), mix = target - lower;
-            for (const [bin, weight] of [[lower, 1 - mix], [lower + 1, mix]]) {
-              if (bin > 0 && bin < WT_SIZE / 2) { dstRe[bin] += re[h] * weight; dstIm[bin] += im[h] * weight; }
-            }
-          }
-        }
-        for (let h = 1; h < WT_SIZE / 2; h++) { dstRe[WT_SIZE - h] = dstRe[h]; dstIm[WT_SIZE - h] = -dstIm[h]; }
-        fft(dstRe, dstIm, true); output.set(dstRe);
-      } else for (let i = 0; i < WT_SIZE; i++) {
-        const phase = i / WT_SIZE;
-        let ph = phase, value: number;
-        if (mode === "asymmetric") {
-          const duty = .5 + amount * .45;
-          ph = phase < duty ? .5 * phase / duty : .5 + .5 * (phase - duty) / (1 - duty);
-        } else if (mode === "phase-distortion") ph = wrap(phase + amount * .8 * Math.sin(2 * Math.PI * phase) / (2 * Math.PI));
-        value = readFrame(source, 0, ph * WT_SIZE);
-        if (mode === "flip") value += depth * (readFrame(source, 0, wrap(-phase) * WT_SIZE) - value);
-        if (mode === "remap") {
-          const x = value * (1 + depth * 4), folded = 1 - 4 * Math.abs(wrap((x + 1) / 4) - .5);
-          value += depth * (folded - value);
-        }
-        output[i] = value;
-      }
-      return output;
-    });
-    return buildMips(frames, table.sampleRate);
-  });
-  // Limit shared retention to two selected modes per table; active voices retain their banks.
-  if (cache.size >= 2) cache.delete(cache.keys().next().value!);
-  cache.set(mode, bank); return bank;
+  const bytes = bank.reduce((sum, mip) => sum + (mip === table ? 0 : mip.levels.reduce((n, level) => n + level.byteLength, 0) + mip.ceilings.byteLength + mip.harmonics.byteLength), 0);
+  const entry: BankEntry = { table, mode, bank, bytes, holders: waiting.get(table)?.get(mode) ?? new Set() };
+  waiting.get(table)?.delete(mode);
+  cache.set(mode, entry); bankEntries.set(bank, entry); cacheBytes += bytes;
+  trimCache(entry); warpPreparationStats.completed++;
+  return bank;
 }
+export function readyWarp(table: WtMips, mode: WtWarp): readonly WtMips[] | undefined {
+  const entry = warpBanks.get(table)?.get(mode);
+  if (!entry) return undefined;
+  bankEntries.delete(entry.bank); bankEntries.set(entry.bank, entry);
+  return entry.bank;
+}
+function holdBank(voice: WtVoice, bank: readonly WtMips[] | undefined) {
+  if (bank) bankEntries.get(bank)?.holders.add(voice.bankRef);
+}
+/** Offline/load only. Live units use requestWarp, including note-on constructors. */
+export function prepareWarp(table: WtMips, mode: WtWarp): readonly WtMips[] | undefined {
+  if (!isTableWarp(mode)) return undefined;
+  const saved = readyWarp(table, mode); if (saved) return saved;
+  warpPreparationStats.synchronousBuilds++;
+  // Supersede a partial live job if an offline consumer needs the bank immediately.
+  if (building?.table === table && building.mode === mode) building = undefined;
+  pending.get(table)?.delete(mode);
+  if (!pending.get(table)?.size) pending.delete(table);
+  return saveBank(table, mode, finish(bankSlices(table, mode)));
+}
+export function requestWarp(table: WtMips, mode: WtWarp, voice?: WtVoice): readonly WtMips[] | undefined {
+  if (!isTableWarp(mode)) return undefined;
+  const saved = readyWarp(table, mode); if (saved) return saved;
+  if (voice) {
+    let modes = waiting.get(table);
+    if (!modes) { modes = new Map(); waiting.set(table, modes); }
+    let holders = modes.get(mode);
+    if (!holders) { holders = new Set(); modes.set(mode, holders); }
+    holders.add(voice.bankRef);
+  }
+  if (building?.table === table && building.mode === mode) return undefined;
+  let modes = pending.get(table);
+  if (!modes) { modes = new Set(); pending.set(table, modes); }
+  modes.add(mode);
+  return undefined;
+}
+/** Shared deadline for all Wavetable units, once per render-ahead step. maxSlices is a deterministic test/host cap.
+ * Check after every indivisible FFT/frame operation; a slice can overrun the deadline by one operation.
+ */
+export function stepWarpPreparation(budgetMs = 1, maxSlices = 32, now = () => performance.now()): number {
+  const deadline = now() + Math.max(0, budgetMs);
+  let count = 0;
+  trimCache();
+  while (count < maxSlices && now() < deadline) {
+    if (!building) {
+      for (const [table, modes] of pending) {
+        const mode = modes.values().next().value;
+        if (mode === undefined) { pending.delete(table); continue; }
+        modes.delete(mode);
+        if (readyWarp(table, mode)) continue;
+        building = { table, mode, work: bankSlices(table, mode) }; break;
+      }
+    }
+    if (!building) break;
+    const next = building.work.next(); count++; warpPreparationStats.slices++;
+    if (next.done) { saveBank(building.table, building.mode, next.value); building = undefined; }
+  }
+  return count;
+}
+/** Diagnostics and a configurable retention budget for host tests; neither is a song parameter. */
+export function warpCacheState() { return { bytes: cacheBytes, budget: cacheBudget, banks: bankEntries.size, heldBytes: [...bankEntries.values()].filter(held).reduce((n, e) => n + e.bytes, 0), pending: [...pending.values()].reduce((n, s) => n + s.size, 0) + (building ? 1 : 0) }; }
+export function setWarpCacheBudget(bytes: number) { cacheBudget = Math.max(0, bytes); trimCache(); }
 
 export type WtVoiceOptions = {
   frequency?: number; position?: number; phase?: number; seed?: number;
   /** One-pole time constants, seconds. Position always smooths for at least 1 ms. */
   glide?: number; smoothing?: number;
   warp?: WtWarp;
+  /** Render-ahead voices never invoke synchronous preparation, even on note-on. */
+  slicedPreparation?: boolean;
   /** -1..1. Bend exponent = 2^(2*amount); PWM duty = .5 + .45*amount. */
   warpAmount?: number;
   /** Slave cycles per virtual-master cycle. FM input is bipolar and depth is in Hz. */
@@ -214,7 +327,11 @@ export type WtVoiceOptions = {
  * Warps create new harmonics: source mips alone do NOT guarantee alias-free warped output.
  */
 export class WtVoice {
+  readonly bankRef = new WeakRef(this);
   private bank?: readonly WtMips[];
+  private requestedWarp?: WtWarp;
+  private requestedAmount = 0;
+  private slicedPreparation: boolean;
   private previousBank?: readonly WtMips[];
   private bandwidth = 1;
   private modulationLimit = 1;
@@ -267,7 +384,10 @@ export class WtVoice {
     this.positionNow = this.positionTarget = clamp(valid(options.position, 0), 0, 1);
     this.warp = this.previousWarp = options.warp ?? "none";
     this.bandwidth = this.warp === "am" || this.warp === "ring" ? 2 : 1;
-    this.bank = prepareWarp(table, this.warp);
+    this.slicedPreparation = options.slicedPreparation ?? false;
+    this.bank = this.slicedPreparation ? requestWarp(table, this.warp, this) : prepareWarp(table, this.warp);
+    if (isTableWarp(this.warp) && !this.bank) { this.requestedWarp = this.warp; this.requestedAmount = options.warpAmount ?? 0; this.warp = this.previousWarp = "none"; }
+    holdBank(this, this.bank);
     this.amount = this.amountTarget = clamp(valid(options.warpAmount, 0), -1, 1);
     this.syncRatio = clamp(valid(options.syncRatio, 1), 1, 32);
     this.fmDepth = clamp(valid(options.fmDepth, 0), 0, sr * 4);
@@ -311,11 +431,24 @@ export class WtVoice {
 
   /** Discrete modes crossfade for 5 ms; continuous amount changes smooth here. */
   setWarp(mode: WtWarp, amount = this.amountTarget): void {
+    const bank = this.slicedPreparation ? requestWarp(this.table, mode, this) : prepareWarp(this.table, mode);
+    if (isTableWarp(mode) && !bank) { this.requestedWarp = mode; this.requestedAmount = amount; return; }
+    this.requestedWarp = undefined;
     const changed = this.warp !== mode;
-    if (changed) { this.previousWarp = this.warp; this.previousBank = this.bank; this.bank = prepareWarp(this.table, mode); this.warpFade = 1; }
+    if (changed) { this.previousWarp = this.warp; this.previousBank = this.bank; this.bank = bank; holdBank(this, bank); this.warpFade = 1; }
     this.warp = mode;
     if (Number.isFinite(amount)) this.amountTarget = clamp(amount, -1, 1);
     if (changed) this.updatePitch();
+  }
+
+  get preparingWarp(): boolean { return this.requestedWarp !== undefined; }
+  get currentWarp(): WtWarp { return this.warp; }
+  wantsBank(table: WtMips, mode: WtWarp): boolean { return this.table === table && this.requestedWarp === mode; }
+  holdsBank(bank: readonly WtMips[]): boolean { return this.bank === bank || this.warpFade > 0 && this.previousBank === bank; }
+  releaseBanks(): void { this.bank = this.previousBank = undefined; this.requestedWarp = undefined; }
+  /** Poll only at the caller's next block boundary, never from the sample loop. */
+  beginBlock(): void {
+    if (this.requestedWarp && readyWarp(this.table, this.requestedWarp)) this.setWarp(this.requestedWarp, this.requestedAmount);
   }
 
   /** Continuous phase offset in cycles; seeded note jitter is separate from this control. */
@@ -424,7 +557,10 @@ export class WtVoice {
         if (Math.abs(this.amountTarget - this.amount) < 1e-10) this.amount = this.amountTarget;
       }
       if (this.phaseOffset !== this.phaseTarget) { this.phaseOffset += (this.phaseTarget - this.phaseOffset) * this.smoothCoef; if (Math.abs(this.phaseTarget - this.phaseOffset) < 1e-10) this.phaseOffset = this.phaseTarget; }
-      if (this.warpFade > 0) this.warpFade = Math.max(0, this.warpFade - 1 / (table.sampleRate * 0.005));
+      if (this.warpFade > 0) {
+        this.warpFade = Math.max(0, this.warpFade - 1 / (table.sampleRate * 0.005));
+        if (this.warpFade === 0) this.previousBank = undefined;
+      }
       let pos = this.positionNow;
       if (mode === "quantise") {
         const snapped = Math.round(pos * (this.quantiseSteps - 1)) / (this.quantiseSteps - 1);
