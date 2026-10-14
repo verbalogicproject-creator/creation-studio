@@ -1,7 +1,7 @@
 // What the Rack can edit, and how each value is read back out of a song. The store writes these
 // values as commands; the audio session reads the same values to keep the engine's parameter
 // slots in step (after a commit, an undo or a redo).
-import { instrumentRoot, type Channel, type Song } from "@creation-studio/synth";
+import { canvasGraph, CHAIN_CANVAS, instrumentRoot, splitCanvasId, type Channel, type Song } from "@creation-studio/synth";
 import type { ParamSpec } from "./controls/logic.ts";
 
 import { bayApplied, bayOf, type BayEval } from "./bay.ts";
@@ -95,6 +95,14 @@ export function insertsOf(song: Song, owner: string) {
   return song.channels.find((c) => c.id === owner)?.inserts ?? song.buses.find((b) => b.id === owner)?.inserts;
 }
 
+/** An inner effect of a Chain Canvas by its flattened id (`cc1:eq`): it runs as its own engine unit (hybrid canvases). */
+function canvasInner(song: Song, owner: string, id: string) {
+  const inner = splitCanvasId(id);
+  if (inner === undefined || inner.node.startsWith("loop:")) return undefined;
+  const canvas = insertsOf(song, owner)?.nodes.find((n) => n.id === inner.canvas && n.module.id === CHAIN_CANVAS);
+  return canvas === undefined ? undefined : canvasGraph(canvas)?.nodes.find((n) => n.id === inner.node);
+}
+
 /** Whether the compiled program has a unit for this target in this song (a bypassed insert is compiled away). */
 export function targetExists(song: Song, t: ParamTarget): boolean {
   switch (t.kind) {
@@ -106,7 +114,15 @@ export function targetExists(song: Song, t: ParamTarget): boolean {
     }
     case "insert": {
       const node = insertsOf(song, t.owner)?.nodes.find((n) => n.id === t.node);
-      return node !== undefined && !node.bypass;
+      if (node !== undefined) return !node.bypass;
+      // A Chain Canvas's inner effect runs as its own unit `<canvas>:<node>` (or inside a compiled loop, `<canvas>:loop:…`).
+      const inner = splitCanvasId(t.node);
+      if (inner === undefined) return false;
+      const canvas = insertsOf(song, t.owner)?.nodes.find((n) => n.id === inner.canvas && n.module.id === CHAIN_CANVAS);
+      if (canvas === undefined) return false;
+      if (inner.node.startsWith("loop:")) return true;
+      const innerNode = canvasGraph(canvas)?.nodes.find((n) => n.id === inner.node);
+      return innerNode !== undefined;
     }
     case "send":
       return ((song.channels.find((c) => c.id === t.channel) ?? song.buses.find((b) => b.id === t.channel))?.sends.some((s) => s.bus === t.bus) ?? false) && song.buses.some((b) => b.id === t.bus);
@@ -135,7 +151,7 @@ export function paramValue(song: Song, t: ParamTarget, ev: BayEval = bayOf(song)
   const vol = (owner: string, base: number) => bayApplied(song, { kind: "strip", owner, param: "volDb" }, base, ev);
   switch (t.kind) {
     case "insert": {
-      const node = insertsOf(song, t.owner)?.nodes.find((n) => n.id === t.node);
+      const node = insertsOf(song, t.owner)?.nodes.find((n) => n.id === t.node) ?? canvasInner(song, t.owner, t.node);
       if (node === undefined) return undefined;
       const base = node.state.params[t.param] ?? paramDefault(node.module.id, t.param);
       return base === undefined ? undefined : bayApplied(song, { kind: "insert", owner: t.owner, node: t.node, param: t.param }, base, ev);
