@@ -5,6 +5,7 @@ import { isEarsIdentity } from "../ears/ids.ts";
 
 /** Patterns are constrained by their semantic families, never a blanket prefix pass. */
 export function knownIdentity(surface: SagSurface, id: string, instances: readonly { address: string; module: string }[]): boolean {
+  if (surface.auxiliary.midi.actions.some((action) => id.startsWith(`c:midi.${action}:`) && /^[A-Za-z0-9%._!~*'()-]+$/.test(id.slice(`c:midi.${action}:`.length)))) return true;
   if (surface.windows.some((w) => w.type === "ears") && isEarsIdentity(id)) return true;
   if (surface.windows.some((w) => w.type === "glassbox") && isGlassboxIdentity(id)) return true;
   if (surface.auxiliary.window.actions.some((action) => surface.windows.some((w) => id === sagIds.windowAction(action, w.type) || w.multi && id.startsWith(`${sagIds.windowAction(action, w.type)}:`)))) return true;

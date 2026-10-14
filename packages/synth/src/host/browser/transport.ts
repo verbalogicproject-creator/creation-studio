@@ -391,6 +391,8 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
      * buffered has played: at most the ahead time (200 ms while a control is touched, 400 ms listening) after the call; the armed channel's live engine
      * takes it at its next 128-frame quantum (about 3 ms). Cheap to call at touch rate: it is one number written to shared memory.
      */
+    /** Hardware values follow the same engine node event path as surface controls. */
+    setMidi(midi: Record<string, number>) { const values = { ...midi }; songChain = songChain.then(() => { if (!destroyed) worker.postMessage({ type: "midi", midi: values }); }); },
     setControl(id: string, axis: "x" | "y" | undefined, value: number) { writeParam(v, nodeSlot(NODE_KEY, `control:${id}${axis === "y" ? "/y" : ""}`), Math.min(1, Math.max(0, value))); },
     /** A channel's instrument macro (`m1`..`m4`) moved to `value` (0..1): as `setControl`. */
     setMacro(channel: string, id: string, value: number) { writeParam(v, nodeSlot(NODE_KEY, `macro:${channel}/${id}`), Math.min(1, Math.max(0, value))); },

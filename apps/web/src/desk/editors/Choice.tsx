@@ -32,9 +32,9 @@ export function Choice(props: SelectHTMLAttributes<HTMLSelectElement>) {
     const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
     buttons[next]?.focus();
   }}>
-    <button ref={trigger} type="button" disabled={disabled} aria-label={props["aria-label"]} aria-haspopup="listbox" aria-expanded={open} aria-controls={id} data-ctl={(props as { "data-ctl"?: string })["data-ctl"]} onClick={() => setOpen(!open)}>{selected?.label ?? "Choose…"}</button>
+    <button ref={trigger} type="button" disabled={disabled} aria-label={props["aria-label"]} aria-haspopup="listbox" aria-expanded={open} aria-controls={id} data-sag-id={(props as { "data-sag-id"?: string })["data-sag-id"]} data-ctl={(props as { "data-ctl"?: string })["data-ctl"]} onClick={() => setOpen(!open)}>{selected?.label ?? "Choose…"}</button>
     {open && <div id={id} className="desk-editor-options" role="listbox" aria-label={props["aria-label"]}>
-      {options.map((option) => <button key={option.value} type="button" role="option" aria-selected={option.value === String(value)} disabled={option.disabled} onClick={() => pick(option.value)}>{option.label}</button>)}
+      {options.map((option) => <button key={option.value} type="button" data-sag-id={(props as { "data-sag-id"?: string })["data-sag-id"] ? `${(props as { "data-sag-id"?: string })["data-sag-id"]}.option.${encodeURIComponent(option.value)}` : undefined} role="option" aria-selected={option.value === String(value)} disabled={option.disabled} onClick={() => pick(option.value)}>{option.label}</button>)}
     </div>}
   </div>;
 }

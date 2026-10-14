@@ -12,7 +12,7 @@ export function MidiSection() {
   const last = usePerformance((s) => s.last), midi = usePerformance((s) => s.midi), problem = usePerformance((s) => s.problem), recording = usePerformance((s) => s.recording), countdown = usePerformance((s) => s.countdown);
   const countIn = usePerformance((s) => s.countIn), metro = usePerformance((s) => s.metro), level = usePerformance((s) => s.level);
   const grid = usePerformance((s) => s.grid), strength = usePerformance((s) => s.strength), repeat = usePerformance((s) => s.repeat);
-  const learning = useMidiLearn((s) => s.learning?.param);
+  const learning = useMidiLearn((s) => s.learning?.name);
   const armed = useLive((s) => s.armed), wanted = useLive((s) => s.wanted);
   const channels = useSynth((s) => s.song.channels);
   return <section className="desk-midi" aria-label="MIDI and playing">
@@ -22,8 +22,8 @@ export function MidiSection() {
     <p aria-live="polite">{last || "Play a key: the last note and the track it plays show here."}</p>
     <label>Armed track <Choice aria-label="Armed track" value={armed ?? wanted ?? ""} onChange={(e) => void armTrack(e.target.value)}><option value="">None</option>{channels.filter((c) => c.kind === "instrument").map((c) => <option key={c.id} value={c.id}>{c.name || c.id}</option>)}</Choice></label>
     {!armed && <p>Choose an instrument track here, or focus its piano roll, to play and record.</p>}
-    <label>Input <Choice aria-label="MIDI input" value={input} onChange={(e) => configure({ input: e.target.value })}><option value="all">All inputs</option>{inputs.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Choice></label>
-    <label>Channel <Choice aria-label="MIDI channel" value={channel} onChange={(e) => configure({ channel: e.target.value })}><option value="all">All channels</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</Choice></label>
+    <label>Note input <Choice aria-label="MIDI input" value={input} onChange={(e) => configure({ input: e.target.value })}><option value="all">All inputs</option>{inputs.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Choice></label>
+    <label>Note channel <Choice aria-label="MIDI channel" value={channel} onChange={(e) => configure({ channel: e.target.value })}><option value="all">All channels</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</Choice></label>
     {learning && <p role="status">Move a MIDI CC to learn {learning}. <button type="button" onClick={() => useMidiLearn.setState({ learning: undefined })}>Cancel learn</button></p>}
     <h3>Computer keys</h3>
     <button type="button" aria-pressed={keys} onClick={() => configure({ keys: !keys })}>Keys {keys ? "on" : "off"} (K)</button>
@@ -31,7 +31,7 @@ export function MidiSection() {
     <p>Lower octave {octave - 1}</p>
     <label>Velocity <input aria-label="Key velocity" type="range" min={1} max={127} value={velocity} onChange={(e) => configure({ velocity: Number(e.target.value) })} /> {velocity}</label>
     <h3>Recording</h3>
-    <p role="status">{recording === "count-in" ? `Count-in: ${countdown} beats` : recording === "recording" ? "Recording notes. Stop or press Record to finish one take." : recording === "starting" ? "Starting audio for recording" : "Press Record (R) to record into the armed track's pattern."}</p>
+    <p role="status">{recording === "count-in" ? `Count-in: ${countdown} beats` : recording === "recording" ? "Recording notes and controller moves. Stop or press Record to finish the take." : recording === "starting" ? "Starting audio for recording" : "Press Record (R) to record notes and linked controller moves."}</p>
     <label>Count-in <Choice aria-label="Count-in" value={countIn} onChange={(e) => configure({ countIn: Number(e.target.value) })}>{[0, 1, 2].map((n) => <option key={n} value={n}>{n === 0 ? "Off" : `${n} ${n === 1 ? "bar" : "bars"}`}</option>)}</Choice></label>
     <button type="button" aria-pressed={metro} onClick={() => configure({ metro: !metro })}>Metronome {metro ? "on" : "off"}</button>
     <label>Click level <input aria-label="Metronome level" type="range" min={0} max={1} step={0.01} value={level} onChange={(e) => configure({ level: Number(e.target.value) })} /></label>

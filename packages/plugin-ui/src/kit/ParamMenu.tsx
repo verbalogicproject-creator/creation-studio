@@ -65,7 +65,7 @@ function Menu({ bridge, param, at, close }: { bridge: ParamBridge; param: string
     </details>}
     {items.map((item, i) => <div key={item.id}>
       {item.group && item.group !== items[i - 1]?.group && <div className="pf-menu-group">{item.group}</div>}
-      <button type="button" role="menuitem" disabled={item.disabled || busy} title={item.hint} className="pf-menu-item" onClick={async () => {
+      <button type="button" role="menuitem" data-sag-id={item.id.startsWith("midi:") ? `c:midi.${item.id.slice(5)}:${encodeURIComponent(`${bridge.address}#${param}`)}` : undefined} disabled={item.disabled || busy} title={item.hint} className="pf-menu-item" onClick={async () => {
         setBusy(true);
         try { const result = await bridge.menu!.run(param, item.id); if (result === true) close(); else setProblem(result === false ? "This action was refused. The target or source may have changed." : result.problem); }
         catch (e) { setProblem(e instanceof Error ? e.message : String(e)); }

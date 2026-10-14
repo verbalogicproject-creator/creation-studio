@@ -1,3 +1,5 @@
+import { useControllerPreview } from "../midilearn.ts";
+import { touchTarget } from "../lasttouched.ts";
 import { sagIds } from "../../../desk/sag/ids.ts";
 import { sourceAnchor } from "../../../desk/cables/anchors.ts";
 // The macro row (four knobs under the Quick plate). A macro is a source on the song's patch bay: its cables are rows of `song.connections`
@@ -24,6 +26,7 @@ const channelName = (id: string) => synthStore.getState().song.channels.find((c)
 
 /** The macro's knob: live values to every parameter its cables reach while dragged, one command on release. */
 export function MacroKnob({ channelId, macro, ctl, onLongPress }: { channelId: string; macro: MacroModel; ctl: string; onLongPress?: () => void }) {
+  const preview = useControllerPreview({ kind: "macro", channel: channelId, ref: macro.id });
   const applied = useAppliedValue("@node", `macro:${channelId}/${macro.id}`);
   return (
     <Knob
@@ -31,10 +34,10 @@ export function MacroKnob({ channelId, macro, ctl, onLongPress }: { channelId: s
       sagId={sagIds.source(sourceAnchor(macroSource(channelId, macro.id)))}
       label={macro.name}
       size="md"
-      value={(applied ?? macro.value) * 100}
+      value={(preview ?? applied ?? macro.value) * 100}
       spec={MACRO_SPEC}
       onLongPress={onLongPress}
-      onChange={(v) => driveLive(synthStore.getState().song, [{ source: macroSource(channelId, macro.id), value: v / 100 }])}
+      onChange={(v) => { touchTarget({ kind: "macro", channel: channelId, ref: macro.id }, macro.name); driveLive(synthStore.getState().song, [{ source: macroSource(channelId, macro.id), value: v / 100 }]); }}
       onCommit={(v) => {
         const cmd = macroValueCommand(synthStore.getState().song, channelId, macro.id, v / 100);
         if (cmd !== undefined) synthStore.getState().edit(`${channelName(channelId)} ${macro.name}`, [cmd]);

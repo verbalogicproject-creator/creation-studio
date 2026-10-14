@@ -8,6 +8,7 @@ import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
 import { headNode, type ParamTarget } from "./params.ts";
 import { studioBridge, engineTargetOf, type BridgeEngine } from "./pluginbridge.ts";
+import { clearLastTouched, useLastTouched } from "./lasttouched.ts";
 
 const spec = (id: string) => moduleSpec(id, JSON.parse(readFileSync(new URL(`../../../public/wam/${id}/descriptor.json`, import.meta.url), "utf8")));
 
@@ -29,6 +30,13 @@ function withInsert(module: string, owner: NodeAddress["owner"] = { kind: "chann
 }
 
 describe("studioBridge", () => {
+  it("makes Chain Canvas macro knobs last-touched targets through the shared bridge", () => {
+    const { store, s, address } = withInsert("chaincanvas"), b = studioBridge(address, s, { store, engine: recorder().engine });
+    clearLastTouched();
+    const gesture = b.bridge.begin(["macro1"]);
+    expect(useLastTouched.getState().target).toEqual({ kind: "param", ...address, param: "macro1" });
+    gesture.cancel(); b.dispose(); clearLastTouched();
+  });
   it("owns insert taps, maps their address and frees every reader on disposal", () => {
     const { store, s, address } = withInsert("proeq");
     const rec = recorder(), stop = vi.fn(), legacyStop = vi.fn();
@@ -465,6 +473,13 @@ describe("hybrid canvas bridge targets", () => {
   ] };
   const address: NodeAddress = { owner: { kind: "channel", id: "lead" }, patch: "inserts", canvas: "cc", node: "x" };
   const song = () => Song.parse({ schemaVersion: 2, id: "s", title: "s", created: "x", updated: "x", channels: [{ id: "lead", name: "Lead", kind: "audio", inserts: { nodes: [{ id: "cc", module: { id: "chaincanvas", version: "0.1.0" }, state: { data: { graph } } }] } }] });
+  it("keeps the canvas address when an inner effect becomes last touched", () => {
+    const store = createSynthStore(song()), b = studioBridge(address, spec("utility"), { store, engine: recorder().engine });
+    clearLastTouched();
+    const gesture = b.bridge.begin(["gain"]);
+    expect(useLastTouched.getState().target).toEqual({ kind: "param", ...address, param: "gain" });
+    gesture.cancel(); b.dispose(); clearLastTouched();
+  });
   it("uses native parameter names for an inline node and prefixed names for a ready loop", () => {
     const s = song();
     expect(engineTargetOf(s, address, "gain")).toEqual({ key: "lead/cc:x", target: { kind: "insert", owner: "lead", node: "cc:x", param: "gain" } });

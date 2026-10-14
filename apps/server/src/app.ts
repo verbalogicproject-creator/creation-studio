@@ -20,6 +20,7 @@ import { registerBridge } from "./bridge.ts";
 import { originGuard, parseAllowedOrigins } from "./origin-guard.ts";
 import { realtimeSocket } from "./realtime.ts";
 import { renderJobRoutes } from "./render-jobs.ts";
+import { midiRoutes } from "./midi.ts";
 import { songRoutes } from "./synth.ts";
 import { kitRoutes } from "./kits.ts";
 import { packRoutes } from "./packs.ts";
@@ -314,6 +315,7 @@ app.route("/api", surfaceRoutes);
 app.route("/api/canvas", canvasRoutes);
 app.route("/api/ears", earsRoutes);
 app.route("/api/songs", songRoutes);
+app.route("/api/midi", midiRoutes);
 app.route("/api/render-jobs", renderJobRoutes);
 // Samples for the Drum Kit: upload, slice, convert, and the magic recipe.
 app.route("/api/samples", sampleRoutes);

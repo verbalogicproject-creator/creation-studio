@@ -60,7 +60,7 @@ export type BaySource =
   | { kind: "modulator"; key: string }
   /** A painted shape's layer on one axis, by its plan key (`shape:<id>/<layer>/<axis>`, a key of the plan's `shapes`). */
   | { kind: "shape"; key: string }
-  /** The effective value of a control or macro node (a key of the plan's `nodes`: `control:<id>`, `control:<id>/y`, `macro:<channel>/<id>`). */
+  /** The effective value of a control or macro node (a key of the plan's `nodes`: `control:<id>`, `control:<id>/y`, `macro:<channel>/<id>`, `midi:<id>`). */
   | { kind: "node"; key: string }
   /** Canvas sliders are engine-owned sources, including when cabled themselves. */
   | { kind: "canvasMacro"; unit: string; param: string };
@@ -498,7 +498,7 @@ export class BayRuntime {
         const n = this.targets.get(nodeTargetId(id.slice(5)))!;
         const changed = n.dirty ? this.evaluateNode(n) : false;
         n.dirty = false;
-        if (!this.ownNodes) continue;
+        if (!this.ownNodes && !n.plan.param.startsWith("midi:")) continue;
         for (const r of this.nodeReaders.get(n.plan.param) ?? []) if (r.plan.on && (changed || r.plan.smoothMs > 0)) this.feed(r, n.node!.value);
       } else {
         const m = this.mods.get(id.slice(4))!;
@@ -572,7 +572,7 @@ export class BayRuntime {
   setOwnNodes(own: boolean) {
     if (this.ownNodes === own) return;
     this.ownNodes = own;
-    for (const rs of this.nodeReaders.values()) for (const r of rs) { r.src = r.last = r.smooth = NaN; r.target.dirty = true; }
+    for (const [key, rs] of this.nodeReaders) if (!key.startsWith("midi:")) for (const r of rs) { r.src = r.last = r.smooth = NaN; r.target.dirty = true; }
   }
 
   /** The accent circuit of instrument `unit` at engine frame `frame`. */

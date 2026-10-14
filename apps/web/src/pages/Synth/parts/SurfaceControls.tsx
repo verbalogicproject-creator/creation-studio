@@ -1,3 +1,4 @@
+import { useControllerPreview } from "../midilearn.ts";
 import { sagIds } from "../../../desk/sag/ids.ts";
 import { sourceAnchor } from "../../../desk/cables/anchors.ts";
 // The controls of the Macros tab: a slider and a knob (the Fader and Knob primitives), an XY pad, a pad and a toggle. Each is a source on the
@@ -50,7 +51,9 @@ const live = (overrides: { source: ConnectionSource; value: number }[]) => drive
 const commit = (c: SurfaceControl, name: string, value: number, value2?: number) => synthStore.getState().edit(`${name} value`, [controlValueCommand(c.id, value, value2)]);
 
 export function SliderCell({ control: c, name, menu }: CellProps) {
-  const applied = useAppliedValue("@node", `control:${c.id}`);
+  const preview = useControllerPreview({ kind: "control", ref: c.id });
+  const observed = useAppliedValue("@node", `control:${c.id}`);
+  const applied = preview ?? observed;
   const horizontal = c.h === 1;
   return (
     <>
@@ -79,7 +82,9 @@ export function SliderCell({ control: c, name, menu }: CellProps) {
 }
 
 export function KnobCell({ control: c, name, menu }: CellProps) {
-  const applied = useAppliedValue("@node", `control:${c.id}`);
+  const preview = useControllerPreview({ kind: "control", ref: c.id });
+  const observed = useAppliedValue("@node", `control:${c.id}`);
+  const applied = preview ?? observed;
   return (
     <div className="cs-sfc__body">
       <Knob
@@ -100,7 +105,9 @@ export function KnobCell({ control: c, name, menu }: CellProps) {
 }
 
 export function XYCell({ control: c, name, openMenu, openValues }: CellProps) {
-  const x = useAppliedValue("@node", `control:${c.id}`) ?? c.value;
+  const preview = useControllerPreview({ kind: "control", ref: c.id });
+  const observedX = useAppliedValue("@node", `control:${c.id}`);
+  const x = preview ?? observedX ?? c.value;
   const y = useAppliedValue("@node", `control:${c.id}/y`) ?? c.value2 ?? 0;
   const both = (v: { x: number; y: number }) => [{ source: sourceOf(c), value: v.x }, { source: sourceOf(c, "y"), value: v.y }];
   return (
@@ -123,7 +130,8 @@ export function PadCell({ control: c, name, openMenu }: CellProps) {
     touching([source])(on);
     live([{ source, value: on ? 1 : 0 }]);
   };
-  const on = c.latch ? c.value >= 0.5 : held;
+  const preview = useControllerPreview({ kind: "control", ref: c.id });
+  const on = preview !== undefined ? preview >= 0.5 : c.latch ? c.value >= 0.5 : held;
   const box = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     return { left: r.left, top: r.top, width: r.width, height: r.height };
@@ -177,7 +185,8 @@ export function PadCell({ control: c, name, openMenu }: CellProps) {
 
 export function ToggleCell({ control: c, name, openMenu }: CellProps) {
   const lp = useLongPress(openMenu);
-  const on = c.value >= 0.5;
+  const preview = useControllerPreview({ kind: "control", ref: c.id });
+  const on = (preview ?? c.value) >= 0.5;
   return (
     <div className="cs-sfc__body">
       <Key
