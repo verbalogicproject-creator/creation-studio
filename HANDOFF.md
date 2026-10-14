@@ -6,6 +6,8 @@
 
 ## Where the work is
 
+**Production-readiness review (2026-10-14):** [`improvements-gaps.md`](improvements-gaps.md) reviews code at `764e5b5`, credits the newer W3/W4, Chain Canvas, Polish/guard and partial Oracle work beyond the table below, and proposes prioritized correctness, workflow, delivery and creative improvements. One new issue reproduced: MIDI source value changes do not change `channelFreezeHash` (LABS §118). This is a documentation review, not an implementation or browser/audio qualification; the proposed order does not replace the accepted agenda.
+
 *Gates on master (2026-10-13): the full suite passes (359 files, 4,742 tests, 30 skipped); typecheck and build pass. Last pushed: `8c7943a` (2026-10-13). Worker clones removed; their renders are in `../clone-archive-2026-10-13`.*
 
 | Track | State |
