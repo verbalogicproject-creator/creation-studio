@@ -106,7 +106,17 @@ export type Pattern = z.infer<typeof Pattern>;
 export const Block = z.object({ id: Id, pattern: Id, start: Beats, length: Duration, offset: Beats.default(0), muted: z.boolean().default(false) });
 export type Block = z.infer<typeof Block>;
 
-export const Lane = z.object({ id: Id, name: z.string().default(""), blocks: z.array(Block).default([]), /** A muted lane plays none of its blocks (notes, audio or modulation). */ muted: z.boolean().default(false) });
+export const Lane = z.object({
+  id: Id, name: z.string().default(""), blocks: z.array(Block).default([]),
+  /** A muted lane plays none of its blocks (notes, audio or modulation). */
+  muted: z.boolean().default(false),
+  /**
+   * The lane's home channel (DAW Wave 1, 2026-10-14): a soft hint for the desk (header icon and colour, the open-instrument
+   * button, the channel a new clip is made for). The playlist stays universal: any clip may sit on any lane, and the engine
+   * ignores this field. Null, not absent, so an undo that clears it survives JSON.
+   */
+  channel: Id.nullable().default(null),
+});
 
 /** `on: false` silences the send and keeps its level, so switching it on again restores it. */
 export const Send = z.object({ bus: Id, levelDb: z.number().min(-96).max(12).default(-12), pre: z.boolean().default(false), on: z.boolean().default(true) });

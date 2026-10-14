@@ -148,3 +148,7 @@ useAudio.subscribe((a, prev) => {
 });
 // The Library's mini player starting quiets the session (one source at a time, as the Synth page quiets the player).
 if (typeof window !== "undefined") window.addEventListener(PLAYER_PLAY_EVENT, () => { if (useAudio.getState().playing) pause(); });
+
+// ---------- Oracle (lane O1 of DAW Wave 1 owns this block, 2026-10-14) ----------
+// The Oracle seam's implementation goes here: `setOracleSession` mapped onto the transport, its state feeding the lights.
+// ---------- end Oracle ----------

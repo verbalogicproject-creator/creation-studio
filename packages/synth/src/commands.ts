@@ -54,6 +54,21 @@ export const DomainCommand = z.discriminatedUnion("op", [
     placement: z.object({ lane: Id, block: Id, start: z.number().min(0) }).optional(),
   }),
   z.object({ op: z.literal("make_unique"), lane: Id, block: Id, newPattern: Id }),
+  /**
+   * DAW Wave 1 (2026-10-14): a new, empty notes clip for one track at `start` on `lane` (made, with the track as its home, if
+   * missing). The pattern is named after the track ("Kick 2") and is one bar long unless `lengthBeats` says otherwise. An
+   * existing empty lane with no home takes the track as its home. One undo step.
+   */
+  z.object({ op: z.literal("new_clip"), channel: Id, lane: Id, start: Beats, pattern: Id, block: Id, lengthBeats: z.number().positive().max(4096).optional() }),
+  /** Set or clear a lane's home track (a hint for the desk: header, open-instrument button, the track new clips are made for). Playback is unchanged. */
+  z.object({ op: z.literal("set_lane_channel"), lane: Id, channel: Id.nullable() }),
+  /**
+   * One clip per track from a block whose pattern plays several tracks: each track's notes become their own pattern
+   * ("<pattern> · <track>", id `<idPrefix>-<n>`) placed with the block's start, length and offset on that track's home lane,
+   * or on a new lane after the source when the home lane is missing or busy there. The source block goes; the source
+   * pattern stays for other blocks. What plays is unchanged. One undo step.
+   */
+  z.object({ op: z.literal("split_pattern_by_channel"), lane: Id, block: Id, idPrefix: Id }),
   /** Load a Sound (preset) onto a channel: the instrument, and the inserts, sends, duck and macros the Sound carries. One undo step. */
   z.object({ op: z.literal("apply_sound"), channel: Id, sound: Sound }),
   /**
@@ -286,6 +301,13 @@ export function expand(song: Song, c: Command): Primitive[] {
       return out;
     }
     case "commit_oracle_take": return oracleTake(song, c);
+    case "new_clip": return newClip(song, c);
+    case "set_lane_channel": {
+      if (!song.lanes.some((l) => l.id === c.lane)) throw new InvalidCommandError(`No lane ${c.lane}.`);
+      if (c.channel !== null && !song.channels.some((x) => x.id === c.channel)) throw new InvalidCommandError(`No track ${c.channel}.`);
+      return [{ op: "update", coll: "lanes", id: c.lane, patch: { channel: c.channel } }];
+    }
+    case "split_pattern_by_channel": return splitByChannel(song, c);
     case "make_unique": {
       const lane = song.lanes.find((l) => l.id === c.lane);
       const block = lane?.blocks.find((b) => b.id === c.block);
@@ -297,6 +319,61 @@ export function expand(song: Song, c: Command): Primitive[] {
       ];
     }
   }
+}
+
+/** The length of the bar that holds `beat`, in beats (4 in 4/4, 3.5 in 7/8). */
+function barLength(song: Song, beat: number): number {
+  const m = [...song.meter].sort((a, b) => a.beat - b.beat).filter((x) => x.beat <= beat).pop() ?? song.meter[0]!;
+  return (m.numerator * 4) / m.denominator;
+}
+/** The first free "<base> N" name among the song's patterns. */
+function nextName(song: Song, base: string): string {
+  const names = new Set(song.patterns.map((p) => p.name));
+  let n = 1;
+  while (names.has(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+const busy = (blocks: { start: number; length: number }[], start: number, length: number) => blocks.some((b) => b.start < start + length && start < b.start + b.length);
+
+function newClip(song: Song, c: Extract<DomainCommand, { op: "new_clip" }>): Primitive[] {
+  const ch = song.channels.find((x) => x.id === c.channel);
+  if (!ch) throw new InvalidCommandError(`No track ${c.channel}.`);
+  if (ch.kind !== "instrument") throw new InvalidCommandError(`${ch.name || ch.id} is an audio track; notes clips are for instrument tracks.`);
+  const length = c.lengthBeats ?? barLength(song, c.start);
+  const out: Primitive[] = [{ op: "add", coll: "patterns", item: { id: c.pattern, kind: "midi", name: nextName(song, ch.name || ch.id), lengthBeats: length, notes: { [ch.id]: [] } } }];
+  const lane = song.lanes.find((l) => l.id === c.lane);
+  if (!lane) out.push({ op: "add", coll: "lanes", item: { id: c.lane, name: ch.name, blocks: [], muted: false, channel: ch.id } });
+  else if (lane.channel === null && lane.blocks.length === 0) out.push({ op: "update", coll: "lanes", id: lane.id, patch: { channel: ch.id } });
+  out.push({ op: "add", coll: `lanes/${c.lane}/blocks`, item: { id: c.block, pattern: c.pattern, start: c.start, length, offset: 0, muted: false } });
+  return out;
+}
+
+function splitByChannel(song: Song, c: Extract<DomainCommand, { op: "split_pattern_by_channel" }>): Primitive[] {
+  const laneIndex = song.lanes.findIndex((l) => l.id === c.lane);
+  const block = song.lanes[laneIndex]?.blocks.find((b) => b.id === c.block);
+  const source = block && song.patterns.find((p) => p.id === block.pattern);
+  if (!block || !source) throw new InvalidCommandError(`No block ${c.block} on lane ${c.lane}.`);
+  if (source.kind !== "midi") throw new InvalidCommandError("Only a notes clip can be split by track.");
+  // Tracks in the song's order; a channel key with no notes plays nothing and is dropped.
+  const tracks = song.channels.filter((ch) => (source.notes[ch.id]?.length ?? 0) > 0);
+  if (tracks.length < 2) throw new InvalidCommandError("This clip plays only one track; there is nothing to split.");
+  const out: Primitive[] = [{ op: "remove", coll: `lanes/${c.lane}/blocks`, id: c.block }];
+  // Lanes as they will be after the source block goes, so a home lane can take its own track's part back.
+  const blocksOf = new Map(song.lanes.map((l) => [l.id, l.blocks.filter((b) => !(l.id === c.lane && b.id === c.block)).map((b) => ({ start: b.start, length: b.length }))]));
+  let insertAt = laneIndex + 1;
+  tracks.forEach((ch, i) => {
+    const id = `${c.idPrefix}-${i + 1}`;
+    out.push({ op: "add", coll: "patterns", item: { id: `${id}-p`, kind: "midi", name: `${source.name} · ${ch.name || ch.id}`, lengthBeats: source.lengthBeats, notes: { [ch.id]: structuredClone(source.notes[ch.id]) }, derivedFrom: { source: { pattern: source.id }, transform: "split-by-channel", settings: { channel: ch.id } } } });
+    let home = song.lanes.find((l) => l.channel === ch.id && !busy(blocksOf.get(l.id)!, block.start, block.length))?.id;
+    if (!home) {
+      home = `${id}-l`;
+      out.push({ op: "add", coll: "lanes", index: insertAt++, item: { id: home, name: ch.name, blocks: [], muted: false, channel: ch.id } });
+      blocksOf.set(home, []);
+    }
+    blocksOf.get(home)!.push({ start: block.start, length: block.length });
+    out.push({ op: "add", coll: `lanes/${home}/blocks`, item: { ...structuredClone(block), id: `${id}-b`, pattern: `${id}-p` } });
+  });
+  return out;
 }
 
 /** Apply commands to a copy of the song. Throws InvalidCommandError if the result doesn't validate. */

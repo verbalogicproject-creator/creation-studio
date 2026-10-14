@@ -113,6 +113,7 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     } else if (p.kind === "audio" && !channels.has(p.channel)) err(`patterns.${p.id}.channel`, `Audio pattern ${p.id} plays on channel ${p.channel}, which doesn't exist.`);
   }
   for (const lane of song.lanes) {
+    if (lane.channel !== null && !song.channels.some((c) => c.id === lane.channel)) err(`lanes.${lane.id}.channel`, `Lane ${lane.id} calls track ${lane.channel} home, which doesn't exist.`);
     for (const b of lane.blocks) if (!patterns.has(b.pattern)) err(`lanes.${lane.id}.blocks.${b.id}`, `Block ${b.id} uses pattern ${b.pattern}, which doesn't exist.`);
     for (const b of lane.blocks) {
       const p = patterns.get(b.pattern);

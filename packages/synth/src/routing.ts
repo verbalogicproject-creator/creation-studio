@@ -348,6 +348,8 @@ function removeTrack(song: Song, id: string): Primitive[] {
   for (const p of song.patterns) if (p.kind === "midi" && id in p.notes) { const { [id]: _n, ...notes } = p.notes; void _n; prims.push({ op: "update", coll: "patterns", id: p.id, patch: { notes } }); }
   for (const l of song.lanes) for (const b of l.blocks) if (goneAudio.has(b.pattern)) prims.push({ op: "remove", coll: `lanes/${l.id}/blocks`, id: b.id });
   for (const p of goneAudio) prims.push({ op: "remove", coll: "patterns", id: p });
+  // Lanes that call it home become plain lanes (their other clips stay).
+  for (const l of song.lanes) if (l.channel === id) prims.push({ op: "update", coll: "lanes", id: l.id, patch: { channel: null } });
   // An Oracle track takes its grid with it (one item: the undo brings the cells back too).
   if (song.oracle.some((o) => o.id === id)) prims.push({ op: "remove", coll: "oracle", id });
 

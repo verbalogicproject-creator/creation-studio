@@ -50,6 +50,13 @@ export const Workspace = z.object({
   cableMode: CableMode.default("focused"),
   browserWidth: z.number().min(200).max(480).default(252),
   snap: z.boolean().default(true),
+  /**
+   * The selection bus (DAW Wave 1, design rule R3): the channel, pattern and lane the editors follow. A view, never song
+   * data, so undo never moves it. Each part is optional and pruned when its subject is gone.
+   */
+  selection: z.object({ channel: Id.optional(), pattern: Id.optional(), lane: Id.optional() }).default({}),
+  /** Hotkey overrides by desk command id ("Ctrl+B"); a command not listed uses its default (the FL map, rule R2). "" unbinds. */
+  keymap: z.record(z.string().max(40)).default({}),
 });
 export type Workspace = z.infer<typeof Workspace>;
 
@@ -80,7 +87,9 @@ function remapRef(r: WindowRef, ids: IdMap): WindowRef {
 /** The workspace with every window reference moved to the new ids. Pure. */
 export function remapWorkspace(ws: Workspace, ids: IdMap): Workspace {
   const win = (w: WindowState): WindowState => ({ ...w, ref: remapRef(w.ref, ids) });
-  return { ...ws, windows: ws.windows.map(win), layouts: ws.layouts.map((l) => ({ ...l, windows: l.windows.map(win) })) };
+  const { channel, pattern, lane } = ws.selection;
+  const selection = { ...(channel ? { channel: via(ids.channels, channel) } : {}), ...(pattern ? { pattern: via(ids.patterns, pattern) } : {}), ...(lane ? { lane } : {}) };
+  return { ...ws, windows: ws.windows.map(win), layouts: ws.layouts.map((l) => ({ ...l, windows: l.windows.map(win) })), selection };
 }
 
 /** Whether what a window shows still exists in the song. */
@@ -99,5 +108,11 @@ export function pruneWorkspace(ws: Workspace, song: Song): Workspace {
   const windows = ws.windows.filter((w) => refExists(song, w.ref));
   const focused = ws.focused !== undefined && windows.some((w) => w.id === ws.focused) ? ws.focused : undefined;
   const { focused: _f, ...rest } = ws;
-  return { ...rest, windows, ...(focused === undefined ? {} : { focused }) };
+  const { channel, pattern, lane } = ws.selection;
+  const selection = {
+    ...(channel && song.channels.some((c) => c.id === channel) ? { channel } : {}),
+    ...(pattern && song.patterns.some((p) => p.id === pattern) ? { pattern } : {}),
+    ...(lane && song.lanes.some((l) => l.id === lane) ? { lane } : {}),
+  };
+  return { ...rest, windows, selection, ...(focused === undefined ? {} : { focused }) };
 }

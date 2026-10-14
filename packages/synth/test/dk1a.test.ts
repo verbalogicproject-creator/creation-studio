@@ -178,6 +178,14 @@ describe("the workspace", () => {
     expect(out.windows.map((w) => w.id)).toEqual(["w1", "w2"]);
     expect(out.focused).toBeUndefined();
   });
+
+  it("keeps the selection and keymap across a JSON round trip, remaps the selection, and prunes what is gone", () => {
+    const sel = Workspace.parse({ ...ws, selection: { channel: "kick", pattern: "gone", lane: "nope" }, keymap: { "edit.duplicate": "Ctrl+D" } });
+    expect(Workspace.parse(JSON.parse(JSON.stringify(sel)))).toEqual(sel);
+    expect(Workspace.parse({}).selection).toEqual({});
+    expect(remapWorkspace(sel, { channels: new Map([["kick", "kick-2"]]) }).selection.channel).toBe("kick-2");
+    expect(pruneWorkspace(sel, song()).selection).toEqual({ channel: "kick" });
+  });
 });
 
 describe("the reference walker", () => {

@@ -27937,8 +27937,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::effect",
       "lines": [
-        81,
-        81
+        84,
+        84
       ],
       "name": "effect",
       "qualname": "effect",
@@ -27955,8 +27955,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::instrument",
       "lines": [
-        81,
-        81
+        84,
+        84
       ],
       "name": "instrument",
       "qualname": "instrument",
@@ -27973,8 +27973,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::modulator",
       "lines": [
-        81,
-        81
+        84,
+        84
       ],
       "name": "modulator",
       "qualname": "modulator",
@@ -27991,8 +27991,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "category::utility",
       "lines": [
-        81,
-        81
+        84,
+        84
       ],
       "name": "utility",
       "qualname": "utility",
@@ -36151,8 +36151,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_branch",
       "lines": [
-        28,
-        28
+        31,
+        31
       ],
       "name": "add_branch",
       "qualname": "add_branch",
@@ -36171,8 +36171,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_bus",
       "lines": [
-        35,
-        35
+        38,
+        38
       ],
       "name": "add_bus",
       "qualname": "add_bus",
@@ -36191,8 +36191,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_insert",
       "lines": [
-        25,
-        25
+        28,
+        28
       ],
       "name": "add_insert",
       "qualname": "add_insert",
@@ -36211,8 +36211,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::add_send",
       "lines": [
-        38,
-        38
+        41,
+        41
       ],
       "name": "add_send",
       "qualname": "add_send",
@@ -36232,8 +36232,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::apply_preset",
       "lines": [
-        44,
-        44
+        47,
+        47
       ],
       "name": "apply_preset",
       "qualname": "apply_preset",
@@ -36252,8 +36252,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::apply_sound",
       "lines": [
-        24,
-        24
+        27,
+        27
       ],
       "name": "apply_sound",
       "qualname": "apply_sound",
@@ -36270,8 +36270,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::commit_oracle_take",
       "lines": [
-        23,
-        23
+        26,
+        26
       ],
       "name": "commit_oracle_take",
       "qualname": "commit_oracle_take",
@@ -36306,8 +36306,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::connect_audio",
       "lines": [
-        29,
-        29
+        32,
+        32
       ],
       "name": "connect_audio",
       "qualname": "connect_audio",
@@ -36324,8 +36324,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::disconnect_audio",
       "lines": [
-        30,
-        30
+        33,
+        33
       ],
       "name": "disconnect_audio",
       "qualname": "disconnect_audio",
@@ -36378,8 +36378,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::move_insert",
       "lines": [
-        27,
-        27
+        30,
+        30
       ],
       "name": "move_insert",
       "qualname": "move_insert",
@@ -36396,10 +36396,28 @@
         "copilot": false
       },
       "file_path": "packages/synth/src/node/agent.ts",
-      "id": "op::place_stems",
+      "id": "op::new_clip",
       "lines": [
         22,
         22
+      ],
+      "name": "new_clip",
+      "qualname": "new_clip",
+      "source_hash": "sha256:2a57d06e1baa32ba842be240f0cda1c86d4206636bd1f8916700f0aa06977cc8",
+      "summary": "Make a new, empty notes clip for one track at a spot on a lane (named after the track: \"Kick 2\"), creating the lane if needed; an empty lane with no home track takes this track as its home. One undo step.",
+      "tags": [],
+      "type": "op"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "copilot": false
+      },
+      "file_path": "packages/synth/src/node/agent.ts",
+      "id": "op::place_stems",
+      "lines": [
+        25,
+        25
       ],
       "name": "place_stems",
       "qualname": "place_stems",
@@ -36452,8 +36470,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_bus",
       "lines": [
-        36,
-        36
+        39,
+        39
       ],
       "name": "remove_bus",
       "qualname": "remove_bus",
@@ -36470,8 +36488,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_insert",
       "lines": [
-        26,
-        26
+        29,
+        29
       ],
       "name": "remove_insert",
       "qualname": "remove_insert",
@@ -36490,8 +36508,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_send",
       "lines": [
-        39,
-        39
+        42,
+        42
       ],
       "name": "remove_send",
       "qualname": "remove_send",
@@ -36508,8 +36526,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::remove_track",
       "lines": [
-        41,
-        41
+        44,
+        44
       ],
       "name": "remove_track",
       "qualname": "remove_track",
@@ -36544,8 +36562,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_bypass",
       "lines": [
-        33,
-        33
+        36,
+        36
       ],
       "name": "set_bypass",
       "qualname": "set_bypass",
@@ -36564,8 +36582,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_canvas_compiled",
       "lines": [
-        43,
-        43
+        46,
+        46
       ],
       "name": "set_canvas_compiled",
       "qualname": "set_canvas_compiled",
@@ -36582,8 +36600,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_edge",
       "lines": [
-        31,
-        31
+        34,
+        34
       ],
       "name": "set_edge",
       "qualname": "set_edge",
@@ -36600,8 +36618,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_key",
       "lines": [
-        34,
-        34
+        37,
+        37
       ],
       "name": "set_key",
       "qualname": "set_key",
@@ -36615,13 +36633,31 @@
     {
       "admission": "admitted",
       "extra": {
+        "copilot": false
+      },
+      "file_path": "packages/synth/src/node/agent.ts",
+      "id": "op::set_lane_channel",
+      "lines": [
+        23,
+        23
+      ],
+      "name": "set_lane_channel",
+      "qualname": "set_lane_channel",
+      "source_hash": "sha256:b787de3cb4f775a86da717599e88037c9d0ce3307cb3a4ad0c93851309bbf41c",
+      "summary": "Set or clear a lane's home track (a hint for the desk: header, open-instrument button, the track new clips are made for). Playback is unchanged.",
+      "tags": [],
+      "type": "op"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "copilot": true
       },
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_output",
       "lines": [
-        37,
-        37
+        40,
+        40
       ],
       "name": "set_output",
       "qualname": "set_output",
@@ -36640,8 +36676,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_pad_output",
       "lines": [
-        42,
-        42
+        45,
+        45
       ],
       "name": "set_pad_output",
       "qualname": "set_pad_output",
@@ -36661,8 +36697,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_params",
       "lines": [
-        32,
-        32
+        35,
+        35
       ],
       "name": "set_params",
       "qualname": "set_params",
@@ -36681,8 +36717,8 @@
       "file_path": "packages/synth/src/node/agent.ts",
       "id": "op::set_send",
       "lines": [
-        40,
-        40
+        43,
+        43
       ],
       "name": "set_send",
       "qualname": "set_send",
@@ -36708,6 +36744,24 @@
       "qualname": "split_note",
       "source_hash": "sha256:e0570ea21f1cd69cf21f1d4ea7842a087900354bae47240441a84db064de8282",
       "summary": "Split a note at a beat into two notes.",
+      "tags": [],
+      "type": "op"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
+        "copilot": false
+      },
+      "file_path": "packages/synth/src/node/agent.ts",
+      "id": "op::split_pattern_by_channel",
+      "lines": [
+        24,
+        24
+      ],
+      "name": "split_pattern_by_channel",
+      "qualname": "split_pattern_by_channel",
+      "source_hash": "sha256:20daeaa320ffd859d56decca5329c161b7264c52323f33178bf8f06bea85b12e",
+      "summary": "Split a block whose pattern plays several tracks into one clip per track, each on that track's home lane (made if missing), at the same place. Playback is unchanged. One undo step.",
       "tags": [],
       "type": "op"
     },

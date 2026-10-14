@@ -373,7 +373,8 @@
           "muted": false
         }
       ],
-      "muted": false
+      "muted": false,
+      "channel": null
     }
   ],
   "channels": [
