@@ -101,6 +101,12 @@ Ideas that were **not planned**. They are candidates for the roadmap, not commit
 
 | T29 | **B** | The Ears window's microphone worklet (`desk/ears/worklet.ts`) | The pure sing pipeline (`packages/synth/src/sing`: pitch, segment, quantise, transcribe) and the selection bus | **Hum into the selected clip.** A count-in, a hummed line, notes snapped to the song's key and the 1/16 grid, committed into the selected channel's clip as one undo step, on the device. Extends T9 (sung slides) | 2026-10-14 co-planner session (the user's request). Monophonic only; the phone's "Sing an idea" sheet is still a placeholder | planned, DAW Wave 2 |
 
+| T30 | **A−** | Channel-owned clips (`new_clip`, lane home tracks, single-track starters; DAW Wave 1) and the playlist's slice tool (D1) plus `split_pattern_by_channel` | The Copilot's range sentence ("duplicate the X bars, add a riser, no bass") | **Range verbs as clip verbs.** "No bass in bars 9–16" becomes cuts at the range edges plus a mute or delete on the bass's home lane, with no note edits. Every step is a gesture a person can make (R1), so the Copilot's acceptance sentence becomes reachable | Emerged at the Wave 1 merge, 2026-10-14. Multi-track legacy clips are split first (the existing command). A riser is an added clip, not a range edit | planned, DAW Wave 2 |
+
+| T31 | **B** | The plain-word refusals Wave 1 put on every dead end it found ("Select an instrument track before making a clip", …) | The director's journey stages and their broken marks | **The friction inbox for free.** Each refusal is a friction event by definition; counting refusals and broken stages ranks the friction with no new instrumentation | Emerged at the Wave 1 merge, 2026-10-14. Refusals are free text today: each needs a stable id | planned, DAW Wave 2 |
+
+| T32 | **B** | Per-insert taps (LABS §98) | The selection bus and the Ears window (which taps only the master, D2) | **Ears hears the selected track.** The tap the faces already use follows the selection instead of the master | Emerged at the Wave 1 merge, 2026-10-14. **Unverified:** the taps may carry spectra only; Ears needs raw PCM | idea; check the tap payload in Wave 2 |
+
 E1 is also third knowledge: the note-scheduled duck + audio blocks.
 
 Worker A also reported "the duck cost no longer grows with playback length, so sessions of hours are possible". That is a fixed defect, not an insight, so it is not logged.
