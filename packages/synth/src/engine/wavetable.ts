@@ -1,10 +1,13 @@
 // Native WT1 instrument. Original project DSP; no imported synthesis code.
 // Tables and mips belong to the Worker cache, never the song. Parameter IDs are
 // automation IDs: append targets/sources, never reorder or rename them.
-import { buildMips, prepareWarp, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
+import { buildMips, prepareWarp, requestWarp, readyWarp, isTableWarp, factoryFrames, WT_MAX_FRAMES, WT_SIZE, WtVoice, WT_WARPS, type WtMips } from "./wt.ts";
 import { VOICE, VoiceCycle } from "./voice.ts";
 import { advanceAhdsr, matrixValue, type Ahdsr } from "./wtmod.ts";
 import { compileLfoShape, parseLfoShape, readLfoShape } from "./lfoshape.ts";
+import type { Song } from "../schema/song.ts";
+import type { Program } from "./core.ts";
+import { resolve, specOf } from "./convert.ts";
 import type { SampleData } from "./sampler.ts";
 
 export { factoryFrames, WT_FACTORY_IDS, WT_TABLE_INFO, type WtTableInfo } from "./wt.ts";
@@ -211,9 +214,12 @@ function sine(p: number): number { const x = wrap(p) * 4096, i = Math.floor(x); 
 function random(seed: number): number { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed >>> 0 || 1; }
 
 export type WtTableRef = { kind: "factory" | "asset"; id: string };
-export type WavetableData = { osc1Table: WtTableRef; osc2Table: WtTableRef };
+export type WavetableData = { osc1Table: WtTableRef; osc2Table: WtTableRef;
+  /** Compiler/host preparation metadata, never serialized as song state or parameter ports. */
+  warmWarps?: readonly [readonly number[], readonly number[]]; slicedPreparation?: boolean;
+};
 type WavetableLfoData = WavetableData & { lfo1Shape?: unknown; lfo2Shape?: unknown; lfo3Shape?: unknown; lfo4Shape?: unknown };
-export function wavetableData(state?: { data?: Record<string, unknown> }): WavetableData {
+export function wavetableData(state?: { data?: Record<string, unknown> }, warmWarps?: WavetableData["warmWarps"]): WavetableData {
   const read = (key: string): WtTableRef => {
     const v = state?.data?.[key] as Partial<WtTableRef> | undefined;
     if (!v) return { kind: "factory", id: "analog" };
@@ -224,12 +230,55 @@ export function wavetableData(state?: { data?: Record<string, unknown> }): Wavet
   // Keep LFO drawings available to this native unit without presenting them as
   // sample references to that generic compiler path.
   const result: WavetableData = { osc1Table: read("osc1Table"), osc2Table: read("osc2Table") };
+  if (warmWarps) Object.defineProperty(result, "warmWarps", { value: warmWarps, enumerable: false });
   for (const n of [1, 2, 3, 4]) {
     const shape = state?.data?.[`lfo${n}Shape`];
     if (shape !== undefined) Object.defineProperty(result, `lfo${n}Shape`, { value: shape, enumerable: false });
   }
   return result;
 }
+/** Saved values include applied Sounds: apply_sound writes the node's state.params in this song. */
+export function wavetableWarmModes(song: Song, channel: string, node: string, params: Record<string, number>): [number[], number[]] {
+  return [1, 2].map((osc) => {
+    const param = `osc${osc}_warp`, base = params[param] ?? 0, modes = new Set([Math.round(clamp(base, 0, WT_WARPS.length - 1))]);
+    const rows = song.connections.filter((r) => r.on && ((r.target.kind === "instrument" && r.target.channel === channel) || (r.target.kind === "insert" && r.target.owner === channel && r.target.node === node)) && "param" in r.target && r.target.param === param);
+    // A live cable/macro can reach any mode; do not allocate all of them at load.
+    if (rows.some((r) => r.source.kind !== "shape")) return [...modes];
+    const low: Parameters<typeof resolve>[2][number][] = [], high: typeof low = [];
+    for (const row of rows) {
+      if (row.source.kind !== "shape") continue;
+      const source = row.source, layer = song.shapes.find((s) => s.id === source.ref)?.layers.find((l) => l.id === source.layer);
+      if (!layer || layer.muted) continue;
+      const points = source.axis === "z" ? layer.z : layer.points;
+      if (!points) continue;
+      const values = points.map((p) => p.value), lo = values.length ? Math.min(...values) : 0, hi = values.length ? Math.max(...values) : 0;
+      const ascending = (row.max - row.min) * (row.invert ? -1 : 1) >= 0;
+      low.push({ c: row, source: ascending ? lo : hi }); high.push({ c: row, source: ascending ? hi : lo });
+    }
+    const spec = specOf(specs[param]), lo = resolve(spec, base, low), hi = resolve(spec, base, high);
+    // Shape interpolation and cable smoothing can pass every integer between the extrema.
+    for (let mode = Math.min(lo, hi); mode <= Math.max(lo, hi); mode++) modes.add(mode);
+    return [...modes].sort((a, b) => a - b);
+  }) as [number[], number[]];
+}
+
+/** Only the render-ahead host enables sliced mode. EngineCore/offline consumers stay synchronous. */
+export function warmWavetableProgram(program: Pick<Program, "units" | "params">, sampleRate: number, samples: Record<string, SampleData>, synchronous: boolean): void {
+  for (const unit of program.units) {
+    if (unit.kind !== "wavetable") continue;
+    Object.defineProperty(unit.data, "slicedPreparation", { value: true, enumerable: false, configurable: true });
+    const refs = [unit.data.osc1Table, unit.data.osc2Table];
+    for (let o = 0; o < 2; o++) {
+      const table = loadWavetable(refs[o]!, sampleRate, samples);
+      const saved = program.params?.[unit.key]?.[`osc${o + 1}_warp`] ?? 0;
+      for (const mode of new Set([saved, ...(unit.data.warmWarps?.[o] ?? [])])) {
+        const warp = WT_WARPS[Math.round(clamp(mode, 0, WT_WARPS.length - 1))]!;
+        if (synchronous) prepareWarp(table, warp); else requestWarp(table, warp);
+      }
+    }
+  }
+}
+
 const tableCache = new Map<string, WtMips>();
 /** The frames an asset table holds: channel 0 cut into 2048-sample frames. Undefined when it is empty, not a whole number of frames, longer than 256 frames or not finite. */
 export function assetFrames(data: SampleData | undefined): Float32Array[] | undefined {
@@ -376,6 +425,7 @@ export class WavetableSynth {
   private targets = this.base.slice(); private version = 0; private moving = new Set<number>();
   private voices: Voice[] = []; private seq = 0;
   private tables: WtMips[];
+  private slicedPreparation: boolean;
   private held: { note: number; velocity: number }[] = [];
   private globalLfos: Lfo[] = [11, 23, 37, 47].map((seed) => ({ phase: 0, seed, seedStart: seed, hold: 0, age: 0, value: 0, ended: false }));
   private globalValues = new Float64Array(4);
@@ -403,17 +453,27 @@ export class WavetableSynth {
     }
   }
   constructor(readonly sampleRate: number, data: WavetableData = wavetableData(), params: Record<string, number> = {}, samples?: Record<string, SampleData>) {
+    this.slicedPreparation = data.slicedPreparation ?? false;
     this.tables = [loadWavetable(data.osc1Table, sampleRate, samples), loadWavetable(data.osc2Table, sampleRate, samples)];
+    if (!this.slicedPreparation) for (let o = 0; o < 2; o++) for (const mode of data.warmWarps?.[o] ?? []) prepareWarp(this.tables[o], WT_WARPS[mode]);
     const lfoData = data as WavetableLfoData;
     this.lfoTables = [lfoData.lfo1Shape, lfoData.lfo2Shape, lfoData.lfo3Shape, lfoData.lfo4Shape].map((shape) => compileLfoShape(parseLfoShape(shape)));
     this.legacyLfoMode = [1, 2, 3, 4].map((n) => !Object.hasOwn(params, `lfo${n}_mode`));
     for (const [k, v] of Object.entries(params)) this.setParam(k, v, true);
   }
   get activeVoices(): number { return this.voices.filter((v) => v.active).length; }
-  param(name: string): number | undefined { return this.targets[ix[name]]; }
+  private preparingWarp(): number {
+    for (let o = 0; o < 2; o++) {
+      const mode = WT_WARPS[this.base[oscIndices[o].warp]];
+      if (isTableWarp(mode) && !readyWarp(this.tables[o], mode)) return 1;
+    }
+    return this.voices.some((v) => v.active && v.osc.some((o) => o.preparingWarp)) ? 1 : 0;
+  }
+  param(name: string): number | undefined { return name === "preparing_warp" ? this.preparingWarp() : this.targets[ix[name]]; }
   currentParam(name: string): number | undefined { return this.base[ix[name]]; }
   /** Face read-back for voice 0, including native matrix modulation. Saved targets remain on param(). */
   appliedParam(name: string): number | undefined {
+    if (name === "preparing_warp") return this.preparingWarp();
     const i = ix[name];
     if (i === undefined) return undefined;
     const voice = this.voices.find((v) => v.active && !v.stealing);
@@ -439,7 +499,10 @@ export class WavetableSynth {
     value = clamp(value, s.min, s.max); if (s.step) value = Math.round(value);
     if (this.targets[i] !== value) this.version++;
     this.targets[i] = value;
-    if (/^osc[12]_warp$/.test(name)) prepareWarp(this.tables[Number(name[3]) - 1], WT_WARPS[value]);
+    if (/^osc[12]_warp$/.test(name)) {
+      const table = this.tables[Number(name[3]) - 1], mode = WT_WARPS[value];
+      if (this.slicedPreparation) requestWarp(table, mode); else prepareWarp(table, mode);
+    }
     if (name === "beat") this.beatNow = value;
     if (now || s.step || name === "bpm" || name === "beat" || name === "beats_per_bar" || name === "bar_origin") { this.base[i] = value; this.moving.delete(i); }
     else if (this.base[i] !== value) this.moving.add(i);
@@ -478,7 +541,7 @@ export class WavetableSynth {
     const osc = this.tables.map((table, o) => {
       const ids = oscIndices[o];
       const voice = new WtVoice(table, { frequency: 440 * exp2((note - 69 + p[ids.octave] * 12 + p[ids.semi] + p[ids.fine] / 100) / 12), position: p[ids.pos], seed: seq * 17 + o,
-        warp: WT_WARPS[p[ids.warp]], warpAmount: p[ids.warp_amt], unison: p[ids.unison], detune: p[ids.detune], spread: p[ids.spread], blend: p[ids.blend] });
+        slicedPreparation: this.slicedPreparation, warp: WT_WARPS[p[ids.warp]], warpAmount: p[ids.warp_amt], unison: p[ids.unison], detune: p[ids.detune], spread: p[ids.spread], blend: p[ids.blend] });
       voice.setPhaseOffset(p[ids.phase] + p[ids.rand_phase] * phaseRandom[o], true);
       return voice;
     });
@@ -496,7 +559,7 @@ export class WavetableSynth {
     if (this.base[P.mono] > 0.5 && last) { v.note = v.target = last.note; v.velocityTarget = last.velocity; }
     else v.gate = false;
   }
-  panic(cut: boolean): void { this.held = []; for (const v of this.voices) { v.gate = false; if (cut) v.active = false; } }
+  panic(cut: boolean): void { this.held = []; for (const v of this.voices) { v.gate = false; if (cut) { v.active = false; for (const osc of v.osc) osc.releaseBanks(); } } }
   private lfoMode(i: number, q: Float64Array): number {
     // Old data does not contain mode. Its retrigger flag is the authoritative
     // compatibility mapping, rather than the descriptor's default Trigger.
@@ -545,6 +608,7 @@ export class WavetableSynth {
     return l.value;
   }
   render(f32: Float32Array, oL: number, oR: number, pos: number, next: number): void {
+    for (const v of this.voices) if (v.active) for (const osc of v.osc) osc.beginBlock();
     const sr = this.sampleRate, p = this.base, smoothing = 1 / (sr * 0.005);
     const activeSlots = slots.filter((s) => p[s.source] > 0 && p[s.target] > 0 && p[s.bypass] < .5);
     const uses = (source: number) => activeSlots.some((s) => p[s.source] === source || p[s.aux_source] === source);
@@ -656,8 +720,8 @@ export class WavetableSynth {
           v.subblockAt = (v.subblockAt + 1) & 7;
         }
         const amp = envelope(v.amp, v.gate, q[P.amp_attack], q[P.amp_decay], q[P.amp_sustain], q[P.amp_release], sr);
-        if (!v.gate && amp === 0) { v.active = false; continue; }
-        if (v.stealing) { v.fade -= 1 / (sr * 0.005); if (v.fade <= 0) { v.active = false; continue; } }
+        if (!v.gate && amp === 0) { v.active = false; for (const osc of v.osc) osc.releaseBanks(); continue; }
+        if (v.stealing) { v.fade -= 1 / (sr * 0.005); if (v.fade <= 0) { v.active = false; for (const osc of v.osc) osc.releaseBanks(); continue; } }
         let l = 0, r = 0, filteredL = 0, filteredR = 0;
         const w1Routing = p[filterRoutingIndex] !== 0 || p[filter2Indices.mode] !== 0 || p[filterSourceIndices.osc1] < 0.5 || p[filterSourceIndices.osc2] < 0.5 || p[filterSourceIndices.sub] < 0.5 || p[filterSourceIndices.noise] < 0.5;
         // Oscillator 2 is the FM source for oscillator 1; reverse feedback is

@@ -32423,6 +32423,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 119,
+        "title": "Wavetable W5: load warming and sliced cold banks in render-ahead (2026-10-14, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::119",
+      "lines": [
+        1594,
+        1605
+      ],
+      "name": "LABS §119: Wavetable W5: load warming and sliced cold banks in render-ahead (2026-10-14, worker clone)",
+      "qualname": "119",
+      "source_hash": "sha256:5d480d886bf53dc5e40eea8a849a11daf450938912db5df5927ceb90ac3382f1",
+      "summary": "Wavetable W5: load warming and sliced cold banks in render-ahead (2026-10-14, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 12,
         "title": "npm 9.2's cache race explained the \"random\" install failures"
       },

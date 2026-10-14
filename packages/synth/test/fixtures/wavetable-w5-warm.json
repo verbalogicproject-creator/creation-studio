@@ -1,0 +1,33 @@
+{
+  "captured": "2026-10-14 before W5 edits",
+  "frames": 4096,
+  "fixtures": [
+    {
+      "params": {
+        "osc1_warp": 9,
+        "osc1_warp_amt": 0.7,
+        "osc2_warp": 14,
+        "osc2_warp_amt": -0.4
+      },
+      "sha256": "f4657d2897435f5142ec3d8eefd567a3e6b85e75dd527e201109c204aff8aaaf"
+    },
+    {
+      "params": {
+        "osc1_warp": 7,
+        "osc1_warp_amt": -0.9,
+        "osc2_warp": 12,
+        "osc2_warp_amt": 0.3
+      },
+      "sha256": "4f592098f7deab1b2468192a9f457cd2abfcaf6115d79f1520f1d203361a2c4a"
+    },
+    {
+      "params": {
+        "osc1_warp": 15,
+        "osc1_warp_amt": 0.5,
+        "osc2_warp": 16,
+        "osc2_warp_amt": -0.8
+      },
+      "sha256": "43795f550556e665e688f575024b4b611c094c321297138ad25ecbe33ed5ad5c"
+    }
+  ]
+}

@@ -6,7 +6,8 @@ import { bayChanged, compileSong, paramsDropped, sequencerPlans, structureKey, v
 import { NODE_KEY } from "../engine/bay.ts";
 import { EngineCore, type ModuleCode } from "../engine/core.ts";
 import type { SampleData } from "../engine/sampler.ts";
-import { assetFrames } from "../engine/wavetable.ts";
+import { assetFrames, warmWavetableProgram } from "../engine/wavetable.ts";
+import { stepWarpPreparation } from "../engine/wt.ts";
 import { audioEvents, frozenEvents, songEvents, stretchedPatterns } from "../engine/events.ts";
 import { warmStretchers } from "../engine/stretch.ts";
 import type { Song } from "../schema/song.ts";
@@ -347,6 +348,7 @@ export class RenderAhead {
     this.song = song;
     this.unrolled = unroll(song);
     this.compiled = compiled;
+    warmWavetableProgram(compiled.program, this.init.sampleRate, this.samples, first || Atomics.load(this.v.flags, FLAG.STATE) < 2);
     this.stripCols = this.computeStripColumns();
     this.graphKey = key;
     // The song's newest value wins over an older live one for the same parameter.
@@ -385,6 +387,7 @@ export class RenderAhead {
     // Pitch-keeping blocks (INV-008): their stretchers start up here, in the Worker, not at the first block's first sample.
     const stretched = stretchedPatterns(this.song);
     if (stretched > 0) warmStretchers(this.init.sampleRate, Math.min(4, stretched + 1));
+    warmWavetableProgram(compiled.program, this.init.sampleRate, this.samples, false);
     const core = new EngineCore({ ...compiled.program, modules: this.init.modules, samples: this.samples }, this.init.sampleRate);
     core.setEngineControls(this.engineControls);
     return core;
@@ -444,7 +447,7 @@ export class RenderAhead {
     Object.assign(this.samples, samples);
     // An audio channel reads its assets when an event plays, so a take that arrives late is wanted by any audio pattern that names it.
     const audioWanted = this.compiled.program.units.some((u) => u.kind === "audio") && this.song.patterns.some((p) => p.kind === "audio" && p.asset.id in samples);
-    const wanted = audioWanted || this.compiled.program.units.some((u) => (u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples)) || (u.kind === "samplesynth" && u.sample !== null && u.sample in samples));
+    const wanted = audioWanted || this.compiled.program.units.some((u) => (u.kind === "sampler" && u.pads.some((id) => id !== null && id in samples)) || (u.kind === "samplesynth" && u.sample !== null && u.sample in samples) || (u.kind === "wavetable" && [u.data.osc1Table, u.data.osc2Table].some((ref) => ref.kind === "asset" && ref.id in samples)));
     if (!wanted) return false;
     if (!this.pendingSamples) this.pendingSamples = { atBeat };
     return true;
@@ -505,6 +508,9 @@ export class RenderAhead {
     let rendered = 0;
     this.flushSamples();
     this.tuneAhead();
+    // One shared 1 ms / 32-operation allowance, even when the ring is already full.
+    // A requested bank becomes visible only to the next block; no FFT is called by audio rendering.
+    stepWarpPreparation(1, 32);
     for (;;) {
       const written = load(v, RING.WRITTEN), read = Math.max(load(v, RING.READ), load(v, RING.EPOCH_START));
       if (written - read >= this.aheadFrames()) break;

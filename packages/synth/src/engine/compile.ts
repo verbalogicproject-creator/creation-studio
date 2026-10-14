@@ -22,7 +22,7 @@ import { capConverter, isNodeSource, isReturnOrMaster, nodeOrder, nodeValues, so
 import { BLOCK, type Program, type Unit } from "./core.ts";
 import { modulatorNodes, modulationOwner, modulationOrder } from "./modulation.ts";
 import { isModType, seedOf, type ModPlan } from "./modulators.ts";
-import { wavetableData } from "./wavetable.ts";
+import { wavetableData, wavetableWarmModes } from "./wavetable.ts";
 import { parsePsyfxSeq, SEQ_RATES, type PsyfxSeqPlan } from "./psyfxseq.ts";
 import { synthData } from "./samplesynth.ts";
 import { OUTPUT_CEILING_DB, OUTPUT_LIMITER_KEY } from "./output.ts";
@@ -85,7 +85,7 @@ export function sampleAssets(song: Song): string[] {
   for (const p of song.patterns) if (p.kind === "audio") ids.add(p.asset.id);
   for (const c of song.channels) for (const n of c.instrument?.nodes ?? []) {
     if (n.module.id === "drumkit") { for (const id of padAssets(n.state)) if (id) ids.add(id); }
-    else if (n.module.id === "wavetable") { for (const ref of Object.values(wavetableData(n.state))) if (ref.kind === "asset") ids.add(ref.id); }
+    else if (n.module.id === "wavetable") { const data = wavetableData(n.state); for (const ref of [data.osc1Table, data.osc2Table]) if (ref.kind === "asset") ids.add(ref.id); }
     else if (n.module.id === "samplesynth") { const id = synthData(n.state).sample; if (id) ids.add(id); }
   }
   return [...ids];
@@ -585,7 +585,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         const padOuts = Array.from({ length: 8 }, (_, i) => padBuf.get(`${c.id}/${i + 1}`) ?? null);
         units.push({ kind: "sampler", key: instrumentKey, type: m.type, out: src, pads: padAssets(head.state), ...(padOuts.some((b) => b !== null) ? { padOuts } : {}) });
       }
-      else if (m.native === "wavetable") units.push({ kind: "wavetable", key: instrumentKey, type: m.type, out: src, data: wavetableData(head.state) });
+      else if (m.native === "wavetable") units.push({ kind: "wavetable", key: instrumentKey, type: m.type, out: src, data: wavetableData(head.state, wavetableWarmModes(song, c.id, head.id, head.state.params)) });
       else if (m.native === "samplesynth") { const d = synthData(head.state); units.push({ kind: "samplesynth", key: instrumentKey, type: m.type, out: src, sample: d.sample, root: d.root, loop: d.loop }); }
       else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src,
         ...(m.type === "psyfx" ? { seq: { pattern: parsePsyfxSeq(head.state.data?.seq), seed: seedOf(`${song.seed}:${instrumentKey}`) } } : {}) });
