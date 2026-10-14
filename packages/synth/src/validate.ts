@@ -164,6 +164,10 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     if (!midiControlIds.has(l.control)) err(at, `MIDI link ${l.id} uses control ${l.control}, which isn't in the song.`);
     if (t.kind === "control" && !controlIds.has(t.ref)) err(at, `MIDI link ${l.id} moves control ${t.ref}, which isn't on the surface.`);
     if (t.kind === "macro" && !macroIds.has(macroKey(t.channel, t.ref))) err(at, `MIDI link ${l.id} moves macro ${t.ref} of ${t.channel}, which doesn't exist.`);
+    if (t.kind === "strip") {
+      if (!ownerIds.has(t.owner)) err(at, `MIDI link ${l.id} moves the strip of ${t.owner}, which isn't in the song.`);
+      if (t.param === "sendLevel" && !t.bus) err(at, `MIDI link ${l.id} moves a send but names no bus.`);
+    }
     if (t.kind === "param") {
       const node = nodeAt(song, { owner: t.owner, patch: t.patch, ...(t.canvas === undefined ? {} : { canvas: t.canvas }), node: t.node });
       if (!node) err(at, `MIDI link ${l.id} moves ${t.param} of ${t.node}, which isn't in the song.`);

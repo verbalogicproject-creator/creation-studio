@@ -31,4 +31,10 @@ describe("MIDI controls and links", () => {
     expect(() => applyCommands(song(), [{ op: "add", coll: "midi/controls", item: dial }, { op: "add", coll: "midi/links", item: { ...move, target: { ...move.target, node: "ghost" } } }])).toThrow(/isn't in the song/);
     expect(() => applyCommands(song(), [{ op: "add", coll: "connections", item: { id: "c1", source: { kind: "midi", ref: "nope" }, target: { kind: "instrument", channel: "lead", param: "filter_cutoff" }, min: 0, max: 1 } }])).toThrow(/MIDI control nope/);
   });
+  it("moves a mixer fader, and refuses a strip that isn't there or a send with no bus", () => {
+    const fader = { ...move, id: "l3", target: { kind: "strip", owner: "lead", param: "volDb" } };
+    expect(() => applyCommands(song(), [{ op: "add", coll: "midi/controls", item: dial }, { op: "add", coll: "midi/links", item: fader }])).not.toThrow();
+    expect(() => applyCommands(song(), [{ op: "add", coll: "midi/controls", item: dial }, { op: "add", coll: "midi/links", item: { ...fader, target: { kind: "strip", owner: "ghost", param: "volDb" } } }])).toThrow(/strip of ghost/);
+    expect(() => applyCommands(song(), [{ op: "add", coll: "midi/controls", item: dial }, { op: "add", coll: "midi/links", item: { ...fader, target: { kind: "strip", owner: "lead", param: "sendLevel" } } }])).toThrow(/names no bus/);
+  });
 });

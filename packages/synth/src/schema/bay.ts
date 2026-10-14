@@ -164,6 +164,8 @@ export const MidiLink = z.object({
     z.object({ kind: z.literal("param"), owner: z.discriminatedUnion("kind", [z.object({ kind: z.literal("channel"), id: Id }), z.object({ kind: z.literal("bus"), id: Id }), z.object({ kind: z.literal("master") })]), patch: z.enum(["instrument", "inserts"]), canvas: Id.optional(), node: Id, param: z.string().min(1) }),
     z.object({ kind: z.literal("macro"), channel: Id, ref: Id }),
     z.object({ kind: z.literal("control"), ref: Id }),
+    /** A mixer fader, pan or send level of a channel, a bus or the master (`owner`: its id, or "master"), as cables target strips. */
+    z.object({ kind: z.literal("strip"), owner: Id, param: z.enum(["volDb", "pan", "sendLevel"]), bus: Id.optional() }),
   ]),
   min: z.number().min(0).max(1).default(0),
   max: z.number().min(0).max(1).default(1),
