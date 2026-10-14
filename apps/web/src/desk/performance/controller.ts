@@ -23,6 +23,7 @@ import { specOf } from "../catalog.ts";
 import { openEditorTarget } from "../editors/actions.ts";
 import { memoryFor } from "../editors/memory.ts";
 import { countInBeats, countInEnd, keyPitch, MidiRouter, prepareTake } from "./model.ts";
+import type { OracleMessage } from "@creation-studio/synth/browser";
 
 export type PerformanceSettings = { keys: boolean; octave: number; velocity: number; input: string; channel: string; countIn: number; metro: boolean; level: number; grid: number; strength: number; repeat: RepeatRate | "off" };
 export const DEFAULT_SETTINGS: PerformanceSettings = { keys: false, octave: 4, velocity: 100, input: "all", channel: "all", countIn: 1, metro: false, level: 0.5, grid: 0.25, strength: 1, repeat: "off" };
@@ -33,7 +34,7 @@ export function configure(patch: Partial<PerformanceSettings>) {
   usePerformance.setState(patch);
   if (patch.repeat !== undefined) { noteRepeat(patch.repeat); take?.recorder.setRepeat(patch.repeat === "off" ? 0 : REPEAT_TICKS[patch.repeat]); }
 }
-const held = new Map<string, { channel: string; pitch: number; velocity: number }>();
+const held = new Map<string, { channel: string; pitch: number; velocity: number; oracle: boolean }>();
 let take: ReturnType<typeof prepareTake> | undefined;
 let count: { end: number; start: number; next: number; beats: number; bpm: number } | undefined;
 let request = 0;
@@ -88,23 +89,30 @@ function ensureArmed(): string | undefined {
 let routedNote: string | undefined;
 let ccDevice = "MIDI";
 let takeReport: { channel: string; arm: string; countIn: string; notes: number; started: number } | undefined;
+type OracleKeySession = { oracle(message: OracleMessage): void };
+const sendOracleKey = (message: OracleMessage) => (session as typeof session & OracleKeySession).oracle(message);
 function noteOn(source: string, pitch: number, velocity: number) {
   const journey = routedNote ?? noteInput(`${source.startsWith("key:") ? "computer keys" : source}: note ${pitch}, velocity ${velocity}`);
   const auto = !armed() && !useLive.getState().wanted;
   noteOff(source);
   const channel = ensureArmed();
   if (!channel) { director.stage(journey, "track", false, "No instrument track to arm"); director.end(journey); error("Add an instrument track to play keys or MIDI."); return; }
-  const note = { channel, pitch, velocity };
+  const oracle = synthStore.getState().song.oracle.some((grid) => grid.id === channel);
+  const note = { channel, pitch, velocity, oracle };
   held.set(source, note);
   // Multiple keys/devices holding the same pitch share one gate. Release only after the last source lifts.
   if (![...held.entries()].some(([s, n]) => s !== source && n.channel === channel && n.pitch === pitch)) {
     const track = synthStore.getState().song.channels.find((c) => c.id === channel)?.name ?? channel;
     usePerformance.setState({ last: `Note ${pitch} at velocity ${velocity} plays ${track}` });
-    void pressNote(channel, pitch, velocity, false, journey, auto).then((ok) => {
-      if (!ok) { error(`${track} could not sound: the sound engine is off. Press Play (Space) once, then play again.`); return; }
-      if (![...held.values()].some((n) => n.channel === channel && n.pitch === pitch)) releaseNote(channel, pitch);
-    }).catch((e: unknown) => error(String(e)));
-    if (take?.channel === channel && usePerformance.getState().recording === "recording") { take.recorder.noteOn(pitch, velocity / 127, playbackBeat()); if (takeReport) takeReport.notes++; }
+    if (oracle) {
+      sendOracleKey({ oracle: channel, kind: "key", note: pitch, on: true, velocity });
+    } else {
+      void pressNote(channel, pitch, velocity, false, journey, auto).then((ok) => {
+        if (!ok) { error(`${track} could not sound: the sound engine is off. Press Play (Space) once, then play again.`); return; }
+        if (![...held.values()].some((n) => n.channel === channel && n.pitch === pitch)) releaseNote(channel, pitch);
+      }).catch((e: unknown) => error(String(e)));
+      if (take?.channel === channel && usePerformance.getState().recording === "recording") { take.recorder.noteOn(pitch, velocity / 127, playbackBeat()); if (takeReport) takeReport.notes++; }
+    }
   } else {
     director.stage(journey, "track", true, `${channel}, auto-armed ${auto}`);
     director.stage(journey, "transport", null, "Pitch already held by another source; gate shared"); director.end(journey);
@@ -115,8 +123,11 @@ function noteOff(source: string) {
   if (!note) return;
   held.delete(source);
   if ([...held.values()].some((n) => n.channel === note.channel && n.pitch === note.pitch)) return;
-  releaseNote(note.channel, note.pitch);
-  if (take?.channel === note.channel && usePerformance.getState().recording === "recording") take.recorder.noteOff(note.pitch, playbackBeat());
+  if (note.oracle) sendOracleKey({ oracle: note.channel, kind: "key", note: note.pitch, on: false });
+  else {
+    releaseNote(note.channel, note.pitch);
+    if (take?.channel === note.channel && usePerformance.getState().recording === "recording") take.recorder.noteOff(note.pitch, playbackBeat());
+  }
 }
 function releaseComputerKeys() { for (const source of held.keys()) if (source.startsWith("key:")) noteOff(source); }
 export function releaseAll() { router.clear(); for (const source of held.keys()) noteOff(source); }

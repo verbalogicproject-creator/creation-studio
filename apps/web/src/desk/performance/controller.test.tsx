@@ -1,7 +1,7 @@
 import { director, useDirector } from "../../debug/director.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const clock = vi.hoisted(() => ({ seconds: 0, beat: 0, stops: new Set<() => void>() }));
+const clock = vi.hoisted(() => ({ seconds: 0, beat: 0, stops: new Set<() => void>(), oracle: vi.fn() }));
 vi.mock("../../pages/Synth/audio.ts", async () => {
   const { create } = await import("zustand");
   const useAudio = create(() => ({ status: "off", playing: false }));
@@ -17,7 +17,7 @@ vi.mock("../../pages/Synth/audio.ts", async () => {
     onAudioStop: (fn: () => void) => { clock.stops.add(fn); return () => clock.stops.delete(fn); },
   };
 });
-vi.mock("../../pages/Synth/session.ts", () => ({ session: { controllerParam: vi.fn(), controllerHold: vi.fn(), controllerMidi: vi.fn(), controllerSource: vi.fn(), controllerSourceHold: vi.fn() } }));
+vi.mock("../../pages/Synth/session.ts", () => ({ session: { controllerParam: vi.fn(), controllerHold: vi.fn(), controllerMidi: vi.fn(), controllerSource: vi.fn(), controllerSourceHold: vi.fn(), oracle: clock.oracle } }));
 vi.mock("../midi/setup.ts", async (original) => ({ ...await original<typeof import("../midi/setup.ts")>(), loadSetup: vi.fn() }));
 vi.mock("../workspace.ts", () => ({ workspaceStore: { getState: () => ({ open: vi.fn(() => "take-window") }) } }));
 import { MidiSection } from "./MidiSection.tsx";
@@ -32,6 +32,8 @@ import { useMidiSetup, emptySetup } from "../midi/setup.ts";
 import { armMidi } from "../../pages/Synth/midilearn.ts";
 import { session } from "../../pages/Synth/session.ts";
 import { COMMANDS } from "../registry.ts";
+import { applyCommands } from "@creation-studio/synth";
+import { addOracleTrackCommands } from "../../pages/Synth/addtrack.ts";
 const resetSong = (song = psyTemplate()) => synthStore.setState(Object.fromEntries(Object.entries(createSynthStore(song).getState()).filter(([, value]) => typeof value !== "function")));
 let unmount: () => void;
 beforeEach(() => {
@@ -81,6 +83,16 @@ describe("desk performance flow", () => {
     midiMessage("one", [0x90, 60, 100]); midiMessage("two", [0x90, 60, 80]); expect(pressNote).toHaveBeenCalledOnce();
     midiMessage("one", [0x80, 60, 0]); expect(releaseNote).not.toHaveBeenCalled();
     midiMessage("two", [0x80, 60, 0]); expect(releaseNote).toHaveBeenCalledExactlyOnceWith("bass", 60);
+  });
+  it("routes an armed Oracle channel's note on and off through the session, never pressNote", () => {
+    const song = psyTemplate(); resetSong(applyCommands(song, addOracleTrackCommands(song)).song);
+    useLive.setState({ armed: "oracle1", wanted: "oracle1" });
+    midiMessage("oracle-keys", [0x90, 64, 111]);
+    expect(clock.oracle).toHaveBeenCalledWith({ oracle: "oracle1", kind: "key", note: 64, on: true, velocity: 111 });
+    expect(pressNote).not.toHaveBeenCalled();
+    midiMessage("oracle-keys", [0x80, 64, 0]);
+    expect(clock.oracle).toHaveBeenLastCalledWith({ oracle: "oracle1", kind: "key", note: 64, on: false });
+    expect(releaseNote).not.toHaveBeenCalled();
   });
   it("starts from cold audio, counts one bar before recording and writes one envelope only on Stop", async () => {
     await toggleRecord(); expect(usePerformance.getState().recording).toBe("count-in"); expect(synthStore.getState().undoStack).toHaveLength(0);
