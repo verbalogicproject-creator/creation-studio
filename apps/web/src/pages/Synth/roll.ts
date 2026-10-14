@@ -40,7 +40,7 @@ export function defaultChannel(song: Song, patternId: string | undefined): strin
   const head = (id: string) => song.channels.find((c) => c.id === id)?.instrument?.nodes[0]?.module.id ?? "";
   const withNotes = channels.filter((c) => (p?.notes[c.id]?.length ?? 0) > 0);
   const melodic = withNotes.filter((c) => !["kick", "drumkit"].includes(head(c.id))).sort((a, b) => (p?.notes[b.id]?.length ?? 0) - (p?.notes[a.id]?.length ?? 0));
-  return (melodic[0] ?? withNotes[0] ?? channels[0])?.id;
+  return (melodic[0] ?? withNotes[0] ?? channels.find((c) => p?.notes[c.id] !== undefined) ?? channels[0])?.id;
 }
 
 /** A name not in `taken`: "n7" after "n6". Notes, patterns and blocks all get theirs this way. */
@@ -591,18 +591,18 @@ export function lengthCommands(song: Song, patternId: string, lengthBeats: numbe
   return out;
 }
 
-/** A new empty pattern, placed on the first lane after its last block (a pattern that is not placed does not play). One envelope. */
-export function newPatternCommands(song: Song, bars = 1): { commands: Command[]; id: string } {
+/** A channel-owned notes clip, placed at the requested bar on its home lane. One envelope. */
+export function newPatternCommands(song: Song, bars = 1, at: { channel?: string; lane?: string; start?: number } = {}): { commands: Command[]; id: string; lane: string; block: string; channel: string } {
+  const home = song.lanes.find((l) => l.id === at.lane);
+  const channel = home?.channel ?? at.channel ?? defaultChannel(song, defaultPattern(song));
+  if (!channel) throw new Error("Select an instrument track before making a clip.");
+  const lane = home ?? song.lanes.find((l) => l.channel === channel);
+  const laneId = lane?.id ?? freshIds(song.lanes.map((l) => l.id), 1, "L")[0]!;
   const id = freshIds(song.patterns.map((p) => p.id), 1, "p")[0]!;
-  const length = bars * beatsPerBar(song);
-  const lane = song.lanes[0];
-  const laneId = lane?.id ?? "L1";
-  const start = Math.max(0, ...(lane?.blocks ?? []).map((b) => b.start + b.length));
-  const blockId = freshIds(song.lanes.flatMap((l) => l.blocks.map((b) => b.id)), 1, "b")[0]!;
-  const commands: Command[] = [{ op: "add", coll: "patterns", item: { id, kind: "midi", name: `Pattern ${song.patterns.length + 1}`, lengthBeats: length, notes: {} } }];
-  if (lane === undefined) commands.push({ op: "add", coll: "lanes", item: { id: laneId, name: "", blocks: [] } });
-  commands.push({ op: "add", coll: `lanes/${laneId}/blocks`, item: { id: blockId, pattern: id, start, length, offset: 0, muted: false } });
-  return { commands, id };
+  const block = freshIds(song.lanes.flatMap((l) => l.blocks.map((b) => b.id)), 1, "b")[0]!;
+  const bar = beatsPerBar(song);
+  const start = Math.max(0, Math.floor((at.start ?? 0) / bar) * bar);
+  return { commands: [{ op: "new_clip", channel, lane: laneId, start, pattern: id, block, lengthBeats: bars * bar }], id, lane: laneId, block, channel };
 }
 
 /** Give the first block that plays a pattern its own copy (so editing it leaves the other blocks alone). The new pattern's id comes back so the roll can switch to it. */

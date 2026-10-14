@@ -7,6 +7,13 @@ vi.mock("../../pages/Synth/store.ts", async (actual) => {
 });
 vi.mock("../../pages/Synth/samples.ts", () => ({ forgetSample: vi.fn(), ensureSample: vi.fn(async () => {}) }));
 vi.mock("./sample.ts", () => ({ droppedSample: vi.fn(async () => ({ name: "Dropped clap", asset: { id: "pack-clap", provider: "pack", licence: "unknown" } })) }));
+vi.mock("./memory.ts", async (actual) => {
+  const module = await actual<typeof import("./memory.ts")>();
+  return { ...module, memoryFor: (...args: Parameters<typeof module.memoryFor>) => {
+    const memory = module.memoryFor(...args);
+    return { ...memory, tool: Object.assign((select: (s: ReturnType<typeof memory.tool.getState>) => unknown) => select(memory.tool.getState()), memory.tool) };
+  } };
+});
 import { elements, renderPage, resetPage } from "../../pages/page-test-support.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { psyTemplate } from "../../pages/Synth/template.ts";
@@ -15,7 +22,6 @@ import { DRAG_MIME, type DragPayload } from "../registry.ts";
 import { PlaylistWindow, RackWindow } from "../windows/editors.tsx";
 import { PlaylistView } from "../../pages/Synth/parts/PlaylistView.tsx";
 import { RackView } from "../../pages/Synth/parts/RackView.tsx";
-import { AddTrackSheet } from "../../pages/Synth/parts/AddTrackSheet.tsx";
 import { droppedSample } from "./sample.ts";
 import { addTrackCommands } from "../../pages/Synth/addtrack.ts";
 const win: WindowState = { id: "editor-handlers", type: "rack", ref: { kind: "song" }, x: 0, y: 0, w: 760, h: 520, z: 1, maximised: false, minimised: false, detached: false };
@@ -52,11 +58,13 @@ describe("editor window handlers (no DOM)", () => {
     await elements(tree)[0]!.props.onDrop(event({ kind: "module", module: "comp", version: "0.1.0", category: "effect" }));
     expect(synthStore.getState().notice).toContain("instrument or a Sound"); expect(synthStore.getState().undoStack).toHaveLength(1);
   });
-  it("opens the phone sample chooser for a Sample Synth module without making an empty track", async () => {
+  it("adds the Sample Synth home lane without a clip and opens Samples", async () => {
     const page = () => renderPage(() => RackWindow({ window: win }));
     await elements(page())[0]!.props.onDrop(event({ kind: "module", module: "samplesynth", version: "0.1.0", category: "instrument" }));
-    const picker = elements(page()).find((el) => el.type === AddTrackSheet)!;
-    expect(picker.props.initialModule).toBe("samplesynth"); expect(synthStore.getState().undoStack).toHaveLength(0);
+    const channel = synthStore.getState().song.channels.at(-1)!;
+    expect(channel.instrument!.nodes[0]!.module.id).toBe("samplesynth");
+    expect(synthStore.getState().song.lanes.find((l) => l.channel === channel.id)?.blocks).toHaveLength(0);
+    expect(workspaceStore.getState().windows.at(-1)).toMatchObject({ type: "samples", ref: { kind: "channel", id: channel.id } });
   });
   it("loads a pack file on a Drum Kit pad through the sample resolver in one edit", async () => {
     const tree = renderPage(() => RackWindow({ window: win }));

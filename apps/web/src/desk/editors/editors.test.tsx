@@ -17,6 +17,7 @@ vi.mock("../../pages/Synth/parts/TransportBar.tsx", () => ({ TransportBar: () =>
 import Desk from "../Desk.tsx";
 import { bodyFor, registeredBodies } from "../bodies.ts";
 import { WINDOWS, type DragPayload } from "../registry.ts";
+import { selectChannel, selectClip } from "../selection.ts";
 import { workspaceStore } from "../workspace.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { psyTemplate } from "../../pages/Synth/template.ts";
@@ -47,11 +48,13 @@ const payloads: DragPayload[] = [
 beforeEach(() => { synthStore.getState().loadSong(song(), { sync: "memory" }); workspaceStore.getState().load(Workspace.parse({})); });
 describe("built editor windows", () => {
   it("renders every built body inside Desk for the check-song shape", () => {
+    selectClip("L1", "b1");
     for (const definition of WINDOWS.filter((win) => win.status === "built")) {
       expect(bodyFor(definition.type)).toBeDefined();
       workspaceStore.getState().open(definition.type);
     }
     expect(registeredBodies().sort()).toEqual(WINDOWS.filter((win) => win.status === "built").map((win) => win.type).sort());
+    selectChannel("drums");
     const markup = renderToStaticMarkup(<Desk onBack={() => {}} />);
     for (const type of ["playlist", "roll", "steps", "rack"]) expect(markup).toContain(`desk-editor-${type}`);
     expect(markup).toContain('data-ctl="roll.grid"');
@@ -70,7 +73,7 @@ describe("built editor windows", () => {
     expect(workspaceStore.getState().focused).toBe(id);
     open.mockRestore();
   });
-  it("supports several independent editor windows and leaves phone memory alone", () => {
+  it("keeps independent editor memories, reuses the roll window and leaves phone memory alone", () => {
     const phone = useRoll.getState(), drums = useDroll.getState();
     const a = createEditorMemory(song(), { kind: "pattern", id: "roll" }), b = createEditorMemory(song(), { kind: "channel", id: "bass" });
     a.roll.setState({ selected: ["n1"], channel: "kick", view: { x: 2, y: 3, ppb: 70, rowPx: 18 } });
@@ -79,11 +82,11 @@ describe("built editor windows", () => {
     expect(b.steps.getState().page).toBe(0); expect(useRoll.getState()).toBe(phone); expect(useDroll.getState()).toBe(drums);
     const id1 = workspaceStore.getState().open("roll", { kind: "pattern", id: "roll" });
     const id2 = workspaceStore.getState().open("roll", { kind: "channel", id: "bass" });
-    expect(id1).not.toBe(id2);
+    expect(id1).toBe(id2);
     expect(editorSubject(song(), { kind: "channel", id: "bass" })).toEqual({ pattern: "roll", channel: "bass" });
   });
   it("uses desk choices for all editor selectors while phone markup keeps its native controls", () => {
-    const memory = createEditorMemory(song(), { kind: "pattern", id: "roll" });
+    const memory = createEditorMemory(song(), { kind: "channel", id: "drums" });
     const desk = renderToStaticMarkup(<><RollView tools memory={memory.roll} Select={Choice} /><DrumRoll tools memory={memory.steps} rollMemory={memory.roll} Select={Choice} /><StampContent memory={memory.roll} Select={Choice} /></>);
     expect(desk).not.toContain("<select"); expect(desk).toContain('aria-haspopup="listbox"');
     expect(renderToStaticMarkup(<RollView tools />)).toContain("<select");
@@ -106,7 +109,7 @@ describe("drop acceptance and one-step edits", () => {
   });
   it.each(payloads)("checks playlist payload $kind", (payload) => {
     const plan = playlistDropPlan(song(), payload, 69, "L1");
-    expect("commands" in plan).toBe(payload.kind === "pattern");
+    expect("commands" in plan).toBe(payload.kind === "pattern" || payload.kind === "module" && payload.category === "instrument");
   });
   it("places a block at the pointer's bar, refuses overlap and invalid subjects", () => {
     const original = song(), payload = { kind: "pattern", pattern: "roll" } as const;

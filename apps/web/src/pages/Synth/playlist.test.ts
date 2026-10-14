@@ -1,3 +1,5 @@
+import { channelCap } from "./tracks.ts";
+import { clipAppearance } from "./playlist.ts";
 // The playlist's model: bars and beats, snap, seams, miniatures, the block operations and their envelopes, lanes, the loop, which editor a block opens, and
 // "Place on the playlist". No measured numbers.
 import { applyEnvelope, validateSong, type Command, type Song } from "@creation-studio/synth";
@@ -96,7 +98,7 @@ describe("block operations", () => {
   it("paint puts copies end to end and skips occupied spans of the lane, with fresh ids", () => {
     const occupied = paintBlocks(t, "L1", { id: "roll", length: 4 }, 0, 4, 1);
     expect(occupied).toEqual([]); // the template's block covers the first bars of L1
-    const free = paintBlocks({ ...t, lanes: [{ id: "L1", name: "", blocks: [], muted: false }] } as Song, "L1", { id: "roll", length: 4 }, 2, 14, 4);
+    const free = paintBlocks({ ...t, lanes: [{ id: "L1", name: "", blocks: [], muted: false, channel: null }] } as Song, "L1", { id: "roll", length: 4 }, 2, 14, 4);
     expect(free.map((p) => p.block.start)).toEqual([0, 4, 8, 12]);
     expect(new Set(free.map((p) => p.block.id)).size).toBe(4);
   });
@@ -254,5 +256,20 @@ describe("Place on the playlist", () => {
     expect(blocks[1]!.start % 4).toBe(0);
     expect(blocks[1]!.start).toBeGreaterThanOrEqual(blocks[0]!.start + blocks[0]!.length);
     expect(placeShapeCommands(t, "ghost")).toBeUndefined();
+  });
+});
+
+
+describe("channel clip appearance", () => {
+  it("derives the name and colour from one track and gives multi-track clips a stripe per track", () => {
+    const song = psyTemplate();
+    const kick = song.channels.find((c) => c.id === "kick")!;
+    kick.name = "Kick 2"; kick.colour = "red";
+    const single = { id: "single", name: "Old name", kind: "midi" as const, lengthBeats: 4, notes: { kick: [] } };
+    expect(clipAppearance(song, single)).toEqual({ name: "Kick 2", colour: "red", stripes: [] });
+    const multi = song.patterns.find((p) => p.kind === "midi")!;
+    const appearance = clipAppearance(song, multi);
+    expect(appearance.name).toBe(multi.name);
+    expect(appearance.stripes).toEqual(song.channels.map((c, i) => channelCap(c, i)));
   });
 });

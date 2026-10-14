@@ -5,6 +5,7 @@
 // Rules of the model: a block never starts before beat 0 and is never shorter than the snap step; painting never stacks (a copy that would land on an occupied span
 // of its lane is skipped); a block may overlap another on purpose (a move or a resize can), as the format allows. Every edit is ONE envelope.
 import { curveAt, instrumentRoot, snapBeat, type Block, type Command, type Pattern, type Shape, type Song } from "@creation-studio/synth";
+import { channelCap } from "./tracks.ts";
 import { beatsPerBar, freshIds, midiPattern, TICK } from "./roll.ts";
 
 export type Kind = "notes" | "audio" | "modulation";
@@ -106,6 +107,22 @@ export function dominantChannel(song: Song, pattern: Pattern): string | undefine
   if (pattern.kind === "audio") return pattern.channel;
   if (pattern.kind !== "midi") return undefined;
   return Object.entries(pattern.notes).filter(([id]) => song.channels.some((c) => c.id === id)).sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+}
+
+/** Track keys include empty notes clips, which still belong to their instrument. */
+export function patternChannels(song: Song, pattern: Pattern): string[] {
+  return song.channels.filter((c) => pattern.kind === "midi" ? pattern.notes[c.id] !== undefined : pattern.kind === "audio" && pattern.channel === c.id).map((c) => c.id);
+}
+export function clipChannel(song: Song, pattern: Pattern, lane?: string): string | undefined {
+  const channels = patternChannels(song, pattern);
+  return channels.length === 1 ? channels[0] : song.lanes.find((l) => l.id === lane)?.channel ?? dominantChannel(song, pattern);
+}
+export function clipAppearance(song: Song, pattern: Pattern) {
+  const channels = patternChannels(song, pattern);
+  const colours = channels.map((id) => { const i = song.channels.findIndex((c) => c.id === id); return channelCap(song.channels[i]!, i); });
+  const dominant = dominantChannel(song, pattern);
+  return { name: channels.length === 1 ? song.channels.find((c) => c.id === channels[0])!.name : pattern.name || pattern.id,
+    colour: colours[channels.indexOf(dominant ?? "")] ?? colours[0], stripes: channels.length > 1 ? colours : [] };
 }
 
 // ---------- miniatures ----------
@@ -301,7 +318,7 @@ export function openTarget(song: Song, laneId: string, blockId: string): OpenTar
   const at = { pattern: pattern.id, lane: laneId, block: blockId };
   if (pattern.kind === "audio") return { kind: "audio", ...at };
   if (pattern.kind === "automation") return { kind: "shape", shape: pattern.shape, ...at };
-  const channel = dominantChannel(song, pattern);
+  const channel = clipChannel(song, pattern, laneId);
   const head = instrumentRoot(song.channels.find((c) => c.id === channel)?.instrument)?.module.id;
   return { kind: head === "kick" || head === "drumkit" ? "drums" : "roll", channel, ...at };
 }

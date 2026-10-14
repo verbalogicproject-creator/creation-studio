@@ -1,3 +1,5 @@
+import { selectChannel, useSelection } from "../../../desk/selection.ts";
+import { EDITOR_VERBS } from "../../../desk/editors/verbs.ts";
 import { FreezeLine, useFreezeMessage } from "../freeze.tsx";
 // The Rack (the design's Lite Rack): a budget line, then one row per channel with its colour cap,
 // number, name on tape, instrument, Mute and Solo, a volume mini-fader, and a key that opens the
@@ -36,7 +38,9 @@ import { DrumKitPanel } from "./DrumKitPanel.tsx";
 import { InstrumentPanel } from "./InstrumentPanel.tsx";
 import { TrackFxSheet } from "./TrackFxSheet.tsx";
 import { AddDrums } from "./DrumKitPanel.tsx";
-import { AddTrackSheet } from "./AddTrackSheet.tsx";
+import { Sheet } from "../controls/Sheet.tsx";
+import { addTrackCommands } from "../addtrack.ts";
+import { AddTrackList, AddTrackSheet } from "./AddTrackSheet.tsx";
 import { ForgeSheet } from "./ForgeView.tsx";
 import { PromptDesigner } from "./PromptDesigner.tsx";
 
@@ -64,6 +68,7 @@ export function BudgetLine({ desktop = false }: { desktop?: boolean } = {}) {
 }
 
 function ChannelRow({ channel, index, onOpen, onFx, onMenu, desktop = false }: { desktop?: boolean; channel: Channel; index: number; onOpen: () => void; onFx: () => void; onMenu: () => void }) {
+  const selected = useSelection((s) => s.channel === channel.id);
   const cap = channelCap(channel, index);
   const press = useLongPress(onMenu);
   const silenced = useSynth((s) => effectiveMute(s.song, channel.id));
@@ -73,7 +78,7 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu, desktop = false }: {
   const volRing = useRing(volTarget, 1, channel.volDb);
   return (
     // The context-menu key (or Shift+F10) on anything in the row opens the row's menu, unless a control inside already took it (a fader's own menu).
-    <div className={`cs-row${silenced ? " is-dim" : ""}`} data-ctl={`channel.${id}`} onKeyDown={(e) => !e.defaultPrevented && isContextKey(e) && (e.preventDefault(), onMenu())}>
+    <div className={`cs-row${silenced ? " is-dim" : ""}${desktop && selected ? " is-selected" : ""}`} style={desktop && selected ? { outline: "2px solid var(--cs-cap-blue)", outlineOffset: -2 } : undefined} onClick={desktop ? () => selectChannel(id) : undefined} data-ctl={`channel.${id}`} onKeyDown={(e) => !e.defaultPrevented && isContextKey(e) && (e.preventDefault(), onMenu())}>
       <div className="cs-row__top">
         <div className="cs-row__id" data-ctl={`channel.${id}.id`} title="Hold for the track menu" {...press.handlers}>
           <i className={`cs-row__cap cs-cap-${cap}`} aria-hidden="true" />
@@ -110,6 +115,7 @@ function ChannelRow({ channel, index, onOpen, onFx, onMenu, desktop = false }: {
             silent (solo)
           </span>
         )}
+        {desktop && <Key ctl={`channel.${id}.notes`} label="Notes" ariaLabel={`Edit notes for ${channel.name}`} onClick={() => EDITOR_VERBS["channel.notes"]!({ kind: "rackrow", channel: id })} />}
         <Key ctl={`channel.${id}.fx`} className="cs-row__open" label={desktop ? "Fx" : "FX"} ariaLabel={`Open the track effects of ${channel.name}`} onClick={onFx} />
         <Key ctl={`channel.${id}.open`} className="cs-row__sound" icon={<IconKnob />} label="Sound" ariaLabel={`Open the ${instrumentLabel(channel)} panel of ${channel.name}`} disabled={!hasInstrument} title={hasInstrument ? undefined : "This channel has no instrument"} onClick={onOpen} />
       </div>
@@ -133,6 +139,7 @@ export type RackViewProps = {
 
 export function RackView({ onOpenInstrument, onOpenFx, onForge, onDesigner, rowExtra, onRowDrop, onRowDragOver }: RackViewProps = {}) {
   const channels = useSynth((s) => s.song.channels);
+  const facts = useModules((s) => s.facts);
   const [open, setOpen] = useState<string | undefined>(undefined);
   const [fxFor, setFxFor] = useState<string | undefined>(undefined);
   const [menuFor, setMenuFor] = useState<string | undefined>(undefined);
@@ -173,7 +180,12 @@ export function RackView({ onOpenInstrument, onOpenFx, onForge, onDesigner, rowE
           <ChannelRow desktop={onOpenInstrument !== undefined} channel={c} index={i} onOpen={() => onOpenInstrument ? onOpenInstrument(c.id) : setOpen(c.id)} onFx={() => onOpenFx ? onOpenFx(c.id) : setFxFor(c.id)} onMenu={() => setMenuFor(c.id)} />
         </RowWrap>
       ))}
-      {adding && <AddTrackSheet desktop={onOpenInstrument !== undefined} open onClose={() => setAdding(false)} />}
+      {adding && (onOpenInstrument ? <Sheet open onClose={() => setAdding(false)} label="Add a track" ctl="addtrack.sheet" title="Add track">
+        <AddTrackList names={Object.fromEntries(Object.entries(facts).map(([id, fact]) => [id, fact?.name]))} onPick={(module) => {
+          const commands = addTrackCommands(synthStore.getState().song, module.id);
+          if (commands && synthStore.getState().edit(`Add ${module.label} track`, commands)) setAdding(false);
+        }} />
+      </Sheet> : <AddTrackSheet open onClose={() => setAdding(false)} />)}
       {forging && <ForgeSheet open onClose={() => setForging(false)} />}
       {designing && <PromptDesigner open onClose={() => setDesigning(false)} />}
       <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />

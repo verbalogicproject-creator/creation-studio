@@ -23,13 +23,20 @@ const browserStorage: WorkspaceStorage = {
 };
 export const workspaceKey = (id: string) => `creation-studio.desk.workspace.${encodeURIComponent(id)}`;
 const blank = () => Workspace.parse({});
+function singleEditors(ws: Workspace): Workspace {
+  const keep = new Map<string, string>();
+  for (const win of [...ws.windows].sort((a, b) => a.z - b.z)) if (win.type === "roll" || win.type === "steps") keep.set(win.type, win.id);
+  const windows = ws.windows.filter((win) => !keep.has(win.type) || keep.get(win.type) === win.id);
+  const oldFocus = ws.windows.find((w) => w.id === ws.focused);
+  return { ...ws, windows, focused: oldFocus && keep.has(oldFocus.type) ? keep.get(oldFocus.type) : ws.focused };
+}
 function read(storage: WorkspaceStorage, id: string): Workspace {
   const raw = storage.getItem(workspaceKey(id));
   if (raw === null) return blank();
   let json: unknown;
   try { json = JSON.parse(raw); } catch { return blank(); }
   const parsed = Workspace.safeParse(json);
-  return parsed.success ? { ...parsed.data, browserWidth: Math.max(240, Math.min(264, parsed.data.browserWidth)) } : blank();
+  return parsed.success ? { ...singleEditors(parsed.data), browserWidth: Math.max(240, Math.min(264, parsed.data.browserWidth)) } : blank();
 }
 
 type WorkspaceActions = {
@@ -40,8 +47,9 @@ type WorkspaceActions = {
   reopen: string[];
   switchSong(id: string | undefined, song?: Song): void;
   reconcile(song: Song): void;
-  load(ws: Workspace): void;
+  load(ws: Omit<Workspace, "selection" | "keymap"> & Partial<Pick<Workspace, "selection" | "keymap">>): void;
   open(type: WindowType, ref?: WindowRef): string;
+  setSelection(selection: Workspace["selection"]): void;
   focus(id: string | undefined): void;
   close(id: string): void;
   minimise(id: string): void;
@@ -67,7 +75,7 @@ type WorkspaceActions = {
 };
 export type WorkspaceStoreState = Workspace & WorkspaceActions;
 /** Only the schema fields travel to localStorage or a project file. */
-export const snapshotOf = (s: Workspace): Workspace => Workspace.parse({ version: s.version, windows: s.windows, focused: s.focused, layouts: s.layouts, cableMode: s.cableMode, browserWidth: s.browserWidth, snap: s.snap });
+export const snapshotOf = (s: Workspace): Workspace => Workspace.parse({ version: s.version, windows: s.windows, focused: s.focused, layouts: s.layouts, cableMode: s.cableMode, browserWidth: s.browserWidth, snap: s.snap, selection: s.selection, keymap: s.keymap });
 
 export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage) {
   const store = createStore<WorkspaceStoreState>()((set, get) => ({
@@ -80,18 +88,25 @@ export function createWorkspaceStore(storage: WorkspaceStorage = browserStorage)
     },
     reconcile(song) { const pruned = pruneWorkspace(snapshotOf(get()), song); set({ ...pruned, focused: pruned.focused }); },
     load(ws) {
-      const docked = dockAfterReload(Workspace.parse(ws)), parsed = docked.workspace;
+      const docked = dockAfterReload(singleEditors(Workspace.parse(ws))), parsed = docked.workspace;
       set({ ...parsed, browserWidth: Math.max(240, Math.min(264, parsed.browserWidth)), focused: parsed.focused, problem: undefined, reopen: docked.reopen });
       get().setBench(get().bench);
     },
+    setSelection(selection) { set({ selection }); },
     open(type, ref = { kind: "song" }) {
+      if ((type === "roll" || type === "steps") && ref.kind === "song" && get().selection.pattern) ref = { kind: "pattern", id: get().selection.pattern! };
       const def = WINDOWS.find((w) => w.type === type);
       if (!def) throw new Error(`Unknown window type: ${type}`);
-      const old = get().windows.find((w) => w.type === type && (!def.multi || JSON.stringify(w.ref) === JSON.stringify(ref)));
-      if (old) { set({ windows: get().windows.map((w) => w.id === old.id ? { ...w, minimised: false } : w) }); get().focus(old.id); return old.id; }
+      const old = get().windows.find((w) => w.type === type && (!def.multi || type === "roll" || type === "steps" || JSON.stringify(w.ref) === JSON.stringify(ref)));
+      const opener = get().windows.find((w) => w.id === get().focused);
+      const position = type === "instrument" && opener ? {
+        x: opener.x + opener.w + 8 + Math.min(def.size.w, get().bench.w) <= get().bench.w ? opener.x + opener.w + 8 : Math.max(0, opener.x - def.size.w - 8),
+        y: opener.y,
+      } : undefined;
+      if (old) { set({ windows: get().windows.map((w) => w.id === old.id ? { ...w, ...(position && opener?.id !== old.id ? clampRect({ ...old, ...position }, get().bench) : {}), ref, minimised: false } : w) }); get().focus(old.id); return old.id; }
       const id = `win-${crypto.randomUUID()}`;
       const offset = (get().windows.length % 8) * 24;
-      const window = WindowState.parse({ id, type, ref, ...clampRect({ x: offset, y: offset, ...def.size }, get().bench), z: Math.max(0, ...get().windows.map((w) => w.z)) + 1 });
+      const window = WindowState.parse({ id, type, ref, ...clampRect({ ...(position ?? { x: offset, y: offset }), ...def.size }, get().bench), z: Math.max(0, ...get().windows.map((w) => w.z)) + 1 });
       set({ windows: [...get().windows, window], focused: id });
       if (type === "plugin" || type === "instrument") fitPending.add(id);
       return id;

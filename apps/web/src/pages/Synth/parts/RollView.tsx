@@ -127,10 +127,13 @@ export type RollViewProps = {
   active?: boolean;
   visible?: boolean;
   onSubject?: (pattern: string, channel?: string) => void;
+  onNew?: () => void;
+  specialTool?: "slice" | "mute";
+  onToolChange?: () => void;
   Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
 };
 
-export function RollView({ onLeave, tools, memory = useRoll, active = true, visible = true, onSubject, Select = "select" }: RollViewProps) {
+export function RollView({ onLeave, tools, onNew, specialTool, onToolChange, memory = useRoll, active = true, visible = true, onSubject, Select = "select" }: RollViewProps) {
   const setRoll = memory.setState;
   const storedTools = useTools((s) => s.open.roll);
   const toolsOpen = tools ?? storedTools;
@@ -147,9 +150,9 @@ export function RollView({ onLeave, tools, memory = useRoll, active = true, visi
 
   // ----- what is being edited -----
   const patterns = useMemo(() => midiPatterns(song), [song]);
-  const patternId = mem.pattern !== undefined && midiPattern(song, mem.pattern) !== undefined ? mem.pattern : defaultPattern(song);
+  const patternId = mem.pattern !== undefined && midiPattern(song, mem.pattern) !== undefined ? mem.pattern : memory === useRoll ? defaultPattern(song) : undefined;
   const channels = useMemo(() => rollChannels(song), [song]);
-  const channelId = mem.channel !== undefined && channels.some((c) => c.id === mem.channel) ? mem.channel : defaultChannel(song, patternId);
+  const channelId = mem.channel !== undefined && channels.some((c) => c.id === mem.channel) ? mem.channel : memory === useRoll ? defaultChannel(song, patternId) : undefined;
   const pattern = midiPattern(song, patternId);
   const ref: NoteRef | undefined = patternId !== undefined && channelId !== undefined ? { pattern: patternId, channel: channelId } : undefined;
   const notes = useMemo(() => (ref === undefined ? [] : notesOf(song, ref)), [song, ref?.pattern, ref?.channel]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -276,6 +279,11 @@ export function RollView({ onLeave, tools, memory = useRoll, active = true, visi
       e.currentTarget.setPointerCapture?.(e.pointerId);
       e.currentTarget.focus?.({ preventScroll: true });
       const p = rel(e);
+      if (specialTool === "slice" && ref) {
+        const at = floorTo(view.x + p.x / view.ppb, grid, snap);
+        edit("Slice notes", splitCommands(notes, ref, at, selection.length ? selection : undefined));
+        return;
+      }
       pointers.current.set(e.pointerId, p);
       if (pointers.current.size === 2) {
         gesture.cancel();
@@ -475,10 +483,12 @@ export function RollView({ onLeave, tools, memory = useRoll, active = true, visi
   };
 
   // ----- header actions -----
-  const choosePattern = (id: string) => onSubject ? onSubject(id, defaultChannel(song, id)) : setRoll({ pattern: id, block: undefined, channel: defaultChannel(song, id), selected: [], view: undefined });
+  const choosePattern = (id: string) => onSubject ? onSubject(id) : setRoll({ pattern: id, block: undefined, channel: defaultChannel(song, id), selected: [], view: undefined });
   const chooseChannel = (id: string) => onSubject && patternId ? onSubject(patternId, id) : setRoll({ channel: id, selected: [], view: undefined });
   const newPattern = () => {
-    const { commands, id } = newPatternCommands(song, 1);
+    if (onNew) return onNew();
+    if (!channelId) { synthStore.getState().setNotice("Select an instrument track before making a clip."); return; }
+    const { commands, id } = newPatternCommands(song, 1, { channel: channelId });
     edit("New pattern", commands);
     if (onSubject) onSubject(id, channelId);
     else setRoll({ pattern: id, block: undefined, channel: channelId, selected: [], view: undefined });
@@ -501,7 +511,7 @@ export function RollView({ onLeave, tools, memory = useRoll, active = true, visi
     return (
       <section className="cs-roll cs-roll--empty" data-ctl="roll" aria-label="Piano roll">
         <Tape size="l">Piano roll</Tape>
-        <p className="cs-fx__none" data-ctl="roll.empty">There is no pattern to edit yet. A new pattern is placed on the playlist after the last block.</p>
+        <p className="cs-fx__none" data-ctl="roll.empty">There is no clip to edit yet. Select a track and make a new clip.</p>
         <Key ctl="roll.new" label="New pattern" onClick={newPattern} />
         {onLeave !== undefined && <Key ctl="roll.back" variant="ghost" icon={<IconBack />} label="Back" className="cs-roll__back" onClick={onLeave} />}
       </section>
@@ -522,10 +532,11 @@ export function RollView({ onLeave, tools, memory = useRoll, active = true, visi
         <Key ctl="roll.tools" toggle on={toolsOpen} label="Tools" ariaLabel={toolsOpen ? "Fold the tool rows away" : "Show the tool rows: pattern, track, grid, note length, options"} onClick={() => setToolsOpen("roll")} />
         <div className="cs-seg" role="group" aria-label="Tool">
           {TOOLS.map((t) => (
-            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={mem.tool === t.id} label={t.label} ariaLabel={t.id === "erase" ? "Erase tool: tap or swipe over notes to remove them" : memory === useRoll ? `${t.label} tool (double tap a note to delete it)` : `${t.label} tool (double-click a note for actions)`} onClick={() => setRoll({ tool: t.id })} />
+            <Key key={t.id} ctl={`roll.tool.${t.id}`} toggle on={specialTool === undefined && mem.tool === t.id} label={t.label} ariaLabel={t.id === "erase" ? "Erase tool: tap or swipe over notes to remove them" : memory === useRoll ? `${t.label} tool (double tap a note to delete it)` : `${t.label} tool (double-click a note for actions)`} onClick={() => { onToolChange?.(); setRoll({ tool: t.id }); }} />
           ))}
         </div>
       </div>
+      {specialTool && <span role="status" data-ctl="roll.tool.active">Slice notes</span>}
       {toolsOpen && (
       <>
       <div className="cs-roll__head">
@@ -549,7 +560,7 @@ export function RollView({ onLeave, tools, memory = useRoll, active = true, visi
             ))}
           </Select>
         </label>
-        <Key ctl="roll.new" label="New" ariaLabel="New pattern, placed after the last block" onClick={newPattern} />
+        <Key ctl="roll.new" label="New" ariaLabel="New clip for the selected track" onClick={newPattern} />
         <Key ctl="roll.unique" label="Unique" ariaLabel="Make this pattern unique (its first block gets its own copy)" disabled={usesOf(song, patternId) < 2} title={usesOf(song, patternId) < 2 ? "Only one block plays this pattern" : undefined} onClick={unique} />
       </div>
 

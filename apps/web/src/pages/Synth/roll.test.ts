@@ -510,15 +510,15 @@ describe("pattern length, new pattern, make unique", () => {
     store.getState().edit("Shrink", lengthCommands(store.getState().song, "roll", 4)!);
     expect(notesOf(store.getState().song, REF).some((n) => n.start === 6)).toBe(true);
   });
-  it("a new pattern is one envelope: the pattern and a block after the last one; undo removes both", () => {
+  it("a new clip is one envelope on its home lane at the requested bar; undo removes both", () => {
     const store = fresh();
     const old = body(store.getState().song);
-    const { commands, id } = newPatternCommands(store.getState().song, 2);
+    const { commands, id, lane } = newPatternCommands(store.getState().song, 2, { channel: "bass", start: 18 });
     store.getState().edit("New pattern", commands);
     const s = store.getState().song;
     expect(s.patterns.some((p) => p.id === id && p.kind === "midi" && p.lengthBeats === 8)).toBe(true);
-    const block = s.lanes[0]!.blocks.find((b) => b.pattern === id)!;
-    expect(block.start).toBe(64);
+    const block = s.lanes.find((l) => l.id === lane)!.blocks.find((b) => b.pattern === id)!;
+    expect(block.start).toBe(16);
     expect(block.length).toBe(8);
     store.getState().undo();
     expect(body(store.getState().song)).toEqual(old);
