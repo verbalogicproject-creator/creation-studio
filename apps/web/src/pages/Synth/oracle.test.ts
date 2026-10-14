@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { moduleSpec, type NodeAddress } from "@creation-studio/synth";
 import { EMPTY_PLAY, ORACLE_ACTIONS } from "@creation-studio/plugin-ui/instruments/oracle";
-import { createOraclePlayStore, gridView, oracleHost, NO_ORACLE_SESSION, oracleSession, setOracleSession, type OracleSession } from "./oracle.ts";
+import { createStore } from "zustand/vanilla";
+import { createOraclePlayStore, gridView, oracleHost, NO_ORACLE_SESSION, onOracleWindows, oracleSession, setOracleSession, type OracleSession } from "./oracle.ts";
 import { studioBridge } from "./pluginbridge.ts";
 import { createSynthStore } from "./store.ts";
 import { addOracleTrackCommands } from "./addtrack.ts";
@@ -163,5 +164,79 @@ describe("the bridge's Oracle actions", () => {
     const lite = moduleSpec("proeq", JSON.parse(readFileSync(new URL("../../../public/wam/proeq/descriptor.json", import.meta.url), "utf8")));
     const b = studioBridge({ owner: { kind: "channel", id: "kick" }, patch: "instrument", node: "inst" }, lite, { store });
     expect(b.bridge.action("oracle-warm-up", {})).toBe(false);
+  });
+});
+
+
+describe("Oracle session installation", () => {
+  it("after the session module loads, launch posts to an attached fake transport and lights wait for audible frames", async () => {
+    vi.useFakeTimers();
+    const audio = createStore<{ status: "ready"; playing: boolean }>()(() => ({ status: "ready", playing: true }));
+    vi.doMock("./audio.ts", async () => ({
+      ...await vi.importActual<typeof import("./audio.ts")>("./audio.ts"),
+      useAudio: audio, startAudio: async () => true, play: () => audio.setState({ playing: true }),
+      onAudioStop: () => () => {}, wantArm: vi.fn(), releaseArm: vi.fn(),
+    }));
+    const { synthStore } = await import("./store.ts");
+    const before = synthStore.getState(), previous = setOracleSession();
+    synthStore.getState().loadSong(withOracle().getState().song, { sync: "memory" });
+    const { setOracleTransport, onOracleState, oracleClock } = await import("./session.ts");
+    let frame = 0;
+    let feed!: (state: import("@creation-studio/synth/browser").OracleState) => void;
+    const off = vi.fn(), transport = {
+      oracle: vi.fn(), monitorOracle: vi.fn(), audibleFrame: () => frame, appliedValue: async () => 0,
+      onOracleState: (fn: typeof feed) => { feed = fn; return off; },
+    };
+    const { oracleHostFor, oraclePlay } = await import("./oracle.ts");
+    let close = () => {};
+    const recorder = vi.fn(), offRecorder = onOracleState(recorder);
+    try {
+      setOracleTransport(transport, 48000);
+      close = oracleHostFor("oracle1").subscribe(() => {});
+      expect(transport.monitorOracle).toHaveBeenLastCalledWith("oracle1");
+      expect(await oracleSession.launch("oracle1", "c1")).toBe(true);
+      expect(transport.oracle).toHaveBeenLastCalledWith({ oracle: "oracle1", kind: "launch", cell: "c1" });
+      feed({ type: "oracle-state", oracle: "oracle1", key: "oracle1/inst", kind: "launch", requestedFrame: 4800, frame: 4800,
+        playing: [{ row: "drums", cell: "c1", asset: "a1", view: "full", startFrame: 4800, fromFrame: 4800, endFrame: null, srcIn: 0, srcOut: 2, rate: 1, semitones: 0 }] });
+      expect(oraclePlay.getState().byChannel.oracle1?.playing).toEqual([]);
+      expect(oraclePlay.getState().byChannel.oracle1?.pending).toEqual(["c1"]);
+      expect(recorder).toHaveBeenCalledTimes(1);
+      frame = 52800; await vi.advanceTimersByTimeAsync(20);
+      expect(oraclePlay.getState().byChannel.oracle1?.playing).toEqual([{ row: "drums", cell: "c1", progress: 0.5 }]);
+      expect(oracleClock()).toEqual({ frame, sampleRate: 48000 });
+      feed({ type: "oracle-state", oracle: "oracle1", key: "oracle1/inst", kind: "reset", requestedFrame: 96000, frame: 96000, playing: [] });
+      expect(oraclePlay.getState().byChannel.oracle1?.playing).toHaveLength(1);
+      frame = 96000; await vi.advanceTimersByTimeAsync(20);
+      expect(oraclePlay.getState().byChannel.oracle1?.playing).toEqual([]);
+      expect(await oracleSession.stop("oracle1", "drums")).toBe(true);
+      expect(transport.oracle).toHaveBeenLastCalledWith({ oracle: "oracle1", kind: "stop", row: "drums" });
+      expect(await oracleSession.scene("oracle1", 1)).toBe(true);
+      expect(transport.oracle).toHaveBeenLastCalledWith({ oracle: "oracle1", kind: "scene", col: 1 });
+      expect(await oracleSession.keys("oracle1", "c1")).toBe(true);
+      expect(await oracleSession.keys("oracle1", null)).toBe(true);
+      // Qualify the missing O2 module in this clone without pinning its absence after merge.
+      if (!Object.keys(import.meta.glob("./oraclerec.ts")).length) await expect(oracleSession.arm("oracle1", true)).rejects.toThrow("Oracle recorder blocker");
+      close();
+      expect(transport.monitorOracle).toHaveBeenLastCalledWith(null);
+      audio.setState({ playing: false });
+      expect(oraclePlay.getState().byChannel.oracle1).toBeUndefined();
+      setOracleTransport();
+      expect(off).toHaveBeenCalledTimes(1);
+      await expect(oracleSession.launch("oracle1", "c1")).rejects.toThrow("transport attachment is missing");
+    } finally {
+      close(); offRecorder(); setOracleTransport(); setOracleSession(previous);
+      synthStore.setState(before); vi.doUnmock("./audio.ts"); vi.useRealTimers();
+    }
+  });
+  it("counts mounted faces and keeps another face open when one unsubscribes", () => {
+    const calls: string[][] = [];
+    const off = onOracleWindows((channels) => calls.push([...channels]));
+    const host = oracleHost("oracle1", { store: withOracle() });
+    const a = host.subscribe(() => {}), b = host.subscribe(() => {});
+    a(); a();
+    expect(calls.at(-1)).toEqual(["oracle1"]);
+    b();
+    expect(calls.at(-1)).toEqual([]);
+    off();
   });
 });

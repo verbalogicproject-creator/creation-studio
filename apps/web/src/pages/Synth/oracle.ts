@@ -56,6 +56,22 @@ export function createOraclePlayStore(): OraclePlayStore {
 /** The app's one Oracle play-state store. */
 export const oraclePlay: OraclePlayStore = createOraclePlayStore();
 
+// ---------- window visibility (the face subscribes only while mounted) ----------
+
+const openHosts = new Map<string, number>();
+const windowListeners = new Set<(channels: readonly string[]) => void>();
+export const oracleOpenChannels = (): readonly string[] => [...openHosts.keys()];
+export function onOracleWindows(fn: (channels: readonly string[]) => void): () => void {
+  windowListeners.add(fn);
+  fn(oracleOpenChannels());
+  return () => { windowListeners.delete(fn); };
+}
+function hostWindow(channel: string, delta: number) {
+  const count = (openHosts.get(channel) ?? 0) + delta;
+  if (count > 0) openHosts.set(channel, count); else openHosts.delete(channel);
+  for (const fn of windowListeners) fn(oracleOpenChannels());
+}
+
 // ---------- the host the face reads ----------
 
 /**
@@ -80,9 +96,11 @@ export function oracleHost(channel: string, deps: { store?: SynthStore; play?: O
     grid: read,
     play: () => play.getState().byChannel[channel] ?? EMPTY_PLAY,
     subscribe(fn) {
+      hostWindow(channel, 1);
       const offSong = store.subscribe((s, p) => { if (oracleOf(s.song, channel) !== oracleOf(p.song, channel)) { const before = grid; if (read() !== before) fn(); } });
       const offPlay = play.subscribe((s, p) => { if (s.byChannel[channel] !== p.byChannel[channel]) fn(); });
-      return () => { offSong(); offPlay(); };
+      let closed = false;
+      return () => { if (closed) return; closed = true; offSong(); offPlay(); hostWindow(channel, -1); };
     },
   };
 }
