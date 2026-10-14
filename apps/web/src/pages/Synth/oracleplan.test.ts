@@ -7,7 +7,8 @@ import { psyTemplate } from "./template.ts";
 const base = () => { const s = psyTemplate(() => "2026-10-14T00:00:00.000Z"); return applyCommands(s, addOracleTrackCommands(s)).song; };
 const asset = (id: string) => ({ id, provider: "ace-step" });
 const ready = (id: string, row: string, col: number, extra: Record<string, unknown> = {}) => ({ id, row, col, status: "ready", asset: asset(`a-${id}`), lengthBeats: 32, recipe: { engine: "ace-turbo", task: "text2music", prompt: `p-${id}`, bars: 8 }, ...extra });
-const withCells = (song: Song, ...cells: Record<string, unknown>[]) => applyCommands(song, cells.map((c) => ({ op: "add" as const, coll: "oracle/oracle1/cells", item: c }))).song;
+type Cell = Record<string, unknown> & { id: string };
+const withCells = (song: Song, ...cells: Cell[]) => applyCommands(song, cells.map((c) => ({ op: "add" as const, coll: "oracle/oracle1/cells", item: c }))).song;
 const setRow = (song: Song, row: string, patch: Record<string, unknown>) => applyCommands(song, [{ op: "update", coll: "oracle/oracle1/rows", id: row, patch }]).song;
 const idle = { playing: [] as { row: string; cell: string; progress: number }[], warming: false };
 
