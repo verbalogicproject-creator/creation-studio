@@ -17,9 +17,11 @@ import { DrumKitPanel } from "../../pages/Synth/parts/DrumKitPanel.tsx";
 import type { Owner } from "../../pages/Synth/fx.ts";
 import { faceFor, hasCustomFace, type FaceHistory, type FaceProps, type ParamBridge } from "@creation-studio/plugin-ui";
 import { drumkitMedia } from "./drumkitMedia.ts";
+import { oracleHostFor } from "../../pages/Synth/oracle.ts";
 import { appendEffect, FxStrip } from "./FxStrip.tsx";
 import { isDeskDrag, readEffectDrag } from "../drag.ts";
 import { forgetFacePresets, loadFacePresets, type FacePresets } from "./presets.ts";
+import type { OracleHost } from "@creation-studio/plugin-ui/instruments/oracle";
 import "@creation-studio/plugin-ui/kit.css";
 import "@creation-studio/plugin-ui/proeq.css";
 import "@creation-studio/plugin-ui/profilter.css";
@@ -54,10 +56,12 @@ const INTERIM = new Set(["proeq", "profilter", "acid", "fm", "drumkit", "samples
 
 function faceOf(song: Song, a: NodeAddress, module: string, bridge: ParamBridge | undefined, history: FaceHistory): ReactNode {
   if (bridge && (!INTERIM.has(module) || hasCustomFace(module))) {
-    const Face = faceFor(bridge.spec) as React.ComponentType<FaceProps & { media?: unknown }>;
+    const Face = faceFor(bridge.spec) as React.ComponentType<FaceProps & { media?: unknown; oracle?: OracleHost }>;
     // The Drum Kit face reads its pads' names and waveforms from the host (drumkitMedia.ts).
     const media = module === "drumkit" && a.owner.kind === "channel" ? drumkitMedia(a.owner.id) : undefined;
-    return <Face bridge={bridge} history={history} onOpenTool={() => { workspaceStore.getState().open("samples"); }} {...(media ? { media } : {})} />;
+    // The Oracle face reads its grid and play state from the host (oracle.ts), never the song or the engine.
+    const oracle = module === "oracle" && a.owner.kind === "channel" ? oracleHostFor(a.owner.id) : undefined;
+    return <Face bridge={bridge} history={history} onOpenTool={() => { workspaceStore.getState().open("samples"); }} {...(media ? { media } : {})} {...(oracle ? { oracle } : {})} />;
   }
   return interimFace(song, a, module);
 }

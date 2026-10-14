@@ -315,3 +315,34 @@ describe("the revision badge", () => {
     expect(saveBadge(store.getState()).kind).toBe("unsaved");
   });
 });
+
+describe("commitQuiet", () => {
+  it("applies as the agent, queues for the server, and leaves the undo and redo stacks alone", () => {
+    const store = fresh();
+    store.getState().loadSong(store.getState().song, { sync: "server" });
+    expect(store.getState().setChannelVolume("bass", -9)).toBe(true);
+    const undoBefore = store.getState().undoStack;
+    expect(store.getState().commitQuiet("Cell arrived", [{ op: "update", coll: "channels", id: "kick", patch: { name: "Kick two" } }])).toBe(true);
+    const s = store.getState();
+    expect(s.song.channels.find((c) => c.id === "kick")!.name).toBe("Kick two");
+    expect(s.undoStack).toBe(undoBefore);
+    expect(s.log.at(-1)).toMatchObject({ source: "agent", label: "Cell arrived" });
+    expect(s.pending.at(-1)).toMatchObject({ source: "agent" });
+    // A later undo skips the quiet edit: it undoes the fader, and the quiet change stays.
+    store.getState().undo();
+    expect(bass(store.getState().song).volDb).not.toBe(-9);
+    expect(store.getState().song.channels.find((c) => c.id === "kick")!.name).toBe("Kick two");
+  });
+  it("keeps the redo stack, and a refused batch changes nothing", () => {
+    const store = fresh();
+    store.getState().setChannelVolume("bass", -9);
+    store.getState().undo();
+    expect(store.getState().redoStack).toHaveLength(1);
+    const song = store.getState().song;
+    expect(store.getState().commitQuiet("Bad", [{ op: "update", coll: "channels", id: "nope", patch: { name: "x" } }])).toBe(false);
+    expect(store.getState().song).toBe(song);
+    store.getState().commitQuiet("Fine", [{ op: "update", coll: "channels", id: "kick", patch: { name: "K" } }]);
+    expect(store.getState().redoStack).toHaveLength(1);
+    expect(store.getState().undoStack).toHaveLength(0);
+  });
+});

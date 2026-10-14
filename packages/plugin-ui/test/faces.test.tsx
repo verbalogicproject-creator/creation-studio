@@ -17,6 +17,7 @@ import { FmFace } from "../src/instruments/fm/index.ts";
 import { DrumKitFace } from "../src/instruments/drumkit/index.ts";
 import { PsyBassFace } from "../src/instruments/psybass/index.ts";
 import { KickFace } from "../src/instruments/kick/index.ts";
+import { OracleFace } from "../src/instruments/oracle/index.ts";
 import { LiteSynthFace } from "../src/instruments/litesynth/index.ts";
 import { AutoPanFace } from "../src/autopan/index.ts";
 import { ChainCanvasFace } from "../src/chaincanvas/index.ts";
@@ -52,7 +53,7 @@ describe("the face registry", () => {
     expect([...autos, ...customs].sort()).toEqual(modules);
     expect(customs).toContain("wavetable");
     expect(customs).toContain("psyfx");
-    expect(customs).toEqual(["acid", "autopan", "chaincanvas", "delay3d", "drumkit", "fm", "perc", "polish", "procomp", "proeq", "profilter", "progate", "promb", "psyfx", "wavetable"]);
+    expect(customs).toEqual(["acid", "autopan", "chaincanvas", "delay3d", "drumkit", "fm", "oracle", "perc", "polish", "procomp", "proeq", "profilter", "progate", "promb", "psyfx", "wavetable"]);
   });
 });
 
@@ -147,7 +148,7 @@ describe("gate 4 again: the state-matrix list after K3", () => {
 const CUSTOM: Record<string, React.ComponentType<{ bridge: ReturnType<typeof mockBridge>["bridge"] }>> = {
   autopan: AutoPanFace, chaincanvas: ChainCanvasFace, polish: PolishFace,
   procomp: ProCompFace, promb: ProMbFace,
-  proeq: ProEqFace, profilter: ProFilterFace, acid: AcidFace, fm: FmFace, drumkit: DrumKitFace, psybass: PsyBassFace, kick: KickFace, litesynth: LiteSynthFace, wavetable: WavetableFace,
+  proeq: ProEqFace, profilter: ProFilterFace, acid: AcidFace, fm: FmFace, drumkit: DrumKitFace, psybass: PsyBassFace, kick: KickFace, litesynth: LiteSynthFace, wavetable: WavetableFace, oracle: OracleFace,
 };
 describe("the custom faces' state matrix", () => {
   for (const [id, Face] of Object.entries(CUSTOM)) {

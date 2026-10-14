@@ -27,6 +27,7 @@ import { tableReference, tableModulation } from "@creation-studio/plugin-ui";
 import { wavetableData } from "@creation-studio/synth";
 import { pluginTables } from "./pluginTables.ts";
 import { isMarked, toggleMark } from "./wire.ts";
+import { oracleEditCommands, oracleSession, type OracleSession } from "./oracle.ts";
 
 /** What the bridge needs from the engine; the default is the page's audio session. */
 export type BridgeEngine = {
@@ -88,6 +89,8 @@ export type StudioBridgeDeps = {
   sounds?: () => readonly Sound[];
   /** The face's scale step. */
   scale?: number;
+  /** The Oracle's engine and server seam (defaults to `oracleSession`, which accepts nothing until the engine lane installs one). */
+  oracle?: OracleSession;
   /** How often cabled values are read back while subscribed (ms). */
   pollMs?: number;
 };
@@ -335,6 +338,37 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
     if ((a.osc !== 1 && a.osc !== 2) || ref === undefined) return false;
     const cmd = setTableCommand(store.getState().song, channelId, a.osc, ref);
     return cmd !== undefined && store.getState().edit(`${spec.name} oscillator ${a.osc} table`, [cmd]);
+  };
+
+  /**
+   * The Oracle's eight actions. `oracle-view`, `oracle-quantize` and `oracle-keys` edit the song (one undo step each; keys also tells the session);
+   * the rest ask the session (engine or server), and a refusal is `false`. Only on an Oracle's own instrument node.
+   */
+  const oracleAction = (name: string, payload: unknown): boolean | Promise<boolean> => {
+    const a = obj(payload), ses = deps.oracle ?? oracleSession;
+    if (spec.id !== "oracle" || channelId === undefined) return false;
+    const edit = (n: "oracle-view" | "oracle-quantize" | "oracle-keys") => {
+      const plan = oracleEditCommands(store.getState().song, channelId, n, payload);
+      if (!plan) return false;
+      return plan.commands.length === 0 || store.getState().edit(plan.label, plan.commands, deps.source ?? "ui");
+    };
+    switch (name) {
+      case "oracle-view": return edit("oracle-view");
+      case "oracle-quantize": return edit("oracle-quantize");
+      case "oracle-keys": {
+        if (!edit("oracle-keys")) return false;
+        const cell = (a as { cell: string | null }).cell;
+        // The song is already changed; the session starts or stops the phrase player and may refuse without undoing the edit.
+        void Promise.resolve(ses.keys(channelId, cell)).catch(() => false);
+        return true;
+      }
+      case "oracle-launch": return a !== undefined && typeof a.cell === "string" ? ses.launch(channelId, a.cell) : false;
+      case "oracle-stop": return a !== undefined && typeof a.row === "string" ? ses.stop(channelId, a.row) : false;
+      case "oracle-scene": return a !== undefined && isInt(a.col, 0, 15) ? ses.scene(channelId, a.col, typeof a.scene === "string" ? a.scene : undefined) : false;
+      case "oracle-arm": return a !== undefined && typeof a.armed === "boolean" ? ses.arm(channelId, a.armed) : false;
+      case "oracle-warm-up": return ses.warmUp(channelId);
+      default: return false;
+    }
   };
 
   /** `lfo-shape` { lfo: 1..4, shape: { points } }: draw an LFO's one-cycle shape into the node data, one undo step (W2; the
@@ -601,6 +635,7 @@ export function studioBridge(address: NodeAddress, spec: ModuleSpec, deps: Studi
       if (name === "table") return tableAction(payload);
       if (name === "lfo-shape") return lfoShapeAction(payload);
       if (name === "seq") return seqAction(payload);
+      if (name.startsWith("oracle-")) return oracleAction(name, payload);
       return false;
     },
     subscribe(f) {

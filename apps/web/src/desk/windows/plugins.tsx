@@ -25,6 +25,8 @@ import { LiteSynthFace } from "@creation-studio/plugin-ui/instruments/litesynth"
 import { PercFace } from "@creation-studio/plugin-ui/instruments/perc";
 import "@creation-studio/plugin-ui/instruments/perc.css";
 import { KickFace } from "@creation-studio/plugin-ui/instruments/kick";
+import { OracleFace } from "@creation-studio/plugin-ui/instruments/oracle";
+import "@creation-studio/plugin-ui/instruments/oracle.css";
 import { DrumKitFace } from "@creation-studio/plugin-ui/instruments/drumkit";
 import "@creation-studio/plugin-ui/instruments/acid.css";
 import "@creation-studio/plugin-ui/instruments/psybass.css";
@@ -49,6 +51,7 @@ registerFace("litesynth", LiteSynthFace);
 registerFace("perc", PercFace);
 registerFace("kick", KickFace);
 registerFace("drumkit", DrumKitFace);
+registerFace("oracle", OracleFace);
 
 registerBody("plugin", PluginFrame);
 registerBody("instrument", PluginFrame);

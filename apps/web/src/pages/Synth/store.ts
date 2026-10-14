@@ -113,6 +113,14 @@ export function commitEdit(state: EditorState, edit: { label: string; commands: 
   return { ...next, undoStack: [...next.undoStack, { label: edit.label, commands: inverse }].slice(-HISTORY_LIMIT), redoStack: [] };
 }
 
+/**
+ * A background result recorded in the song (Oracle cells arriving from the GPU): applied and queued for the server like any edit, source `agent`,
+ * but NO undo step and the redo stack is left alone, so a later undo skips it and a knob's undo never deletes it.
+ */
+export function commitQuiet(state: EditorState, edit: { label: string; commands: Command[] }, env: Env = defaultEnv): EditorState {
+  return apply(state, edit.commands, edit.label, "agent", env).state;
+}
+
 /** Undo the last edit: send its inverse; what comes back is the redo. */
 export function undoStep(state: EditorState, env: Env = defaultEnv): EditorState {
   const entry = state.undoStack.at(-1);
@@ -193,6 +201,8 @@ export type SynthActions = {
   migrate: (label: string, commands: Command[], notice: string) => boolean;
   /** A background result the page records in the song (a Chain Canvas's compiled program): applied and saved, no undo step, no notice. */
   quiet: (label: string, commands: Command[]) => boolean;
+  /** Same as `quiet` (the Oracle lane's name for it): applied through `commitQuiet`, source `agent`, no undo step. */
+  commitQuiet: (label: string, commands: Command[]) => boolean;
   undo: () => boolean;
   redo: () => boolean;
   clearError: () => void;
@@ -321,6 +331,12 @@ export function createSynthStore(initial: Song = psyTemplate(), env: Partial<Env
       quiet: (label, commands) => {
         const before = get();
         const { state: next } = apply(before, commands, label, "agent", e);
+        reportEdit(before, next, label, commands);
+        set(next);
+        return next.song !== before.song;
+      },
+      commitQuiet: (label, commands) => {
+        const before = get(), next = commitQuiet(before, { label, commands }, e);
         reportEdit(before, next, label, commands);
         set(next);
         return next.song !== before.song;
