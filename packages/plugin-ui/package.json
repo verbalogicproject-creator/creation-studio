@@ -48,7 +48,9 @@
     "./polish": "./src/polish/index.ts",
     "./polish.css": "./src/polish/polish-face.css",
     "./instruments/perc": "./src/instruments/perc/index.ts",
-    "./instruments/perc.css": "./src/instruments/perc/perc-face.css"
+    "./instruments/perc.css": "./src/instruments/perc/perc-face.css",
+    "./instruments/oracle": "./src/instruments/oracle/index.ts",
+    "./instruments/oracle.css": "./src/instruments/oracle/oracle-face.css"
   },
   "dependencies": {
     "@creation-studio/synth": "*",
