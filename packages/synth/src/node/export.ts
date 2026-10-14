@@ -46,6 +46,8 @@ export type ExportOptions = {
   /** The WAV's sample format: "s16" (16 bit, dithered), "s24" (default) or "f32" (32 bit float). */
   format?: "s16" | "s24" | "f32";
   resolveSample?: SampleResolver;
+  /** The loudness target the report compares against: a profile id or `{ lufs, truePeakDb }` (default streaming). */
+  target?: LoudnessTargetInput;
   /** Measures the finished mix (the server passes `releaseReport` from the analysis package, which this package does not depend on). */
   releaseReport?: ReleaseReportFn;
 };
@@ -58,6 +60,31 @@ export const ENGINE_RATE = 48000;
 /** The plain targets of the release report: what streaming services normalise to. */
 export const STREAMING_TARGETS = { lufs: -14, truePeakDb: -1 } as const;
 
+export type LoudnessProfileId = "streaming" | "club" | "custom";
+export type LoudnessTarget = { lufs: number; truePeakDb: number };
+/** The loudness goals a producer can compare a master against. The report only measures; the profile is the yardstick. */
+export const LOUDNESS_PROFILES: Record<Exclude<LoudnessProfileId, "custom">, { id: LoudnessProfileId; label: string; description: string } & LoudnessTarget> = {
+  streaming: { id: "streaming", label: "Streaming", lufs: STREAMING_TARGETS.lufs, truePeakDb: STREAMING_TARGETS.truePeakDb, description: "What streaming services normalise to: -14 LUFS, true peak -1 dBTP." },
+  club: { id: "club", label: "Club", lufs: -8, truePeakDb: -0.5, description: "A club master: -8 LUFS, true peak -0.5 dBTP. A starting point to confirm by ear, not a standard." },
+};
+/** The bounds of a custom target. */
+export const CUSTOM_LOUDNESS_BOUNDS = { lufs: { min: -24, max: -4 }, truePeakDb: { min: -3, max: 0 } } as const;
+export const DEFAULT_LOUDNESS_PROFILE: LoudnessProfileId = "streaming";
+
+/** What the caller asks for: a profile id, or `{ lufs, truePeakDb }` (a custom target). */
+export type LoudnessTargetInput = LoudnessProfileId | "custom" | { lufs: number; truePeakDb: number };
+
+/** The profile id and numbers of a target request; undefined means streaming. Throws a plain message when a custom target is out of bounds. */
+export function resolveLoudnessTarget(input?: LoudnessTargetInput): { profile: LoudnessProfileId } & LoudnessTarget {
+  if (input === undefined || input === "streaming") return { profile: "streaming", lufs: STREAMING_TARGETS.lufs, truePeakDb: STREAMING_TARGETS.truePeakDb };
+  if (input === "club") return { profile: "club", lufs: LOUDNESS_PROFILES.club.lufs, truePeakDb: LOUDNESS_PROFILES.club.truePeakDb };
+  if (input === "custom") throw new Error("A custom loudness target needs lufs and truePeakDb.");
+  const { lufs, truePeakDb } = input, b = CUSTOM_LOUDNESS_BOUNDS;
+  if (!Number.isFinite(lufs) || lufs < b.lufs.min || lufs > b.lufs.max) throw new Error(`The custom loudness target must be between ${b.lufs.min} and ${b.lufs.max} LUFS.`);
+  if (!Number.isFinite(truePeakDb) || truePeakDb < b.truePeakDb.min || truePeakDb > b.truePeakDb.max) throw new Error(`The custom true peak must be between ${b.truePeakDb.min} and ${b.truePeakDb.max} dBTP.`);
+  return { profile: "custom", lufs, truePeakDb };
+}
+
 /** The fields of the analysis package's `releaseReport` that the export uses. */
 export type ReleaseMeasure = { integratedLufs: number; loudnessRange: number; truePeakDb: number; samplePeakDb: number; shortTermMaxLufs?: number; durationSeconds?: number };
 export type ReleaseReportFn = (file: string) => Promise<ReleaseMeasure>;
@@ -65,20 +92,24 @@ export type ReleaseReportFn = (file: string) => Promise<ReleaseMeasure>;
 /** The release report as saved and sent: finite numbers or null (silence), with the streaming targets and how far the mix is from them. */
 export type ReleaseSummary = {
   integratedLufs: number | null; truePeakDb: number | null; loudnessRange: number | null;
-  targets: typeof STREAMING_TARGETS;
-  /** Integrated loudness minus the target: positive is louder than streaming wants. */
+  /** The numbers measured against (streaming unless a profile was chosen). */
+  targets: LoudnessTarget;
+  /** Which profile the targets came from; reports saved before profiles existed have none (read as streaming). */
+  profile?: LoudnessProfileId;
+  /** Integrated loudness minus the target: positive is louder than the target. */
   lufsOverTarget: number | null;
   /** True peak is at or under the target. */
   truePeakOk: boolean | null;
 };
 
 const finite = (n: number) => (Number.isFinite(n) ? n : null);
-export function releaseSummary(m: ReleaseMeasure): ReleaseSummary {
+export function releaseSummary(m: ReleaseMeasure, target?: LoudnessTargetInput): ReleaseSummary {
+  const t = resolveLoudnessTarget(target);
   const lufs = finite(m.integratedLufs), peak = finite(m.truePeakDb);
   return {
-    integratedLufs: lufs, truePeakDb: peak, loudnessRange: finite(m.loudnessRange), targets: STREAMING_TARGETS,
-    lufsOverTarget: lufs === null ? null : Math.round((lufs - STREAMING_TARGETS.lufs) * 10) / 10,
-    truePeakOk: peak === null ? null : peak <= STREAMING_TARGETS.truePeakDb,
+    integratedLufs: lufs, truePeakDb: peak, loudnessRange: finite(m.loudnessRange), targets: { lufs: t.lufs, truePeakDb: t.truePeakDb }, profile: t.profile,
+    lufsOverTarget: lufs === null ? null : Math.round((lufs - t.lufs) * 10) / 10,
+    truePeakOk: peak === null ? null : peak <= t.truePeakDb,
   };
 }
 
@@ -146,6 +177,7 @@ export async function measureFile(file: string): Promise<{ lufs: number; truePea
 export async function exportSong(song: Song, o: ExportOptions = {}): Promise<ExportResult> {
   const progress = (value: number) => { o.signal?.throwIfAborted(); o.onProgress?.(value); };
   progress(0);
+  resolveLoudnessTarget(o.target); // a bad custom target is refused before anything renders
   const wantAny = o.wav || o.mp3 || o.stems || o.midi;
   const wav = o.wav ?? !wantAny, mp3 = !!o.mp3, stems = !!o.stems, midi = !!o.midi;
   const linear: Song = { ...song, loop: { ...song.loop, enabled: false } };
@@ -177,7 +209,7 @@ export async function exportSong(song: Song, o: ExportOptions = {}): Promise<Exp
     }
     if (o.releaseReport) {
       const measured = await o.releaseReport(wavFile);
-      report = releaseSummary(measured);
+      report = releaseSummary(measured, o.target);
       if (convert) peakDb = measured.samplePeakDb;
     }
     truePeakDb = (await measureFile(wavFile)).truePeakDb;
