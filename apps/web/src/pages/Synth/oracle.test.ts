@@ -131,7 +131,7 @@ describe("the bridge's Oracle actions", () => {
     expect(b.bridge.action("oracle-keys", { cell: "c3" })).toBe(false);
     expect(b.bridge.action("oracle-keys", { cell: "ghost" })).toBe(false);
     expect(b.bridge.action("oracle-keys", { cell: null })).toBe(true);
-    expect(store.getState().song.oracle[0]!.keys).toBeUndefined();
+    expect(store.getState().song.oracle[0]!.keys).toBeNull(); // null, not absent: it survives the JSON trip to the server
     expect(calls.at(-1)).toEqual(["keys", "oracle1", null]);
     // Off again: nothing to change, still accepted.
     const steps = store.getState().undoStack.length;

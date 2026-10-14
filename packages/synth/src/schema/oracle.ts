@@ -90,8 +90,8 @@ export const Oracle = z.object({
   scenes: z.array(OracleScene).max(16).default([]),
   /** When a launch starts: at once, or the next beat, bar, 2 or 4 bars. */
   quantize: z.enum(ORACLE_QUANTIZE).default("bar"),
-  /** The keys mode: the cell the keyboard plays as a phrase player. */
-  keys: z.object({ cell: Id }).optional(),
+  /** The keys mode: the cell the keyboard plays as a phrase player. Null (not absent) when off, so turning it off survives JSON replay. */
+  keys: z.object({ cell: Id }).nullable().default(null),
 });
 export type Oracle = z.infer<typeof Oracle>;
 

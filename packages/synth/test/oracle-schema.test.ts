@@ -90,3 +90,11 @@ describe("commit_oracle_take", () => {
     expect(() => applyCommands(song(), [{ op: "commit_oracle_take", oracle: "orc", idPrefix: "t", launches: [{ cell: "q", start: 0, length: 4 }] }])).toThrow(/No Oracle/);
   });
 });
+
+describe("the keys mode", () => {
+  it("turns off with null, and the off state survives a JSON round trip (an envelope sent to the server)", () => {
+    const on = applyCommands(withGrid(cell("c1", "drums", 0)), [{ op: "update", coll: "oracle", id: "orc", patch: { keys: { cell: "c1" } } }]).song;
+    const cmd = JSON.parse(JSON.stringify([{ op: "update", coll: "oracle", id: "orc", patch: { keys: null } }]));
+    expect(applyCommands(on, cmd).song.oracle[0]!.keys).toBeNull();
+  });
+});

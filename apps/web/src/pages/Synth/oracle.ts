@@ -152,7 +152,7 @@ export function oracleEditCommands(song: Song, channel: string, name: "oracle-vi
     return { label: "Oracle stem", commands: [{ op: "update", coll: `oracle/${channel}/cells`, id: cell, patch: { view } }] };
   }
   const cell = (payload as OracleActionPayload["oracle-keys"]).cell;
-  if (cell === null) return o.keys ? { label: "Oracle keys off", commands: [{ op: "update", coll: "oracle", id: channel, patch: { keys: undefined } }] } : { label: "Oracle keys off", commands: [] };
+  if (cell === null) return o.keys ? { label: "Oracle keys off", commands: [{ op: "update", coll: "oracle", id: channel, patch: { keys: null } }] } : { label: "Oracle keys off", commands: [] };
   if (typeof cell !== "string" || !o.cells.some((x) => x.id === cell && x.status === "ready")) return undefined;
   return { label: "Oracle keys", commands: [{ op: "update", coll: "oracle", id: channel, patch: { keys: { cell } } }] };
 }
