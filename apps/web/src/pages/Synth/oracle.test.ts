@@ -214,8 +214,10 @@ describe("Oracle session installation", () => {
       expect(transport.oracle).toHaveBeenLastCalledWith({ oracle: "oracle1", kind: "scene", col: 1 });
       expect(await oracleSession.keys("oracle1", "c1")).toBe(true);
       expect(await oracleSession.keys("oracle1", null)).toBe(true);
-      // Qualify the missing O2 module in this clone without pinning its absence after merge.
-      if (!Object.keys(import.meta.glob("./oraclerec.ts")).length) await expect(oracleSession.arm("oracle1", true)).rejects.toThrow("Oracle recorder blocker");
+      expect(await oracleSession.arm("oracle1", true)).toBe(true);
+      expect(oraclePlay.getState().byChannel.oracle1?.armed).toBe(true);
+      expect(await oracleSession.arm("oracle1", false)).toBe(true);
+      expect(oraclePlay.getState().byChannel.oracle1?.armed).toBe(false);
       close();
       expect(transport.monitorOracle).toHaveBeenLastCalledWith(null);
       audio.setState({ playing: false });

@@ -59,6 +59,8 @@ export interface Session {
   stats(): { cpu: ReturnType<typeof snapshot>["cpu"]; budget: number | undefined; latencyMs: number | undefined; aheadMs: number | undefined; underruns: number; state: string };
   stretchFallbacks(): StretchFallbackStats;
   ackLost(): void;
+  /** Send one Oracle message (the armed keys' note on/off) to the running engine; nothing while the sound is off. */
+  oracle(message: import("@creation-studio/synth/browser").OracleMessage): void;
   undo(): boolean;
   redo(): boolean;
   /**
@@ -96,6 +98,7 @@ export const session: Session = {
   },
   stretchFallbacks: () => snapshot().stretchFallbacks,
   ackLost,
+  oracle: (message) => oracleKey(message),
   undo: () => synthStore.getState().undo(),
   redo: () => synthStore.getState().redo(),
   onSong(fn) {
@@ -153,11 +156,12 @@ if (typeof window !== "undefined") window.addEventListener(PLAYER_PLAY_EVENT, ()
 import type { OracleMessage, OracleState, Transport } from "@creation-studio/synth/browser";
 import { barsAt, beatAt, bpmAt, songPosition } from "@creation-studio/synth";
 import { EMPTY_PLAY, type OraclePlayView } from "@creation-studio/plugin-ui/instruments/oracle";
-import { onAudioStop, releaseArm, wantArm } from "./audio.ts";
+import { onAudioStop, onTransport, releaseArm, wantArm } from "./audio.ts";
 import { oracleOf, oracleOpenChannels, oraclePlay, onOracleWindows, setOracleSession } from "./oracle.ts";
 import { oracleApi, type OracleSubmission } from "./oracleApi.ts";
 import { planCommands, planWarmUp } from "./oracleplan.ts";
 import { createOracleRefill } from "./oraclerefill.ts";
+import { recordOracleState, startOracleTake, stopOracleTake } from "./oraclerec.ts";
 
 export type OracleTransport = Pick<Transport, "oracle" | "onOracleState" | "monitorOracle" | "audibleFrame" | "appliedValue">;
 let oracleTransport: OracleTransport | undefined, oracleRate = 48000;
@@ -339,9 +343,6 @@ async function oracleSend(msg: OracleMessage): Promise<boolean> {
   return true;
 }
 
-// Glob keeps the O2 recorder lazy and bundleable after its merge; an absent module/export is an explicit blocker.
-type OracleRecorder = { startOracleTake?: (channel: string) => boolean | void | Promise<boolean | void>; stopOracleTake?: (channel: string) => boolean | void | Promise<boolean | void> };
-const oracleRecorderModules = import.meta.glob<OracleRecorder>("./oraclerec.ts");
 setOracleSession({
   launch: (oracle, cell) => oracleSend({ oracle, kind: "launch", cell }),
   stop: (oracle, row) => oracleSend({ oracle, kind: "stop", row }),
@@ -354,12 +355,9 @@ setOracleSession({
     return true;
   },
   arm: async (channel, armed) => {
-    const load = oracleRecorderModules["./oraclerec.ts"];
-    if (!load) throw new Error("Oracle recorder blocker: oraclerec.ts was not found (lane O2).");
-    const recorder = await load(), fn = armed ? recorder.startOracleTake : recorder.stopOracleTake;
-    if (typeof fn !== "function") throw new Error(`Oracle recorder blocker: ${armed ? "startOracleTake" : "stopOracleTake"}(channel) export was not found (lane O2).`);
-    if (await fn(channel) === false) return false;
-    if (armed) oracleArmed.add(channel); else oracleArmed.delete(channel);
+    // The recorder hears the original frame-stamped stream (onOracleState below); disarming always clears the light, a take or not.
+    if (armed) { if (!startOracleTake(channel, { sampleRate: oracleRate, endFrame: () => oracleClock().frame })) return false; oracleArmed.add(channel); }
+    else { stopOracleTake(channel); oracleArmed.delete(channel); }
     oracleTick();
     return true;
   },
@@ -392,4 +390,8 @@ setOracleSession({
     } finally { if (oracleWarm.get(channel) === flight) oracleWarm.delete(channel); oracleTick(); }
   },
 });
+/** Armed Oracle keys from the controller (computer keys and MIDI): note on/off straight to the engine. */
+function oracleKey(message: OracleMessage): void { oracleTransport?.oracle(message); }
+onOracleState(recordOracleState);
+onTransport((t, rate) => setOracleTransport(t, rate));
 // ---------- end Oracle ----------

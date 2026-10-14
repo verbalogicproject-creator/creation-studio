@@ -71,6 +71,13 @@ let transport: Transport | undefined;
 export function masterAnalysisSource(): { context: AudioContext; source: AudioNode } | undefined {
   return ctx && transport ? { context: ctx, source: transport.node } : undefined;
 }
+/** Listeners told when the transport is created (with the context's sample rate) and when it goes (undefined); called at once with the current one. */
+const transportListeners = new Set<(t: Transport | undefined, sampleRate: number) => void>();
+export function onTransport(fn: (t: Transport | undefined, sampleRate: number) => void): () => void {
+  transportListeners.add(fn); fn(transport, ctx?.sampleRate ?? 48000);
+  return () => { transportListeners.delete(fn); };
+}
+const announceTransport = () => { for (const fn of [...transportListeners]) fn(transport, ctx?.sampleRate ?? 48000); };
 const stopListeners = new Set<() => void>();
 export function onAudioStop(fn: () => void) { stopListeners.add(fn); return () => { stopListeners.delete(fn); }; }
 const beforeStop = () => { for (const fn of [...stopListeners]) fn(); };
@@ -335,6 +342,7 @@ export async function startAudio(): Promise<boolean> {
     statusTimer = window.setInterval(statusTick, STATUS_POLL_MS);
     document.addEventListener("visibilitychange", onVisible);
     set({ status: "ready", sampleRate: c.sampleRate, underruns: 0, acked: 0, engineErrors: [] });
+    announceTransport();
     director.event("engine", "Started", true, `${c.sampleRate} Hz, context ${c.state}`);
     void syncArm(); // a view that wanted a channel armed before the audio started gets it now
     return true;
@@ -374,6 +382,7 @@ export function disposeAudio() {
   void ctx?.close().catch(() => undefined);
   transport = undefined;
   ctx = undefined;
+  announceTransport();
   slots = new Map();
   touching = 0;
   set({ status: "off", issue: undefined, playing: false, underruns: 0, acked: 0, engineErrors: [], wakeLock: "off", sampleRate: undefined });

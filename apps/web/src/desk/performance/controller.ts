@@ -89,8 +89,7 @@ function ensureArmed(): string | undefined {
 let routedNote: string | undefined;
 let ccDevice = "MIDI";
 let takeReport: { channel: string; arm: string; countIn: string; notes: number; started: number } | undefined;
-type OracleKeySession = { oracle(message: OracleMessage): void };
-const sendOracleKey = (message: OracleMessage) => (session as typeof session & OracleKeySession).oracle(message);
+const sendOracleKey = (message: OracleMessage) => session.oracle(message);
 function noteOn(source: string, pitch: number, velocity: number) {
   const journey = routedNote ?? noteInput(`${source.startsWith("key:") ? "computer keys" : source}: note ${pitch}, velocity ${velocity}`);
   const auto = !armed() && !useLive.getState().wanted;
