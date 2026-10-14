@@ -32402,6 +32402,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 118,
+        "title": "Production-readiness review: freeze identity omits MIDI source state (2026-10-14)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::118",
+      "lines": [
+        1584,
+        1593
+      ],
+      "name": "LABS §118: Production-readiness review: freeze identity omits MIDI source state (2026-10-14)",
+      "qualname": "118",
+      "source_hash": "sha256:7ee0b7ee9882f1c7703b6e1114dc531ad81234ab16c71a6c6bd767ff9ee63b3d",
+      "summary": "Production-readiness review: freeze identity omits MIDI source state (2026-10-14)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 12,
         "title": "npm 9.2's cache race explained the \"random\" install failures"
       },
