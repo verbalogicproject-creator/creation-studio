@@ -58,13 +58,11 @@ describe("editor window handlers (no DOM)", () => {
     await elements(tree)[0]!.props.onDrop(event({ kind: "module", module: "comp", version: "0.1.0", category: "effect" }));
     expect(synthStore.getState().notice).toContain("instrument or a Sound"); expect(synthStore.getState().undoStack).toHaveLength(1);
   });
-  it("adds the Sample Synth home lane without a clip and opens Samples", async () => {
+  it("asks for a sample before adding a Sample Synth (the add sheet picks it with the track)", async () => {
+    const before = synthStore.getState().song.channels.length;
     const page = () => renderPage(() => RackWindow({ window: win }));
     await elements(page())[0]!.props.onDrop(event({ kind: "module", module: "samplesynth", version: "0.1.0", category: "instrument" }));
-    const channel = synthStore.getState().song.channels.at(-1)!;
-    expect(channel.instrument!.nodes[0]!.module.id).toBe("samplesynth");
-    expect(synthStore.getState().song.lanes.find((l) => l.channel === channel.id)?.blocks).toHaveLength(0);
-    expect(workspaceStore.getState().windows.at(-1)).toMatchObject({ type: "samples", ref: { kind: "channel", id: channel.id } });
+    expect(synthStore.getState().song.channels).toHaveLength(before);
   });
   it("loads a pack file on a Drum Kit pad through the sample resolver in one edit", async () => {
     const tree = renderPage(() => RackWindow({ window: win }));

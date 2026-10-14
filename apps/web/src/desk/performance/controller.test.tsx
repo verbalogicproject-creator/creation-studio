@@ -19,7 +19,7 @@ vi.mock("../../pages/Synth/audio.ts", async () => {
 });
 vi.mock("../../pages/Synth/session.ts", () => ({ session: { controllerParam: vi.fn(), controllerHold: vi.fn(), controllerMidi: vi.fn(), controllerSource: vi.fn(), controllerSourceHold: vi.fn(), oracle: clock.oracle } }));
 vi.mock("../midi/setup.ts", async (original) => ({ ...await original<typeof import("../midi/setup.ts")>(), loadSetup: vi.fn() }));
-vi.mock("../workspace.ts", () => ({ workspaceStore: { getState: () => ({ open: vi.fn(() => "take-window") }) } }));
+vi.mock("../workspace.ts", () => ({ workspaceStore: { getState: () => ({ open: vi.fn(() => "take-window"), selection: {}, windows: [], keymap: {}, reconcile: vi.fn(), setSelection: vi.fn() }), subscribe: () => () => {}, setState: vi.fn() }, useWorkspace: vi.fn() }));
 import { MidiSection } from "./MidiSection.tsx";
 import { armTrack, configure, connectMidi, learnedCC, midiMessage, mountPerformance, performanceKey, tap, toggleRecord, usePerformance, DEFAULT_SETTINGS } from "./controller.ts";
 import { metronomeClick, noteRepeat, pressNote, releaseNote, useAudio, useLive } from "../../pages/Synth/audio.ts";

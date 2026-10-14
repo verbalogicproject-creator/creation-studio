@@ -18,6 +18,8 @@ import { synthStore } from "../pages/Synth/store.ts";
 /** A click on an instrument adds a track with it (one undo step); dragging still drops it where you want. */
 function addInstrument(module: string, name: string) {
   const store = synthStore.getState();
+  // The Samples window cannot target a Sample Synth yet: the rack's add sheet picks the sample with the track.
+  if (module === "samplesynth") { store.setNotice("Sample Synth needs a sample: drag Sample Synth onto the Channel rack and choose one."); return; }
   if (module === "oracle") {
     // The Oracle track and its grid, in one envelope (one undo step).
     if (store.edit("Add Oracle track", addOracleTrackCommands(store.song))) finishAddedTrack(synthStore.getState().song.channels.at(-1)!.id);

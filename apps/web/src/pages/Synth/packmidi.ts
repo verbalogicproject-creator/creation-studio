@@ -46,16 +46,18 @@ export function loadDrumPatternCommands(song: Song, kitChannel: string, plan: Dr
   const rows = drumRows(song);
   const kick = rows.find((r) => r.kind === "kick");
   if (!song.channels.some((c) => c.id === kitChannel)) return undefined;
-  const bar = beatsPerBar(song), len = plan.pattern.lengthBeats;
-  const made = newPatternCommands(song, Math.max(1, Math.ceil(len / bar - 1e-9)));
+  const len = plan.pattern.lengthBeats;
+  // A new clip of the kit's track (on its home lane, after its last block), then the notes and name in the same envelope.
+  const made = newPatternCommands(song, 1, { channel: kitChannel });
+  const lane = song.lanes.find((l) => l.id === made.lane);
+  const start = Math.max(0, ...(lane?.blocks ?? []).map((b) => b.start + b.length));
   const asNotes = (ns: DrumPattern["notes"]["drums"]): Note[] => ns.map((n) => ({ ...n }));
   const notes: Record<string, Note[]> = { [kitChannel]: asNotes(plan.pattern.notes.drums) };
   if (kick !== undefined && kick.channel !== kitChannel) notes[kick.channel] = asNotes(plan.pattern.notes.kick);
-  const commands = made.commands.map((c): Command => {
-    if (c.op === "add" && c.coll === "patterns") return { ...c, item: { ...c.item, name, lengthBeats: len, notes } };
-    if (c.op === "add" && c.coll.endsWith("/blocks")) return { ...c, item: { ...c.item, length: len } };
-    return c;
-  });
+  const commands: Command[] = [
+    ...made.commands.map((c): Command => c.op === "new_clip" ? { ...c, start, lengthBeats: len } : c),
+    { op: "update", coll: "patterns", id: made.id, patch: { name, notes } },
+  ];
   return { commands, id: made.id, skippedKick: kick === undefined ? plan.pattern.notes.kick.length : 0 };
 }
 

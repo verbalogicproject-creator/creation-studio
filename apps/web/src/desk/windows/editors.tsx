@@ -1,4 +1,4 @@
-import { useEffect, useRef, type DragEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import type { Channel } from "@creation-studio/synth";
 import { registerBody, type WindowBodyProps } from "../bodies.ts";
 import { isDeskDrag, readDrag } from "../drag.ts";
@@ -7,6 +7,7 @@ import { PlaylistView } from "../../pages/Synth/parts/PlaylistView.tsx";
 import { RollView } from "../../pages/Synth/parts/RollView.tsx";
 import { DrumRoll } from "../../pages/Synth/parts/DrumRoll.tsx";
 import { RackView } from "../../pages/Synth/parts/RackView.tsx";
+import { AddTrackSheet } from "../../pages/Synth/parts/AddTrackSheet.tsx";
 import { synthStore, useSynth } from "../../pages/Synth/store.ts";
 import { loadSounds, useSounds } from "../../pages/Synth/sounds.ts";
 import { padsOf } from "../../pages/Synth/drumkit.ts";
@@ -79,11 +80,13 @@ export function StepsWindow(props: WindowBodyProps) {
 }
 export function RackWindow(props: WindowBodyProps) {
   const song = useSynth((state) => state.song);
+  const [samplePicker, setSamplePicker] = useState(false);
   const busy = useRef(false);
   const fail = (error: unknown) => synthStore.getState().setNotice(error instanceof Error ? error.message : String(error));
   async function add(event: DragEvent<HTMLDivElement>) {
     event.preventDefault(); event.stopPropagation();
     const payload = readDrag(event.dataTransfer), songId = synthStore.getState().song.id;
+    if (payload?.kind === "module" && payload.category === "instrument" && payload.module === "samplesynth") { setSamplePicker(true); return; }
     const reason = rackDropReason(payload);
     if (reason) return fail(reason);
     if (busy.current) return fail("Wait for the current drop to finish.");
@@ -122,6 +125,7 @@ export function RackWindow(props: WindowBodyProps) {
         <div className="desk-rack-pads" role="group" aria-label={`${channel.name} sample drop pads`}>
           {padsOf(song, channel.id).map((pad, index) => <button key={index} type="button" data-hint="Drop a sample or audio pack file on this pad" aria-label={`${channel.name} pad ${index + 1}: ${pad?.name ?? "Empty"}`} onClick={() => workspaceStore.getState().open("instrument", { kind: "channel", id: channel.id })} onDragOver={deskDragOver} onDrop={(event) => void load({ channel: channel.id, pad: index + 1 }, event)}>{index + 1} {pad?.name ?? "Empty"}</button>)}
         </div> : undefined} />
+    {samplePicker && <AddTrackSheet desktop open initialModule="samplesynth" onClose={() => setSamplePicker(false)} />}
   </EditorShell>;
 }
 registerBody("playlist", PlaylistWindow);

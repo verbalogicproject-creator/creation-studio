@@ -1,6 +1,6 @@
-import { COMMANDS } from "../registry.ts";
-import { matchesKey } from "../commands.ts";
+import { resolveKey } from "../keymap.ts";
+import { workspaceStore } from "../workspace.ts";
 
-/** Editors let the desk's registered shortcuts bubble, including future additions. */
+/** Editors let the desk's own shortcuts bubble (with the user's key changes), including future additions; their editing keys stay theirs. */
 export const isDeskCommandKey = (event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">): boolean =>
-  COMMANDS.some((command) => command.keys !== undefined && matchesKey(command.keys, event));
+  resolveKey(event, { keymap: workspaceStore.getState().keymap, focused: undefined, pianoArmed: false }) !== undefined;

@@ -27,7 +27,7 @@ it("starts every instrument with a home lane and clip, except Sample Synth and t
     expect(synthStore.getState().edit(`Add ${module.id}`, commands)).toBe(true);
     expect(getSelection()).toMatchObject({ channel: channel.id, lane: home.id });
     expect(workspaceStore.getState().windows.some((w) => w.type === "instrument" && w.ref.kind === "channel" && w.ref.id === channel.id)).toBe(true);
-    expect(workspaceStore.getState().windows.some((w) => w.type === (module.id === "samplesynth" ? "samples" : module.id === "kick" || module.id === "drumkit" ? "steps" : "roll"))).toBe(true);
+    expect(workspaceStore.getState().windows.some((w) => w.type === (module.id === "kick" || module.id === "drumkit" ? "steps" : "roll"))).toBe(module.id !== "samplesynth");
     expect(synthStore.getState().undoStack).toHaveLength(1);
     stop(); stop = undefined;
   }

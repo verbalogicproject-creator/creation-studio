@@ -889,7 +889,7 @@ export function PlaylistView({ onOpen, onPatternDrop, onDragOver, specialTool, o
               aria-pressed={paintId === p.id}
               draggable={desktop}
               onDragStart={(e) => { e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ kind: "pattern", pattern: p.id })); e.dataTransfer.effectAllowed = "copy"; }}
-              onClick={() => { setPlaylist({ paint: p.id, tool: "paint" }); if (desktop) { const lane = song.lanes.find((l) => l.id === selectedLane); setSelection({ ...getSelection(), pattern: p.id, channel: dominantChannel(song, p) ?? lane?.channel ?? undefined }); } }}
+              onClick={() => { if (!desktop) { setPlaylist({ paint: mem.paint === p.id ? undefined : p.id, tool: mem.paint === p.id ? mem.tool : "paint" }); return; } setPlaylist({ paint: p.id, tool: "paint" }); if (desktop) { const lane = song.lanes.find((l) => l.id === selectedLane); setSelection({ ...getSelection(), pattern: p.id, channel: dominantChannel(song, p) ?? lane?.channel ?? undefined }); } }}
             >
               <b>{p.name || p.id}</b>
               <span>{KIND_LABEL[kindOf(p)]}{separator}{(p.lengthBeats / bpb).toFixed(p.lengthBeats % bpb === 0 ? 0 : 2)} {p.lengthBeats / bpb === 1 ? "bar" : "bars"}</span>

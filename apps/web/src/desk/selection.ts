@@ -42,5 +42,7 @@ export function stepChannel(direction: -1 | 1, song: Song = synthStore.getState(
 }
 // Keep references valid even without a mounted editor (deletes, undo and project loading).
 synthStore.subscribe((s, previous) => {
-  if (s.song !== previous.song) workspaceStore.getState().reconcile(s.song);
+  // Only a structural change can orphan a reference; a parameter edit leaves the workspace alone.
+  const a = s.song, b = previous.song;
+  if (a.id !== b.id || a.channels !== b.channels || a.patterns !== b.patterns || a.lanes !== b.lanes || a.oracle !== b.oracle) workspaceStore.getState().reconcile(a);
 });

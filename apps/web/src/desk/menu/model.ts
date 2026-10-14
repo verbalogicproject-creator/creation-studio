@@ -2,6 +2,7 @@
 // Every entry is a registry command, so the palette, the keys and SAG see the same list. Enablement is computed from a
 // plain snapshot (`MenuState`) so it is tested without a DOM.
 import { COMMANDS, type DeskCommand } from "../registry.ts";
+import { keysFor } from "../verbs.ts";
 
 export const MENU_ORDER = ["File", "Edit", "View", "Transport", "Windows", "Help"] as const;
 /** The File and Help menus read top to bottom in this order; a command not listed keeps its registry order after them. */
@@ -26,6 +27,8 @@ export type MenuState = {
   /** What the focused editor can do (menu/edit.ts). */
   edit: { cut: string | true; copy: string | true; paste: string | true; selectall: string | true };
   recent: readonly RecentEntry[];
+  /** The workspace's key overrides: each item shows the key it really answers to (the FL default or the user's own). */
+  keymap?: Readonly<Record<string, string>>;
 };
 export type RecentEntry = { id: string; title: string };
 export type MenuItem = { kind: "item"; id: string; label: string; keys?: string; native?: string; disabled?: string; separator: boolean };
@@ -60,7 +63,7 @@ export function menuEntries(group: string, state: MenuState, commands: readonly 
   const own = commands.filter((c) => c.menu === group).map((c, i) => ({ c, i })).sort((a, b) => rank(group, a.c.id) - rank(group, b.c.id) || a.i - b.i).map((x) => x.c);
   const out: MenuEntry[] = [];
   for (const c of own) {
-    const item = (command: DeskCommand): MenuItem => ({ kind: "item", id: command.id, label: LABELS[command.id] ?? command.label, keys: command.keys, native: command.native, disabled: disabledReason(command.id, state), separator: SEPARATE.has(command.id) });
+    const item = (command: DeskCommand): MenuItem => ({ kind: "item", id: command.id, label: LABELS[command.id] ?? command.label, keys: keysFor(command.id, command.keys, state.keymap ?? {}), native: command.native, disabled: disabledReason(command.id, state), separator: SEPARATE.has(command.id) });
     if (c.id === "file.recent") {
       out.push({ kind: "sub", id: "recent", label: "Open recent", separator: false, items: state.recent.length === 0
         ? [{ ...item(c), label: "No recent projects", disabled: "Nothing opened yet. Songs you open appear here." }]

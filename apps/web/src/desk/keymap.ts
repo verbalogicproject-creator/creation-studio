@@ -26,6 +26,11 @@ export type KeyState = {
   pianoArmed: boolean;
 };
 
+/** Which editor windows an editor-scope verb answers in: clip verbs in the playlist, note verbs in the roll and steps, tools in all three. */
+const editorsOf = (id: string): ReadonlySet<string> => id.startsWith("clip.") ? new Set(["playlist"]) : id.startsWith("note.") ? new Set(["roll", "steps"]) : EDITOR_WINDOWS;
+/** Keys the focused editor answers itself (delete the selected notes, clips or section; Enter renames a section): the desk never takes them there. */
+const EDITOR_OWNS: ReadonlySet<string> = new Set(["delete", "backspace", "enter"]);
+
 const isLetter = (event: Key) => /^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey;
 
 /**
@@ -40,7 +45,10 @@ export function resolveKey(event: Key, state: KeyState, commands: readonly DeskC
   for (const command of commands) {
     const keys = keysFor(command.id, command.keys, state.keymap);
     if (!keys || !matchesKey(keys, event)) continue;
-    if ((command.scope ?? "desk") === "editor") { if (inEditor) return command; continue; }
+    if ((command.scope ?? "desk") === "editor") {
+      if (inEditor && editorsOf(command.id).has(state.focused!) && !EDITOR_OWNS.has(event.key.toLowerCase())) return command;
+      continue;
+    }
     desk ??= command;
   }
   return desk;

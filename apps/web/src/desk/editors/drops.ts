@@ -56,6 +56,7 @@ export function sampleDropPlan(song: Song, target: SampleTarget, payload: DragPa
 }
 export function playlistDropPlan(song: Song, payload: DragPayload | undefined, beat: number, lane: string | undefined, sound?: Sound): DropPlan {
   if (!Number.isFinite(beat) || !song.lanes.some((l) => l.id === lane)) return { problem: "Drop inside a playlist lane." };
+  if (payload?.kind === "module" && payload.module === "samplesynth") return { problem: "Sample Synth needs a sample: drag it onto the Channel rack and choose one." };
   if (payload?.kind === "module" || payload?.kind === "sound") {
     const plan = rackDropPlan(song, payload, sound);
     if ("problem" in plan) return plan;

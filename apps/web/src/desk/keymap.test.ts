@@ -36,7 +36,11 @@ describe("the desk key map", () => {
     expect(id(key("p"), state({ focused: "mixer" }))).toBeUndefined();
     expect(id(key("p"), state({ focused: "playlist" }))).toBe("tool.paint");
     expect(id(key("Delete"), state({ focused: "mixer" }))).toBeUndefined();
-    expect(id(key("Delete"), state({ focused: "playlist" }))).toBe("clip.delete");
+    // Delete and Enter stay the focused editor's own (its notes, clips or section); clip verbs answer only in the playlist.
+    expect(id(key("Delete"), state({ focused: "playlist" }))).toBeUndefined();
+    expect(id(key("Delete"), state({ focused: "roll" }))).toBeUndefined();
+    expect(id(key("F2"), state({ focused: "playlist" }))).toBe("clip.rename");
+    expect(id(key("F2"), state({ focused: "roll" }))).toBeUndefined();
   });
 
   it("gives letter keys to an armed piano first, but not chords", () => {

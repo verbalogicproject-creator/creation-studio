@@ -125,7 +125,6 @@ export function selectedTrackIdentities(song: Song, channel: string | undefined)
   return [sagIds.strip(`channel:${found.id}`, "volDb"), ...(root ? [sagIds.window("plugin", addressKey({ owner: { kind: "channel", id: found.id }, patch: "instrument", node: root.id }))] : [])];
 }
 export function workspaceCopilotContext(): CopilotContext {
-  // The selection is read from the store: the saved snapshot leaves out the view-only selection bus.
   const workspace = workspaceSnapshot(), focused = workspace.windows.find((w) => w.id === workspace.focused);
   const selection = selectedTrackIdentities(synthStore.getState().song, workspaceStore.getState().selection.channel);
   return { ...(focused ? { focusedWindow: sagIds.window(focused.type) } : {}), openWindows: [...new Set(workspace.windows.map((w) => sagIds.window(w.type)))].slice(0, 40), ...(selection.length ? { selection } : {}) };

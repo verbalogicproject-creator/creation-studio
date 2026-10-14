@@ -143,6 +143,7 @@ export function RackView({ onOpenInstrument, onOpenFx, onForge, onDesigner, rowE
   const [open, setOpen] = useState<string | undefined>(undefined);
   const [fxFor, setFxFor] = useState<string | undefined>(undefined);
   const [menuFor, setMenuFor] = useState<string | undefined>(undefined);
+  const [sampleAdd, setSampleAdd] = useState(false);
   const freezeMessage = useFreezeMessage(menuFor);
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState<string | undefined>(undefined);
@@ -182,10 +183,12 @@ export function RackView({ onOpenInstrument, onOpenFx, onForge, onDesigner, rowE
       ))}
       {adding && (onOpenInstrument ? <Sheet open onClose={() => setAdding(false)} label="Add a track" ctl="addtrack.sheet" title="Add track">
         <AddTrackList names={Object.fromEntries(Object.entries(facts).map(([id, fact]) => [id, fact?.name]))} onPick={(module) => {
+          if (module.id === "samplesynth") { setAdding(false); setSampleAdd(true); return; }
           const commands = addTrackCommands(synthStore.getState().song, module.id);
           if (commands && synthStore.getState().edit(`Add ${module.label} track`, commands)) setAdding(false);
         }} />
       </Sheet> : <AddTrackSheet open onClose={() => setAdding(false)} />)}
+      {sampleAdd && <AddTrackSheet desktop open initialModule="samplesynth" onClose={() => setSampleAdd(false)} />}
       {forging && <ForgeSheet open onClose={() => setForging(false)} />}
       {designing && <PromptDesigner open onClose={() => setDesigning(false)} />}
       <TrackFxSheet channelId={fxFor} open={fxFor !== undefined} onClose={() => setFxFor(undefined)} />

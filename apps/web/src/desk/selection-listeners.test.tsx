@@ -38,8 +38,9 @@ describe("the selected channel", () => {
     selectOnBus({ channel: "bass" });
     expect(workspaceStore.getState().selection.channel).toBe("bass");
     expect(selectedStrips(renderToStaticMarkup(<MixerContent song={song} />))).toEqual(["channel:bass"]);
-    selectOnBus({ lane: "lane-x" });
-    expect(workspaceStore.getState().selection).toMatchObject({ channel: "bass", lane: "lane-x" });
+    const lane = song.lanes[0]!.id;
+    selectOnBus({ lane });
+    expect(workspaceStore.getState().selection.lane).toBe(lane);
   });
 
   it("marks its rack row and mixer strip wherever they are drawn", () => {
@@ -74,7 +75,7 @@ describe("the selected channel", () => {
     expect(context.selection?.some((id) => id.startsWith("w:plugin:"))).toBe(true);
     const ears = vi.fn(() => renderToStaticMarkup(<EarsBody window={{ id: "e", type: "ears", ref: { kind: "song" }, minimised: true } as WindowState} />));
     expect(ears()).toContain("This track: Bass.");
-    selectOnBus({ channel: "gone" });
+    workspaceStore.setState({ selection: { channel: "gone" } }); // a track deleted while selected
     expect(selectedChannelName(song, "gone")).toBeUndefined();
     expect(renderToStaticMarkup(<ThisTrack />)).toContain("none selected");
   });

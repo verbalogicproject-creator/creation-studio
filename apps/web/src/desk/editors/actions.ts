@@ -9,7 +9,7 @@ import { getSelection, selectChannel, selectClip, setSelection } from "../select
 import { memoryFor } from "./memory.ts";
 import type { DropPlan } from "./drops.ts";
 
-/** Retarget mounted editors without opening, focusing or moving any window. */
+/** Retarget the roll and steps windows without opening, focusing or moving any window. Instrument windows stay on their own track (FL: each channel's plugin window is its own). */
 export function followSelection(): void {
   const song = synthStore.getState().song, { channel, pattern, lane } = getSelection();
   const clips = song.lanes.find((l) => l.id === lane)?.blocks.filter((b) => b.pattern === pattern);
@@ -27,7 +27,6 @@ export function followSelection(): void {
   }
   const windows = ws.windows.map((win) => {
     if ((win.type === "roll" || win.type === "steps") && pattern && (win.ref.kind !== "pattern" || win.ref.id !== pattern)) return { ...win, ref: { kind: "pattern" as const, id: pattern } };
-    if (win.type === "instrument" && channel && (win.ref.kind !== "channel" || win.ref.id !== channel)) return { ...win, ref: { kind: "channel" as const, id: channel } };
     return win;
   });
   if (windows.some((win, i) => win !== ws.windows[i])) workspaceStore.setState({ windows });
@@ -79,14 +78,12 @@ export function newClip(at: { channel?: string; lane?: string; start?: number } 
 }
 export function finishAddedTrack(channel: string): void {
   selectChannel(channel);
-  const song = synthStore.getState().song, track = song.channels.find((c) => c.id === channel);
-  const module = track && headNode(track)?.module.id;
+  const song = synthStore.getState().song;
   const selection = getSelection(), lane = song.lanes.find((l) => l.id === selection.lane);
   const block = lane?.blocks.find((b) => b.pattern === selection.pattern);
   const target = lane && block && openTarget(song, lane.id, block.id);
   if (target?.kind === "roll" || target?.kind === "drums") openEditorTarget(target);
   openInstrument(channel);
-  if (module === "samplesynth") workspaceStore.getState().open("samples", { kind: "channel", id: channel });
 }
 /** The phone's AddTrackSheet uses the same song envelopes; a mounted desk follows its completed add too. */
 let trackUsers = 0;
