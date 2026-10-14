@@ -61,6 +61,10 @@ export function channelFreezeHash(song: Song, id: string): string {
     : p.kind === "automation" || p.kind === "audio" && deps.has(p.channel) ? [p] : []);
   const used = new Set(patterns.map((p) => p.id));
   const connections = song.connections.filter((k) => k.target.kind !== "strip" || deps.has(k.target.owner) && k.target.owner !== id);
+  // G01 (LABS §118): a MIDI control cabled in renders offline at its saved value, so the value belongs to the identity. Only the
+  // value: a new device, channel or CC for the same control changes nothing heard. Absent when no cable reads one, so older freezes keep their hash.
+  const midiRefs = new Set(connections.flatMap((k) => k.on && k.source.kind === "midi" ? [k.source.ref] : []));
+  const midi = song.midi.controls.filter((m) => midiRefs.has(m.id)).map((m) => ({ id: m.id, value: m.value }));
   const hash = sha256(canonical({
     version: 1, seed: song.seed, tempo: song.tempo, meter: song.meter, tuningHz: song.tuningHz,
     swing: song.swing, swingSubdivision: song.swingSubdivision, endBeat: unroll(song).endBeat,
@@ -68,7 +72,7 @@ export function channelFreezeHash(song: Song, id: string): string {
       id: c.id, kind: c.kind, instrument: c.instrument, inserts: c.inserts, source: c.source,
       ...(c.id === id ? {} : { volDb: c.volDb, pan: c.pan, mute: c.mute, solo: c.solo, duckFrom: c.duckFrom, sends: c.sends, output: c.output }),
     })), patterns, lanes: song.lanes.map((l) => ({ muted: l.muted, blocks: l.blocks.filter((b) => used.has(b.pattern)) })),
-    connections, shapes: song.shapes, surface: song.surface, macros: song.macros,
+    connections, shapes: song.shapes, surface: song.surface, macros: song.macros, ...(midi.length ? { midi } : {}),
     padRouting: song.channels.filter((c) => c.source && deps.has(c.source.channel)).map((c) => ({ id: c.id, source: c.source })),
     ...(deps.size > 1 ? { buses: song.buses } : {}),
     ...(deps.size > 1 ? { solo: song.channels.map((c) => [c.id, c.solo]) } : {}),

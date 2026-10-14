@@ -32845,6 +32845,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 121,
+        "title": "G01 fixed: a cabled MIDI control's value is part of the freeze identity (2026-10-14)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::121",
+      "lines": [
+        1616,
+        1619
+      ],
+      "name": "LABS §121: G01 fixed: a cabled MIDI control's value is part of the freeze identity (2026-10-14)",
+      "qualname": "121",
+      "source_hash": "sha256:ffe5a224c3084c3a95770541eaacd40211a9d822833a8a28bf6a89716a31e1f1",
+      "summary": "G01 fixed: a cabled MIDI control's value is part of the freeze identity (2026-10-14)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },
