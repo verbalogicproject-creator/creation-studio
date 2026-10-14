@@ -117,7 +117,7 @@ export function createOracleRoutes(services: OracleServices = {}): Hono {
         if (recipe.engine === "own") {
           audio = fs.readFileSync(assetPath(source!));
         } else {
-          const common = { caption: prompt, seconds, bpm: target.bpm, key: gateKeyName(target.key), seed };
+          const common = { caption: prompt, seconds, bpm: target.bpm, key: gateKeyName(target.key), seed, ...(recipe.engine === "ace-base" ? { model: "ace-base" as const } : {}) };
           const task = recipe.engine === "minimax" ? speech ? { task: "speech", lines: recipe.prompt, voice: prompt, seconds, seed } :
             { task: "atmos", caption: prompt, seconds, seed } : recipe.task === "cover" ?
             { task: "cover", src: assetPath(source!), ...common } : { task: "text2music", instrumental: row.role !== "vox", ...common };
@@ -205,9 +205,9 @@ export function createOracleRoutes(services: OracleServices = {}): Hono {
       places.add(place); ids.add(input.id);
       const existing = grid.cells.find((cell) => cell.id === input.id || (cell.row === input.row && cell.col === input.col));
       if (existing && (existing.id !== input.id || existing.row !== input.row || existing.col !== input.col)) return c.json({ error: "This cell id or position belongs to another cell." }, 422);
-      if (recipe.task === "continue" || recipe.engine === "ace-base") return c.json({ error: "ACE base/Continue is reserved for C3. The broker cannot select base for text2music/cover; use ace-turbo for C2." }, 422);
+      if (recipe.task === "continue") return c.json({ error: "Continue is reserved for C3." }, 422);
       if ((recipe.engine === "own" && recipe.task !== "import") || (recipe.engine === "minimax" && !["text2music", "quote"].includes(recipe.task)) ||
-          (recipe.engine === "ace-turbo" && !["text2music", "cover"].includes(recipe.task))) return c.json({ error: "Choose own/import, MiniMax text2music/quote, or ACE turbo text2music/cover." }, 422);
+          ((recipe.engine === "ace-turbo" || recipe.engine === "ace-base") && !["text2music", "cover"].includes(recipe.task))) return c.json({ error: "Choose own/import, MiniMax text2music/quote, or ACE (turbo or base) text2music/cover." }, 422);
       if (recipe.task === "quote" && !recipe.prompt.trim()) return c.json({ error: "A quote needs spoken text." }, 422);
       if (recipe.task === "quote" && row.role !== "vox") return c.json({ error: "Put spoken quotes on a vox row." }, 422);
       if (["cover", "import"].includes(recipe.task) && !recipe.source) return c.json({ error: "Cover/import needs a source asset." }, 422);

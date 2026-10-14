@@ -14,13 +14,15 @@ export type GpuPriority = z.infer<typeof GpuPriority>;
 
 const seconds = z.number().positive().max(600);
 const seed = z.number().int().min(0).max(2 ** 31 - 1);
+/** Which ACE model runs a text, cover or repaint task: turbo (fast, the default) or base (slower, richer; Oracle rows can ask for it). */
+const aceModel = z.enum(["ace-turbo", "ace-base"]).optional();
 
 /** ACE-Step 1.5: text to music at an exact length; tempo and key are asked for and later measured (the gate). */
-export const AceText = z.object({ task: z.literal("text2music"), caption: z.string().min(1).max(512), seconds, bpm: z.number().min(30).max(300).optional(), key: z.string().max(16).optional(), seed, instrumental: z.boolean().default(true) });
+export const AceText = z.object({ task: z.literal("text2music"), model: aceModel, caption: z.string().min(1).max(512), seconds, bpm: z.number().min(30).max(300).optional(), key: z.string().max(16).optional(), seed, instrumental: z.boolean().default(true) });
 /** ACE-Step cover: a new take of `src` steered by the caption; strength 0..1 (lower keeps less of the source). */
-export const AceCover = z.object({ task: z.literal("cover"), src: z.string().min(1), caption: z.string().min(1).max(512), strength: z.number().min(0).max(1).default(0.5), seconds: seconds.optional(), bpm: z.number().min(30).max(300).optional(), key: z.string().max(16).optional(), seed });
+export const AceCover = z.object({ task: z.literal("cover"), model: aceModel, src: z.string().min(1), caption: z.string().min(1).max(512), strength: z.number().min(0).max(1).default(0.5), seconds: seconds.optional(), bpm: z.number().min(30).max(300).optional(), key: z.string().max(16).optional(), seed });
 /** ACE-Step repaint: regenerate [start, end) seconds of `src`; the rest is re-decoded (close to, not bit-identical with, the source). */
-export const AceRepaint = z.object({ task: z.literal("repaint"), src: z.string().min(1), start: z.number().min(0), end: z.number().positive(), caption: z.string().min(1).max(512), bpm: z.number().min(30).max(300).optional(), key: z.string().max(16).optional(), seed });
+export const AceRepaint = z.object({ task: z.literal("repaint"), model: aceModel, src: z.string().min(1), start: z.number().min(0), end: z.number().positive(), caption: z.string().min(1).max(512), bpm: z.number().min(30).max(300).optional(), key: z.string().max(16).optional(), seed });
 /** ACE-Step continue (base model only, Oracle C3): write `seconds` more that follow `src`. */
 export const AceContinue = z.object({ task: z.literal("continue"), src: z.string().min(1), caption: z.string().min(1).max(512), seconds, bpm: z.number().min(30).max(300).optional(), key: z.string().max(16).optional(), seed });
 /** MiniMax Music 3 speech: `lines` spoken (not sung), the voice described in `voice`; no tempo or key control. */
@@ -33,10 +35,10 @@ export const DemucsStems = z.object({ task: z.literal("stems"), src: z.string().
 export const GpuTask = z.discriminatedUnion("task", [AceText, AceCover, AceRepaint, AceContinue, MiniMaxSpeech, MiniMaxAtmos, DemucsStems]);
 export type GpuTask = z.infer<typeof GpuTask>;
 
-/** Which model runs a task. Continue needs the ACE base model; every other ACE task runs on turbo. */
+/** Which model runs a task. Continue needs the ACE base model; text, cover and repaint run on turbo unless they name base. */
 export function modelFor(task: GpuTask): Exclude<GpuModel, "qwen"> {
   switch (task.task) {
-    case "text2music": case "cover": case "repaint": return "ace-turbo";
+    case "text2music": case "cover": case "repaint": return task.model ?? "ace-turbo";
     case "continue": return "ace-base";
     case "speech": case "atmos": return "minimax";
     case "stems": return "demucs";

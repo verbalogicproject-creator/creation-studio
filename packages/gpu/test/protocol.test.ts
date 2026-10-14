@@ -6,6 +6,8 @@ describe("gpu protocol", () => {
   it("routes each task to its model", () => {
     const t = (x: unknown) => modelFor(GpuTask.parse(x));
     expect(t({ task: "text2music", caption: "psy", seconds: 30, seed: 7 })).toBe("ace-turbo");
+    expect(t({ task: "text2music", model: "ace-base", caption: "psy", seconds: 30, seed: 7 })).toBe("ace-base"); // an Oracle row may ask for base (2026-10-14)
+    expect(t({ task: "cover", model: "ace-base", src: "a.wav", caption: "psy", seed: 7 })).toBe("ace-base");
     expect(t({ task: "repaint", src: "a.wav", start: 24, end: 32, caption: "breakdown", seed: 1 })).toBe("ace-turbo");
     expect(t({ task: "continue", src: "a.wav", caption: "next", seconds: 16, seed: 1 })).toBe("ace-base");
     expect(t({ task: "speech", lines: "Close your eyes.", voice: "whisper", seconds: 12, seed: 3 })).toBe("minimax");

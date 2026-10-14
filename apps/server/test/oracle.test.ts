@@ -169,7 +169,7 @@ describe("Oracle pipeline with fake.ts canned WAVs", () => {
     const lyria = await post(routes, s.song.id, body([cell({ engine: "lyria" })]));
     expect(lyria.status).toBe(422); expect(await lyria.json()).toMatchObject({ error: expect.stringMatching(/\/api\/estimate.*\/api\/generate.*generateSmart/) });
     for (const value of [body([cell({ seed: -1 })]), body([cell({ knobs: { density: 2 } })]), body([cell({ unknown: true })]), body([cell({ engine: "own" })]),
-      body([cell({ engine: "ace-base" })]), body([cell({ task: "continue" })]), body([cell({ task: "cover" })]), body([cell({ bpm: 145 })]),
+      body([cell({ task: "continue" })]), body([cell({ task: "cover" })]), body([cell({ bpm: 145 })]),
       body([cell(), cell({}, { id: "c2", row: "missing", col: 1 })]), body([cell(), cell()])]) expect((await post(routes, s.song.id, value)).status).toBe(422);
     const invalid = await routes.request(`/${s.song.id}/cells`, { method: "POST", headers: { "content-type": "application/json" }, body: "{" }); expect(invalid.status).toBe(422);
     expect((await post(routes, "no-song", body())).status).toBe(404);

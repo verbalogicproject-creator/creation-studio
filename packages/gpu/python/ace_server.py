@@ -1,4 +1,4 @@
-"""ACE-Step 1.5 helper (MIT): text2music, cover, repaint on the turbo model; continue on the base model (STUDIO_GPU_MODEL
+"""ACE-Step 1.5 helper (MIT): text2music, cover, repaint on the turbo model (or base when the task names it); continue on base (STUDIO_GPU_MODEL
 says which). Run by the broker with ../ai-music/ace-step/.venv/bin/python; settings are the ones the 2026-10-13 trial
 proved on the RTX 3060 (turbo DiT, 1.7B LM on PyTorch, CPU offload of the VAE and text encoder)."""
 import os
