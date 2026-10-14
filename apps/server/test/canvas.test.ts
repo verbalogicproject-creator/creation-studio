@@ -9,10 +9,18 @@ const post = (routes: ReturnType<typeof createCanvasRoutes>, body: unknown) => r
 afterAll(() => closeCanvasCompiler());
 
 describe("canvas cached module routes", () => {
-  it("POST compiles an empty canvas; GET serves its published files without compiling", async () => {
-    const routes = createCanvasRoutes(), response = await post(routes, { song, address });
+  it("POST compiles only a tight loop; GET serves its published files without compiling", async () => {
+    const loopSong = structuredClone(song);
+    loopSong.channels[0]!.inserts.nodes[0]!.state.data = { graph: { nodes: [{ id: "x", module: { id: "utility", version: "0.1.0" }, state: { params: {} } }], edges: [
+      { id: "i", kind: "audio", from: { node: "in", port: "out" }, to: { node: "x", port: "in" } },
+      { id: "o", kind: "audio", from: { node: "x", port: "out" }, to: { node: "out", port: "in" } },
+      { id: "f", kind: "audio", from: { node: "x", port: "out" }, to: { node: "x", port: "in" }, delaySamples: 1, gain: 0.5 },
+    ] } };
+    const routes = createCanvasRoutes(), response = await post(routes, { song: loopSong, address });
     expect(response.status).toBe(200);
-    const result = await response.json() as { hash: string; facts: { latency: number; params: { name: string }[] } };
+    const batch = await response.json() as { loops: { hash: string; facts: { latency: number; params: { name: string }[] } }[]; errors: unknown[] };
+    expect(batch.errors).toEqual([]); expect(batch.loops).toHaveLength(1);
+    const result = batch.loops[0]!;
     expect(result.hash).toMatch(/^[a-f0-9]{64}$/);
     expect(result.facts.params.map((p) => p.name)).toEqual(expect.arrayContaining(["mix", "out_gain", "solo", "tap", "macro8"]));
     const compiler = vi.fn(async () => { throw new Error("GET must not compile"); }), reads = createCanvasRoutes(compiler);
@@ -28,6 +36,10 @@ describe("canvas cached module routes", () => {
     expect((await reads.request(`/${result.hash}/module/dsp-meta.json`)).status).toBe(200);
     expect((await reads.request(`/${result.hash}/module/program.dsp`)).headers.get("Content-Type")).toContain("text/plain");
     expect(compiler).not.toHaveBeenCalled();
+  });
+  it("does not compile an empty or ordinary canvas", async () => {
+    const response = await post(createCanvasRoutes(), { song, address });
+    expect(await response.json()).toEqual({ loops: [], warnings: [], errors: [] });
   });
   it("refuses malformed POST bodies, wrong addresses and unknown cache files", async () => {
     const compiler = vi.fn(async () => { throw new CanvasCompileError("That address does not name a Chain Canvas."); }), routes = createCanvasRoutes(compiler);

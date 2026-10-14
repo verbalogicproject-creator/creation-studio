@@ -136,3 +136,119 @@ Contracts include fresh reference renders for real Drive/filter equality, three 
 2. `Compile canvases through a warm separate Faust helper and atomic cache — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`
 3. `Load canvas effects and route inner cables macros and analysis taps — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`
 4. `Verify canvas engine contracts and document coordinator integration hooks — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`
+
+## Hybrid (2026-10-13, supersedes the whole-canvas runtime above)
+
+The coordinator's decision in `d365837` arrived through merge `48a5009`. This edit remains **uncommitted**. No compiler dependency, schema, command, routing verb, validator, descriptor or face was edited. The helper and content cache remain; playback now compiles only tight feedback components.
+
+| Stage | Status | Hybrid result |
+| --- | --- | --- |
+| 0 | Done, accepted | Historical real-module composition and timings above remain valid. |
+| 1 | Done | Pure Tarjan SCC analysis, stable loop identities/fingerprints, component extraction, ordinary graph expansion and prebuilt Faust control Blend. Existing `environment {}` codegen serves individual loops. |
+| 2 | Done | One POST per canvas prepares every supported tight SCC, serially in the warm helper. Ordinary canvases invoke no compiler. Existing version/content cache, checks and cached GET stay intact. |
+| 3 | Done within owned files | Inline/loop parameter targets, converter macros, value-only controls, wire taps, clocks, browser loading, async export callers and offline preparation. Validator warning patch below is coordinator-owned. |
+| CPU parity | **Blocked / not achieved** | Always-present controls add about 8.8% effect CPU in the short run. A neutral routing fast path in `engine/core.ts` is the next candidate; that file is outside this lane's ownership. No claim of parity or qualified phone CPU. |
+
+### Playback and controls
+
+- An ordinary inner node is `<owner>/<canvas>:x`, using the installed module and native parameter `p`. Original inner edges keep `<canvas>:e`; the canvas's ends join its outer wires. Parallel branches, all crossover outputs and four-input Mix retain the graph engine's port routing and latency compensation. Inner external keys also contribute owner dependencies before graph building, and receive the ordinary `key_on` write.
+- A cyclic SCC containing an explicit delay between 1 and 127 samples is tight. Exactly one incoming and one outgoing audio wire is supported. An external sidechain key is an additional entrance and therefore uses fallback. The loop unit is `<owner>/<canvas>:loop:<length>:<node>[:<length>:<node>...]`, sorted by member id. Colons in synthetic ids prevent collisions with persisted inner ids.
+- The loop key is its canonical structural JSON: member modules/versions and internal wires/ports/delays, plus its entry/exit ports. External nodes and boundary wire identities/gains are excluded. Changing nodes or wiring elsewhere never changes the loop fingerprint or requests a compile. Bypass, mix, solo, parameter values, gains, macros and geometry also leave it unchanged.
+- A missing/pending/failed program runs its installed nodes with every sub-block delayed wire in that SCC raised to 128. It uses the existing ring/soft-clip guard. The guard gain is fixed, with the requested gain applied in a strip, so gain changes do not rebuild the ring. Ordinary non-canvas ring behavior is preserved.
+- A ready component is one `canvas:<hash>` effect, with stereo main/tap outputs. Its native parameter is `x/p`; native `mix` and `bypass` retain the earlier collision aliases `x/params/mix` and `x/params/bypass`. Loop values are taken from the current graph, independently of its cached source.
+- Node Blends, edge gain strips and every solo route always exist. Node mix uses `<owner>/<canvas>:x:mix`; secondary outputs have a Blend per port. All solo strips remain wired and change mute values. This keeps `structureKey` stable, including outer-canvas bypass and loop fallback gain changes. Bypass/mix use a finite 5 ms Faust fade with an exact endpoint.
+- **Control implementation choice:** the installed Blend cannot select an undelayed dry endpoint separately from its latency-aligned dry input. The canvas uses a small prebuilt Faust Blend with three stereo inputs (raw dry, aligned dry, wet). Canvas output gain is in this Faust control, rather than an additional strip, preserving the exact dry endpoint through latent Drive and keeping the face's `out_gain` name. All audio arithmetic stays in Faust. Solo/edge routing uses existing strips. The exact raw endpoint changes the timeline while reported latency/export trimming retains the wet timeline; that endpoint transition is not a claim of seamless fixed-latency playback. This control is built once, never compiled during playback.
+- `canvas/blend.dsp` and its generated `blend.ts` are reproducible with `node --import tsx packages/synth/src/canvas/build-blend.ts`. The helper checks imports/metadata and probes its raw-dry impulse. Final build: Faust **2.89.2**, **36.80 ms**, **3,157 bytes** shared-memory WASM. Own-source attribution remains `LicenseRef-Creation-Studio-Original`; notices for `ba.db2linear`, `ma.SR` and `pl.SR` are retained from Utility's descriptor, with the Faust compiled-code exception. No project licence was newly chosen.
+
+### Compile route and quiet command
+
+`POST /api/canvas/compile {song,address}` now returns:
+
+```ts
+{
+  loops: [{ id, key, hash, facts }],
+  warnings: string[],
+  errors: [{ id, key, error: string }]
+}
+```
+
+It processes all supported SCCs in that canvas, with a separate cached program per SCC. Empty/ordinary canvases return empty arrays without starting libfaust. Unsupported SCCs return the exact warning `a loop shorter than 128 samples needs one way in and one way out`; no helper request is made for them. Individual compiler failures are explicit `errors`, while successful sibling loops can still be recorded. A helper exit/abort is a typed compile error. Cached GET never compiles and retains its original file URLs.
+
+**No required routing command change:** to remain compatible with the coordinator's current `set_canvas_compiled`, the page sends its existing `{address,hash,structure}` shape. `hash` is the first successful loop hash; `structure` now holds a JSON manifest:
+
+```ts
+JSON.stringify({
+  fingerprint: canvasStructureKey(data),
+  loops: { [loopStructuralKey]: cachedHash }
+})
+```
+
+The engine reads that manifest, not the legacy top-level whole-canvas hash. It also accepts `data.compiled = {loops: {[key]: hash}}`, used by offline preparation. A ready quiet-command manifest is preserved by preparation, avoiding gratuitous freeze/render identity changes. Old whole-canvas hashes are ignored and their graphs play inline.
+
+If the coordinator prefers a direct map instead of the compatibility envelope, the exact coordinated follow-up is:
+
+```diff
+--- packages/synth/src/routing.ts
++++ packages/synth/src/routing.ts
+@@ RoutingCommand variant
+- z.object({ op: z.literal("set_canvas_compiled"), address: NodeAddress, hash: z.string().regex(/^[a-f0-9]{64}$/), structure: z.string().max(200_000) }),
++ z.object({ op: z.literal("set_canvas_compiled"), address: NodeAddress, loops: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)), structure: z.string().max(200_000) }),
+@@ set_canvas_compiled data
+- compiled: { hash: c.hash, structure: c.structure }
++ compiled: { loops: c.loops, structure: c.structure }
+```
+
+Then change the page's quiet command to `{op:"set_canvas_compiled",address,loops:Object.fromEntries(body.loops.map(l=>[l.key,l.hash])),structure}`. No schema/commands.ts change is needed for either representation. That optional patch was **not applied**.
+
+The page debounces structural edits, requests each fingerprint once per mount, drops stale/unmounted replies, and reports errors/unsupported loops while fallback plays. It does not repeatedly requeue a failed structure on knob moves. Undo/presets retain matching loop hashes; changed SCCs use block fallback, while unrelated nodes follow the newest song immediately.
+
+### Cables, macros, analysis and loading
+
+- `canvasTarget` is shared by compiler/bay/page. `engineTargetOf` maps an inner address to its inline or compiled-loop key and native/prefixed parameter. Holds and applied-value reads use the resolved parameter too. Song cable counting keeps `cc:x`, and canvas macro mappings count for inner-face rings/readbacks.
+- Eight parent macros are bay-owned parameter bases under `<owner>/<canvas>`, independent of WASM slider pruning. Mapping rows use the existing converter's min/max/curve/invert. A song cable into a macro resolves before that macro's inner mappings. Both inlined and looped targets are tested, including live macro events and a cable into a macro. Native readback of these virtual parent macro bases is not added to `core.ts`; inner target readback works.
+- Face `tap` remains 1-based over stored `graph.edges`, 0 off. Inline hover watches the source's post-Blend unit (including its secondary output port), so it observes the actual mixed/bypassed wire source. An input wire uses the root's raw-dry pre tap. A compiled-loop wire sets the program's local tap index and watches `<owner>/<canvas>:<loopId>/tap`. Exit wires map to the synthetic loop output. No face edit was needed.
+- Browser startup loads ordinary modules first and starts 128-sample fallback; saved loop modules load in the background. During a hash load the previous engine keeps playing. A failed loop module load reports an error and admits the fallback graph. The prebuilt Blend is sent to the audio worklet as **bytes**, following its existing Module-transfer gotcha.
+- `canvasClockValues` writes retained `/bpm` and `/beat` controls at scheduled window starts/tempo changes, light-engine arm/updates and seeks. Inline effects keep their real types and existing clock hooks. Window/tempo writes are tested offline; browser behavior is unverified.
+- Server export jobs and CLI export/loudness paths prepare loops asynchronously before synchronous rendering and close their owned helper. `renderPreparedSongToFile` is the async wrapper; `renderCanvasSongToFile` remains its compatibility entrypoint. Ordinary canvas data is unchanged by preparation, and current frozen channels skip their hidden source graphs entirely. Compiler failure is explicit for offline export. Freeze refuses a pending loop if preparation would change its captured source hash; wait for the page's quiet compile before freezing. General preparation inside `freeze.ts` remains outside this lane.
+- Descriptor CPU budget is marked unavailable for canvases, rather than showing the native container's zero estimate as its inner graph's cost. Measured render CPU remains available. Full budget attribution/phone qualification is not claimed.
+
+### Coordinator validator patch (required for a persisted validation warning)
+
+The route/page already show the warning and the engine applies 128-sample fallback. `validate.ts` is untouched. Add this to its imports and `canvasChecks`, after successful `ChainCanvasData.safeParse`:
+
+```ts
+import { canvasLoops, TIGHT_LOOP_WARNING } from "./canvas/loops.ts";
+// Inside canvasChecks:
+for (const loop of canvasLoops(parsed.data)) {
+  if (!loop.supported) warn(`${where}.graph`, TIGHT_LOOP_WARNING);
+}
+```
+
+This is a warning, not a rejection; the existing one-sample permission and 0.95 gain cap remain. The old whole-canvas comment in that checker should also be updated by the coordinator.
+
+### Evidence, gates and limitations
+
+The old whole-canvas engine assertions were replaced where their behavior is superseded: uncompiled canvases play their modules, unavailable loop hashes use block fallback, unrelated edits play immediately, and POST compiles SCCs. The accepted Stage 0 tests and useful direct Faust codegen/helper/cache contracts remain.
+
+Final focused checks include the requested gate plus helper, page orchestration/bridge and changed CLI tests: **12 files / 185 tests**, exit 0 in **27.20 s**. Typecheck, synth bundle (four regenerated runtime files), web build and `git diff --check` pass. The web build emits its existing large-chunk/dynamic-import warnings. The direct `node --import tsx` sellable audit passes **39 modules / 160 dependencies**; the separate helper's LGPL-3.0 dependency is reported, with nothing GPL/AGPL in the sellable profile. No full suite, browser, network, spend, push or commit.
+
+The actual factory **Psy lead** preset (`public/presets/chaincanvas/psy-lead.json`) renders equal within float tolerance to its plain graph, with no compiler. The Acid melody audition files `/tmp/cc-hybrid-audition/canvas.wav` and `/tmp/cc-hybrid-audition/plain-inserts.wav` are **byte-equal**: 127,448 stereo frames at 48 kHz, 2.655 s, peak −16.111 dBFS in this run. Values are evidence, never test pins. They remain unheard; the writable sandbox excludes Downloads, so the coordinator must copy them there for listening.
+
+The one-node Utility SCC compiled in **61–75 ms** across smoke runs. A real 3D Delay SCC also compiles and its clock test completes in about 5 s; no whole Drive/filter/delay program is requested. The 0.95 one-sample loop is finite over **60 s**, against a fresh render reference. Two separate SCCs are prepared by one request. Pending/missing/unsupported loops play, and bypass/mix/solo/edge/native/macro changes retain `structureKey` in inline, compiled and fallback cases.
+
+**CPU smoke, not parity:** Faust/math of every installed effect is unchanged, but the permanent canvas controls have measurable cost. Using the build's warmed EngineCore runner, the factory chain behind one held Psy Bass note, 48 kHz/128, three alternating 2 s runs:
+
+| PC core percent | Hybrid | Plain inserts |
+| --- | ---: | ---: |
+| Whole measured program, median | 11.121 | 10.218 |
+| Effect increment after subtracting the same source program, median | 10.527 | 9.677 |
+
+The effect increment is about **8.8% higher** (0.850 percentage points of a PC core). Earlier short measurements were noisier. Redundant wire-gain copies were removed before this final smoke run. Raw results: `/tmp/cc-hybrid-cpu-final.json`; reproduce with `CC_E_HYBRID_REPORT=/tmp/report.json npx vitest run packages/synth/test/chaincanvas-engine.test.ts -t 'records hybrid versus'`. No descriptor CPU was changed. CPU parity is **not achieved**, and the coordinator still runs full qualification. A neutral settled-Blend routing fast path requires an authorized `core.ts` change; it is not implemented. The concrete candidate is to copy the selected input for `canvas-blend` only after its initial compute and 5 ms fade have settled, with mix exactly 0 or 1 and output gain 0 dB; otherwise run its DSP. It must preserve DSP state when resuming and supply the normal post-tap buffer. New transition/tap tests and the same CPU comparison are needed before accepting that optimization.
+
+**Readiness:** source/runtime/web builds are ready for coordinator review. No server was started and no browser/live/hardware or ear check was run, so this is not a claim that the DAW is safe to test in a running session. All worker-owned helpers and test/build processes are closed at handover.
+
+### Suggested hybrid commits (not made)
+
+1. `Inline Chain Canvas graphs and compile tight feedback components — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`
+2. `Route hybrid canvas controls taps clocks and async exports — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`
+3. `Verify hybrid canvas contracts and report gates and CPU limits — Co-Authored-By: GPT-6.1 Sol via Codex <noreply@openai.com>`

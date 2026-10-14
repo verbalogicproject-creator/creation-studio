@@ -13,7 +13,7 @@ import type { FaustMeta, ModuleCode } from "../../engine/core.ts";
 import { decodeWav, type SampleData } from "../../engine/sampler.ts";
 import type { Song } from "../../schema/song.ts";
 import { Song as SongSchema } from "../../schema/song.ts";
-import { beatAt, songPosition as loopedPosition } from "../../time.ts";
+import { beatAt, bpmAt, songPosition as loopedPosition } from "../../time.ts";
 import { primeFramesFor } from "../ahead.ts";
 import { buildLiveProgram, LIVE_NOTE, pushLiveNote, type LiveAudition, type LiveModule, type LiveProgram } from "../live.ts";
 import { Recorder, type RecordOptions, type RecordResult } from "../record.ts";
@@ -25,7 +25,10 @@ import { VOICE, decodeVoice, type VoiceFeed } from "../../engine/voice.ts";
 import { readVoiceRow } from "../ring.ts";
 import type { CpuStats } from "../telemetry.ts";
 import { descriptorBudget, type DescriptorCost } from "../budget.ts";
-import { canvasHash } from "../../canvas/faust.ts";
+import { canvasClockValues } from "../../canvas/clock.ts";
+import { CANVAS_BLEND, canvasBlendInfo, canvasBlendMeta, canvasBlendBytes } from "../../canvas/blend.ts";
+import { ChainCanvasData } from "../../schema/chaincanvas.ts";
+import { canvasLoops, loopHash } from "../../canvas/loops.ts";
 import { retainCanvasPrograms } from "../../canvas/live.ts";
 
 export type TransportOptions = {
@@ -67,6 +70,7 @@ export type Keys = { channels: Record<string, { instrument?: string; audio?: str
   audioTapKeys?: string[] };
 
 async function loadModule(base: string, type: string): Promise<{ code?: ModuleCode; info: ModuleInfo; cost: DescriptorCost; wasmUrl?: URL }> {
+  if (type === CANVAS_BLEND) return { info: canvasBlendInfo(), code: { module: new WebAssembly.Module(canvasBlendBytes()), meta: canvasBlendMeta }, cost: { percentOfCore: Number.NaN, per: "instance", voices: 1 } };
   const hash = type.startsWith("canvas:") ? type.slice("canvas:".length) : undefined;
   if (hash !== undefined && !/^[a-f0-9]{64}$/.test(hash)) throw new Error("Invalid compiled canvas hash.");
   const dir = hash === undefined ? new URL(`../${type}/`, base) : new URL(`/api/canvas/${hash}/module/`, base);
@@ -97,8 +101,10 @@ const transferList = (samples: Record<string, SampleData>): ArrayBuffer[] => Obj
 
 /** Every module type a song uses. */
 const typesOf = (song: Song) => new Set([...song.channels.flatMap((c) => [...(c.instrument?.nodes ?? []), ...c.inserts.nodes]), ...song.buses.flatMap((b) => b.inserts.nodes), ...song.master.inserts.nodes].flatMap((n) => {
-  const hash = n.module.id === "chaincanvas" ? canvasHash(n.state.data) : undefined;
-  return hash ? ["chaincanvas", `canvas:${hash}`, "utility"] : [canonicalModuleId(n.module.id)];
+  if (n.module.id !== "chaincanvas") return [canonicalModuleId(n.module.id)];
+  const data = ChainCanvasData.parse(n.state.data);
+  return ["chaincanvas", CANVAS_BLEND, "utility", ...data.graph.nodes.map((x) => canonicalModuleId(x.module.id)),
+    ...canvasLoops(data).flatMap((l) => l.supported && loopHash(data, l) ? [`canvas:${loopHash(data, l)}`] : [])];
 }));
 
 export async function createTransport(ctx: AudioContext, song: Song, opts: TransportOptions) {
@@ -114,15 +120,17 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   Atomics.store(v.flags, FLAG.AHEAD_FRAMES, aheadFrames);
   Atomics.store(v.flags, FLAG.PRIME_FRAMES, primeFramesFor(Math.round((minAheadMs / 1000) * sr))); // the Worker keeps it at half the floor from now on
 
-  const loaded = await Promise.all([...new Set([...typesOf(song), "limiter"])].map((t) => loadModule(opts.runtimeUrl, t)));
+  const errors: string[] = [];
+  const requested = [...new Set([...typesOf(song), "limiter"])];
+  const loaded = await Promise.all(requested.filter((t) => !t.startsWith("canvas:")).map((t) => loadModule(opts.runtimeUrl, t)));
   let engineSong = song;
   const samples = await fetchSamples(opts.runtimeUrl, sampleAssets(song), opts.resolveSample);
   const worker = new Worker(new URL("transport-worker.js", opts.runtimeUrl), { type: "module" });
-  const errors: string[] = [];
   let keys: Keys | undefined;
   let cpu: CpuStats = { load: 0, loadPeak: 0, ringMs: 0, underruns: 0 };
   const costs = new Map(loaded.map((l) => [l.info.type, l.cost]));
-  let budget = descriptorBudget(song, costs);
+  const budgetOf = (s: Song) => typesOf(s).has(CANVAS_BLEND) ? undefined : descriptorBudget(s, costs);
+  let budget = budgetOf(song);
   /** Read-backs in flight (`appliedValue`): message id to the resolver of the promise. */
   const appliedWaiting = new Map<number, (value: number | undefined) => void>();
   const ready = new Promise<void>((resolve, reject) => {
@@ -182,7 +190,10 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     // key played while the song was stopped silent (2026-10-12, found with the Launchkey).
     void (async () => {
       const live = (msg.live ?? msg.audition) as LiveProgram;
+      const beat = position(), bpm = bpmAt(current.tempo, beat);
+      live.events = [...(live.events ?? []), ...canvasClockValues(live.program, beat, bpm)];
       for (const type of Object.keys(live.modules)) {
+        if (type === CANVAS_BLEND) { live.modules[type] = { bytes: canvasBlendBytes().buffer as ArrayBuffer, meta: canvasBlendMeta }; continue; }
         const url = wasmUrls.get(type);
         if (url) live.modules[type] = { bytes: await (await fetch(url)).arrayBuffer(), meta: live.modules[type]!.meta } as LiveModule;
       }
@@ -202,7 +213,13 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const ensureModules = async (types: Iterable<string>) => {
     for (const t of types) {
       if (infos.has(t)) continue;
-      const l = await loadModule(opts.runtimeUrl, t);
+      if (failedTypes.has(t)) continue;
+      let l: Awaited<ReturnType<typeof loadModule>>;
+      try { l = await loadModule(opts.runtimeUrl, t); }
+      catch (error) {
+        if (!t.startsWith("canvas:")) throw error;
+        failedTypes.add(t); errors.push(`${t}: ${error instanceof Error ? error.message : String(error)}. Playing feedback at 128 samples.`); continue;
+      }
       infos.set(t, l.info);
       costs.set(t, l.cost);
       if (l.code) codes[t] = l.code;
@@ -281,7 +298,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   const position = () => beatAt(current.tempo, (audibleFrame(v) - (keys?.latency ?? 0)) / sr - (ctx.outputLatency || ctx.baseLatency || 0) - outputDelay);
   const heardRingFrame = () => load(v, RING.READ) - Math.round(((ctx.outputLatency || ctx.baseLatency || 0) + outputDelay) * sr);
   const taps = new TapPool(v.cap * 2, sr, heardRingFrame, (slot, key, side, ring) => worker.postMessage({ type: "tap", slot, key, side, ring }));
-  return {
+  const transport = {
     node,
     /** The only node feeding destination. Taps are unity branches on this protected output. */
     output,
@@ -304,7 +321,10 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
     errors,
     play: () => Atomics.store(v.flags, FLAG.PLAYING, 1),
     stop: () => Atomics.store(v.flags, FLAG.PLAYING, 0),
-    seek: (beat: number) => worker.postMessage({ type: "seek", beat }),
+    seek(beat: number) {
+      worker.postMessage({ type: "seek", beat });
+      if (liveCompiled) node.port.postMessage({ type: "values", changes: canvasClockValues(liveCompiled.program, beat, bpmAt(current.tempo, beat)) });
+    },
     /**
      * A new song revision. Notes and values (volume, pan, mute, module parameters) reach the running
      * engine without a seek: heard once the buffered audio has played (at most the ahead time). A
@@ -320,12 +340,12 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       // Sent in order through one chain: a song that gains a module type (Add track: Acid, a new effect) first has that module loaded
       // (the page fetches it from the runtime folder) and handed to the Worker, then the song itself goes.
       songChain = songChain.then(async () => {
-        if (!(await prepareModules(next))) return;
+        if (!(await prepareModules(next)) || destroyed) return;
         const audibleSong = retainCanvasPrograms(engineSong, next);
         engineSong = audibleSong;
         // Load a new freeze before bypassing its instrument; no silent gap while the WAV arrives.
         if (next.channels.some((c) => freezeStatus(next, c.id) === "frozen")) await ensureSamples(next);
-        budget = descriptorBudget(next, costs);
+        budget = budgetOf(next);
         worker.postMessage({ type: "song", song: audibleSong, atBeat: heard });
         node.port.postMessage({ type: "tempo", tempo: next.tempo, loop: next.loop }); // note repeat's grid follows the song
         void ensureSamples(next);
@@ -337,7 +357,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
           const compiled = compileSong(one, infos);
           if (liveCompiled && structureKey(compiled) === structureKey(liveCompiled)) {
             const tempo = compiled.program.units.flatMap((u) => ((u.kind === "effect" || u.kind === "instrument" || u.kind === "samplesynth" || u.kind === "wavetable") && TEMPO_SYNCED.has(u.type) ? [{ key: u.key, param: "bpm", value: bpmNow(next) }] : []));
-            node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo], sequencers: sequencerPlans(compiled.program) });
+            node.port.postMessage({ type: "values", changes: [...valueChanges(liveCompiled, compiled), ...tempo, ...canvasClockValues(compiled.program, heard, bpmNow(next))], sequencers: sequencerPlans(compiled.program) });
             liveCompiled = compiled;
           } else void armChannel(channel);
         }
@@ -649,5 +669,9 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
       output.disconnect();
     },
   };
+  // The worker is already rendering the block fallback. Cached programs load
+  // in the background and swap through the same ordered song-update path.
+  if (requested.some((t) => t.startsWith("canvas:"))) transport.setSong(song);
+  return transport;
 }
 export type Transport = Awaited<ReturnType<typeof createTransport>>;

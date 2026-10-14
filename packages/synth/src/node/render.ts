@@ -1,6 +1,8 @@
 // Continuous export in Node: one persistent EngineCore renders the song chunk by chunk and
 // streams it into a WAV file, so there is never a whole-song buffer in memory and no seams
 // between sections. The same engine, modules and events as playback.
+import { canvasBlendBytes } from "../canvas/blend.ts";
+import { prepareCanvasSong } from "./canvas-compile.ts";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +17,7 @@ import { WavSink } from "./wavsink.ts";
 import { installedModules, loadModules, loadSamples, wamDir, builtinKitSample, type SampleResolver } from "./faust.ts";
 
 /** Bump when the engine's output changes on purpose; part of every render identity. */
-export const ENGINE_VERSION = "2026-10-12.bus-latency";
+export const ENGINE_VERSION = "2026-10-13.canvas-hybrid";
 
 export type RenderOptions = {
   /** Freeze capture: source after instrument/inserts, before fader, pan, duck and sends. */
@@ -57,6 +59,7 @@ const NATIVE_SOURCES: Record<string, string[]> = {
 export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
   const { id, title, revision, created, updated, ...music } = song;
   void id; void title; void revision; void created; void updated;
+  const canvasControl = createHash("sha256").update(canvasBlendBytes()).digest("hex");
   const modules = Object.fromEntries([...installedModules().keys()].sort().map((t) => {
     const dir = path.join(wamDir, t);
     const desc = JSON.parse(fs.readFileSync(path.join(dir, "descriptor.json"), "utf8"));
@@ -75,7 +78,7 @@ export function renderIdentity(song: Song, opts: RenderOptions = {}): string {
     return [id, h.digest("hex").slice(0, 16)];
   }));
   const settings = { from: opts.from ?? 0, to: opts.to ?? null, sampleRate: opts.sampleRate ?? 48000, format: opts.format ?? "f32", tail: opts.tailSeconds ?? 2, quality: opts.quality ?? "hq", channel: opts.channel };
-  return createHash("sha256").update(JSON.stringify({ engine: ENGINE_VERSION, music, modules, ...(Object.keys(samples).length ? { samples } : {}), settings })).digest("hex");
+  return createHash("sha256").update(JSON.stringify({ engine: ENGINE_VERSION, canvasControl, music, modules, ...(Object.keys(samples).length ? { samples } : {}), settings })).digest("hex");
 }
 
 /** The caller's resolver first, then the built-in kits. */
@@ -160,4 +163,10 @@ export function renderSongToFile(song: Song, file: string, opts: RenderOptions =
     for (const x of stems) { x.sink.close(); x.stem.peakDb = x.sink.peakDb; }
   }
   return { file, frames, seconds: frames / sampleRate, sampleRate, format, peakDb: sinks.peakDb, latencySamples: compiled.latency, identity: renderIdentity(song, opts), stems: stems.map((x) => x.stem) };
+}
+
+/** Prepare only tight loops asynchronously; the synchronous renderer below
+ * remains available to callers which already prepared their song. */
+export async function renderPreparedSongToFile(song: Song, file: string, opts: RenderOptions = {}) {
+  return renderSongToFile(await prepareCanvasSong(song), file, opts);
 }

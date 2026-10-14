@@ -2,12 +2,12 @@
 // insert and an instrument; the engine is a recorder (the page's audio needs a browser).
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { moduleSpec, type ModulePreset, type NodeAddress } from "@creation-studio/synth";
+import { moduleSpec, Song, canvasStructureKey, type ModulePreset, type NodeAddress } from "@creation-studio/synth";
 import { bridgeContract } from "@creation-studio/plugin-ui";
 import { createSynthStore } from "./store.ts";
 import { psyTemplate } from "./template.ts";
 import { headNode, type ParamTarget } from "./params.ts";
-import { studioBridge, type BridgeEngine } from "./pluginbridge.ts";
+import { studioBridge, engineTargetOf, type BridgeEngine } from "./pluginbridge.ts";
 
 const spec = (id: string) => moduleSpec(id, JSON.parse(readFileSync(new URL(`../../../public/wam/${id}/descriptor.json`, import.meta.url), "utf8")));
 
@@ -455,4 +455,21 @@ it("W3 creates a multi-port slot 16 route in one envelope, follows undo and poll
     const cancel = b.bridge.begin(["mod16_depth", "mod16_aux_depth"]); cancel.set("mod16_depth", -.4); cancel.set("mod16_aux_depth", .2); cancel.cancel();
     expect(b.bridge.get("mod16_depth").base).toBe(.5); expect(store.getState().undoStack.length).toBe(before + 1);
   } finally { off(); b.dispose(); }
+});
+
+describe("hybrid canvas bridge targets", () => {
+  const graph = { nodes: [{ id: "x", module: { id: "utility", version: "0.1.0" }, state: { params: {} } }], edges: [
+    { id: "i", kind: "audio", from: { node: "in", port: "out" }, to: { node: "x", port: "in" } },
+    { id: "o", kind: "audio", from: { node: "x", port: "out" }, to: { node: "out", port: "in" } },
+    { id: "f", kind: "audio", from: { node: "x", port: "out" }, to: { node: "x", port: "in" }, delaySamples: 1, gain: 0.5 },
+  ] };
+  const address: NodeAddress = { owner: { kind: "channel", id: "lead" }, patch: "inserts", canvas: "cc", node: "x" };
+  const song = () => Song.parse({ schemaVersion: 2, id: "s", title: "s", created: "x", updated: "x", channels: [{ id: "lead", name: "Lead", kind: "audio", inserts: { nodes: [{ id: "cc", module: { id: "chaincanvas", version: "0.1.0" }, state: { data: { graph } } }] } }] });
+  it("uses native parameter names for an inline node and prefixed names for a ready loop", () => {
+    const s = song();
+    expect(engineTargetOf(s, address, "gain")).toEqual({ key: "lead/cc:x", target: { kind: "insert", owner: "lead", node: "cc:x", param: "gain" } });
+    const key = (JSON.parse(canvasStructureKey({ graph })) as string[])[0]!;
+    s.channels[0]!.inserts.nodes[0]!.state.data.compiled = { loops: { [key]: "a".repeat(64) } };
+    expect(engineTargetOf(s, address, "gain")).toEqual({ key: "lead/cc:loop:1:x", target: { kind: "insert", owner: "lead", node: "cc:loop:1:x", param: "x/gain" } });
+  });
 });
