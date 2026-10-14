@@ -2,18 +2,55 @@ import { linkLastTouched, cancelMidiLearn, useMidiLearn } from "../pages/Synth/m
 import { synthStore } from "../pages/Synth/store.ts";
 import { configure, performanceKey, tap, toggleRecord, usePerformance } from "./performance/controller.ts";
 import { session, type Session } from "../pages/Synth/session.ts";
-import { COMMANDS, WINDOWS } from "./registry.ts";
+import { WINDOWS } from "./registry.ts";
 import { workspaceStore, type createWorkspaceStore } from "./workspace.ts";
 import { setWiring, useWire } from "../pages/Synth/wire.ts";
 import { fileHandlers } from "./menu/files.ts";
+import { EDITOR_WINDOWS, matchesKey, resolveKey } from "./keymap.ts";
+import { EDITOR_VERBS, setEditorTool, type EditorTool } from "./editors/verbs.ts";
+import { paramVerbs } from "./paramVerbs.ts";
+import { toggleBrowser } from "./browserState.ts";
+import { editCable } from "./cables/model.ts";
+import type { VerbTarget } from "./verbs.ts";
+
+export { matchesKey };
 
 export type CommandContext = {
   session: Pick<Session, "undo" | "redo" | "togglePlay" | "panic" | "newSong">;
   workspace: ReturnType<typeof createWorkspaceStore>;
   palette(): void;
   saveLayout(): void;
+  /** What a right-click landed on (ids only); verbs fall back to the selection bus when it is absent. */
+  target?: VerbTarget;
+  /** Shows a window in its own browser window; the desk provides it (the popup must open from the click). */
+  detach?(windowId: string): boolean;
 };
 export type CommandHandler = (context: CommandContext) => void | Promise<void>;
+/** A clip, lane, note, track or selection verb: lane D1's editors do the work (editors/verbs.ts), read at call time. */
+const editorVerb = (id: string): CommandHandler => (c) => {
+  const verb = EDITOR_VERBS[id];
+  if (!verb) throw new Error(`${id} has no editor action.`);
+  return verb(c.target);
+};
+const EDITOR_VERB_IDS = [
+  "select.prev-channel", "select.next-channel",
+  "clip.open", "clip.unique", "clip.duplicate", "clip.split-by-channel", "clip.rename", "clip.colour", "clip.mute", "clip.delete",
+  "lane.open-instrument", "lane.new-clip", "lane.home", "lane.mute", "lane.rename", "lane.add-below", "lane.delete",
+  "note.quantize", "note.delete",
+  "channel.open-instrument", "channel.notes", "channel.new-clip", "channel.rename", "channel.colour", "channel.mute", "channel.solo", "channel.duplicate", "channel.delete",
+];
+/** FL's tool letters act on the focused playlist, roll or steps window. */
+const toolVerb = (tool: EditorTool): CommandHandler => (c) => {
+  const s = c.workspace.getState(), win = s.windows.find((w) => w.id === s.focused);
+  if (!win || !EDITOR_WINDOWS.has(win.type)) throw new Error("Click the playlist, the piano roll or the step sequencer first, then choose the tool.");
+  if (!setEditorTool(win.id, tool)) throw new Error("That window has no tools.");
+};
+/** The window a window verb acts on: the right-clicked one, else the focused one. */
+const windowOf = (c: CommandContext): string => {
+  const id = c.target?.window ?? c.workspace.getState().focused;
+  if (id === undefined) throw new Error("Click a window first.");
+  return id;
+};
 export const handlers: Readonly<Record<string, CommandHandler>> = {
   ...Object.fromEntries(WINDOWS.filter((w) => w.status !== "hidden").map((w) => [w.command, ((c) => { c.workspace.getState().open(w.type); }) satisfies CommandHandler])),
   // The File, Edit and Help menus' own actions (menu/files.ts): New, Open, Save, Save as, Import and Export, Cut, Copy, Paste, Select all.
@@ -35,21 +72,28 @@ export const handlers: Readonly<Record<string, CommandHandler>> = {
   "view.layout.mix": (c) => c.workspace.getState().layout("mix"),
   "view.layout.sound": (c) => c.workspace.getState().layout("sound"),
   "view.layout.save": (c) => c.saveLayout(),
+  "view.browser": () => toggleBrowser(),
+  ...Object.fromEntries(EDITOR_VERB_IDS.map((id) => [id, editorVerb(id)])),
+  ...Object.fromEntries((Object.entries(paramVerbs)).map(([id, run]) => [id, ((c) => run(c.target)) satisfies CommandHandler])),
+  "tool.paint": toolVerb("paint"), "tool.select": toolVerb("select"), "tool.delete": toolVerb("delete"), "tool.slice": toolVerb("slice"), "tool.mute": toolVerb("mute"),
+  "cable.remove": (c) => {
+    const id = c.target?.cable;
+    if (id === undefined) throw new Error("Right-click a cable to remove it.");
+    if (!editCable(synthStore, id, "delete")) throw new Error(synthStore.getState().error ?? "The cable could not be removed.");
+  },
+  "window.close": (c) => { c.workspace.getState().close(windowOf(c)); },
+  "window.detach": (c) => {
+    if (!c.detach) throw new Error("Detach needs the desk.");
+    c.detach(windowOf(c));
+  },
 };
-export const commandContext = (palette: () => void, saveLayout: () => void): CommandContext => ({ session, workspace: workspaceStore, palette, saveLayout });
+export const commandContext = (palette: () => void, saveLayout: () => void, extra: Pick<CommandContext, "target" | "detach"> = {}): CommandContext => ({ session, workspace: workspaceStore, palette, saveLayout, ...extra });
 export function runCommand(id: string, context: CommandContext): void | Promise<void> {
   const handler = handlers[id];
   if (!handler) throw new Error(`Command ${id} has no handler.`);
   return handler(context);
 }
 
-type Key = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
-export function matchesKey(keys: string, event: Key): boolean {
-  const parts = keys.toLowerCase().split("+");
-  const key = parts.at(-1)!;
-  return (event.key === " " ? "space" : event.key.toLowerCase()) === key &&
-    (event.ctrlKey || event.metaKey) === parts.includes("ctrl") && event.shiftKey === parts.includes("shift") && event.altKey === parts.includes("alt");
-}
 /** An element of any window: `instanceof HTMLElement` is false for an element drawn in a detached window's popup (another realm). */
 const elementOf = (target: EventTarget | null): Element | undefined => typeof (target as Element | null)?.closest === "function" ? target as Element : undefined;
 export const isTyping = (target: EventTarget | null): boolean => {
@@ -71,7 +115,8 @@ export function handleDeskKey(event: KeyboardEvent, root: HTMLElement, context: 
   if (performanceKey(event, true)) return true;
   if (event.repeat) return false;
   if (elementOf(event.target)?.closest('[role="menu"], [role="dialog"]')) return false;
-  const command = COMMANDS.find((c) => c.keys && matchesKey(c.keys, event));
+  const workspace = context.workspace.getState();
+  const command = resolveKey(event, { keymap: workspace.keymap, focused: workspace.windows.find((w) => w.id === workspace.focused)?.type, pianoArmed: usePerformance.getState().keys });
   if (!command) return false;
   event.preventDefault();
   const result = runCommand(command.id, context);

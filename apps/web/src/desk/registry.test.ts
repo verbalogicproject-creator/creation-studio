@@ -38,7 +38,7 @@ describe("gate 3: every window is reachable", () => {
     expect(new Set(WINDOWS.map((w) => w.type)).size).toBe(WINDOWS.length);
   });
   it("binds no key twice", () => {
-    const keys = COMMANDS.flatMap((c) => (c.keys ? [c.keys] : []));
+    const keys = COMMANDS.flatMap((c) => (c.keys ? [`${c.scope ?? "desk"}:${c.keys}`] : []));
     expect(new Set(keys).size).toBe(keys.length);
   });
   it("lists the windows not built yet (the DK obligations; this list reaches zero by DK5, Sing excepted)", () => {

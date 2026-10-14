@@ -53,7 +53,7 @@ describe("the menu model", () => {
   });
   it("binds the new keys without a clash and never binds the editor's own keys", () => {
     const keys = COMMANDS.flatMap((c) => c.keys ? [c.keys] : []);
-    expect(new Set(keys).size).toBe(keys.length);
+    expect(new Set(COMMANDS.flatMap((c) => c.keys ? [`${c.scope ?? "desk"}:${c.keys}`] : [])).size).toBe(keys.length);
     expect(keys).not.toEqual(expect.arrayContaining(["Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+A"]));
     expect(matchesKey("Ctrl+Shift+S", { key: "S", ctrlKey: true, metaKey: false, shiftKey: true, altKey: false })).toBe(true);
     expect(matchesKey("Ctrl+S", { key: "S", ctrlKey: true, metaKey: false, shiftKey: true, altKey: false })).toBe(false);
