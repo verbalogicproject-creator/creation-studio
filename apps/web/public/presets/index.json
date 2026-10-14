@@ -1829,6 +1829,17 @@
       ],
       "description": "Warm colour with gently wider mids and centered lows.",
       "file": "polish/warm-wide.json"
+    },
+    {
+      "id": "polish-prototype",
+      "name": "Polish (prototype)",
+      "module": "chaincanvas",
+      "tags": [
+        "master",
+        "character"
+      ],
+      "description": "Existing modules only, to hear the idea first: multiband (OTT view), gentle Eco drive, mono lows, wider mids, limiter. Amount blends them.",
+      "file": "chaincanvas/polish-prototype.json"
     }
   ]
 }
