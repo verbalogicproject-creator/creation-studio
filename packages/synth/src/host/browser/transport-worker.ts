@@ -38,6 +38,7 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
     else if (data.type === "samples") { ra.addSamples(data.samples, data.atBeat); postMessage({ type: "keys", keys: ra.keys }); } // the missing-samples list changed
     else if (data.type === "watch") ra.watch(data.slot, data.key, data.name);
     else if (data.type === "oracle") ra.oracle(data.msg);
+    else if (data.type === "midi") ra.setMidi(data.midi); // live MIDI control values for modulate links (the bay's midi: nodes)
     else if (data.type === "note") ra.note(data.key, data.midi);
     else if (data.type === "monitor") ra.monitor(data.channel); // shared monitoring (LABS §66): a short render-ahead while armed
     else if (data.type === "live") ra.liveEvent(data.kind, data.a, data.b, data.c);
