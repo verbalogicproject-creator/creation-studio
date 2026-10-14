@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "psy-master",
+  "name": "Psy master",
+  "module": {
+    "id": "polish",
+    "version": "0.1.0"
+  },
+  "params": {
+    "amount": 0.5,
+    "character": 0,
+    "auto_gain": 1,
+    "ceiling": -1
+  },
+  "tags": [
+    "master",
+    "tight"
+  ],
+  "origin": "factory",
+  "description": "Tight lows and a little detail between the hits.",
+  "created": "2026-10-13"
+}

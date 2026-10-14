@@ -49,6 +49,7 @@ export const FACES: readonly FaceEntry[] = [
   custom("procomp", "the transfer curve, live levels and scrolling gain reduction", TINTS.procomp, "map"),
   // Effects.
   auto("drive", "map"),
+  auto("polish", "map"),
   // The FX wave (2026-10-12): each lane turns its own line into custom(...) when its face lands.
   custom("delay3d", "the horizontal listener, draggable taps and beat ruler", TINTS.delay3d, "map"),
   custom("progate", "the input, hysteresis and gain time strip with transfer inset", TINTS.progate, "map"),

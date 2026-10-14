@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "warm-wide",
+  "name": "Warm wide",
+  "module": {
+    "id": "polish",
+    "version": "0.1.0"
+  },
+  "params": {
+    "amount": 0.4,
+    "character": 1,
+    "mid_width": 1.15,
+    "auto_gain": 1,
+    "ceiling": -1
+  },
+  "tags": [
+    "master",
+    "wide"
+  ],
+  "origin": "factory",
+  "description": "Warm colour with gently wider mids and centered lows.",
+  "created": "2026-10-13"
+}

@@ -8,3 +8,4 @@ export * from "./delay3d.ts";
 export * from "./progate.ts";
 export * from "./promb.ts";
 export * from "./autopan.ts";
+export * from "./polish.ts";
