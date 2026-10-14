@@ -23,7 +23,7 @@ See `git log --oneline master..HEAD`.
 
 ## Gates
 - `npm run typecheck`: clean. `npm run build`: built.
-- `npx vitest run packages/plugin-ui`: 33 files, 532 tests pass (the new `oracle-face.test.tsx` has 24).
+- `npx vitest run packages/plugin-ui`: 33 files, 532 tests pass (including the new `oracle-face.test.tsx`).
 - `apps/web/src/desk/wording.test.ts` + `test/boundaries.test.ts`: 11 pass.
 - SAG regenerated (`UPDATE_SAG_SURFACE=1 ... surface.test.ts`: 7 pass) and surface graph last (`UPDATE_SURFACE_GRAPH=1 ... surface-graph.test.ts`: 12 pass); neither changed a committed file. `apps/web/src/desk/sag` plus the surface graph test: 55 pass.
 
