@@ -7,7 +7,7 @@ import { DELAY_BUS, REVERB_BUS } from "./fx.ts";
 import { CAPS } from "./params.ts";
 import { FEEL_GATE_SHARE } from "./roll.ts";
 import { BASS_DB, KICK_DB } from "./template.ts";
-import { chainOf, snapBeat } from "@creation-studio/synth";
+import { chainOf, snapBeat, ORACLE_DEFAULT_ROWS } from "@creation-studio/synth";
 
 export type TrackModule = { id: "perc" | "litesynth" | "wavetable" | "fm" | "psyfx" | "samplesynth" | "psybass" | "acid" | "kick" | "drumkit"; label: string; blurb: string; version: string };
 
@@ -114,4 +114,48 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
     );
   }
   return commands;
+}
+
+/** The columns a new Oracle grid starts with (scenes 1 to 8; the face can show up to 16). */
+export const ORACLE_COLUMNS = 8;
+/** A new Oracle track's fader: its cells are conformed generated audio at full level, so it starts under the others like a Sample Synth. */
+export const ORACLE_TRACK_DB = -6;
+
+/**
+ * The commands that add an Oracle track: the instrument channel (head module `oracle` 0.1.0, the same EQ insert and sends as any track) and its grid
+ * (the default rows, eight scenes, quantize `bar`, no cells) in ONE envelope, so it is one undo step. The grid lives in `song.oracle`, not in the node.
+ * Oracle is a desk instrument with no pattern: nothing plays until a cell is launched.
+ */
+export function addOracleTrackCommands(song: Song, opts: { name?: string } = {}): Command[] {
+  const channelId = free("oracle", [...song.channels.map((c) => c.id), ...song.oracle.map((o) => o.id)]);
+  const same = song.channels.filter((c) => c.instrument?.nodes[0]?.module.id === "oracle").length;
+  const name = (opts.name ?? (same === 0 ? "Oracle" : `Oracle ${same + 1}`)).slice(0, 40);
+  const eqVersion = song.channels.flatMap((c) => c.inserts.nodes).find((n) => n.module.id === "eq3")?.module.version ?? "0.1.0";
+  return [
+    {
+      op: "add",
+      coll: "channels",
+      item: {
+        id: channelId,
+        name,
+        kind: "instrument",
+        colour: CAPS[song.channels.length % CAPS.length],
+        volDb: ORACLE_TRACK_DB,
+        instrument: { nodes: [{ id: "inst", module: { id: "oracle", version: "0.1.0" }, state: { params: {}, data: {} } }], macros: [] },
+        inserts: chainOf([{ id: "eq", module: { id: "eq3", version: eqVersion }, state: { params: {}, data: {} }, bypass: false }]),
+        sends: song.buses.map((b) => ({ bus: b.id, levelDb: -12, pre: false, on: false })),
+      },
+    },
+    {
+      op: "add",
+      coll: "oracle",
+      item: {
+        id: channelId,
+        rows: ORACLE_DEFAULT_ROWS.map((r) => ({ id: r.id, name: r.name, role: r.role, engine: "ace-turbo", prompt: "" })),
+        cells: [],
+        scenes: Array.from({ length: ORACLE_COLUMNS }, (_, col) => ({ id: `s${col + 1}`, col, name: `Scene ${col + 1}` })),
+        quantize: "bar",
+      },
+    },
+  ];
 }

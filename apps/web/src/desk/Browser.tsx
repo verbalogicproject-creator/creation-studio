@@ -11,13 +11,19 @@ import { fetchPacks, fetchPackFiles, type PackSummary, type PackFile } from "../
 import { DRAG_MIME, type DragPayload } from "./registry.ts";
 import { useWorkspace, workspaceStore } from "./workspace.ts";
 import { MODULE_CATALOG } from "./catalog.ts";
-import { addTrackCommands, TRACK_MODULES, type TrackModule } from "../pages/Synth/addtrack.ts";
+import { addOracleTrackCommands, addTrackCommands, TRACK_MODULES, type TrackModule } from "../pages/Synth/addtrack.ts";
 import { synthStore } from "../pages/Synth/store.ts";
 
 /** A click on an instrument adds a track with it (one undo step); dragging still drops it where you want. */
 function addInstrument(module: string, name: string) {
   const store = synthStore.getState();
   if (module === "samplesynth") { store.setNotice("Sample Synth needs a sample: drag a sample onto the Channel rack, or drag Sample Synth there and choose one."); return; }
+  if (module === "oracle") {
+    // The Oracle track and its grid, in one envelope (one undo step).
+    if (store.edit("Add Oracle track", addOracleTrackCommands(store.song))) store.setNotice("Added an Oracle track. Open it from the Channel rack, then press Warm up.");
+    else store.setNotice("The Oracle could not be added.");
+    return;
+  }
   if (!TRACK_MODULES.some((m) => m.id === module)) { store.setNotice(`${name} cannot start a track. Drag it onto a track's insert slot instead.`); return; }
   const commands = addTrackCommands(store.song, module as TrackModule["id"]);
   if (commands && store.edit(`Add ${name} track`, commands)) store.setNotice(`Added a ${name} track. Open the Channel rack or Playlist to see it.`);
