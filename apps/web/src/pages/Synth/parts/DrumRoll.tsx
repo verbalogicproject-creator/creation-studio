@@ -141,16 +141,18 @@ export type DrumRollProps = {
   memory?: typeof useDroll;
   rollMemory?: typeof useRoll;
   onSubject?: (pattern: string) => void;
+  onNew?: () => void;
   Select?: "select" | React.ComponentType<React.SelectHTMLAttributes<HTMLSelectElement>>;
 };
 
-export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory = useDroll, rollMemory = useRoll, onSubject, Select = "select" }: DrumRollProps) {
+export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory = useDroll, rollMemory = useRoll, onSubject, onNew, Select = "select" }: DrumRollProps) {
   const setDroll = memory.setState;
   const setRoll = rollMemory.setState;
   const separator = memory === useDroll ? " · " : ", ";
   const song = useSynth((s) => s.song);
   const mem = memory((s) => s);
   const rollPattern = rollMemory((s) => s.pattern);
+  const rollChannel = rollMemory((s) => s.channel);
   const storedTools = useTools((s) => s.open.droll);
   const toolsOpen = tools ?? storedTools;
   const playing = useAudio((s) => s.playing);
@@ -160,9 +162,9 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
   const [menu, setMenu] = useState<{ row: DrumRow; step: number } | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
 
-  const patternId = rollPattern !== undefined && midiPattern(song, rollPattern) !== undefined ? rollPattern : defaultPattern(song);
+  const patternId = rollPattern !== undefined && midiPattern(song, rollPattern) !== undefined ? rollPattern : rollMemory === useRoll ? defaultPattern(song) : undefined;
   const pattern = midiPattern(song, patternId);
-  const rows = useMemo(() => drumRows(song), [song]);
+  const rows = useMemo(() => drumRows(rollMemory === useRoll ? song : { ...song, channels: song.channels.filter((c) => c.id === rollChannel) }), [song, rollChannel, rollMemory]);
   const lengthBeats = pattern?.lengthBeats ?? 4;
   const perBar = beatsPerBar(song);
   const stepBeats = gridBeats(mem.grid);
@@ -290,7 +292,8 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
   };
   const choosePattern = (id: string) => onSubject ? onSubject(id) : setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
   const newPattern = () => {
-    const { commands, id } = newPatternCommands(song, 1);
+    if (onNew) return onNew();
+    const { commands, id } = newPatternCommands(song, 1, { channel: rollMemory.getState().channel ?? rows[0]?.channel });
     synthStore.getState().edit("New pattern", commands);
     if (onSubject) onSubject(id);
     else setRoll({ pattern: id, block: undefined, selected: [], view: undefined });
@@ -362,7 +365,7 @@ export function DrumRoll({ onPadMenu, onSelectPad, tools, visible = true, memory
               ))}
             </Select>
           </label>
-          <Key ctl="droll.new" label="New" ariaLabel="New pattern, placed after the last block" onClick={newPattern} />
+          <Key ctl="droll.new" label="New" ariaLabel="New clip for the selected track" onClick={newPattern} />
           <Key ctl="droll.unique" label="Unique" ariaLabel="Make this pattern unique (its first block gets its own copy)" disabled={usesOf(song, patternId) < 2} title={usesOf(song, patternId) < 2 ? "Only one block plays this pattern" : undefined} onClick={unique} />
           <label className="cs-roll__pick cs-roll__pick--grid">
             <span className="cs-sr">Grid</span>

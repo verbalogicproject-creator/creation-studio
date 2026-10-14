@@ -1,6 +1,6 @@
-// Add track: a new channel with an instrument, in ONE envelope. The node has the module's own defaults (no parameters set), an EQ insert like the
-// Lite Rack's, every send off, and a colour. The Lite Synth also gets a one-bar pattern of sixteenth notes on C3 on a lane of its own, so it is heard at
-// once; the Drum Kit gets the starter sounds (its pads are samples); the Sample Synth needs a sample and is not made without one. Pure: no DOM.
+// One envelope adds the instrument, home lane and a first clip. Starter phrases use the existing instrument methods;
+// Sample Synth gets a home lane and chooses its sample first. Oracle's separate command makes a performance grid.
+// Pure: no DOM or editor state.
 import type { Command, Song } from "@creation-studio/synth";
 import { DRUMS_DB, STARTER_PARAMS, starterPads } from "./drumkit.ts";
 import { DELAY_BUS, REVERB_BUS } from "./fx.ts";
@@ -70,10 +70,10 @@ const free = (prefix: string, taken: readonly string[]) => {
 /** A sample for a new Sample Synth track: the reference the song keeps (see `padSampleFor` in picker.ts). */
 export type TrackSample = { id: string; provider?: string; licence?: string; parentAsset?: string; name?: string };
 
-/** The commands that add a track of this module. undefined for a Sample Synth without a sample, or an unknown module. */
+/** One envelope: instrument, home lane and first clip. Sample Synth leaves its lane empty until a sample is chosen. */
 export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: { sample?: TrackSample; name?: string } = {}): Command[] | undefined {
   const mod = TRACK_MODULES.find((m) => m.id === moduleId);
-  if (mod === undefined || (moduleId === "samplesynth" && opts.sample === undefined)) return undefined;
+  if (mod === undefined) return undefined;
   const channelId = free(moduleId, song.channels.map((c) => c.id));
   const same = song.channels.filter((c) => c.instrument?.nodes[0]?.module.id === moduleId).length;
   const name = (opts.name ?? (same === 0 ? mod.label : `${mod.label} ${same + 1}`)).slice(0, 40);
@@ -82,7 +82,7 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
     moduleId === "drumkit"
       ? { pads: starterPads() }
       : moduleId === "samplesynth"
-        ? { sample: sampleRef(opts.sample!), root: 60, loop: "off" }
+        ? { ...(opts.sample ? { sample: sampleRef(opts.sample) } : {}), root: 60, loop: "off" }
         : moduleId === "wavetable"
           ? { osc1Table: { kind: "factory", id: "analog" }, osc2Table: { kind: "factory", id: "analog" } }
           : {};
@@ -102,15 +102,15 @@ export function addTrackCommands(song: Song, moduleId: TrackModule["id"], opts: 
       },
     },
   ];
-  if (moduleId === "perc" || moduleId === "litesynth" || moduleId === "fm" || moduleId === "wavetable" || moduleId === "acid" || moduleId === "psyfx") {
+  const laneId = free("L", song.lanes.map((l) => l.id));
+  commands.push({ op: "add", coll: "lanes", item: { id: laneId, name, channel: channelId, blocks: [] } });
+  if (moduleId !== "samplesynth") {
     const patternId = free(moduleId === "perc" ? "perc" : moduleId === "psyfx" ? "psyfx" : moduleId === "acid" ? "acid" : moduleId === "fm" ? "fm" : moduleId === "wavetable" ? "wt" : "lite", song.patterns.map((p) => p.id));
-    const laneId = free("L", song.lanes.map((l) => l.id));
     const blockId = free("lb", song.lanes.flatMap((l) => l.blocks.map((b) => b.id)));
-    const notes = moduleId === "psyfx" ? [{ id: "n1", pitch: 60, start: 0, duration: 16, velocity: 0.8, slide: false }] : moduleId === "acid" ? acidRiff() : Array.from({ length: 16 }, (_, i) => ({ id: `n${i + 1}`, pitch: moduleId === "perc" ? 42 : LITE_NOTE, start: i * 0.25, duration: moduleId === "perc" ? 0.08 : 0.25, velocity: moduleId === "perc" ? [0.85, 0.45, 0.65, 0.5][i % 4]! : 0.8, slide: false }));
+    const notes = moduleId === "kick" || moduleId === "drumkit" ? Array.from({ length: 4 }, (_, i) => ({ id: `n${i + 1}`, pitch: 36, start: i, duration: 0.25, velocity: 0.8, slide: false })) : moduleId === "psybass" ? Array.from({ length: 12 }, (_, i) => ({ id: `n${i + 1}`, pitch: 36, start: Math.floor(i / 3) + (i % 3 + 1) * 0.25, duration: 0.25, velocity: 0.8, slide: false })) : moduleId === "psyfx" ? [{ id: "n1", pitch: 60, start: 0, duration: 16, velocity: 0.8, slide: false }] : moduleId === "acid" ? acidRiff() : Array.from({ length: 16 }, (_, i) => ({ id: `n${i + 1}`, pitch: moduleId === "perc" ? 42 : LITE_NOTE, start: i * 0.25, duration: moduleId === "perc" ? 0.08 : 0.25, velocity: moduleId === "perc" ? [0.85, 0.45, 0.65, 0.5][i % 4]! : 0.8, slide: false }));
     commands.push(
       { op: "add", coll: "patterns", item: { id: patternId, kind: "midi", name: name, lengthBeats: moduleId === "psyfx" ? 16 : 4, notes: { [channelId]: notes } } },
-      { op: "add", coll: "lanes", item: { id: laneId, name, blocks: [] } },
-      { op: "add", coll: `lanes/${laneId}/blocks`, item: { id: blockId, pattern: patternId, start: 0, length: 64 } },
+      { op: "add", coll: `lanes/${laneId}/blocks`, item: { id: blockId, pattern: patternId, start: 0, length: moduleId === "psyfx" ? 16 : 4 } },
     );
   }
   return commands;

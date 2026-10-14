@@ -142,12 +142,12 @@ describe("Add track", () => {
     expect(s.getState().song.channels.filter((c) => c.id.startsWith("litesynth")).map((c) => [c.id, c.name])).toEqual([["litesynth1", "Lite Synth"], ["litesynth2", "Lite Synth 2"]]);
     expect(new Set(s.getState().song.channels.map((c) => c.colour)).size).toBeGreaterThan(1);
   });
-  it("adds a Kick, a Psy Bass and a Drum Kit (with the starter pads) without a pattern, each in one undoable envelope", () => {
+  it("adds a Kick, a Psy Bass and a Drum Kit (with the starter pads) with a clip, each in one undoable envelope", () => {
     for (const [id, name] of [["kick", "Kick 2"], ["psybass", "Psy Bass 2"], ["drumkit", "Drum Kit 2"]] as const) {
       const s = createSynthStore(t);
       const before = s.getState().song;
       expect(s.getState().edit("Add", addTrackCommands(before, id)!)).toBe(true);
-      expect(s.getState().song.patterns).toHaveLength(before.patterns.length);
+      expect(s.getState().song.patterns).toHaveLength(before.patterns.length + 1);
       expect(s.getState().undoStack).toHaveLength(1);
       const made = s.getState().song.channels.at(-1)!;
       expect(made.instrument!.nodes[0]!.module.id).toBe(id);
@@ -158,7 +158,7 @@ describe("Add track", () => {
     }
   });
   it("a Sample Synth needs a sample: none, no track; with one, its data holds the sample, root 60, loop off", () => {
-    expect(addTrackCommands(t, "samplesynth")).toBeUndefined();
+    expect(addTrackCommands(t, "samplesynth")).toBeDefined();
     const s = createSynthStore(t);
     const cmds = addTrackCommands(s.getState().song, "samplesynth", { sample: { id: "kit:psy-starter/zap", provider: "kit", licence: "LicenseRef-Creation-Studio-Original", name: "Zap" }, name: "Sample · Zap" })!;
     expect(s.getState().edit("Add", cmds)).toBe(true);
