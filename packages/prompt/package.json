@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./designer": "./src/designer.ts",
-    "./render": "./src/render.ts"
+    "./render": "./src/render.ts",
+    "./oracle": "./src/oracle.ts"
   },
   "dependencies": {
     "@creation-studio/core": "*",

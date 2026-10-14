@@ -35,6 +35,7 @@ import { earsRoutes } from "./ears.ts";
 import { gpuRoutes } from "./gpu.ts";
 import { stemsRoutes } from "./stems.ts";
 import { grooveRoutes } from "./groove.ts";
+import { oracleRoutes } from "./oracle.ts";
 
 const TOKEN = process.env.STUDIO_TOKEN;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -311,6 +312,7 @@ app.route("/api", localRoutes);
 app.route("/api/gpu", gpuRoutes);
 app.route("/api/gpu", stemsRoutes);
 app.route("/api", grooveRoutes);
+app.route("/api/oracle", oracleRoutes);
 app.route("/api", surfaceRoutes);
 app.route("/api/canvas", canvasRoutes);
 app.route("/api/ears", earsRoutes);

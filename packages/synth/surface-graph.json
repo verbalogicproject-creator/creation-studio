@@ -32866,6 +32866,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 122,
+        "title": "Oracle C2 server: measured admission, baked loops and read-only jobs (2026-10-14, worker clone)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::122",
+      "lines": [
+        1620,
+        1631
+      ],
+      "name": "LABS §122: Oracle C2 server: measured admission, baked loops and read-only jobs (2026-10-14, worker clone)",
+      "qualname": "122",
+      "source_hash": "sha256:fe0560be464fb6bda4e3b5cc4cf0a81be53eef0e03169c45258b791e09f72348",
+      "summary": "Oracle C2 server: measured admission, baked loops and read-only jobs (2026-10-14, worker clone)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },
