@@ -1,5 +1,5 @@
 import { applyCommands, toUnit, type Song, type Command, type ShapePoint } from "@creation-studio/synth";
-import { midiTarget, midiTargetEntry, targetKey } from "./targets.ts";
+import { midiTarget, midiTargetEntry, targetKey, targetLabel } from "./targets.ts";
 import type { MidiTarget } from "../../pages/Synth/lasttouched.ts";
 import { rideCore } from "../../pages/Synth/automation.ts";
 import { createModTake } from "../../pages/Synth/modrec.ts";
@@ -9,7 +9,7 @@ import { placeShapeCommands } from "../../pages/Synth/playlist.ts";
 
 function recordingEnvelope(song: Song, info: NonNullable<ReturnType<typeof midiTarget>>, span: { start: number; lengthBeats: number; points?: ShapePoint[] }): Command[] | undefined {
   const entry = targetCatalog(song).find((e) => sameTarget(e.target, info.cable)) ?? midiTargetEntry(song, info);
-  const shape = newShape(song, { lengthBeats: span.lengthBeats, name: `${targetKey(info.target)} recorded`.slice(0, 60) });
+  const shape = newShape(song, { lengthBeats: span.lengthBeats, name: `${targetLabel(song, info.target)} recorded`.slice(0, 60) });
   shape.layers[0]!.points = span.points ?? [];
   const next = { ...song, shapes: [...song.shapes, shape] };
   const place = placeShapeCommands(next, shape.id);

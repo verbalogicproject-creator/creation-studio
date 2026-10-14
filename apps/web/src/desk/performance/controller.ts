@@ -15,7 +15,7 @@ import { clearLastTouched, targetKey, type MidiTarget } from "../../pages/Synth/
 import { session } from "../../pages/Synth/session.ts";
 import { addCable, targetCatalog, sameTarget } from "../../pages/Synth/bay.ts";
 import { midiTarget, midiTargetEntry, targetName } from "./targets.ts";
-import { matchingLinks, mappedValue, encoderDelta, namedInputs, Pickup } from "./links.ts";
+import { matchingLinks, mappedValue, encoderDelta, InputNames, Pickup } from "./links.ts";
 import { ensureMacrosCommand } from "../../pages/Synth/macros.ts";
 import { ControllerRecorder } from "./cc-record.ts";
 import { useMidiSetup, loadSetup, deviceRole, saveSetup } from "../midi/setup.ts";
@@ -41,9 +41,11 @@ let active = false;
 let preparing = false;
 let tickTimer: ReturnType<typeof setInterval> | undefined;
 let access: MIDIAccess | undefined;
+const inputNames = new InputNames();
+const attachedInputs = new Map<string, MIDIInput>();
 let nextClick = 0;
 const clickStep = () => 4 / (synthStore.getState().song.meter[0]?.denominator ?? 4);
-const rides = new Map<string, { ride: RestGesture; dispose(): void; current?: number }>();
+const rides = new Map<string, { ride: RestGesture; dispose(): void; current?: number; base?: number }>();
 const pickups = new Map<string, Pickup>();
 const controlValues = new Map<string, { value: number; last: number }>();
 const lastMessages = new Map<string, number>();
@@ -160,7 +162,7 @@ function forgetController(target: MidiTarget) {
   const commands: Command[] = synthStore.getState().song.midi.links.filter((l) => targetKey(l.target) === targetKey(target)).map((l) => ({ op: "remove", coll: "midi/links", id: l.id }));
   if (commands.length) synthStore.getState().edit("Forget controller link", commands);
   const setup = useMidiSetup.getState().setup;
-  if (setup.links.some((l) => targetKey(l.target) === targetKey(target))) void saveSetup({ ...setup, links: setup.links.filter((l) => targetKey(l.target) !== targetKey(target)) }).catch((e) => error(String(e)));
+  if (setup.links.some((l) => targetKey(l.target) === targetKey(target))) void saveSetup((current) => ({ ...current, links: current.links.filter((l) => targetKey(l.target) !== targetKey(target)) })).catch((e) => error(String(e)));
 }
 /** Every CC retains the input's named identity, independently of the note-input filter. */
 export function learnedCC(channel: number, controller: number, value: number, now = performance.now(), device = ccDevice): boolean {
@@ -188,8 +190,8 @@ export function learnedCC(channel: number, controller: number, value: number, no
         // Resolve the hardware position that corresponds to the current target before each tick.
         let lo = 0, hi = 1;
         const unit = toUnit(info.converter, info.base), at = (raw: number) => toUnit(info.converter, mappedValue(link, info.converter, raw)), ascending = at(1) >= at(0);
-        const running = rides.has(targetKey(link.target));
-        if (!running) { for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if ((at(mid) < unit) === ascending) lo = mid; else hi = mid; } base = (lo + hi) / 2; }
+        const running = rides.get(targetKey(link.target));
+        if (!running || running.base !== info.base) { for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if ((at(mid) < unit) === ascending) lo = mid; else hi = mid; } base = (lo + hi) / 2; }
       }
       raw = Math.max(0, Math.min(1, base + encoderDelta(control.encoder, value) / 127));
     }
@@ -201,7 +203,9 @@ export function learnedCC(channel: number, controller: number, value: number, no
       const key = targetKey(l.target), pickupKey = `${match.song ? song.id : "global"}:${l.id}`;
       let pickup = pickups.get(pickupKey);
       if (!pickup) { pickup = new Pickup(); pickups.set(pickupKey, pickup); }
-      const existing = rides.get(key) as { ride: RestGesture; dispose(): void; current?: number } | undefined;
+      let existing = rides.get(key);
+      // A mouse edit or undo during a hardware gesture becomes the pickup point.
+      if (existing && existing.base !== target.base) { existing.ride.cancel(); existing.dispose(); rides.delete(key); existing = undefined; }
       const current = existing?.current ?? target.base;
       const mapped = mappedValue(l, target.converter, raw);
       if (control.encoder === "absolute" && !pickup.accept(l, toUnit(target.converter, mapped), toUnit(target.converter, current))) continue;
@@ -215,7 +219,7 @@ export function learnedCC(channel: number, controller: number, value: number, no
             commit: () => { session.controllerTouch?.(false); target.hold(false); const info = midiTarget(synthStore.getState().song, targetShape); if (!info) return false; return (recordingTargets.has(key) ? synthStore.getState().quiet : synthStore.getState().edit)(`Controller ${targetName(targetShape)}`, info.commands(latest)); },
             cancel: () => { session.controllerTouch?.(false); target.hold(false); const info = midiTarget(synthStore.getState().song, targetShape); if (info) info.preview(info.base); } };
         } };
-        run = { ride: new RestGesture(bridge, targetName(l.target), `${input} → ${key}`, key), dispose: () => { previewMidi(key, undefined); if (target.address) previewMidi(mappingKey(target.address, targetName(targetShape)), undefined); } };
+        run = { base: target.base, ride: new RestGesture(bridge, targetName(l.target), `${input} → ${key}`, key), dispose: () => { previewMidi(key, undefined); if (target.address) previewMidi(mappingKey(target.address, targetName(targetShape)), undefined); } };
         rides.set(key, run);
       }
       pickup.write(toUnit(target.converter, mapped));
@@ -255,10 +259,14 @@ export function midiMessage(device: string, bytes: ArrayLike<number>) {
 
 function refreshInputs() {
   if (!access) return;
+  for (const [id, input] of attachedInputs) if (!active || access.inputs.get(id) !== input || input.state !== "connected") {
+    input.onmidimessage = null; router.clear(id); attachedInputs.delete(id);
+  }
   const inputs = [...access.inputs.values()].filter((i) => i.state === "connected");
-  usePerformance.setState({ inputs: namedInputs([...access.inputs.values()]).filter((named) => inputs.some((i) => i.id === named.id)), midi: inputs.length ? "MIDI connected" : "MIDI permission granted. Connect a MIDI keyboard or pad controller." });
+  usePerformance.setState({ inputs: inputNames.names([...access.inputs.values()]).filter((named) => inputs.some((i) => i.id === named.id)), midi: inputs.length ? "MIDI connected" : "MIDI permission granted. Connect a MIDI keyboard or pad controller." });
   for (const input of access.inputs.values()) {
     input.onmidimessage = active && input.state === "connected" ? (event) => { if (event.data) midiMessage(input.id, event.data); } : null;
+    if (input.onmidimessage) attachedInputs.set(input.id, input);
     if (input.state !== "connected") router.clear(input.id);
   }
 }
@@ -429,7 +437,9 @@ export function mountPerformance() {
   return () => {
     finishRecord(); releaseAll(); offLearnBinding(); active = false; offStop(); offAudio(); offArm(); offSong(); offLearn(); offSetup(); clearInterval(tickTimer); clearTimeout(tapRest); taps.length = 0;
     noteRepeat("off"); usePerformance.setState({ keys: false });
-    if (access) { access.onstatechange = null; for (const input of access.inputs.values()) input.onmidimessage = null; }
+    if (access) access.onstatechange = null;
+    for (const input of attachedInputs.values()) input.onmidimessage = null;
+    attachedInputs.clear();
     for (const run of rides.values()) { run.ride.cancel(); run.dispose(); } rides.clear(); useMidiLearn.setState({ previews: {}, learning: undefined });
     window.removeEventListener("blur", blur); document.removeEventListener("visibilitychange", hidden);
   };

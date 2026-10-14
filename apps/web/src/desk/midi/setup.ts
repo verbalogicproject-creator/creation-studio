@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { MidiControl, MidiLink, SongMidi, type SongMidi as MidiRows } from "@creation-studio/synth";
+import { targetKey } from "../../pages/Synth/lasttouched.ts";
 import { readMappings, type Mapping, type MappingStorage } from "../../pages/Synth/midilearn.ts";
 
 export type Device = { name: string; displayName: string; role: "notes" | "controls" | "both" };
@@ -11,7 +12,7 @@ export function migrateMappings(setup: Setup, mappings: readonly Mapping[]): Set
   const next = structuredClone(setup);
   for (const [index, m] of mappings.entries()) {
     const target = { kind: "param" as const, ...m.address, param: m.param };
-    if (next.links.some((l) => JSON.stringify(l.target) === JSON.stringify(target) && next.controls.some((c) => c.id === l.control && c.channel === m.channel && c.cc === m.controller && c.device === "*"))) continue;
+    if (next.links.some((l) => targetKey(l.target) === targetKey(target) && next.controls.some((c) => c.id === l.control && c.channel === m.channel && c.cc === m.controller && c.device === "*"))) continue;
     let control = next.controls.find((c) => c.device === "*" && c.channel === m.channel && c.kind === "cc" && c.cc === m.controller);
     if (!control) {
       let id = `legacy-cc-${m.channel}-${m.controller}`;
@@ -54,4 +55,13 @@ export async function loadSetup(request: typeof fetch = fetch, storage = storage
     else useMidiSetup.setState({ setup, ready: true, problem: undefined });
     storage?.setItem("cs-midi-migrated-v1", "1");
   } catch (e) { useMidiSetup.setState({ problem: `MIDI setup: ${String(e)}` }); }
+}
+
+/** Mapping settings do not overwrite the latest hardware value or its custom name. */
+export function controlSettings(control: MidiControl) {
+  const { device, channel, cc, encoder } = control;
+  return { device, channel, cc, encoder };
+}
+export function editSetupLink(setup: Setup, link: MidiLink, hardware: MidiControl): Setup {
+  return { ...setup, links: setup.links.map((l) => l.id === link.id ? link : l), controls: setup.controls.map((c) => c.id === hardware.id ? { ...c, ...controlSettings(hardware) } : c) };
 }

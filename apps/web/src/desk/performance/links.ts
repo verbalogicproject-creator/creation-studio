@@ -43,3 +43,23 @@ export function namedInputs(inputs: readonly { id: string; name: string | null }
     return { id: input.id, name: peers.length > 1 ? `${name} (${peers.findIndex((p) => p.id === input.id) + 1})` : name };
   });
 }
+
+/** Keep indexed identities when MIDIAccess removes a disconnected port from its map. */
+export class InputNames {
+  private ports = new Map<string, { name: string; index: number }>();
+  names(inputs: readonly { id: string; name: string | null }[]) {
+    const sorted = [...inputs].sort((a, b) => a.id.localeCompare(b.id));
+    for (const input of sorted) {
+      const name = input.name || "MIDI input", previous = this.ports.get(input.id);
+      if (previous?.name === name) continue;
+      this.ports.delete(input.id);
+      const peers = [...this.ports.values()].filter((p) => p.name === name);
+      this.ports.set(input.id, { name, index: Math.max(0, ...peers.map((p) => p.index)) + 1 });
+    }
+    return sorted.map((input) => {
+      const port = this.ports.get(input.id)!;
+      const indexed = [...this.ports.values()].filter((p) => p.name === port.name).length > 1;
+      return { id: input.id, name: indexed ? `${port.name} (${port.index})` : port.name };
+    });
+  }
+}

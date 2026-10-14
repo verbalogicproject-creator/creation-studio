@@ -14,7 +14,11 @@ describe("MIDI modulation engine", () => {
     expect(core.appliedValue("lead/inst", "cutoff")).toBeCloseTo(expected(0.25), 2);
   });
   it("routes live worker values through RenderAhead and retains them on seek", () => {
-    const s = song(), compiled = compileSong(s, installedModules()), ra = new RenderAhead(views(createShared(32768)), { song: s, infos: installedModules(), modules: loadModules(compiled.types), sampleRate: 48000 });
+    const s = song(), compiled = compileSong(s, installedModules()), shared = createShared(32768);
+    // The initial fixture omitted this required capacity. A NaN ahead limit made step() loop forever.
+    // Fail before entering the synchronous renderer if a future fixture loses its capacity again.
+    expect(Number.isSafeInteger(shared.cap) && shared.cap > 0).toBe(true);
+    const ra = new RenderAhead(views(shared), { song: s, infos: installedModules(), modules: loadModules(compiled.types), sampleRate: 48000 });
     ra.setMidi({ dial: 0.5 }); ra.seek(0); ra.step();
     ra.setEngineControls(true); ra.setEngineControls(false);
     expect(ra.appliedValue("lead/inst", "cutoff")).toBeCloseTo(800, 2);

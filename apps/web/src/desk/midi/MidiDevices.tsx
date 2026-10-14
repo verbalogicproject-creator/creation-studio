@@ -6,9 +6,9 @@ import { workspaceStore } from "../workspace.ts";
 import { useSynth, synthStore } from "../../pages/Synth/store.ts";
 import { useMidiLearn, linkLastTouched, cancelMidiLearn, type Learning } from "../../pages/Synth/midilearn.ts";
 import { connectMidi, releaseAll, usePerformance } from "../performance/controller.ts";
-import { midiTarget, targetName } from "../performance/targets.ts";
+import { midiTarget, targetLabel } from "../performance/targets.ts";
 import { midiId } from "./ids.ts";
-import { saveSetup, useMidiSetup, type Device, type Setup } from "./setup.ts";
+import { saveSetup, controlSettings, editSetupLink, useMidiSetup, type Device, type Setup } from "./setup.ts";
 
 function failure(e: unknown) { synthStore.getState().setNotice(String(e)); }
 export function MidiDevices() {
@@ -31,6 +31,7 @@ export function MidiDevicesContent({ inputs, midi, setup, ready, saving, problem
     <p>Choose which devices play notes. Controller links use the device name, channel and CC independently of the selected note input.</p>
     {devices.length === 0 && <p>Connect a keyboard or controller to list its inputs.</p>}
     {devices.map((name) => <DeviceRow key={name} device={setup.devices.find((d) => d.name === name) ?? { name, displayName: name, role: "both" }} connected={inputs.some((i) => i.name === name)} disabled={!ready || saving} />)}
+    {rows.controls.filter((c) => !rows.links.some((l) => l.control === c.id)).map((control) => <ControlRow key={control.id} control={control} />)}
     <h3>Song links</h3><p>Song assignments take priority over global assignments for the same hardware control.</p>
     {rows.links.length === 0 && <p>No move links in this song.</p>}
     {rows.links.map((link) => <LinkRow key={link.id} link={link} control={rows.controls.find((c) => c.id === link.control)!} global={false} />)}
@@ -44,13 +45,30 @@ function DeviceRow({ device, connected, disabled }: { device: Device; connected:
   const [display, setDisplay] = useState(device.displayName);
   const save = (patch: Partial<Device>) => {
     releaseAll();
-    const setup = useMidiSetup.getState().setup;
-    void saveSetup({ ...setup, devices: [...setup.devices.filter((d) => d.name !== device.name), { ...device, ...patch }] }).catch(failure);
+    void saveSetup((setup) => ({ ...setup, devices: [...setup.devices.filter((d) => d.name !== device.name), { ...(setup.devices.find((d) => d.name === device.name) ?? device), ...patch }] })).catch(failure);
   };
   return <fieldset disabled={disabled}><legend>{device.name} ({connected ? "connected" : "disconnected"})</legend>
     <label>Display name <input data-sag-id={midiId("display", device.name)} aria-label={`${device.name} display name`} value={display} maxLength={120} onChange={(e) => setDisplay(e.target.value)} onBlur={() => { if (display.trim() && display !== device.displayName) save({ displayName: display.trim() }); }} /></label>
     <label>Role <Choice data-sag-id={midiId("role", device.name)} aria-label={`${device.name} role`} value={device.role} onChange={(e) => save({ role: e.target.value as Device["role"] })}><option value="notes">Notes</option><option value="controls">Controls</option><option value="both">Notes and controls</option></Choice></label>
-    <button type="button" data-sag-id={midiId("forget", `device:${device.name}`)} onClick={() => { const setup = useMidiSetup.getState().setup; void saveSetup({ ...setup, devices: setup.devices.filter((d) => d.name !== device.name) }).catch(failure); }}>Forget device setup</button>
+    <button type="button" data-sag-id={midiId("forget", `device:${device.name}`)} onClick={() => { void saveSetup((setup) => ({ ...setup, devices: setup.devices.filter((d) => d.name !== device.name) })).catch(failure); }}>Forget device setup</button>
+  </fieldset>;
+}
+/** A modulation-only source still needs hardware/encoder settings of its own. */
+function ControlRow({ control }: { control: MidiControl }) {
+  const [draft, setDraft] = useState(control);
+  useEffect(() => { setDraft(control); }, [control.id, control.device, control.channel, control.cc, control.encoder]);
+  const id = (action: Parameters<typeof midiId>[0]) => midiId(action, `control:${control.id}`);
+  return <fieldset><legend>{control.name || `${control.device} CC ${control.cc}`}</legend>
+    <label>Device <input data-sag-id={id("device")} aria-label="Source device" value={draft.device} maxLength={120} onChange={(e) => setDraft({ ...draft, device: e.target.value })} /></label>
+    <label>Channel <input data-sag-id={id("channel")} aria-label="Source channel" type="number" min={1} max={16} value={draft.channel + 1} onChange={(e) => setDraft({ ...draft, channel: Number(e.target.value) - 1 })} /></label>
+    <label>CC <input data-sag-id={id("cc")} aria-label="Source CC" type="number" min={0} max={127} value={draft.cc} onChange={(e) => setDraft({ ...draft, cc: Number(e.target.value) })} /></label>
+    <label>Encoder <Choice data-sag-id={id("encoder")} aria-label="Source encoder" value={draft.encoder} onChange={(e) => setDraft({ ...draft, encoder: e.target.value as MidiControl["encoder"] })}><option value="absolute">Absolute</option><option value="relative-twos">Two's complement</option><option value="relative-offset">Binary offset</option><option value="relative-sign">Sign bit</option></Choice></label>
+    <button type="button" data-sag-id={id("apply")} disabled={!MidiControl.safeParse(draft).success} onClick={() => synthStore.getState().edit("Edit MIDI source", [{ op: "update", coll: "midi/controls", id: control.id, patch: controlSettings(draft) }])}>Apply</button>
+    <button type="button" data-sag-id={id("forget")} onClick={() => {
+      const song = synthStore.getState().song;
+      const commands: Command[] = [...song.connections.filter((c) => c.source.kind === "midi" && c.source.ref === control.id).map((c): Command => ({ op: "remove", coll: "connections", id: c.id })), ...song.midi.links.filter((l) => l.control === control.id).map((l): Command => ({ op: "remove", coll: "midi/links", id: l.id })), { op: "remove", coll: "midi/controls", id: control.id }];
+      synthStore.getState().edit("Forget MIDI source", commands);
+    }}>Forget source</button>
   </fieldset>;
 }
 function LinkRow({ link, control, global }: { link: MidiLink; control: MidiControl; global: boolean }) {
@@ -60,29 +78,28 @@ function LinkRow({ link, control, global }: { link: MidiLink; control: MidiContr
   const ref = `${global ? "global" : "song"}:${link.id}`, id = (action: Parameters<typeof midiId>[0]) => midiId(action, ref);
   const ready = useMidiSetup((s) => s.ready), saving = useMidiSetup((s) => s.saving);
   const update = () => {
-    const setup = useMidiSetup.getState().setup;
-    if (global) void saveSetup({ ...setup, links: setup.links.map((l) => l.id === link.id ? draft : l), controls: setup.controls.map((c) => c.id === control.id ? hardware : c) }).catch(failure);
-    else synthStore.getState().edit("Edit controller link", [{ op: "update", coll: "midi/links", id: link.id, patch: draft }, { op: "update", coll: "midi/controls", id: control.id, patch: hardware }]);
+    if (global) void saveSetup((current) => editSetupLink(current, draft, hardware)).catch(failure);
+    else synthStore.getState().edit("Edit controller link", [{ op: "update", coll: "midi/links", id: link.id, patch: draft }, { op: "update", coll: "midi/controls", id: control.id, patch: controlSettings(hardware) }]);
   };
   const forget = () => {
-    if (global) { const setup = useMidiSetup.getState().setup; void saveSetup({ ...setup, links: setup.links.filter((l) => l.id !== link.id) }).catch(failure); }
+    if (global) { void saveSetup((setup) => ({ ...setup, links: setup.links.filter((l) => l.id !== link.id) })).catch(failure); }
     else synthStore.getState().edit("Forget controller link", [{ op: "remove", coll: "midi/links", id: link.id }]);
   };
   const transfer = async () => {
-    const setup = useMidiSetup.getState().setup, song = synthStore.getState().song;
+    const song = synthStore.getState().song;
     if (global) {
       if (!midiTarget(song, link.target)) { failure("This link's target is not in the open song."); return; }
       const c = MidiControl.parse({ ...control, id: `midi-${crypto.randomUUID()}` }), l = MidiLink.parse({ ...link, id: `link-${crypto.randomUUID()}`, control: c.id });
       const commands: Command[] = [{ op: "add", coll: "midi/controls", item: c }, { op: "add", coll: "midi/links", item: l }];
-      if (synthStore.getState().edit("Move controller link to song", commands)) await saveSetup({ ...setup, links: setup.links.filter((r) => r.id !== link.id) });
+      if (synthStore.getState().edit("Move controller link to song", commands)) await saveSetup((setup) => ({ ...setup, links: setup.links.filter((r) => r.id !== link.id) }));
     } else {
       const c = MidiControl.parse({ ...control, id: `global-${crypto.randomUUID()}` }), l = MidiLink.parse({ ...link, id: `global-${crypto.randomUUID()}`, control: c.id });
-      await saveSetup({ ...setup, controls: [...setup.controls, c], links: [...setup.links, l] });
+      await saveSetup((setup) => ({ ...setup, controls: [...setup.controls, c], links: [...setup.links, l] }));
       // If the open song changed while saving, leave its link intact rather than editing another song.
       if (synthStore.getState().song.id === song.id) synthStore.getState().edit("Make controller link global", [{ op: "remove", coll: "midi/links", id: link.id }, ...(!song.midi.links.some((r) => r.id !== link.id && r.control === control.id) && !song.connections.some((r) => r.source.kind === "midi" && r.source.ref === control.id) ? [{ op: "remove" as const, coll: "midi/controls", id: control.id }] : [])]);
     }
   };
-  return <fieldset><legend>{control.device} / channel {control.channel + 1} / CC {control.cc} → {targetName(link.target)}</legend>
+  return <fieldset><legend>{control.device} / channel {control.channel + 1} / CC {control.cc} → {targetLabel(synthStore.getState().song, link.target)}</legend>
     <label>Device <input data-sag-id={id("device")} aria-label="Link device" maxLength={120} value={hardware.device} onChange={(e) => setHardware({ ...hardware, device: e.target.value })} /></label>
     <label>Channel <input data-sag-id={id("channel")} aria-label="Link channel" type="number" min={1} max={16} value={hardware.channel + 1} onChange={(e) => setHardware({ ...hardware, channel: Number(e.target.value) - 1 })} /></label>
     <label>CC <input data-sag-id={id("cc")} aria-label="Link CC" type="number" min={0} max={127} value={hardware.cc} onChange={(e) => setHardware({ ...hardware, cc: Number(e.target.value) })} /></label>

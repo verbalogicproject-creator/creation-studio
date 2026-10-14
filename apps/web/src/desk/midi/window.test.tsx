@@ -27,3 +27,10 @@ it("shows uncabled song MIDI controls in wiring mode", () => {
   const html = renderToStaticMarkup(<SourceShelf song={song} zIndex={10} onNew={() => {}} />);
   expect(html).toContain("src:source:midi:_:dial"); expect(knownIdentity(buildSurface(), "src:source:midi:_:dial", [])).toBe(true);
 });
+
+it("exposes encoder settings for a modulation-only source", () => {
+  const control = MidiControl.parse({ id: "encoder", device: "Box", channel: 0, cc: 74 });
+  const html = renderToStaticMarkup(<MidiDevicesContent inputs={[]} midi="Connected" setup={{ devices: [], controls: [], links: [] }} ready saving={false} rows={{ controls: [control], links: [] }} cables={[]} />);
+  expect(html).toContain("Source encoder"); expect(html).toContain("c:midi.encoder:control%3Aencoder");
+  expect(html).toContain("Forget source");
+});

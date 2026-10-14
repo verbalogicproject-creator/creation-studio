@@ -45,7 +45,11 @@ beforeEach(() => {
   useMidiLearn.setState({ mappings: [], previews: {}, learning: undefined });
   unmount = mountPerformance();
 });
-afterEach(() => { unmount(); director.clear(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  unmount(); director.clear();
+  try { expect(vi.getTimerCount()).toBe(0); expect(clock.stops.size).toBe(0); }
+  finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+});
 const key = (key: string, code = key, repeat = false) => ({ key, code, repeat, ctrlKey: false, metaKey: false, altKey: false, preventDefault: vi.fn() });
 describe("desk performance flow", () => {
   it("has Record R, Keys K in View and Tap T, and renders choices without native selects", () => {
@@ -139,6 +143,34 @@ describe("desk performance flow", () => {
     expect(synthStore.getState().undoStack.at(-1)?.label).toBe("Record controller moves");
     expect(synthStore.getState().song.shapes).toHaveLength(2);
   });
+  it("re-arms pickup after a mouse edit during an unfinished hardware gesture", () => {
+    armMidi({ kind: "strip", owner: "bass", param: "pan" }); learnedCC(0, 10, 0, 0, "Box");
+    learnedCC(0, 10, 64, 0, "Box"); learnedCC(0, 10, 80, 100, "Box");
+    synthStore.getState().edit("Mouse pan", [{ op: "update", coll: "channels", id: "bass", patch: { pan: -0.8 } }]);
+    learnedCC(0, 10, 81, 200, "Box");
+    vi.advanceTimersByTime(600);
+    expect(synthStore.getState().song.channels.find((c) => c.id === "bass")!.pan).toBe(-0.8);
+    expect(synthStore.getState().undoStack).toHaveLength(2);
+  });
+  it("holds and releases incoming automation while a hardware mixer gesture moves", () => {
+    armMidi({ kind: "strip", owner: "bass", param: "pan" }); learnedCC(0, 10, 64, 0, "Box");
+    const link = synthStore.getState().song.midi.links[0]!;
+    synthStore.getState().edit("No pickup", [{ op: "update", coll: "midi/links", id: link.id, patch: { pickup: false } }]);
+    learnedCC(0, 10, 100, performance.now(), "Box");
+    expect(session.controllerHold).toHaveBeenCalledWith("bass/strip", "pan", true);
+    vi.advanceTimersByTime(450);
+    expect(session.controllerHold).toHaveBeenCalledWith("bass/strip", "pan", false);
+  });
+  it("steps a relative encoder from a mouse edit made during a hardware gesture", () => {
+    armMidi({ kind: "strip", owner: "bass", param: "pan" }); learnedCC(0, 10, 1, 0, "Box");
+    const control = synthStore.getState().song.midi.controls[0]!;
+    synthStore.getState().edit("Relative encoder", [{ op: "update", coll: "midi/controls", id: control.id, patch: { encoder: "relative-twos" } }]);
+    learnedCC(0, 10, 1, performance.now(), "Box");
+    synthStore.getState().edit("Mouse pan", [{ op: "update", coll: "channels", id: "bass", patch: { pan: -0.8 } }]);
+    learnedCC(0, 10, 1, performance.now(), "Box");
+    vi.advanceTimersByTime(450);
+    expect(synthStore.getState().song.channels.find((c) => c.id === "bass")!.pan).toBeCloseTo(-0.8 + 2 / 127, 2);
+  });
   it("cancels learned control recording when the song changes", async () => {
     armMidi({ kind: "strip", owner: "bass", param: "pan" }); learnedCC(0, 10, 64, 0, "Box");
     const link = synthStore.getState().song.midi.links[0]!;
@@ -179,12 +211,21 @@ describe("desk performance flow", () => {
     expect(synthStore.getState().song.channels.find((c) => c.id === "bass")?.pan).toBe(1);
     expect(synthStore.getState().song.channels.find((c) => c.id === "kick")?.pan).toBe(-1);
     expect(synthStore.getState().song.midi.controls.map((c) => c.device)).toEqual(["Box (1)", "Box (2)"]);
+    access.inputs.delete(b.id); access.onstatechange!();
+    expect(b.onmidimessage).toBeNull();
+    expect(usePerformance.getState().inputs.find((i) => i.id === a.id)?.name).toBe("Box (1)");
+    a.onmidimessage!({ data: [0xb0, 74, 64] }); vi.advanceTimersByTime(450);
+    expect(synthStore.getState().song.channels.find((c) => c.id === "bass")?.pan).toBeCloseTo(1 / 127);
     useMidiSetup.setState({ setup: { ...emptySetup(), devices: [{ name: "Box (1)", displayName: "Sliders", role: "controls" }] } });
     configure({ input: "all", channel: "all" }); vi.mocked(pressNote).mockClear();
     a.onmidimessage!({ data: [0x90, 60, 100] }); expect(pressNote).not.toHaveBeenCalled();
     keys.onmidimessage!({ data: [0x90, 60, 100] }); expect(pressNote).toHaveBeenCalledOnce();
     keys.state = "disconnected"; access.onstatechange!(); expect(keys.onmidimessage).toBeNull();
     expect(releaseNote).toHaveBeenCalledWith("bass", 60);
+    unmount();
+    expect(access.onstatechange).toBeNull();
+    for (const input of access.inputs.values()) expect(input.onmidimessage).toBeNull();
+    unmount = () => {};
   });
 
 });

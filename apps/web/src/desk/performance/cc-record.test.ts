@@ -12,6 +12,7 @@ describe("controller ride recording", () => {
     const take = recorder.stop(song, 3), store = createSynthStore(song);
     expect(take.label).toBe("Record controller moves"); expect(store.getState().edit(take.label, take.commands)).toBe(true);
     expect(store.getState().undoStack).toHaveLength(1); expect(store.getState().song.shapes).toHaveLength(song.shapes.length + 2);
+    expect(store.getState().song.shapes.at(-2)?.name).toBe(`${song.channels.find((c) => c.id === "bass")!.name} pan recorded`);
     expect(store.getState().song.patterns.filter((p) => p.kind === "automation")).toHaveLength(2);
     store.getState().undo(); expect(store.getState().song.shapes).toEqual(song.shapes);
   });

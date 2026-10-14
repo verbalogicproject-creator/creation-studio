@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MidiControl, MidiLink, specOf, type SongMidi } from "@creation-studio/synth";
-import { encoderDelta, mappedValue, matchingLinks, namedInputs, Pickup } from "./links.ts";
+import { encoderDelta, mappedValue, matchingLinks, namedInputs, InputNames, Pickup } from "./links.ts";
 const control = (device = "Sliders") => MidiControl.parse({ id: device === "*" ? "any" : device, device, channel: 0, cc: 74 });
 const link = (c = "Sliders", patch = {}) => MidiLink.parse({ id: c === "*" ? "any" : c, control: c === "*" ? "any" : c, target: { kind: "control", ref: c === "*" ? "any" : c }, ...patch });
 const rows = (device: string): SongMidi => ({ controls: [control(device)], links: [link(device)] });
@@ -38,4 +38,13 @@ describe("controller routing and conversion", () => {
     expect(namedInputs(inputs)).toEqual(namedInputs([...inputs].reverse()));
     expect(namedInputs(inputs).map((i) => i.name)).toEqual(["Keys (1)", "Keys (2)", "Sliders"]);
   });
+});
+
+it("retains duplicate-name indices when a peer disappears from MIDIAccess", () => {
+  const names = new InputNames();
+  const a = { id: "a", name: "Box" }, b = { id: "b", name: "Box" };
+  expect(names.names([b, a]).map((p) => p.name)).toEqual(["Box (1)", "Box (2)"]);
+  expect(names.names([a])[0]?.name).toBe("Box (1)");
+  expect(names.names([b])[0]?.name).toBe("Box (2)");
+  expect(names.names([b, a]).map((p) => p.name)).toEqual(["Box (1)", "Box (2)"]);
 });
