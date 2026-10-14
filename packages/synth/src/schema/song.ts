@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AssetRef, Beats, Curve, Duration, Id } from "./common.ts";
 import { Connection, Shape, SongMidi, Surface } from "./bay.ts";
 import { Macro, Patch } from "./patch.ts";
+import { Oracle } from "./oracle.ts";
 import { upgradeSong } from "./upgrade.ts";
 
 /**
@@ -222,6 +223,8 @@ export const SongObject = z.object({
   surface: Surface.default({}),
   /** MIDI controllers: hardware controls and their "move" links (2026-10-13). "Modulate" links are ordinary connections with a `midi` source. */
   midi: SongMidi.default({}),
+  /** Oracle grids (C2, 2026-10-14): one per Oracle channel, cells as their own items so background arrivals never ride a node edit's undo. */
+  oracle: z.array(Oracle).default([]),
   /** Retired 2026-10-02 (nothing ever played it): automation is a shape placed by blocks. Accepted and dropped so old songs still open. */
   automation: z.unknown().optional().transform(() => undefined),
   takes: z.array(Take).default([]),

@@ -174,6 +174,29 @@ export function validateSong(input: unknown): { song: Song | null; problems: Pro
     }
     if (l.min === l.max) warn(at, `MIDI link ${l.id} has no reach (min equals max).`);
   }
+  // Oracle grids (C2, 2026-10-14): one per Oracle track; a cell sits on a real row, one per (row, column); ready ⇔ audio.
+  unique(song.oracle, "Oracle grids");
+  for (const o of song.oracle) {
+    const at = `oracle.${o.id}`;
+    const ch = song.channels.find((c) => c.id === o.id);
+    if (!ch) { err(at, `An Oracle grid belongs to track ${o.id}, which isn't in the song.`); continue; }
+    if (ch.instrument === undefined || instrumentRoot(ch.instrument)?.module.id !== "oracle") err(at, `Track ${ch.name} has an Oracle grid but its instrument isn't Oracle.`);
+    const rows = unique(o.rows, `rows of the Oracle on ${ch.name}`);
+    unique(o.cells, `cells of the Oracle on ${ch.name}`);
+    unique(o.scenes, `scenes of the Oracle on ${ch.name}`);
+    const places = new Set<string>();
+    for (const c of o.cells) {
+      const cat = `${at}.cells.${c.id}`;
+      if (!rows.has(c.row)) err(cat, `Cell ${c.id} sits on row ${c.row}, which the Oracle on ${ch.name} doesn't have.`);
+      const place = `${c.row}/${c.col}`;
+      if (places.has(place)) err(cat, `Two cells share row ${c.row}, column ${c.col + 1} of the Oracle on ${ch.name}.`);
+      places.add(place);
+      if ((c.status === "ready") !== (c.asset !== undefined)) err(cat, c.status === "ready" ? `Cell ${c.id} is ready but has no audio.` : `Cell ${c.id} has audio but says it is ${c.status}.`);
+      if (c.view !== "full" && !c.stems) err(cat, `Cell ${c.id} plays its ${c.view} stem but has no stems.`);
+      if (c.status === "ready" && !c.lengthBeats) err(cat, `Cell ${c.id} is ready but has no length.`);
+    }
+    if (o.keys && !o.cells.some((c) => c.id === o.keys!.cell)) err(at, `The keys of the Oracle on ${ch.name} play cell ${o.keys.cell}, which isn't in its grid.`);
+  }
   for (const c of song.connections) {
     const at = `connections.${c.id}`;
     const s = c.source, t = c.target;

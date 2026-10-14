@@ -13,6 +13,7 @@ import type { Sound } from "./schema/sound.ts";
 import type { Workspace } from "./schema/workspace.ts";
 import type { AssetRef } from "./schema/common.ts";
 import { frozenState, type FreezeChannel } from "./freeze.ts";
+import { ORACLE_STEMS } from "./schema/oracle.ts";
 
 export class ProjectError extends Error {}
 
@@ -24,7 +25,7 @@ export const isBuiltinMedia = (id: string): boolean => /^(kit|wt):/.test(id);
 /** One asset reference inside a song, and how to rewrite it. */
 type AssetSlot = { id: string; ref?: AssetRef; set: (id: string) => void };
 
-/** Every place a song names a media asset: audio patterns, Drum Kit pads, Sample Synth samples (and their source), takes. */
+/** Every place a song names a media asset: audio patterns, Drum Kit pads, Sample Synth samples (and their source), takes, Oracle cells. */
 function assetSlots(song: Song): AssetSlot[] {
   const out: AssetSlot[] = [];
   for (const c of song.channels) {
@@ -55,6 +56,14 @@ function assetSlots(song: Song): AssetSlot[] {
     }
   }
   for (const t of song.takes) if (t.asset) out.push({ id: t.asset.id, ref: t.asset, set: (id) => { t.asset = { ...t.asset!, id }; } });
+  // Oracle grids (C2): each cell's audio, its raw generation, its stems and a cover's source travel with the project.
+  for (const o of song.oracle) for (const c of o.cells) {
+    const slot = (get: () => AssetRef | undefined, put: (r: AssetRef) => void) => { const r = get(); if (r) out.push({ id: r.id, ref: r, set: (id) => put({ ...r, id }) }); };
+    slot(() => c.asset, (r) => { c.asset = r; });
+    slot(() => c.raw, (r) => { c.raw = r; });
+    slot(() => c.recipe?.source, (r) => { c.recipe!.source = r; });
+    for (const k of ORACLE_STEMS) slot(() => c.stems?.[k], (r) => { c.stems![k] = r; });
+  }
   return out;
 }
 

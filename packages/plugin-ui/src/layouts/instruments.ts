@@ -186,6 +186,24 @@ export const ACID_LAYOUT: LayoutMap = {
  * plates (parts/SampleBlock.tsx); the plates are the playback (start, end, reverse, tune), the amp envelope (with the tempo-locked mode), the
  * filter and the output. `bpm` is written by the host and is not shown.
  */
+/**
+ * Oracle (C2 foundation, 2026-10-14): the plain plates until its hand-made face lands (the grid and the eye are the face lane's).
+ * The prompt knobs steer the next recipes; the row levels mix the grid's rows.
+ */
+export const ORACLE_LAYOUT: LayoutMap = {
+  module: "oracle",
+  quick: [
+    { param: "gain", label: "Gain" },
+    { param: "energy", label: "Energy", percent: true },
+    { param: "darkness", label: "Darkness", percent: true },
+    { param: "density", label: "Density", percent: true },
+  ],
+  plates: [
+    { id: "launch", title: "Launch", items: [{ param: "xfade", label: "Crossfade" }, { param: "chance", label: "Refill chance", percent: true }] },
+    { id: "rows", title: "Rows", items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ param: `row${n}_level`, label: `Row ${n}` })) },
+  ],
+};
+
 export const SAMPLESYNTH_LAYOUT: LayoutMap = {
   module: "samplesynth",
   quick: [
@@ -721,6 +739,7 @@ export const LAYOUTS: Record<string, LayoutMap> = {
   perc: PERC_LAYOUT,
   psybass: PSYBASS_LAYOUT,
   samplesynth: SAMPLESYNTH_LAYOUT,
+  oracle: ORACLE_LAYOUT,
   wavetable: WAVETABLE_LAYOUT,
   litesynth: LITESYNTH_LAYOUT,
   fm: FM_LAYOUT,

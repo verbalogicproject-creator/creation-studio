@@ -59,7 +59,7 @@ export type ModuleSpec = {
   version: string;
   category: ModuleCategory;
   runtime: "faust" | "native";
-  native?: "sampler" | "samplesynth" | "wavetable" | "modulator" | "chaincanvas";
+  native?: "sampler" | "samplesynth" | "wavetable" | "modulator" | "chaincanvas" | "oracle";
   voices: number;
   latencySamples: number;
   ports: PortSpec[];
@@ -135,7 +135,7 @@ function capsOf(name: string, control: ParamSpecN["control"], category: ModuleCa
 export function moduleSpec(id: string, descriptor: unknown, dsp?: DspCounts): ModuleSpec {
   const d = isRecord(descriptor) ? descriptor : {};
   const category = categoryOf(d);
-  const native = d.native === "sampler" || d.native === "samplesynth" || d.native === "wavetable" || d.native === "modulator" || d.native === "chaincanvas" ? d.native : undefined;
+  const native = d.native === "sampler" || d.native === "samplesynth" || d.native === "wavetable" || d.native === "modulator" || d.native === "chaincanvas" || d.native === "oracle" ? d.native : undefined;
   const meta = isRecord(d.faustMeta) ? d.faustMeta : {};
 
   let ports = explicitPorts(d.ports);

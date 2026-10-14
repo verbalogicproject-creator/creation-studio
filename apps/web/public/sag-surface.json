@@ -2,8 +2,8 @@
   "counts": {
     "windows": 31,
     "commands": 67,
-    "modules": 40,
-    "parameters": 1092
+    "modules": 41,
+    "parameters": 1106
   },
   "windows": [
     {
@@ -10828,6 +10828,405 @@
             {
               "id": "levels",
               "name": "Levels"
+            }
+          ],
+          "placement": "declared"
+        }
+      ]
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "category": "instrument",
+      "parameters": [
+        {
+          "name": "gain",
+          "label": "Gain",
+          "words": [
+            "Oracle",
+            "gain",
+            "Gain",
+            "Quick"
+          ],
+          "idPattern": "p:{addressKey}#gain",
+          "range": [
+            -24,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": false,
+          "editable": false,
+          "plates": [
+            {
+              "id": "quick",
+              "name": "Quick"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "energy",
+          "label": "Energy",
+          "words": [
+            "Oracle",
+            "energy",
+            "Energy",
+            "Quick"
+          ],
+          "idPattern": "p:{addressKey}#energy",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "quick",
+              "name": "Quick"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "darkness",
+          "label": "Darkness",
+          "words": [
+            "Oracle",
+            "darkness",
+            "Darkness",
+            "Quick"
+          ],
+          "idPattern": "p:{addressKey}#darkness",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "quick",
+              "name": "Quick"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "density",
+          "label": "Density",
+          "words": [
+            "Oracle",
+            "density",
+            "Density",
+            "Quick"
+          ],
+          "idPattern": "p:{addressKey}#density",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0.5,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "quick",
+              "name": "Quick"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "xfade",
+          "label": "Crossfade",
+          "words": [
+            "Oracle",
+            "xfade",
+            "Crossfade",
+            "Launch"
+          ],
+          "idPattern": "p:{addressKey}#xfade",
+          "range": [
+            0,
+            2000
+          ],
+          "default": 20,
+          "step": 0,
+          "unit": "ms",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "launch",
+              "name": "Launch"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "chance",
+          "label": "Refill chance",
+          "words": [
+            "Oracle",
+            "chance",
+            "Refill chance",
+            "Launch"
+          ],
+          "idPattern": "p:{addressKey}#chance",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": null,
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "launch",
+              "name": "Launch"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row1_level",
+          "label": "Row 1",
+          "words": [
+            "Oracle",
+            "row1 level",
+            "Row 1",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row1_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row2_level",
+          "label": "Row 2",
+          "words": [
+            "Oracle",
+            "row2 level",
+            "Row 2",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row2_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row3_level",
+          "label": "Row 3",
+          "words": [
+            "Oracle",
+            "row3 level",
+            "Row 3",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row3_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row4_level",
+          "label": "Row 4",
+          "words": [
+            "Oracle",
+            "row4 level",
+            "Row 4",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row4_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row5_level",
+          "label": "Row 5",
+          "words": [
+            "Oracle",
+            "row5 level",
+            "Row 5",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row5_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row6_level",
+          "label": "Row 6",
+          "words": [
+            "Oracle",
+            "row6 level",
+            "Row 6",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row6_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row7_level",
+          "label": "Row 7",
+          "words": [
+            "Oracle",
+            "row7 level",
+            "Row 7",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row7_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
+            }
+          ],
+          "placement": "declared"
+        },
+        {
+          "name": "row8_level",
+          "label": "Row 8",
+          "words": [
+            "Oracle",
+            "row8 level",
+            "Row 8",
+            "Rows"
+          ],
+          "idPattern": "p:{addressKey}#row8_level",
+          "range": [
+            -60,
+            6
+          ],
+          "default": 0,
+          "step": 0,
+          "unit": "dB",
+          "choices": null,
+          "cablable": true,
+          "editable": true,
+          "plates": [
+            {
+              "id": "rows",
+              "name": "Rows"
             }
           ],
           "placement": "declared"

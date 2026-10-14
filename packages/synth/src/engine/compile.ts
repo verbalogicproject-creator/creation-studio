@@ -32,7 +32,7 @@ import { freezeStatus, frozenState } from "../freeze.ts";
 export type ModuleInfo = {
   type: string; instrument: boolean; voices: number; inputs: number; outputs: number; latencySamples: number;
   /** A module the engine core runs natively instead of as WASM: "sampler" is the Drum Kit (sampler.ts), "samplesynth" the Sample Synth (samplesynth.ts). */
-  native?: "sampler" | "samplesynth" | "wavetable" | "modulator" | "chaincanvas";
+  native?: "sampler" | "samplesynth" | "wavetable" | "modulator" | "chaincanvas" | "oracle";
   /** The module's controllable parameters (no bargraphs) with their ranges: what a patch-bay cable needs to convert into the parameter's units. */
   params?: ModuleParam[];
   /** The normalized spec (schema/spec.ts): named ports, category, parameter capabilities. Both loaders fill it from the same descriptor. */
@@ -586,6 +586,7 @@ export function compileSong(input: Song, modules: Map<string, ModuleInfo>, opts:
         units.push({ kind: "sampler", key: instrumentKey, type: m.type, out: src, pads: padAssets(head.state), ...(padOuts.some((b) => b !== null) ? { padOuts } : {}) });
       }
       else if (m.native === "wavetable") units.push({ kind: "wavetable", key: instrumentKey, type: m.type, out: src, data: wavetableData(head.state) });
+      else if (m.native === "oracle") units.push({ kind: "clear", buf: src }, { kind: "oracle", key: instrumentKey, type: m.type, out: src });
       else if (m.native === "samplesynth") { const d = synthData(head.state); units.push({ kind: "samplesynth", key: instrumentKey, type: m.type, out: src, sample: d.sample, root: d.root, loop: d.loop }); }
       else units.push({ kind: "instrument", key: instrumentKey, type: m.type, voices: m.voices, out: src,
         ...(m.type === "psyfx" ? { seq: { pattern: parsePsyfxSeq(head.state.data?.seq), seed: seedOf(`${song.seed}:${instrumentKey}`) } } : {}) });

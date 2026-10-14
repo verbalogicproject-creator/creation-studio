@@ -43,6 +43,8 @@ export const FACES: readonly FaceEntry[] = [
   auto("litesynth", "map", TINTS.instrument),
   custom("wavetable", "the table frame stack and warped cycle", TINTS.instrument, "map", ["table"]),
   auto("samplesynth", "map", TINTS.instrument, [], ["sample", "root", "loop"]),
+  // Oracle (C2): AutoFace until the face lane registers the grid and the eye.
+  auto("oracle", "map", TINTS.instrument),
   // The plugin line.
   custom("proeq", "the eight-band curve with the band strip", TINTS.proeq, "map"),
   custom("profilter", "the response curve, the vowel pair and the note envelope", TINTS.profilter, "map"),

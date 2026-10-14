@@ -1,0 +1,226 @@
+{
+  "identifier": "studio.synth.oracle",
+  "name": "Oracle",
+  "vendor": "Creation Studio",
+  "version": "0.1.0",
+  "apiVersion": "2.0.0",
+  "isInstrument": true,
+  "hasAudioInput": false,
+  "hasAudioOutput": true,
+  "hasMidiInput": true,
+  "hasMidiOutput": false,
+  "native": "oracle",
+  "faustMeta": {
+    "poly": false,
+    "voices": 16
+  },
+  "imports": [],
+  "importsAllowed": {},
+  "latency": 0,
+  "latencyMethod": "Native instrument: a launch starts on its quantised boundary frame; the grid's cells are audio already conformed to the song (tape rate).",
+  "onsetFrames": 0,
+  "midiMap": {
+    "note": "keys mode: the keys cell plays as a phrase, semitones = note - cell.root (Signalsmith stretch, tempo kept, \u00b124)"
+  },
+  "samples": {
+    "reference": "song.oracle[channel].cells[].asset (and stems): never node state, so background arrivals are their own undo steps"
+  },
+  "licence": "LicenseRef-Creation-Studio-Original",
+  "licenceDetail": {
+    "licence": "LicenseRef-Creation-Studio-Original",
+    "own": {
+      "licence": "LicenseRef-Creation-Studio-Original",
+      "note": "Engine code written for this project (packages/synth/src/engine/oracle.ts)."
+    },
+    "functions": [],
+    "derived": [],
+    "declarations": [],
+    "notes": [
+      "Each generated cell carries its own provenance and licence (AssetRef.licence, the asset's meta.provenance): ACE-Step (MIT code, weights terms dated), MiniMax (community licence, a release check), Lyria (SynthID)."
+    ]
+  },
+  "parameters": [
+    {
+      "address": "gain",
+      "name": "gain",
+      "type": "hslider",
+      "min": -24,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Gain",
+      "plate": "Output"
+    },
+    {
+      "address": "energy",
+      "name": "energy",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0,
+      "unit": "",
+      "curve": "lin",
+      "label": "Energy",
+      "plate": "Prompt"
+    },
+    {
+      "address": "darkness",
+      "name": "darkness",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0,
+      "unit": "",
+      "curve": "lin",
+      "label": "Darkness",
+      "plate": "Prompt"
+    },
+    {
+      "address": "density",
+      "name": "density",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "step": 0,
+      "unit": "",
+      "curve": "lin",
+      "label": "Density",
+      "plate": "Prompt"
+    },
+    {
+      "address": "xfade",
+      "name": "xfade",
+      "type": "hslider",
+      "min": 0,
+      "max": 2000,
+      "default": 20,
+      "step": 0,
+      "unit": "ms",
+      "curve": "lin",
+      "label": "Crossfade",
+      "plate": "Launch"
+    },
+    {
+      "address": "chance",
+      "name": "chance",
+      "type": "hslider",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "step": 0,
+      "unit": "",
+      "curve": "lin",
+      "label": "Refill chance",
+      "plate": "Launch"
+    },
+    {
+      "address": "row1_level",
+      "name": "row1_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 1",
+      "plate": "Rows"
+    },
+    {
+      "address": "row2_level",
+      "name": "row2_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 2",
+      "plate": "Rows"
+    },
+    {
+      "address": "row3_level",
+      "name": "row3_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 3",
+      "plate": "Rows"
+    },
+    {
+      "address": "row4_level",
+      "name": "row4_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 4",
+      "plate": "Rows"
+    },
+    {
+      "address": "row5_level",
+      "name": "row5_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 5",
+      "plate": "Rows"
+    },
+    {
+      "address": "row6_level",
+      "name": "row6_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 6",
+      "plate": "Rows"
+    },
+    {
+      "address": "row7_level",
+      "name": "row7_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 7",
+      "plate": "Rows"
+    },
+    {
+      "address": "row8_level",
+      "name": "row8_level",
+      "type": "hslider",
+      "min": -60,
+      "max": 6,
+      "default": 0,
+      "step": 0,
+      "unit": "dB",
+      "curve": "lin",
+      "label": "Row 8",
+      "plate": "Rows"
+    }
+  ]
+}

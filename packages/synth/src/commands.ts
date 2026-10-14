@@ -3,7 +3,7 @@
 // note, quantise, commit a take) compile to four primitives (set, add, remove, update), and
 // every primitive records its inverse, so undo is just another command batch.
 import { z } from "zod";
-import { AssetRef, Id, snapBeat } from "./schema/common.ts";
+import { AssetRef, Beats, Duration, Id, snapBeat } from "./schema/common.ts";
 import { Note, type Song } from "./schema/song.ts";
 import { Sound } from "./schema/sound.ts";
 import { validateSong, type Problem } from "./validate.ts";
@@ -16,10 +16,10 @@ import { chainPatch } from "./schema/upgrade.ts";
 const SETTABLE = ["title", "tempo", "meter", "key", "tuningHz", "swing", "swingSubdivision", "loop", "lengthBeats", "seed", "master", "surface"] as const;
 
 /**
- * Collections: top level ("patterns"), inside an item ("lanes/L1/blocks"), or a pattern's notes
+ * Collections: top level ("patterns"), inside an item ("lanes/L1/blocks", "oracle/lead/cells"), or a pattern's notes
  * for one channel ("patterns/P1/notes/bass").
  */
-const COLLECTION = /^(sections|patterns|lanes|channels|buses|takes|analyses|macros|connections|shapes|surface\/controls|midi\/controls|midi\/links)(\/[A-Za-z0-9._:-]+\/(blocks))?$|^patterns\/[A-Za-z0-9._:-]+\/notes\/[A-Za-z0-9._:-]+$/;
+const COLLECTION = /^(sections|patterns|lanes|channels|buses|takes|analyses|macros|connections|shapes|surface\/controls|midi\/controls|midi\/links|oracle)(\/[A-Za-z0-9._:-]+\/(blocks|cells|rows|scenes))?$|^patterns\/[A-Za-z0-9._:-]+\/notes\/[A-Za-z0-9._:-]+$/;
 const Coll = z.string().regex(COLLECTION, "unknown collection path");
 const Item = z.record(z.unknown()).and(z.object({ id: Id }));
 
@@ -61,6 +61,13 @@ export const DomainCommand = z.discriminatedUnion("op", [
    * copy of the block (same start, length, offset). Ids are `<idPrefix>-<stem>` (channel), `-p` (pattern), `-l` (lane),
    * `-b` (block). `muteOriginal` mutes the source block, so the stems replace it. One undo step.
    */
+  /**
+   * Oracle C2: a recorded take of the grid. Each launch (a cell playing from `start` for `length` beats, `offset` beats into
+   * its loop, transposed by `semitones` in the keys mode) becomes an audio block on the row's audio track ("<oracle>-<row>",
+   * made on first use), on a lane of that track where it fits, or a new lane. The recorder splits launches at the loop end
+   * itself. Patterns are reused when the same audio already has one. Ids are `<idPrefix>-p<n>`, `-l<n>`, `-b<n>`. One undo step.
+   */
+  z.object({ op: z.literal("commit_oracle_take"), oracle: Id, idPrefix: Id, launches: z.array(z.object({ cell: Id, start: Beats, length: Duration, offset: Beats.default(0), semitones: z.number().int().min(-24).max(24).default(0) })).min(1).max(512) }),
   z.object({ op: z.literal("place_stems"), lane: Id, block: Id, stems: z.record(z.enum(STEM_ROLES), AssetRef).refine((s) => Object.keys(s).length > 0, "no stems"), idPrefix: Id, muteOriginal: z.boolean().default(true) }),
 ]);
 export type DomainCommand = z.infer<typeof DomainCommand>;
@@ -111,7 +118,9 @@ function collection(song: any, coll: string, create: boolean): any[] {
   if (parts.length === 1) return top;
   const owner = top.find((x) => x.id === parts[1]);
   if (!owner) throw new InvalidCommandError(`${parts[0]} has no ${parts[1]}.`);
-  if (parts[2] === "blocks") return (owner.blocks ??= []);
+  // Blocks belong to lanes; cells, rows and scenes to an Oracle grid (C2): nothing else has them.
+  if (parts[2] === "blocks") { if (parts[0] !== "lanes") throw new InvalidCommandError(`${parts[0]} have no blocks.`); return (owner.blocks ??= []); }
+  if (parts[2] === "cells" || parts[2] === "rows" || parts[2] === "scenes") { if (parts[0] !== "oracle") throw new InvalidCommandError(`${parts[0]} have no ${parts[2]}.`); return (owner[parts[2]] ??= []); }
   // patterns/<id>/notes/<channel>
   if (owner.kind !== "midi") throw new InvalidCommandError(`Pattern ${parts[1]} is not a MIDI pattern.`);
   owner.notes ??= {};
@@ -275,6 +284,7 @@ export function expand(song: Song, c: Command): Primitive[] {
       if (c.muteOriginal) out.push({ op: "update", coll: `lanes/${c.lane}/blocks`, id: c.block, patch: { muted: true } });
       return out;
     }
+    case "commit_oracle_take": return oracleTake(song, c);
     case "make_unique": {
       const lane = song.lanes.find((l) => l.id === c.lane);
       const block = lane?.blocks.find((b) => b.id === c.block);
@@ -322,4 +332,60 @@ export function applyEnvelope(song: Song, input: EnvelopeInput, recent?: Map<str
   const result: ApplyResult = { song: next, revision: next.revision, changes: r.changes, inverse: r.inverse, problems: r.problems, source: env.source };
   recent?.set(env.idempotencyKey, result);
   return result;
+}
+
+/** `commit_oracle_take`: launches → audio blocks on per-row tracks (see the command's doc). */
+function oracleTake(song: Song, c: Extract<DomainCommand, { op: "commit_oracle_take" }>): Primitive[] {
+  const o = song.oracle.find((x) => x.id === c.oracle);
+  const ch = song.channels.find((x) => x.id === c.oracle);
+  if (!o || !ch) throw new InvalidCommandError(`No Oracle on track ${c.oracle}.`);
+  const out: Primitive[] = [];
+  const channels = new Set(song.channels.map((x) => x.id));
+  const patterns = song.patterns.filter((p): p is Extract<Song["patterns"][number], { kind: "audio" }> => p.kind === "audio").map((p) => ({ ...p }));
+  // Lanes as they will be after this take: [id, blocks as [start, end)], for the fit test.
+  const lanes = new Map(song.lanes.map((l) => [l.id, l.blocks.map((b) => [b.start, b.start + b.length] as const)]));
+  const laneTrack = new Map<string, string>(); // a lane made or found for a row's track
+  let np = 0, nl = 0, nb = 0;
+  const bpm = song.tempo[0]?.bpm ?? 145;
+  for (const l of c.launches) {
+    const cell = o.cells.find((x) => x.id === l.cell);
+    if (!cell) throw new InvalidCommandError(`The Oracle on ${ch.name} has no cell ${l.cell}.`);
+    const asset = cell.view === "full" ? cell.asset : cell.stems?.[cell.view];
+    if (cell.status !== "ready" || !asset || !cell.lengthBeats) throw new InvalidCommandError(`Cell ${l.cell} has no audio to record yet.`);
+    const row = o.rows.find((r) => r.id === cell.row)!;
+    const track = `${o.id}-${row.id}`;
+    if (!channels.has(track)) {
+      channels.add(track);
+      out.push({ op: "add", coll: "channels", item: { id: track, name: `${ch.name} · ${row.name}`, kind: "audio", ...(ch.output ? { output: ch.output } : {}), ...(ch.colour ? { colour: ch.colour } : {}) } });
+    }
+    const srcOut = cell.srcOut;
+    let pattern = patterns.find((p) => p.channel === track && p.asset.id === asset.id && p.srcIn === cell.srcIn && p.srcOut === srcOut && p.loop === !cell.oneShot && (p.stretch?.semitones ?? 0) === l.semitones);
+    if (!pattern) {
+      const id = `${c.idPrefix}-p${++np}`;
+      const item = {
+        id, kind: "audio" as const, name: `${row.name} ${cell.col + 1}`, lengthBeats: cell.lengthBeats, asset: structuredClone(asset), srcIn: cell.srcIn, ...(srcOut !== undefined ? { srcOut } : {}),
+        loop: !cell.oneShot, channel: track,
+        ...(l.semitones ? { stretch: { sourceBpm: cell.gate?.conformedAt?.bpm ?? bpm, semitones: l.semitones, mode: "stretch" as const } } : {}),
+        derivedFrom: { source: { asset: (cell.asset ?? asset).id }, transform: "oracle", settings: { oracle: o.id, cell: cell.id, view: cell.view } },
+      };
+      out.push({ op: "add", coll: "patterns", item });
+      pattern = item as never;
+      patterns.push(pattern!);
+    }
+    const end = l.start + l.length;
+    const fits = (id: string) => (lanes.get(id) ?? []).every(([s, e]) => e <= l.start || s >= end);
+    // The first lane (song order, then lanes this take made) holding only this track's blocks where the launch fits, else a new lane.
+    const ownLanes = song.lanes.filter((ln) => ln.blocks.length > 0 && ln.blocks.every((b) => patterns.find((p) => p.id === b.pattern)?.channel === track)).map((ln) => ln.id)
+      .concat([...laneTrack.entries()].filter(([id, t]) => t === track && !song.lanes.some((ln) => ln.id === id)).map(([id]) => id));
+    let lane = ownLanes.find(fits);
+    if (!lane) {
+      lane = `${c.idPrefix}-l${++nl}`;
+      out.push({ op: "add", coll: "lanes", item: { id: lane, name: `${ch.name} · ${row.name}`, blocks: [] } });
+      lanes.set(lane, []);
+    }
+    laneTrack.set(lane, track);
+    out.push({ op: "add", coll: `lanes/${lane}/blocks`, item: { id: `${c.idPrefix}-b${++nb}`, pattern: pattern!.id, start: l.start, length: l.length, offset: l.offset } });
+    lanes.get(lane)!.push([l.start, end]);
+  }
+  return out;
 }

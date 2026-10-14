@@ -15,6 +15,7 @@ import { BayRuntime, HOLD_KEY, NODE_KEY, type BayOut, type BayPlan, type BaySink
 import { AudioPlayer, type AudioPlay } from "./audioplayer.ts";
 import { Sampler, type SampleData } from "./sampler.ts";
 import { WavetableSynth, type WavetableData } from "./wavetable.ts";
+import type { OracleUnit } from "./oracle.ts";
 import { SampleSynth } from "./samplesynth.ts";
 import { VOICE, VOICE_LANES } from "./voice.ts";
 import { seqFrame, seqWithParams, SEQ_RATES, type SeqValues, type PsyfxPattern, type PsyfxSeqClock, type PsyfxSeqPlan } from "./psyfxseq.ts";
@@ -38,6 +39,8 @@ export type Unit =
   | { kind: "sampler"; key: string; type: string; out: number; pads: (string | null)[]; padOuts?: (number | null)[] }
   /** Native two-table instrument; factory pyramids are generated/cached in the Worker. */
   | { kind: "wavetable"; key: string; type: string; out: number; data: WavetableData }
+  /** Oracle (C2): the generative clip grid. Silent until lane E; its cells arrive by `updateOracle`, so `structureKey` stays stable. */
+  | OracleUnit
   /** A native chromatic sampler: one sample across the keyboard. */
   | { kind: "samplesynth"; key: string; type: string; out: number; sample: string | null; root: number; loop: boolean }
   /** The audio player of an audio channel (audioplayer.ts): plays the `audio` events of its key from `Program.samples`. `stretch: "rate"`: a pattern conformed to the song tempo plays faster or slower, pitch and all (time-stretch that keeps the pitch is later). */
@@ -310,6 +313,7 @@ export class EngineCore {
         }
         this.order.push(u.kind === "ringread" ? { rd: u, wr: undefined, delay } : { rd: undefined, wr: u, delay });
       } else if (u.kind === "clear") this.order.push({ clear: u.buf });
+      // u.kind === "oracle": silent until lane E (its output buffer stays as the clear left it).
       else this.order.push(this.faust.get(u.key)!);
     }
     if (program.bay && (program.bay.rows.length > 0 || (program.bay.modulators?.length ?? 0) > 0 || (program.bay.shapes?.length ?? 0) > 0)) this.bay = new BayRuntime(program.bay, sampleRate);

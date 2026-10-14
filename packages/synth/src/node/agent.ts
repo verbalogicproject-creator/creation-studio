@@ -20,6 +20,7 @@ const descriptions: Record<Command["op"], string> = {
   commit_take_as_pattern: "Create a MIDI pattern from a take, optionally placing it in a lane.",
   make_unique: "Copy a block's pattern so it can be edited independently.",
   place_stems: "Put stems of an audio block on their own tracks under it (one channel, pattern and lane per stem, same placement); mute the original block. One undo step.",
+  commit_oracle_take: "Record an Oracle take: each launch of a grid cell becomes an audio block on the row's own audio track (made on first use), on a lane where it fits. One undo step.",
   apply_sound: "Load a Sound (preset) onto a channel: the instrument, and the inserts, sends, duck and macros the Sound carries. One undo step.",
   add_insert: "Put an effect on a wire (`onEdge`), or at the end of the chain (just before `out`).",
   remove_insert: "Take an effect out; its wire is healed (what fed it feeds what it fed), and its cables go with it.",
