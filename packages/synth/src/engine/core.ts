@@ -319,12 +319,13 @@ export class EngineCore {
     if (program.bay && (program.bay.rows.length > 0 || (program.bay.modulators?.length ?? 0) > 0 || (program.bay.shapes?.length ?? 0) > 0)) this.bay = new BayRuntime(program.bay, sampleRate);
   }
 
-  /** Patch-bay counters (evaluations, ticks) for tests and diagnostics; undefined without rows. */
+  /** Live tape substitutions of stretched audio (the stretch guard, LABS §119): current ones only. */
   get stretchFallbacks() { return [...this.audios.values()].flatMap((a) => a.player.stretchFallbacks); }
 
   /** Release native audio voices before discarding an engine. */
   releaseAudio(): void { for (const a of this.audios.values()) a.player.panic(); }
 
+  /** Patch-bay counters (evaluations, ticks) for tests and diagnostics; undefined without rows. */
   get bayStats() { return this.bay?.stats; }
 
   /** A new plan with the same structure (converters, `on`, sections...): taken at the next block edge, no rebuild. */
