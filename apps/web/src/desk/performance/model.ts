@@ -18,15 +18,17 @@ export const countInBeats = (song: Song, bars: number) => beatsPerBar(song) * ba
 export const countInEnd = (startSeconds: number, bpm: number, beats: number) => startSeconds + beats * 60 / bpm;
 
 /** No mutation until stop: even a new destination stays in this take's pending commands. */
-export function prepareTake(song: Song, channel: string, beat: number, options: RecordOptions = {}) {
+export function prepareTake(song: Song, channel: string, beat: number, options: RecordOptions = {}, selection?: { lane?: string; pattern?: string; block?: string }) {
+  const selected = (lane: string, block: { id: string; pattern: string }) => selection && (selection.block !== undefined ? block.id === selection.block : selection.pattern !== undefined && block.pattern === selection.pattern && (selection.lane === undefined || lane === selection.lane));
   const candidates = song.lanes.flatMap((lane) => lane.blocks.flatMap((block) => {
     const pattern = midiPattern(song, block.pattern);
-    return !lane.muted && !block.muted && block.start <= beat && beat < block.start + block.length && pattern && Object.hasOwn(pattern.notes, channel) ? [{ block, pattern, lane: lane.id }] : [];
+    return !lane.muted && !block.muted && block.start <= beat && beat < block.start + block.length && pattern && (Object.hasOwn(pattern.notes, channel) || selected(lane.id, block)) ? [{ block, pattern, lane: lane.id }] : [];
   })).sort((a, b) => b.block.start - a.block.start);
-  const found = candidates[0];
+  const found = candidates.find((c) => selected(c.lane, c.block)) ?? candidates[0];
   const prefix: Command[] = [];
   const pattern = found?.pattern.id ?? freshIds(song.patterns.map((p) => p.id), 1, "p")[0]!;
-  const start = found?.block.start ?? song.loop.start;
+  // A new destination starts at the bar holding the playhead (a fractional playhead must not make a clip off the grid).
+  const start = found?.block.start ?? Math.floor(beat / beatsPerBar(song) + 1e-9) * beatsPerBar(song);
   const length = found?.pattern.lengthBeats ?? Math.max(beatsPerBar(song), song.loop.end - song.loop.start);
   let block = found?.block.id;
   let lane = found?.lane;

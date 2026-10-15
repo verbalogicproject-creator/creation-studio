@@ -2,7 +2,7 @@ import { director } from "../../debug/director.ts";
 import { noteInput, completeTake, rememberProblem } from "../../debug/reporters.ts";
 import { create } from "zustand";
 import { MidiControl, MidiLink, applyCommands, toUnit, parseMidiMessage, REPEAT_TICKS, tapTempo, type NodeAddress, type RepeatRate, type Command } from "@creation-studio/synth";
-import { audioClock, liveParam, metronomeClick, noteRepeat, onAudioStop, pause, playbackBeat, play, positionBeat, pressNote, releaseNote, silenceMetronome, startAudio, syncArm, useAudio, useLive, wantArm, releaseArm } from "../../pages/Synth/audio.ts";
+import { audioClock, liveParam, masterAnalysisSource, metronomeClick, noteRepeat, onAudioStop, pause, playbackBeat, play, positionBeat, pressNote, releaseNote, silenceMetronome, startAudio, syncArm, useAudio, useLive, wantArm, releaseArm } from "../../pages/Synth/audio.ts";
 import { synthStore } from "../../pages/Synth/store.ts";
 import { dominantChannel } from "../../pages/Synth/playlist.ts";
 import { workspaceStore } from "../workspace.ts";
@@ -24,18 +24,28 @@ import { openEditorTarget } from "../editors/actions.ts";
 import { memoryFor } from "../editors/memory.ts";
 import { countInBeats, countInEnd, keyPitch, MidiRouter, prepareTake } from "./model.ts";
 import type { OracleMessage } from "@creation-studio/synth/browser";
+import { openVoice, type VoiceCapture } from "./voice.ts";
+import { acceptVoiceKey, prepareVoiceTake, type KeyOffer } from "./voice-take.ts";
+import { readRecordSource, saveRecordSource, type RecordSource } from "./settings.ts";
 
-export type PerformanceSettings = { keys: boolean; octave: number; velocity: number; input: string; channel: string; countIn: number; metro: boolean; level: number; grid: number; strength: number; repeat: RepeatRate | "off" };
-export const DEFAULT_SETTINGS: PerformanceSettings = { keys: false, octave: 4, velocity: 100, input: "all", channel: "all", countIn: 1, metro: false, level: 0.5, grid: 0.25, strength: 1, repeat: "off" };
-export const usePerformance = create<PerformanceSettings & { recording: "off" | "starting" | "count-in" | "recording"; countdown: number; midi: string; inputs: { id: string; name: string }[]; problem: string; last: string }>(() => ({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, midi: "Connect MIDI to choose an input. Chrome will ask for permission.", inputs: [], problem: "", last: "" }));
+export type PerformanceSettings = { source: RecordSource; keys: boolean; octave: number; velocity: number; input: string; channel: string; countIn: number; metro: boolean; level: number; grid: number; strength: number; repeat: RepeatRate | "off" };
+export const DEFAULT_SETTINGS: PerformanceSettings = { source: "keys", keys: false, octave: 4, velocity: 100, input: "all", channel: "all", countIn: 1, metro: false, level: 0.5, grid: 0.25, strength: 1, repeat: "off" };
+export const usePerformance = create<PerformanceSettings & { keyOffer?: KeyOffer; recording: "off" | "starting" | "count-in" | "recording" | "finishing"; countdown: number; midi: string; inputs: { id: string; name: string }[]; problem: string; last: string }>(() => ({ ...DEFAULT_SETTINGS, recording: "off", countdown: 0, midi: "Connect MIDI to choose an input. Chrome will ask for permission.", inputs: [], problem: "", last: "" }));
 export function configure(patch: Partial<PerformanceSettings>) {
+  if (patch.source !== undefined) {
+    if (usePerformance.getState().recording !== "off") return;
+    try { if (typeof localStorage !== "undefined") saveRecordSource(localStorage, patch.source); }
+    catch (e) { error(`Record source could not be saved: ${String(e)}`); }
+  }
   if (patch.keys === false) releaseComputerKeys();
   if (patch.input !== undefined || patch.channel !== undefined) router.clear();
   usePerformance.setState(patch);
-  if (patch.repeat !== undefined) { noteRepeat(patch.repeat); take?.recorder.setRepeat(patch.repeat === "off" ? 0 : REPEAT_TICKS[patch.repeat]); }
+  if (patch.repeat !== undefined) { noteRepeat(patch.repeat); if (!voice) take?.recorder.setRepeat(patch.repeat === "off" ? 0 : REPEAT_TICKS[patch.repeat]); }
 }
 const held = new Map<string, { channel: string; pitch: number; velocity: number; oracle: boolean }>();
 let take: ReturnType<typeof prepareTake> | undefined;
+type VoiceRun = { song: string; abort: AbortController; capture?: VoiceCapture; plan?: ReturnType<typeof prepareVoiceTake> };
+let voice: VoiceRun | undefined;
 let count: { end: number; start: number; next: number; beats: number; bpm: number } | undefined;
 let request = 0;
 let active = false;
@@ -110,7 +120,7 @@ function noteOn(source: string, pitch: number, velocity: number) {
         if (!ok) { error(`${track} could not sound: the sound engine is off. Press Play (Space) once, then play again.`); return; }
         if (![...held.values()].some((n) => n.channel === channel && n.pitch === pitch)) releaseNote(channel, pitch);
       }).catch((e: unknown) => error(String(e)));
-      if (take?.channel === channel && usePerformance.getState().recording === "recording") { take.recorder.noteOn(pitch, velocity / 127, playbackBeat()); if (takeReport) takeReport.notes++; }
+      if (!voice && take?.channel === channel && usePerformance.getState().recording === "recording") { take.recorder.noteOn(pitch, velocity / 127, playbackBeat()); if (takeReport) takeReport.notes++; }
     }
   } else {
     director.stage(journey, "track", true, `${channel}, auto-armed ${auto}`);
@@ -125,7 +135,7 @@ function noteOff(source: string) {
   if (note.oracle) sendOracleKey({ oracle: note.channel, kind: "key", note: note.pitch, on: false });
   else {
     releaseNote(note.channel, note.pitch);
-    if (take?.channel === note.channel && usePerformance.getState().recording === "recording") take.recorder.noteOff(note.pitch, playbackBeat());
+    if (!voice && take?.channel === note.channel && usePerformance.getState().recording === "recording") take.recorder.noteOff(note.pitch, playbackBeat());
   }
 }
 function releaseComputerKeys() { for (const source of held.keys()) if (source.startsWith("key:")) noteOff(source); }
@@ -237,7 +247,7 @@ export function learnedCC(channel: number, controller: number, value: number, no
       run.ride.move(mapped, now);
       previewMidi(key, mapped);
       if (target.address) previewMidi(mappingKey(target.address, targetName(l.target)), mapped);
-      if (usePerformance.getState().recording === "recording") { recordingTargets.add(key); controllerRecorder.add(synthStore.getState().song, l.target, mapped, playbackBeat()); }
+      if (!voice && usePerformance.getState().recording === "recording") { recordingTargets.add(key); controllerRecorder.add(synthStore.getState().song, l.target, mapped, playbackBeat()); }
     }
   }
   const used = match.controls.length > 0;
@@ -307,19 +317,45 @@ export async function armTrack(channel: string) {
 export async function toggleRecord() {
   if (usePerformance.getState().recording !== "off") { finishRecord(); return; }
   const mine = ++request;
+  const source = usePerformance.getState().source;
+  if (source === "voice") {
+    voice = { song: synthStore.getState().song.id, abort: new AbortController() };
+    const channel = workspaceStore.getState().selection.channel;
+    if (channel && synthStore.getState().song.channels.some((c) => c.id === channel && c.kind === "instrument" && c.instrument)) wantArm(channel);
+  }
   takeReport = { channel: "none", arm: "Preparing", countIn: "Not started", notes: 0, started: Date.now() };
-  usePerformance.setState({ recording: "starting", problem: "" });
+  usePerformance.setState({ recording: "starting", problem: "", keyOffer: undefined });
   ensureArmed();
-  if (!await startAudio() || (useLive.getState().wanted !== null && !await syncArm())) { if (mine === request) { usePerformance.setState({ recording: "off" }); completeTake(takeReport, false, "Recording needs a running sound engine and an armed instrument track."); takeReport = undefined; error("Recording needs a running sound engine and an armed instrument track."); } return; }
+  if (!await startAudio() || (useLive.getState().wanted !== null && !await syncArm())) { if (mine === request) { voice?.abort.abort(); voice = undefined; usePerformance.setState({ recording: "off" }); completeTake(takeReport, false, "Recording needs a running sound engine and an armed instrument track."); takeReport = undefined; error("Recording needs a running sound engine and an armed instrument track."); } return; }
   if (mine !== request || !active) return;
   const channel = armed();
   // Count-in is heard alone; keep the position, then begin playback there.
   if (useAudio.getState().playing) { preparing = true; pause(); preparing = false; }
   const s = synthStore.getState().song, settings = usePerformance.getState(), beat = positionBeat();
   const bpm = [...s.tempo].reverse().find((t) => t.beat <= beat)?.bpm ?? 120;
-  take = channel ? prepareTake(s, channel, beat, { grid: settings.grid, strength: settings.strength, bpm }) : undefined;
-  take?.recorder.setRepeat(settings.repeat === "off" ? 0 : REPEAT_TICKS[settings.repeat]);
-  const beats = countInBeats(s, settings.countIn), start = audioClock() + 0.05;
+  if (voice) {
+    const run = voice, engine = masterAnalysisSource();
+    try {
+      if (!channel || !engine) throw new Error("Voice recording needs a running sound engine and an instrument track.");
+      if (s.oracle.some((grid) => grid.id === channel)) throw new Error("Choose a melody instrument track to record Voice notes.");
+      run.plan = prepareVoiceTake(s, channel, beat, bpm, workspaceStore.getState().selection);
+      run.capture = await openVoice(engine.context, () => ({ beat: playbackBeat(), time: engine.context.currentTime }), bpm, run.abort.signal, (message) => {
+        if (voice !== run) return;
+        run.abort.abort(); voice = undefined; take = undefined; count = undefined; ++request;
+        silenceMetronome(); usePerformance.setState({ recording: "off", countdown: 0 });
+        completeTake(takeReport, false, message); takeReport = undefined; error(message);
+      });
+    } catch (e) {
+      run.abort.abort();
+      if (mine !== request) return;
+      voice = undefined; usePerformance.setState({ recording: "off" });
+      completeTake(takeReport, false, String(e)); takeReport = undefined; error(`Voice recording could not start: ${String(e)}`); return;
+    }
+    if (mine !== request || !active || s.id !== synthStore.getState().song.id) { run.capture.cancel(); return; }
+    take = run.plan.destination;
+  } else take = channel ? prepareTake(s, channel, beat, { grid: settings.grid, strength: settings.strength, bpm }, workspaceStore.getState().selection) : undefined;
+  if (!voice) take?.recorder.setRepeat(settings.repeat === "off" ? 0 : REPEAT_TICKS[settings.repeat]);
+  const beats = countInBeats(s, voice ? 1 : settings.countIn), start = audioClock() + 0.05;
   if (takeReport) { takeReport.channel = channel ?? "Controllers"; takeReport.arm = `${channel}, ${useAudio.getState().playing ? "shared" : "light"}`; takeReport.countIn = `${beats} beats`; }
   if (beats > 0) { count = { start, end: countInEnd(start, bpm, beats), next: 0, beats, bpm }; usePerformance.setState({ recording: "count-in", countdown: beats }); }
   else beginTake();
@@ -329,17 +365,41 @@ function beginTake() {
   controllerRecorder.clear(); recordingTargets.clear();
   usePerformance.setState({ recording: "recording", countdown: 0 });
   nextClick = Math.ceil(playbackBeat() / clickStep() - 1e-9) * clickStep();
-  play(); noteRepeat(usePerformance.getState().repeat);
+  play();
+  if (voice) { silenceMetronome(); voice.capture!.start(); return; }
+  noteRepeat(usePerformance.getState().repeat);
   const captured = new Set<number>();
   for (const n of held.values()) if (n.channel === take?.channel && !captured.has(n.pitch)) { captured.add(n.pitch); take.recorder.noteOn(n.pitch, n.velocity / 127, playbackBeat()); if (takeReport) takeReport.notes++; }
 }
 export function finishRecord() {
+  if (usePerformance.getState().recording === "finishing") return;
   ++request;
   const writing = usePerformance.getState().recording === "recording", pending = take;
   take = undefined; count = undefined; silenceMetronome();
   usePerformance.setState({ recording: "off", countdown: 0 });
   rememberControllerValues(Infinity);
   const report = takeReport; takeReport = undefined;
+  if (voice) {
+    const run = voice;
+    controllerRecorder.clear(); recordingTargets.clear();
+    if (!writing || !run.capture || !run.plan) { run.abort.abort(); voice = undefined; completeTake(report, null, "Voice take cancelled before recording"); return; }
+    usePerformance.setState({ recording: "finishing" });
+    void run.capture.stop().then((capture) => {
+      if (voice !== run || run.abort.signal.aborted || synthStore.getState().song.id !== run.song) return;
+      const result = run.plan!.stop(capture.pcm, capture.sampleRate, capture.originBeat);
+      if (report) report.notes = result.notes;
+      if (!result.commands.length) { completeTake(report, null, "No sung notes detected"); synthStore.getState().setNotice("No sung notes detected. Try a clear, steady hum with headphones."); return; }
+      if (!synthStore.getState().edit("Record notes", result.commands)) { completeTake(report, false, "Voice destination changed"); error("The voice take could not be written because its destination changed."); return; }
+      completeTake(report, true, `One envelope accepted, revision ${synthStore.getState().song.revision}`);
+      if (!synthStore.getState().song.key) usePerformance.setState({ keyOffer: result.offer });
+      if (pending) showTake(pending);
+    }).catch((e: unknown) => {
+      if (voice === run && !run.abort.signal.aborted) { completeTake(report, false, String(e)); error(`Voice take could not finish: ${String(e)}`); }
+    }).finally(() => {
+      if (voice === run) { voice = undefined; usePerformance.setState({ recording: "off" }); }
+    });
+    return;
+  }
   if (!writing) { controllerRecorder.clear(); recordingTargets.clear(); completeTake(report, null, "Take cancelled before recording"); return; }
   const beat = playbackBeat();
   // Finish hardware gestures quietly before assembling the single automation envelope.
@@ -351,11 +411,20 @@ export function finishRecord() {
   if (!commands.length) { completeTake(report, controllerTake.commands.length ? true : null, controllerTake.commands.length ? "Controller automation recorded in one envelope" : "No moves or notes to write"); return; }
   if (!synthStore.getState().edit("Record notes", commands)) { completeTake(report, false, synthStore.getState().error ?? "Take refused"); error("The take could not be written because its destination changed. Keep the pattern and track open while recording."); return; }
   completeTake(report, true, `One envelope accepted, revision ${synthStore.getState().song.revision}`);
-  if (!pending) return;
+  if (pending) showTake(pending);
+}
+function showTake(pending: ReturnType<typeof prepareTake>) {
   const song = synthStore.getState().song, channel = song.channels.find((c) => c.id === pending.channel);
   const kind = channel && headNode(channel)?.module.id === "drumkit" ? "drums" : "roll";
   const id = openEditorTarget({ kind, pattern: pending.pattern, channel: pending.channel, block: pending.block, lane: pending.lane });
   memoryFor(song, { id, ref: { kind: "pattern", id: pending.pattern } }).roll.setState({ view: undefined });
+}
+export function answerVoiceKey(accept: boolean) {
+  const offer = usePerformance.getState().keyOffer;
+  usePerformance.setState({ keyOffer: undefined });
+  if (!accept || !offer) return;
+  const commands = acceptVoiceKey(synthStore.getState().song, offer);
+  if (commands.length) synthStore.getState().edit("Set song key from hum", commands);
 }
 export function tap(now = performance.now()) {
   taps.push(now);
@@ -408,7 +477,7 @@ function tick() {
     const beat = playbackBeat(), bpm = [...song.tempo].reverse().find((t) => t.beat <= positionBeat())?.bpm ?? 120;
     if (nextClick < beat - 0.15 || nextClick > beat + 1) nextClick = Math.ceil(beat / clickStep() - 1e-9) * clickStep();
     while (nextClick <= beat + bpm / 600) {
-      if (s.metro || s.recording === "recording") metronomeClick(now + (nextClick - beat) * 60 / bpm, nextClick % beatsPerBar(song) === 0, s.level);
+      if (!voice && (s.metro || s.recording === "recording")) metronomeClick(now + (nextClick - beat) * 60 / bpm, nextClick % beatsPerBar(song) === 0, s.level);
       nextClick += clickStep();
     }
   }
@@ -418,15 +487,26 @@ function tick() {
 }
 /** One desk mount owns all listeners, and releases every note on exit or focus loss. */
 export function mountPerformance() {
+  try { if (typeof localStorage !== "undefined") usePerformance.setState({ source: readRecordSource(localStorage) }); }
+  catch (e) { error(`Record source could not be loaded: ${String(e)}`); }
   const offLearnBinding = installMidiLearn(bindController, forgetController);
   void loadSetup();
   active = true; pickups.clear(); lastMessages.clear(); controlValues.clear(); recordingTargets.clear(); controllerRecorder.clear(); refreshInputs(); if (access) access.onstatechange = refreshInputs;
   const offStop = onAudioStop(() => { if (!preparing) { finishRecord(); releaseAll(); } });
-  const offAudio = useAudio.subscribe((s, old) => { if (s.status === "ready" && old.status !== "ready") noteRepeat(usePerformance.getState().repeat); });
-  const offArm = useLive.subscribe((s, old) => { if (old.armed !== null && s.armed !== old.armed) { finishRecord(); releaseAll(); } });
+  const offAudio = useAudio.subscribe((s, old) => {
+    if (s.status === "ready" && old.status !== "ready") noteRepeat(usePerformance.getState().repeat);
+    if (s.status !== old.status && s.status !== "ready" && voice) {
+      voice.abort.abort(); voice = undefined; take = undefined; count = undefined; ++request;
+      silenceMetronome(); usePerformance.setState({ recording: "off", countdown: 0 });
+      completeTake(takeReport, false, "Sound engine stopped"); takeReport = undefined;
+      error("Voice recording ended because the sound engine stopped.");
+    }
+  });
+  const offArm = useLive.subscribe((s, old) => { if (old.armed !== null && s.armed !== old.armed) { if (usePerformance.getState().recording !== "starting") finishRecord(); releaseAll(); } });
   const offSong = synthStore.subscribe((s, old) => {
+    if (s.song.key && usePerformance.getState().keyOffer) usePerformance.setState({ keyOffer: undefined });
     if (s.song.id === old.song.id && s.song.channels.some((c) => c.id === take?.channel)) return;
-    if (s.song.id !== old.song.id) { controllerRecorder.clear(); recordingTargets.clear(); for (const run of rides.values()) run.ride.cancel(); rides.clear(); take = undefined; finishRecord(); releaseAll(); }
+    if (s.song.id !== old.song.id) { voice?.abort.abort(); voice = undefined; usePerformance.setState({ keyOffer: undefined, recording: "off" }); controllerRecorder.clear(); recordingTargets.clear(); for (const run of rides.values()) run.ride.cancel(); rides.clear(); take = undefined; finishRecord(); releaseAll(); }
     if (take && (s.song.id !== old.song.id || !s.song.channels.some((c) => c.id === take?.channel))) { take = undefined; finishRecord(); releaseAll(); error("Recording ended because the song or armed track changed."); }
     if (s.song.id !== old.song.id) { clearLastTouched(); pickups.clear(); controlValues.clear(); controllerRecorder.clear(); recordingTargets.clear(); lastMessages.clear(); clearTimeout(tapRest); taps.length = 0; for (const run of rides.values()) { run.ride.cancel(); run.dispose(); } rides.clear(); useMidiLearn.setState({ previews: {}, learning: undefined }); }
   });
@@ -446,7 +526,8 @@ export function mountPerformance() {
   window.addEventListener("blur", blur); document.addEventListener("visibilitychange", hidden);
   return () => {
     finishRecord(); releaseAll(); offLearnBinding(); active = false; offStop(); offAudio(); offArm(); offSong(); offLearn(); offSetup(); clearInterval(tickTimer); clearTimeout(tapRest); taps.length = 0;
-    noteRepeat("off"); usePerformance.setState({ keys: false });
+    voice?.abort.abort(); voice = undefined; take = undefined;
+    noteRepeat("off"); usePerformance.setState({ keys: false, recording: "off", keyOffer: undefined });
     if (access) access.onstatechange = null;
     for (const input of attachedInputs.values()) input.onmidimessage = null;
     attachedInputs.clear();
@@ -457,5 +538,5 @@ export function mountPerformance() {
 
 director.registerState("midi", () => {
   const s = usePerformance.getState();
-  return { inputs: s.inputs, input: s.input, channel: s.channel, keys: s.keys, octave: s.octave, recording: s.recording, countdown: s.countdown, notes: takeReport?.notes ?? 0, problem: s.problem };
+  return { inputs: s.inputs, input: s.input, channel: s.channel, source: s.source, keys: s.keys, octave: s.octave, recording: s.recording, countdown: s.countdown, notes: takeReport?.notes ?? 0, problem: s.problem };
 });

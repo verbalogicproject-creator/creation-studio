@@ -1,0 +1,22 @@
+import { afterEach, expect, it, vi } from "vitest";
+afterEach(() => vi.unstubAllGlobals());
+it("captures mono blocks on currentFrame only after start, stays silent and fences stop after the final block", async () => {
+  const messages: { type: string; frame?: number; pcm?: Float32Array }[] = [];
+  type Processor = { port: { onmessage: (event: { data: { type: string; frame?: number } }) => void }; process(input: Float32Array[][], output: Float32Array[][]): boolean };
+  let Capture!: new () => Processor;
+  vi.stubGlobal("currentFrame", 1280);
+  vi.stubGlobal("AudioWorkletProcessor", class { port = { onmessage: undefined, postMessage: (data: typeof messages[number]) => messages.push(data) }; });
+  vi.stubGlobal("registerProcessor", (name: string, implementation: typeof Capture) => { expect(name).toBe("performance-voice"); Capture = implementation; });
+  await import("./voice-worklet.ts");
+  const processor = new Capture(), output = new Float32Array(128).fill(1);
+  const input = [[new Float32Array(128).fill(0.2), new Float32Array(128).fill(0.6)]];
+  processor.process(input, [[output]]); expect(messages).toEqual([]); expect(output.every((x) => x === 0)).toBe(true);
+  processor.port.onmessage({ data: { type: "start", frame: 1300 } });
+  processor.process(input, [[output]]);
+  expect(messages[0]).toMatchObject({ type: "block", frame: 1300 }); expect(messages[0]!.pcm).toHaveLength(108);
+  expect(messages[0]!.pcm![0]).toBeCloseTo(0.4);
+  vi.stubGlobal("currentFrame", 1408); processor.process([], [[output]]);
+  expect(messages[1]).toMatchObject({ frame: 1408 }); expect(messages[1]!.pcm!.every((x) => x === 0)).toBe(true);
+  processor.port.onmessage({ data: { type: "stop" } });
+  expect(messages.at(-1)).toEqual({ type: "stopped" }); expect(processor.process(input, [[output]])).toBe(false);
+});
