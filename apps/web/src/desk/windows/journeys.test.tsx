@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { director, useDirector } from "../../debug/director.ts";
 import { COMMANDS } from "../registry.ts";
-import { JourneysBody, JourneysConsole, JourneyLamp, visibleJourneys, JOURNEY_KINDS } from "./journeys.tsx";
+import { JourneysBody, JourneysConsole, JourneyLamp, RefusalList, refusalAge, visibleJourneys, JOURNEY_KINDS } from "./journeys.tsx";
 import { WindowState } from "@creation-studio/synth";
 beforeEach(() => director.clear());
 afterEach(() => director.clear());
@@ -32,5 +32,12 @@ describe("Journeys window", () => {
     expect(render(<JourneyLamp />)).toContain('aria-label="Journeys: 1 broken"');
     expect(render(<JourneyLamp />)).toContain('data-tone="fault"');
     director.clear(); expect(render(<JourneyLamp />)).toContain("Journeys 0");
+  });
+  it("has a Refusals tab, and lists refusals with their count, words and age", () => {
+    expect(render(<JourneysConsole />)).toContain("Refusals");
+    expect(render(<RefusalList refusals={[]} now={0} />)).toContain("No refusals yet");
+    const html = render(<RefusalList refusals={[{ id: "a", count: 3, first: 0, last: 10_000, words: "Select a clip first" }]} now={70_000} />);
+    expect(html).toContain("3x"); expect(html).toContain("Select a clip first"); expect(html).toContain("1 min ago");
+    expect(refusalAge(10_000, 22_000)).toBe("12 s ago");
   });
 });

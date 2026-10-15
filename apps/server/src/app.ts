@@ -27,6 +27,7 @@ import { packRoutes } from "./packs.ts";
 import { sampleRoutes } from "./samples.ts";
 import { wavetableRoutes } from "./wavetables.ts";
 import { soundRoutes } from "./sounds.ts";
+import { templateRoutes } from "./templates.ts";
 import { localRoutes } from "./local.ts";
 import { findingsRoutes } from "./findings.ts";
 import { surfaceRoutes } from "./surface.ts";
@@ -329,6 +330,8 @@ app.route("/api/kits", kitRoutes);
 app.route("/api/packs", packRoutes);
 // Sounds (presets): the factory ones that ship with the app and the user's own, which live in the data folder.
 app.route("/api/sounds", soundRoutes);
+// Song templates: the user's own, kept in the data folder (tracks, Sounds and sections; no notes, no audio).
+app.route("/api/templates", templateRoutes);
 // The findings review: GET reads (no spend); POST writes only with the dev flag (see findings.ts).
 app.route("/api/surface/findings", findingsRoutes);
 app.route("/api/module-presets", (await import("./module-presets.ts")).modulePresetRoutes);

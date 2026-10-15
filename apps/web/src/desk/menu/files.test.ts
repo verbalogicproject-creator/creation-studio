@@ -6,7 +6,8 @@ vi.mock("../../pages/Synth/store.ts", () => ({ synthStore: { getState: () => moc
 vi.mock("../windows/projectApi.ts", () => ({ projectApi: {}, downloadProject: vi.fn() }));
 import { createWorkspaceStore } from "../workspace.ts";
 import { useMenuHost } from "./host.ts";
-import { downloadProjectFile, fileHandlers, saveAs, saveVersion, songState } from "./files.ts";
+import { downloadProjectFile, fileHandlers, newFromTemplate, saveAs, saveTemplateFromSong, saveVersion, songState } from "./files.ts";
+import type { Template } from "../../pages/Synth/templates.ts";
 import { downloadProject } from "../windows/projectApi.ts";
 import type { CommandContext } from "../commands.ts";
 import type { ProjectApi } from "../windows/projectApi.ts";
@@ -20,6 +21,30 @@ describe("File menu actions", () => {
     mocks.state.savedRevision = 3;
     await fileHandlers["file.new"]!(context()); expect(mocks.newSong).toHaveBeenCalledOnce();
     expect(useMenuHost.getState().dialog).toEqual({ kind: "new-unsaved" });
+  });
+  it("New from template lists the templates when saved, and asks first when edits are unsaved", async () => {
+    await fileHandlers["file.new-template"]!(context());
+    expect(useMenuHost.getState().dialog).toEqual({ kind: "templates" });
+    mocks.state.savedRevision = 3;
+    await fileHandlers["file.new-template"]!(context());
+    expect(useMenuHost.getState().dialog).toEqual({ kind: "new-unsaved" });
+  });
+  it("a template makes a normal new song that opens at once; unsaved edits refuse it in words", async () => {
+    const template = { id: "empty", label: "Empty", blurb: "", build: () => { throw new Error("not built here"); } } as Template;
+    const create = vi.fn(async () => "song-t");
+    await newFromTemplate(template, create);
+    expect(create).toHaveBeenCalledWith(template);
+    expect(mocks.openSong).toHaveBeenCalledWith("song-t");
+    expect(useMenuHost.getState().notice?.text).toContain("Empty template");
+    mocks.state.savedRevision = 3;
+    await expect(newFromTemplate(template, create)).rejects.toThrow("Wait for the song to finish saving");
+    expect(create).toHaveBeenCalledOnce();
+  });
+  it("From this song saves the open song as a template and says where to find it", async () => {
+    const save = vi.fn(async () => ({ id: "user-x", name: "Mine", created: "t", song: {} }));
+    await saveTemplateFromSong("Mine", save);
+    expect(save).toHaveBeenCalledWith(mocks.state.song, "Mine");
+    expect(useMenuHost.getState().notice?.text).toContain("Mine");
   });
   it("Save keeps a named version of the saved song and says which revision", async () => {
     const api = { saveVersion: vi.fn(async () => ({ revision: 7, label: "x", at: "now" })) } as unknown as ProjectApi;

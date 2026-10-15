@@ -7,7 +7,8 @@ export type MenuDialog =
   | { kind: "new-unsaved" }
   | { kind: "saveas"; title: string }
   | { kind: "pack" }
-  | { kind: "recent" };
+  | { kind: "recent" }
+  | { kind: "templates" };
 export type MenuNotice = { text: string; tone: "ok" | "fault"; at: number };
 type HostState = {
   dialog: MenuDialog | undefined;
