@@ -40,6 +40,8 @@ export type TransportOptions = {
   runtimeUrl: string;
   /** Ahead time while only listening (default 400 ms), and while the user touches a control (default 200 ms; improvement C). */
   /** Start with the engine applying the cables of controls and macros (see `setEngineControls` of the transport). Default false: the page does, as before A16. */
+  /** The shared monitor's starting render-ahead floor in ms (LABS §66, §124): 10 on the PC, the default 20 on the phone. It still learns upwards after dropouts. */
+  monitorAheadMs?: number;
   engineControls?: boolean;
   aheadMs?: number;
   activeAheadMs?: number;
@@ -183,7 +185,7 @@ export async function createTransport(ctx: AudioContext, song: Song, opts: Trans
   let posted: string | null | undefined;
   const postMonitor = () => {
     const channel = armed !== null && armMode === "shared" ? armed : oracleMonitor;
-    if (channel !== posted) { posted = channel; worker.postMessage({ type: "monitor", channel }); }
+    if (channel !== posted) { posted = channel; worker.postMessage({ type: "monitor", channel, ...(opts.monitorAheadMs !== undefined ? { aheadMs: opts.monitorAheadMs } : {}) }); }
   };
   /** A live note for the armed channel, by the way it is monitored. */
   const live = (kind: number, a = 0, b = 0, c = 0) => {

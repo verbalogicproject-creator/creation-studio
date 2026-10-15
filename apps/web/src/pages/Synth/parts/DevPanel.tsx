@@ -106,6 +106,7 @@ export function DevContent({ desktop = false }: { desktop?: boolean } = {}) {
         <Row ctl="dev.context" label="Context" value={snap?.contextState ?? "—"} />
         <Row ctl="dev.rate" label="Sample rate" value={snap?.sampleRate === undefined ? "—" : `${snap.sampleRate} Hz`} />
         <Row ctl="dev.latency" label="Output latency" value={formatMs(snap?.latencyMs)} />
+        <Row ctl="dev.keytoear" label="Key to ear" value={keyToEar(snap, live.armed)} />
         <Row ctl="dev.wakelock" label="Wake lock" value={wake} />
       </dl>
 
@@ -185,3 +186,15 @@ export function DevPanel({ open, onClose, desktop = false }: { desktop?: boolean
     </Frame>
   );
 }
+
+/**
+ * How late an armed track's key is heard (LABS §124): while playing, the shared monitor's buffered audio (its floor) plus the output;
+ * while stopped, one 128-frame quantum of the light path plus the output. `Output latency` alone leaves out the buffer.
+ */
+function keyToEar(snap: EngineSnapshot | undefined, armed: string | null): string {
+  if (snap === undefined || snap.latencyMs === undefined) return "—";
+  if (armed === null) return "Arm a track to measure";
+  const buffer = snap.state === "playing" ? snap.bufferedMs : snap.sampleRate ? 128 / snap.sampleRate * 1000 : undefined;
+  return buffer === undefined ? "—" : `about ${Math.round(buffer + snap.latencyMs)} ms`;
+}
+

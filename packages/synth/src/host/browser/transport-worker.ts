@@ -12,7 +12,7 @@ import { RenderAhead } from "../render-ahead.ts";
 import { FLAG, RING, load, views, type Shared } from "../ring.ts";
 
 type Init = { type: "init"; shared: Shared; song: Song; modules: Record<string, ModuleCode>; samples?: Record<string, SampleData>; infos: [string, ModuleInfo][]; sampleRate: number; floor?: { minMs?: number; maxMs?: number } };
-type Msg = Init | { type: "midi"; midi: Record<string, number> } | { type: "oracle"; msg: OracleMessage } | { type: "tap"; slot: number; key: string | null; side: TapSide; ring?: TapRing } | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "monitor"; channel: string | null } | { type: "voice"; slot: number; key: string | null } | { type: "spectrum"; slot: number; key: string | null } | { type: "live"; kind: number; a: number; b: number; c: number } | { type: "engineControls"; on: boolean } | { type: "applied"; id: number; key: string; param: string } | { type: "close" };
+type Msg = Init | { type: "midi"; midi: Record<string, number> } | { type: "oracle"; msg: OracleMessage } | { type: "tap"; slot: number; key: string | null; side: TapSide; ring?: TapRing } | { type: "modules"; modules: Record<string, ModuleCode>; infos: [string, ModuleInfo][] } | { type: "song"; song: Song; atBeat: number } | { type: "seek"; beat: number } | { type: "bind"; slot: number; key: string; param: string; seq: number } | { type: "samples"; samples: Record<string, SampleData>; atBeat: number } | { type: "watch"; slot: number; key: string; name: string } | { type: "note"; key: string; midi: number[] } | { type: "monitor"; channel: string | null; aheadMs?: number } | { type: "voice"; slot: number; key: string | null } | { type: "spectrum"; slot: number; key: string | null } | { type: "live"; kind: number; a: number; b: number; c: number } | { type: "engineControls"; on: boolean } | { type: "applied"; id: number; key: string; param: string } | { type: "close" };
 
 let ra: RenderAhead | undefined;
 let running = false;
@@ -40,7 +40,7 @@ self.onmessage = ({ data }: MessageEvent<Msg>) => {
     else if (data.type === "oracle") ra.oracle(data.msg);
     else if (data.type === "midi") ra.setMidi(data.midi); // live MIDI control values for modulate links (the bay's midi: nodes)
     else if (data.type === "note") ra.note(data.key, data.midi);
-    else if (data.type === "monitor") ra.monitor(data.channel); // shared monitoring (LABS §66): a short render-ahead while armed
+    else if (data.type === "monitor") ra.monitor(data.channel, data.aheadMs); // shared monitoring (LABS §66): a short render-ahead while armed
     else if (data.type === "live") ra.liveEvent(data.kind, data.a, data.b, data.c);
     else if (data.type === "tap") ra.tap(data.slot, data.key, data.side, data.ring);
     else if (data.type === "voice") ra.voice(data.slot, data.key);
