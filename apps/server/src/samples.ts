@@ -187,7 +187,7 @@ sampleRoutes.post("/:id/wav", async (c) => {
 const ProcessBody = z.object({ source: z.string().min(1).max(160), recipe: Recipe, save: z.boolean().default(false), title: z.string().trim().min(1).max(160).optional(), meta: z.record(z.unknown()).optional() });
 
 /** The file, title and licence of a processing source: a library asset, or a built-in kit sound. */
-function sourceOf(source: string): { file: string; title: string; licence: string | undefined; id: string } | undefined {
+export function sampleSource(source: string): { file: string; title: string; licence: string | undefined; id: string } | undefined {
   const kit = KIT.exec(source);
   if (kit !== null) {
     const file = path.join(kitsDir, kit[1]!, `${kit[2]}.wav`);
@@ -214,7 +214,7 @@ function sweepPreviews(now = Date.now()) {
  */
 sampleRoutes.post("/process", async (c) => {
   const body = ProcessBody.parse(await c.req.json());
-  const src = sourceOf(body.source);
+  const src = sampleSource(body.source);
   if (src === undefined) return c.json({ error: `There is no sound ${body.source}.` }, 404);
   sweepPreviews();
   if (!body.save) {

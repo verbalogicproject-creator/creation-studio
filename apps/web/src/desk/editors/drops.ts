@@ -1,4 +1,4 @@
-import { applyCommands, type Command, type Song, type Sound } from "@creation-studio/synth";
+import { applyCommands, bpmAt, type Command, type Song, type Sound } from "@creation-studio/synth";
 import { addOracleTrackCommands, addTrackCommands, TRACK_MODULES, type TrackModule } from "../../pages/Synth/addtrack.ts";
 import { loadSoundCommands } from "../../pages/Synth/sounds.ts";
 import { diffBlocks, paintBlocks, placedOf } from "../../pages/Synth/playlist.ts";
@@ -10,6 +10,13 @@ import type { DragPayload } from "../registry.ts";
 
 export type DropPlan = { commands: Command[]; label: string } | { problem: string };
 export type SampleTarget = { channel: string; pad?: number };
+/** The asset and DSP facts resolved before an audio drop can become one song command. */
+export type DroppedSample = PadSample & {
+  /** Present after `droppedSample()` resolves. Optional for pending-drag test doubles. */
+  duration?: number;
+  /** Undefined means the DSP found no confident beat grid: leave a one-shot at its natural speed. */
+  tempo?: { bpm: number; confidence: number };
+};
 export function rackDropReason(payload: DragPayload | undefined): string | undefined {
   if (payload?.kind === "sound") return undefined;
   if (payload?.kind !== "module" || payload.category !== "instrument") return "Drop an instrument or a Sound on the channel rack.";
@@ -54,8 +61,29 @@ export function sampleDropPlan(song: Song, target: SampleTarget, payload: DragPa
   node.state.data = { ...node.state.data, sample: { ...sample.asset, sensitive: false, retention: "keep" } };
   return { commands: [{ op: "update", coll: "channels", id: target.channel, patch: { instrument } }], label: `Load ${sample.name}` };
 }
-export function playlistDropPlan(song: Song, payload: DragPayload | undefined, beat: number, lane: string | undefined, sound?: Sound): DropPlan {
+function audioDropPlan(song: Song, payload: Extract<DragPayload, { kind: "sample" | "pack-file" }>, beat: number, lane: string, sample: DroppedSample): DropPlan {
+  const duration = sample.duration;
+  if (duration === undefined || !(duration > 0) || !Number.isFinite(duration)) return { problem: "This sample has no playable duration." };
+  const bar = beatsPerBar(song), start = Math.max(0, Math.floor(beat / bar) * bar), songBpm = bpmAt(song.tempo, start);
+  const sourceBpm = sample.tempo?.bpm;
+  const stretch = sourceBpm !== undefined && Number.isFinite(sourceBpm) && sourceBpm > 0;
+  const lengthBeats = Math.max(1 / 960, Math.round((duration * (stretch ? sourceBpm! : songBpm) / 60) * 960) / 960);
+  return {
+    commands: [{
+      op: "place_audio", asset: { ...sample.asset, provider: sample.asset.provider ?? "unknown", sensitive: false, retention: "keep" }, lane, start, lengthBeats, srcIn: 0, loop: stretch,
+      ...(stretch ? { stretch: { sourceBpm: sourceBpm!, semitones: 0, mode: "stretch" as const } } : {}),
+      name: sample.name, idPrefix: `drop-${crypto.randomUUID()}`,
+    }],
+    label: `Place ${sample.name ?? (payload.kind === "pack-file" ? "pack sample" : "sample")}`,
+  };
+}
+
+export function playlistDropPlan(song: Song, payload: DragPayload | undefined, beat: number, lane: string | undefined, sound?: Sound, sample?: DroppedSample): DropPlan {
   if (!Number.isFinite(beat) || !song.lanes.some((l) => l.id === lane)) return { problem: "Drop inside a playlist lane." };
+  if (payload?.kind === "sample" || payload?.kind === "pack-file") {
+    if (payload.kind === "pack-file" && payload.midi) return { problem: "A MIDI pack file is a pattern, not audio." };
+    return sample === undefined ? { problem: "The sample is still loading. Drop it again." } : audioDropPlan(song, payload, beat, lane!, sample);
+  }
   if (payload?.kind === "module" && payload.module === "samplesynth") return { problem: "Sample Synth needs a sample: drag it onto the Channel rack and choose one." };
   if (payload?.kind === "module" || payload?.kind === "sound") {
     const plan = rackDropPlan(song, payload, sound);

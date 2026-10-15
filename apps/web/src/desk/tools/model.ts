@@ -2,15 +2,20 @@ import type { Song } from "@creation-studio/synth";
 import { headNode } from "../../pages/Synth/params.ts";
 import { agentStatus } from "../../pages/Synth/parts/DevPanel.tsx";
 
-export function toolChannels(song: Song, pads = false) {
+export type ToolTarget = "sounds" | "samples" | "magic";
+
+/** `true` remains the old Drum Kit-only spelling for callers outside the target windows. */
+export function toolChannels(song: Song, target: ToolTarget | boolean = "sounds") {
   return song.channels.filter((channel) => {
     const head = headNode(channel);
-    return pads ? head?.module.id === "drumkit" : head !== undefined;
+    if (target === true || target === "magic") return head?.module.id === "drumkit";
+    if (target === "samples") return head?.module.id === "drumkit" || head?.module.id === "samplesynth";
+    return head !== undefined;
   });
 }
 
-export function toolChannel(song: Song, selected: string | undefined, pads = false) {
-  const channels = toolChannels(song, pads);
+export function toolChannel(song: Song, selected: string | undefined, target: ToolTarget | boolean = "sounds") {
+  const channels = toolChannels(song, target);
   return channels.find((channel) => channel.id === selected) ?? channels[0];
 }
 

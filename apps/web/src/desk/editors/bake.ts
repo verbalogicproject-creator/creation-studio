@@ -1,0 +1,41 @@
+import { bpmAt, type AssetRef, type Song } from "@creation-studio/synth";
+import { synthStore } from "../../pages/Synth/store.ts";
+import { usePlaylist } from "../../pages/Synth/playlistui.ts";
+import { getSelection } from "../selection.ts";
+import type { VerbTarget } from "../verbs.ts";
+import type { EditorVerb } from "./verbs.ts";
+
+type AudioClip = { lane: string; block: { id: string; pattern: string; start: number } };
+
+function subject(song: Song, target: VerbTarget | undefined): { clip: AudioClip; pattern: Extract<Song["patterns"][number], { kind: "audio" }> } | undefined {
+  const selection = getSelection(), selected = usePlaylist.getState().selected[0];
+  const blockId = target?.block ?? (!target?.pattern ? selected : undefined);
+  const clip = song.lanes.flatMap((lane) => lane.blocks.map((block) => ({ lane: lane.id, block }))).find(({ lane, block }) =>
+    blockId !== undefined ? block.id === blockId : block.pattern === (target?.pattern ?? selection.pattern) && (!selection.lane || lane === selection.lane),
+  );
+  const pattern = song.patterns.find((item) => item.id === (target?.pattern ?? clip?.block.pattern ?? selection.pattern));
+  return clip === undefined || pattern?.kind !== "audio" ? undefined : { clip, pattern };
+}
+
+type BakeResponse = { asset: AssetRef; lengthBeats: number; sourceBpm: number };
+
+/** Offline render the selected measured loop, then replace its source and remove live stretch in one undo step. */
+export const bakeTempo: EditorVerb = async (target) => {
+  const before = synthStore.getState().song, selected = subject(before, target);
+  if (selected === undefined) { synthStore.getState().setNotice("Bake to tempo is available for an audio clip."); return; }
+  if (selected.pattern.stretch?.sourceBpm === undefined) { synthStore.getState().setNotice("Bake to tempo needs a clip with a measured tempo."); return; }
+  const songBpm = bpmAt(before.tempo, selected.clip.block.start);
+  const response = await fetch("/api/conform", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ asset: selected.pattern.asset.id, bpm: songBpm, lengthBeats: selected.pattern.lengthBeats, loop: selected.pattern.loop }),
+  });
+  const body = await response.json() as BakeResponse & { error?: string };
+  if (!response.ok) { synthStore.getState().setNotice(body.error ?? "The clip could not be baked to tempo."); return; }
+  if (synthStore.getState().song.id !== before.id) { synthStore.getState().setNotice("The song changed while the clip baked. Bake it again."); return; }
+  const saved = synthStore.getState().edit("Bake clip to tempo", [{
+    op: "update", coll: "patterns", id: selected.pattern.id,
+    patch: { asset: body.asset, stretch: undefined },
+  }]);
+  if (!saved) synthStore.getState().setNotice(synthStore.getState().error ?? "The baked clip could not be saved.");
+};
