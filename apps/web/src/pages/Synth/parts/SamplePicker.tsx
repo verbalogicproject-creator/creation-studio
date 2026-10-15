@@ -12,9 +12,10 @@
 // PickerView is the sheet's content as a plain function of its props, so it renders in a test; SamplePicker
 // holds the state and the calls.
 import { InlineTool } from "../../../desk/tools/InlineTool.tsx";
+import { sampleDropPlan } from "../../../desk/editors/drops.ts";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { fillKitCommand, fillPlan, hitRows, kitBodyFor, loadKitCommand, padSampleOfHit, retitle, setPadsCommand, type HitRow, type HitType, type KitFile } from "../chopkit.ts";
-import { kitPad, setPadCommand, STARTER_PARAMS } from "../drumkit.ts";
+import { kitPad, STARTER_PARAMS } from "../drumkit.ts";
 import { Key } from "../controls/Key.tsx";
 import { ForgeSheet } from "./ForgeView.tsx";
 import { DEFAULT_CHOP, HitsPanel, type ChopSettings } from "./HitsPanel.tsx";
@@ -46,7 +47,8 @@ export function MiniWave({ peaks, ctl }: { peaks: number[] | undefined; ctl?: st
 
 export type PickerViewProps = {
   desktop?: boolean;
-  pad: number;
+  /** Undefined when this picker loads the one sample of a Sample Synth. */
+  pad?: number;
   tab: Tab;
   onTab: (t: Tab) => void;
   query: string;
@@ -162,10 +164,12 @@ function KitTools({ k }: { k: KitsProps }) {
 
 export function PickerView(p: PickerViewProps) {
   const chosen = p.rows.find((r) => r.key === p.selected);
+  const target = p.pad === undefined ? "Sample Synth" : `pad ${p.pad}`;
+  const tabs = TABS.filter((t) => p.pad !== undefined || (t.id !== "kit" && t.id !== "packs"));
   return (
     <div className="cs-picker" data-ctl="picker">
       <div className="cs-seg cs-picker__tabs" role="tablist" aria-label="Where the sound comes from">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" className={`cs-mx__key${p.tab === t.id ? " is-on" : ""}`} data-ctl={`picker.tab.${t.id}`} aria-selected={p.tab === t.id} onClick={() => p.onTab(t.id)}>
             {t.label}
           </button>
@@ -197,7 +201,7 @@ export function PickerView(p: PickerViewProps) {
         </div>
       )}
 
-      {p.tab === "kit" && p.kits !== undefined && <KitTools k={p.kits} />}
+      {p.tab === "kit" && p.pad !== undefined && p.kits !== undefined && <KitTools k={p.kits} />}
       {p.tab === "packs" && p.packs}
 
       {p.tab !== "packs" && p.error !== undefined && p.state !== "offline" && (
@@ -233,19 +237,19 @@ export function PickerView(p: PickerViewProps) {
 
       <div className="cs-entry__actions cs-picker__foot">
         <Key ctl="picker.cancel" variant="ghost" label="Cancel" onClick={p.onCancel} />
-        {p.tab !== "packs" && <Key ctl="picker.use" label={p.using ? "Working…" : `Use for pad ${p.pad}`} disabled={chosen === undefined || p.using} title={chosen === undefined ? "Choose a sound first" : undefined} onClick={p.onUse} />}
+        {p.tab !== "packs" && <Key ctl="picker.use" label={p.using ? "Working…" : `Use for ${target}`} disabled={chosen === undefined || p.using} title={chosen === undefined ? "Choose a sound first" : undefined} onClick={p.onUse} />}
       </div>
       {p.tab !== "packs" && chosen === undefined && (
         <p className="cs-fx__none" data-ctl="picker.hint">
-          Choose a sound first. Nothing changes on the pad until you press Use.
+          Choose a sound first. Nothing changes on the {p.pad === undefined ? "Sample Synth" : "pad"} until you press Use.
         </p>
       )}
     </div>
   );
 }
 
-export function SamplePicker({ open, onClose, desktop = false, channelId, pad }: { desktop?: boolean; open: boolean; onClose: () => void; channelId: string; pad: number }) {
-  const [tab, setTab] = useState<Tab>("kit");
+export function SamplePicker({ open, onClose, desktop = false, channelId, pad }: { desktop?: boolean; open: boolean; onClose: () => void; channelId: string; pad?: number }) {
+  const [tab, setTab] = useState<Tab>(pad === undefined ? "library" : "kit");
   const [query, setQuery] = useState("");
   const [kit, setKit] = useState<Row[]>(() => kitRows({ id: KIT_ID, name: "Psy Starter", pads: PSY_STARTER.map((p) => ({ name: p.name, file: `${p.file}.wav` })) }));
   const [library, setLibrary] = useState<LibraryAsset[]>([]);
@@ -277,7 +281,7 @@ export function SamplePicker({ open, onClose, desktop = false, channelId, pad }:
   // Each opening starts fresh.
   useEffect(() => {
     if (open) {
-      setTab("kit");
+      setTab(pad === undefined ? "library" : "kit");
       setQuery("");
       setSelected(undefined);
       setPlaying(undefined);
@@ -296,12 +300,12 @@ export function SamplePicker({ open, onClose, desktop = false, channelId, pad }:
       .then((k) => setKits(k.kits))
       .catch(() => undefined);
   useEffect(() => {
-    if (open) void refreshKits();
-  }, [open]);
+    if (open && pad !== undefined) void refreshKits();
+  }, [open, pad]);
 
   // The kit's rows: the real kit.json when the server has it (it lists real lengths), else the built-in list.
   useEffect(() => {
-    if (!open) return;
+    if (!open || pad === undefined) return;
     let live = true;
     fetchKit()
       .then((k) => live && setKit(kitRows(k)))
@@ -310,7 +314,7 @@ export function SamplePicker({ open, onClose, desktop = false, channelId, pad }:
     return () => {
       live = false;
     };
-  }, [open]);
+  }, [open, pad]);
 
   // The library, when its tab is showing (and after a search or a retry).
   useEffect(() => {
@@ -439,8 +443,13 @@ export function SamplePicker({ open, onClose, desktop = false, channelId, pad }:
     try {
       const id = needsWav(row) ? (await toWavAsset(row.id)).asset.id : undefined;
       const sample = padSampleFor(row, id === undefined ? {} : { id });
-      const cmd = setPadCommand(synthStore.getState().song, channelId, pad, sample);
-      if (cmd !== undefined && synthStore.getState().edit(`Pad ${pad} sample`, [cmd])) {
+      const target = pad === undefined ? { channel: channelId } : { channel: channelId, pad };
+      const plan = sampleDropPlan(synthStore.getState().song, target, { kind: "sample", asset: sample.asset.id }, sample);
+      if ("problem" in plan) {
+        setError(plan.problem);
+        return;
+      }
+      if (synthStore.getState().edit(plan.label, plan.commands)) {
         forgetSample(sample.asset.id);
         void ensureSample(sample.asset.id);
         onClose();
@@ -508,6 +517,7 @@ export function SamplePicker({ open, onClose, desktop = false, channelId, pad }:
     afterPads(planned.flatMap((i) => (i.hit === undefined ? [] : [i.hit.id])));
   };
   const useHit = (h: HitRow) => {
+    if (pad === undefined) return;
     const sample = padSampleOfHit(h);
     const cmd = setPadsCommand(synthStore.getState().song, channelId, [{ pad, sample }]);
     if (cmd !== undefined && synthStore.getState().edit(`Pad ${pad} sample`, [cmd])) afterPads([h.id]);
@@ -569,11 +579,12 @@ export function SamplePicker({ open, onClose, desktop = false, channelId, pad }:
   };
 
   const Frame = desktop ? InlineTool : Sheet;
+  const targetName = pad === undefined ? "Sample Synth" : `pad ${pad}`;
   return (
-    <Frame open={open} onClose={onClose} label={`Choose a sound for pad ${pad}`} ctl="picker.sheet" tall title={<><Tape size="m">Pad {pad}</Tape><span className="cs-entry__sub">Choose a sound</span></>}>
-      {desktop && <p className="cs-fx__none">Chop and Forge editing are pending their desk controls. Library, upload, kits and packs are available here.</p>}
+    <Frame open={open} onClose={onClose} label={`Choose a sound for ${targetName}`} ctl="picker.sheet" tall title={<><Tape size="m">{pad === undefined ? "Sample" : `Pad ${pad}`}</Tape><span className="cs-entry__sub">Choose a sound</span></>}>
+      {desktop && <p className="cs-fx__none">Chop and Forge editing are pending their desk controls. Library and upload are available here{pad === undefined ? "." : ", along with kits and packs."}</p>}
       <audio ref={audio} onEnded={() => setPlaying(undefined)} preload="none" />
-      {hits !== undefined ? (
+      {hits !== undefined && pad !== undefined ? (
         <HitsPanel
           pad={pad}
           source={hits.source.name}
@@ -629,32 +640,34 @@ export function SamplePicker({ open, onClose, desktop = false, channelId, pad }:
         onCancel={onClose}
         using={using}
         onForge={desktop ? undefined : (r) => setForging({ id: r.id, name: r.name, seconds: r.seconds })}
-        packs={<PackTab desktop={desktop} open={open && tab === "packs"} channelId={channelId} pad={pad} onClose={onClose} play={play} playing={playing} onForge={(a) => setForging({ id: a.id, name: a.title, seconds: a.duration ?? undefined })} />}
-        onChop={desktop ? undefined : (r) => void chop(r)}
-        chopping={chopping}
-        kits={{
-          kits: kitList,
-          kitId,
-          onKit: (id) => {
-            setKitId(id);
-            setSelected(undefined);
-            setConfirmDelete(false);
-            setKitMessage(undefined);
+        {...(pad === undefined ? {} : {
+          packs: <PackTab desktop={desktop} open={open && tab === "packs"} channelId={channelId} pad={pad} onClose={onClose} play={play} playing={playing} onForge={(a) => setForging({ id: a.id, name: a.title, seconds: a.duration ?? undefined })} />,
+          onChop: desktop ? undefined : (r: Row) => void chop(r),
+          kits: {
+            kits: kitList,
+            kitId,
+            onKit: (id: string) => {
+              setKitId(id);
+              setSelected(undefined);
+              setConfirmDelete(false);
+              setKitMessage(undefined);
+            },
+            onLoad: loadKit,
+            name: kitName,
+            onName: (n: string) => {
+              setKitName(n);
+              setConfirmReplace(false);
+            },
+            onSave: () => void saveKitNow(),
+            saving: kitSaving,
+            confirmReplace,
+            onDelete: () => void removeKit(),
+            confirmDelete,
+            message: kitMessage,
+            busy: using,
           },
-          onLoad: loadKit,
-          name: kitName,
-          onName: (n) => {
-            setKitName(n);
-            setConfirmReplace(false);
-          },
-          onSave: () => void saveKitNow(),
-          saving: kitSaving,
-          confirmReplace,
-          onDelete: () => void removeKit(),
-          confirmDelete,
-          message: kitMessage,
-          busy: using,
-        }}
+        })}
+        chopping={pad === undefined ? undefined : chopping}
       />
       )}
       {forging !== undefined && <ForgeSheet open onClose={() => setForging(undefined)} source={{ id: forging.id, title: forging.name, duration: forging.seconds }} />}

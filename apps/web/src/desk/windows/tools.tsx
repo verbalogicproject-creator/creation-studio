@@ -20,24 +20,24 @@ function TargetTool(props: WindowBodyProps & { kind: "sounds" | "samples" | "mag
   const song = useSynth((state) => state.song);
   const [selected, setSelected] = useState(props.window.ref?.kind === "channel" ? props.window.ref.id : undefined);
   const [pad, setPad] = useState(1);
-  const drums = props.kind !== "sounds";
-  const channel = toolChannel(song, selected, drums);
+  const channel = toolChannel(song, selected, props.kind);
   const module = channel && headNode(channel)?.module.id;
+  const drums = module === "drumkit";
   const close = () => workspaceStore.getState().close(props.window.id);
   useEffect(() => { if (props.kind === "sounds") void loadSounds(); }, [props.kind]);
   return <ToolShell {...props}>
     <div className="desk-tool-target">
       <span>Channel</span>
       <Choice aria-label="Target channel" value={channel?.id ?? ""} onChange={(event) => setSelected(event.target.value)}>
-        {toolChannels(song, drums).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        {toolChannels(song, props.kind).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </Choice>
-      {drums && channel && <><span>Pad</span><Choice aria-label="Target pad" value={pad} onChange={(event) => setPad(Number(event.target.value))}>
+      {props.kind !== "sounds" && drums && channel && <><span>Pad</span><Choice aria-label="Target pad" value={pad} onChange={(event) => setPad(Number(event.target.value))}>
         {Array.from({ length: PAD_COUNT }, (_, index) => <option key={index} value={index + 1}>{index + 1}: {padsOf(song, channel.id)[index]?.name ?? "Empty"}</option>)}
       </Choice></>}
     </div>
-    {!channel || !module ? <p>{drums ? "Add a Drum Kit channel in the rack to choose samples or process a pad." : "Add an instrument channel in the rack to choose a Sound."}</p> :
+    {!channel || !module ? <p>{props.kind === "samples" ? "Add a Drum Kit or Sample Synth channel in the rack to choose samples." : props.kind === "magic" ? "Add a Drum Kit channel in the rack to process a pad." : "Add an instrument channel in the rack to choose a Sound."}</p> :
       props.kind === "sounds" ? <SoundSheet key={`${song.id}:${channel.id}`} desktop open onClose={close} channelId={channel.id} moduleId={module} /> :
-      props.kind === "samples" ? <SamplePicker key={`${song.id}:${channel.id}:${pad}`} desktop open onClose={close} channelId={channel.id} pad={pad} /> :
+      props.kind === "samples" ? <SamplePicker key={`${song.id}:${channel.id}:${drums ? pad : "sample"}`} desktop open onClose={close} channelId={channel.id} {...(drums ? { pad } : {})} /> :
       !padsOf(song, channel.id)[pad - 1] ? <p>Choose a sample for this pad in Samples and kits before adding Magic.</p> :
       <MagicSheet key={`${song.id}:${channel.id}:${pad}`} desktop open onClose={close} channelId={channel.id} pad={pad} />}
     {props.kind === "samples" && <Wavetables />}

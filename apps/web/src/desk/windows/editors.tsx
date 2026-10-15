@@ -58,6 +58,17 @@ export function PlaylistWindow(props: WindowBodyProps) {
     <PlaylistView specialTool={specialTool} onToolChange={() => memory.tool.setState({ special: undefined })} visible={!props.window.minimised} desktop onOpen={openEditorTarget} onDragOver={deskDragOver} onPatternDrop={async (event, beat, lane) => {
       event.preventDefault(); event.stopPropagation();
       const payload = readDrag(event.dataTransfer), songId = synthStore.getState().song.id;
+      if (payload?.kind === "sample" || payload?.kind === "pack-file") {
+        if (payload.kind === "pack-file" && payload.midi) { synthStore.getState().setNotice("A MIDI pack file is a pattern, not audio."); return; }
+        try {
+          const sample = await droppedSample(payload), current = synthStore.getState().song;
+          if (current.id !== songId) { synthStore.getState().setNotice("The song changed while the drop loaded. Drop it again."); return; }
+          commitDrop(playlistDropPlan(current, payload, beat, lane, undefined, sample));
+        } catch (error) {
+          synthStore.getState().setNotice(error instanceof Error ? error.message : "The sample could not be loaded.");
+        }
+        return;
+      }
       if (payload?.kind === "sound") await loadSounds();
       const current = synthStore.getState().song;
       if (current.id !== songId) { synthStore.getState().setNotice("The song changed while the drop loaded. Drop it again."); return; }
