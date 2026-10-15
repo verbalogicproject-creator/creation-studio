@@ -23,6 +23,12 @@ export type AheadFloorOptions = {
   lowerMs: number;
   /** A period without underruns, this long, lowers the floor by `lowerMs`; then again after each further one. Default 10 000. */
   cleanMs: number;
+  /**
+   * Remember where it ran dry: after an underrun at floor F, a clean period never lowers it below F + `lowerMs` again. Off by
+   * default (the phone's main floor returns to its minimum after a passing hiccup, LABS §22); the shared monitor's short floor
+   * learns, or it walks back into the same dropout every couple of clean periods (task L: 3 a minute at 20–35 ms).
+   */
+  learn?: boolean;
 };
 
 export const AHEAD_DEFAULTS = { minMs: 200, raiseMs: 100, settleMs: 300, lowerMs: 100, cleanMs: 10_000 } as const;
@@ -33,12 +39,14 @@ export class AheadFloor {
   private seen: number | undefined; // the underrun count at the last update
   private lastRaise = -Infinity;
   private lastEvent = -Infinity; // the last underrun or floor change: a clean period is counted from here
+  private learned: number; // with `learn`, the lowest floor a clean period may return to
 
   constructor(opts: Partial<AheadFloorOptions> & Pick<AheadFloorOptions, "maxMs">) {
     const o = { ...AHEAD_DEFAULTS, ...opts };
     // A ring too small for the minimum caps it: the floor can't ask for more than the ring holds.
     this.o = { ...o, minMs: Math.min(o.minMs, o.maxMs) };
     this.floor = this.o.minMs;
+    this.learned = this.o.minMs;
   }
 
   /** The floor now (ms). */
@@ -60,12 +68,13 @@ export class AheadFloor {
     if (underruns > this.seen) {
       this.seen = underruns;
       this.lastEvent = nowMs;
+      if (o.learn) this.learned = Math.min(o.maxMs, Math.max(this.learned, this.floor + o.lowerMs));
       if (nowMs - this.lastRaise >= o.settleMs && this.floor < o.maxMs) {
         this.floor = Math.min(o.maxMs, this.floor + o.raiseMs);
         this.lastRaise = nowMs;
       }
-    } else if (this.floor > o.minMs && nowMs - this.lastEvent >= o.cleanMs) {
-      this.floor = Math.max(o.minMs, this.floor - o.lowerMs);
+    } else if (this.floor > this.learned && nowMs - this.lastEvent >= o.cleanMs) {
+      this.floor = Math.max(this.learned, this.floor - o.lowerMs);
       this.lastEvent = nowMs;
     }
     return this.floor;

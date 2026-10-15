@@ -10,7 +10,7 @@
 import type { StretchFallbackStats } from "@creation-studio/synth/browser";
 import { useSyncExternalStore } from "react";
 import { freezeStatus, type Song, type ConnectionSource } from "@creation-studio/synth";
-import { setTouched, sendMidi, sendNode, holdNode, liveParam, holdParam, disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
+import { setTouched, sendMidi, sendNode, holdNode, liveParam, holdParam, disposeAudio, ackLost, panic, pause, play, positionBeat, seek, snapshot, startAudio, stop, armSelected, togglePlay, useAudio, type AudioStatus } from "./audio.ts";
 import { saveBadge, synthStore, type SaveBadge } from "./store.ts";
 import { currentSongId, newSongSync, openSongSync, refreshSync, startSync } from "./sync.ts";
 import { PLAYER_PLAY_EVENT, useSessionLamp } from "../../sessionLamp.ts";
@@ -61,6 +61,8 @@ export interface Session {
   ackLost(): void;
   /** Send one Oracle message (the armed keys' note on/off) to the running engine; nothing while the sound is off. */
   oracle(message: import("@creation-studio/synth/browser").OracleMessage): void;
+  /** The desk's selected track: armed now, and what stays armed when a view lets its own track go (task L, LABS §124). */
+  armSelected(channelId: string): void;
   undo(): boolean;
   redo(): boolean;
   /**
@@ -99,6 +101,7 @@ export const session: Session = {
   stretchFallbacks: () => snapshot().stretchFallbacks,
   ackLost,
   oracle: (message) => oracleKey(message),
+  armSelected: (channelId) => armSelected(channelId),
   undo: () => synthStore.getState().undo(),
   redo: () => synthStore.getState().redo(),
   onSong(fn) {

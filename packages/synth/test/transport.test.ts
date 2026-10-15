@@ -151,6 +151,17 @@ describe("the adaptive ahead floor (policy)", () => {
     expect(f.update(1800 + 200_000, 4)).toBe(200);
   });
 
+  it("with learn (the shared monitor's floor), never falls back into the floor where it ran dry", () => {
+    const f = new AheadFloor({ minMs: 20, maxMs: 500, raiseMs: 10, lowerMs: 5, settleMs: 200, cleanMs: 10_000, learn: true });
+    f.update(0, 0);
+    expect(f.update(1000, 1)).toBe(30); // ran dry at 20: 25 is now the lowest it may return to
+    expect(f.update(11_000, 1)).toBe(25);
+    expect(f.update(21_000, 1)).toBe(25); // not back to 20
+    expect(f.update(22_000, 2)).toBe(35); // ran dry at 25: 30 from now on
+    for (let t = 32_000; t < 200_000; t += 10_000) f.update(t, 2);
+    expect(f.ms).toBe(30);
+  });
+
   it("is deterministic: the same numbers give the same floor", () => {
     const run = () => {
       const f = new AheadFloor(opts);

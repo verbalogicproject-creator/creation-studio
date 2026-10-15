@@ -307,7 +307,12 @@ export async function startAudio(): Promise<boolean> {
   const mine = ++generation;
   let c: AudioContext | undefined;
   try {
-    c = new AudioContext({ sampleRate: 48000, latencyHint: "playback" });
+    // The PC asks for small device buffers (task L: about 100 ms less between a key and the speaker); the phone keeps
+    // "playback", whose larger buffers it needs (LABS §22). Same test as `isDesktop` in index.tsx.
+    // `?latency=playback` (or `interactive`) in the address overrides it, to compare dropouts or to fall back if the PC crackles.
+    const desktop = typeof matchMedia === "function" && matchMedia("(min-width: 1100px) and (pointer: fine)").matches;
+    const asked = typeof location !== "undefined" ? new URLSearchParams(location.search).get("latency") : null;
+    c = new AudioContext({ sampleRate: 48000, latencyHint: asked === "playback" || asked === "interactive" ? asked : desktop ? "interactive" : "playback" });
     // Still inside the tap: ask for sound before the first await. If the browser leaves it suspended, Play asks again.
     void c.resume().catch(() => undefined);
     const song = synthStore.getState().song;
@@ -796,8 +801,14 @@ export function wantArm(channelId: string) {
   setLive({ wanted: armNext(useLive.getState().wanted, { kind: "want", channel: channelId }), notice: undefined });
   void syncArm();
 }
+/** The desk's selected track (task L): armed as soon as it is selected, and what stays armed when a view lets its own track go. */
+let selectedArm: string | null = null;
+export function armSelected(channelId: string) {
+  selectedArm = channelId;
+  wantArm(channelId);
+}
 export function releaseArm(channelId: string) {
-  setLive({ wanted: armNext(useLive.getState().wanted, { kind: "release", channel: channelId }) });
+  setLive({ wanted: armNext(useLive.getState().wanted, { kind: "release", channel: channelId }) ?? selectedArm });
   void syncArm();
 }
 /** "Tap to try again" after the guard switched live playing off. */

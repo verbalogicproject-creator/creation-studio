@@ -2,7 +2,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WindowState } from "@creation-studio/synth";
-vi.mock("../pages/Synth/session.ts", () => ({ session: {} }));
+vi.mock("../pages/Synth/session.ts", () => ({ session: { armSelected: () => {} } }));
 // Static rendering reads a store's initial state; these windows must see the state the test sets.
 vi.mock("./workspace.ts", async (importActual) => {
   const actual = await importActual<typeof import("./workspace.ts")>();
@@ -27,7 +27,8 @@ import { workspaceStore } from "./workspace.ts";
 
 const initial = synthStore.getState();
 const song = psyTemplate();
-beforeEach(() => { synthStore.setState({ song }); workspaceStore.setState({ selection: {} }); });
+// The desk selects the first instrument after a song change (a microtask); these tests start from no selection.
+beforeEach(async () => { synthStore.setState({ song }); await Promise.resolve(); workspaceStore.setState({ selection: {} }); });
 afterEach(() => { synthStore.setState(initial, true); workspaceStore.setState({ selection: {} }); });
 
 const selectedStrips = (html: string) => [...html.matchAll(/<article class="desk-mixer-strip is-selected[^"]*"[^>]*data-strip="([^"]+)"/g)].map((m) => m[1]);

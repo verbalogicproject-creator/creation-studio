@@ -31,7 +31,7 @@ import { RenderTelemetry } from "./telemetry.ts";
 
 const WINDOW_BEATS = 1;
 /** Shared monitoring (LABS §66, option A): the render-ahead floor while a track is armed, its steps, and the chunk it renders in. */
-export const MONITOR_AHEAD = { minMs: 20, raiseMs: 10, lowerMs: 5, settleMs: 200, cleanMs: 10_000 } as const;
+export const MONITOR_AHEAD = { minMs: 20, raiseMs: 10, lowerMs: 5, settleMs: 200, cleanMs: 10_000, learn: true } as const;
 const MONITOR_CHUNK = 128;
 const liveKey = (key: string, param: string) => `${key}\u0000${param}`;
 
@@ -80,6 +80,7 @@ export class RenderAhead {
   private floor: AheadFloor;
   /** Shared monitoring: the armed channel, its own (short) floor, the held notes and the repeat grid. */
   private monitored: { channel: string; floor: AheadFloor; held: Map<number, number>; repeat: number } | undefined;
+  private monitorFloor: { minMs: number; floor: AheadFloor } | undefined;
   private clock: () => number;
   readonly chunk: number;
   private buf: Float32Array[];
@@ -207,7 +208,9 @@ export class RenderAhead {
     }
     if (!this.compiled.channels[channelId]?.instrument) throw new Error(`Track ${channelId} has no instrument to play.`);
     const ringMs = ((this.v.cap - this.chunk) / this.init.sampleRate) * 1000;
-    this.monitored = { channel: channelId, floor: new AheadFloor({ ...MONITOR_AHEAD, minMs: aheadMs, maxMs: ringMs }), held: new Map(), repeat: 0 };
+    // The short floor is kept across track switches and re-arms (it has learned what this device holds), unless asked for another minimum.
+    if (!this.monitorFloor || this.monitorFloor.minMs !== aheadMs) this.monitorFloor = { minMs: aheadMs, floor: new AheadFloor({ ...MONITOR_AHEAD, minMs: aheadMs, maxMs: ringMs }) };
+    this.monitored = { channel: channelId, floor: this.monitorFloor.floor, held: new Map(), repeat: 0 };
     Atomics.store(flags, FLAG.MONITOR, 1);
     this.tuneAhead();
   }

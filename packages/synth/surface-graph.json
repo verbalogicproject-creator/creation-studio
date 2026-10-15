@@ -33854,6 +33854,27 @@
     {
       "admission": "admitted",
       "extra": {
+        "section": 124,
+        "title": "Task L: key-to-sound latency on the desk, measured and cut (2026-10-14, follows §64 and §66)"
+      },
+      "file_path": "LABS.md",
+      "id": "labs::124",
+      "lines": [
+        1648,
+        1662
+      ],
+      "name": "LABS §124: Task L: key-to-sound latency on the desk, measured and cut (2026-10-14, follows §64 and §66)",
+      "qualname": "124",
+      "source_hash": "sha256:865eec8b8e81d862307af50af3e382e22eb2d2c3dbe3a0336f5be06c794b02ae",
+      "summary": "Task L: key-to-sound latency on the desk, measured and cut (2026-10-14, follows §64 and §66)",
+      "tags": [
+        "labs"
+      ],
+      "type": "labs"
+    },
+    {
+      "admission": "admitted",
+      "extra": {
         "section": 13,
         "title": "The two projects are converging into one media studio"
       },

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyCommands, Sound, Workspace, type Command } from "@creation-studio/synth";
 vi.mock("../../pages/Synth/session.ts", () => ({
-  session: { stretchFallbacks: vi.fn(() => ({ count: 0, latest: [] })), open: vi.fn(async () => {}), stats: () => ({ latencyMs: undefined, aheadMs: undefined, underruns: 0, state: "stopped" }) },
+  session: { armSelected: vi.fn(), stretchFallbacks: vi.fn(() => ({ count: 0, latest: [] })), open: vi.fn(async () => {}), stats: () => ({ latencyMs: undefined, aheadMs: undefined, underruns: 0, state: "stopped" }) },
   useSession: (key: string) => ({ title: "Browser checks", save: "saved", saveText: "Saved" })[key],
 }));
 vi.mock("../../pages/Synth/store.ts", async (actual) => {
